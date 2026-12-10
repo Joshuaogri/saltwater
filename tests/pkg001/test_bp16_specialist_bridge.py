@@ -199,32 +199,46 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(participant.needs_details[0].category, "LANGUAGE")
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
             actor_ref="player", tick=5, access_policy=self.access_policy,
+            operation="CONTACT_OUTCOME", event_id="EV-17-CONTACT",
+            reason="Participant declined a call", outcome="REFUSED",
+            purpose="Arrange a voluntary account", channel="PHONE",
+            authority_ref="AUTH:BP30:CONTACT-17", source_ref="BP19:CALL-17",
+            source_version=2)
+        self.assertEqual(participant.events[-1].source_version, 2)
+        reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
+            actor_ref="player", tick=6, access_policy=self.access_policy,
             operation="SAFEGUARDING", event_id="EV-17-SAFE",
             reason="Record reported concern", concern_id="SAFE-17",
             safeguarding_basis="Participant reported unwanted contact",
             uncertainty="UNVERIFIED", source_ref="BP19:STATEMENT-17",
             authority_ref="AUTH:BP30:SAFEGUARD-17")
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
-            actor_ref="player", tick=6, access_policy=self.access_policy,
+            actor_ref="player", tick=7, access_policy=self.access_policy,
             operation="SAFEGUARDING_STATUS", event_id="EV-17-SAFE-REVIEW",
             reason="Review concern", concern_id="SAFE-17", new_status="REVIEWED",
             authority_ref="AUTH:BP30:SAFEGUARD-17")
         self.assertEqual(participant.safeguarding[0].status, "REVIEWED")
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
-            actor_ref="player", tick=7, access_policy=self.access_policy,
+            actor_ref="player", tick=8, access_policy=self.access_policy,
             operation="REFERRAL_CREATE", event_id="EV-17-REF",
             reason="Participant accepted support", referral_id="REF-17",
             provider_ref="BP04:PROVIDER:SUPPORT-1", referral_purpose="Offer support",
             consent_state="GIVEN", authority_ref="AUTH:BP30:REFERRAL-17",
             disclosure_refs=("BP19:STATEMENT-17",))
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
-            actor_ref="player", tick=8, access_policy=self.access_policy,
+            actor_ref="player", tick=9, access_policy=self.access_policy,
             operation="REFERRAL_STATUS", event_id="EV-17-REF-SENT",
             reason="Send minimum disclosure", referral_id="REF-17",
             referral_status="SENT")
         self.assertEqual(participant.referrals[0].status, "SENT")
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
-            actor_ref="player", tick=9, access_policy=self.access_policy,
+            actor_ref="player", tick=10, access_policy=self.access_policy,
+            operation="REFERRAL_STATUS", event_id="EV-17-REF-DELIVERED",
+            reason="Provider received referral", referral_id="REF-17",
+            referral_status="DELIVERED")
+        self.assertEqual(participant.referrals[0].status, "DELIVERED")
+        reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
+            actor_ref="player", tick=11, access_policy=self.access_policy,
             operation="CONFIDENTIALITY", event_id="EV-17-RESTRICT",
             reason="Restrict participant details", confidentiality_state="RESTRICTED",
             authority_ref="AUTH:BP30:CONFIDENTIAL-17")
