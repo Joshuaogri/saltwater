@@ -110,6 +110,13 @@ class BP05ChiefTermLifecycleHandlerTests(unittest.TestCase):
         self.assertFalse(receipt.success)
         self.assertEqual(receipt.error_code, "chief_term_lifecycle_record_not_found")
 
+    def test_wrong_history_row_reference_fails_provenance_check(self):
+        receipt = BP05ChiefTermLifecycleReconciler(Reader(make_record())).handle(
+            make_work(source_ref="chief-term-event:702"), 50
+        )
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "chief_term_lifecycle_provenance_mismatch")
+
     def test_handler_spec_is_scoped_to_bp05_event(self):
         spec = bp05_chief_term_lifecycle_handler_spec(Reader(make_record()))
         self.assertEqual(spec.owner_domain, "police")
