@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
