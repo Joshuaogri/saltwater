@@ -202,6 +202,66 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
 
 
 
+    def test_unregistered_schema_is_rejected_at_database_boundary(self):
+        with self.assertRaises(psycopg.errors.RaiseException):
+            self.store.create_record(
+                owner_domain="investigations", record_type="unregistered.kind",
+                schema_version=1, payload={"value": "x"}, references=[self.case_ref],
+                source_ref=self.source, actor_ref="player", recorded_tick=100,
+                idempotency_key=f"bp38:unregistered:{uuid4().hex}",
+            )
+
+    def test_registered_schema_required_fields_are_enforced(self):
+        with self.assertRaises(psycopg.errors.RaiseException):
+            self.create(payload={"role": "witness"})
+
+    def test_current_read_model_returns_only_latest_version(self):
+        original = self.create()
+        corrected = self.store.correct_record(
+            original.record_id, payload={"role": "witness", "status": "reviewed"},
+            source_ref=f"source:current:{uuid4().hex}", actor_ref="player",
+            recorded_tick=106, reason="Current view acceptance",
+            idempotency_key=f"bp38:current:{uuid4().hex}",
+        )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            rows = conn.execute(
+                "SELECT record_id,version FROM sw_core.canonical_record_current "
+                "WHERE record_id IN (%s,%s) OR supersedes_record_id IN (%s,%s)",
+                (original.record_id, corrected.record_id, original.record_id, corrected.record_id),
+            ).fetchall()
+        self.assertEqual(rows, [(corrected.record_id, 2)])
+
+    def test_transactional_outbox_and_integrity_view_match_records(self):
+        record = self.create()
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            outbox = conn.execute(
+                "SELECT record_id,event_type FROM sw_core.canonical_record_outbox "
+                "WHERE record_id=%s", (record.record_id,),
+            ).fetchall()
+            integrity = conn.execute(
+                "SELECT unregistered_schema_records,orphan_events,orphan_successors "
+                "FROM sw_core.canonical_record_integrity"
+            ).fetchone()
+        self.assertEqual(outbox, [(record.record_id, "RECORD_CREATED")])
+        self.assertEqual(integrity, (0, 0, 0))
+
+    def test_schema_contract_registry_is_append_only(self):
+        with self.assertRaises(psycopg.Error):
+            with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE sw_core.record_schema_contract SET contract_note='changed' "
+                    "WHERE owner_domain='investigations' AND record_type='suspect.role' "
+                    "AND schema_version=1"
+                )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            count = conn.execute(
+                "SELECT count(*) FROM sw_core.record_schema_contract "
+                "WHERE owner_domain='investigations' AND record_type='suspect.role' "
+                "AND schema_version=1"
+            ).fetchone()[0]
+        self.assertEqual(count, 1)
+
+
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store)
         interview = create_interview(
