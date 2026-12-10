@@ -256,6 +256,9 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertTrue(first.execute("start").ok)
         self.assertTrue(first.execute("academy eligibility PERSIST-PERSON 30 4 CONSTABLE NPC-HR-AUTH").ok)
         self.assertTrue(first.execute("academy enrol PERSIST-1 PERSIST-PERSON GENERAL-001").ok)
+        self.assertTrue(first.execute("academy eligibility PERSIST-RECRUIT 25 0 RECRUIT NPC-RECRUIT-BOARD").ok)
+        self.assertTrue(first.execute("academy recruit-start COHORT-PERSIST PERSIST-RECRUIT").ok)
+        self.assertTrue(first.execute("academy recruit-month COHORT-PERSIST 2").ok)
         for command in (
             'training attendance PERSIST-1 SESSION-1 ATTENDED "Attended class"',
             'training complete PERSIST-1 COMPLETION-AUTH "Completed class"',
@@ -278,6 +281,10 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertIn("QUALIFIED", record.message)
         self.assertIn("PERSIST-PERSON", record.message)
         self.assertIn("GENERAL-001", record.message)
+        cohort = recovered.execute("academy recruit-show COHORT-PERSIST")
+        self.assertTrue(cohort.ok, cohort.message)
+        self.assertIn("2/6 Academy months", cohort.message)
+        self.assertIn("PERSIST-RECRUIT", cohort.message)
 
     def test_player_can_run_mandatory_training_and_honours_workflows(self):
         created = self.interface.execute("academy obligations CHIEF-1 CHIEF")
