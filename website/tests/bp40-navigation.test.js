@@ -364,3 +364,31 @@ test("BP40 does not claim the separate BP41 report and notification service is c
   assert.ok(app.includes("The separate BP41 report/notification service is not yet connected to the player runtime."));
   assert.ok(app.includes('reports-notifications:{title:"Reports and notifications"'));
 });
+
+test("BP40 workspace panel executes one authenticated owner command and renders its response", async () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("async function runWorkspaceCommand(command,outputId){");
+  const end = app.indexOf("function evidencePage(){", start);
+  assert.ok(start >= 0 && end > start);
+  const output = {textContent:""};
+  const status = {textContent:""};
+  const requests = [];
+  const ctx = {
+    $: id => id === "workspace-result-evidence-scenes-1" ? output : null,
+    document: {getElementById: id => id === "workspace-status-evidence-scenes-1" ? status : null},
+    PLAYER_API: "https://saltwater-player-api.onrender.com",
+    fetch: async (url, options) => {
+      requests.push({url,options});
+      return {ok:true,json:async()=>({ok:true,message:"EXHIBIT-001 | SEALED | Evidence store"})};
+    }
+  };
+  vm.createContext(ctx);
+  vm.runInContext("let playerCredential=null;\n"+app.slice(start,end)+"\nfunction setTestCredential(value){playerCredential=value;}",ctx);
+  ctx.setTestCredential("test-session-credential");
+  await ctx.runWorkspaceCommand("evidence list","workspace-result-evidence-scenes-1");
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].options.headers.Authorization,"Bearer test-session-credential");
+  assert.deepEqual(JSON.parse(requests[0].options.body),{command_text:"evidence list"});
+  assert.match(output.textContent,/EXHIBIT-001/);
+  assert.match(status.textContent,/Loaded from the existing player runtime/);
+});
