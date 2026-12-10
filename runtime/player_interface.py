@@ -157,7 +157,7 @@ class PlayerCommandInterface:
                             f"{row['property_id']} | {row.get('primary_use')} | "
                             f"{row.get('source_district_id')} / {row.get('source_neighbourhood_id')}"
                         )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             identifier = arguments[1]
             if entity_type == "property":
@@ -245,13 +245,13 @@ class PlayerCommandInterface:
                                 f"  {staff.get('person_name') or staff.get('person_id')} | "
                                 f"{staff.get('role_title')} | {staff.get('employment_status')}"
                             )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if entity_type == "address":
                 detail = lookup.address_detail(identifier)
                 if detail is None:
                     return CommandResult(True, "Address not found.")
                 address = detail["address"]
-                return CommandResult(True, "\\n".join((
+                return CommandResult(True, "\n".join((
                     f"Address: {address['address_id']}",
                     f"Label: {address.get('address_label')}",
                     f"Property: {address.get('property_id')}",
@@ -301,7 +301,7 @@ class PlayerCommandInterface:
                         f"{address.get('address_label', 'address unavailable')} | "
                         f"property {row.get('property_id')}"
                     )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             record = lookup.get(entity_type, identifier)
             if record is None:
@@ -316,7 +316,7 @@ class PlayerCommandInterface:
             for field in fields:
                 if field in record and record[field] is not None:
                     lines.append(f"{field.replace('_', ' ').title()}: {record[field]}")
-            return CommandResult(True, "\\n".join(lines))
+            return CommandResult(True, "\n".join(lines))
         except (KeyError, ValueError):
             return CommandResult(False, "Property lookup unavailable.")
         except Exception:
@@ -466,7 +466,7 @@ class PlayerCommandInterface:
                 records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
                 if not records:
                     return CommandResult(True, "No surveillance operations have been created.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{item.operation_id} | case {item.case_id} | {item.status} | {item.purpose}"
                     for item in records
                 ))
@@ -510,7 +510,7 @@ class PlayerCommandInterface:
                     f"Summary {item.derivative_id} | sources {','.join(item.source_observation_ids)} | {item.content}"
                     for item in operation.derivatives
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action == "coverage":
                 coverage = assess_coverage(operation)
                 return CommandResult(True, f"{coverage.coverage_state} | observations {coverage.observation_count} | {coverage.conclusion}")
