@@ -119,6 +119,24 @@ _SCHOOL_COURSES = {
         "Honours panel practice", "Medal history and protocol"),
 }
 
+
+_EXTRA_COURSES = {
+    "RECRUIT": ("Wellbeing and professional resilience", "Recruit field portfolio review"),
+    "GENERAL": ("Advanced community problem-solving", "Operational learning review", "Experienced officer assessment"),
+    "CPD": ("Annual integrated refresher scenario", "Digital practice update", "Annual professional learning review"),
+    "SUPERVISORY": ("Advanced people leadership", "Supervisor mentoring practicum", "Supervisory command board"),
+    "COMMAND": ("National resilience strategy", "Executive crisis simulation", "Chief command assessment board"),
+    "INTELLIGENCE": ("Advanced analytical methods", "Intelligence fusion exercise", "Intelligence leadership board"),
+    "INVESTIGATIONS": ("Complex investigation strategy", "Major case simulation", "Investigative leadership board"),
+    "FORENSIC": ("Advanced forensic interpretation", "Scientific case conference", "Forensic leadership board"),
+    "AVIATION": ("Advanced simulator proficiency", "Flight examiner preparation", "Aviation leadership and safety board"),
+    "TRAFFIC": ("Advanced collision reconstruction awareness", "Network-wide traffic scenario", "Traffic leadership board"),
+    "PUBLIC-ORDER": ("Large-scale event simulation", "Multi-agency command exercise", "Public safety leadership board"),
+    "SPECIALIST-OPS": ("Advanced specialist judgement", "Integrated specialist simulation", "Specialist leadership board"),
+    "EXCELLENCE": ("Master instructor practice", "Academy research capstone", "Professional excellence board"),
+    "HONOURS": ("Citation moderation", "Decoration panel leadership", "Honours case review", "Service record verification", "Award protocol practicum", "Honours annual board"),
+}
+
 _SCHOOL_CADRES = {
     "RECRUIT": "RECRUIT", "GENERAL": "ALL", "CPD": "ALL_RANKS",
     "SUPERVISORY": "SUPERVISOR", "COMMAND": "SENIOR_COMMAND",
@@ -140,7 +158,7 @@ def _build_courses() -> tuple[CourseSpec, ...]:
     courses = []
     for school_ref, titles in _SCHOOL_COURSES.items():
         cadre = _SCHOOL_CADRES[school_ref]
-        for index, title in enumerate(titles, start=1):
+        for index, title in enumerate(titles + _EXTRA_COURSES.get(school_ref, ()), start=1):
             level = min(5, 1 + (index - 1) // 3)
             mandatory = school_ref in {"RECRUIT", "CPD"} or (
                 school_ref == "SUPERVISORY" and index <= 3
