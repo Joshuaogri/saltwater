@@ -1,6 +1,6 @@
 import unittest
 from runtime.bp19_interviews import (
-    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice
+    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role
 )
 
 
@@ -92,6 +92,22 @@ class BP19InterviewTests(unittest.TestCase):
             record_notice(self.planned(), notice="Notice", recipient_ref="person-1",
                           authority_ref="authority-1", actor="player", tick=1, event_id="n1")
 
+    def test_participant_role_is_recorded_for_registered_person(self):
+        r = assign_participant_role(self.planned(), person_ref="person-1",
+                                    role="INTERVIEWEE", actor="player",
+                                    tick=2, event_id="role-1")
+        self.assertEqual(dict(r.participant_roles)["person-1"], "INTERVIEWEE")
+        self.assertEqual(r.events[-1].action, "PARTICIPANT_ROLE_ASSIGNED")
+
+    def test_participant_role_rejects_unknown_person_and_role(self):
+        with self.assertRaises(InterviewError):
+            assign_participant_role(self.planned(), person_ref="unknown",
+                                    role="INTERVIEWEE", actor="player",
+                                    tick=2, event_id="role-1")
+        with self.assertRaises(InterviewError):
+            assign_participant_role(self.planned(), person_ref="person-1",
+                                    role="GUILTY", actor="player",
+                                    tick=2, event_id="role-1")
     def test_closed_interview_cannot_receive_turns(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
                          tick=3, event_id="evt-3")
