@@ -494,3 +494,10 @@ This is a reusable durable governance primitive, not proof of universal BP42 enf
 ## Focused game-access verification
 
 The independent BP42 workflow passed compilation and `tests.pkg001.test_bp42_game_access` in run `48559951428`. It verifies the compact game actor boundary: one player, NPC Director-controlled NPCs, explicit allow grants, default deny, explicit-deny precedence, purpose/resource scoping, per-field decisions and the exact player-only `bingo` reveal trigger. It does not claim provider-backed account authentication, durable policy administration, durable audit retention or universal integration across every domain. Those remain outside the compact single-player game-access baseline.
+
+
+## 31. BP42 process-local audit integrity hardening — 2026-12-11
+
+The compact player/NPC Director permission boundary now records decisions through a process-local append-only audit adapter with a SHA-256 hash chain. The public `records` view is an immutable tuple; each append links the canonical decision payload to the previous chain head. `verify()` recomputes the chain and detects record alteration, removal, reordering or a mismatched head. Regression tests cover normal verification, immutable public access and tamper detection.
+
+This improves integrity detection for the compact in-memory BP42 game-access boundary and supports BP42-AT-12 at that limited scope. It is deliberately **not** represented as durable or hostile-administrator-resistant audit storage: process restart loses the chain, and a privileged process able to rewrite both records and hashes could reconstruct it. The existing provider-backed security audit and durable governance paths remain separate. BP42 remains PARTIAL; the full cross-domain audit review and 14-criterion acceptance remain open. No Neon access, migration, policy deployment or production write was performed.
