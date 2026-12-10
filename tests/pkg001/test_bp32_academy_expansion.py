@@ -90,6 +90,8 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         self.assertTrue(interface.execute("start").ok)
+        self.assertIn("Module 1:", interface.execute(f"academy course {level_one}").message)
+        self.assertIn("Skill courses: 1000", interface.execute("academy curriculum").message)
         self.assertTrue(interface.execute(
             "academy eligibility ANALYST-1 30 4 INTELLIGENCE NPC-ACADEMY-BOARD"
         ).ok)
