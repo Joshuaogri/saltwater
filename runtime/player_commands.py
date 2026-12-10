@@ -134,6 +134,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
+    _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -869,6 +870,75 @@ def parse_player_command(
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "hr":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "hr list"),
+            "leave": (10, 'hr leave <leave-ref> <employment-ref> <category> <APPROVED|DECLINED> <start-tick> <end-tick> <authority-ref> <policy-ref> "<reason>"'),
+            "leave-show": (2, "hr leave-show <leave-ref>"),
+            "cancel-leave": (4, 'hr cancel-leave <leave-ref> <authority-ref> "<reason>"'),
+            "attendance": (9, 'hr attendance <attendance-ref> <employment-ref> <shift-ref> <status> <reported|verified|disputed|unverified> <start-tick|-> <end-tick|-> "<reason>"'),
+            "attendance-show": (2, "hr attendance-show <attendance-ref>"),
+            "payroll-check": (2, "hr payroll-check <attendance-ref>"),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use hr list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "HR command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "leave":
+            if args[3] not in {"APPROVED", "DECLINED"} or args[2] not in {"annual", "personal", "training", "public_service", "other"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Unsupported leave category or decision.",
+                    supplied_token=supplied,
+                ))
+            try:
+                start, end = int(args[4]), int(args[5])
+                if start < 0 or end <= start:
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Leave ticks must form a valid non-negative interval.",
+                    supplied_token=supplied,
+                ))
+        if action == "attendance":
+            if args[4] not in {"present", "late", "early_departure", "absent", "excused", "unverified"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Unsupported attendance status.",
+                    supplied_token=supplied,
+                ))
+            if args[5] not in {"reported", "verified", "disputed", "unverified"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Unsupported attendance verification.",
+                    supplied_token=supplied,
+                ))
+            if (args[6] == "-") != (args[7] == "-"):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Actual start and end ticks must both be supplied or both be -.",
+                    supplied_token=supplied,
+                ))
+            if args[6] != "-":
+                try:
+                    start, end = int(args[6]), int(args[7])
+                    if start < 0 or end < start:
+                        raise ValueError
+                except ValueError:
+                    return CommandParseResult(error=CommandParseError(
+                        ParseErrorCode.INVALID_VALUE, "Actual attendance ticks must be valid non-negative ticks.",
+                        supplied_token=supplied,
+                    ))
     elif definition.token == "training":
         action = args[0] if args else ""
         expected = {
