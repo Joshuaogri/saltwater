@@ -70,6 +70,13 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         self.assertIn("Curriculum:", describe_skill("SK-FITNESS-04"))
         self.assertIn("Faculty Capstone", list_skill_scenarios("SK-INTEL_ANALYSIS-10"))
 
+    def test_all_skill_courses_have_four_module_level_syllabi(self):
+        self.assertEqual(len(SKILL_COURSE_GUIDES), 1000)
+        detail = describe_skill_course("SKILL-SK-INTEL_ANALYSIS-10-L5")
+        self.assertIn("Leadership capstone", detail)
+        self.assertIn("Final assessment:", detail)
+        self.assertEqual(len(SKILL_COURSE_GUIDES["SKILL-SK-INTEL_ANALYSIS-10-L5"].modules), 4)
+
     def test_skill_courses_use_shared_bp32_enrolment_and_exact_prerequisites(self):
         self.assertEqual(len(SKILL_COURSES), 1000)
         self.assertGreaterEqual(len(COURSES), 1210)
