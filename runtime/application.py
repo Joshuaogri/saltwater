@@ -579,6 +579,10 @@ def create_postgres_player_application(
         investigation_supervisor=npc_investigation_supervisor,
         bp41_mailbox=bp41_mailbox,
     )
+    if event_engine is not None:
+        event_engine.register_completion_listener(
+            simulation_director.deliver_completed_event_notification
+        )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
         additional_registrars=(
