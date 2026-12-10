@@ -3,7 +3,8 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** APPROVED  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — BP34 finance domain and player-interface tests, plus compile, in GitHub Actions run `48558137996`
 
 ## Simple operating model
 
@@ -45,3 +46,20 @@ BP34 provides the basic financial ledger and budget controls. It records balance
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact finance workflow
+
+The existing BP34 runtime is connected to the text-first player interface through `finance`. NPC Director finance staff manage approved budgets, commitments and accounting journals.
+
+- `finance list`
+- `finance budget <budget-ref> <currency> <approved-minor> <authority-ref> <effective-from-tick> <effective-to-tick|->`
+- `finance budget-show <budget-ref>`
+- `finance commit <commitment-ref> <budget-ref> <amount-minor> <currency> <source-ref> <authority-ref>`
+- `finance commit-show <commitment-ref>`
+- `finance close <commitment-ref> <SETTLED|CANCELLED> <authority-ref>`
+- `finance journal <journal-ref> <currency> <source-ref> <authority-ref> <account:debit:credit[,account:debit:credit]> "<reason>"`
+- `finance journal-show <journal-ref>`
+
+Amounts are integer minor units. Commitments must fit the active budget and match its currency. Open and settled commitments consume budget; cancelled commitments release the reservation. A journal is recorded only when its debit and credit totals balance. Every journal retains its source, authority, actor and simulation tick. BP34 does not alter physical inventory or asset custody.
+
+Focused verification run `48558137996` passed compilation and both BP34 domain/player-interface suites. Finance records remain in-session only; no Neon write or durable restart persistence is claimed.
