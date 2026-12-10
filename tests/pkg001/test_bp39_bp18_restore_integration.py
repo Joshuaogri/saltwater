@@ -15,8 +15,11 @@ from runtime.bp18_suspects_offenders import (
     SuspectError, create_role, add_alternative, transition, persist_role_bp38,
     persist_role_correction_bp38, validate_bp18_checkpoint_records,
     bind_bp03_identity_from_postgres, authorised_role_view_bp42,
+    link_bp27_legal_process, link_bp28_court_outcome,
 )
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime import bp27_legal_processes as bp27
+from runtime import bp28_courts_outcomes as bp28
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameActor, GameActorKind, GameGrant,
     InMemoryGameAccessAudit, validate_hidden_truth_restore_gate,
@@ -308,6 +311,104 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
         self.assertIn("Independent source places the person elsewhere at the relevant time",
                       rows[1][1]["alternatives"])
         self.assertEqual(event_count, 1)
+
+
+    def test_bp27_authorised_charge_and_bp28_final_verdict_link_to_bp18(self):
+        case_id = f"case-legal-{self.prefix}"
+        person_ref = f"person-legal-{self.prefix}"
+        role = create_role(
+            role_id=f"role-legal-{self.prefix}", person_ref=person_ref,
+            case_id=case_id, role="ACCUSED_PERSON",
+            basis="case-specific evidence referral pending legal decision",
+            source_refs=(f"legal-source-{self.prefix}",),
+            actor="npc-director:bp18-legal-test", tick=10,
+            event_id=f"legal-role-created-{self.prefix}",
+        )
+        original = persist_role_bp38(
+            role, store=self.store, actor_ref="npc-director:bp18-legal-test",
+            tick=10, idempotency_key=f"bp18:legal-create:{self.prefix}",
+        )
+
+        legal = bp27.create_referral(
+            referral_id=f"referral-{self.prefix}", case_ref=case_id,
+            person_ref=person_ref, offence_ref=f"offence:{self.prefix}",
+            source_refs=(f"legal-source-{self.prefix}",),
+            actor_ref="npc-director:bp18-legal-test", tick=11,
+            event_id=f"bp27-created-{self.prefix}", reason="Evidence referral",
+        )
+        legal = bp27.submit_referral(
+            legal, actor_ref="player", tick=12,
+            event_id=f"bp27-submitted-{self.prefix}", reason="Submit for legal review",
+        )
+        legal = bp27.decide_referral(
+            legal, decision="CHARGE", decision_ref=f"decision-{self.prefix}",
+            charge_ref=f"charge-{self.prefix}", actor_ref="player", tick=13,
+            event_id=f"bp27-charge-{self.prefix}", reason="Charge authorised",
+        )
+        legal = bp27.file_with_court(
+            legal, court_ref=f"court-{self.prefix}",
+            filing_ref=f"filing-{self.prefix}", actor_ref="npc-director:bp18-legal-test",
+            tick=14, event_id=f"bp27-filed-{self.prefix}", reason="File authorised charge",
+        )
+        role = link_bp27_legal_process(
+            role, legal_process=legal, actor="player", tick=15,
+            event_id=f"bp18-charge-linked-{self.prefix}",
+        )
+        self.assertEqual(role.charge_refs, (f"charge-{self.prefix}",))
+
+        proceeding = bp28.receive_filing(
+            proceeding_id=f"proceeding-{self.prefix}",
+            court_ref=f"court-{self.prefix}", legal_filing_ref=f"filing-{self.prefix}",
+            legal_status=legal.status, charge_ref=legal.charge_ref,
+            case_ref=legal.case_ref, person_ref=legal.person_ref,
+            actor_ref="npc-director:bp18-legal-test", tick=16,
+            event_id=f"bp28-received-{self.prefix}", reason="Receive BP27 filing",
+        )
+        proceeding = bp28.list_hearing(
+            proceeding, hearing_ref=f"hearing-{self.prefix}",
+            actor_ref="player", tick=17,
+            event_id=f"bp28-listed-{self.prefix}", reason="List hearing",
+        )
+        proceeding = bp28.record_hearing(
+            proceeding, outcome="HELD", actor_ref="npc-director:bp18-legal-test",
+            tick=18, event_id=f"bp28-heard-{self.prefix}", reason="Hearing held",
+        )
+        proceeding = bp28.record_verdict(
+            proceeding, verdict="GUILTY",
+            judicial_decision_ref=f"judgment-{self.prefix}", actor_ref="player",
+            tick=19, event_id=f"bp28-verdict-{self.prefix}", reason="Final verdict",
+        )
+        role = link_bp28_court_outcome(
+            role, proceeding=proceeding, actor="player", tick=20,
+            event_id=f"bp18-verdict-linked-{self.prefix}",
+        )
+        self.assertEqual(role.role, "ACCUSED_PERSON")
+        self.assertEqual(role.court_proceeding_refs, (proceeding.proceeding_id,))
+        with self.assertRaises(SuspectError):
+            from dataclasses import replace as dataclass_replace
+            link_bp28_court_outcome(
+                role, proceeding=dataclass_replace(proceeding, case_ref="another-case"),
+                actor="player", tick=21, event_id=f"bp18-wrong-case-{self.prefix}",
+            )
+
+        persist_role_correction_bp38(
+            role, record_id=original.record_id, store=self.store,
+            actor_ref="player", tick=20,
+            source_ref=f"source:bp28-verdict-{self.prefix}",
+            reason="Record authoritative BP27 charge and BP28 verdict references",
+            idempotency_key=f"bp18:legal-correction:{self.prefix}",
+        )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM sw_core.canonical_record "
+                "WHERE supersedes_record_id=%s",
+                (original.record_id,),
+            ).fetchone()
+        payload = row[0]
+        self.assertEqual(payload["role"], "ACCUSED_PERSON")
+        self.assertEqual(payload["charge_refs"], [f"charge-{self.prefix}"])
+        self.assertEqual(payload["court_proceeding_refs"], [proceeding.proceeding_id])
+        self.assertTrue(any(event["action"] == "BP28_VERDICT_LINKED" for event in payload["events"]))
 
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
