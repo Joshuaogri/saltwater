@@ -570,7 +570,7 @@ def parse_player_command(
             "create": (6, 'scene create <scene-id> <scene-type> <location-ref> <authority-ref> "<purpose>"'),
             "show": (2, "scene show <scene-id>"),
             "state": (4, 'scene state <scene-id> <SCENE_STATE> "<reason>"'),
-            "access": (8, 'scene access <scene-id> <access-id> <person-ref> <role> <ENTER|EXIT|DISCOVERED_LATER> <purpose> <zone-ref> <uncertainty>'),
+            "access": (9, 'scene access <scene-id> <access-id> <person-ref> <role> <ENTER|EXIT|DISCOVERED_LATER> <purpose> <zone-ref> <uncertainty>'),
             "area": (5, 'scene area <scene-id> <area-id> "<description>" "<limitations>"'),
             "area-status": (6, 'scene area-status <scene-id> <area-id> <AREA_STATE> "<limitations>" "<reason>"'),
             "note": (7, 'scene note <scene-id> <note-id> "<description>" <source-ref|-> <certainty> "<limitation>"'),
