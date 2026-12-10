@@ -106,14 +106,22 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
 
     def test_database_rejects_update_and_delete_of_history(self):
         record = self.create()
-        for statement in (
-            "UPDATE sw_core.canonical_record SET recorded_tick=recorded_tick WHERE record_id=%s",
-            "DELETE FROM sw_core.canonical_record WHERE record_id=%s",
-        ):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            event_id = conn.execute(
+                "SELECT event_id FROM sw_core.canonical_record_event WHERE record_id=%s",
+                (record.record_id,),
+            ).fetchone()[0]
+        guarded_writes = (
+            ("UPDATE sw_core.canonical_record SET recorded_tick=recorded_tick WHERE record_id=%s", record.record_id),
+            ("DELETE FROM sw_core.canonical_record WHERE record_id=%s", record.record_id),
+            ("UPDATE sw_core.canonical_record_event SET recorded_tick=recorded_tick WHERE event_id=%s", event_id),
+            ("DELETE FROM sw_core.canonical_record_event WHERE event_id=%s", event_id),
+        )
+        for statement, identity in guarded_writes:
             with self.subTest(statement=statement):
                 with self.assertRaises(psycopg.Error):
                     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-                        conn.execute(statement, (record.record_id,))
+                        conn.execute(statement, (identity,))
 
 
     def test_latest_record_reads_and_reference_listing(self):
