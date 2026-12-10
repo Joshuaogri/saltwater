@@ -226,7 +226,7 @@ function runConsoleNavigation(event){
  const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
  let message="",target="";
  if(!raw)message="Enter a command. Type help to see the navigation commands.";
- else if(command==="help")message="Commands: help | where | home | map | records | property | businesses | organisations | academy | tests | workspace BP01–BP44 | back";
+ else if(command==="help")message="Commands: help | bridge | where | home | map | records | property | businesses | organisations | academy | tests | workspace BP01–BP44 | back";
  else if(command==="where")message="Current page: "+S.page+"\nBlueprint owner: "+(activeBlueprintId()||"none")+"\nMode: local navigation only; runtime disconnected.";
  else if(command==="back"){message="Returning to the previous browser page.";output.textContent="saltwater > "+raw+"\n"+message;history.back();return}
  else if(command==="workspace"){
