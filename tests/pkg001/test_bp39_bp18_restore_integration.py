@@ -175,8 +175,8 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
 
 
     def test_bp18_checkpoint_survives_physical_postgres_backup_and_restore(self):
-        if not shutil.which("pg_dump") or not shutil.which("pg_restore"):
-            self.skipTest("PostgreSQL backup/restore client tools are unavailable")
+        self.assertTrue(shutil.which("pg_dump"), "pg_dump is required for physical restore acceptance")
+        self.assertTrue(shutil.which("pg_restore"), "pg_restore is required for physical restore acceptance")
         self.create_bp18_record("physical-restore")
         checkpoint_id = self.recovery.capture_checkpoint(CheckpointSource(
             "disposable-ci", "saltwater", "main", "saltwater_test",
