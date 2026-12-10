@@ -197,6 +197,17 @@ class BP19InterviewTests(unittest.TestCase):
                               content="Summary.", source_turn_ids=("t1",),
                               actor="player", tick=4)
 
+    def test_generic_turn_path_cannot_bypass_npc_known_source_check(self):
+        planned = create_interview(interview_id="npc-guard-int", case_id="case-1",
+            participants=("npc:witness-1",), purpose="Witness account",
+            actor="npc-director:director-1", tick=1, event_id="npc-guard-created")
+        active = change_state(planned, state="ACTIVE", actor="player",
+                              tick=2, event_id="npc-guard-active")
+        with self.assertRaises(InterviewError):
+            add_turn(active, turn_id="npc-bypass", speaker_ref="npc:witness-1",
+                     kind="ANSWER", content="I saw a blue car.", tick=3,
+                     source_ref="hidden-truth-1")
+
     def test_npc_turn_requires_explicitly_known_source(self):
         planned = create_interview(interview_id="npc-int", case_id="case-1",
             participants=("npc:witness-1", "officer-2"), purpose="Witness account",
