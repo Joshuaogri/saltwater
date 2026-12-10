@@ -469,7 +469,7 @@ The focused run [48640967308](https://github.com/Joshuaogri/saltwater/actions/ru
 
 BP40 remains **PARTIAL**. The working command bridge is a meaningful integration step, but it does not complete the original interface catalogue. The remaining work is to connect the most useful record and workflow screens to their owning services, ensure every visible action has a real result or an honest unavailable state, and complete the original BP40 acceptance mapping for permissions, record presentation, accessibility, errors, privacy and continuity.
 
-The current record-search page is connected only to the BP02 geography registers. People, property lifecycle, police, cases, evidence and justice records must not be shown as searchable until their owning services are verified and safely exposed. Existing blueprint and Academy pages remain descriptive catalogue views unless backed by real records. No domain records, learner progress or NPC activity may be invented by the interface.
+The current record-search page is connected to the existing BP04 property/address/business lookup. Other domains are presented only through their verified owner list/status commands; this is not universal cross-domain search. People, property lifecycle, police, cases, evidence and justice records must not be shown as searchable until their owning services are verified and safely exposed. Existing blueprint and Academy pages remain descriptive catalogue views unless backed by real records. No domain records, learner progress or NPC activity may be invented by the interface.
 
 ## 31. Connected player workspace panels
 
