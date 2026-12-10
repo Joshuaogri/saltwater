@@ -58,7 +58,7 @@ jobs:
             tests: "tests.pkg001.test_bp13_crime_classification tests.pkg001.test_bp13_reference_catalogues tests.pkg001.test_bp13_iccs_crosswalk tests.pkg001.test_bp13_game_crime_hierarchy tests.pkg001.test_bp13_supplementary_sources tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
           - name: case-management
             # BP15 case registration, ownership, state transitions and history.
-            tests: "tests.pkg001.test_bp15_case_management tests.pkg001.test_postgres_case_port"
+            tests: "tests.pkg001.test_bp15_case_management tests.pkg001.test_postgres_case_port tests.pkg001.test_player_commands tests.pkg001.test_bp15_player_case_commands"
           - name: investigation
             # BP16 player-directed investigative work, tasks, source links and audit history.
             tests: "tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_player_commands tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_acceptance_reconciliation tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_specialist_read_authorization tests.pkg001.test_bp16_bp43_evidence_reconciliation tests.pkg001.test_bp16_compact_acceptance_catalogue"
