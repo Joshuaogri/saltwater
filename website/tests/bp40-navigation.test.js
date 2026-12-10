@@ -187,3 +187,34 @@ test("nested routes retain their owning blueprint and Academy sidebar context", 
   ctx.S.page = "academy-school~INTELLIGENCE";
   assert.equal(ctx.quickWorkspaceActive("academy"), true);
 });
+
+test("player console safely executes local navigation commands only", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("function runConsoleNavigation(event){");
+  const end = app.indexOf("function testsPage(){", start);
+  assert.ok(start >= 0 && end > start);
+  const field = { value: "help", focus() {} };
+  const output = { textContent: "" };
+  const calls = [];
+  const ctx = {
+    $: id => id === "player-command-input" ? field : id === "player-command-output" ? output : null,
+    S: { page: "console" },
+    byId: { BP32: {}, BP04: {} },
+    activeBlueprintId: () => "BP40",
+    go: route => calls.push(route),
+    history: { back: () => calls.push("back") }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(app.slice(start, end), ctx);
+  ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.match(output.textContent, /workspace BP01–BP44/);
+  field.value = "workspace BP32";
+  ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.deepEqual(calls, ["BP32"]);
+  field.value = "arrest PERSON-1";
+  ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.match(output.textContent, /Not connected/);
+  assert.deepEqual(calls, ["BP32"]);
+  assert.match(app, /id="player-command-form"/);
+  assert.match(app, /id="player-command-input"/);
+});
