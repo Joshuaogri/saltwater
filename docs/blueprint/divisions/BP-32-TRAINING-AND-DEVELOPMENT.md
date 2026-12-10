@@ -146,7 +146,7 @@ persistence integration is deliberately completed.
 **Status: COMPLETE**
 
 **Accepted scope:** Saltwater's fictional, text-first, single-player Police Academy.
-**Evidence:** GitHub Actions run [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+**Evidence:** GitHub Actions run [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48596088266).
 **Result:** 55/55 tests passed; BP32-AT-01–BP32-AT-10 passed.
 
 The completed Academy contains 210 courses, 14 schools/offices, 15 cadres,
