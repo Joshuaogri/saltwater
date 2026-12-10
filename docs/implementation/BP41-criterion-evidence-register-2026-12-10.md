@@ -34,7 +34,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - BP41 mailbox and Notifications folder are connected to the player command surface. BP12 incident intake now atomically enqueues an `INCIDENT_CREATED` work item in the existing BP35 queue; the player application registers a BP12 read-only reconciler, after which the existing BP42-authorised completion listener writes the BP41 notification through BP38. The code path is covered by unit tests, but has not been exercised against a live PostgreSQL runtime.
 - No production Neon writes, migrations, seeds, imports, uploads or configuration changes were performed. No Vercel operation was performed.
 
-**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. Remaining implementation work is the smallest safe connection for case assignment, overdue tasks, leave decisions and Chief updates, plus report reconciliation, delivery receipts and BP39 restart recovery; live persistence/provider verification remains outside this no-Neon-write boundary.
+**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. Case-owner assignment and BP05 Chief-term lifecycle events now have source-backed BP35 bridges. Remaining source integrations include overdue tasks and leave decisions, plus report reconciliation, delivery receipts and BP39 restart recovery; live persistence/provider verification remains outside this no-Neon-write boundary.
 
 
 ## 2026-12-10 implementation update — mailbox integration
@@ -77,3 +77,12 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - `runtime/bp15_case_owner_assigned_handler.py` verifies the append-only case event and its source event. The player application registers it with the existing BP35 engine; the BP41 mailbox allow-list displays **Case owner assigned**. The existing BP42-authorised NPC Director and BP38 mailbox record path are reused.
 - Focused verification passed in [Saltwater fast feedback run 48670061172](https://github.com/Joshuaogri/saltwater/actions/runs/48670061172), including compile, BP15 case-management, runtime orchestration, BP41 notifications/reporting and player-interface groups. These are database-free tests; no live PostgreSQL event dispatch or BP38 notification write is claimed.
 - Formal criterion disposition remains **2 PASS, 7 PARTIAL, 1 UNVERIFIED**. No production Neon writes, migrations, seeds or imports were performed; no Vercel operations were performed.
+
+
+## 2026-12-11 implementation update — BP05 Chief-term lifecycle notification bridge
+
+- The existing BP05 CHIEF_TERM_LIFECYCLE_RECORDED canonical event and append-only chief_term_event ledger are now connected to BP35 by migration 0104_bp05_chief_term_event_bp35_bridge.sql.
+- An AFTER INSERT trigger queues one idempotent BP35 work item in the same transaction as the canonical BP05 lifecycle event. It carries the original simulation_event.event_id as causation and fails the source transaction if work cannot be queued.
+- runtime/bp05_chief_term_lifecycle_handler.py performs read-only reconciliation of the lifecycle ledger row and canonical event attributes. The player application registers the handler; the BP41 mailbox allow-list labels the notification Chief term update.
+- The existing BP42-authorised NPC Director and BP38 mailbox persistence are reused. The bridge does not choose a player/NPC renewal decision or create an appointment; it only reports a lifecycle decision already recorded by BP05.
+- Focused verification is pending. The migration is repository code only and has not been applied to production Neon. No live PostgreSQL dispatch, BP38 notification write or BP39 restart recovery is claimed. BP41 remains 2 PASS, 7 PARTIAL, 1 UNVERIFIED.
