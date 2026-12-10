@@ -496,7 +496,7 @@ class PlayerCommandInterface:
                     f"Derivatives: {len(record.derivatives)}",
                 ]
                 lines.extend(
-                    f"{turn.turn_id} | {turn.speaker_ref} | {turn.kind} | {turn.content}"
+                    f"{turn.turn_id} | {turn.speaker_ref} | {turn.kind} | {turn.content}" + (f" | source: {turn.source_ref}" if turn.source_ref else "")
                     for turn in record.turns
                 )
                 lines.extend(
