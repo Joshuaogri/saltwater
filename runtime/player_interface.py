@@ -24,6 +24,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
+from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +97,7 @@ class PlayerCommandInterface:
         self._searches: dict[str, Any] = {}
         self._custody_records: dict[str, Any] = {}
         self._legal_processes: dict[str, Any] = {}
+        self._court_proceedings: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -149,6 +151,8 @@ class PlayerCommandInterface:
             return self._custody_command(command.arguments)
         if command.token == "legal":
             return self._legal_command(command.arguments)
+        if command.token == "court":
+            return self._court_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1099,6 +1103,99 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _court_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP28 court workflow; judges and clerks are NPC Director actors."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._court_proceedings:
+                    return CommandResult(True, "No court proceedings.")
+                return CommandResult(True, "\\n".join(
+                    f"{x.proceeding_id} | {x.status} | {x.verdict or 'NO VERDICT'} | case {x.case_ref}"
+                    for x in self._court_proceedings.values()
+                ))
+            if action == "receive":
+                proceeding_id, referral_id, filing_ref = arguments[1:]
+                if proceeding_id in self._court_proceedings:
+                    return CommandResult(False, "That court proceeding ID already exists.")
+                referral = self._legal_processes.get(referral_id)
+                if referral is None:
+                    return CommandResult(False, "BP27 legal referral not found in this game session.")
+                if referral.status != "FILED" or not referral.court_ref:
+                    return CommandResult(False, "Court can receive only a BP27 filing already marked FILED.")
+                tick = self._advance_interview_tick()
+                record = receive_filing(
+                    proceeding_id=proceeding_id, court_ref=referral.court_ref,
+                    legal_filing_ref=filing_ref, legal_status=referral.status,
+                    charge_ref=referral.charge_ref or "", case_ref=referral.case_ref,
+                    person_ref=referral.person_ref, actor_ref="npc-director:court-clerk",
+                    tick=tick, event_id=f"{proceeding_id}:received",
+                    reason=f"Received filed BP27 referral {referral_id}",
+                )
+                self._court_proceedings[proceeding_id] = record
+                return CommandResult(True, f"Court proceeding {proceeding_id} registered from BP27 filing {referral_id}.")
+            proceeding_id = arguments[1]
+            record = self._court_proceedings.get(proceeding_id)
+            if record is None:
+                return CommandResult(False, "Court proceeding not found.")
+            if action == "show":
+                lines = [
+                    f"Proceeding: {record.proceeding_id} | {record.status}",
+                    f"Court / filing / charge: {record.court_ref} / {record.legal_filing_ref} / {record.charge_ref}",
+                    f"Case / person: {record.case_ref} / {record.person_ref}",
+                    f"Hearings: {', '.join(record.hearing_refs) or 'None'}",
+                    f"Material: {', '.join(record.material_refs) or 'None'}",
+                    f"Rulings: {', '.join(record.rulings) or 'None'}",
+                    f"Verdict: {record.verdict or 'None'}",
+                    f"Sentence: {record.sentence_ref or 'None'}",
+                    f"Orders: {', '.join(record.order_refs) or 'None'}",
+                ]
+                lines.extend(
+                    f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in record.events
+                )
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "hearing":
+                updated = list_hearing(
+                    record, hearing_ref=arguments[2], actor_ref="player",
+                    tick=tick, event_id=f"{proceeding_id}:hearing:{tick}",
+                    reason=arguments[3],
+                )
+            elif action == "hear":
+                updated = record_hearing(
+                    record, outcome=arguments[2], actor_ref="npc-director:judge",
+                    tick=tick, event_id=f"{proceeding_id}:hearing-outcome:{tick}",
+                    reason=arguments[3],
+                )
+            elif action == "material":
+                updated = receive_material(
+                    record, source_ref=arguments[2], treatment=arguments[3],
+                    actor_ref="npc-director:judge", tick=tick,
+                    event_id=f"{proceeding_id}:material:{tick}", reason=arguments[4],
+                )
+            elif action == "verdict":
+                updated = record_verdict(
+                    record, verdict=arguments[2], judicial_decision_ref=arguments[3],
+                    actor_ref="npc-director:judge", tick=tick,
+                    event_id=f"{proceeding_id}:verdict:{tick}", reason=arguments[4],
+                )
+            elif action == "order":
+                updated = issue_order(
+                    record, order_ref=arguments[2], order_type=arguments[3],
+                    sentence_ref=None if arguments[4] == "-" else arguments[4],
+                    actor_ref="npc-director:judge", tick=tick,
+                    event_id=f"{proceeding_id}:order:{tick}", reason=arguments[5],
+                )
+            else:
+                return CommandResult(False, "Unsupported court action.")
+            self._court_proceedings[proceeding_id] = updated
+            return CommandResult(True, f"Court proceeding {proceeding_id} is now {updated.status}.")
+        except (CourtError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Court command unavailable.")
 
     def _legal_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP27 legal referral workflow; NPC Director controls legal decisions."""
