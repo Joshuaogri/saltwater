@@ -171,7 +171,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(result.ok, result.message)
         shown = interface.execute("interview show INT-NPC")
         self.assertIn("I saw the delivery van outside.", shown.message)
-        self.assertIn("BP22:SCENE-1", shown.message)
+        self.assertIn("npc:person-1 | ANSWER | I saw the delivery van outside. | source: BP22:SCENE-1", shown.message)
         self.assertEqual(calls[0][:4], (
             "INT-NPC", "npc:person-1", "ANSWER", "What did you see?"
         ))
