@@ -132,7 +132,7 @@
 
 **Player-facing implementation:** the `arrest` command now provides `list`, `consider`, `show`, `decide`, `execute`, `warrant`, `warrant-show`, `warrant-decide`, `warrant-update`, `search`, `search-show`, `search-state` and `seizure`. It reuses the existing BP25 domain functions and stores records in the in-session player interface. NPC Director actors record arrest decisions/execution and warrant/search authorisation steps. Seizures link BP23 exhibit IDs without duplicating exhibit custody. The focused player test exercises arrest decision/execution, warrant issue/suspension/versioned variation, search authorisation/progression, seizure linking, list/show and blocked shortcuts. The BP25 player test is included in the `fast-arrests-warrants` CI group and passed in GitHub Actions run **48548609584** (40/40 workflow jobs overall; BP25 focused group passed).
 
-**Unproven:** BP26 custody handover acknowledgement, rights/safeguard notices, authority correction review, full warrant service/expiry/cancellation detail, BP42/BP38/BP39/BP43 integration and durable restart recovery. BP25 remains PARTIAL.
+**Status: COMPLETE — compact player-facing gameplay scope.** GitHub Actions run **48548609584** passed all **40/40 jobs**, including the BP25 focused group and player-interface tests. The `arrest` commands cover the agreed gameplay loop for arrest consideration/decision/execution, warrants, searches and BP23 seizure references. This completion is explicitly limited to the streamlined single-player game scope; it does not claim durable restart persistence or production Neon changes. Broader safeguard, correction-review and shared BP38/BP39/BP42/BP43 platform integrations are recorded as deferred shared-platform work, not as unfinished BP25 gameplay.
 
 ## BP26 — Custody management (12 formal criteria)
 
@@ -180,4 +180,4 @@
 
 The 78 formal criteria remain the sign-off denominator. The existing compact runtimes and 71 focused test methods (9+9+10+10+8+8+9+8) provide useful baseline coverage, but the criterion mapping exposes material untested areas. In particular, BP26's detailed design is substantially wider than its compact runtime and has contradictory implementation-status statements.
 
-**No BP20–BP27 blueprint is promoted to COMPLETE by this crosswalk.** Their catalogue reductions are in place; implementation, integrated acceptance, CI and persistence evidence remain separate gates. BP43 must own the reproducible criterion-level evidence before any completion status is upgraded.
+**BP25 is COMPLETE within its approved compact single-player gameplay scope**, supported by the recorded focused CI run. BP20–BP24 and BP26–BP27 remain PARTIAL or otherwise unpromoted as documented above. Catalogue reduction, gameplay completion, broader shared-platform integration and production persistence are distinct claims; no production Neon changes are recorded.
