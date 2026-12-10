@@ -286,7 +286,7 @@ async function loadEvidence(){
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Evidence register unavailable.");
   status.textContent="Loaded from BP23 evidence service.";renderPagedText(results,status,data.message||"No exhibit records returned.");
- }catch(error){status.textContent=error.message||"Evidence register could not be loaded.";results.textContent="No data was changed. Check your player session and try again.";if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
+ }catch(error){status.textContent=error.message||"Evidence register could not be loaded.";renderPagedText(results,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function forensicsPage(){
  return pageHead("BP24 · FORENSICS WORKSPACE","Forensic examination register","Load examination and report status from the existing BP24 game service. This screen is read-only.","RENDER PLAYER API")+
@@ -305,7 +305,7 @@ async function loadForensics(){
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Forensic register unavailable.");
   status.textContent="Loaded from BP24 forensic service.";renderPagedText(results,status,data.message||"No examinations returned.");
- }catch(error){status.textContent=error.message||"Forensic register could not be loaded.";results.textContent="No data was changed. Check your player session and try again.";if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
+ }catch(error){status.textContent=error.message||"Forensic register could not be loaded.";renderPagedText(results,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function investigationsPage(){
  return pageHead("BP16 · INVESTIGATION WORKSPACE","Investigation register","View investigations returned by the existing player investigation service. This is a read-only list; creating or progressing investigations remains under player command control.","RENDER PLAYER API")+
@@ -330,7 +330,7 @@ async function loadInvestigations(){
   renderPagedText(results,status,data.message||"No investigation records returned.");
  }catch(error){
   status.textContent=error.message||"The investigation register could not be loaded.";
-  results.textContent="No data was changed. Check your player session and try again.";
+  renderPagedText(results,status,"No data was changed. Check your player session and try again.");
   if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
  }
 }
