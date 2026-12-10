@@ -1,6 +1,7 @@
 """BP38 real PostgreSQL adapter integration tests; disposable database only."""
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 try:
@@ -129,6 +130,24 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(latest.record_id, corrected.record_id)
         self.assertIn(corrected.record_id, [item.record_id for item in found])
         self.assertIn(corrected.record_id, [item.record_id for item in listed])
+
+    def test_concurrent_create_replay_produces_one_record_and_event(self):
+        key = f"bp38:concurrent:{uuid4().hex}"
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            records = list(pool.map(lambda _: self.create(key=key), range(4)))
+        self.assertEqual(len({record.record_id for record in records}), 1)
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            record_count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record WHERE idempotency_key=%s",
+                (key,),
+            ).fetchone()[0]
+            event_count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record_event WHERE idempotency_key=%s",
+                (key,),
+            ).fetchone()[0]
+        self.assertEqual(record_count, 1)
+        self.assertEqual(event_count, 1)
+
 
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store)
