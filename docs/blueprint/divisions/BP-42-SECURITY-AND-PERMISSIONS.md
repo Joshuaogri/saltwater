@@ -501,3 +501,15 @@ The independent BP42 workflow passed compilation and `tests.pkg001.test_bp42_gam
 The compact player/NPC Director permission boundary now records decisions through a process-local append-only audit adapter with a SHA-256 hash chain. The public `records` view is an immutable tuple; each append links the canonical decision payload to the previous chain head. `verify()` recomputes the chain and detects record alteration, removal, reordering or a mismatched head. Regression tests cover normal verification, immutable public access and tamper detection. The focused BP42 workflow passed compilation and the full game-access test module in [run 48672598135](https://github.com/Joshuaogri/saltwater/actions/runs/48672598135).
 
 This improves integrity detection for the compact in-memory BP42 game-access boundary and supports BP42-AT-12 at that limited scope. It is deliberately **not** represented as durable or hostile-administrator-resistant audit storage: process restart loses the chain, and a privileged process able to rewrite both records and hashes could reconstruct it. The existing provider-backed security audit and durable governance paths remain separate. BP42 remains PARTIAL; the full cross-domain audit review and 14-criterion acceptance remain open. No Neon access, migration, policy deployment or production write was performed.
+
+
+## 32. Durable authorization-audit continuity verification — 2026-12-11
+
+BP42's existing `PostgresAuditSink` and canonical `sw_auth.audit` table remain the durable authorization-audit path; no parallel audit table or replacement sink was introduced. Migration 0042 already installs an owner-level `BEFORE UPDATE OR DELETE` guard that rejects mutation of audit records. The adapter writes decisions to this table, and the disposable PostgreSQL regression now verifies:
+
+- A BP42 audit decision written through `PostgresAuditSink` is visible through a separate fresh database connection.
+- The canonical actor/session/action/resource/purpose/outcome/reason/policy-version/time fields are retained.
+- Direct UPDATE and DELETE attempts are rejected by the append-only database trigger.
+- The original audit reason remains unchanged after both rejected attempts.
+
+The new test is included in the BP42 disposable PostgreSQL workflow. This verifies persistence and owner-level append-only enforcement against an isolated PostgreSQL 16 instance; it is not a production Neon check, backup/restore test, tamper-evident cryptographic chain, or independent audit-review workflow. The process-local BP42 game-access hash chain remains a separate lightweight integrity detector. No production Neon access, migration, credential change or write was performed.
