@@ -30,7 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, CADRES, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals)
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -112,6 +112,11 @@ class PlayerCommandInterface:
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
         self._recruit_cohorts: dict[str, Any] = {}\n        self._academy_practical_records: dict[str, dict[str, Any]] = {}
+        self._academy_obligations: dict[tuple[str, str], Any] = {}
+        self._academy_honours_referrals: dict[str, Any] = {}
+        self._academy_credits: dict[str, list[tuple[str, int]]] = {}
+        self._academy_credit_records: set[str] = set()
+        self._academy_calendar_month = 1
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1391,6 +1396,84 @@ class PlayerCommandInterface:
             if action == "practicals":
                 family = arguments[1] if len(arguments) > 1 else None
                 return CommandResult(True, list_practicals(family))
+            if action == "calendar":
+                self._academy_calendar_month = int(arguments[1])
+                return CommandResult(True, f"Academy calendar month set to {self._academy_calendar_month}. Due and overdue obligations are evaluated against this month.")
+            if action == "obligations":
+                person_ref, cadre = arguments[1:]
+                records = obligations_for_person(person_ref, cadre, self._academy_calendar_month)
+                for record in records:
+                    key = (person_ref, record.requirement_ref)
+                    if key not in self._academy_obligations:
+                        self._academy_obligations[key] = record
+                return CommandResult(True, f"Mandatory learning obligations for {person_ref} ({cadre}):\n" + self._academy_obligation_lines(person_ref))
+            if action == "obligation-show":
+                return CommandResult(True, self._academy_obligation_lines(arguments[1]))
+            if action == "obligation-book":
+                person_ref, requirement_ref = arguments[1:]
+                key = (person_ref, requirement_ref)
+                record = self._academy_obligations.get(key)
+                if record is None:
+                    return CommandResult(False, "Mandatory obligation not found. Use academy obligations <person-ref> <cadre>.")
+                self._academy_obligations[key] = book_obligation(record, self._academy_calendar_month)
+                return CommandResult(True, f"{person_ref} | {requirement_ref} | BOOKED for month {self._academy_calendar_month}.")
+            if action == "obligation-result":
+                person_ref, requirement_ref, outcome = arguments[1:]
+                key = (person_ref, requirement_ref)
+                record = self._academy_obligations.get(key)
+                if record is None:
+                    return CommandResult(False, "Mandatory obligation not found.")
+                self._academy_obligations[key] = assess_obligation(record, outcome, self._academy_calendar_month)
+                updated = self._academy_obligations[key]
+                return CommandResult(True, f"{person_ref} | {requirement_ref} | {updated.status} | {updated.last_outcome} | attempts {updated.attempts} | next due {updated.due_month}.")
+            if action == "credit":
+                record_id = arguments[1]
+                learner = self._training_records.get(record_id)
+                if learner is None or learner.status != "QUALIFIED":
+                    return CommandResult(False, "Elective credits require an awarded qualification on a passed learner record.")
+                course = COURSE_BY_REF.get(learner.course_ref)
+                if course is None:
+                    return CommandResult(False, "This course is not in the Academy credit catalogue.")
+                if record_id in self._academy_credit_records:
+                    return CommandResult(False, "Credit has already been recorded for this learner record.")
+                self._academy_credit_records.add(record_id)
+                self._academy_credits.setdefault(learner.person_ref, []).append((course.course_ref, course.credits))
+                total = sum(x[1] for x in self._academy_credits[learner.person_ref])
+                return CommandResult(True, f"{learner.person_ref} | {course.course_ref} | +{course.credits} credits | total {total}.")
+            if action == "transcript":
+                person_ref = arguments[1]
+                rows = self._academy_credits.get(person_ref, [])
+                total = sum(x[1] for x in rows)
+                detail = "\n".join(f"{ref} | {credits} credits" for ref, credits in rows)
+                return CommandResult(True, f"ACADEMY TRANSCRIPT | {person_ref} | {total} credits\n" + (detail or "No credits recorded."))
+            if action == "honours-refer":
+                referral_ref, operation_ref, person_ref, award_class, reason = arguments[1:]
+                if referral_ref in self._academy_honours_referrals:
+                    return CommandResult(False, "Honours referral reference already exists.")
+                referral = create_honours_referral(referral_ref, operation_ref, person_ref, award_class, reason)
+                self._academy_honours_referrals[referral_ref] = referral
+                return CommandResult(True, f"{referral.referral_ref} | {referral.person_ref} | {referral.award_class} | REFERRED from {referral.operation_ref}. Individual assessment required.")
+            if action == "honours-show":
+                referral = self._academy_honours_referrals.get(arguments[1])
+                if referral is None:
+                    return CommandResult(False, "Honours referral not found.")
+                return CommandResult(True, self._academy_honours_text(referral))
+            if action == "honours-assess":
+                referral_ref, contribution, criteria, assessor, notes = arguments[1:]
+                referral = self._academy_honours_referrals.get(referral_ref)
+                if referral is None:
+                    return CommandResult(False, "Honours referral not found.")
+                referral = assess_honours_referral(referral, int(contribution), int(criteria), assessor, notes)
+                self._academy_honours_referrals[referral_ref] = referral
+                return CommandResult(True, self._academy_honours_text(referral))
+            if action == "honours-issue":
+                referral_ref, authority, citation, reason = arguments[1:]
+                referral = self._academy_honours_referrals.get(referral_ref)
+                if referral is None:
+                    return CommandResult(False, "Honours referral not found.")
+                referral = issue_honours(referral, authority, citation, reason)
+                self._academy_honours_referrals[referral_ref] = referral
+                return CommandResult(True, self._academy_honours_text(referral))
             if action == "exercise":
                 family, exercise_ref, score_text, notes = arguments[1:]
                 score = int(score_text)
@@ -1471,6 +1554,27 @@ class PlayerCommandInterface:
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
+
+    def _academy_obligation_lines(self, person_ref: str) -> str:
+        rows = [record for (person, _), record in self._academy_obligations.items() if person == person_ref]
+        if not rows:
+            return "No mandatory learning obligations registered for this officer."
+        return "\n".join(
+            f"{r.requirement_ref} | {obligation_status(r, self._academy_calendar_month)} | due month {r.due_month} | attempts {r.attempts}"
+            for r in rows
+        )
+
+    @staticmethod
+    def _academy_honours_text(referral: Any) -> str:
+        return "\n".join((
+            f"Referral: {referral.referral_ref} | {referral.status}",
+            f"Operation: {referral.operation_ref} | Nominee: {referral.person_ref}",
+            f"Award class: {referral.award_class}",
+            f"Contribution / criteria: {referral.contribution_score if referral.contribution_score is not None else 'pending'} / {referral.criteria_score if referral.criteria_score is not None else 'pending'}",
+            f"Assessor: {referral.assessor_ref or 'pending'}",
+            f"Citation: {referral.citation or 'not issued'}",
+            f"Authority: {referral.authority_ref or 'not issued'}",
+        ))
 
     def _training_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP32 course-to-qualification workflow."""
