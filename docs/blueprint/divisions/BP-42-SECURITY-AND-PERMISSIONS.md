@@ -445,7 +445,7 @@ Focused regression coverage is in `tests/pkg001/test_bp42_game_access.py`. The m
 
 **Explicitly not performed:** no Neon connection, migration, schema application, credential change, production policy deployment, database write or upload.
 
-**BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Independent verification is run by `.github/workflows/bp42-focused.yml`; broader security integration and full verification remain PARTIAL.
+**BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Independent verification passed in GitHub Actions run `48559951428`; broader security integration and full verification remain PARTIAL.
 
 ## 30. BP-42 authorization of the shared Simulation Director (2026-12-09)
 
@@ -493,4 +493,4 @@ This is a reusable durable governance primitive, not proof of universal BP42 enf
 
 ## Focused game-access verification
 
-The independent BP42 workflow compiles `runtime/bp42_game_access.py` and runs `tests.pkg001.test_bp42_game_access`. It verifies the compact game actor boundary: one player, NPC Director-controlled NPCs, explicit allow grants, default deny, explicit-deny precedence, purpose/resource scoping, per-field decisions and the exact player-only `bingo` reveal trigger. It does not claim provider-backed account authentication, durable policy administration, durable audit retention or universal integration across every domain. Those remain outside the compact single-player game-access baseline.
+The independent BP42 workflow passed compilation and `tests.pkg001.test_bp42_game_access` in run `48559951428`. It verifies the compact game actor boundary: one player, NPC Director-controlled NPCs, explicit allow grants, default deny, explicit-deny precedence, purpose/resource scoping, per-field decisions and the exact player-only `bingo` reveal trigger. It does not claim provider-backed account authentication, durable policy administration, durable audit retention or universal integration across every domain. Those remain outside the compact single-player game-access baseline.
