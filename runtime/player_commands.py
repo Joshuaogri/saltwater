@@ -128,6 +128,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
     _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
     _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
+    _definition("legal", "Manage fictional legal referrals, charge decisions and court filing", "BP-27 Legal Processes", CommandClass.DOMAIN_MUTATION, "list|create|show|submit|decide|disclose|file"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -157,7 +158,8 @@ def render_command_help() -> str:
                   " [list|create|show|state|access|area|area-status|note|recovery]" if item.token == "scene" else
                   " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
-                  " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
+                  " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
+                  " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
 
@@ -769,6 +771,50 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Welfare check must be COMPLETED or DECLINED.", supplied_token=supplied))
         if action == "resolve" and args[2] not in {"ACCEPTED", "REJECTED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Transfer outcome must be ACCEPTED or REJECTED.", supplied_token=supplied))
+    elif definition.token == "legal":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "legal list"),
+            "create": (7, 'legal create <referral-id> <case-ref> <person-ref> <offence-ref> <source-ref[,source-ref]> "<reason>"'),
+            "show": (2, "legal show <referral-id>"),
+            "submit": (3, 'legal submit <referral-id> "<reason>"'),
+            "decide": (6, 'legal decide <referral-id> <CHARGE|NO_CHARGE|DEFER> <decision-ref> <charge-ref|-> "<reason>"'),
+            "disclose": (4, 'legal disclose <referral-id> <source-version-ref> "<reason>"'),
+            "file": (5, 'legal file <referral-id> <court-ref> <filing-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use legal list|create|show|submit|decide|disclose|file.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Legal command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "create" and any(not ref.strip() for ref in args[5].split(",")):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Source references must be non-empty.",
+                supplied_token=supplied,
+            ))
+        if action == "decide":
+            if args[2] not in {"CHARGE", "NO_CHARGE", "DEFER"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Decision must be CHARGE, NO_CHARGE or DEFER.",
+                    supplied_token=supplied,
+                ))
+            if (args[2] == "CHARGE") != (args[4] != "-"):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Only CHARGE requires a charge reference; use - otherwise.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
