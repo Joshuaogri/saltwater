@@ -30,6 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
+from runtime.bp41_mailbox import BP41MailboxService, MailboxError
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_academy_instructors import build_student_profile, instructor_reply, graduation_conversation_summary, normalise_activity
 from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES, describe_skill_course)
@@ -85,7 +86,8 @@ class PlayerCommandInterface:
                  npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
-                 training_record_store: Any | None = None):
+                 training_record_store: Any | None = None,
+                 bp41_mailbox: BP41MailboxService | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -101,6 +103,7 @@ class PlayerCommandInterface:
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
+        self.bp41_mailbox = bp41_mailbox
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -184,6 +187,8 @@ class PlayerCommandInterface:
             return self._dispatch(command.arguments)
         if command.token == "chief":
             return self._chief(command.arguments)
+        if command.token == "mail":
+            return self._mail(command.arguments)
         if command.token == "investigation":
             return self._investigation(command.arguments)
         if command.token == "interview":
@@ -480,6 +485,36 @@ class PlayerCommandInterface:
             return CommandResult(True, self.dispatch_console.render(snapshot))
         except Exception:
             return CommandResult(False, "Dispatcher console is unavailable.")
+
+    def _mail(self, arguments: tuple[str, ...] = ()) -> CommandResult:
+        if self.bp41_mailbox is None:
+            return CommandResult(False, "BP41 mailbox is not connected to the authoritative personnel directory.")
+        action = arguments[0] if arguments else "inbox"
+        try:
+            if action in {"inbox", "sent"}:
+                messages = self.bp41_mailbox.list_folder(action)
+                if not messages:
+                    return CommandResult(True, f"{action.title()} is empty.")
+                lines = [f"{action.title()} · {len(messages)} message(s)"]
+                for item in messages:
+                    peer = item.sender_ref if action == "inbox" else item.recipient_ref
+                    state = "UNREAD" if item.unread and action == "inbox" else "READ" if action == "inbox" else "SENT"
+                    lines.append(f"{item.message_id} | {state} | {peer} | tick {item.created_tick} | {item.subject}")
+                return CommandResult(True, "\n".join(lines))
+            if action == "send" and len(arguments) == 4:
+                item = self.bp41_mailbox.send(arguments[1], arguments[2], arguments[3])
+                return CommandResult(True, f"Message {item.message_id} sent to {item.recipient_ref}.")
+            if action == "read" and len(arguments) == 2:
+                from uuid import UUID
+                item = self.bp41_mailbox.mark_read(UUID(arguments[1]))
+                return CommandResult(True, f"From: {item.sender_ref}\nSubject: {item.subject}\nTick: {item.created_tick}\n\n{item.body}")
+            if action == "archive" and len(arguments) == 2:
+                from uuid import UUID
+                item = self.bp41_mailbox.archive(UUID(arguments[1]))
+                return CommandResult(True, f"Message {item.message_id} archived.")
+            return CommandResult(False, 'Use mail inbox, mail sent, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
+        except (MailboxError, ValueError) as exc:
+            return CommandResult(False, f"Mailbox action unavailable: {exc}")
 
     def _chief(self, arguments: tuple[str, ...] = ()) -> CommandResult:
         """Handle player Chief renewal and succession commands."""
