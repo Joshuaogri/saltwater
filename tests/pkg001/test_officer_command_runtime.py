@@ -85,6 +85,7 @@ class OfficerCommandRuntimeTests(unittest.TestCase):
         result = runtime.execute("officer-session", "help")
         self.assertTrue(result.ok)
         self.assertIn("patrol start", result.output)
+        self.assertIn("incident report", result.output)
         self.assertEqual(calls, [])
 
     def test_dispatch_uses_verified_officer_session(self):
