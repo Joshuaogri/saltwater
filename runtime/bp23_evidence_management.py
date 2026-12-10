@@ -296,3 +296,56 @@ def quarantine_exhibit(exhibit: Exhibit, *, actor_ref: str, tick: int,
         actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
         to_ref=exhibit.current_custodian_ref, purpose=reason)
     return replace(exhibit, state="QUARANTINED", custody=events)
+
+
+class BP23AccessError(PermissionError):
+    """Evidence disclosure was denied or could not be safely represented."""
+
+
+def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
+                           action: str, purpose: str,
+                           fields: tuple[str, ...]) -> dict:
+    """BP42-gated evidence projection for authorised read/export adapters.
+
+    The domain record remains unchanged. Record and source permissions are
+    checked before field projection; every returned field needs its own grant.
+    Export is a separate action from ordinary read.
+    """
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor, GameActorKind,
+    )
+
+    if not isinstance(policy, GameAccessPolicy):
+        raise BP23AccessError("an authoritative BP42 policy is required")
+    if not isinstance(exhibit, Exhibit):
+        raise BP23AccessError("a canonical exhibit record is required")
+    if action not in {"read", "export"}:
+        raise BP23AccessError("unsupported evidence output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP23AccessError("a declared evidence access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP23AccessError("an explicit unique field projection is required")
+    if actor_ref == "player":
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+    elif isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+        actor = GameActor(actor_ref, GameActorKind.NPC_DIRECTOR)
+    else:
+        raise BP23AccessError("actor must be the player or NPC Director")
+    try:
+        policy.require(actor, action=action,
+                       resource=f"exhibit:{exhibit.exhibit_id}", purpose=purpose)
+        policy.require_sources(
+            actor, tuple(exhibit.source_refs), action="read",
+            purpose=f"{purpose}:source",
+        )
+        record = asdict(exhibit)
+        if any(name not in record for name in fields):
+            raise BP23AccessError("requested evidence field is not part of the exhibit")
+        return policy.filter_fields(
+            actor, {name: record[name] for name in fields},
+            action="read_field", resource=f"exhibit:{exhibit.exhibit_id}",
+            purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP23AccessError("BP42 denied evidence disclosure") from exc
