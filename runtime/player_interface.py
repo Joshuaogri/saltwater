@@ -30,7 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -116,7 +116,7 @@ class PlayerCommandInterface:
         self._academy_honours_referrals: dict[str, Any] = {}
         self._academy_credits: dict[str, list[tuple[str, int]]] = {}
         self._academy_credit_records: set[str] = set()
-        self._academy_calendar_month = 1
+        self._academy_calendar_month = 1\n        self._academy_npc_cycles: dict[int, Any] = {}
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1417,6 +1417,26 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"{person_ref} enrolled on {spec.course_ref} — {spec.title}. Use training attendance, complete, assess and award to finish the shared course workflow.")
             if action == "cadres":
                 return CommandResult(True, "\\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
+            if action == "staff":
+                return CommandResult(True, "\\n".join(f"{ref} | {role}" for ref, role in ACADEMY_STAFF))
+            if action == "timetable":
+                return CommandResult(True, academy_timetable(arguments[1]))
+            if action == "npc-cycle":
+                month = int(arguments[1])
+                cycle = self._academy_npc_cycles.get(month)
+                if cycle is None:
+                    cycle = run_npc_academy_cycle(month)
+                    self._academy_npc_cycles[month] = cycle
+                return CommandResult(True, "\\n".join((
+                    f"NPC DIRECTOR ACADEMY CYCLE | MONTH {cycle.month}",
+                    f"Classes run: {cycle.classes_run}",
+                    f"NPC learners active: {cycle.npc_learners_active}",
+                    f"Assessments passed: {cycle.assessments_passed}",
+                    f"Remedial / rebook: {cycle.remedial_required}",
+                    f"Instructors active: {cycle.instructor_count}",
+                    cycle.narrative,
+                    "Cycle is idempotent for each month; repeat inspection does not duplicate NPC events.",
+                )))
             if action == "mandatory":
                 return CommandResult(True, "\\n".join(
                     f"{x.requirement_ref} | {x.title} | {x.audience} | every {x.interval_months} months | {x.assessment}"
