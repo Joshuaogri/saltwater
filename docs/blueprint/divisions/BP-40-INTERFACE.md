@@ -478,7 +478,7 @@ The browser workstation now exposes the fixed player workspace groups as pinned 
 Connected read-only commands include:
 - Operations: `dispatch`, `status`, `where`.
 - Cases: `investigation list`, `interview list`, `surveillance list`, `intelligence list`.
-- People: `profile`, `career`, `academy my-training`, `hr list`.
+- People: `profile`, `career`, `training list`, `hr list`.
 - Evidence/Scenes: `scene list`, `evidence list`, `forensics list`.
 - Department: `chief status`, `governance list`, `standards list`, `training list`.
 - Legal/Custody: `arrest list`, `custody list`, `legal list`, `court list`, `corrections list`.
@@ -491,3 +491,14 @@ The panels are read-only. They do not create sample records or duplicate domain 
 The focused BP40 workflow [run 159](https://github.com/Joshuaogri/saltwater/actions/runs/48643889645) passed all 20 browser navigation/catalogue tests, Python command/workspace/interface tests, HTTP transport tests and browser JavaScript syntax validation. GitHub Pages deployment [run 27](https://github.com/Joshuaogri/saltwater/actions/runs/48643889714) succeeded. This verifies the browser request wiring and static navigation contracts, not a live authenticated player session or BP41 service integration.
 
 BP40 remains **PARTIAL**. The remaining formal gaps include BP41 report/notification composition, universal BP42 authorization/redaction across all presentation surfaces, full accessibility and long-record handling, and the consolidated ten-criterion acceptance evidence.
+
+
+## 32. Read-only workspace panels, confirmation and long output
+
+The shared player workspace panels are restricted to existing read-only list/status/profile commands. In particular, the People panel uses `training list`; it does not call `academy my-training`, which can create a recruit cohort on first use. Recruit enrolment remains an explicit player-console command and is covered by the consequential-command confirmation step.
+
+The player console now asks for confirmation before runtime lifecycle changes, recruit entry and domain mutation commands. Cancelling leaves the command draft in the input and does not send a request to the player API. Read-only list, status, profile, help and navigation commands do not trigger this prompt. The owning backend still validates and authorizes every submitted command; this browser confirmation is an additional player-agency safeguard, not a replacement for server authorization.
+
+Runtime results use complete text in a bounded, scrollable region with line wrapping, an accessible live region, and descriptive labels/controls for workspace load buttons. The interface retains visible keyboard focus, skip navigation and active-route semantics.
+
+The latest confirmation/cancellation and long-output accessibility tests are being added to the focused BP40 suite. No new command, data store, migration or production Neon write is introduced.
