@@ -1,0 +1,73 @@
+import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+
+
+class BP27PlayerCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def _referral(self, referral_id="LR-1"):
+        result = self.interface.execute(
+            f'legal create {referral_id} CASE-1 PERSON-1 OFFENCE-1 SRC-1,SRC-2 "Refer for NPC legal review"'
+        )
+        self.assertTrue(result.ok, result.message)
+        self.assertTrue(self.interface.execute(
+            f'legal submit {referral_id} "Submit for NPC legal review"'
+        ).ok)
+
+    def test_charge_decision_disclosure_and_bp28_filing(self):
+        self._referral()
+        decision = self.interface.execute(
+            'legal decide LR-1 CHARGE DEC-1 CHG-1 "NPC legal officer authorises charge"'
+        )
+        self.assertTrue(decision.ok, decision.message)
+        self.assertIn("CHARGE_AUTHORISED", decision.message)
+        self.assertTrue(self.interface.execute(
+            'legal disclose LR-1 BP24:REPORT-1:V2 "Reference exact report version"'
+        ).ok)
+        filed = self.interface.execute(
+            'legal file LR-1 BP28:COURT-1 FILING-1 "NPC prosecutor files authorised charge"'
+        )
+        self.assertTrue(filed.ok, filed.message)
+        shown = self.interface.execute("legal show LR-1")
+        self.assertIn("FILED", shown.message)
+        self.assertIn("CHG-1", shown.message)
+        self.assertIn("BP24:REPORT-1:V2", shown.message)
+        self.assertIn("BP28:COURT-1", shown.message)
+        self.assertIn("npc-director:legal-officer", shown.message)
+        self.assertIn("npc-director:prosecutor", shown.message)
+        self.assertIn("LR-1", self.interface.execute("legal list").message)
+
+    def test_no_charge_and_defer_remain_distinct_and_cannot_be_filed(self):
+        self._referral("LR-NO")
+        no_charge = self.interface.execute(
+            'legal decide LR-NO NO_CHARGE DEC-NO - "NPC legal officer declines charge"'
+        )
+        self.assertTrue(no_charge.ok, no_charge.message)
+        self.assertIn("NO_CHARGE", no_charge.message)
+        blocked = self.interface.execute(
+            'legal file LR-NO BP28:COURT-1 FILING-NO "Attempt invalid filing"'
+        )
+        self.assertFalse(blocked.ok)
+
+        self._referral("LR-DEFER")
+        deferred = self.interface.execute(
+            'legal decide LR-DEFER DEFER DEC-DEFER - "NPC legal officer requests more material"'
+        )
+        self.assertTrue(deferred.ok, deferred.message)
+        self.assertIn("DEFERRED", deferred.message)
+        shown = self.interface.execute("legal show LR-DEFER")
+        self.assertIn("DEFERRED", shown.message)
+        self.assertNotIn("CHG-", shown.message)
+
+
+if __name__ == "__main__":
+    unittest.main()
