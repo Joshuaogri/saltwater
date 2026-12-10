@@ -1,8 +1,8 @@
 # Saltwater player runtime host contract
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Package:** PKG-006  
-**Status:** Existing in-process adapter plus a standard-library WSGI transport factory are implemented. A host-specific session resolver/provider and running backend mount are still required.
+**Status:** Existing runtime, host adapter, WSGI transport, Vercel Python command route and single-player session bootstrap are implemented in source. The Vercel deployment is not yet live because the project has reached its deployment API quota; end-to-end verification remains pending.
 
 ## Trust boundary
 
@@ -67,6 +67,18 @@ No provider exception, SQL detail, session/principal identifier or raw credentia
 - The website posts only `command_text` to that route with same-origin cookies. It never receives a game credential.
 - The WSGI factory is transport code, not a deployed service. The hosting application must inject the existing HostCredentialProvider and PostgresPlayerCommandRuntime into TrustedPlayerHostAdapter, mount the WSGI app at `/api/player/command`, and provide its existing trusted session resolver. Until that host wiring exists, the browser console correctly reports the bridge as unavailable.
 - No new database, public identity system, MCP server, ChatGPT app/plugin, OAuth integration, provider-specific identity mapping or production secret store is introduced.
+
+## Vercel single-player host integration
+
+The Vercel project is configured with SSO protection for all deployment routes. SSO is an outer access gate, not a player identity provider; Saltwater still verifies its own opaque game session in PostgreSQL. This is a single-player game, so the host resolves the one configured player rather than creating public accounts.
+
+- `api/player/bootstrap.py` exposes same-origin `POST /api/player/bootstrap`. It checks the request Origin, verifies an existing game cookie, and otherwise issues a new game session through the existing `PostgresSessionLifecycle` or `PostgresPlayerActivationService`.
+- The bootstrap response sets `saltwater_session` as Secure, HttpOnly, SameSite=Strict, Path=/, with a 12-hour lifetime. The raw credential is never returned in JSON or made available to browser JavaScript.
+- `api/player/command.py` exposes same-origin `POST /api/player/command` and mounts the existing WSGI transport. It reads the HttpOnly cookie server-side, constructs `TrustedHostContext`, resolves the credential through the existing host adapter, and lets PKG-005 verify the persisted session and permissions for every command.
+- The model/browser request body remains limited to `command_text` and optional `request_reference`; identity and credentials are not accepted in command JSON.
+- Vercel environment variables: `SALTWATER_RUNTIME_DATABASE_URL` points to the isolated `saltwater-game-runtime` Neon branch; `SALTWATER_DATABASE_URL` remains the existing read-only website connection. Player/principal IDs are server configuration, not browser inputs.
+- The runtime branch contains the approved 0040–0044 runtime, authorization, recruit and identity schema, plus the player-grant lookup migration. The initial player career is bound to its canonical person. Production Neon has not been modified.
+- The host handlers are committed to `main`, but are not live until a Vercel deployment succeeds. The current deployment request was rejected by Vercel's daily deployment API quota. No browser session cookie has been issued yet.
 
 ## Machine-readable tool contract
 
