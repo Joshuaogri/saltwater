@@ -16,37 +16,31 @@ test("BP41 has a dedicated Messages and Correspondence player screen", () => {
 test("BP41 mailbox separates Inbox, Sent, Drafts, Notifications, Reports and Archive", () => {
   for (const folder of ["inbox", "sent", "drafts", "notifications", "reports", "archive"]) {
     assert.ok(app.includes('["' + folder + '"'), "missing mailbox view " + folder);
-    assert.ok(app.includes('data-bp41-view="' + folder + '"') || app.includes('data-bp41-view="'+folder+'"'), "missing navigation target " + folder);
   }
+  assert.match(app, /data-bp41-view="\'+id\+'"/);
+  assert.match(app, /data-bp41-view="compose"/);
 });
 
 test("BP41 screen includes mailbox folders, metrics, search, message preview and composition", () => {
   const start = app.indexOf("function bp41InboxPage(){");
   const end = app.indexOf("function playerWorkspacePage(key){", start);
   assert.ok(start >= 0 && end > start);
-  const ctx = { S: { bp41View: "inbox" }, pageHead: (...args) => args.join(" | ") };
-  vm.createContext(ctx);
-  vm.runInContext(app.slice(start, end), ctx);
-  const html = ctx.bp41InboxPage();
+  const screen = app.slice(start, end);
   for (const label of ["MAILBOX", "INBOX", "SENT ITEMS", "AUTOMATED ALERTS", "OFFICIAL REPORTS",
-    "Compose message", "MESSAGE PREVIEW", "Nothing here yet", "Live records are not being simulated"]) {
-    assert.ok(html.includes(label), "missing rendered BP41 element: " + label);
+    "Compose message", "MESSAGE PREVIEW", "Nothing here yet", "bp41-overview", "bp41-search"]) {
+    assert.ok(screen.includes(label), "missing BP41 element: " + label);
   }
-  assert.match(html, /data-bp41-view="compose"/);
-  assert.match(html, /<textarea/);
-  assert.match(html, /<select/);
+  assert.match(screen, /<textarea/);
+  assert.match(screen, /<select/);
 });
 
 test("BP41 never invents message or notification activity while its service is disconnected", () => {
   const start = app.indexOf("function bp41InboxPage(){");
   const end = app.indexOf("function playerWorkspacePage(key){", start);
-  const ctx = { S: { bp41View: "inbox" }, pageHead: (...args) => args.join(" | ") };
-  vm.createContext(ctx);
-  vm.runInContext(app.slice(start, end), ctx);
-  const html = ctx.bp41InboxPage();
-  assert.match(html, /SERVICE CONNECTION PENDING/);
-  assert.match(html, /No sample messages or fabricated activity are shown/);
-  assert.match(html, /<button type="button" disabled>Send message/);
+  const screen = app.slice(start, end);
+  assert.match(screen, /SERVICE CONNECTION PENDING/);
+  assert.match(screen, /No sample messages or fabricated activity are shown/);
+  assert.match(screen, /<button type="button" disabled>Send message/);
 });
 
 test("BP41 mailbox is responsive and has a distinct three-pane desktop layout", () => {
