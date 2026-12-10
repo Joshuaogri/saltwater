@@ -63,7 +63,7 @@ jobs:
             # BP16 player-directed investigative work, tasks, source links and audit history.
             tests: "tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_player_commands tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_acceptance_reconciliation tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_specialist_read_authorization tests.pkg001.test_bp16_bp43_evidence_reconciliation tests.pkg001.test_bp16_compact_acceptance_catalogue"
           - name: victims-and-witnesses
-            # BP17 roles, contact provenance, needs, safeguarding, referrals, confidentiality and source-version history.
+            # BP17 roles, contact provenance, needs, safeguarding, referrals, confidentiality and typed snapshot round-trip.
             tests: "tests.pkg001.test_bp17_victims_witnesses"
           - name: suspects-and-offenders
             # BP18 reference-only suspect roles and immutable source history.
