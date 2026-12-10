@@ -29,6 +29,7 @@ from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
+from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +108,8 @@ class PlayerCommandInterface:
         self._standards_matters: dict[str, Any] = {}
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
+        self._hr_leave_records: dict[str, Any] = {}
+        self._hr_attendance_records: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -170,6 +173,8 @@ class PlayerCommandInterface:
             return self._standards_command(command.arguments)
         if command.token == "training":
             return self._training_command(command.arguments)
+        if command.token == "hr":
+            return self._hr_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1120,6 +1125,105 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _hr_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP33 leave and actual-attendance register."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                lines = [
+                    f"LEAVE {r.leave_ref} | {r.employment_ref} | {r.category} | {r.status}"
+                    for r in self._hr_leave_records.values()
+                ]
+                lines.extend(
+                    f"ATTENDANCE {r.attendance_ref} | {r.employment_ref} | {r.shift_ref} | {r.status} | {r.verification}"
+                    for r in self._hr_attendance_records.values()
+                )
+                return CommandResult(True, "\n".join(lines) if lines else "No HR leave or attendance records.")
+            if action == "leave":
+                leave_ref, employment_ref, category, decision, start, end, authority, policy, reason = arguments[1:]
+                if leave_ref in self._hr_leave_records:
+                    return CommandResult(False, "That leave reference already exists.")
+                tick = self._advance_interview_tick()
+                record = decide_leave(
+                    leave_ref=leave_ref, employment_ref=employment_ref,
+                    category=category, decision=decision,
+                    start_tick=int(start), end_tick=int(end),
+                    authority_ref=authority, policy_ref=policy,
+                    actor_ref="npc-director:hr", tick=tick,
+                    event_id=f"{leave_ref}:decision", reason=reason,
+                )
+                self._hr_leave_records[leave_ref] = record
+                return CommandResult(True, f"Leave {leave_ref} recorded as {decision}.")
+            if action == "leave-show":
+                record = self._hr_leave_records.get(arguments[1])
+                if record is None:
+                    return CommandResult(False, "Leave record not found.")
+                tick = self.kernel.status().world_tick
+                active = leave_is_active(record, tick=tick)
+                lines = [
+                    f"Leave: {record.leave_ref} | {record.status} | active now: {'YES' if active else 'NO'}",
+                    f"Employment / category: {record.employment_ref} / {record.category}",
+                    f"Interval: {record.start_tick}–{record.end_tick} | cancelled: {record.cancelled_tick if record.cancelled_tick is not None else 'No'}",
+                    f"Authority / policy: {record.authority_ref} / {record.policy_ref}",
+                ]
+                lines.extend(
+                    f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in record.events
+                )
+                return CommandResult(True, "\n".join(lines))
+            if action == "cancel-leave":
+                leave_ref, authority, reason = arguments[1:]
+                record = self._hr_leave_records.get(leave_ref)
+                if record is None:
+                    return CommandResult(False, "Leave record not found.")
+                tick = self._advance_interview_tick()
+                updated = cancel_leave(
+                    record, authority_ref=authority, actor_ref="npc-director:hr",
+                    tick=tick, event_id=f"{leave_ref}:cancel:{tick}", reason=reason,
+                )
+                self._hr_leave_records[leave_ref] = updated
+                return CommandResult(True, f"Leave {leave_ref} cancellation recorded.")
+            if action == "attendance":
+                attendance_ref, employment_ref, shift_ref, status, verification, start, end, reason = arguments[1:]
+                if attendance_ref in self._hr_attendance_records:
+                    return CommandResult(False, "That attendance reference already exists.")
+                tick = self._advance_interview_tick()
+                actor = "player" if verification in {"reported", "disputed"} else "npc-director:hr"
+                record = record_hr_attendance(
+                    attendance_ref=attendance_ref, employment_ref=employment_ref,
+                    shift_ref=shift_ref, status=status, verification=verification,
+                    actual_start_tick=None if start == "-" else int(start),
+                    actual_end_tick=None if end == "-" else int(end),
+                    actor_ref=actor, tick=tick, event_id=f"{attendance_ref}:recorded",
+                    reason=reason,
+                )
+                self._hr_attendance_records[attendance_ref] = record
+                return CommandResult(True, f"Attendance {attendance_ref} recorded as {status}/{verification}.")
+            if action == "attendance-show":
+                record = self._hr_attendance_records.get(arguments[1])
+                if record is None:
+                    return CommandResult(False, "Attendance record not found.")
+                lines = [
+                    f"Attendance: {record.attendance_ref} | {record.status} | {record.verification}",
+                    f"Employment / shift: {record.employment_ref} / {record.shift_ref}",
+                    f"Actual interval: {record.actual_start_tick if record.actual_start_tick is not None else 'not supplied'} – {record.actual_end_tick if record.actual_end_tick is not None else 'not supplied'}",
+                    f"Available to BP34 payroll input: {'YES' if attendance_available_for_payroll(record) else 'NO'}",
+                ]
+                lines.extend(
+                    f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in record.events
+                )
+                return CommandResult(True, "\n".join(lines))
+            if action == "payroll-check":
+                record = self._hr_attendance_records.get(arguments[1])
+                if record is None:
+                    return CommandResult(False, "Attendance record not found.")
+                eligible = attendance_available_for_payroll(record)
+                return CommandResult(True, f"{record.attendance_ref}: {'VERIFIED INPUT AVAILABLE' if eligible else 'NOT AVAILABLE — attendance is not verified'}. BP33 does not calculate or post pay.")
+            return CommandResult(False, "Unsupported HR action.")
+        except (HRError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
 
     def _training_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP32 course-to-qualification workflow."""
