@@ -94,6 +94,38 @@ class EventEngineTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.store.inspect(event_id)["outcome_ref"], f"geo-record:{event_id}")
 
+    def test_completion_listener_runs_before_event_commit_and_retries_on_failure(self):
+        self.start()
+        attempts = []
+        def listener(work, tick, receipt):
+            attempts.append(work.event_id)
+            if len(attempts) == 1:
+                raise RuntimeError("temporary notification persistence failure")
+        self.engine.register_completion_listener(listener)
+        event_id = self.engine.submit(self.definition("listener-retry"))
+        self.assertEqual(self.engine.dispatch_one().status, "failed")
+        self.assertEqual(self.store.inspect(event_id)["status"], "failed")
+        self.kernel.advance_tick()
+        self.assertEqual(self.engine.dispatch_one().status, "completed")
+        self.assertEqual(attempts, [event_id, event_id])
+
+    def test_completion_listener_is_not_called_for_failed_domain_handler(self):
+        self.start()
+        observed = []
+        self.engine.register_completion_listener(
+            lambda work, tick, receipt: observed.append(work.event_id)
+        )
+        failing = EventEngine(self.kernel, self.store, lambda work, spec: True)
+        failing.register(replace(
+            self.engine._handlers["geo.create"],
+            handle=lambda work, tick: HandlerReceipt(
+                False, error_code="domain_failure", retry_after_tick=tick + 1
+            ),
+        ))
+        event_id = failing.submit(self.definition("domain-failure"))
+        self.assertEqual(failing.dispatch_one().status, "failed")
+        self.assertEqual(observed, [])
+
     def test_permission_denial_quarantines_without_invoking_domain_handler(self):
         self.start()
         denied = EventEngine(self.kernel, self.store, lambda work, spec: False)
