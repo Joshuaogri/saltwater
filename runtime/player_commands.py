@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|eligibility|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1022,7 +1022,7 @@ def parse_player_command(
             "curriculum": (0, 0, "academy curriculum"),
             "courses": (0, 1, "academy courses [school-ref|category:<category>|cadre:<cadre>]"),
             "course": (1, 1, "academy course <course-ref>"),
-            "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
+            "eligibility": (5, 5, "academy eligibility <person-ref> <age> <service-years> <cadre> <authority-ref>"),\n            "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
             "cadres": (0, 0, "academy cadres"),
             "staff": (0, 0, "academy staff"),
             "timetable": (1, 1, "academy timetable <school-ref>"),
