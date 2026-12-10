@@ -103,7 +103,7 @@ def change_state(record, *, state, actor, tick, event_id, detail=""):
     return replace(record, state=state, events=record.events + (event,))
 
 
-def add_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=None):
+def _append_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=None):
     if record.state != "ACTIVE":
         raise InterviewError("turns can only be added to an active interview")
     if not all(isinstance(v, str) and v.strip() for v in (turn_id, speaker_ref, content)):
@@ -121,6 +121,14 @@ def add_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=No
         raise InterviewError("source reference must be non-empty")
     turn = InterviewTurn(turn_id, speaker_ref, kind, content, tick, source_ref)
     return replace(record, turns=record.turns + (turn,))
+
+
+def add_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=None):
+    """Append a player/ordinary participant turn; NPCs use add_npc_turn."""
+    if isinstance(speaker_ref, str) and speaker_ref.startswith("npc:"):
+        raise InterviewError("NPC turns must pass the known-source check")
+    return _append_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
+                        content=content, tick=tick, source_ref=source_ref)
 
 
 def append_correction(record, *, turn_id, speaker_ref, content, tick, source_ref=None):
@@ -248,5 +256,5 @@ def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
         raise InterviewError("NPC known sources must contain non-empty source references")
     if source_ref not in known_source_refs:
         raise InterviewError("NPC cannot answer from an undisclosed or unknown source")
-    return add_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
-                    content=content, tick=tick, source_ref=source_ref)
+    return _append_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
+                        content=content, tick=tick, source_ref=source_ref)
