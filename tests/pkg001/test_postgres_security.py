@@ -62,6 +62,63 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         self.verifier = PostgresSessionVerifier(connect)
         self.audit = PostgresAuditSink(connect)
 
+    def test_durable_audit_survives_new_connection_and_rejects_update_delete(self):
+        from runtime.security import SecurityAuditRecord
+
+        record = SecurityAuditRecord(
+            principal_id=self.principal_id,
+            session_id=self.session_id,
+            action="bp42.audit.integrity_test",
+            resource="security-audit:test",
+            purpose="security_audit_verification",
+            allowed=False,
+            reason="test_denial",
+            policy_version=self.policy,
+            decided_at=self.now,
+        )
+        self.audit.append(record)
+
+        # A fresh database connection must observe the committed audit row.
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT audit_id, action, resource, allowed, reason
+                       FROM sw_auth.audit
+                       WHERE session_id=%s AND action=%s
+                       ORDER BY audit_id DESC LIMIT 1""",
+                    (self.session_id, record.action),
+                )
+                row = cur.fetchone()
+        self.assertIsNotNone(row)
+        audit_id = row[0]
+        self.assertEqual(row[1:], (
+            record.action, record.resource, False, record.reason,
+        ))
+
+        # Owner-level append-only trigger rejects both mutation paths.
+        with self.assertRaises(psycopg.Error):
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE sw_auth.audit SET reason='rewritten' WHERE audit_id=%s",
+                        (audit_id,),
+                    )
+        with self.assertRaises(psycopg.Error):
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "DELETE FROM sw_auth.audit WHERE audit_id=%s",
+                        (audit_id,),
+                    )
+
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT reason FROM sw_auth.audit WHERE audit_id=%s",
+                    (audit_id,),
+                )
+                self.assertEqual(cur.fetchone()[0], "test_denial")
+
     def test_verifier_and_durable_audit_work_end_to_end(self):
         session = self.verifier.verify(self.token)
         self.assertEqual(session.principal_id, self.principal_id)
