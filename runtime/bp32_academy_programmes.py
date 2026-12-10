@@ -24,7 +24,7 @@ class CourseSpec:
     capacity: int = 24
     competency_refs: tuple[str, ...] = ()
     assessment_rubric_ref: str = "RUBRIC-BASELINE"
-    pass_mark: int = 70
+    pass_mark: int = 70\n    instructor_ref: str = "NPC-CHIEF-INSTRUCTOR"\n    facility_ref: str = "ACADEMY-CLASSROOM"
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +181,7 @@ def _build_courses() -> tuple[CourseSpec, ...]:
                 credits=1 + (level // 2), delivery=_DELIVERY[(index - 1) % len(_DELIVERY)],
                 assessment=_ASSESSMENT[(index - 1) % len(_ASSESSMENT)],
                 competency_refs=(f"COMP-{school_ref}-{index:03d}",),
-                assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,
+                assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,\n                instructor_ref=("NPC-RECRUIT-DIRECTOR" if school_ref == "RECRUIT" else "NPC-FLIGHT-INSTRUCTOR-01" if school_ref == "AVIATION" else "NPC-DRONE-INSTRUCTOR-01" if "drone" in title.lower() else "NPC-HONOURS-DIRECTOR" if school_ref == "HONOURS" else f"NPC-INSTRUCTOR-{((index - 1) % 12) + 1:02d}"),\n                facility_ref=("RECRUIT-SIMULATOR" if school_ref == "RECRUIT" else "FLIGHT-SIMULATOR" if school_ref == "AVIATION" else "INTELLIGENCE-LAB" if school_ref == "INTELLIGENCE" else "FORENSIC-LAB" if school_ref == "FORENSIC" else "ACADEMY-CLASSROOM"),
             ))
     return tuple(courses)
 
@@ -504,10 +504,10 @@ def academy_timetable(school_ref: str) -> str:
     for index, course in enumerate(rows[:12]):
         day = days[index % len(days)]
         slot = ("09:00", "13:00", "15:30")[index % 3]
-        instructor = instructors[index % len(instructors)]
+        instructor = course.instructor_ref or instructors[index % len(instructors)]
         lines.append(
             f"{day} {slot} | {course.course_ref} | {course.title} | "
-            f"L{course.level} | {course.delivery} | {instructor}"
+            f"L{course.level} | {course.delivery} | {instructor} | {course.facility_ref} | capacity {course.capacity}"
         )
     lines.append("Timetable is a repeatable game schedule; assessment outcomes are recorded separately.")
     return "\n".join(lines)
