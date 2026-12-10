@@ -7,6 +7,7 @@ on:
     paths:
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp38_postgres_integration.py"
+      - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
       - "db/migrations/0001_foundation.sql"
       - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
       - ".github/workflows/bp38-postgres-focused.yml"
