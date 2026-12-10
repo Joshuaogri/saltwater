@@ -2,11 +2,17 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** EXPANDED — APPROVED  
-**Implementation:** EXPANDED ACADEMY CORE IMPLEMENTED — ACCEPTANCE VERIFICATION IN PROGRESS  
-**Status:** IN PROGRESS — expanded curriculum, recruit programme, recurrent learning, specialist progression, practical simulators and honours workflows implemented; formal acceptance remains
-**Earlier baseline verification:** PASSED — compact BP32 domain and player-interface tests, plus compile, in GitHub Actions run 48557408804. This does not verify the expanded Academy.
+**Implementation:** COMPLETE — EXPANDED ACADEMY VERIFIED  
+**Status:** COMPLETE — all 14 formal ACA criteria passed; expanded Academy verified in GitHub Actions run 48592671251
+**Final expanded verification:** PASSED — 51 tests, including ACA-01–ACA-14, in GitHub Actions run 48592671251. Evidence: [BP32 expanded Academy acceptance record](../../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). Earlier compact verification run 48557408804 is retained as historical evidence.
 
-## Governing expanded Academy design\n\nThe authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 14 criteria.\n\nThe previous compact course workflow remains the shared foundation and is not being discarded. It is not sufficient to declare the expanded Academy complete.\n\n## Compact operating model retained
+## Governing expanded Academy design
+
+The authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 14 criteria.
+
+The previous compact course workflow remains the shared foundation and has been extended. Completion is established by the expanded Academy acceptance evidence linked above.
+
+## Compact operating model retained
 
 BP32 handles police courses, enrolment, attendance, completion, assessment and qualification awards. The player directs their own officer's participation. The NPC Director controls NPC learners, instructors, assessors and training staff.
 
@@ -79,9 +85,9 @@ Implementation reuses the existing BP32 training engine. The Academy catalogue i
 **Next phase:** implement Recruit School as a simple progression over the existing training records, with a recruit learning plan, required modules, examinations/practical assessments and an authorised graduation decision. Do not replace the existing recruitment or personnel systems.
 
 
-### Phase 3 — Recruit School: IMPLEMENTED AND FOCUSED-TESTED
+### Historical Phase 3 snapshot — superseded by the expanded Recruit School
 
-Recruit School now creates a mandatory eight-module learning plan over the existing BP32 training engine. The player/NPC Academy interface supports:
+At the earlier Phase 3 checkpoint, Recruit School created an eight-module learning plan. This historical checkpoint has since been expanded to 24 mandatory modules and a twelve-month calendar. The player/NPC Academy interface supports:
 
 - `academy recruit-start <cohort-id> <person-ref>` — creates the cohort and enrols the recruit on all eight mandatory modules.
 - `academy recruit-show <cohort-id>` — shows module-by-module progress.
@@ -101,9 +107,7 @@ The expanded BP32 runtime now includes a 210-course catalogue across 14 schools/
 delivery and assessment metadata, and a shared-engine Academy enrolment route.
 
 Practical training includes 100 range-simulator scenarios and 100 drone-simulator
-scenarios. Recruit School now has 24 mandatory modules, six Academy months, six
-supervised field months, seven practical pass gates and an authorised graduation
-decision. Recurrent learning includes ten requirement families with all-rank coverage,
+scenarios. Recruit School now has 24 mandatory modules, a detailed twelve-month calendar, six Academy months, six supervised field months, seven practical pass gates, an authorised graduation decision and a BP07 career-handoff reference. Recurrent learning includes ten requirement families with all-rank coverage,
 Chief/executive requirements, due/overdue/booked/remedial/deferred/renewed states.
 Qualified catalogue courses can add credits to an officer's transcript. Individual
 operation-linked honours referrals require separate contribution and criteria
@@ -113,14 +117,10 @@ through the Academy command interface.
 
 The expanded core is implemented in-session over the existing BP32 training engine.
 It does not claim durable restart persistence or production Neon integration.
-The 14 formal ACA criteria still require focused acceptance verification and
-cross-blueprint reconciliation before BP32 can be marked COMPLETE.
+All 14 formal ACA criteria have passed in run 48592671251. Cross-blueprint ownership remains intact: BP32 issues a BP07 handoff reference, BP06 owns the personnel qualification register, BP41 owns department-wide notifications, and BP38/BP39 own durable persistence. These boundaries do not create duplicate BP32 systems.
 
 
-The expanded Academy now has a dedicated formal acceptance suite at
-\`tests/pkg001/test_bp32_acceptance.py\` covering ACA-01–ACA-14, in addition to
-domain, player-interface and curriculum regression tests. Formal status remains
-IN PROGRESS until the new workflow run passes and evidence is recorded.
+The expanded Academy has a dedicated formal acceptance suite at `tests/pkg001/test_bp32_acceptance.py` covering ACA-01–ACA-14, in addition to domain, player-interface and curriculum regression tests. All passed in run 48592671251: 51 tests in 0.027 seconds.
 
 
 ### NPC Director simulation extension
@@ -139,3 +139,23 @@ Specialist Operations and Instructor development. This is a playable NPC simulat
 sample, not a claim that every one of Saltwater's 500 officers has been individually
 materialised. All such learner state remains in-session until an authorised
 persistence integration is deliberately completed.
+
+
+## Final BP32 completion record — 10 December 2026
+
+<badge>COMPLETE</badge>
+
+**Accepted scope:** Saltwater's fictional, text-first, single-player Police Academy.
+**Evidence:** GitHub Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+**Result:** 51/51 tests passed; ACA-01–ACA-14 passed.
+
+The completed Academy contains 210 courses, 14 schools/offices, 15 cadres,
+five course levels, mandatory and elective categories, 100 range simulator
+scenarios, 100 drone simulator scenarios, a 24-module twelve-month Recruit School,
+all-rank recurring training, specialist pathway prerequisites, qualification-linked
+credits, individual honours decisions and medal notifications, NPC staff and
+monthly NPC Director progression for 13 representative NPC learners.
+
+The recruit graduation record creates a BP07 career-handoff reference. BP32 does
+not itself promote or post the graduate. All records remain in-session; no
+production Neon writes or Vercel operations were used.
