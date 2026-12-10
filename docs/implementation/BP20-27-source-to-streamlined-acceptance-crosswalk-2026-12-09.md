@@ -68,7 +68,9 @@
 | BP22-AT-08 | Release, reopening and closure history | `test_lifecycle_release_and_reopen`; `test_access_log_never_fabricated_after_scene_closed` |
 | BP22-AT-09 | BP42, pause/time, BP39 and BP43 | No focused test demonstrates these integrated controls |
 
-**Unproven:** versioned scene geometry and sub-scenes, complete access authorisation, safety/contamination workflows, full search method/personnel provenance, restricted reads, paused-time behaviour, persistence and recovery.
+**Player-facing implementation:** `scene list/create/show/state/access/area/area-status/note/recovery` commands now reuse the existing BP22 runtime through `runtime/player_interface.py`. `tests/pkg001/test_player_interface.py` covers the basic scene lifecycle, access event, partial search area, note and BP23 reference; `tests/pkg001/test_player_commands.py` covers command parsing. GitHub Actions run **48545226430** on `c2a66338aa944c9c0ad4ba72e687229cf1cbea0d` passed all **40/40 jobs**, including `fast-crime-scenes` and `fast-player-interface`. Scene collections are in-session only; this is not a BP38/BP39 restore test.
+
+**Unproven:** versioned scene geometry and sub-scenes, complete access authorisation, safety/contamination workflows, full search method/personnel provenance, restricted reads, paused-time behaviour, BP42 integration, durable BP38/BP39 persistence/recovery and BP43 criterion-level evidence. BP22 remains PARTIAL.
 
 ## BP23 — Evidence management (10 formal criteria)
 
