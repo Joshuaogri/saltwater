@@ -255,7 +255,7 @@ def describe_course(course_ref: str) -> str | None:
     return (f"{c.course_ref} | {c.title}\nSchool: {c.school_ref} | Category: {c.category}\n"
             f"Level {c.level} — {_LEVEL_NAMES[c.level]} | Cadre: {c.cadre}\n"
             f"{'MANDATORY' if c.mandatory else 'ELECTIVE'} | {c.duration_weeks} weeks | "
-            f"{c.credits} credits | Delivery: {c.delivery} | Assessment: {c.assessment}")
+            f"{c.credits} credits | Capacity: {c.capacity} | Delivery: {c.delivery} | Assessment: {c.assessment}")
 
 
 # 100 range-training scenarios and 100 drone/sUAS simulation scenarios. Scores
