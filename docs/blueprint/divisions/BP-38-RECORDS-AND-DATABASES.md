@@ -4,7 +4,7 @@
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** PARTIAL — bounded registry, retention-policy and reference-adapter slices exist; overall database rollout and 14-criterion acceptance remain incomplete  
-**Implementation / test execution / verification:** Compact append-only record contract implemented; automated CI run pending. No durable database rollout or Neon write.  
+**Implementation / test execution / verification:** Compact append-only record contract implemented and focused tests passed in GitHub Actions run `48558665712`. BP38 overall remains PARTIAL against its 14 formal criteria. No durable production database rollout or Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -683,11 +683,11 @@ The baseline provides:
 
 The in-memory implementation is for deterministic tests and lightweight previews only. It is not a durable save system and must not be used to imply that records survive a process restart. BP39 remains responsible for durable persistence, checkpointing, backup, restore and recovery. Domain modules continue to own the meaning and lifecycle of their records; BP38 does not replace BP03–BP37 domain services.
 
-The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, added to the main-branch fast-feedback workflow. It covers record creation, typed references, idempotency, immutable corrections, history, provenance, defensive payload reads and invalid input.
+The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, also run independently in focused GitHub Actions workflow `48558665712`. Compilation and all record-contract tests passed. It covers record creation, typed references, idempotency, immutable corrections, history, provenance, defensive payload reads and invalid input.
 
 **Explicitly not performed:** no Neon connection, migration, schema change, seed, import, upload, production write or database mutation. Any future durable persistence work requires a separate user-authorised scope and storage estimate before a write.
 
-**BP38 compact reference-adapter status:** PARTIAL. The in-memory record contract is implemented for deterministic tests only; it is not durable persistence and does not establish overall BP38 completion. The 14 formal criteria remain separately evidence-gated.
+**BP38 compact reference-adapter status:** VERIFIED. The in-memory record contract and regression suite passed focused verification run `48558665712`. This is not durable persistence and does not establish overall BP38 completion. The 14 formal criteria remain separately evidence-gated; no Neon write or production database change was made.
 
 
 ## Implemented retention policy slice — 2026-12-07
