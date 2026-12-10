@@ -5,16 +5,17 @@ from runtime.postgres_case_port import PostgresCasePort, PostgresCasePortError
 
 
 class Cursor:
-    def __init__(self, row=None, rows=None):
+    def __init__(self, row=None, rows=None, fetchone_rows=None):
         self.row = row
         self.rows = list(rows or [])
+        self.fetchone_rows = list(fetchone_rows or [])
         self.calls = []
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
 
     def fetchone(self):
-        return self.row
+        return self.fetchone_rows.pop(0) if self.fetchone_rows else self.row
 
     def fetchall(self):
         return self.rows
@@ -66,15 +67,27 @@ class BP15PostgresCasePortTests(unittest.TestCase):
         self.assertEqual(result["case_state"], "ACTIVE")
         self.assertIn("change_case_state", cursor.calls[0][0])
 
-        cursor.row = ("SW-CASE-1", "npc-director:case-owner-2", False)
-        result = port.assign_case_owner(
+        owner_cursor = Cursor(fetchone_rows=[
+            ("SW-CASE-1", "npc-director:case-owner-2", False),
+            (91, "SW-CASE-1", "npc-director:case-owner", "npc-director:case-owner-2",
+             "player", 12, "Reallocate case", "source:case-1", "case:owner:1"),
+            (501,),
+            (502,),
+        ])
+        owner_port = PostgresCasePort(lambda: Connection(owner_cursor))
+        result = owner_port.assign_case_owner(
             case_id="SW-CASE-1", expected_owner_ref="npc-director:case-owner",
             new_owner_ref="npc-director:case-owner-2", actor_ref="player",
             tick=12, reason="Reallocate case", source_ref="source:case-1",
             idempotency_key="case:owner:1",
         )
         self.assertEqual(result["owner_ref"], "npc-director:case-owner-2")
-        self.assertIn("assign_case_owner", cursor.calls[1][0])
+        self.assertIn("assign_case_owner", owner_cursor.calls[0][0])
+        self.assertIn("sw_core.simulation_event", owner_cursor.calls[2][0])
+        self.assertIn("submit_event_work", owner_cursor.calls[3][0])
+        self.assertEqual(owner_cursor.calls[3][1][0:3], (
+            "CASE_OWNER_ASSIGNED", "police", "bp15:case:owner:assigned"
+        ))
 
     def test_case_reader_returns_canonical_case(self):
         cursor = Cursor(("SW-CASE-1", "Theft at terminal", "ACTIVE",
