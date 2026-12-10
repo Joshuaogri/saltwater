@@ -84,7 +84,10 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
     def test_player_can_browse_curriculum_cadres_and_practicals(self):
         self.assertIn("Courses:", self.interface.execute("academy curriculum").message)
         self.assertIn("AVIATION-001", self.interface.execute("academy courses AVIATION").message)
-        self.assertIn("Aviation Cadre", self.interface.execute("academy cadres").message)\n        self.assertIn("NPC-ACADEMY-COMMANDANT", self.interface.execute("academy staff").message)\n        self.assertIn("AVIATION-001", self.interface.execute("academy timetable AVIATION").message)\n        npc_cycle = self.interface.execute("academy npc-cycle 3")\n        self.assertTrue(npc_cycle.ok, npc_cycle.message)\n        self.assertIn("NPC learners active", npc_cycle.message)\n        self.assertEqual(npc_cycle.message, self.interface.execute("academy npc-cycle 3").message)
+        self.assertIn("Aviation Cadre", self.interface.execute("academy cadres").message)
+        self.assertIn("NPC-ACADEMY-COMMANDANT", self.interface.execute("academy staff").message)
+        self.assertIn("AVIATION-001", self.interface.execute("academy timetable AVIATION").message)
+        npc_cycle = self.interface.execute("academy npc-cycle 3")\n        self.assertTrue(npc_cycle.ok, npc_cycle.message)\n        self.assertIn("NPC learners active", npc_cycle.message)\n        self.assertEqual(npc_cycle.message, self.interface.execute("academy npc-cycle 3").message)
         self.assertIn("M-CHIEF", self.interface.execute("academy mandatory").message)
         self.assertIn("DRONE-100", self.interface.execute("academy practicals DRONE_SIMULATOR").message)
         self.assertIn("RANGE-100", self.interface.execute("academy practicals RANGE_SIMULATOR").message)
