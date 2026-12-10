@@ -64,6 +64,9 @@ from runtime.bp12_incident_created_handler import (
 from runtime.bp15_case_owner_assigned_handler import (
     PostgresCaseOwnerAssignedReader, bp15_case_owner_assigned_handler_spec,
 )
+from runtime.bp05_chief_term_lifecycle_handler import (
+    PostgresChiefTermLifecycleReader, bp05_chief_term_lifecycle_handler_spec,
+)
 from runtime.bp12_incident_supervision import (
     BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,
     PostgresNPCCommanderSelector,
@@ -583,6 +586,11 @@ def create_postgres_player_application(
         )
         event_engine.register(
             bp15_case_owner_assigned_handler_spec(PostgresCaseOwnerAssignedReader(connect))
+        )
+        event_engine.register(
+            bp05_chief_term_lifecycle_handler_spec(
+                PostgresChiefTermLifecycleReader(connect)
+            )
         )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
