@@ -1322,7 +1322,7 @@ def parse_player_command(
                 ))
     elif definition.token == "mail":
         action = args[0] if args else "inbox"
-        if action in {"inbox", "sent", "archived"} and len(args) != 1:
+        if action in {"inbox", "sent", "archived"} and len(args) != 1 and not (not args and action == "inbox"):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
                 f"mail {action} accepts no additional arguments.",
