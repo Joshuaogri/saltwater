@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -63,7 +63,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -82,7 +82,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -347,3 +347,15 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_bp15_case_commands_parse_exact_show_and_assignment_forms(self):
+        shown = parse_player_command("case show SW-CASE-15")
+        self.assertTrue(shown.ok)
+        self.assertEqual(shown.command.arguments, ("show", "SW-CASE-15"))
+        assigned = parse_player_command(
+            'case assign SW-CASE-15 npc-director:owner-1 npc-director:owner-2 "Reallocate workload" BP15:PLAYER-REQUEST case:owner:15'
+        )
+        self.assertTrue(assigned.ok, assigned.error)
+        self.assertEqual(assigned.command.permission_action, "player.command.case")
+        self.assertFalse(parse_player_command("case assign SW-CASE-15 - - \"Reason\" BP15:SRC key").ok)
+        self.assertFalse(parse_player_command("case assign SW-CASE-15").ok)
