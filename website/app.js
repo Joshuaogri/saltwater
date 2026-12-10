@@ -300,30 +300,6 @@ function testsPage(){
  panel("Current criterion snapshot","44-division dashboard",list([["BP02","37/37 verified"],["BP04","48/48 verified"],["BP05","38/49 verified; 3 partial"],["BP01 / BP03","Criterion evidence reconciliation pending"],["BP06–BP44","Original acceptance mapping in progress"],["Production Neon","No writes authorised"]]))+'</div>'+
  note("Interpretation","A consolidated test from the former BP01–BP15 plan is supporting evidence only. It does not discharge a full original BP acceptance catalogue. A green workflow proves only the assertions it actually ran.");
 }
-function ensurePlayerSession(){
- return;
-}
-/* legacy bootstrap removed: sign-in now requires the player access key. */
-async function legacyEnsurePlayerSession(){
- const chip=document.querySelector(".top-meta .chip.warn");
- if(chip)chip.textContent="CHECKING PLAYER SESSION";
- try{
-  const response=await fetch("/api/player/bootstrap",{
-   method:"POST",credentials:"same-origin",
-   headers:{"Content-Type":"application/json","Accept":"application/json"},
-   body:"{}"
-  });
-  const data=await response.json();
-  if(!response.ok||!data.ok)throw new Error(data.message||"Player session unavailable.");
-  if(chip){chip.textContent="PLAYER SESSION ACTIVE";chip.classList.remove("warn")}
-  const output=$("player-command-output");
-  if(output)output.textContent="saltwater > session\nWinnersroadmap · recruit · active.\nType help to begin.";
- }catch(error){
-  if(chip)chip.textContent="PLAYER SESSION UNAVAILABLE";
-  const output=$("player-command-output");
-  if(output)output.textContent="saltwater > session\nThe protected player session could not be started. Refresh the page after the server is available.";
- }
-}
 function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
