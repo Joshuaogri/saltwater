@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp22_crime_scenes import (
     SceneError, create_scene, set_scene_state, record_access, add_search_area,
     update_search_area, add_scene_note, link_recovery_request,
-    make_source_version_reader
+    make_source_version_reader, prepare_scene_output, BP22AccessError
 )
 
 
@@ -42,6 +42,29 @@ class BP22CrimeSceneTests(unittest.TestCase):
         updated_reader = make_source_version_reader(
             lambda scene_id: updated if scene_id == updated.scene_id else None)
         self.assertNotEqual(first, updated_reader("BP22:SCENE-scene-1"))
+
+    def test_scene_output_requires_bp42_record_source_and_field_permissions(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        scene = self.scene()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "scene:scene-1", "scene_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:case-1", "scene_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:incident-1", "scene_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "scene:scene-1/field/location_ref", "scene_review"),
+        ), InMemoryGameAccessAudit(), "bp22-output-test")
+        visible = prepare_scene_output(
+            policy, actor_ref="player", scene=scene, action="read",
+            purpose="scene_review", fields=("location_ref",),
+        )
+        self.assertEqual(visible, {"location_ref": "bp04:premises-1"})
+        with self.assertRaises(BP22AccessError):
+            prepare_scene_output(
+                policy, actor_ref="player", scene=scene, action="export",
+                purpose="scene_review", fields=("location_ref",),
+            )
 
     def test_scene_requires_authority_and_valid_actor(self):
         with self.assertRaises(SceneError):
