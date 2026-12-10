@@ -2,9 +2,9 @@
 
 **Project:** Saltwater — fictional, text-first, single-player simulation  
 **Branch:** `main`  
-**Verification:** GitHub Actions run [48602953279](https://github.com/Joshuaogri/saltwater/actions/runs/48602953279)  
-**Commit:** `aa6e94602d5c35bf2cd44f8372045e63c3cd2c52`  
-**Result:** PASS — 64 tests passed in 0.084 seconds; compilation passed.
+**Verification:** GitHub Actions run [48603278107](https://github.com/Joshuaogri/saltwater/actions/runs/48602953279)  
+**Commit:** `5aed9f18230b4239bd94dc947f846d10fcd0ebb5`  
+**Result:** PASS — 64 tests passed in 0.077 seconds; compilation passed.
 
 ## Verified catalogue
 
