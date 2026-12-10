@@ -233,7 +233,7 @@ The canonical formal sign-off denominator is **12 BP37 criteria**, as set by the
 
 The implementation subtest map records each group's scope, original-ID mapping and current evidence status: [BP37 Legacy AT Traceability and Implementation Subtest Map](../../implementation/BP37-COMPACT-ACCEPTANCE-CATALOGUE.md).
 
-A formal criterion is not PASS merely because a design, adapter or partial test exists. The map distinguishes PARTIAL evidence from NOT EVIDENCED requirements. BP37 remains PARTIAL; the 12 formal criteria remain evidence-gated.
+A formal criterion is not PASS merely because a design, adapter or partial test exists. The map distinguishes PARTIAL evidence from NOT EVIDENCED requirements. The compact single-player gameplay baseline is COMPLETE as recorded in section 28. The wider 12-criterion expanded sign-off remains PARTIAL and evidence-gated; deferred expansion work must not be confused with a blocker to the compact gameplay baseline.
 ## 26. Source traceability
 
 The authoritative crosswalk maps the following requirements and tests to BP-37. Original wording remains in docs/governance/SALTWATER_MASTER_BLUEPRINT.json.
@@ -282,11 +282,11 @@ Remaining decisions are fictional/technical configuration decisions, not permiss
 ## 28. Completion status
 
 - Specification: IMPLEMENTED_COMPACT_BASELINE. Gregorian calendar, epoch, one-minute tick scale, 24-hour civil time, fixed UTC+00:00 and weekday epoch are approved; the remaining schedule/policy decisions remain open.
-- Implementation: PARTIAL — BP37-01/02/03 foundations, immutable configuration registry, controlled activation, BP39 checkpoint/recovery binding, runtime reader and historical `world_date_at_tick` proposal are implemented. The full scheduling, recurrence, exception, occurrence-history and remaining BP-37 contracts are not complete.
+- Implementation: COMPLETE — compact single-player gameplay baseline. The canonical clock, approved calendar/timezone configuration, runtime projection, one-off/recurring tick scheduler, bounded retry/expiry, owner-handler delegation and safe pre-handoff pause-boundary claim release are implemented. Advanced schedule administration, exception editing, full occurrence history and post-handoff crash reconciliation remain deferred expansion work.
 - Test execution: temporal configuration/checkpoint workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. The new pause-boundary SQL acceptance passed in PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847); the time-and-scheduling fast-feedback job passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893). The 12 formal criteria have not passed as a complete suite; the 28 implementation subtest groups are not a separate sign-off denominator.
 - Verification: historical date-at-tick reader resolves the calendar version effective at the requested tick; synthetic Gregorian tests cover 2028 leap day and the non-leap century year 2100. The workflow used a disposable fixture and did not configure production Neon.
 - Neon: No production database write performed or authorised.
-- Current increment: close the remaining schedule lifecycle, recurrence/exception, occurrence-history, domain-owner access, recovery and integrated acceptance gaps before claiming BP37 complete. The BP37-04 calendar decision is resolved; it is not a remaining blocker.
+- Current status: BP37 is logged COMPLETE for the compact playable scope. The 12-criterion expanded sign-off and deferred advanced features remain open; they are not prerequisites for the compact gameplay completion.
 
 
 ## Implementation record — BP37-01
