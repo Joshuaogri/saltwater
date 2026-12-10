@@ -12,7 +12,8 @@ except ImportError:
     psycopg = None
 
 from runtime.bp18_suspects_offenders import (
-    SuspectError, create_role, persist_role_bp38, validate_bp18_checkpoint_records,
+    SuspectError, create_role, add_alternative, transition, persist_role_bp38,
+    persist_role_correction_bp38, validate_bp18_checkpoint_records,
     bind_bp03_identity_from_postgres, authorised_role_view_bp42,
 )
 from runtime.bp38_record_store import PostgresRecordStore
@@ -255,6 +256,58 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
                 )
                 self.assertEqual(drop_db.returncode, 0, drop_db.stderr[-4000:])
             in_pg16("rm", "-f", dump_path)
+
+
+    def test_disputed_role_and_alternative_are_durably_versioned_in_bp38(self):
+        role = create_role(
+            role_id=f"role-disputed-{self.prefix}",
+            person_ref=f"person-disputed-{self.prefix}",
+            case_id=f"case-disputed-{self.prefix}",
+            role="SUSPECT", basis="source-led allegation pending review",
+            source_refs=(f"initial-source-{self.prefix}",),
+            actor="npc-director:bp18-dispute-test", tick=20,
+            event_id=f"dispute-created-{self.prefix}",
+        )
+        original = persist_role_bp38(
+            role, store=self.store, actor_ref="npc-director:bp18-dispute-test",
+            tick=20, idempotency_key=f"bp18:disputed-create:{self.prefix}",
+        )
+        disputed = add_alternative(
+            role, explanation="Independent source places the person elsewhere at the relevant time",
+            actor="player", tick=21, event_id=f"dispute-alternative-{self.prefix}",
+            source_ref=f"alternative-source-{self.prefix}",
+        )
+        disputed = transition(
+            disputed, state="DISPUTED", actor="player", tick=22,
+            event_id=f"dispute-state-{self.prefix}",
+            detail="Material contradictory source requires review",
+        )
+        kwargs = dict(
+            record_id=original.record_id, store=self.store, actor_ref="player", tick=22,
+            source_ref=f"source:alternative-source-{self.prefix}",
+            reason="Append contradictory source and disputed designation",
+            idempotency_key=f"bp18:disputed-correction:{self.prefix}",
+        )
+        corrected = persist_role_correction_bp38(disputed, **kwargs)
+        replay = persist_role_correction_bp38(disputed, **kwargs)
+        self.assertEqual(corrected.record_id, replay.record_id)
+        self.assertEqual(corrected.version, 2)
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            rows = conn.execute(
+                "SELECT version,payload_json FROM sw_core.canonical_record "
+                "WHERE record_id=%s OR supersedes_record_id=%s ORDER BY version",
+                (original.record_id, original.record_id),
+            ).fetchall()
+            event_count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record_event WHERE record_id=%s",
+                (corrected.record_id,),
+            ).fetchone()[0]
+        self.assertEqual([row[0] for row in rows], [1, 2])
+        self.assertEqual(rows[0][1]["state"], "PROPOSED")
+        self.assertEqual(rows[1][1]["state"], "DISPUTED")
+        self.assertIn("Independent source places the person elsewhere at the relevant time",
+                      rows[1][1]["alternatives"])
+        self.assertEqual(event_count, 1)
 
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
