@@ -210,6 +210,7 @@ test("player console keeps local navigation and sends game commands to the trust
     go: route => calls.push(route),
     history: { back: () => calls.push("back") },
     window: { confirm: () => true },
+    renderPagedText: (target,status,text) => { target.textContent=text; },
     fetch: async (url, options) => {
       requests.push({url, options});
       return {ok:true, json:async()=>({ok:true,message:"Game command accepted."})};
@@ -251,12 +252,13 @@ test("BP40 record search uses the authenticated BP04 lookup command", async () =
     "record-q": { value: "Market Street" },
     "record-type": { value: "address" },
     "record-search-status": { textContent: "" },
-    "record-search-results": { textContent: "" }
+    "record-search-results": { id:"record-search-results", textContent: "" }
   };
   const requests = [];
   const ctx = {
     $: id => fields[id] || null,
     PLAYER_API: "https://saltwater-player-api.onrender.com",
+    document: {getElementById:()=>({innerHTML:"",querySelector:()=>null})},
     fetch: async (url, options) => {
       requests.push({url, options});
       return {ok:true, json:async()=>({ok:true,message:"Matches: 1\\nADDR-001 | Market Street | property SWPROP-001\\n  source: BP04:ADDR-SOURCE-1\\nUse inspect <entity-type> <stable-id> for full details, source and uncertainty where recorded."})};
@@ -379,6 +381,7 @@ test("BP40 workspace panel executes one authenticated owner command and renders 
     $: id => id === "workspace-result-evidence-scenes-1" ? output : null,
     document: {getElementById: id => id === "workspace-status-evidence-scenes-1" ? status : null},
     PLAYER_API: "https://saltwater-player-api.onrender.com",
+    renderPagedText: (target,status,text) => { target.textContent=text; },
     fetch: async (url, options) => {
       requests.push({url,options});
       return {ok:true,json:async()=>({ok:true,message:"EXHIBIT-001 | SEALED | Evidence store"})};
