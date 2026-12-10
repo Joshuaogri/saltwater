@@ -118,6 +118,18 @@ class BP15PostgresCasePortTests(unittest.TestCase):
         self.assertEqual(history[-1]["case_admin_payload"]["priority"], "HIGH")
         self.assertIn("ORDER BY effective_tick,case_event_id", cursor.calls[0][0])
 
+    def test_owner_assignment_rejects_overlong_event_key_before_database_call(self):
+        cursor = Cursor(None)
+        port = PostgresCasePort(lambda: Connection(cursor))
+        with self.assertRaises(ValueError):
+            port.assign_case_owner(
+                case_id="SW-CASE-1", expected_owner_ref=None,
+                new_owner_ref="npc-director:owner-1", actor_ref="player",
+                tick=1, reason="Initial allocation", source_ref="BP15:PLAYER-REQUEST",
+                idempotency_key="x" * 101,
+            )
+        self.assertEqual(cursor.calls, [])
+
     def test_validates_inputs_before_database_call(self):
         cursor = Cursor(None)
         port = PostgresCasePort(lambda: Connection(cursor))
