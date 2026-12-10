@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Automated verification:** PENDING — BP25 player command tests added to the fast-feedback workflow; final run pending.
 
 ## Simple operating model
 
