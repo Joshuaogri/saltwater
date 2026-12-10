@@ -30,6 +30,7 @@ The BP40 focused workflow passed:
    - Aviation qualification and renewal records;
    - individual honours assessment records;
    - complete dedicated content definitions for all 44 blueprints;
+   - rendered-page navigation target checks across all blueprint sections and all five detail views;
    - five detailed section views;
    - BP32 career-long Academy scope.
 
