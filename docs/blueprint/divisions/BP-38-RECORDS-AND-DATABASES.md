@@ -4,7 +4,7 @@
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** PARTIAL — bounded registry, retention-policy and reference-adapter slices exist; overall database rollout and 14-criterion acceptance remain incomplete  
-**Implementation / test execution / verification:** Compact append-only record contract implemented and focused tests passed in GitHub Actions run `48558665712`. BP38 overall remains PARTIAL against its 14 formal criteria. No durable production database rollout or Neon write.  
+**Implementation / test execution / verification:** Compact append-only record contract and bounded PostgreSQL adapter slice implemented. Eight selected disposable-PostgreSQL adapter tests, including concurrent create and correction replay, passed in run `48569413219`; the updated evidence record passed fast-feedback run `48569561651`. BP38 overall remains PARTIAL against its 14 formal criteria. No durable production database rollout or Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -647,7 +647,7 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 | BP38-AT-06 — Provenance and source integrity | PARTIAL | Source/actor/tick attribution and additive correction lineage are tested; source classification and import provenance are incomplete. |
 | BP38-AT-07 — Versioning and correction | PARTIAL | In-memory append-only versions, correction reasons and canonical-chain replay are tested; durable cross-domain correction is not. |
 | BP38-AT-08 — Atomic transactions | NOT EVIDENCED | The in-memory lock is not PostgreSQL transaction evidence. |
-| BP38-AT-09 — Concurrency and idempotency | PARTIAL | In-memory idempotency/conflict checks and locking exist; concurrent PostgreSQL stale-write/retry evidence is outstanding. |
+| BP38-AT-09 — Concurrency and idempotency | PARTIAL | Eight selected disposable-PostgreSQL adapter tests passed, including concurrent create replay and concurrent correction replay; broader cross-domain stale-write and invariant-race coverage remains outstanding. |
 | BP38-AT-10 — Event and outbox consistency | NOT EVIDENCED | No universal transactional outbox acceptance. |
 | BP38-AT-11 — Search and read models | NOT EVIDENCED | Reference lookup is a test adapter, not a rebuildable authorised projection. |
 | BP38-AT-12 — Security and privacy | NOT EVIDENCED | BP42 integration, classification, masking and export auditing are not proven across all stores. |
@@ -658,9 +658,9 @@ These statuses are conservative snapshots, not promotion by documentation. The i
 
 
 - Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: Bounded SW-NAM-001 registry persistence, BP11 text-record retention-policy contract and the in-memory canonical record reference adapter are implemented; overall BP-38 remains incomplete.
-- Test execution: SW-NAM-001 bounded SQL/concurrency/restore tests passed in run `45409845359`; the remaining BP-38 acceptance criteria are not executed evidence.
-- Verification: Bounded SW-NAM-001 slice passed; BP-38 overall remains incomplete.
+- Implementation: Bounded SW-NAM-001 registry persistence, BP11 text-record retention-policy contract, in-memory canonical record reference adapter and selected disposable-PostgreSQL adapter path are implemented; overall BP-38 remains PARTIAL.
+- Test execution: SW-NAM-001 bounded SQL/concurrency/restore tests passed in run `45409845359`; eight selected canonical-record PostgreSQL adapter tests passed in run `48569413219`; updated evidence documentation passed in run `48569561651`. The remaining BP-38 acceptance criteria are not executed evidence.
+- Verification: SW-NAM-001 bounded slice and canonical-record adapter slice passed their focused gates; BP-38 overall remains PARTIAL.
 - Neon connectivity: not newly tested by this specification task; no connectivity claim is made.
 - Neon writes: none performed or authorised.
 - Next division in fixed numeric order: BP-39 — Persistence and Recovery.
@@ -705,6 +705,6 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 A small, isolated GitHub Actions workflow, `.github/workflows/bp38-postgres-focused.yml`, now provisions disposable PostgreSQL 18, applies only the existing foundation migration and BP38 canonical-record migration 0099, and exercises the existing `PostgresRecordStore` adapter. It does not connect to Neon and does not run the full production migration chain.
 
-The initial workflow run [48569244736](https://github.com/Joshuaogri/saltwater/actions/runs/48569244736) passed the first six database integration tests. The expanded run [48569413219](https://github.com/Joshuaogri/saltwater/actions/runs/48569413219) then passed all eight selected tests, adding concurrent create replay and concurrent correction replay checks. The tests confirm that concurrent retries produce one canonical record/successor and one matching event.
+The initial workflow run [48569244736](https://github.com/Joshuaogri/saltwater/actions/runs/48569244736) passed the first six database integration tests. The expanded run [48569413219](https://github.com/Joshuaogri/saltwater/actions/runs/48569413219) passed all eight selected tests, adding concurrent create replay and concurrent correction replay checks. Concurrent retries produce one canonical record/successor and one matching event. The evidence update itself passed fast-feedback run [48569561651](https://github.com/Joshuaogri/saltwater/actions/runs/48569561651).
 
 This is bounded disposable-database evidence for the canonical record adapter, not proof of all 14 BP38 criteria, every domain transaction, full security enforcement, production persistence or recovery. No Neon connection, migration, seed, import, upload or production database mutation was performed.
