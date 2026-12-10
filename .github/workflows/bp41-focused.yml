@@ -10,8 +10,10 @@ on:
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
+      - "runtime/simulation_director.py"
       - "tests/test_bp41_mailbox.py"
       - "tests/pkg001/test_bp41_mailbox.py"
+      - "tests/pkg001/test_simulation_director.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md"
       - ".github/workflows/bp41-focused.yml"
@@ -39,3 +41,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run BP41 mailbox tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+      - name: Run BP41 NPC Director integration tests
+        run: python -m unittest tests.pkg001.test_simulation_director -v
