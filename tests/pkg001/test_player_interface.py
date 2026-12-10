@@ -120,8 +120,12 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 "source_ref": "BP14:HIDDEN-TRUTH",
                 "known_source_refs": (),
             }
+        guarded_store = InMemoryRuntimeStore()
+        guarded_kernel = RuntimeKernel(guarded_store)
+        guarded_kernel.transition(Lifecycle.READY)
+        guarded_kernel.close_bootstrap()
         guarded = PlayerCommandInterface(
-            self.kernel, self.profile, npc_interview_responder=ungrounded,
+            guarded_kernel, self.profile, npc_interview_responder=ungrounded,
         )
         self.assertTrue(guarded.execute("start").ok)
         self.assertTrue(guarded.execute(
