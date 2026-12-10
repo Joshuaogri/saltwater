@@ -4,7 +4,7 @@ from runtime.bp23_evidence_management import (
     EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer,
     resolve_transfer, record_condition, set_package_and_seal,
     submit_for_forensics, return_from_forensics, quarantine_exhibit,
-    make_source_version_reader
+    make_source_version_reader, prepare_exhibit_output, BP23AccessError
 )
 
 
@@ -111,6 +111,56 @@ class BP23EvidenceTests(unittest.TestCase):
             record_condition(self.held(), condition_id="C1",
                 description="x", assessor_ref="x", tick=2, event_id="e2",
                 limitation="x", actor_ref="player")
+
+    def test_evidence_output_requires_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        exhibit = self.exhibit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "exhibit:EX-001", "evidence_view"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:bp22:recovery-1",
+                      "evidence_view:source"),
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "exhibit:EX-001/field/description", "evidence_view"),
+        ), InMemoryGameAccessAudit(), "bp23-output-test")
+        visible = prepare_exhibit_output(
+            policy, actor_ref="player", exhibit=exhibit, action="read",
+            purpose="evidence_view", fields=("description",),
+        )
+        self.assertEqual(visible, {"description": "Metal fragment"})
+        with self.assertRaises(BP23AccessError):
+            prepare_exhibit_output(
+                policy, actor_ref="player", exhibit=exhibit, action="export",
+                purpose="evidence_view", fields=("description",),
+            )
+
+    def test_evidence_output_denies_source_or_field_without_individual_grant(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        exhibit = self.exhibit()
+        record_only = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "exhibit:EX-001", "evidence_view"),
+        ), InMemoryGameAccessAudit(), "bp23-source-denial")
+        with self.assertRaises(BP23AccessError):
+            prepare_exhibit_output(
+                record_only, actor_ref="player", exhibit=exhibit, action="read",
+                purpose="evidence_view", fields=("description",),
+            )
+
+        no_field = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "exhibit:EX-001", "evidence_view"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:bp22:recovery-1",
+                      "evidence_view:source"),
+        ), InMemoryGameAccessAudit(), "bp23-field-denial")
+        self.assertEqual(
+            prepare_exhibit_output(
+                no_field, actor_ref="player", exhibit=exhibit, action="read",
+                purpose="evidence_view", fields=("description",),
+            ),
+            {},
+        )
 
     def test_immutable_exhibit(self):
         e = self.exhibit()
