@@ -69,3 +69,15 @@ These are navigation integrations to existing screens. They do not imply that th
 - All 12 browser/catalogue/rendering tests passed.
 
 This is a practical keyboard-accessibility improvement, not a claim of full WCAG or assistive-technology certification.
+
+
+## Follow-on increment — live local command navigation
+
+**Verification:** [BP40 focused run 48583074044](https://github.com/Joshuaogri/saltwater/actions/runs/48583074044) — PASS.
+
+- The player command console now accepts local navigation commands: `help`, `where`, `home`, `map`, `records`, `property`, `businesses`, `organisations`, `academy`, `tests`, `workspace BP01–BP44`, and `back`.
+- Unknown/gameplay commands are explicitly reported as not connected; they do not produce simulated results or mutate state.
+- Nested routes retain the active BP identity in the sidebar, including BP32 Academy pages.
+- All 14 browser/catalogue/rendering tests passed, including console command and nested-route tests.
+
+This enables real website navigation through the command console, not authoritative police command execution.
