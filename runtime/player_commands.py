@@ -899,13 +899,13 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         if action == "leave":
-            if args[3] not in {"APPROVED", "DECLINED"} or args[2] not in {"annual", "personal", "training", "public_service", "other"}:
+            if args[3] not in {"annual", "personal", "training", "public_service", "other"} or args[4] not in {"APPROVED", "DECLINED"}:
                 return CommandParseResult(error=CommandParseError(
                     ParseErrorCode.INVALID_VALUE, "Unsupported leave category or decision.",
                     supplied_token=supplied,
                 ))
             try:
-                start, end = int(args[4]), int(args[5])
+                start, end = int(args[5]), int(args[6])
                 if start < 0 or end <= start:
                     raise ValueError
             except ValueError:
