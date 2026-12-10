@@ -8,9 +8,12 @@ on:
       - "runtime/bp42_game_access.py"
       - "runtime/bp41_notifications_reporting.py"
       - "runtime/redaction.py"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/application.py"
       - "tests/pkg001/test_bp42_game_access.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_redaction.py"
+      - "tests/pkg001/test_bp41_mailbox.py"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
   workflow_dispatch:
@@ -39,3 +42,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP41 mailbox authorization tests
+        run: python -m unittest tests.pkg001.test_bp41_mailbox -v
