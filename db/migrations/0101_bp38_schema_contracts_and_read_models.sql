@@ -30,6 +30,230 @@ INSERT INTO sw_core.record_schema_contract(
   'restricted',65536,true,
   'BP19 text interview record; dialogue and history remain in the BP19 payload.');
 
+CREATE TABLE sw_core.record_reference_namespace_contract (
+  namespace text PRIMARY KEY CHECK(namespace ~ '^[a-z][a-z0-9_-]{1,31}
+RETURNS trigger LANGUAGE plpgsql AS $contract$
+DECLARE contract_row sw_core.record_schema_contract%ROWTYPE;
+BEGIN
+  SELECT * INTO contract_row
+  FROM sw_core.record_schema_contract
+  WHERE owner_domain=NEW.owner_domain
+    AND record_type=NEW.record_type
+    AND schema_version=NEW.schema_version;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BP38 schema contract is not registered for %.% version %',
+      NEW.owner_domain,NEW.record_type,NEW.schema_version;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements_text(NEW.references_json) AS supplied(reference_value)
+    LEFT JOIN sw_core.record_reference_namespace_contract namespace
+      ON namespace.namespace=split_part(supplied.reference_value,':',1)
+    WHERE namespace.namespace IS NULL
+  ) THEN
+    RAISE EXCEPTION 'BP38 reference uses an unregistered typed namespace';
+  END IF;
+  IF octet_length(NEW.payload_json::text)>contract_row.max_payload_bytes THEN
+    RAISE EXCEPTION 'BP38 payload exceeds registered schema size limit';
+  END IF;
+  IF NOT (NEW.payload_json ?& ARRAY(
+    SELECT jsonb_array_elements_text(contract_row.required_payload_fields)
+  )) THEN
+    RAISE EXCEPTION 'BP38 payload is missing one or more required schema fields';
+  END IF;
+  RETURN NEW;
+END
+$contract$;
+
+CREATE TRIGGER canonical_record_schema_contract
+BEFORE INSERT ON sw_core.canonical_record
+FOR EACH ROW EXECUTE FUNCTION sw_core.validate_canonical_record_schema();
+
+CREATE FUNCTION sw_core.reject_record_schema_contract_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN
+  RAISE EXCEPTION 'BP38 schema contracts are versioned and append-only';
+END
+$guard$;
+CREATE TRIGGER record_schema_contract_append_only
+BEFORE UPDATE OR DELETE ON sw_core.record_schema_contract
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_record_schema_contract_mutation();
+
+CREATE VIEW sw_core.canonical_record_current AS
+SELECT r.*
+FROM sw_core.canonical_record r
+WHERE NOT EXISTS (
+  SELECT 1 FROM sw_core.canonical_record successor
+  WHERE successor.supersedes_record_id=r.record_id
+);
+
+-- The immutable event table is the transactional outbox: event and record writes
+-- share the adapter transaction, so an event cannot commit without its record.
+CREATE VIEW sw_core.canonical_record_outbox AS
+SELECT e.event_id,e.record_id,e.event_type,e.actor_ref,e.recorded_tick,
+       e.reason,e.idempotency_key,e.created_at,
+       r.owner_domain,r.record_type,r.schema_version,r.version,
+       r.content_digest,r.supersedes_record_id
+FROM sw_core.canonical_record_event e
+JOIN sw_core.canonical_record r ON r.record_id=e.record_id;
+
+CREATE VIEW sw_core.canonical_record_integrity AS
+SELECT
+  (SELECT count(*) FROM sw_core.canonical_record r
+   LEFT JOIN sw_core.record_schema_contract c
+     ON c.owner_domain=r.owner_domain AND c.record_type=r.record_type
+    AND c.schema_version=r.schema_version
+   WHERE c.owner_domain IS NULL) AS unregistered_schema_records,
+  (SELECT count(*) FROM sw_core.canonical_record_event e
+   LEFT JOIN sw_core.canonical_record r ON r.record_id=e.record_id
+   WHERE r.record_id IS NULL) AS orphan_events,
+  (SELECT count(*) FROM sw_core.canonical_record r
+   CROSS JOIN LATERAL jsonb_array_elements_text(r.references_json) supplied(reference_value)
+   LEFT JOIN sw_core.record_reference_namespace_contract n
+     ON n.namespace=split_part(supplied.reference_value,':',1)
+   WHERE n.namespace IS NULL) AS unregistered_reference_namespaces,
+  (SELECT count(*) FROM sw_core.canonical_record r
+   WHERE r.supersedes_record_id IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM sw_core.canonical_record p
+                     WHERE p.record_id=r.supersedes_record_id)) AS orphan_successors;
+
+CREATE INDEX canonical_record_type_version_idx
+  ON sw_core.canonical_record(owner_domain,record_type,version DESC,recorded_tick DESC);
+CREATE INDEX canonical_record_event_outbox_idx
+  ON sw_core.canonical_record_event(created_at,event_id);
+
+REVOKE ALL ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,sw_core.canonical_record_current,
+  sw_core.canonical_record_outbox,sw_core.canonical_record_integrity FROM PUBLIC;
+GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,sw_core.canonical_record_current,
+  sw_core.canonical_record_outbox,sw_core.canonical_record_integrity
+  TO sw_game_readonly,sw_game_command;
+
+COMMENT ON TABLE sw_core.record_reference_namespace_contract IS
+ 'BP38 append-only registry mapping typed reference namespaces to their authoritative blueprint owners.';
+COMMENT ON TABLE sw_core.record_schema_contract IS
+ 'BP38 append-only registry of record schema versions, owner blueprint, required fields, sensitivity and payload limits.';
+COMMENT ON VIEW sw_core.canonical_record_current IS
+ 'Rebuildable current-record read model; source rows and correction history remain append-only.';
+COMMENT ON VIEW sw_core.canonical_record_outbox IS
+ 'Transactional outbox view over immutable canonical record events committed with their source records.';
+COMMENT ON VIEW sw_core.canonical_record_integrity IS
+ 'Small reconciliation view for schema registration, event linkage and correction lineage integrity.';
+
+COMMIT;
+),
+  owning_blueprint text NOT NULL CHECK(owning_blueprint ~ '^BP-[0-9]{2}
+RETURNS trigger LANGUAGE plpgsql AS $contract$
+DECLARE contract_row sw_core.record_schema_contract%ROWTYPE;
+BEGIN
+  SELECT * INTO contract_row
+  FROM sw_core.record_schema_contract
+  WHERE owner_domain=NEW.owner_domain
+    AND record_type=NEW.record_type
+    AND schema_version=NEW.schema_version;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BP38 schema contract is not registered for %.% version %',
+      NEW.owner_domain,NEW.record_type,NEW.schema_version;
+  END IF;
+  IF octet_length(NEW.payload_json::text)>contract_row.max_payload_bytes THEN
+    RAISE EXCEPTION 'BP38 payload exceeds registered schema size limit';
+  END IF;
+  IF NOT (NEW.payload_json ?& ARRAY(
+    SELECT jsonb_array_elements_text(contract_row.required_payload_fields)
+  )) THEN
+    RAISE EXCEPTION 'BP38 payload is missing one or more required schema fields';
+  END IF;
+  RETURN NEW;
+END
+$contract$;
+
+CREATE TRIGGER canonical_record_schema_contract
+BEFORE INSERT ON sw_core.canonical_record
+FOR EACH ROW EXECUTE FUNCTION sw_core.validate_canonical_record_schema();
+
+CREATE FUNCTION sw_core.reject_record_schema_contract_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN
+  RAISE EXCEPTION 'BP38 schema contracts are versioned and append-only';
+END
+$guard$;
+CREATE TRIGGER record_schema_contract_append_only
+BEFORE UPDATE OR DELETE ON sw_core.record_schema_contract
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_record_schema_contract_mutation();
+
+CREATE VIEW sw_core.canonical_record_current AS
+SELECT r.*
+FROM sw_core.canonical_record r
+WHERE NOT EXISTS (
+  SELECT 1 FROM sw_core.canonical_record successor
+  WHERE successor.supersedes_record_id=r.record_id
+);
+
+-- The immutable event table is the transactional outbox: event and record writes
+-- share the adapter transaction, so an event cannot commit without its record.
+CREATE VIEW sw_core.canonical_record_outbox AS
+SELECT e.event_id,e.record_id,e.event_type,e.actor_ref,e.recorded_tick,
+       e.reason,e.idempotency_key,e.created_at,
+       r.owner_domain,r.record_type,r.schema_version,r.version,
+       r.content_digest,r.supersedes_record_id
+FROM sw_core.canonical_record_event e
+JOIN sw_core.canonical_record r ON r.record_id=e.record_id;
+
+CREATE VIEW sw_core.canonical_record_integrity AS
+SELECT
+  (SELECT count(*) FROM sw_core.canonical_record r
+   LEFT JOIN sw_core.record_schema_contract c
+     ON c.owner_domain=r.owner_domain AND c.record_type=r.record_type
+    AND c.schema_version=r.schema_version
+   WHERE c.owner_domain IS NULL) AS unregistered_schema_records,
+  (SELECT count(*) FROM sw_core.canonical_record_event e
+   LEFT JOIN sw_core.canonical_record r ON r.record_id=e.record_id
+   WHERE r.record_id IS NULL) AS orphan_events,
+  (SELECT count(*) FROM sw_core.canonical_record r
+   WHERE r.supersedes_record_id IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM sw_core.canonical_record p
+                     WHERE p.record_id=r.supersedes_record_id)) AS orphan_successors;
+
+CREATE INDEX canonical_record_type_version_idx
+  ON sw_core.canonical_record(owner_domain,record_type,version DESC,recorded_tick DESC);
+CREATE INDEX canonical_record_event_outbox_idx
+  ON sw_core.canonical_record_event(created_at,event_id);
+
+REVOKE ALL ON sw_core.record_schema_contract,sw_core.canonical_record_current,
+  sw_core.canonical_record_outbox,sw_core.canonical_record_integrity FROM PUBLIC;
+GRANT SELECT ON sw_core.record_schema_contract,sw_core.canonical_record_current,
+  sw_core.canonical_record_outbox,sw_core.canonical_record_integrity
+  TO sw_game_readonly,sw_game_command;
+
+COMMENT ON TABLE sw_core.record_schema_contract IS
+ 'BP38 append-only registry of record schema versions, owner blueprint, required fields, sensitivity and payload limits.';
+COMMENT ON VIEW sw_core.canonical_record_current IS
+ 'Rebuildable current-record read model; source rows and correction history remain append-only.';
+COMMENT ON VIEW sw_core.canonical_record_outbox IS
+ 'Transactional outbox view over immutable canonical record events committed with their source records.';
+COMMENT ON VIEW sw_core.canonical_record_integrity IS
+ 'Small reconciliation view for schema registration, event linkage and correction lineage integrity.';
+
+COMMIT;
+),
+  reference_kind text NOT NULL CHECK(length(btrim(reference_kind)) BETWEEN 1 AND 100),
+  unresolved_allowed boolean NOT NULL DEFAULT true
+);
+INSERT INTO sw_core.record_reference_namespace_contract(
+  namespace,owning_blueprint,reference_kind,unresolved_allowed
+) VALUES
+ ('case','BP-15','Canonical case reference',true),
+ ('bp19','BP-19','BP19 interview reference',false);
+
+CREATE FUNCTION sw_core.reject_reference_namespace_contract_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN
+  RAISE EXCEPTION 'BP38 reference namespace contracts are append-only';
+END
+$guard$;
+CREATE TRIGGER record_reference_namespace_contract_append_only
+BEFORE UPDATE OR DELETE ON sw_core.record_reference_namespace_contract
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_reference_namespace_contract_mutation();
+
 CREATE FUNCTION sw_core.validate_canonical_record_schema()
 RETURNS trigger LANGUAGE plpgsql AS $contract$
 DECLARE contract_row sw_core.record_schema_contract%ROWTYPE;
