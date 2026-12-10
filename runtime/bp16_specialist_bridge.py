@@ -905,7 +905,15 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
                               access_policy, operation, event_id, reason='',
                               participant_id=None, new_status=None, safe_contact_ref=None,
                               allowed_methods=(), outcome=None, needs_state=None,
-                              source_ref=None, new_person_ref=None, new_role=None):
+                              source_ref=None, new_person_ref=None, new_role=None,
+                              purpose=None, channel=None, authority_ref=None,
+                              source_version=1, verification_state="UNVERIFIED",
+                              expires_tick=None, need_category=None, need_detail=None,
+                              attributed_to=None, concern_id=None, safeguarding_basis=None,
+                              uncertainty=None, referral_id=None, provider_ref=None,
+                              referral_purpose=None, consent_state=None,
+                              disclosure_refs=(), referral_status=None,
+                              referral_outcome=None, confidentiality_state=None):
     dispatch = _progress_owner_record(investigation, registry, request_id, 'BP17',
         actor_ref, tick, access_policy)
     try:
@@ -915,20 +923,50 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
                 new_status=new_status, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
         elif operation == 'CONTACT_PREFERENCES':
             changed = bp17.set_contact_preferences(record, safe_contact_ref=safe_contact_ref,
-                allowed_methods=allowed_methods, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+                allowed_methods=allowed_methods, actor_ref=actor_ref, tick=tick, reason=reason,
+                event_id=event_id, verification_state=verification_state, expires_tick=expires_tick)
         elif operation == 'CONTACT_OUTCOME':
             changed = bp17.record_contact_outcome(record, outcome=outcome,
-                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+                purpose=purpose, channel=channel, authority_ref=authority_ref, source_ref=source_ref)
         elif operation == 'NEEDS_STATE':
             changed = bp17.set_needs_state(record, state=needs_state,
                 actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
         elif operation == 'SOURCE_LINK':
             changed = bp17.link_source(record, source_ref=source_ref,
-                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+                source_version=source_version)
         elif operation == 'ADD_ROLE':
             changed = bp17.add_role(record, participant_id=participant_id,
                 person_ref=new_person_ref, case_id=investigation.case_id, role=new_role,
                 source_ref=source_ref, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'NEED_DETAIL':
+            changed = bp17.record_need(record, category=need_category, detail=need_detail,
+                source_ref=source_ref, attributed_to=attributed_to, actor_ref=actor_ref,
+                tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'SAFEGUARDING':
+            changed = bp17.record_safeguarding_concern(record, concern_id=concern_id,
+                basis=safeguarding_basis, uncertainty=uncertainty, source_ref=source_ref,
+                authority_ref=authority_ref, actor_ref=actor_ref, tick=tick,
+                reason=reason, event_id=event_id)
+        elif operation == 'SAFEGUARDING_STATUS':
+            changed = bp17.update_safeguarding_status(record, concern_id=concern_id,
+                status=new_status, authority_ref=authority_ref, actor_ref=actor_ref,
+                tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'REFERRAL_CREATE':
+            changed = bp17.create_support_referral(record, referral_id=referral_id,
+                provider_ref=provider_ref, purpose=referral_purpose,
+                consent_state=consent_state, authority_ref=authority_ref,
+                disclosure_refs=disclosure_refs, actor_ref=actor_ref,
+                tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'REFERRAL_STATUS':
+            changed = bp17.progress_support_referral(record, referral_id=referral_id,
+                status=referral_status, outcome=referral_outcome, actor_ref=actor_ref,
+                tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'CONFIDENTIALITY':
+            changed = bp17.set_confidentiality(record, state=confidentiality_state,
+                authority_ref=authority_ref, actor_ref=actor_ref, tick=tick,
+                reason=reason, event_id=event_id)
         else:
             raise SpecialistDispatchError('unsupported BP17 participant operation')
         return _replace_owner_record(registry, dispatch, changed)
