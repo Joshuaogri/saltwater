@@ -139,6 +139,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
     _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
+    _definition("case", "Inspect cases and assign case ownership", "BP-15 Case Management", CommandClass.DOMAIN_MUTATION, "show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>"),
 )
 
 COMMAND_CATALOGUE: Final[tuple[PlayerCommandDefinition, ...]] = _DEFINITIONS
@@ -1320,6 +1321,33 @@ def parse_player_command(
                     "CUSTODIAL requires a facility reference; COMMUNITY must use -.",
                     supplied_token=supplied,
                 ))
+    elif definition.token == "case":
+        action = args[0] if args else ""
+        if action == "show" and len(args) != 2:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                "Use case show <case-id>.",
+                supplied_token=supplied,
+            ))
+        if action == "assign":
+            if len(args) != 7 or any(not value.strip() for value in args[1:]):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                    'Use case assign <case-id> <expected-owner-ref|-> <new-owner-ref> "reason" <source-ref> <idempotency-key>.',
+                    supplied_token=supplied,
+                ))
+            if args[2] == args[3]:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE,
+                    "The new case owner must differ from the expected current owner.",
+                    supplied_token=supplied,
+                ))
+        if action not in {"show", "assign"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use case show|assign.",
+                supplied_token=supplied,
+            ))
     elif definition.token == "mail":
         action = args[0] if args else "inbox"
         if action in {"inbox", "sent", "archived", "notifications"} and len(args) != 1 and not (not args and action == "inbox"):
