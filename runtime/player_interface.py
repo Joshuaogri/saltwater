@@ -30,7 +30,8 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
+from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -111,12 +112,14 @@ class PlayerCommandInterface:
         self._standards_matters: dict[str, Any] = {}
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
-        self._recruit_cohorts: dict[str, Any] = {}\n        self._academy_practical_records: dict[str, dict[str, Any]] = {}
+        self._recruit_cohorts: dict[str, Any] = {}
+        self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
         self._academy_credits: dict[str, list[tuple[str, int]]] = {}
         self._academy_credit_records: set[str] = set()
-        self._academy_calendar_month = 1\n        self._academy_npc_cycles: dict[int, Any] = {}
+        self._academy_calendar_month = 1
+        self._academy_npc_cycles: dict[int, Any] = {}
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1368,7 +1371,7 @@ class PlayerCommandInterface:
         action = arguments[0] if arguments else "overview"
         try:
             if action == "overview":
-                return CommandResult(True, academy_overview() + "\\n" + academy_catalogue_summary())
+                return CommandResult(True, academy_overview() + "\n" + academy_catalogue_summary())
             if action == "schools":
                 return CommandResult(True, list_schools())
             if action == "school":
@@ -1426,9 +1429,9 @@ class PlayerCommandInterface:
                 self._training_records[record_id] = learner
                 return CommandResult(True, f"{person_ref} enrolled on {spec.course_ref} — {spec.title}. Use training attendance, complete, assess and award to finish the shared course workflow.")
             if action == "cadres":
-                return CommandResult(True, "\\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
+                return CommandResult(True, "\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
             if action == "staff":
-                return CommandResult(True, "\\n".join(f"{ref} | {role}" for ref, role in ACADEMY_STAFF))
+                return CommandResult(True, "\n".join(f"{ref} | {role}" for ref, role in ACADEMY_STAFF))
             if action == "timetable":
                 return CommandResult(True, academy_timetable(arguments[1]))
             if action == "pathway":
@@ -1439,7 +1442,7 @@ class PlayerCommandInterface:
                 if cycle is None:
                     cycle = run_npc_academy_cycle(month)
                     self._academy_npc_cycles[month] = cycle
-                return CommandResult(True, "\\n".join((
+                return CommandResult(True, "\n".join((
                     f"NPC DIRECTOR ACADEMY CYCLE | MONTH {cycle.month}",
                     f"Classes run: {cycle.classes_run}",
                     f"NPC learners active: {cycle.npc_learners_active}",
@@ -1450,7 +1453,7 @@ class PlayerCommandInterface:
                     "Cycle is idempotent for each month; repeat inspection does not duplicate NPC events.",
                 )))
             if action == "mandatory":
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{x.requirement_ref} | {x.title} | {x.audience} | every {x.interval_months} months | {x.assessment}"
                     for x in MANDATORY_REQUIREMENTS
                 ))
@@ -1554,7 +1557,7 @@ class PlayerCommandInterface:
                     "tick": tick, "notes": notes,
                 }
                 self._academy_practical_records[exercise_ref] = result
-                return CommandResult(True, f"{exercise.exercise_ref} | {exercise.title} | {score}/100 | {result['outcome']} | assessor {result['assessor']} | tick {tick}\\n{notes}")
+                return CommandResult(True, f"{exercise.exercise_ref} | {exercise.title} | {score}/100 | {result['outcome']} | assessor {result['assessor']} | tick {tick}\n{notes}")
             if action == "recruit-start":
                 cohort_id, person_ref = arguments[1:]
                 if cohort_id in self._recruit_cohorts:
@@ -1988,7 +1991,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._court_proceedings:
                     return CommandResult(True, "No court proceedings.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{x.proceeding_id} | {x.status} | {x.verdict or 'NO VERDICT'} | case {x.case_ref}"
                     for x in self._court_proceedings.values()
                 ))
@@ -2032,7 +2035,7 @@ class PlayerCommandInterface:
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "hearing":
                 updated = list_hearing(
@@ -2081,7 +2084,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._legal_processes:
                     return CommandResult(True, "No legal referrals.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{x.referral_id} | {x.status} | case {x.case_ref} | person {x.person_ref}"
                     for x in self._legal_processes.values()
                 ))
@@ -2112,7 +2115,7 @@ class PlayerCommandInterface:
                     f"Court: {record.court_ref or 'Not filed'}",
                 ]
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "submit":
                 updated = submit_referral(record, actor_ref="player", tick=tick,
