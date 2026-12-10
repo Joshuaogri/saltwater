@@ -85,6 +85,50 @@ SKILL_FAMILIES = _build_families()
 SKILL_BY_REF = {x.skill_ref: x for x in SKILL_FAMILIES}
 DEPARTMENTS = tuple((x[0], x[1]) for x in _DEPARTMENTS)
 
+# Turn every skill family into five actual versioned BP32 courses. These are
+# CourseSpec records consumed by the existing shared enrolment/assessment engine.
+from runtime import bp32_academy_programmes as _programmes
+
+_SKILL_SCHOOL = {
+    "RECRUIT":"RECRUIT", "PATROL":"GENERAL", "COMMS":"GENERAL",
+    "DRIVING":"TRAFFIC", "FITNESS":"GENERAL", "RESCUE":"SPECIALIST-OPS",
+    "INVESTIGATIONS":"INVESTIGATIONS", "FORENSICS":"FORENSIC",
+    "INTEL_ANALYSIS":"INTELLIGENCE", "INTEL_GOVERNANCE":"INTELLIGENCE",
+    "DIGITAL":"INVESTIGATIONS", "TRAFFIC":"TRAFFIC",
+    "PUBLIC_SAFETY":"PUBLIC-ORDER", "AVIATION":"AVIATION",
+    "MARINE":"SPECIALIST-OPS", "SAFEGUARDING":"SPECIALIST-OPS",
+    "LEADERSHIP":"SUPERVISORY", "LAW_STANDARDS":"GENERAL",
+    "SPECIALIST":"SPECIALIST-OPS", "UNIVERSITY":"EXCELLENCE",
+}
+_SKILL_CADRE = {"GENERAL":"ALL", "SPECIALIST":"SPECIALIST"}
+_LEVELS = ("Foundation", "Practitioner", "Advanced", "Specialist", "Leadership")
+SKILL_COURSES = tuple(
+    _programmes.CourseSpec(
+        course_ref=f"SKILL-{family.skill_ref}-L{level}",
+        school_ref=_SKILL_SCHOOL[family.department],
+        category="SPECIALIST",
+        title=f"{family.title} — {_LEVELS[level - 1]}",
+        level=level,
+        cadre=_SKILL_CADRE.get(family.cadre, family.cadre),
+        mandatory=False,
+        duration_weeks=3 + level,
+        credits=1 + level // 2,
+        delivery="SCENARIO",
+        assessment="SCENARIO_REVIEW",
+        capacity=24,
+        competency_refs=tuple(f"COMP-{family.skill_ref}-{i:02d}" for i in range(1, 6)),
+        assessment_rubric_ref=f"RUBRIC-{family.skill_ref}-L{level}",
+        pass_mark=70,
+        instructor_ref="NPC-INSTRUCTOR-01",
+        facility_ref="ACADEMY-CLASSROOM",
+        equipment_refs=("SCENARIO-ROOM", "LEARNING-PORTFOLIO"),
+    )
+    for family in SKILL_FAMILIES
+    for level in range(1, 6)
+)
+_programmes.COURSES = _programmes.COURSES + SKILL_COURSES
+_programmes.COURSE_BY_REF.update({course.course_ref: course for course in SKILL_COURSES})
+
 def _build_scenarios(family):
     stages = (
         ("Foundation Diagnostic", "NPC instructor introduces the subject; learner identifies core concepts and completes a short knowledge check."),
