@@ -146,12 +146,83 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertIn("credits", credit.message)
         transcript = self.interface.execute("academy transcript PERSON-1")
         self.assertIn("AVIATION-003", transcript.message)
+        handoff = self.interface.execute("academy handoff-show AVI-REC-1")
+        self.assertIn("BP06-QUAL-HANDOFF-AVI-REC-1", handoff.message)
+        self.assertIn("BP08-ELIGIBILITY-REF-AVI-REC-1", handoff.message)
         pathway = self.interface.execute("academy pathway PERSON-1 AVIATION")
         self.assertIn("Level 2 (Practitioner) | UNLOCKED", pathway.message)
         advanced = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
         self.assertTrue(advanced.ok, advanced.message)
         duplicate = self.interface.execute("academy credit AVI-REC-1")
         self.assertFalse(duplicate.ok)
+
+    def test_withdrawal_remedial_appeal_and_qualification_governance(self):
+        self.assertTrue(self.interface.execute("academy eligibility PERSON-2 30 5 AVIATION NPC-AVIATION-BOARD").ok)
+        self.assertTrue(self.interface.execute("academy enrol FAIL-1 PERSON-2 AVIATION-003").ok)
+        self.assertTrue(self.interface.execute(
+            'training attendance FAIL-1 SESSION-1 ATTENDED "Attended"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training complete FAIL-1 COMPLETION-AUTH "Completed course"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training assess FAIL-1 EXAM-1 FAIL EVIDENCE-1 NPC-ASSESSOR "Did not meet standard"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'academy appeal FAIL-1 APPEAL-1 APPEAL-AUTH "Requests reassessment"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'academy appeal-decision APPEAL-1 REASSESS APPEAL-BOARD "Reassessment authorised"'
+        ).ok)
+        retry = self.interface.execute(
+            'academy remedial FAIL-1 RETRY-1 REMEDIAL-AUTH "Approved remedial attempt"'
+        )
+        self.assertTrue(retry.ok, retry.message)
+        self.assertIn("Original result remains unchanged", retry.message)
+        for command in (
+            'training attendance RETRY-1 SESSION-2 ATTENDED "Attended remedial class"',
+            'training complete RETRY-1 COMPLETION-AUTH "Completed remedial class"',
+            'training assess RETRY-1 EXAM-2 PASS EVIDENCE-2 NPC-ASSESSOR "Passed reassessment"',
+            'training award RETRY-1 QUAL-2 AWARD-AUTH NPC-REGISTRAR - "Award approved"',
+        ):
+            result = self.interface.execute(command)
+            self.assertTrue(result.ok, result.message)
+        suspended = self.interface.execute(
+            'academy qualification-action RETRY-1 SUSPEND BP30-AUTH EVIDENCE-SUSP "Temporary review"'
+        )
+        self.assertTrue(suspended.ok, suspended.message)
+        self.assertIn("SUSPENDED", suspended.message)
+        reinstated = self.interface.execute(
+            'academy qualification-action RETRY-1 REINSTATE BP30-AUTH EVIDENCE-RESTORE "Review cleared"'
+        )
+        self.assertTrue(reinstated.ok, reinstated.message)
+        revoked = self.interface.execute(
+            'academy qualification-action RETRY-1 REVOKE BP30-AUTH EVIDENCE-REVOKE "Qualification withdrawn"'
+        )
+        self.assertTrue(revoked.ok, revoked.message)
+        self.assertIn("REVOKED", revoked.message)
+
+    def test_withdrawal_records_authority_and_preserves_the_enrolment(self):
+        self.assertTrue(self.interface.execute("academy eligibility PERSON-3 29 3 CONSTABLE NPC-HR-AUTH").ok)
+        self.assertTrue(self.interface.execute("academy enrol WITHDRAW-1 PERSON-3 GENERAL-001").ok)
+        withdrawn = self.interface.execute(
+            'training withdraw WITHDRAW-1 ACADEMY-REGISTRAR "Learner withdrew voluntarily"'
+        )
+        self.assertTrue(withdrawn.ok, withdrawn.message)
+        self.assertIn("WITHDRAWN", self.interface.execute("training show WITHDRAW-1").message)
+
+    def test_course_capacity_is_enforced(self):
+        for index in range(24):
+            person = f"CAP-PERSON-{index:02d}"
+            record = f"CAP-RECORD-{index:02d}"
+            self.assertTrue(self.interface.execute(
+                f"academy eligibility {person} 30 4 CONSTABLE NPC-HR-AUTH"
+            ).ok)
+            result = self.interface.execute(f"academy enrol {record} {person} GENERAL-001")
+            self.assertTrue(result.ok, result.message)
+        self.assertFalse(self.interface.execute(
+            "academy enrol CAP-RECORD-24 CAP-PERSON-24 GENERAL-001"
+        ).ok)
 
     def test_player_can_run_mandatory_training_and_honours_workflows(self):
         created = self.interface.execute("academy obligations CHIEF-1 CHIEF")
