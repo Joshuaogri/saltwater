@@ -183,10 +183,22 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
 
 
     def test_create_rolls_back_record_when_audit_event_insert_fails(self):
-        existing = self.create()
+        fixture_ref = f"bp19:interview:{uuid4().hex}"
+        existing = self.store.create_record(
+            owner_domain="investigations", record_type="interview.session",
+            schema_version=1,
+            payload={
+                "interview_id": f"INT-{uuid4().hex[:12]}", "case_id": "CASE-ATOMICITY",
+                "participants": [], "purpose": "Atomic rollback fixture",
+                "state": "PLANNED", "created_actor": "player", "created_tick": 100,
+            },
+            references=[fixture_ref], source_ref=fixture_ref,
+            actor_ref="player", recorded_tick=100,
+            idempotency_key=f"bp19:atomicity-fixture:{uuid4().hex}",
+        )
         blocked_key = f"bp38:atomicity:{uuid4().hex}"
         # Force the second insert (audit event) to fail after the record insert.
-        # The adapter must roll back both writes as one transaction.
+        # Keep the fixture outside BP18 so its owner-specific one-event invariant remains valid.
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             conn.execute(
                 "INSERT INTO sw_core.canonical_record_event("
