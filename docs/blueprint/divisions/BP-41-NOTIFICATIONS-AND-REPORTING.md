@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
-**Implementation / test execution / verification:** Compact text-first runtime compiled and all 11 focused regression tests passed in GitHub Actions run `48559783768`. This verifies the bounded in-memory reference baseline only. BP41 remains PARTIAL.  
+**Implementation / test execution / verification:** The compact notification/report reference runtime remains in place. The BP41 mailbox is now composed over BP38 records, the active police personnel directory, the BP42-authorised Simulation Director and the player command/API surface. Focused compile and regression workflow `48659307327` passed. This verifies mailbox operations and the bounded NPC delivery bridge, not full notifications/reporting. BP41 remains PARTIAL.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
@@ -410,3 +410,12 @@ The active BP17–BP44 streamlined catalogue defines ten formal BP41 criteria. T
 The most important remaining gap is not a missing catalogue: it is the connection between the existing BP41 service and the player/runtime. BP40 currently reports notifications and reports as not connected. BP41 must expose only actual owner-backed records, with BP42 authorization, and clearly distinguish empty, unavailable and failed sources. It must not invent notifications or reports.
 
 **Current formal disposition: PARTIAL — not approved for completion.** No production Neon write, migration, seed, import, bulk operation or configuration change is authorized or implied.
+
+
+## 16. Player mailbox implementation update — 2026-12-10
+
+The BP41 Messages screen is connected to the existing player command endpoint. It supports live Inbox, Sent and Archive retrieval; active personnel directory lookup; message composition and sending; opening messages; recipient read state; and archiving. The browser does not supply identity or credentials in command arguments; the existing authenticated player gateway remains responsible for the player context.
+
+`PostgresBP41PersonnelDirectory` performs read-only resolution against active, non-player police personnel in the canonical BP03/BP06 tables. The mailbox stores direct correspondence through the existing BP38 record store. The Simulation Director can deliver an NPC-authored message only under its BP42 `bp41.message.deliver` authority grant and only while the player is present and the runtime is running. The NPC sender reference is the existing canonical `person:<id>` identity; the actor recorded for delivery is the NPC Director.
+
+Notifications and official reports remain distinct folders and are not populated with fabricated entries. Their event-driven notification/report services still require integration. BP41 is not complete.
