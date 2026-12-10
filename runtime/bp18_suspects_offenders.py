@@ -53,6 +53,8 @@ class SuspectRole:
     restricted_to: tuple[str, ...] = ()
     alternatives: tuple[str, ...] = ()
     legal_process_refs: tuple[str, ...] = ()
+    charge_refs: tuple[str, ...] = ()
+    court_proceeding_refs: tuple[str, ...] = ()
     bp03_person_id: int | None = None
 
 
@@ -108,9 +110,12 @@ def create_role(*, role_id, person_ref, case_id, role, basis, source_refs,
     if sensitivity != "STANDARD" and not recipients:
         raise SuspectError("restricted records require an explicit authorised audience")
     event = RoleEvent(event_id, actor, tick, "CREATED", basis)
-    return SuspectRole(role_id, person_ref, case_id, role, "PROPOSED", basis, refs,
-                       actor, tick, (event,), identity_kind, confidence, limits, scope,
-                       sensitivity, recipients, (), (), bp03_person_id)
+    return SuspectRole(
+        role_id, person_ref, case_id, role, "PROPOSED", basis, refs,
+        actor, tick, (event,), identity_kind, confidence, limits, scope,
+        sensitivity, recipients, alternatives=(), legal_process_refs=(),
+        charge_refs=(), court_proceeding_refs=(), bp03_person_id=bp03_person_id,
+    )
 
 
 def transition(role_record, *, state, actor, tick, event_id, source_refs=(), detail=""):
@@ -249,7 +254,8 @@ def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_pla
     resource = f"case/{role_record.case_id}/suspect-role/{role_record.role_id}"
     fields = ("role_id", "person_ref", "case_id", "role", "state", "basis",
               "source_refs", "identity_kind", "confidence", "limitations",
-              "scope", "alternatives", "history", "legal_process_refs", "bp03_person_id")
+              "scope", "alternatives", "history", "legal_process_refs", "charge_refs",
+              "court_proceeding_refs", "bp03_person_id")
     try:
         policy.require_fields(actor, fields, action="suspect.read",
                               resource=resource, purpose=purpose)
@@ -264,6 +270,8 @@ def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_pla
         "confidence": role_record.confidence, "limitations": role_record.limitations,
         "scope": role_record.scope, "alternatives": role_record.alternatives,
         "history": role_record.events, "legal_process_refs": role_record.legal_process_refs,
+        "charge_refs": role_record.charge_refs,
+        "court_proceeding_refs": role_record.court_proceeding_refs,
     }
 
 
@@ -283,10 +291,47 @@ def link_bp27_legal_process(role_record, *, legal_process, actor, tick, event_id
         raise SuspectError("BP27 legal process is already linked")
     _tick(tick, role_record.events[-1].tick + 1)
     _event_id(event_id, role_record.events)
+    charge_ref = getattr(legal_process, "charge_ref", None)
+    if charge_ref in role_record.charge_refs:
+        raise SuspectError("BP27 charge is already linked")
     event = RoleEvent(event_id, actor, tick, "BP27_CHARGE_LINKED", referral)
-    return replace(role_record,
-                   legal_process_refs=role_record.legal_process_refs + (referral,),
-                   events=role_record.events + (event,))
+    return replace(
+        role_record,
+        legal_process_refs=role_record.legal_process_refs + (referral,),
+        charge_refs=role_record.charge_refs + (charge_ref,),
+        events=role_record.events + (event,),
+    )
+
+
+def link_bp28_court_outcome(
+    role_record, *, proceeding, actor, tick, event_id
+):
+    """Link an actual final BP28 verdict without deciding or rewriting the verdict."""
+    from runtime.bp28_courts_outcomes import CourtProceeding
+    _actor(actor)
+    if not isinstance(proceeding, CourtProceeding):
+        raise SuspectError("an authoritative BP28 court proceeding is required")
+    if (proceeding.case_ref != role_record.case_id
+            or proceeding.person_ref != role_record.person_ref
+            or proceeding.charge_ref not in role_record.charge_refs):
+        raise SuspectError("BP28 proceeding must match this exact BP18 case, person and BP27 charge")
+    if (proceeding.status not in {"DECIDED", "SENTENCED"}
+            or proceeding.verdict not in {"GUILTY", "NOT_GUILTY", "DISMISSED", "UNRESOLVED"}
+            or not any(event.kind == f"VERDICT_{proceeding.verdict}" for event in proceeding.events)):
+        raise SuspectError("BP18 can link only an actual final BP28 verdict")
+    if proceeding.proceeding_id in role_record.court_proceeding_refs:
+        raise SuspectError("BP28 court proceeding is already linked")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
+    event = RoleEvent(
+        event_id, actor, tick, "BP28_VERDICT_LINKED",
+        f"{proceeding.proceeding_id}:{proceeding.verdict}",
+    )
+    return replace(
+        role_record,
+        court_proceeding_refs=role_record.court_proceeding_refs + (proceeding.proceeding_id,),
+        events=role_record.events + (event,),
+    )
 
 
 def _bp18_role_payload(role_record):
@@ -302,6 +347,8 @@ def _bp18_role_payload(role_record):
         "restricted_to": list(role_record.restricted_to),
         "alternatives": list(role_record.alternatives),
         "legal_process_refs": list(role_record.legal_process_refs),
+        "charge_refs": list(role_record.charge_refs),
+        "court_proceeding_refs": list(role_record.court_proceeding_refs),
         "events": [asdict(event) for event in role_record.events],
     }
 
