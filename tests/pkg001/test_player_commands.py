@@ -87,6 +87,8 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command("interview list").ok)
         self.assertTrue(parse_player_command('interview create INT-1 CASE-1 PERSON-1 "Timeline"').ok)
         self.assertTrue(parse_player_command('interview turn INT-1 PERSON-1 QUESTION "Where were you?"').ok)
+        self.assertTrue(parse_player_command('interview npc-turn INT-1 npc:PERSON-1 ANSWER "What did you see?"').ok)
+        self.assertFalse(parse_player_command('interview npc-turn INT-1 npc:PERSON-1 QUESTION "What did you see?"').ok)
         self.assertFalse(parse_player_command("interview nonsense").ok)
         self.assertFalse(parse_player_command("interview start").ok)
         self.assertTrue(parse_player_command(
