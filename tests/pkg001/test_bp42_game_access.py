@@ -119,6 +119,26 @@ class BP42GameAccessTests(unittest.TestCase):
         self.assertEqual(decision.actor_ref, "player:primary")
         self.assertTrue(decision.decided_at.tzinfo)
 
+    def test_audit_chain_verifies_and_public_records_are_immutable(self):
+        self.policy.decide(self.player, action="case.inspect",
+                           resource="case/12", purpose="active_play")
+        self.policy.decide(self.player, action="case.inspect",
+                           resource="case/restricted", purpose="active_play")
+        self.assertTrue(self.audit.verify())
+        self.assertEqual(len(self.audit.records), 2)
+        self.assertIsInstance(self.audit.records, tuple)
+        with self.assertRaises(AttributeError):
+            self.audit.records.append(self.audit.records[0])
+
+    def test_audit_chain_detects_record_tampering(self):
+        self.policy.decide(self.player, action="case.inspect",
+                           resource="case/12", purpose="active_play")
+        self.assertTrue(self.audit.verify())
+        original = self.audit._records[0]
+        from dataclasses import replace
+        self.audit._records[0] = replace(original, resource="case/secret")
+        self.assertFalse(self.audit.verify())
+
     def test_bp41_authorizer_adapter_preserves_player_npc_director_boundary(self):
         authorize = self.policy.authorizer()
         self.assertTrue(authorize("player:primary", "case.inspect", "case/12", "active_play"))
