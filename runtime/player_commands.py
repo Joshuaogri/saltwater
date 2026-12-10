@@ -132,6 +132,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("court", "Manage fictional court hearings, material, verdicts and orders", "BP-28 Courts and Outcomes", CommandClass.DOMAIN_MUTATION, "list|receive|show|hearing|hear|material|verdict|order"),
     _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
     _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
+    _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -865,6 +866,66 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "standards":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "standards list"),
+            "create": (5, 'standards create <matter-id> <COMPLAINT|INTERNAL_REFERRAL> <subject-ref[,subject-ref]> "<reason>"'),
+            "show": (2, "standards show <matter-id>"),
+            "allegation": (4, 'standards allegation <matter-id> <allegation-ref> "<reason>"'),
+            "source": (4, 'standards source <matter-id> <source-ref> "<reason>"'),
+            "status": (4, 'standards status <matter-id> <new-status> "<reason>"'),
+            "finding": (7, 'standards finding <matter-id> <allegation-ref> <SUBSTANTIATED|NOT_SUBSTANTIATED|INCONCLUSIVE> <source-ref[,source-ref]> "<rationale>" "<reason>"'),
+            "outcome": (5, 'standards outcome <matter-id> <NO_ACTION|GUIDANCE|REFERRAL_TO_DISCIPLINE|REMEDIAL_RECOMMENDATION> <authority-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use standards list|create|show|allegation|source|status|finding|outcome.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Professional-standards command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "create" and args[2] not in {"COMPLAINT", "INTERNAL_REFERRAL"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Matter type must be COMPLAINT or INTERNAL_REFERRAL.",
+                supplied_token=supplied,
+            ))
+        if action == "create" and any(not item.strip() for item in args[3].split(",")):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Subject references must be comma-separated and non-empty.",
+                supplied_token=supplied,
+            ))
+        if action == "status" and args[2] not in {"SCREENING", "ACCEPTED", "REFERRED", "CLOSED", "INVESTIGATING", "REVIEW", "DECIDED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported standards matter status.",
+                supplied_token=supplied,
+            ))
+        if action == "finding":
+            if args[3] not in {"SUBSTANTIATED", "NOT_SUBSTANTIATED", "INCONCLUSIVE"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Unsupported professional-standards finding.",
+                    supplied_token=supplied,
+                ))
+            if any(not item.strip() for item in args[4].split(",")):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Finding source references must be comma-separated and non-empty.",
+                    supplied_token=supplied,
+                ))
+        if action == "outcome" and args[2] not in {"NO_ACTION", "GUIDANCE", "REFERRAL_TO_DISCIPLINE", "REMEDIAL_RECOMMENDATION"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported professional-standards outcome.",
                 supplied_token=supplied,
             ))
     elif definition.token == "governance":
