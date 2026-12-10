@@ -197,6 +197,41 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertTrue(decision.allowed)
         self.assertEqual(decision.action, "bp41.message.deliver")
 
+    def test_bp41_event_notification_is_delivered_before_event_commit(self):
+        self.start()
+        player_ref = f"player:{uuid4()}"
+        records = InMemoryRecordStore()
+        mailbox = BP41MailboxService(
+            records, player_ref, lambda: self.kernel.status().world_tick,
+            lambda ref: False, lambda ref: False,
+        )
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events, bp41_mailbox=mailbox,
+        )
+        self.events.register(HandlerSpec(
+            owner_domain="world", handler_key="world.deployment", handler_version=1,
+            event_codes=frozenset({"UNIT_DEPLOYMENT_ISSUED"}), schema_versions=frozenset({1}),
+            permission_action="world.deployment.execute", handle=self.event_handler,
+        ))
+        self.events.register_completion_listener(director.deliver_completed_event_notification)
+        event_id = self.events.submit(EventWorkDefinition(
+            event_code="UNIT_DEPLOYMENT_ISSUED", owner_domain="world",
+            handler_key="world.deployment", handler_version=1, schema_version=1,
+            due_tick=0, idempotency_key="world:deployment:issued:1",
+            source_division="bp08", source_ref="deployment:550",
+        ))
+
+        result = self.events.dispatch_one()
+
+        self.assertEqual(result.status, "completed")
+        notifications = mailbox.list_folder("notifications")
+        self.assertEqual(len(notifications), 1)
+        self.assertIn("deployment:550", notifications[0].body)
+        self.assertEqual(self.event_store.inspect(event_id)["status"], "completed")
+        decision = director.game_access_audit.records[-1]
+        self.assertTrue(decision.allowed)
+        self.assertEqual(decision.action, "bp41.notification.deliver")
+
     def test_director_does_not_advance_the_canonical_clock(self):
         self.start()
         self.director.run_cycle()
