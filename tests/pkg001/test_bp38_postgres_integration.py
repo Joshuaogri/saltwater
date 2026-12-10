@@ -174,6 +174,34 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(count, 2)
 
 
+    def test_create_rolls_back_record_when_audit_event_insert_fails(self):
+        existing = self.create()
+        blocked_key = f"bp38:atomicity:{uuid4().hex}"
+        # Force the second insert (audit event) to fail after the record insert.
+        # The adapter must roll back both writes as one transaction.
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute(
+                "INSERT INTO sw_core.canonical_record_event("
+                "record_id,event_type,actor_ref,recorded_tick,reason,idempotency_key"
+                ") VALUES (%s,'RECORD_CREATED','player',100,'collision fixture',%s)",
+                (existing.record_id, blocked_key),
+            )
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            self.create(key=blocked_key)
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            record_count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record WHERE idempotency_key=%s",
+                (blocked_key,),
+            ).fetchone()[0]
+            event_count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record_event WHERE idempotency_key=%s",
+                (blocked_key,),
+            ).fetchone()[0]
+        self.assertEqual(record_count, 0)
+        self.assertEqual(event_count, 1)
+
+
+
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store)
         interview = create_interview(
