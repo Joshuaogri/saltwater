@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -51,13 +51,14 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(first[-5], ("interview", "player.interview.v1"))
         self.assertEqual(first[-4], ("surveillance", "player.surveillance.v1"))
         self.assertEqual(first[-3], ("intelligence", "player.intelligence.v1"))
-        self.assertEqual(first[-2], ("scene", "player.scene.v1"))
+        self.assertEqual(first[-3], ("scene", "player.scene.v1"))
+        self.assertEqual(first[-2], ("evidence", "player.evidence.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -76,7 +77,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -216,6 +217,27 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertFalse(parse_player_command("scene state SC-1 INVALID \"Reason\"").ok)
         self.assertFalse(parse_player_command("scene access SC-1 A P R UNKNOWN purpose zone NONE").ok)
         self.assertFalse(parse_player_command("scene unknown").ok)
+
+    def test_evidence_commands_parse_and_validate(self):
+        commands = (
+            "evidence list",
+            'evidence register EX-1 PHYSICAL BP22:REC-1 BP22:SC-1 CASE-1 "Metal fragment"',
+            "evidence show EX-1",
+            "evidence custody EX-1 OFFICER-1 STORE-1",
+            'evidence transfer EX-1 T-1 LAB-1 "Forensic examination"',
+            'evidence accept EX-1 T-1 LAB-STORE "Received by lab"',
+            'evidence reject EX-1 T-1 "Manifest mismatch"',
+            'evidence condition EX-1 C-1 OFFICER-1 "Package intact" "Visual check only"',
+            'evidence package EX-1 PKG-1 SEAL-1 "Secure storage"',
+            'evidence forensic-submit EX-1 FS-1 LAB-1 "Specialist examination"',
+            'evidence forensic-return EX-1 LAB-1 OFFICER-2 STORE-2 "Examination complete"',
+            'evidence quarantine EX-1 "Seal discrepancy"',
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(parse_player_command(command).ok)
+        self.assertFalse(parse_player_command("evidence unknown").ok)
+        self.assertFalse(parse_player_command("evidence transfer EX-1").ok)
 
     def test_distinct_typed_parse_errors(self):
         cases = (
