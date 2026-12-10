@@ -557,6 +557,7 @@ def prepare_case_output(policy, *, actor_ref: str, case: PoliceCase,
         + tuple(item.version_ref for item in case.document_refs)
         + tuple(item.party_ref for item in case.party_refs)
         + tuple(case.related_case_refs)
+        + ((case.classification_decision_id,) if case.classification_decision_id else ())
     ))
     try:
         policy.require(actor, action=action,
