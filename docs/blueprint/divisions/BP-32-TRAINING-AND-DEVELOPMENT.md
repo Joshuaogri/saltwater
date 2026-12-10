@@ -171,8 +171,11 @@ qualification workflow rather than creating another training engine.
 
 - 200 populated skill families in 20 departments, with cadre, purpose, curriculum
   topics, practical focus and assessment method.
-- 2,000 staged practical scenarios (10 per family), from foundation diagnostic
-  through faculty capstone, with five progression levels.
+- 1,000 versioned skill courses (five levels per family) registered in the existing
+  BP32 course catalogue and shared enrolment/assessment engine; the full catalogue
+  now contains 1,210 courses including the original 210.
+- 2,000 staged skill scenarios (10 per family), plus the unchanged 100 range and
+  100 drone exercises, for 2,200 practical scenarios in total.
 - Twelve gamified physical-education programmes: jogging, intervals/sprints,
   swimming, gym strength, jumping/coordination, obstacle course, mobility,
   cycling, team sport, trail endurance, core conditioning and wellbeing.
@@ -183,6 +186,7 @@ qualification workflow rather than creating another training engine.
   deans, faculty/examination boards, student support, library/research and honours.
 - Player commands: `academy skills [department]`, `academy skill <skill-ref>`,
   `academy skill-scenarios <skill-ref>`, `academy fitness`,
+  `academy fitness-session <person-ref> <programme-ref> <score-0-100>`,
   `academy university-timetable` and `academy governance`.
 
 The Intelligence College is a high-level fictional academic pathway in source
@@ -192,8 +196,7 @@ challenge, confidence language, information governance and executive briefings.
 It is designed as advanced analytical education, not covert operational tradecraft.
 The original 100 range and 100 drone simulator exercises remain unchanged.
 
-The new focused verification is pending at the time of this documentation update:
-[GitHub Actions run 48601447199](https://github.com/Joshuaogri/saltwater/actions/runs/48601447199).
+The latest focused verification is pending at the time of this documentation update; check the BP32 focused workflow on `main` before treating the expansion as verified.
 Do not treat this expansion as newly verified until that run and any corrective
 run complete successfully. The original 10/10 BP32-AT completion evidence remains
 the prior accepted baseline. No production Neon operation or Vercel operation.
