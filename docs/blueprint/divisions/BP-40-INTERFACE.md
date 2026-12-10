@@ -4,7 +4,7 @@
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.0  
 **Specification:** PARTIAL — compact text-first interface baseline exists; extended player workspaces and universal security/accessibility acceptance remain open  
-**Implementation / test execution / verification:** Compact command/workspace baseline implemented. Existing BP40 regression group passed in fast-feedback run `48354880137`; safe-error regression additions are committed on `facaa5a1f9d432bd55ea40c37c1dd41cfba0e1dd` and await their own CI result.  
+**Implementation / test execution / verification:** Compact command/workspace baseline implemented. Existing BP40 regression group passed in fast-feedback run `48354880137`; safe-error regression additions are included in the independent focused verification workflow `.github/workflows/bp40-focused.yml`.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -367,3 +367,8 @@ Advanced search across every domain, full case/evidence/custody workbenches, exp
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## Focused verification
+
+The compact command/workspace interface is rechecked by the independent BP40 workflow, which compiles the existing player command, interface and workspace modules and runs `test_player_commands`, `test_player_workspace` and `test_player_interface`. This verifies the compact text-first baseline only; it does not promote the full 10 formal criteria or claim universal BP42/accessibility coverage.
