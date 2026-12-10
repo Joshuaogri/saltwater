@@ -1,0 +1,35 @@
+name: BP30 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp30_governance.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp30_governance.py"
+      - "tests/pkg001/test_bp30_player_interface.py"
+      - ".github/workflows/bp30-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp30-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp30-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP30 governance player workflow
+        run: python -m compileall -q runtime/bp30_governance.py runtime/player_commands.py runtime/player_interface.py
+      - name: Run BP30 governance and player tests
+        run: python -m unittest tests.pkg001.test_bp30_governance tests.pkg001.test_bp30_player_interface -v
