@@ -81,3 +81,10 @@ This is a practical keyboard-accessibility improvement, not a claim of full WCAG
 - All 14 browser/catalogue/rendering tests passed, including console command and nested-route tests.
 
 This enables real website navigation through the command console, not authoritative police command execution.
+
+
+## Bridge diagnostic command — 2026-12-10
+
+The player console now accepts `bridge`, reports PKG-005 and PKG-006 as implemented, and separately reports that the trusted host credential provider and browser transport are not connected. The header and prompt use the same accurate host-bridge status. It remains a local diagnostic only and does not dispatch a gameplay command.
+
+[BP40 focused verification run 48585372258](https://github.com/Joshuaogri/saltwater/actions/runs/48585372258) passed: 82 Python tests and 15 browser tests; JavaScript syntax check and Python compilation passed. The browser test confirms the bridge diagnostic does not invoke navigation or a game operation.
