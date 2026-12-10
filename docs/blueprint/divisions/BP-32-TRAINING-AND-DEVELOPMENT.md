@@ -96,7 +96,7 @@ The eight modules cover role/ethics, law/powers, communication/de-escalation, re
 
 ## 2026-12-10 expanded implementation update
 
-The expanded BP32 runtime now includes a 204-course catalogue across 14 schools/offices,
+The expanded BP32 runtime now includes a 210-course catalogue across 14 schools/offices,
 15 cadres, five course levels, mandatory/elective/specialist/leadership categories,
 delivery and assessment metadata, and a shared-engine Academy enrolment route.
 
