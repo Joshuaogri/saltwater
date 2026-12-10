@@ -10,7 +10,6 @@ from typing import Callable, Any
 from uuid import UUID, uuid4
 import re
 
-from runtime.bp38_record_store import RecordStoreError
 
 
 class MailboxError(ValueError):
@@ -49,6 +48,7 @@ class BP41MailboxService:
         tick_provider: Callable[[], int],
         recipient_exists: Callable[[str], bool],
         npc_exists: Callable[[str], bool],
+        director_actor_ref: str = "npc-director:main",
     ) -> None:
         if not callable(getattr(record_store, "create_record", None)) or not callable(
             getattr(record_store, "list_records", None)
@@ -63,6 +63,9 @@ class BP41MailboxService:
         self._tick = tick_provider
         self._recipient_exists = recipient_exists
         self._npc_exists = npc_exists
+        if not isinstance(director_actor_ref, str) or not re.fullmatch(r"npc-director:[A-Za-z0-9][A-Za-z0-9:._-]{0,114}", director_actor_ref):
+            raise TypeError("director_actor_ref must be a canonical NPC Director actor reference")
+        self._director_actor_ref = director_actor_ref
 
     @staticmethod
     def _text(value: str, label: str, maximum: int) -> str:
@@ -115,8 +118,8 @@ class BP41MailboxService:
         self, sender_ref: str, subject: str, body: str, *, actor_ref: str
     ) -> MailMessage:
         sender_ref = self._text(sender_ref, "NPC sender reference", 160)
-        if not sender_ref.startswith("npc-director:") or actor_ref != sender_ref:
-            raise MailboxError("NPC messages must be submitted by the NPC Director as that NPC")
+        if not sender_ref.startswith("person:") or actor_ref != self._director_actor_ref:
+            raise MailboxError("NPC messages must be submitted by the authorised NPC Director for an existing person identity")
         if self._npc_exists(sender_ref) is not True:
             raise MailboxError("NPC sender is not present in the authoritative personnel directory")
         subject = self._text(subject, "subject", 200)
