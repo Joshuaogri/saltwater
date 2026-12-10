@@ -139,3 +139,50 @@ def close_commitment(commitment, *, outcome, authority_ref, actor_ref):
     return Commitment(commitment.commitment_ref, commitment.budget_ref,
         commitment.amount_minor, outcome, commitment.source_ref,
         commitment.authority_ref)
+
+
+
+class BP34AccessError(PermissionError):
+    """Financial record disclosure was denied."""
+
+
+def prepare_journal_output(policy, *, actor, journal: Journal,
+                           action: str, purpose: str,
+                           fields: tuple[str, ...]) -> dict:
+    """Expose only BP42-authorised journal fields and linked source/authority refs."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP34AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(journal, Journal):
+        raise BP34AccessError("a canonical finance journal is required")
+    if action not in {"read", "export"}:
+        raise BP34AccessError("unsupported finance output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP34AccessError("a declared finance access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP34AccessError("an explicit unique field projection is required")
+    record = asdict(journal)
+    if any(name not in record for name in fields):
+        raise BP34AccessError("requested finance field is not part of the journal")
+    try:
+        policy.require(actor, action=action,
+                       resource=f"journal:{journal.journal_ref}", purpose=purpose)
+        policy.require_sources(
+            actor, (journal.source_ref,), action="read",
+            purpose=f"{purpose}:source",
+        )
+        policy.require(
+            actor, action="finance.authority.read",
+            resource=f"authority:{journal.authority_ref}",
+            purpose=purpose,
+        )
+        return policy.filter_fields(
+            actor, {name: record[name] for name in fields},
+            action="finance.read_field",
+            resource=f"journal:{journal.journal_ref}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP34AccessError("BP42 denied financial disclosure") from exc
