@@ -6,7 +6,7 @@
 
 ## Method
 
-The formal denominator for BP28–BP35 is 80 criteria: 9, 9, 10, 10, 10, 10, 12 and 10. Test names below are mapped only to the behaviours they visibly exercise. They do not prove a full criterion passes. Database-backed SQL acceptance scripts are identified separately from Python unit tests; their presence is not evidence that they were run successfully in this review. No production Neon write, migration or import was performed.
+The formal denominator for BP28–BP35 is 84 criteria: 9, 9, 10, 10, 14, 10, 12 and 10 (BP32's expanded Academy catalogue supersedes its former 10-criterion compact catalogue). Test names below are mapped only to the behaviours they visibly exercise. They do not prove a full criterion passes. Database-backed SQL acceptance scripts are identified separately from Python unit tests; their presence is not evidence that they were run successfully in this review. No production Neon write, migration or import was performed.
 
 ## BP28 — Courts and outcomes (9)
 
