@@ -211,10 +211,10 @@ async function runRecordSearch(event){
  }catch(error){status.textContent=error.message||"The record search could not be completed.";results.innerHTML='<div class="record-empty">The search service is temporarily unavailable. No data has been changed.</div>'}
 }
 function consolePage(){
- return pageHead("BP40 · PLAYER INTERFACE","Player command console","Use the same-origin trusted host bridge for supported game commands; local screen navigation remains available.","HOST BRIDGE · SERVER CONFIGURATION REQUIRED")+
- note("One command path; existing runtime retained","The browser sends only command_text and an optional request_reference to /api/player/command. The hosting server must authenticate its own session and inject TrustedHostContext plus the existing credential provider. No browser credential, player ID or permission is accepted.")+
- '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP transport","ADDED","WSGI factory · same-origin route")+metric("Host session provider","HOST SETUP","Must be injected by server")+'</div>'+
- '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/command</span><b>TRUSTED SERVER · NO BROWSER CREDENTIALS</b></div><div class="terminal-content"><pre id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; status\nThe command bridge will respond when the trusted host server is configured.\nLocal navigation remains available.</pre><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="256" autocomplete="off" placeholder="help, status, profile, recruit, dispatch…" aria-label="Player command"><button type="submit">Run</button></form></div></div>'+
+ return pageHead("BP40 · PLAYER INTERFACE","Player command console","Use the Vercel SSO-protected player session for supported game commands; local screen navigation remains available.","PLAYER SESSION · SSO PROTECTED")+
+ note("One command path; existing runtime retained","Vercel SSO protects the site and API. A same-origin bootstrap sets an HttpOnly game-session cookie; the browser sends only command_text and an optional request_reference. The server resolves the cookie and the existing runtime verifies the session and permissions. No player ID or credential is accepted in command input.")+
+ '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP transport","ADDED","WSGI factory · same-origin route")+metric("Host session provider","CONNECTED","Vercel SSO + HttpOnly session cookie")+'</div>'+
+ '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/command</span><b>TRUSTED SERVER · NO BROWSER CREDENTIALS</b></div><div class="terminal-content"><pre id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; session\nChecking the protected player session…\nLocal navigation remains available.</pre><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="256" autocomplete="off" placeholder="help, status, profile, recruit, dispatch…" aria-label="Player command"><button type="submit">Run</button></form></div></div>'+
  '<div class="two-col">'+panel("Local navigation","These open existing website screens without changing game state",list([["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open existing specialist screens"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
  panel("Supported backend commands","The existing command parser and PKG-005 authorization remain authoritative",list([["help · status · profile · career","Read player and runtime state"],["recruit · start · pause · resume · quit","Existing lifecycle and recruitment commands"],["dispatch · investigation · evidence","Existing domain commands; runtime permissions apply"],["find · inspect","Existing property and record lookups"],["workspace · workspaces · where","Player workspace navigation"]]))+'</div>';
 }
@@ -263,6 +263,26 @@ function testsPage(){
  panel("Current criterion snapshot","44-division dashboard",list([["BP02","37/37 verified"],["BP04","48/48 verified"],["BP05","38/49 verified; 3 partial"],["BP01 / BP03","Criterion evidence reconciliation pending"],["BP06–BP44","Original acceptance mapping in progress"],["Production Neon","No writes authorised"]]))+'</div>'+
  note("Interpretation","A consolidated test from the former BP01–BP15 plan is supporting evidence only. It does not discharge a full original BP acceptance catalogue. A green workflow proves only the assertions it actually ran.");
 }
+async function ensurePlayerSession(){
+ const chip=document.querySelector(".top-meta .chip.warn");
+ if(chip)chip.textContent="CHECKING PLAYER SESSION";
+ try{
+  const response=await fetch("/api/player/bootstrap",{
+   method:"POST",credentials:"same-origin",
+   headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:"{}"
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Player session unavailable.");
+  if(chip){chip.textContent="PLAYER SESSION ACTIVE";chip.classList.remove("warn")}
+  const output=$("player-command-output");
+  if(output)output.textContent="saltwater > session\nWinnersroadmap · recruit · active.\nType help to begin.";
+ }catch(error){
+  if(chip)chip.textContent="PLAYER SESSION UNAVAILABLE";
+  const output=$("player-command-output");
+  if(output)output.textContent="saltwater > session\nThe protected player session could not be started. Refresh the page after the server is available.";
+ }
+}
 function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
@@ -307,3 +327,4 @@ window.addEventListener("popstate",syncRoute);
 window.addEventListener("hashchange",syncRoute);
 const initialRoute=location.hash.slice(1);if(validRoute(initialRoute))S.page=initialRoute;
 nav();render();
+ensurePlayerSession();
