@@ -404,6 +404,7 @@ class PlayerCommandInterface:
                     f"Utility responsibilities: {len(detail.get('utility_responsibilities', []))}",
                     f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
                     f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
+                    f"Recorded / effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}",
                     f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
                 for staff in staff_detail.get("staff", [])[:20]:
