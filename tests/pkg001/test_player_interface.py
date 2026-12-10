@@ -11,17 +11,17 @@ from runtime.bp20_surveillance import PostgresSurveillanceStore
 class FakeBP04Lookup:
     def search(self, kind, query, limit=20):
         if kind == "address":
-            return [{"address_id": "SWADDR-1", "address_label": "10 Harbour Avenue", "property_id": "SWPROP-1"}]
+            return [{"address_id": "SWADDR-1", "address_label": "10 Harbour Avenue", "property_id": "SWPROP-1", "source_ref": "BP04:ADDR-SOURCE-1"}]
         if kind == "business":
-            return [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank", "sector": "finance"}]
-        return [{"property_id": "SWPROP-1", "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1"}]
+            return [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank", "sector": "finance", "status": "active"}]
+        return [{"property_id": "SWPROP-1", "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1", "canonical_status": "VERIFIED"}]
 
     def property_detail(self, identifier):
         if identifier != "SWPROP-1":
             return None
         return {
             "property": {"property_id": identifier, "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1"},
-            "address": {"address_label": "10 Harbour Avenue", "address_id": "SWADDR-1"},
+            "address": {"address_label": "10 Harbour Avenue", "address_id": "SWADDR-1", "source_ref": "BP04:ADDR-SOURCE-1"},
             "buildings": [{"building_id": "SWBLD-1"}],
             "businesses": [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank"}],
             "geography_binding": "source_geography_reference_only",
@@ -612,9 +612,14 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(address.ok)
         self.assertIn("SWADDR-1", address.message)
         self.assertIn("10 Harbour Avenue", address.message)
+        self.assertIn("BP04:ADDR-SOURCE-1", address.message)
+        self.assertIn("inspect <entity-type> <stable-id>", address.message)
         self.assertTrue(business.ok)
         self.assertIn("SWBIZ-1", business.message)
         self.assertIn("Harbour Bank", business.message)
+        self.assertIn("status: active", business.message)
+        property_result = interface.execute("find property Harbour")
+        self.assertIn("status: VERIFIED", property_result.message)
 
     def test_inspect_property_address_business_and_building(self):
         interface = PlayerCommandInterface(self.kernel, self.profile, bp04_lookup=FakeBP04Lookup())
@@ -624,6 +629,8 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         building = interface.execute("inspect building SWBLD-1")
         self.assertIn("source_geography_reference_only", prop.message)
         self.assertIn("SWPROP-1", address.message)
+        self.assertIn("Source: BP04:ADDR-SOURCE-1", address.message)
+        self.assertIn("Uncertainty: not recorded", address.message)
         self.assertIn("SWEST-1", business.message)
         self.assertIn("office", building.message)
 
