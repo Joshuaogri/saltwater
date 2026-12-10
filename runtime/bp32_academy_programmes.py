@@ -535,3 +535,32 @@ def run_npc_academy_cycle(month: int) -> AcademyNpcCycle:
         "the Honours Office reviewed pending referrals."
     )
     return AcademyNpcCycle(month, classes, learners, passed, remedial, instructors, narrative)
+
+
+def pathway_progress(person_ref: str, school_ref: str, learner_records: dict) -> str:
+    school = school_ref.upper()
+    if school not in _SCHOOL_COURSES:
+        return "Unknown Academy pathway. Use academy schools."
+    completed = []
+    for record in learner_records.values():
+        if record.person_ref == person_ref and record.status == "QUALIFIED":
+            spec = COURSE_BY_REF.get(record.course_ref)
+            if spec is not None and spec.school_ref == school:
+                completed.append(spec)
+    highest = max((x.level for x in completed), default=0)
+    credits = sum(x.credits for x in completed)
+    lines = [
+        f"PATHWAY | {person_ref} | {school}",
+        f"Highest completed level: {highest if highest else 'Not started'}",
+        f"Credits earned in pathway: {credits}",
+        f"Qualified courses: {len(completed)}",
+    ]
+    for level in range(1, 6):
+        status = "COMPLETE" if any(x.level == level for x in completed) else (
+            "AVAILABLE" if level == 1 and not completed else
+            "UNLOCKED" if level <= highest + 1 else "LOCKED"
+        )
+        lines.append(f"Level {level} ({_LEVEL_NAMES[level]}) | {status}")
+    lines.extend(f"{x.course_ref} | {x.title} | L{x.level} | {x.credits} credits"
+                 for x in sorted(completed, key=lambda item: (item.level, item.course_ref)))
+    return "\n".join(lines)
