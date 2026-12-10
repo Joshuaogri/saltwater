@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|eligibility|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|eligibility|enrol|qualification-action|handoff-show|remedial|appeal|appeal-decision|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1023,6 +1023,11 @@ def parse_player_command(
             "courses": (0, 1, "academy courses [school-ref|category:<category>|cadre:<cadre>]"),
             "course": (1, 1, "academy course <course-ref>"),
             "eligibility": (5, 5, "academy eligibility <person-ref> <age> <service-years> <cadre> <authority-ref>"),
+            "qualification-action": (5, 5, 'academy qualification-action <record-id> <SUSPEND|REVOKE|REINSTATE> <authority-ref> <evidence-ref> "<reason>"'),
+            "handoff-show": (1, 1, "academy handoff-show <learner-record-id>"),
+            "remedial": (4, 4, 'academy remedial <failed-record-id> <new-record-id> <authority-ref> "<reason>"'),
+            "appeal": (4, 4, 'academy appeal <failed-record-id> <appeal-ref> <authority-ref> "<reason>"'),
+            "appeal-decision": (4, 4, 'academy appeal-decision <appeal-ref> <UPHOLD|REASSESS|OVERTURN> <authority-ref> "<reason>"'),
             "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
             "cadres": (0, 0, "academy cadres"),
             "staff": (0, 0, "academy staff"),
@@ -1123,11 +1128,12 @@ def parse_player_command(
             "complete": (4, 'training complete <record-id> <completion-authority-ref> "<reason>"'),
             "assess": (7, 'training assess <record-id> <assessment-ref> <PASS|FAIL|DEFERRED> <evidence-ref> <assessor-ref> "<reason>"'),
             "award": (7, 'training award <record-id> <award-ref> <authority-ref> <issuer-ref> <valid-to-tick|-> "<reason>"'),
+            "withdraw": (4, 'training withdraw <record-id> <authority-ref> "<reason>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use training list|course|enrol|show|attendance|complete|assess|award.",
+                "Use training list|course|enrol|show|attendance|complete|assess|award|withdraw.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
