@@ -87,7 +87,10 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertIn("Aviation Cadre", self.interface.execute("academy cadres").message)
         self.assertIn("NPC-ACADEMY-COMMANDANT", self.interface.execute("academy staff").message)
         self.assertIn("AVIATION-001", self.interface.execute("academy timetable AVIATION").message)
-        npc_cycle = self.interface.execute("academy npc-cycle 3")\n        self.assertTrue(npc_cycle.ok, npc_cycle.message)\n        self.assertIn("NPC learners active", npc_cycle.message)\n        self.assertEqual(npc_cycle.message, self.interface.execute("academy npc-cycle 3").message)
+        npc_cycle = self.interface.execute("academy npc-cycle 3")
+        self.assertTrue(npc_cycle.ok, npc_cycle.message)
+        self.assertIn("NPC learners active", npc_cycle.message)
+        self.assertEqual(npc_cycle.message, self.interface.execute("academy npc-cycle 3").message)
         self.assertIn("M-CHIEF", self.interface.execute("academy mandatory").message)
         self.assertIn("DRONE-100", self.interface.execute("academy practicals DRONE_SIMULATOR").message)
         self.assertIn("RANGE-100", self.interface.execute("academy practicals RANGE_SIMULATOR").message)
@@ -160,7 +163,8 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
     def test_new_academy_command_grammar(self):
         valid = (
             "academy curriculum", "academy courses", "academy courses AVIATION",
-            "academy course AVIATION-003", "academy enrol REC-1 PERSON-1 AVIATION-003", "academy cadres",\n            "academy staff", "academy timetable AVIATION", "academy pathway PERSON-1 AVIATION", "academy npc-cycle 3", "academy mandatory",
+            "academy course AVIATION-003", "academy enrol REC-1 PERSON-1 AVIATION-003", "academy cadres",
+            "academy staff", "academy timetable AVIATION", "academy pathway PERSON-1 AVIATION", "academy npc-cycle 3", "academy mandatory",
             "academy practicals", "academy practicals DRONE_SIMULATOR",
             'academy exercise RANGE RANGE-001 80 "Simulator attempt"',
             "academy calendar 12", "academy obligations PERSON-1 CHIEF",
