@@ -20,6 +20,8 @@ CREATE TABLE sw_core.record_schema_contract (
   owning_blueprint text NOT NULL CHECK(owning_blueprint ~ '^BP-[0-9]{2}$'),
   required_payload_fields jsonb NOT NULL DEFAULT '[]'::jsonb
     CHECK(jsonb_typeof(required_payload_fields)='array'),
+  required_any_fields jsonb NOT NULL DEFAULT '[]'::jsonb
+    CHECK(jsonb_typeof(required_any_fields)='array'),
   sensitivity text NOT NULL DEFAULT 'ordinary'
     CHECK(sensitivity IN ('ordinary','restricted','secret')),
   max_payload_bytes integer NOT NULL DEFAULT 65536
@@ -34,14 +36,14 @@ ALTER TABLE sw_core.record_schema_contract
 
 INSERT INTO sw_core.record_schema_contract(
   owner_domain,record_type,schema_version,owning_blueprint,
-  required_payload_fields,sensitivity,max_payload_bytes,source_required,contract_note
+  required_payload_fields,required_any_fields,sensitivity,max_payload_bytes,source_required,contract_note
 ) VALUES
  ('investigations','suspect.role',1,'BP-18',
-  '["role","status"]'::jsonb,'restricted',65536,true,
+  '["role"]'::jsonb,'["status","state"]'::jsonb,'restricted',65536,true,
   'BP18 suspect/offender role record; canonical person and case references remain domain-owned.'),
  ('investigations','interview.session',1,'BP-19',
   '["interview_id","case_id","participants","purpose","state","created_actor","created_tick"]'::jsonb,
-  'restricted',65536,true,
+  '[]'::jsonb,'restricted',65536,true,
   'BP19 text interview record; dialogue and history remain in the BP19 payload.');
 
 CREATE TABLE sw_core.record_reference_namespace_contract (
@@ -145,6 +147,13 @@ BEGIN
     SELECT jsonb_array_elements_text(contract_row.required_payload_fields)
   )) THEN
     RAISE EXCEPTION 'BP38 payload is missing one or more required schema fields';
+  END IF;
+
+  IF jsonb_array_length(contract_row.required_any_fields)>0
+     AND NOT (NEW.payload_json ?| ARRAY(
+       SELECT jsonb_array_elements_text(contract_row.required_any_fields)
+     )) THEN
+    RAISE EXCEPTION 'BP38 payload is missing all registered alternative state fields';
   END IF;
 
   RETURN NEW;
