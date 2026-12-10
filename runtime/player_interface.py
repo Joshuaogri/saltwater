@@ -30,7 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)\nfrom runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -1391,6 +1391,16 @@ class PlayerCommandInterface:
                 spec = COURSE_BY_REF.get(course_ref.upper())
                 if spec is None:
                     return CommandResult(False, "Course not found. Use academy courses.")
+                if spec.level > 1:
+                    prior_level_passed = any(
+                        learner.person_ref == person_ref and learner.status == "QUALIFIED"
+                        and (prior_spec := COURSE_BY_REF.get(learner.course_ref)) is not None
+                        and prior_spec.school_ref == spec.school_ref
+                        and prior_spec.level >= spec.level - 1
+                        for learner in self._training_records.values()
+                    )
+                    if not prior_level_passed:
+                        return CommandResult(False, f"Pathway prerequisite: complete and qualify at least one Level {spec.level - 1} {spec.school_ref} course first.")
                 if record_id in self._training_records:
                     return CommandResult(False, "That learner record ID already exists.")
                 key = (spec.course_ref, "1")
@@ -1421,6 +1431,8 @@ class PlayerCommandInterface:
                 return CommandResult(True, "\\n".join(f"{ref} | {role}" for ref, role in ACADEMY_STAFF))
             if action == "timetable":
                 return CommandResult(True, academy_timetable(arguments[1]))
+            if action == "pathway":
+                return CommandResult(True, pathway_progress(arguments[1], arguments[2], self._training_records))
             if action == "npc-cycle":
                 month = int(arguments[1])
                 cycle = self._academy_npc_cycles.get(month)
