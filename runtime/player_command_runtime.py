@@ -18,6 +18,7 @@ from runtime.application import (
 from runtime.player_interface import CommandResult, PlayerProfile
 from runtime.security import AuthorizationService, PrincipalKind, SessionVerifier
 from runtime.bp04_lookup import BP04Lookup
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 logger = logging.getLogger(__name__)
@@ -144,6 +145,9 @@ class PostgresPlayerCommandRuntime:
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
         self._npc_interview_responder = npc_interview_responder
+        # BP32 is intentionally process-local until durable BP38/Neon writes are approved.
+        # Reuse one store because a fresh command application is composed per HTTP request.
+        self._bp32_training_record_store = InMemoryRecordStore()
         self._resolver = PostgresPlayerContextResolver(connect)
 
     def _get_bp04_lookup(self):
@@ -170,6 +174,7 @@ class PostgresPlayerCommandRuntime:
                 npc_investigation_proposal_provider=self._npc_investigation_proposal_provider,
                 npc_investigation_context_provider=self._npc_investigation_context_provider,
                 npc_interview_responder=self._npc_interview_responder,
+                training_record_store=self._bp32_training_record_store,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
