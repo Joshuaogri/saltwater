@@ -1416,6 +1416,15 @@ class PlayerCommandInterface:
             if action == "graduation-summary":
                 summary = self._academy_graduation_summaries.get(arguments[1])
                 return CommandResult(summary is not None, summary or "No graduation summary is recorded for that cohort.")
+            if action == "my-training":
+                if self.profile.career_stage != "recruit" or self.profile.officer_person_id is None:
+                    return CommandResult(False, "Recruit School entry is available only to a player with an active recruit career.")
+                person_ref = str(self.profile.officer_person_id)
+                cohort_id = f"RECRUIT-PLAYER-{self.profile.officer_person_id}"
+                cohort = self._recruit_cohorts.get(cohort_id)
+                if cohort is not None:
+                    return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
+                return self._academy_command(("recruit-start", cohort_id, person_ref))
             if action == "overview":
                 return CommandResult(True, academy_overview() + "\n" + academy_catalogue_summary() + "\n" + academy_expansion_summary())
             if action == "schools":
@@ -1765,8 +1774,13 @@ class PlayerCommandInterface:
                 if cohort_id in self._recruit_cohorts:
                     return CommandResult(False, "That recruit cohort ID already exists.")
                 eligibility = self._academy_eligibility.get(person_ref)
-                if eligibility is None or eligibility.cadre != "RECRUIT":
-                    return CommandResult(False, "Recruit intake requires an approved RECRUIT eligibility record; use academy eligibility first.")
+                is_active_player_recruit = (
+                    self.profile.career_stage == "recruit"
+                    and self.profile.officer_person_id is not None
+                    and person_ref == str(self.profile.officer_person_id)
+                )
+                if not is_active_player_recruit and (eligibility is None or eligibility.cadre != "RECRUIT"):
+                    return CommandResult(False, "Recruit intake requires an active recruit career or an approved RECRUIT eligibility record.")
                 cohort = create_recruit_cohort(cohort_id, person_ref)
                 tick = self._advance_interview_tick()
                 for module in REQUIRED_RECRUIT_MODULES:
