@@ -251,8 +251,8 @@ test("BP40 record search uses the authenticated BP04 lookup command", async () =
     }
   };
   vm.createContext(ctx);
-  vm.runInContext("let playerCredential = null;\\n" + app.slice(start, end) +
-    "\\nfunction setTestPlayerCredential(value){playerCredential=value;}", ctx);
+  vm.runInContext("let playerCredential = null;\n" + app.slice(start, end) +
+    "\nfunction setTestPlayerCredential(value){playerCredential=value;}", ctx);
   ctx.setTestPlayerCredential("test-session-credential");
   await ctx.runRecordSearch({preventDefault(){}});
   assert.equal(requests.length, 1);
