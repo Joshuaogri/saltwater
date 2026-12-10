@@ -94,7 +94,7 @@ jobs:
             tests: "tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_player_interface"
           - name: legal-processes
             # BP27 legal referral, NPC charging decision, disclosure links and BP28 filing.
-            tests: "tests.pkg001.test_bp27_legal_processes"
+            tests: "tests.pkg001.test_bp27_legal_processes tests.pkg001.test_bp27_player_interface"
           - name: courts-and-outcomes
             # BP28 court filings, hearings, judicial material treatment, verdicts and orders.
             tests: "tests.pkg001.test_bp28_courts_outcomes"
