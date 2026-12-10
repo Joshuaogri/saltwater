@@ -214,6 +214,11 @@ test("player console safely executes local navigation commands only", () => {
   field.value = "arrest PERSON-1";
   ctx.runConsoleNavigation({ preventDefault() {} });
   assert.match(output.textContent, /Not connected/);
+  field.value = "bridge";
+  ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.match(output.textContent, /PKG-005 command runtime: implemented/);
+  assert.match(output.textContent, /Host credential provider: not connected/);
+  assert.match(output.textContent, /Browser transport: not deployed/);
   assert.deepEqual(calls, ["BP32"]);
   assert.match(app, /id="player-command-form"/);
   assert.match(app, /id="player-command-input"/);
