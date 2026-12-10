@@ -14,7 +14,7 @@ function nav(){
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(S.page===x[0]?"active":"")+'" data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
-function go(page){S.page=page;history.replaceState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0)}
+function go(page){S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0)}
 function eyebrow(t){return '<div class="eyebrow">'+esc(t)+'</div>'}
 function pageHead(k,t,d,tag){return eyebrow(k)+'<div class="page-heading"><div><h1>'+esc(t)+'</h1><p>'+esc(d)+'</p></div>'+(tag?'<span class="heading-tag">'+esc(tag)+'</span>':"")+'</div>'}
 function note(title,body,kind){return '<div class="notice '+(kind||"")+'"><span class="notice-mark">i</span><div><b>'+esc(title)+'</b><p>'+esc(body)+'</p></div></div>'}
@@ -241,5 +241,9 @@ function setupMap(){
 $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
 $("sidebar-scrim").onclick=()=>$("sidebar").classList.remove("open");
-window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(id==="home"||id==="map"||id==="records"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||byId[id]||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~"))go(id)});
+function validRoute(id){return id==="home"||id==="map"||id==="records"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
+function syncRoute(){const id=location.hash.slice(1);if(validRoute(id)){S.page=id;render();nav()}}
+window.addEventListener("popstate",syncRoute);
+window.addEventListener("hashchange",syncRoute);
+const initialRoute=location.hash.slice(1);if(validRoute(initialRoute))S.page=initialRoute;
 nav();render();
