@@ -42,6 +42,10 @@ on:
       - "tests/pkg001/test_bp36_postgres_authorization.py"
       - "tests/pkg001/test_bp32_training.py"
       - "tests/pkg001/test_bp12_authorised_operational_timeline.py"
+      - "tests/pkg001/test_bp11_emergency_override.py"
+      - "tests/pkg001/test_bp11_text_records.py"
+      - "tests/pkg001/test_bp11_operator_console.py"
+      - "tests/pkg001/test_bp11_dispatch_board.py"
       - "tests/pkg001/test_bp12_authorised_location_history.py"
       - "tests/pkg001/test_bp12_authorised_command_handover.py"
       - "tests/pkg001/test_bp10_field_activity_read.py"
@@ -79,6 +83,14 @@ jobs:
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP11 dispatch-board authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_dispatch_board -v
+      - name: Run BP11 operator-console authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_operator_console -v
+      - name: Run BP11 text-record redaction tests
+        run: python -m unittest tests.pkg001.test_bp11_text_records -v
+      - name: Run BP11 emergency-override authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_emergency_override -v
       - name: Run BP09 resource redaction integration tests
         run: python -m unittest tests.pkg001.test_bp09_resource_service -v
       - name: Run BP10 field activity redaction integration tests
