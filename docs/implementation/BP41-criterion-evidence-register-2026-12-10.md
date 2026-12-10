@@ -34,7 +34,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - BP41 mailbox and Notifications folder are connected to the player command surface. BP12 incident intake now atomically enqueues an `INCIDENT_CREATED` work item in the existing BP35 queue; the player application registers a BP12 read-only reconciler, after which the existing BP42-authorised completion listener writes the BP41 notification through BP38. The code path is covered by unit tests, but has not been exercised against a live PostgreSQL runtime.
 - No production Neon writes, migrations, seeds, imports, uploads or configuration changes were performed. No Vercel operation was performed.
 
-**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. Case-owner assignment and BP05 Chief-term lifecycle events now have source-backed BP35 bridges. Remaining source integrations include overdue tasks and leave decisions, plus report reconciliation, delivery receipts and BP39 restart recovery; live persistence/provider verification remains outside this no-Neon-write boundary.
+**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. Case-owner assignment, BP05 Chief-term lifecycle events and BP16 overdue investigative tasks now have source-backed BP35 bridges. Leave decisions remain outstanding, plus report reconciliation, delivery receipts and BP39 restart recovery; live persistence/provider verification remains outside this no-Neon-write boundary.
 
 
 ## 2026-12-10 implementation update — mailbox integration
@@ -86,3 +86,12 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - runtime/bp05_chief_term_lifecycle_handler.py performs read-only reconciliation of the lifecycle ledger row and canonical event attributes. The player application registers the handler; the BP41 mailbox allow-list labels the notification Chief term update.
 - The existing BP42-authorised NPC Director and BP38 mailbox persistence are reused. The bridge does not choose a player/NPC renewal decision or create an appointment; it only reports a lifecycle decision already recorded by BP05.
 - Focused verification passed in [BP41 focused run 48671509578](https://github.com/Joshuaogri/saltwater/actions/runs/48671509578), including the BP05 handler and migration-contract tests. The migration is repository code only and has not been applied to production Neon. No live PostgreSQL dispatch, BP38 notification write or BP39 restart recovery is claimed. BP41 remains 2 PASS, 7 PARTIAL, 1 UNVERIFIED.
+
+
+## 2026-12-11 implementation update — BP16 overdue investigative tasks
+
+- BP16 already stores optional task due_tick and status in its durable investigation snapshot. The new BP37 recurring scan reads those authoritative snapshots once per simulation tick and selects only tasks whose due_tick is earlier than the current tick and whose state remains OPEN, ASSIGNED, IN_PROGRESS or BLOCKED.
+- Each overdue task is submitted through the existing BP35 event-work function with a stable SHA-256-derived idempotency key. Migration 0105 registers BP16_TASK_OVERDUE; it adds no tables and is repository-only.
+- The read-only BP16 reconciler reopens the authoritative investigation snapshots and verifies the task is still overdue and open before BP42-authorised NPC Director delivery. Resolved tasks fail closed and are not announced as overdue.
+- BP41 mailbox title: Investigative task overdue. The recurring schedule is registered only when the event engine is available and uses the existing BP37 scheduler.
+- Focused verification is pending. No production Neon migration or write, live schedule execution, BP35 dispatch, BP38 notification persistence or BP39 restart recovery is claimed. BP41 remains 2 PASS, 7 PARTIAL, 1 UNVERIFIED.
