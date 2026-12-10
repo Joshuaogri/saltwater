@@ -596,3 +596,10 @@ Regression tests cover the fully permitted path and independent source/recipient
 BP22 now exposes `prepare_scene_output` for recipient-visible scene projections. It requires a BP42 record-level read or export decision, checks each linked case, incident and recovery reference as a source, and independently filters each requested field. An export requires its own action grant; read permission alone is insufficient. The adapter returns only the allowed projection and leaves the canonical scene unchanged.
 
 Regression coverage proves permitted field projection and denial when export permission is absent. The BP22 suite is included in the focused BP42 workflow. Scene mutation functions remain pure domain transitions and must be invoked through an authorised owning-service route; this adapter covers output disclosure, not every scene operation. No production Neon operation was performed.
+
+
+## 41. BP15 case output authorization integration
+
+BP15 now exposes `prepare_case_output` for authorised case projections. It requires a BP42 case-level read or export decision, then checks every linked incident, document version, party, related case and classification decision as an individual source. Each requested output field must independently pass `read_field`. The adapter preserves the owning BP15 case record and returns only the authorised projection.
+
+Tests cover the allowed read path, export denial without a distinct export grant, and fail-closed behaviour when one linked source is inaccessible. The BP15 suite is included in focused BP42 verification. This adapter covers case disclosure; case mutation, search/count aggregation, reports and other output routes still need explicit integration. No production Neon operation was performed.
