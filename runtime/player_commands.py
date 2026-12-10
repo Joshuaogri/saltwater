@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1037,7 +1037,7 @@ def parse_player_command(
             "obligation-book": (2, 2, "academy obligation-book <person-ref> <requirement-ref>"),
             "obligation-result": (3, 3, "academy obligation-result <person-ref> <requirement-ref> <PASS|FAIL|DEFERRED>"),
             "credit": (1, 1, "academy credit <qualified-training-record-id>"),
-            "transcript": (1, 1, "academy transcript <person-ref>"),
+            "transcript": (1, 1, "academy transcript <person-ref>"),\n            "notifications": (1, 1, "academy notifications <person-ref>"),
             "honours-refer": (5, 5, 'academy honours-refer <referral-ref> <operation-ref> <person-ref> <award-class> "<reason>"'),
             "honours-show": (1, 1, "academy honours-show <referral-ref>"),
             "honours-assess": (5, 5, 'academy honours-assess <referral-ref> <contribution-0-100> <criteria-0-100> <assessor-ref> "<notes>"'),
