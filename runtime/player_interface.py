@@ -1421,6 +1421,9 @@ class PlayerCommandInterface:
                 eligibility = self._academy_eligibility.get(person_ref)
                 if eligibility is None or not eligibility_allows(eligibility, spec.cadre):
                     return CommandResult(False, f"Eligibility blocked: {person_ref} needs an approved {spec.cadre} Academy eligibility record.")
+                academy_staff_refs = {staff_ref for staff_ref, _ in ACADEMY_STAFF}
+                if spec.instructor_ref not in academy_staff_refs or not spec.facility_ref or not spec.equipment_refs:
+                    return CommandResult(False, "Course delivery blocked: approved instructor, facility and equipment are required.")
                 if spec.level > 1:
                     prior_level_passed = any(
                         learner.person_ref == person_ref and learner.status == "QUALIFIED"
@@ -1563,6 +1566,9 @@ class PlayerCommandInterface:
                 if new_record_id in self._training_records:
                     return CommandResult(False, "Remedial learner record ID already exists.")
                 course = self._training_courses[(old_record.course_ref, old_record.course_version)]
+                eligibility = self._academy_eligibility.get(old_record.person_ref)
+                if eligibility is None or not eligibility_allows(eligibility, course.course_ref.split("-")[0]):
+                    return CommandResult(False, "Remedial enrolment requires current Academy eligibility.")
                 tick = self._advance_interview_tick()
                 retry = enrol(
                     record_id=new_record_id, person_ref=old_record.person_ref,
