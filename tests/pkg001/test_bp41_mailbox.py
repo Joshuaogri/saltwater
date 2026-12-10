@@ -17,6 +17,7 @@ class BP41MailboxTests(unittest.TestCase):
             self.store, self.player, lambda: self.tick[0],
             lambda ref: ref in {"person:1001", "person:1002"},
             lambda ref: ref == "person:1001",
+            recipient_lister=lambda query: ({"person_ref":"person:1001","display_name":"Test Officer"},) if not query else (),
         )
 
     def test_send_and_sent_folder(self):
