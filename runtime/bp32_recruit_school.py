@@ -37,6 +37,30 @@ REQUIRED_RECRUIT_MODULES: tuple[RecruitModule, ...] = (
     RecruitModule("FINAL", "RECRUIT-24", "Integrated Recruit Examination and Practical Board"),
 )
 
+
+@dataclass(frozen=True, slots=True)
+class RecruitMonth:
+    month: int
+    phase: str
+    focus: str
+    practical: str
+
+
+RECRUIT_MONTH_PLAN = (
+    RecruitMonth(1, "ACADEMY", "Induction, public service, ethics, professional standards and teamwork", "Academy orientation and conduct board"),
+    RecruitMonth(2, "ACADEMY", "Law, powers, rights, responsibilities, integrity and decision-making", "Written knowledge examination and scenario decisions"),
+    RecruitMonth(3, "ACADEMY", "Communication, de-escalation, safeguarding, victim care and conflict management", "Public contact and communication scenarios"),
+    RecruitMonth(4, "ACADEMY", "Radio, dispatch, patrol observation, situational awareness and traffic foundations", "Radio procedure and patrol simulator"),
+    RecruitMonth(5, "ACADEMY", "Reports, notebooks, evidence awareness, scene preservation and investigation foundations", "Report-writing and evidence continuity exercise"),
+    RecruitMonth(6, "ACADEMY", "First response, driving awareness, range judgement, drone observation and integrated learning", "Academy examinations and practical board"),
+    RecruitMonth(7, "FIELD", "Field induction, mentor assignment, observation shifts and reflective learning", "Mentor observation review"),
+    RecruitMonth(8, "FIELD", "Supervised public contact, community engagement and communication in live game scenarios", "Community contact assessment"),
+    RecruitMonth(9, "FIELD", "Supervised patrol, dispatch interaction, radio discipline and road safety", "Patrol and dispatch field assessment"),
+    RecruitMonth(10, "FIELD", "Supervised incident response, scene preservation, evidence and first-response awareness", "Incident and evidence field assessment"),
+    RecruitMonth(11, "FIELD", "Witness care, interview foundations, safeguarding, case files and court readiness", "Case file and safeguarding review"),
+    RecruitMonth(12, "FIELD", "Integrated supervised service, mentor recommendation and final professional review", "Final field board and graduation recommendation"),
+)
+
 REQUIRED_PRACTICALS = (
     "COMMUNICATION", "RADIO", "PATROL", "INCIDENT", "REPORTING",
     "DRIVING", "INTEGRATED",
@@ -139,7 +163,12 @@ def show_recruit_cohort(cohort: RecruitCohort, training_records: dict) -> str:
     lines = [
         f"Recruit cohort: {cohort.cohort_id} | {cohort.person_ref} | {cohort.status}",
         f"Programme: {cohort.academy_months}/6 Academy months + {cohort.field_months}/6 supervised field months",
+        "TWELVE-MONTH CURRICULUM:",
     ]
+    lines.extend(
+        f"Month {x.month:02d} | {x.phase} | {x.focus} | Practical: {x.practical}"
+        for x in RECRUIT_MONTH_PLAN
+    )
     for module_ref, record_id in cohort.module_record_ids:
         record = training_records.get(record_id)
         status = record.status if record is not None else "NOT ENROLLED"
