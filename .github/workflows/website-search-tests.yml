@@ -6,6 +6,7 @@ on:
     paths:
       - "website/app.js"
       - "website/styles.css"
+      - "website/blueprint-workspaces.js"
       - "website/tests/**"
       - "website/package.json"
       - ".github/workflows/website-search-tests.yml"
@@ -28,4 +29,5 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --ignore-scripts
+      - run: node --check app.js
       - run: npm test
