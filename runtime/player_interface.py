@@ -501,19 +501,22 @@ class PlayerCommandInterface:
                 if not npc_ref.startswith("npc:"):
                     return CommandResult(False, "NPC speaker must use an npc: reference.")
                 tick = self._advance_interview_tick()
-                response = self.npc_interview_responder(
-                    record, npc_ref, kind, question, tick
-                )
-                if not isinstance(response, dict):
-                    return CommandResult(False, "NPC Director returned no usable interview response.")
-                updated = add_npc_turn(
-                    record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
-                    speaker_ref=npc_ref, kind=kind,
-                    content=response.get("content"),
-                    tick=tick,
-                    source_ref=response.get("source_ref"),
-                    known_source_refs=response.get("known_source_refs"),
-                )
+                try:
+                    response = self.npc_interview_responder(
+                        record, npc_ref, kind, question, tick
+                    )
+                    if not isinstance(response, dict):
+                        return CommandResult(False, "NPC Director returned no usable interview response.")
+                    updated = add_npc_turn(
+                        record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
+                        speaker_ref=npc_ref, kind=kind,
+                        content=response.get("content"),
+                        tick=tick,
+                        source_ref=response.get("source_ref"),
+                        known_source_refs=response.get("known_source_refs"),
+                    )
+                except Exception:
+                    return CommandResult(False, "NPC Director response was unavailable or failed source validation.")
                 self._interviews[interview_id] = updated
                 return CommandResult(True, f"Recorded NPC {kind} in interview {interview_id}.")
 
