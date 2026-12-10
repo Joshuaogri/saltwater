@@ -316,7 +316,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             engine_type.return_value.register.call_args_list[3].args[0].handler_key,
             "bp12:incident:created",
         )
-        self.assertEqual(result.event_handler_count, 4)
+        self.assertEqual(result.event_handler_count, 5)
 
     def test_factory_registers_blueprint_owned_event_handlers(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
@@ -344,7 +344,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, event_authorizer=authorizer,
                 event_handlers=(handler,),
             )
-        self.assertEqual(engine_type.return_value.register.call_count, 5)
+        self.assertEqual(engine_type.return_value.register.call_count, 6)
         self.assertEqual(
             engine_type.return_value.register.call_args_list[0].args[0].handler_key,
             "bp08:deployment:transition",
@@ -361,8 +361,12 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             engine_type.return_value.register.call_args_list[3].args[0].handler_key,
             "bp12:incident:created",
         )
-        self.assertIs(engine_type.return_value.register.call_args_list[4].args[0], handler)
-        self.assertEqual(result.event_handler_count, 5)
+        self.assertEqual(
+            engine_type.return_value.register.call_args_list[4].args[0].handler_key,
+            "bp15:case:owner:assigned",
+        )
+        self.assertIs(engine_type.return_value.register.call_args_list[5].args[0], handler)
+        self.assertEqual(result.event_handler_count, 6)
 
     def test_factory_requires_authorizer_for_event_handlers(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
