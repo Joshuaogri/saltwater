@@ -131,6 +131,7 @@ class BP41MailboxService:
         "INCIDENT_CREATED": "New incident reported",
         "CASE_OWNER_ASSIGNED": "Case owner assigned",
         "CHIEF_TERM_LIFECYCLE_RECORDED": "Chief term update",
+        "BP16_TASK_OVERDUE": "Investigative task overdue",
         "UNIT_DEPLOYMENT_ISSUED": "Unit deployment issued",
         "UNIT_DEPLOYMENT_ACKNOWLEDGED": "Unit deployment acknowledged",
         "UNIT_DEPLOYMENT_CHANGED": "Unit deployment status changed",
