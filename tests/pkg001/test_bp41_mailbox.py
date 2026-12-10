@@ -5,7 +5,7 @@ import unittest
 from uuid import uuid4
 
 from runtime.bp38_record_store import InMemoryRecordStore
-from runtime.bp41_mailbox import BP41MailboxService, MailboxError
+from runtime.bp41_mailbox import BP41MailboxService, MailboxError, PostgresBP41PersonnelDirectory
 
 
 class BP41MailboxTests(unittest.TestCase):
@@ -18,6 +18,34 @@ class BP41MailboxTests(unittest.TestCase):
             lambda ref: ref in {"person:1001", "person:1002"},
             lambda ref: ref == "person:1001",
             recipient_lister=lambda query: ({"person_ref":"person:1001","display_name":"Test Officer"},) if not query else (),
+        )
+
+    def test_postgres_directory_uses_only_active_non_player_police_personnel(self):
+        class Cursor:
+            def __init__(self):
+                self.query = None
+                self.params = None
+            def execute(self, query, params):
+                self.query, self.params = query, params
+            def fetchone(self):
+                return (True,)
+            def fetchall(self):
+                return [(1001, "Test Officer")]
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+        class Connection:
+            def __init__(self): self.cursor_value = Cursor()
+            def cursor(self): return self.cursor_value
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def close(self): pass
+        connection = Connection()
+        directory = PostgresBP41PersonnelDirectory(lambda: connection)
+        self.assertTrue(directory.exists("person:1001"))
+        self.assertFalse(directory.exists("npc-director:main"))
+        self.assertEqual(
+            directory.list_recipients(),
+            ({"person_ref": "person:1001", "display_name": "Test Officer"},),
         )
 
     def test_send_and_sent_folder(self):
