@@ -1,0 +1,36 @@
+name: BP29 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp29_corrections.py"
+      - "runtime/bp28_courts_outcomes.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp29_corrections.py"
+      - "tests/pkg001/test_bp29_player_interface.py"
+      - ".github/workflows/bp29-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp29-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp29-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP28-BP29 player workflow
+        run: python -m compileall -q runtime/bp28_courts_outcomes.py runtime/bp29_corrections.py runtime/player_commands.py runtime/player_interface.py
+      - name: Run BP29 domain and player tests
+        run: python -m unittest tests.pkg001.test_bp29_corrections tests.pkg001.test_bp29_player_interface -v
