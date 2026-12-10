@@ -176,6 +176,8 @@ class PlayerCommandInterface:
             return self._governance_command(command.arguments)
         if command.token == "standards":
             return self._standards_command(command.arguments)
+        if command.token == "academy":
+            return self._academy_command(command.arguments)
         if command.token == "training":
             return self._training_command(command.arguments)
         if command.token == "hr":
