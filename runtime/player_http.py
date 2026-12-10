@@ -15,7 +15,7 @@ from runtime.player_host_adapter import (
     TrustedPlayerHostAdapter,
 )
 
-MAX_BODY_BYTES = 2048
+MAX_BODY_BYTES = 12288
 _WORKSPACES = {
     "home", "operations", "cases", "people", "evidence-scenes", "department",
     "legal-custody", "resources-finance", "reports-notifications", "system-status",
@@ -23,7 +23,7 @@ _WORKSPACES = {
 
 
 def _allowed_command(value: Any) -> bool:
-    if not isinstance(value, str) or not value or len(value) > 256 or value != value.strip():
+    if not isinstance(value, str) or not value or len(value) > 10000 or value != value.strip():
         return False
     parsed = parse_player_command(value)
     if not parsed.ok or parsed.command.token == "bingo":
