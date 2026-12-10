@@ -121,3 +121,21 @@ The expanded Academy now has a dedicated formal acceptance suite at
 \`tests/pkg001/test_bp32_acceptance.py\` covering ACA-01–ACA-14, in addition to
 domain, player-interface and curriculum regression tests. Formal status remains
 IN PROGRESS until the new workflow run passes and evidence is recorded.
+
+
+### NPC Director simulation extension
+
+The NPC Director now advances 13 representative NPC learners through the same
+course engine used by the player. The monthly cycle assigns a school course,
+registers the exact course version, records enrolment and attendance, records
+completion, assesses the learner, issues qualifications after a pass, and retries
+failed courses on the next cycle. NPC instructor, registrar and assessor attribution
+is recorded in each learner's training events. The monthly cycle is idempotent:
+re-inspecting the same month does not duplicate the NPC learner events.
+
+The representative NPC group spans Recruit, General Police, CPD, Supervisory,
+Command, Intelligence, Investigations, Forensic, Aviation, Traffic, Public Order,
+Specialist Operations and Instructor development. This is a playable NPC simulation
+sample, not a claim that every one of Saltwater's 500 officers has been individually
+materialised. All such learner state remains in-session until an authorised
+persistence integration is deliberately completed.
