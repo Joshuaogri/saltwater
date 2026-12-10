@@ -61,4 +61,5 @@ jobs:
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_conflicting_correction_key_is_rejected_without_extra_version \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_database_rejects_update_and_delete_of_history \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_latest_record_reads_and_reference_listing \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_concurrent_create_replay_produces_one_record_and_event \
             -v
