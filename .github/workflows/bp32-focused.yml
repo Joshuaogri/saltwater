@@ -1,0 +1,35 @@
+name: BP32 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp32_training.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp32_training.py"
+      - "tests/pkg001/test_bp32_player_interface.py"
+      - ".github/workflows/bp32-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp32-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp32-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP32 training workflow
+        run: python -m compileall -q runtime/bp32_training.py runtime/player_commands.py runtime/player_interface.py
+      - name: Run BP32 domain and player tests
+        run: python -m unittest tests.pkg001.test_bp32_training tests.pkg001.test_bp32_player_interface -v
