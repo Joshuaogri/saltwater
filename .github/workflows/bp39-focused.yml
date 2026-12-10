@@ -1,0 +1,35 @@
+name: BP39 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/recovery.py"
+      - "runtime/bp11_recovery.py"
+      - "tests/pkg001/test_recovery.py"
+      - "tests/pkg001/test_bp11_recovery.py"
+      - "docs/blueprint/divisions/BP-39-PERSISTENCE-AND-RECOVERY.md"
+      - ".github/workflows/bp39-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp39-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp39-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP39 recovery adapters
+        run: python -m compileall -q runtime/recovery.py runtime/bp11_recovery.py
+      - name: Run BP39 recovery contract tests
+        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery -v
