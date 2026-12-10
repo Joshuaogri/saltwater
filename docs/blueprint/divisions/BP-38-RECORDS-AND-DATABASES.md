@@ -700,3 +700,11 @@ Proposal `db/proposals/0232_bp38_text_record_retention_policy.sql` implements a 
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **14 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Disposable PostgreSQL adapter verification — 2026-12-10
+
+A small, isolated GitHub Actions workflow, `.github/workflows/bp38-postgres-focused.yml`, now provisions disposable PostgreSQL 18, applies only the existing foundation migration and BP38 canonical-record migration 0099, and exercises the existing `PostgresRecordStore` adapter. It does not connect to Neon and does not run the full production migration chain.
+
+The initial workflow run [48569244736](https://github.com/Joshuaogri/saltwater/actions/runs/48569244736) passed all six selected database integration tests: create/replay, append-only correction, idempotency-key conflict handling, rejection of update/delete, and latest-record/reference reads. The expanded workflow also includes concurrent create replay and concurrent correction replay checks; its verification run is recorded separately when complete.
+
+This is bounded disposable-database evidence for the canonical record adapter, not proof of all 14 BP38 criteria, every domain transaction, full security enforcement, production persistence or recovery. No Neon connection, migration, seed, import, upload or production database mutation was performed.
