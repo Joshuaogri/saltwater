@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Callable, Any
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5, NAMESPACE_URL
 import re
 
 
@@ -210,6 +210,49 @@ class BP41MailboxService:
         )
         return self._decode(record)
 
+    def notify_completed_event(self, work: Any, world_tick: int, *, actor_ref: str) -> MailMessage | None:
+        """Persist one player notification for a completed, allow-listed simulation event."""
+        event_titles = {
+            "UNIT_DEPLOYMENT_ISSUED": "Unit deployment issued",
+            "UNIT_DEPLOYMENT_ACKNOWLEDGED": "Unit deployment acknowledged",
+            "UNIT_DEPLOYMENT_CHANGED": "Unit deployment status changed",
+            "UNIT_DEPLOYMENT_STARTED": "Unit deployment started",
+            "UNIT_DEPLOYMENT_COMPLETED": "Unit deployment completed",
+            "UNIT_DEPLOYMENT_CANCELLED": "Unit deployment cancelled",
+            "FIELD_ACTIVITY_HANDED_OVER": "Field activity handover recorded",
+            "ORGANISATIONAL_COMMAND_HANDOVER_RECORDED": "Command handover recorded",
+        }
+        event_code = getattr(work, "event_code", None)
+        if event_code not in event_titles:
+            return None
+        event_id = getattr(work, "event_id", None)
+        if type(event_id) is not int or event_id < 1:
+            raise MailboxError("completed event requires a valid event ID")
+        if type(world_tick) is not int or world_tick < 0:
+            raise MailboxError("notification tick is invalid")
+        if actor_ref != self._director_actor_ref:
+            raise MailboxError("event notifications require the authorised NPC Director")
+        message_id = uuid5(NAMESPACE_URL, f"saltwater:bp41:event-notification:{event_id}")
+        source_ref = f"notification:{message_id}"
+        title = event_titles[event_code]
+        source = getattr(work, "source_ref", None) or f"event:{event_id}"
+        body = f"{title}. Reference: {source}. Simulation event #{event_id}."
+        payload = {
+            "message_id": str(message_id), "sender_ref": self._director_actor_ref,
+            "recipient_ref": self._player_ref, "subject": title, "body": body,
+            "created_tick": world_tick, "read_tick": None, "archived": False,
+            "message_kind": "notification", "event_id": event_id,
+            "event_code": event_code, "source_ref": source,
+        }
+        record = self._store.create_record(
+            owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
+            schema_version=1, payload=payload,
+            references=(self._director_actor_ref, self._player_ref, f"event:{event_id}"),
+            source_ref=source_ref, actor_ref=actor_ref, recorded_tick=world_tick,
+            idempotency_key=f"bp41-event-notification:{event_id}",
+        )
+        return self._decode(record)
+
     def receive_from_npc(
         self, sender_ref: str, subject: str, body: str, *, actor_ref: str
     ) -> MailMessage:
@@ -239,12 +282,17 @@ class BP41MailboxService:
         return self._decode(record)
 
     def list_folder(self, folder: str = "inbox") -> tuple[MailMessage, ...]:
-        if folder not in {"inbox", "sent", "archive"}:
-            raise MailboxError("folder must be inbox, sent or archive")
+        if folder not in {"inbox", "sent", "archive", "notifications"}:
+            raise MailboxError("folder must be inbox, sent, archive or notifications")
         records = self._store.list_records(self.OWNER, self.RECORD_TYPE)
         items = [self._decode(row) for row in records]
+        kinds = {row.payload().get("message_id"): row.payload().get("message_kind", "direct") for row in records}
         if folder == "inbox":
-            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived]
+            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived
+                     and kinds.get(str(m.message_id)) == "direct"]
+        elif folder == "notifications":
+            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived
+                     and kinds.get(str(m.message_id)) == "notification"]
         elif folder == "sent":
             items = [m for m in items if m.sender_ref == self._player_ref]
         else:
