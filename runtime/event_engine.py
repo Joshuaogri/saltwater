@@ -320,6 +320,7 @@ class EventEngine:
         self.store = store
         self.authorizer = authorizer
         self._handlers: dict[str, HandlerSpec] = {}
+        self._completion_listeners: list[Callable[[EventWork, int, HandlerReceipt], None]] = []
 
     def register(self, spec: HandlerSpec) -> None:
         if (not _OWNER.fullmatch(spec.owner_domain)
@@ -333,6 +334,16 @@ class EventEngine:
         if spec.handler_key in self._handlers:
             raise EventEngineError("handler key is already registered")
         self._handlers[spec.handler_key] = spec
+
+    def register_completion_listener(
+        self, listener: Callable[[EventWork, int, HandlerReceipt], None]
+    ) -> None:
+        """Register a trusted, idempotent side-effect listener before event completion."""
+        if not callable(listener):
+            raise EventEngineError("completion listener must be callable")
+        if listener in self._completion_listeners:
+            raise EventEngineError("completion listener is already registered")
+        self._completion_listeners.append(listener)
 
     def submit(self, definition: EventWorkDefinition) -> int:
         state = self.kernel.status()
@@ -402,6 +413,16 @@ class EventEngine:
         final_state = self.kernel.status()
         if final_state.lifecycle != Lifecycle.RUNNING or not final_state.player_present:
             return None
+        if receipt.success:
+            for listener in self._completion_listeners:
+                try:
+                    listener(work, final_state.world_tick, receipt)
+                except Exception:
+                    receipt = HandlerReceipt(
+                        False, error_code="completion_listener_error",
+                        retry_after_tick=final_state.world_tick + 1, retryable=True,
+                    )
+                    break
         if (not receipt.success and receipt.retry_after_tick is not None
                 and receipt.retry_after_tick < final_state.world_tick):
             receipt = HandlerReceipt(
