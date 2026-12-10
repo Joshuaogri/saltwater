@@ -524,3 +524,137 @@ The earlier compact training workflow is valuable and retained. It is not, by it
 ---
 
 **Design decision:** This document is the governing expanded BP32 design baseline. Implementation remains IN PROGRESS until the phased scope and acceptance criteria are delivered and verified.
+
+
+---
+
+## 17. Expanded curriculum and playable training catalogue — 10 December 2026
+
+The initial Academy content layer is now represented by a data-driven catalogue in
+\`runtime/bp32_academy_programmes.py\`. It remains a single shared course engine,
+not a separate engine or service for each school.
+
+### 17.1 Course scale and structure
+
+The catalogue currently contains **160 distinct course entries** across the 14 schools
+and offices. Each course carries:
+- stable course reference and school owner;
+- category: mandatory core, mandatory recurrent, leadership, specialist or elective;
+- class level 1–5: Foundation, Practitioner, Advanced, Specialist and Leadership;
+- eligible cadre;
+- mandatory/elective designation;
+- indicative duration in weeks;
+- academic credit value;
+- delivery style: classroom, seminar, workshop, scenario, field practical or simulator;
+- assessment style: knowledge test, practical, scenario review, portfolio or oral board.
+
+Course catalogue entries become real learner records through the existing BP32 engine.
+The Academy enrolment command registers the catalogue course version once, then enrols
+the learner. Attendance, completion, assessment, qualification award and transcript
+credit remain separate stages.
+
+### 17.2 Cadres
+
+The initial cadre register contains 15 learning audiences:
+Recruit, Constable, Investigator, Intelligence, Forensic, Traffic, Aviation,
+Public Order, Specialist Operations, Supervisor, Middle Command, Senior Command,
+Instructor, Assessor and Honours Staff.
+
+Course eligibility is descriptive game curriculum data. It does not appoint an officer
+to a cadre, change their rank or grant an operational posting.
+
+### 17.3 Recruit School: twelve-month initial programme
+
+Recruit School now has 24 mandatory course modules and a fixed twelve-month structure:
+- **Months 1–6 — Academy phase:** classroom foundations, seminars, workshops,
+  simulator practice, written examinations, scenario assessment and supervised
+  practical work.
+- **Months 7–12 — supervised field phase:** mentored field placements, coached
+  observations, patrol and dispatch scenarios, report and evidence exercises,
+  community contact, review meetings and final field assessment.
+
+The recruit cannot graduate merely by completing the original short module list.
+Graduation requires all 24 course assessments to pass, all six Academy months and
+all six field months to be recorded, seven required practical categories to meet
+the pass mark, and an authorised graduation decision.
+
+The seven practical gates are communication, radio, patrol, incident response,
+reporting, driving simulation and an integrated final exercise. Failed practicals
+can be reassessed; the latest recorded result controls the gate. The programme is
+designed to represent a year of game progression without requiring the player to
+wait through twelve real-world months.
+
+### 17.4 Simulator and practical activity
+
+The first practical catalogue contains:
+- 100 range-simulator scenarios, spanning baseline accuracy, consistency,
+  simulated judgement, target identification in a safe game scenario, decision
+  discipline, low-light and moving-target simulators, team communication,
+  stress management and qualification assessment.
+- 100 drone/sUAS simulator scenarios, spanning simulator checks, navigation,
+  weather judgement, endurance planning, observation and note quality, mapping,
+  simulated search-area coverage, lost-link response, privacy/data handling and
+  post-flight review.
+
+Each scenario has a stable reference, level, title and indicative duration.
+Player results are scored from 0–100 and recorded with NPC instructor attribution,
+in-game tick and player notes. A score of 70 is a pass; lower scores are recorded
+for remedial practice. These are abstract fictional game exercises, not real-world
+flight or weapons instructions.
+
+### 17.5 Career-long mandatory learning
+
+Ten mandatory recurrent requirement families are catalogued. The shared obligation
+workflow supports:
+- audience matching, including every rank and separate supervisor/executive/specialist
+  requirements;
+- due and overdue state;
+- booking and rebooking;
+- pass and renewal with a new due month;
+- failed assessment and remedial-required state;
+- deferred assessment and later booking;
+- attempt history.
+
+The Chief is included in the all-ranks requirements and has an additional executive
+command/governance requirement. The Academy reports training state; it does not
+silently suspend an officer or remove operational authority.
+
+### 17.6 Electives and credits
+
+A learner may enrol on a catalogue course, complete the shared training workflow,
+pass assessment and receive an authorised qualification. The Academy can then add
+the course's published credits to that officer's transcript. Duplicate credit claims
+against the same learner record are rejected. Credits and distinctions do not
+automatically promote or post an officer.
+
+### 17.7 Honours and decorations
+
+A nomination is linked to one operation and one named NPC/player nominee. The
+Honours Office records award class and reason, then requires separate contribution
+and criteria scores from an assessor. Both scores must reach 70 before a nomination
+can be recommended. A recommendation is not an award: issue still requires an
+authority and an individual citation. An officer's mere presence on an operation
+does not qualify them automatically.
+
+### 17.8 Current implementation boundary
+
+Implemented in the game runtime:
+- 14-school institutional catalogue;
+- 160-course curriculum catalogue and metadata;
+- 15 cadre descriptions;
+- ten recurrent requirement families and due/overdue/booked/remedial/renewed states;
+- 24-module recruit intake, twelve-month phase progression and practical graduation gates;
+- 100 range and 100 drone simulator exercise records;
+- catalogue enrolment through the shared BP32 course engine;
+- transcript credit after qualification award;
+- individual operation-linked honours referral, assessment and authorised issue.
+
+Still requiring explicit acceptance verification:
+- all 14 formal ACA criteria and their traceability;
+- integration with BP04/BP07 recruit intake and personnel/career handoff;
+- NPC Director scheduling and cohort activity beyond the explicit NPC registrar/instructor/
+  assessor attribution already used by the workflows;
+- full school-specific advanced pathways and their prerequisite chains;
+- cross-blueprint reporting/notification integration.
+
+Do not claim BP32 complete until those acceptance checks are reconciled and pass.
