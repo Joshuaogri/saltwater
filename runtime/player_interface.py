@@ -28,7 +28,7 @@ from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_heari
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
-from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
+from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
 from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
@@ -113,7 +113,7 @@ class PlayerCommandInterface:
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
         self._recruit_cohorts: dict[str, Any] = {}
-        self._academy_career_handoffs: dict[str, str] = {}\n        self._academy_eligibility: dict[str, Any] = {}
+        self._academy_career_handoffs: dict[str, str] = {}\n        self._academy_personnel_handoffs: dict[str, dict[str, str]] = {}\n        self._academy_appeals: dict[str, dict[str, str]] = {}\n        self._academy_eligibility: dict[str, Any] = {}
         self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
