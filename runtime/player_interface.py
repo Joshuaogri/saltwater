@@ -112,7 +112,7 @@ class PlayerCommandInterface:
         self._standards_matters: dict[str, Any] = {}
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
-        self._recruit_cohorts: dict[str, Any] = {}
+        self._recruit_cohorts: dict[str, Any] = {}\n        self._academy_career_handoffs: dict[str, str] = {}
         self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
@@ -1636,6 +1636,7 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Recruit cohort not found.")
                 cohort = graduate_recruit(cohort, self._training_records, authority_ref, reason)
                 self._recruit_cohorts[cohort_id] = cohort
+                self._academy_career_handoffs[cohort_id] = cohort.career_handoff_ref
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
