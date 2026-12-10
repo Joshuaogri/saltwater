@@ -1,12 +1,12 @@
 # BP-32 — Training and Development
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Design:** APPROVED  
-**Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Status:** COMPLETE — compact single-player gameplay scope
-**Automated verification:** PASSED — BP32 domain and player-interface tests, plus compile, in GitHub Actions run `48557408804`
+**Design:** EXPANDED — APPROVED  
+**Implementation:** COMPACT_BASELINE_RETAINED — ACADEMY EXPANSION REQUIRED  
+**Status:** IN PROGRESS — expanded Police Academy design approved; compact course workflow retained as foundation
+**Earlier baseline verification:** PASSED — compact BP32 domain and player-interface tests, plus compile, in GitHub Actions run 48557408804. This does not verify the expanded Academy.
 
-## Simple operating model
+## Governing expanded Academy design\n\nThe authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 14 criteria.\n\nThe previous compact course workflow remains the shared foundation and is not being discarded. It is not sufficient to declare the expanded Academy complete.\n\n## Compact operating model retained
 
 BP32 handles police courses, enrolment, attendance, completion, assessment and qualification awards. The player directs their own officer's participation. The NPC Director controls NPC learners, instructors, assessors and training staff.
 
@@ -46,7 +46,7 @@ BP32 handles police courses, enrolment, attendance, completion, assessment and q
 
 ## BP17–BP44 formal acceptance catalogue authority
 
-The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+The expanded Academy design defines a BP32 formal acceptance catalogue capped at **14 criteria** (ACA-01–ACA-14). The detailed curriculum remains traceability and regression material, not a reason to inflate the formal denominator. These criteria are not yet verified. The earlier compact workflow tests do not establish expanded Academy completion.
 
 ## Player-facing compact training workflow
 
