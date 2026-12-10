@@ -582,3 +582,10 @@ BP23 now exposes `prepare_exhibit_output` as a BP42-gated disclosure adapter for
 Focused tests cover successful minimal disclosure, missing export authority, denied source access and omitted fields without field grants. The existing BP23 lifecycle functions remain pure domain transitions; this adapter is the required security boundary for recipient-visible evidence projections. Existing callers must route disclosure through it rather than serializing the raw exhibit.
 
 This closes one concrete BP42 integration gap in BP23, not every evidence mutation, media derivative or other blueprint reader. The new test is included in the focused BP42 workflow, which passed on commit `c2866a1c09e51723d80da5bb5106abbe0cc7a932` in [run 48675237892](https://github.com/Joshuaogri/saltwater/actions/runs/48675237892). BP42 remains PARTIAL pending wider consumer coverage. No production Neon operation was performed.
+
+
+## 39. BP21 intelligence dissemination authorization integration
+
+BP21 now provides `secure_disseminate` as the guarded dissemination path. It requires three independent BP42 decisions before creating a dissemination record: authority to disseminate the specific intelligence product for the declared purpose, read authority for every referenced intelligence source item, and receive authority for the exact recipient. Missing source or recipient authority denies the operation. The existing pure `disseminate` function remains the domain transition primitive; recipient-facing application code must use the guarded adapter.
+
+Regression tests cover the fully permitted path and independent source/recipient denials. The BP21 suite is included in the focused BP42 workflow. This closes the BP21 dissemination boundary only; intelligence item reads, search, summaries, generated dialogue, exports and other domain surfaces still require their own guarded integration. No production Neon operation was performed.
