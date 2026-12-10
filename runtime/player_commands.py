@@ -1024,6 +1024,7 @@ def parse_player_command(
             "skill": (1, 1, "academy skill <skill-ref>"),
             "skill-scenarios": (1, 1, "academy skill-scenarios <skill-ref>"),
             "fitness": (0, 0, "academy fitness"),
+            "fitness-session": (3, 3, "academy fitness-session <person-ref> <programme-ref> <score-0-100>"),
             "university-timetable": (0, 0, "academy university-timetable"),
             "governance": (0, 0, "academy governance"),
             "courses": (0, 1, "academy courses [school-ref|category:<category>|cadre:<cadre>]"),
@@ -1079,7 +1080,7 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Academy command values cannot be blank.",
                 supplied_token=supplied,
             ))
-        if action == "exercise" and args[3] not in {str(x) for x in range(101)}:
+        if action in {"exercise", "fitness-session"} and args[3] not in {str(x) for x in range(101)}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Exercise score must be a whole number from 0 to 100.",
                 supplied_token=supplied,
