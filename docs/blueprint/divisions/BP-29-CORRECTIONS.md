@@ -2,7 +2,8 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING — focused domain and player-interface tests added; GitHub Actions run awaited
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — compile and both BP29 domain/player-interface suites in GitHub Actions run `48555978216`
 
 ## Simple operating model
 
@@ -51,8 +52,8 @@ The existing BP29 runtime is now connected to the text-first player interface th
 - `corrections admit <execution-id> <admission-ref> "<reason>"` — NPC receiving officer acknowledges custodial admission.
 - `corrections supervise <execution-id> <supervision-ref> "<reason>"` — NPC supervisor starts a community sentence.
 - `corrections complete <execution-id> <authority-ref> "<reason>"`
-- `corrections release <execution-id> <release-ref> <court-release-order-ref> "<reason>"` — requires a RELEASE order recorded on the linked BP28 proceeding.
+- `corrections release <execution-id> <release-ref> <court-release-order-ref> "<reason>"` — requires the exact RELEASE order reference recorded on the linked BP28 proceeding; a sentence order or unrelated court order is rejected.
 
 NPC Director actors handle correctional receipt, admission, supervision, completion and release execution. The player-facing records are in-session only; no durable persistence or Neon write is claimed.
 
-Focused coverage is in `tests/pkg001/test_bp29_corrections.py` and `tests/pkg001/test_bp29_player_interface.py`. Both suites are included in the `fast-corrections` GitHub Actions job. **Do not mark BP29 complete until that focused job passes.**
+Focused coverage is in `tests/pkg001/test_bp29_corrections.py` and `tests/pkg001/test_bp29_player_interface.py`. Both suites passed in the independent `BP29 focused verification` workflow (run `48555978216`); compile also passed. The broader fast-feedback matrix was repeatedly cancelled by its shared concurrency setting, so this focused run is the authoritative BP29 verification. The implementation remains in-session only: durable restart persistence and Neon changes are not claimed.
