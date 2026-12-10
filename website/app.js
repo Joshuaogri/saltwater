@@ -206,7 +206,7 @@ async function runRecordSearch(event){
   });
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Record search unavailable.");
-  status.textContent="Search complete · BP04 property lookup · read only.";
+  status.textContent="Search complete · BP04 property lookup · Retrieved "+new Date().toISOString()+" UTC · read only.";
   renderPagedText(results,status,data.message||"No matching records.");
  }catch(error){
   status.textContent=error.message||"The record search could not be completed.";
@@ -268,7 +268,7 @@ async function runWorkspaceCommand(command,outputId){
   const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:command})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"The runtime command was not available.");
-  status.textContent="Loaded from the existing player runtime.";renderPagedText(output,status,data.message||"No records returned.");
+  status.textContent="Loaded · Source command: "+command+" · Retrieved "+new Date().toISOString()+" UTC.";renderPagedText(output,status,data.message||"No records returned.");
  }catch(error){status.textContent=error.message||"The runtime request failed.";renderPagedText(output,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function evidencePage(){
@@ -287,7 +287,7 @@ async function loadEvidence(){
   const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:"evidence list"})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Evidence register unavailable.");
-  status.textContent="Loaded from BP23 evidence service.";renderPagedText(results,status,data.message||"No exhibit records returned.");
+  status.textContent="Loaded · Source command: evidence list · Retrieved "+new Date().toISOString()+" UTC.";renderPagedText(results,status,data.message||"No exhibit records returned.");
  }catch(error){status.textContent=error.message||"Evidence register could not be loaded.";renderPagedText(results,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function forensicsPage(){
@@ -306,7 +306,7 @@ async function loadForensics(){
   const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:"forensics list"})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Forensic register unavailable.");
-  status.textContent="Loaded from BP24 forensic service.";renderPagedText(results,status,data.message||"No examinations returned.");
+  status.textContent="Loaded · Source command: forensics list · Retrieved "+new Date().toISOString()+" UTC.";renderPagedText(results,status,data.message||"No examinations returned.");
  }catch(error){status.textContent=error.message||"Forensic register could not be loaded.";renderPagedText(results,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function investigationsPage(){
