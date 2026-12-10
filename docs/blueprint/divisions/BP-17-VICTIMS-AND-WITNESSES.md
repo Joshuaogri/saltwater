@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-17 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
-**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
-**Verification:** PARTIAL — minimal baseline only  
+**Specification:** IMPLEMENTED BASELINE — consolidated 12-criterion formal acceptance catalogue  
+**Implementation:** COMPLETE — compact playable scope  
+**Test execution:** FAST-FEEDBACK AND DISPOSABLE POSTGRESQL ACCEPTANCE PASSED  
+**Verification:** VERIFIED — 12/12 compact criteria  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
