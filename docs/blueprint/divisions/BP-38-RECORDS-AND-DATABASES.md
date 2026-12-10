@@ -708,3 +708,10 @@ A small, isolated GitHub Actions workflow, `.github/workflows/bp38-postgres-focu
 The initial workflow run [48569244736](https://github.com/Joshuaogri/saltwater/actions/runs/48569244736) passed the first six database integration tests. The expanded run [48569413219](https://github.com/Joshuaogri/saltwater/actions/runs/48569413219) passed all eight selected tests, adding concurrent create replay and concurrent correction replay checks. Concurrent retries produce one canonical record/successor and one matching event. The evidence update itself passed fast-feedback run [48569561651](https://github.com/Joshuaogri/saltwater/actions/runs/48569561651).
 
 This is bounded disposable-database evidence for the canonical record adapter, not proof of all 14 BP38 criteria, every domain transaction, full security enforcement, production persistence or recovery. No Neon connection, migration, seed, import, upload or production database mutation was performed.
+
+
+## Atomic create-and-audit transaction verification — 2026-12-10
+
+The disposable PostgreSQL integration suite now includes a deliberate audit-event uniqueness collision after the canonical-record insert. The adapter must roll back the whole transaction: the pre-existing fixture event remains, while no canonical record is left behind for the failed create key. This directly exercises BP38-AT-08 for the compact create-plus-event operation, rather than relying on the in-memory lock.
+
+The focused workflow now runs nine selected PostgreSQL integration tests, including this rollback case. The evidence is bounded to the canonical-record adapter and disposable PostgreSQL; it does not establish atomicity for every domain operation or a system-wide transactional outbox. BP38 remains PARTIAL, and no Neon operation was performed.
