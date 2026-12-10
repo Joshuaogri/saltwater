@@ -629,3 +629,10 @@ The focused BP42 workflow now runs `tests/pkg001/test_bp16_access.py` as a requi
 BP34 now provides `prepare_journal_output` for guarded journal views. The adapter requires a BP42 record-level read/export decision, independent permission to read the journal's source reference, a separate permission to read the approving authority reference, and per-field disclosure grants. Export is distinct from ordinary read; missing source or authority access denies the whole request.
 
 Regression tests cover a permitted minimal journal projection, denial of export without an export grant, and denial when the source is inaccessible. The finance suite is included in focused BP42 verification, which passed on commit `75f1ef32a8f1f293d68fd30f6ef22f29b0daf8ce` in [run 48676419620](https://github.com/Joshuaogri/saltwater/actions/runs/48676419620). This covers journal disclosure only; budget, commitment, procurement, payroll and aggregate-report outputs remain to be integrated. No production Neon operation was performed.
+
+
+## 46. BP33 HR record disclosure authorization integration
+
+BP33 now provides `prepare_hr_output` for leave and attendance record projections. It requires a BP42 record-level read/export decision, independent read access to the linked employment and authority/policy or shift references, and per-field permission for every disclosed field. The adapter returns only the permitted projection.
+
+Regression coverage proves a permitted leave-category view, omission of an ungranted employment reference, and denial of export without a separate export grant. The BP33 suite is included in the focused BP42 workflow. Payroll, broader personnel, recruitment, health, discipline and aggregate HR outputs remain separate integration work. No production Neon operation was performed.
