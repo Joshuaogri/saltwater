@@ -337,3 +337,12 @@ test("BP40 asks before consequential game commands and preserves cancellation", 
   assert.ok(app.includes('training:["list","show"]'));
   assert.ok(app.includes('if(token==="start"||token==="pause"||token==="resume"||token==="quit"||token==="recruit")return true'));
 });
+
+test("BP40 runtime result panels preserve long text and expose accessible controls", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const css = fs.readFileSync(require("node:path").join(__dirname, "..", "styles.css"), "utf8");
+  assert.ok(app.includes('aria-label="Load \'+esc(item[1])'));
+  assert.ok(app.includes('aria-controls="workspace-result-'));
+  assert.ok(app.includes('aria-live="polite"'));
+  assert.ok(css.includes('.terminal-output{max-height:560px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere'));
+});
