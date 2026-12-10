@@ -17,7 +17,7 @@ from runtime.player_host_adapter import (
 
 MAX_BODY_BYTES = 2048
 _ALLOWED = {"help", "status", "profile", "recruit", "career", "start", "pause",
-            "resume", "quit", "home", "workspaces", "back", "where", "find", "inspect"}
+            "resume", "quit", "home", "workspaces", "workspace", "back", "where", "find", "inspect"}
 _WORKSPACES = {"home", "operations", "cases", "people", "evidence-scenes",
                "department", "legal-custody", "resources-finance",
                "reports-notifications", "system-status"}
