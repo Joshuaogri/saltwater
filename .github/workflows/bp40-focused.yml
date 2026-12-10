@@ -12,6 +12,11 @@ on:
       - "tests/pkg001/test_player_workspace.py"
       - "tests/pkg001/test_player_interface.py"
       - "docs/blueprint/divisions/BP-40-INTERFACE.md"
+      - "website/index.html"
+      - "website/app.js"
+      - "website/academy-data.js"
+      - "website/styles.css"
+      - "website/tests/bp40-navigation.test.js"
       - ".github/workflows/bp40-focused.yml"
   workflow_dispatch:
 
@@ -35,3 +40,10 @@ jobs:
         run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py
       - name: Run BP40 command, workspace and interface tests
         run: python -m unittest tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check browser workstation JavaScript syntax
+        run: node --check website/app.js && node --check website/academy-data.js
+      - name: Test BP40 navigation and Academy catalogue
+        run: node --test website/tests/bp40-navigation.test.js
