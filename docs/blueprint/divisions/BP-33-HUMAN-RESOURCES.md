@@ -3,7 +3,8 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** APPROVED  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — BP33 domain and player-interface tests, plus compile, in GitHub Actions run `48557822018`
 
 ## Simple operating model
 
@@ -47,3 +48,19 @@ BP33 records employment administration, approved leave and actual attendance. It
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact HR workflow
+
+The existing BP33 runtime is connected to the text-first player interface through `hr`. NPC Director HR staff record leave decisions and cancellations and verify attendance; the player can report their own actual attendance.
+
+- `hr list`
+- `hr leave <leave-ref> <employment-ref> <category> <APPROVED|DECLINED> <start-tick> <end-tick> <authority-ref> <policy-ref> "<reason>"`
+- `hr leave-show <leave-ref>`
+- `hr cancel-leave <leave-ref> <authority-ref> "<reason>"`
+- `hr attendance <attendance-ref> <employment-ref> <shift-ref> <status> <reported|verified|disputed|unverified> <start-tick|-> <end-tick|-> "<reason>"`
+- `hr attendance-show <attendance-ref>`
+- `hr payroll-check <attendance-ref>`
+
+Approved leave affects availability only during its simulation-tick interval; declined leave does not. Cancellation requires authority and preserves history. Worked attendance requires actual start/end ticks. Only verified attendance is exposed as a BP34 payroll input; BP33 does not calculate or post pay.
+
+Focused verification run `48557822018` passed compilation and both BP33 domain/player-interface suites. Records remain in-session only; no Neon write or durable restart persistence is claimed.
