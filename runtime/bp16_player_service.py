@@ -254,19 +254,20 @@ class PostgresBP16PlayerService:
             raise BP16PlayerServiceError(str(exc)) from exc
 
     def show_interview(self, investigation_id: str, request_id: str) -> str:
-        """Display BP19 interview turns without copying them into BP16 storage."""
+        """Display BP19 interview turns and the exact owner snapshot version."""
         if self._specialist_workflow is None or not callable(
-            getattr(self._specialist_workflow, "read_interview", None)
+            getattr(self._specialist_workflow, "read_interview_versioned", None)
         ):
-            raise BP16PlayerServiceError("BP19 interview reader is not connected.")
+            raise BP16PlayerServiceError("Versioned BP19 interview reader is not connected.")
         try:
-            interview = self._specialist_workflow.read_interview(
+            interview, owner_record_version = self._specialist_workflow.read_interview_versioned(
                 investigation_id, request_id, actor_ref="player"
             )
         except Exception as exc:
             raise BP16PlayerServiceError("BP19 interview could not be read.") from exc
         payload = {
             "interview_id": interview.interview_id,
+            "owner_record_version": owner_record_version,
             "case_id": interview.case_id,
             "state": interview.state,
             "purpose": interview.purpose,
@@ -283,6 +284,7 @@ class PostgresBP16PlayerService:
         )
         lines = [
             f"Interview {safe['interview_id']} | Case {safe['case_id']} | State {safe['state']}",
+            f"BP19 owner record version: {safe['owner_record_version']}",
             f"Purpose: {safe['purpose']}",
             "Recorded turns:",
         ]
