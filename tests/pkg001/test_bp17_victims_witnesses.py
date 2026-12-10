@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import FrozenInstanceError
+from runtime.postgres_bp16_specialist_owner_port import _decode, _encode
 from runtime.bp17_victims_witnesses import (
     ParticipantError, create_participant, add_role, change_role_status,
     set_contact_preferences, record_contact_outcome, set_needs_state, link_source,
@@ -160,6 +161,29 @@ class BP17ParticipantTests(unittest.TestCase):
             actor_ref="npc-director:caseworker", tick=4,
             reason="Send authorised referral", event_id="E-4")
         self.assertEqual(p.referrals[0].status, "SENT")
+
+    def test_bp17_typed_owner_snapshot_round_trips_all_participant_history(self):
+        p = record_need(self.p, category="ACCESSIBILITY",
+            detail="Step-free access requested", source_ref="NEEDS-1",
+            attributed_to="PARTICIPANT", actor_ref="player", tick=2,
+            reason="Record need", event_id="E-2", source_version=2)
+        p = record_safeguarding_concern(p, concern_id="SAFE-SNAPSHOT",
+            basis="Participant reported unwanted contact", uncertainty="UNVERIFIED",
+            source_ref="SAFE-SOURCE-1", source_version=3,
+            authority_ref="AUTH:SAFEGUARD:SNAPSHOT", actor_ref="player",
+            tick=3, reason="Record concern", event_id="E-3")
+        p = create_support_referral(p, referral_id="REF-SNAPSHOT",
+            provider_ref="BP04:PROVIDER:1", purpose="Offer support",
+            consent_state="GIVEN", authority_ref="AUTH:REFERRAL:SNAPSHOT",
+            disclosure_refs=("NEEDS-1", "SAFE-SOURCE-1"), actor_ref="player",
+            tick=4, reason="Create referral", event_id="E-4")
+        p = set_confidentiality(p, state="RESTRICTED",
+            authority_ref="AUTH:CONFIDENTIALITY:SNAPSHOT", actor_ref="player",
+            tick=5, reason="Restrict participant record", event_id="E-5")
+        restored = _decode(_encode(p))
+        self.assertEqual(restored, p)
+        self.assertEqual(restored.source_versions,
+                         (("REPORT-1", 1), ("NEEDS-1", 2), ("SAFE-SOURCE-1", 3)))
 
     def test_confidentiality_changes_are_attributed_and_authorised(self):
         p = set_confidentiality(self.p, state="RESTRICTED",
