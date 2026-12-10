@@ -6,7 +6,7 @@ from runtime.bp17_victims_witnesses import (
     set_contact_preferences, record_contact_outcome, set_needs_state, link_source,
     record_need, record_safeguarding_concern, update_safeguarding_status,
     create_support_referral, progress_support_referral, update_referral_consent,
-    set_confidentiality,
+    set_confidentiality, authorised_participant_view_bp42, BP17AccessError,
 )
 
 
@@ -15,6 +15,47 @@ class BP17ParticipantTests(unittest.TestCase):
         self.p = create_participant(participant_id="P-1", person_ref="PERSON-1",
             case_id="CASE-1", role="ALLEGED_VICTIM", source_ref="REPORT-1",
             actor_ref="player", tick=1)
+
+    def test_participant_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        resource = "case/CASE-1/participant/P-1"
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "participant.read", resource,
+                      "participant_record_access"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:REPORT-1",
+                      "participant_record_access:source"),
+            GameGrant(GameActorKind.PLAYER, "participant.read_field",
+                      resource + "/field/roles", "participant_record_access"),
+        ), InMemoryGameAccessAudit(), "bp17-view-test")
+        view = authorised_participant_view_bp42(
+            self.p, participant_id="P-1", actor=actor, policy=policy,
+            fields=("roles", "safe_contact_ref"),
+        )
+        self.assertIn("roles", view)
+        self.assertNotIn("safe_contact_ref", view)
+
+    def test_participant_view_denies_missing_source_permission(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        resource = "case/CASE-1/participant/P-1"
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "participant.read", resource,
+                      "participant_record_access"),
+            GameGrant(GameActorKind.PLAYER, "participant.read_field",
+                      resource + "/field/roles", "participant_record_access"),
+        ), InMemoryGameAccessAudit(), "bp17-source-denial")
+        with self.assertRaises(BP17AccessError):
+            authorised_participant_view_bp42(
+                self.p, participant_id="P-1", actor=actor, policy=policy,
+                fields=("roles",),
+            )
 
     def test_person_and_case_are_references_not_duplicate_records(self):
         self.assertEqual(self.p.roles[0].person_ref, "PERSON-1")
