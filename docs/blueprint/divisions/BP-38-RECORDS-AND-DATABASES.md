@@ -668,26 +668,26 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 
 ## 24. Compact implementation baseline
 
-BP38 now has a small executable shared record contract in `runtime/bp38_record_store.py`. It is deliberately a reference adapter, not a claim that the game has durable production persistence.
+BP38 provides both a deterministic in-memory adapter for previews/tests and an injected PostgreSQL adapter for durable record storage. The PostgreSQL adapter has been verified against disposable PostgreSQL; production Neon has deliberately not been connected or modified.
 
-The baseline provides:
-- Stable record IDs, owner domain, record type and positive schema version.
-- Typed cross-domain references; untyped and duplicate references are rejected.
-- Canonical, bounded JSON payloads (64 KiB maximum) with defensive reads.
-- Source reference, actor attribution, simulation tick and idempotency key on creation.
-- Append-only corrections: each correction creates a new version and preserves the previous version.
-- Immutable event history, correction reason and source lineage.
-- Idempotent creation/correction, conflict rejection and monotonic correction ticks.
-- Read current version, read original version, retrieve full version history and locate current records by typed reference.
+The compact baseline provides:
+- Stable record IDs, one declared owner per registered record schema, record type and schema version.
+- An immutable 44-blueprint owner registry and typed reference namespace registry, including BP03 person, BP15 case and BP19 interview references.
+- Versioned database schema contracts with required/alternative fields, sensitivity labels and a 64 KiB payload limit enforced at insert time.
+- Canonical JSON payloads, source reference, actor attribution, simulation tick, idempotency key and content digest.
+- Append-only corrections: each correction creates one successor version and preserves the prior record.
+- Immutable record events written in the same transaction as the record; a read-only transactional outbox view exposes the committed event history.
+- A rebuildable current-record view, ordered listing, history retrieval, typed-reference lookup and an integrity reconciliation view.
+- Idempotent creation/correction, conflict rejection, monotonic correction ticks and safe concurrent retries.
 - Player and NPC Director actor references; no separate NPC login/identity system.
 
-The in-memory implementation is for deterministic tests and lightweight previews only. It is not a durable save system and must not be used to imply that records survive a process restart. BP39 remains responsible for durable persistence, checkpointing, backup, restore and recovery. Domain modules continue to own the meaning and lifecycle of their records; BP38 does not replace BP03–BP37 domain services.
+The in-memory implementation remains suitable for deterministic previews. The PostgreSQL adapter is durable for the supplied database connection and was tested with disposable PostgreSQL 18. BP39 owns checkpointing, backup, restore and recovery execution. Domain modules retain the meaning and lifecycle of their records; BP38 does not replace BP03–BP37 domain services.
 
-The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, also run independently in focused GitHub Actions workflow `48558665712`. Compilation and all record-contract tests passed. It covers record creation, typed references, idempotency, immutable corrections, history, provenance, defensive payload reads and invalid input.
+**Focused evidence:** all 19 PostgreSQL integration tests passed in [run 48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212). **Cross-domain evidence:** the complete PKG-001 disposable PostgreSQL workflow passed in [run 48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723), including BP03/BP04 ownership, BP18 durable role history, BP39 checkpoint/restore validation and BP42 access/hidden-truth gates.
 
-**Explicitly not performed:** no Neon connection, migration, schema change, seed, import, upload, production write or database mutation. Any future durable persistence work requires a separate user-authorised scope and storage estimate before a write.
+**Production boundary:** no Neon connection, migration, schema change, seed, import, upload or production write was performed. Any future Neon mutation still requires a measured baseline, incremental/projected size estimate and explicit user approval.
 
-**BP38 compact reference-adapter status:** VERIFIED. The in-memory record contract and regression suite passed focused verification run `48558665712`. This is not durable persistence and does not establish overall BP38 completion. The 14 formal criteria remain separately evidence-gated; no Neon write or production database change was made.
+**BP38 compact database baseline:** COMPLETE — all 14 formal criteria are VERIFIED for Saltwater's single-player gameplay scope.
 
 
 ## Implemented retention policy slice — 2026-12-07
@@ -714,7 +714,7 @@ This is bounded disposable-database evidence for the canonical record adapter, n
 
 The disposable PostgreSQL integration suite now includes a deliberate audit-event uniqueness collision after the canonical-record insert. The adapter must roll back the whole transaction: the pre-existing fixture event remains, while no canonical record is left behind for the failed create key. This directly exercises BP38-AT-08 for the compact create-plus-event operation, rather than relying on the in-memory lock.
 
-The focused workflow now runs nine selected PostgreSQL integration tests, including this rollback case. The evidence is bounded to the canonical-record adapter and disposable PostgreSQL; it does not establish atomicity for every domain operation or a system-wide transactional outbox. BP38 remains PARTIAL, and no Neon operation was performed.
+The focused workflow was subsequently expanded to the complete 19-test BP38 integration module, and the full PKG-001 disposable PostgreSQL workflow passed. The rollback test is one bounded transaction case; the compact baseline also verifies the transactional outbox view, BP18 owner history, BP39 checkpoint/restore and BP42 access gates. BP38 is COMPLETE for the compact single-player scope; production Neon remains untouched.
 
 
 ## Expanded compact BP38 database foundation — 2026-12-10
