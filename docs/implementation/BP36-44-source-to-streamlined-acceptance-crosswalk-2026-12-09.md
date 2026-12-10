@@ -250,3 +250,21 @@
 ## 13. Verification disposition
 
 This document is a source-to-catalogue crosswalk, not a test run. It does not mark any criterion PASS and does not promote any BP36–BP44 blueprint to COMPLETE. The listed focused test files and runtime modules were found on `main`; the expanded BP36 lifecycle evidence is recorded in PKG-001 run `48344527956`. No production Neon operation or Vercel deployment is part of this work.
+
+## 2026-12-10 compact baseline verification update
+
+This status update records focused evidence added or rechecked after the original crosswalk. A compact baseline pass does not imply every formal criterion or full division programme is complete.
+
+| Blueprint | Current compact status | Evidence / remaining boundary |
+|---|---|---|
+| BP36 Relationships and Social Context | COMPLETE — compact baseline | Existing append-only relationship, BP42 authorization and disposable PostgreSQL lifecycle evidence: [48344527956](https://github.com/Joshuaogri/saltwater/actions/runs/48344527956). Expanded social-group/NPC knowledge integrations remain deferred. |
+| BP37 Time and Scheduling | COMPLETE — compact baseline | Existing kernel clock, scheduler and Simulation Director tests: [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893); pause-boundary disposable PostgreSQL acceptance: [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847). Advanced schedule administration/recovery remains deferred. |
+| BP38 Records and Databases | PARTIAL — record contract VERIFIED | Compact append-only record contract passed [48558665712](https://github.com/Joshuaogri/saltwater/actions/runs/48558665712). Fourteen formal criteria, durable production rollout and full database integrations remain open. |
+| BP39 Persistence and Recovery | PARTIAL — recovery contract VERIFIED | Recovery adapter tests passed [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406). Operational backups, live Neon PITR and production restore evidence remain open. |
+| BP40 Interface | PARTIAL — compact interface VERIFIED | Command, workspace, interface and safe-error regressions passed [48559583590](https://github.com/Joshuaogri/saltwater/actions/runs/48559583590). Full formal criteria, universal BP42 coverage and accessibility remain open. |
+| BP41 Notifications and Reporting | PARTIAL — compact reference service VERIFIED | Eleven focused tests passed [48559783768](https://github.com/Joshuaogri/saltwater/actions/runs/48559783768). Durable provider queues, channel integration and full operational reporting remain open. |
+| BP42 Security and Permissions | PARTIAL — compact game-access baseline VERIFIED | Single-player/NPC Director actor, default-deny, scoped grants, field filtering and exact hidden-truth trigger passed [48559951428](https://github.com/Joshuaogri/saltwater/actions/runs/48559951428). Full domain-by-domain integration and durable policy administration remain open. |
+| BP43 Testing and Quality Assurance | PARTIAL — compact evidence register VERIFIED | QA register and BP16/BP43 evidence reconciliation passed [48560103184](https://github.com/Joshuaogri/saltwater/actions/runs/48560103184). Full 44-blueprint execution/coverage programme remains open; specification approval is pending. |
+| BP44 Configuration and Change Control | PARTIAL — compact change-control baseline VERIFIED | Change-control register tests passed [48560237282](https://github.com/Joshuaogri/saltwater/actions/runs/48560237282). Full formal criteria and specification approval remain open. |
+
+No production Neon write, migration, seed, import or upload was performed by these updates.
