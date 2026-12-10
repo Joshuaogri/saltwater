@@ -4,7 +4,7 @@
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.1  
 **Specification:** VERIFIED — all ten formal BP40 acceptance criteria passed within the exposed player-interface scope; explicit unavailable boundaries are recorded  
-**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
+**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48649969828](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -494,7 +494,7 @@ The player console now asks for confirmation before runtime lifecycle changes, r
 
 Runtime results use complete text in bounded, scrollable, line-wrapped regions with 40-line client-side pages, previous/next controls, an accessible live region, and descriptive labels/controls for workspace load buttons. Result regions are keyboard-focusable. The interface retains visible keyboard focus, skip navigation and active-route semantics.
 
-Focused verification [run 216](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226) passed 27 browser tests, 115 Python command/interface/host/owner-boundary tests, 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [run 70](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded. No new command, data store, migration or production Neon write was introduced.
+Focused verification [run 219](https://github.com/Joshuaogri/saltwater/actions/runs/48649969828) passed 27 browser tests, 115 Python command/interface/host/owner-boundary tests, 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [run 70](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded. No new command, data store, migration or production Neon write was introduced.
 
 
 ## 33. Reproducible connected-workspace evidence
