@@ -531,7 +531,7 @@ The earlier compact training workflow is valuable and retained. It is not, by it
 ## 17. Expanded curriculum and playable training catalogue — 10 December 2026
 
 The initial Academy content layer is now represented by a data-driven catalogue in
-\`runtime/bp32_academy_programmes.py\`. It remains a single shared course engine,
+`runtime/bp32_academy_programmes.py`. It remains a single shared course engine,
 not a separate engine or service for each school.
 
 ### 17.1 Course scale and structure
@@ -678,7 +678,7 @@ shared course and qualification engine.
 ### 17.10 Formal acceptance coverage
 
 The formal suite is maintained as ACA-01–ACA-14 in
-\`tests/pkg001/test_bp32_acceptance.py\`. It is intentionally separate from the
+`tests/pkg001/test_bp32_acceptance.py`. It is intentionally separate from the
 larger detailed curriculum regression suite. The formal checks cover the Academy
 and schools, recruit intake and graduation gate, shared course engine, all-rank
 mandatory learning, leadership programmes, Intelligence College, specialist schools,
@@ -741,3 +741,22 @@ simulation months, so a player can progress without real-world waiting.
 The completed scope is the approved single-player Saltwater Academy simulation.
 All other learners, instructors, assessors and Academy officials are NPCs operated
 by the NPC Director. No production Neon write or Vercel operation was performed.
+
+
+## 18. Final completion record
+
+**Status: COMPLETE**  
+**Acceptance evidence:** GitHub Actions run 48592671251.  
+**Formal acceptance:** ACA-01–ACA-14 — 14/14 PASS.  
+**Focused tests:** 51/51 PASS.
+
+The Academy's approved single-player game scope is implemented. It has 210 courses,
+14 schools/offices, 15 cadres, five levels, mandatory recurrent learning for every
+rank including Chief, a twelve-month recruit programme, 200 range/drone simulator
+scenarios, specialist progression, transcript credits, individual honours and
+NPC Director-driven monthly learner activity.
+
+Recruit graduation records a BP07 career-handoff reference; it does not make a
+promotion or posting decision. Academy award notifications are recorded locally.
+All BP32 game records remain in-session. No production Neon writes, migrations,
+imports or seeds, and no Vercel operation were performed.
