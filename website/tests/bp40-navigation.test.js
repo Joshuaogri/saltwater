@@ -192,9 +192,10 @@ test("nested routes retain their owning blueprint and Academy sidebar context", 
 
 test("player console keeps local navigation and sends game commands to the trusted bridge", async () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const confirmationStart = app.indexOf("function requiresGameplayConfirmation(raw){");
   const start = app.indexOf("async function runConsoleNavigation(event){");
   const end = app.indexOf("function testsPage(){", start);
-  assert.ok(start >= 0 && end > start);
+  assert.ok(confirmationStart >= 0 && start > confirmationStart && end > start);
   const field = { value: "workspace BP32", focus() {} };
   const output = { textContent: "" };
   const calls = [];
@@ -208,6 +209,7 @@ test("player console keeps local navigation and sends game commands to the trust
     activeBlueprintId: () => "BP40",
     go: route => calls.push(route),
     history: { back: () => calls.push("back") },
+    window: { confirm: () => true },
     fetch: async (url, options) => {
       requests.push({url, options});
       return {ok:true, json:async()=>({ok:true,message:"Game command accepted."})};
