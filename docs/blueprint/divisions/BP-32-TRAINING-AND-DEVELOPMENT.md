@@ -2,8 +2,8 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** EXPANDED — APPROVED  
-**Implementation:** COMPACT_BASELINE_RETAINED — ACADEMY EXPANSION REQUIRED  
-**Status:** IN PROGRESS — expanded Police Academy design approved; compact course workflow retained as foundation
+**Implementation:** EXPANDED ACADEMY CORE IMPLEMENTED — ACCEPTANCE VERIFICATION IN PROGRESS  
+**Status:** IN PROGRESS — expanded curriculum, recruit programme, recurrent learning, specialist progression, practical simulators and honours workflows implemented; formal acceptance remains
 **Earlier baseline verification:** PASSED — compact BP32 domain and player-interface tests, plus compile, in GitHub Actions run 48557408804. This does not verify the expanded Academy.
 
 ## Governing expanded Academy design\n\nThe authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 14 criteria.\n\nThe previous compact course workflow remains the shared foundation and is not being discarded. It is not sufficient to declare the expanded Academy complete.\n\n## Compact operating model retained
@@ -92,3 +92,26 @@ The eight modules cover role/ethics, law/powers, communication/de-escalation, re
 **Verification:** BP32 focused GitHub Actions run [48566116064](https://github.com/Joshuaogri/saltwater/actions/runs/48566116064) — compile passed and all 24 domain, player-interface, Academy catalogue and Recruit School tests passed.
 
 **Remaining:** recruit intake integration with the existing recruitment/career process; recurring all-rank mandatory training; supervisory and command programmes; Intelligence College progression; remaining specialist schools including Aviation; elective credits; and operation-linked individual honours/medal workflow. BP32 remains **IN PROGRESS**.
+
+
+## 2026-12-10 expanded implementation update
+
+The expanded BP32 runtime now includes a 204-course catalogue across 14 schools/offices,
+15 cadres, five course levels, mandatory/elective/specialist/leadership categories,
+delivery and assessment metadata, and a shared-engine Academy enrolment route.
+
+Practical training includes 100 range-simulator scenarios and 100 drone-simulator
+scenarios. Recruit School now has 24 mandatory modules, six Academy months, six
+supervised field months, seven practical pass gates and an authorised graduation
+decision. Recurrent learning includes ten requirement families with all-rank coverage,
+Chief/executive requirements, due/overdue/booked/remedial/deferred/renewed states.
+Qualified catalogue courses can add credits to an officer's transcript. Individual
+operation-linked honours referrals require separate contribution and criteria
+assessment and authorised citation/issue. NPC staff, school timetables, monthly NPC
+Director cycle reports and five-level specialist pathway prerequisites are exposed
+through the Academy command interface.
+
+The expanded core is implemented in-session over the existing BP32 training engine.
+It does not claim durable restart persistence or production Neon integration.
+The 14 formal ACA criteria still require focused acceptance verification and
+cross-blueprint reconciliation before BP32 can be marked COMPLETE.
