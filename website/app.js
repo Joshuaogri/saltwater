@@ -345,6 +345,25 @@ async function signInPlayer(event){
   field.disabled=false;if(button)button.disabled=false;
  }
 }
+function requiresGameplayConfirmation(raw){
+ const parts=raw.trim().split(/\\s+/),token=(parts[0]||"").toLowerCase(),action=(parts[1]||"").toLowerCase();
+ const readOnly={
+  dispatch:[],investigation:["list","show"],interview:["list","show"],
+  surveillance:["list","show","coverage"],intelligence:["list","show"],
+  scene:["list","show"],evidence:["list","show"],forensics:["list","show"],
+  arrest:["list","show"],custody:["list","show"],legal:["list","show"],
+  court:["list","show"],corrections:["list","show"],
+  governance:["list","show","status"],standards:["list","show","status"],
+  academy:["overview","schools","school","curriculum","courses","course","eligibility","cadres","staff","timetable","pathway","mandatory","practicals","calendar","obligations","transcript","notifications"],
+  training:["list","course","show"],hr:["list","leave-show","attendance-show","payroll-check"],
+  finance:["list","budget-show","commit-show","journal-show"],chief:["status","selection"],
+  profile:[],career:[],status:[],help:[],home:[],workspaces:[],where:[],back:[],workspace:[]
+ };
+ if(token==="start"||token==="pause"||token==="resume"||token==="quit"||token==="recruit")return true;
+ if(!(token in readOnly))return false;
+ if(readOnly[token].length===0)return parts.length>1;
+ return !readOnly[token].includes(action);
+}
 async function runConsoleNavigation(event){
  if(event)event.preventDefault();
  const field=$("player-command-input"),output=$("player-command-output");
@@ -361,6 +380,7 @@ async function runConsoleNavigation(event){
  else if(parts.length===1&&routes[command])target=routes[command];
  else if(parts.length===1&&/^bp\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
  if(target){go(target);return}
+ if(requiresGameplayConfirmation(raw)&&!window.confirm("This command changes Saltwater simulation records or runtime state. Continue?")){output.textContent="saltwater > "+raw+"\nCancelled. No game command was sent.";return}
  field.disabled=true;
  const form=$("player-command-form");
  if(form){const button=form.querySelector("button");if(button)button.disabled=true}
