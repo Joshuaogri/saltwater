@@ -131,6 +131,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("legal", "Manage fictional legal referrals, charge decisions and court filing", "BP-27 Legal Processes", CommandClass.DOMAIN_MUTATION, "list|create|show|submit|decide|disclose|file"),
     _definition("court", "Manage fictional court hearings, material, verdicts and orders", "BP-28 Courts and Outcomes", CommandClass.DOMAIN_MUTATION, "list|receive|show|hearing|hear|material|verdict|order"),
     _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
+    _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -864,6 +865,41 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "governance":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "governance list"),
+            "record": (7, 'governance record <decision-id> <type> <scope-ref> <APPROVED|APPROVED_WITH_CONDITIONS|REFUSED|DEFERRED> <authority-ref> "<reason>"'),
+            "show": (2, "governance show <decision-id>"),
+            "status": (5, 'governance status <decision-id> <new-status> <authority-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use governance list|record|show|status.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Governance command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "record" and args[4] not in {"APPROVED", "APPROVED_WITH_CONDITIONS", "REFUSED", "DEFERRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported governance decision status.",
+                supplied_token=supplied,
+            ))
+        if action == "status" and args[2] not in {"APPROVED", "APPROVED_WITH_CONDITIONS", "REFUSED", "DEFERRED", "SUSPENDED", "REVOKED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported governance status transition.",
                 supplied_token=supplied,
             ))
     elif definition.token == "corrections":
