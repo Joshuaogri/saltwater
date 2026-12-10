@@ -216,7 +216,7 @@ test("player console keeps local navigation and sends game commands to the trust
     }
   };
   vm.createContext(ctx);
-  vm.runInContext("let playerCredential = null;\n" + app.slice(start, end) + "\nfunction setTestPlayerCredential(value){playerCredential=value;}", ctx);
+  vm.runInContext("let playerCredential = null;\n" + app.slice(confirmationStart, start) + app.slice(start, end) + "\nfunction setTestPlayerCredential(value){playerCredential=value;}", ctx);
   ctx.setTestPlayerCredential("test-session-credential");
   await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.deepEqual(calls, ["BP32"]);
