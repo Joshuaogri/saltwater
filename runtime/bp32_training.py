@@ -61,7 +61,7 @@ class LearnerRecord:
     assessment_evidence_ref: str | None = None
     assessor_ref: str | None = None
     qualification_authority_ref: str | None = None
-    qualification_issuer_ref: str | None = None
+    qualification_issuer_ref: str | None = None\n    qualification_action_ref: str | None = None\n    qualification_action_reason: str | None = None
 
 
 def _append(events: tuple[TrainingEvent, ...], *, event_id: str,
@@ -173,3 +173,44 @@ def qualification_is_valid(r: LearnerRecord, *, tick: int) -> bool:
         raise TrainingError("tick must be a non-negative integer")
     return (r.status == "QUALIFIED" and r.qualification_award_ref is not None
         and (r.qualification_valid_to_tick is None or tick < r.qualification_valid_to_tick))
+
+
+def withdraw_enrolment(r: LearnerRecord, *, authority_ref: str, actor_ref: str,
+                       tick: int, event_id: str, reason: str) -> LearnerRecord:
+    if r.status not in {"ENROLLED", "IN_PROGRESS", "DEFERRED", "FAILED"}:
+        raise TrainingError("only an active, deferred or failed enrolment can be withdrawn")
+    authority = _req(authority_ref, "withdrawal_authority_ref")
+    events = _append(
+        r.events, event_id=event_id, kind="LEARNER_WITHDRAWN",
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; authority: {authority}",
+    )
+    return replace(r, status="WITHDRAWN", events=events)
+
+
+def change_qualification_status(r: LearnerRecord, *, action: str,
+                                authority_ref: str, evidence_ref: str,
+                                actor_ref: str, tick: int, event_id: str,
+                                reason: str) -> LearnerRecord:
+    action = action.upper()
+    transitions = {
+        "SUSPEND": ({"QUALIFIED"}, "SUSPENDED"),
+        "REVOKE": ({"QUALIFIED", "SUSPENDED"}, "REVOKED"),
+        "REINSTATE": ({"SUSPENDED"}, "QUALIFIED"),
+    }
+    if action not in transitions:
+        raise TrainingError("qualification action must be SUSPEND, REVOKE or REINSTATE")
+    allowed, new_status = transitions[action]
+    if r.status not in allowed or r.qualification_award_ref is None:
+        raise TrainingError(f"{action} requires a current awarded qualification in an eligible state")
+    authority = _req(authority_ref, "authority_ref")
+    evidence = _req(evidence_ref, "evidence_ref")
+    events = _append(
+        r.events, event_id=event_id, kind=f"QUALIFICATION_{action}",
+        actor_ref=actor_ref, tick=tick,
+        reason=f"{reason}; authority: {authority}; evidence: {evidence}",
+    )
+    return replace(
+        r, status=new_status, qualification_action_ref=action,
+        qualification_action_reason=f"{authority} | {evidence} | {reason}",
+        events=events,
+    )
