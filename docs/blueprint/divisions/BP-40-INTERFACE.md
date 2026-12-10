@@ -442,3 +442,10 @@ The focused workflow [48582035136](https://github.com/Joshuaogri/saltwater/actio
 ## 26. Keyboard navigation and focus handling
 
 The browser workstation now provides a skip-to-main-content link, visible `:focus-visible` indicators, an `aria-current="page"` marker on active navigation entries and focus transfer to the main content region after route changes. The BP40 focused workflow [48582417935](https://github.com/Joshuaogri/saltwater/actions/runs/48582417935) passed all 12 browser/catalogue/rendering tests, including keyboard-navigation regression checks. This is a bounded keyboard usability improvement; screen-reader testing and formal accessibility certification remain open. BP40 remains PARTIAL.
+
+
+## 27. Local navigation command console
+
+The player console now executes a deliberately bounded set of website-navigation commands: `help`, `where`, `home`, `map`, `records`, `property`, `businesses`, `organisations`, `academy`, `tests`, `workspace BP01–BP44` and `back`. It does not execute police/gameplay commands. Unsupported commands return an explicit not-connected response without changing game state. Nested blueprint and BP32 Academy routes retain their owning BP as the active sidebar selection.
+
+The focused workflow [48583074044](https://github.com/Joshuaogri/saltwater/actions/runs/48583074044) passed all 14 browser/catalogue/rendering tests, including local console command and nested-route coverage. The authoritative player/runtime bridge remains disconnected, so gameplay commands remain unavailable. BP40 remains PARTIAL.
