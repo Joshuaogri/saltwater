@@ -23,13 +23,13 @@ COLLECTIONS = {
         "properties": ("property", "property_id", (
             "property_id", "address_id", "bp02_parcel_id", "bp02_address_id", "source_candidate_parcel_id",
             "source_district_id", "source_neighbourhood_id", "primary_use",
-            "site_state", "canonical_status", "building_ids",
+            "site_state", "canonical_status", "building_ids", "provenance", "recorded_at", "effective_from",
         )),
         "addresses": ("address", "address_id", (
             "address_id", "bp02_address_id", "bp02_parcel_id", "property_id", "address_label", "street_number",
             "street_name", "road_id", "postcode", "district_id", "district_name",
             "neighbourhood_id", "neighbourhood_name", "building_ids",
-            "address_type", "source_ref",
+            "address_type", "source_ref", "recorded_at", "effective_from", "uncertainty",
         )),
         "buildings": ("building", "building_id", (
             "building_id", "property_id", "address_id", "building_number",
@@ -57,7 +57,7 @@ COLLECTIONS = {
         "businesses": ("business", "business_id", (
             "business_id", "registered_name", "trading_name", "sector",
             "primary_activity", "legal_form", "business_size", "employee_band",
-            "status", "parent_business_id", "primary_establishment_id",
+            "status", "parent_business_id", "primary_establishment_id", "provenance", "recorded_at", "effective_from",
             "registered_address_id",
         )),
         "establishments": ("establishment", "establishment_id", (
