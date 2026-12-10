@@ -1752,6 +1752,10 @@ class PlayerCommandInterface:
                 progress["course_index"] = 0
                 progress["cycle"] += 1
             spec = rows[progress["course_index"]]
+            eligibility = self._academy_eligibility.get(person_ref)
+            if eligibility is None or not eligibility_allows(eligibility, spec.cadre):
+                remedial += 1
+                continue
             key = (spec.course_ref, "1")
             course = self._training_courses.get(key)
             if course is None:
