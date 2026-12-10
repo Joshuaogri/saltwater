@@ -287,6 +287,15 @@ class NotificationReportService:
         self._require_report_sources(item, actor_ref, "report_access")
         return item
 
+    def export_report(self, report_id: UUID, *, actor_ref: str) -> ReportSnapshot:
+        """Return an exportable snapshot only after a distinct export grant and source rechecks.
+
+        This is the service boundary for export adapters; it does not create a public
+        download URL or bypass the host's own authorization and response controls.
+        """
+        self._require_access(actor_ref, "report.export", f"report:{report_id}", "report_export")
+        return self.get_report(report_id, actor_ref=actor_ref)
+
     def report_history(self, report_type: str, scope: str, *, actor_ref: str) -> tuple[ReportSnapshot, ...]:
         self._require_access(actor_ref, "report.history", f"{report_type}:{scope}", "report_access")
         with self._lock:
