@@ -1,7 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const vm = require("node:vm");
 const path = require("node:path");
 
 const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
@@ -17,7 +16,7 @@ test("BP41 mailbox separates Inbox, Sent, Drafts, Notifications, Reports and Arc
   for (const folder of ["inbox", "sent", "drafts", "notifications", "reports", "archive"]) {
     assert.ok(app.includes('["' + folder + '"'), "missing mailbox view " + folder);
   }
-  assert.match(app, /data-bp41-view="\'+id\+'"/);
+  assert.ok(app.includes("data-bp41-view=\"'+id+'\""));
   assert.match(app, /data-bp41-view="compose"/);
 });
 
