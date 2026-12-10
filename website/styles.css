@@ -45,3 +45,9 @@
 .bp-workspace-intro small{display:block;margin-top:12px;color:#829ba6;font-size:9px;line-height:1.5}
 .bp-workspace-intro .eyebrow{color:var(--teal)}
 @media(max-width:520px){.bp-workspace-intro{padding:15px}.bp-workspace-intro h2{font-size:20px}}
+
+/* Keyboard navigation and visible focus for the text-first workstation. */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #8ed8d0;outline-offset:3px}
+.skip-link{position:fixed;left:12px;top:10px;z-index:1000;padding:10px 14px;background:#e8f5f2;color:#10232b;border-radius:5px;font-weight:700;transform:translateY(-160%)}
+.skip-link:focus{transform:translateY(0)}
+.nav-link[aria-current="page"]{border-left:3px solid var(--teal);padding-left:9px}
