@@ -31,7 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance)
+from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES)
 from runtime import bp32_academy_programmes as _bp32_academy_programmes
 COURSES = _bp32_academy_programmes.COURSES
 COURSE_BY_REF = _bp32_academy_programmes.COURSE_BY_REF
@@ -131,6 +131,7 @@ class PlayerCommandInterface:
         self._academy_credit_records: set[str] = set()
         self._academy_notifications: dict[str, list[str]] = {}
         self._academy_calendar_month = 1
+        self._academy_fitness_records: dict[tuple[str, str], dict[str, int]] = {}
         self._academy_npc_cycles: dict[int, Any] = {}
         self._academy_npc_progress: dict[str, dict[str, int]] = {
             person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}
@@ -1413,6 +1414,34 @@ class PlayerCommandInterface:
                 return CommandResult(True, list_skill_scenarios(arguments[1]))
             if action == "fitness":
                 return CommandResult(True, fitness_catalogue())
+            if action == "fitness-session":
+                person_ref, programme_ref, score_text = arguments[1:]
+                if not score_text.isdigit() or not 0 <= int(score_text) <= 100:
+                    return CommandResult(False, "Fitness game score must be a whole number from 0 to 100.")
+                programme = next((x for x in FITNESS_PROGRAMMES if x[0] == programme_ref.upper()), None)
+                if programme is None:
+                    return CommandResult(False, "Fitness programme not found. Use academy fitness.")
+                score = int(score_text)
+                key = (person_ref, programme[0])
+                record = self._academy_fitness_records.setdefault(key, {"sessions": 0, "points": 0, "best": 0, "streak": 0})
+                record["sessions"] += 1
+                record["points"] += score
+                record["best"] = max(record["best"], score)
+                record["streak"] += 1
+                badge = "FOUNDATION" if record["sessions"] >= 1 else "NONE"
+                if record["sessions"] >= 3:
+                    badge = "BRONZE"
+                if record["sessions"] >= 10:
+                    badge = "SILVER"
+                if record["sessions"] >= 25:
+                    badge = "GOLD"
+                xp = max(5, score // 5)
+                return CommandResult(True, (
+                    f"FITNESS GAME | {person_ref} | {programme[1]} | SESSION {record['sessions']}\n"
+                    f"Score: {score}/100 | XP earned: {xp} | Total points: {record['points']}\n"
+                    f"Personal best: {record['best']} | Consistency streak: {record['streak']} | Badge: {badge}\n"
+                    "NPC cohort standings update from session points. This is fictional game progression."
+                ))
             if action == "university-timetable":
                 return CommandResult(True, university_timetable())
             if action == "governance":
