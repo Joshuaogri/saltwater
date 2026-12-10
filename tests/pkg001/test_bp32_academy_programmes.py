@@ -26,7 +26,13 @@ class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
         self.assertIn(course.level, {1, 2, 3, 4, 5})
         self.assertTrue(course.delivery)
         self.assertTrue(course.assessment)
-        self.assertTrue(course.competency_refs)\n        self.assertTrue(course.assessment_rubric_ref)\n        self.assertEqual(course.pass_mark, 70)\n        self.assertTrue(course.instructor_ref)\n        self.assertTrue(course.facility_ref)\n        self.assertEqual(course.capacity, 24)\n        self.assertIn(course.course_ref, describe_course(course.course_ref))
+        self.assertTrue(course.competency_refs)
+        self.assertTrue(course.assessment_rubric_ref)
+        self.assertEqual(course.pass_mark, 70)
+        self.assertTrue(course.instructor_ref)
+        self.assertTrue(course.facility_ref)
+        self.assertEqual(course.capacity, 24)
+        self.assertIn(course.course_ref, describe_course(course.course_ref))
 
     def test_mandatory_requirements_cover_every_rank_and_executive(self):
         self.assertGreaterEqual(len(MANDATORY_REQUIREMENTS), 8)
@@ -123,7 +129,9 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertFalse(repeated.ok)
 
     def test_catalogue_course_uses_shared_training_engine_and_earns_credits(self):
-        too_old = self.interface.execute("academy eligibility PERSON-OLD 36 0 RECRUIT BP30-ACADEMY-BOARD")\n        self.assertFalse(too_old.ok)\n        self.assertTrue(self.interface.execute("academy eligibility PERSON-1 28 4 AVIATION NPC-AVIATION-BOARD").ok)
+        too_old = self.interface.execute("academy eligibility PERSON-OLD 36 0 RECRUIT BP30-ACADEMY-BOARD")
+        self.assertFalse(too_old.ok)
+        self.assertTrue(self.interface.execute("academy eligibility PERSON-1 28 4 AVIATION NPC-AVIATION-BOARD").ok)
         blocked = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
         self.assertFalse(blocked.ok)
         self.assertIn("Pathway prerequisite", blocked.message)
