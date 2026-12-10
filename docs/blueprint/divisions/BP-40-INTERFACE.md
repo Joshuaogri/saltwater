@@ -471,3 +471,23 @@ BP40 remains **PARTIAL**. The working command bridge is a meaningful integration
 
 The current record-search page is connected only to the BP02 geography registers. People, property lifecycle, police, cases, evidence and justice records must not be shown as searchable until their owning services are verified and safely exposed. Existing blueprint and Academy pages remain descriptive catalogue views unless backed by real records. No domain records, learner progress or NPC activity may be invented by the interface.
 
+## 31. Connected player workspace panels
+
+The browser workstation now exposes the fixed player workspace groups as pinned routes and dashboard links: Operations, Cases, People, Evidence/Scenes, Department, Legal/Custody, Resources/Finance, Reports/Notifications and System Status. Each group uses one shared panel renderer and sends its selected read-only command through the existing authenticated Render player API. The player session remains in page memory; domain services remain authoritative.
+
+Connected read-only commands include:
+- Operations: `dispatch`, `status`, `where`.
+- Cases: `investigation list`, `interview list`, `surveillance list`, `intelligence list`.
+- People: `profile`, `career`, `academy my-training`, `hr list`.
+- Evidence/Scenes: `scene list`, `evidence list`, `forensics list`.
+- Department: `chief status`, `governance list`, `standards list`, `training list`.
+- Legal/Custody: `arrest list`, `custody list`, `legal list`, `court list`, `corrections list`.
+- Resources/Finance: `hr list`, `finance list`.
+- Reports/Notifications: existing `intelligence list` and Academy catalogue views only.
+- System Status: `status`, `workspaces`, `where`, `help`.
+
+The panels are read-only. They do not create sample records or duplicate domain storage. A command that is not supported by the existing runtime is not represented as connected. In particular, the BP41 notification/report service is not yet composed into the player runtime and remains an explicit integration gap; the Reports/Notifications route does not claim to display BP41 notifications or issued reports.
+
+The focused BP40 workflow [run 159](https://github.com/Joshuaogri/saltwater/actions/runs/48643889645) passed all 20 browser navigation/catalogue tests, Python command/workspace/interface tests, HTTP transport tests and browser JavaScript syntax validation. GitHub Pages deployment [run 27](https://github.com/Joshuaogri/saltwater/actions/runs/48643889714) succeeded. This verifies the browser request wiring and static navigation contracts, not a live authenticated player session or BP41 service integration.
+
+BP40 remains **PARTIAL**. The remaining formal gaps include BP41 report/notification composition, universal BP42 authorization/redaction across all presentation surfaces, full accessibility and long-record handling, and the consolidated ten-criterion acceptance evidence.
