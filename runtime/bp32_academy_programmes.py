@@ -24,7 +24,9 @@ class CourseSpec:
     capacity: int = 24
     competency_refs: tuple[str, ...] = ()
     assessment_rubric_ref: str = "RUBRIC-BASELINE"
-    pass_mark: int = 70\n    instructor_ref: str = "NPC-CHIEF-INSTRUCTOR"\n    facility_ref: str = "ACADEMY-CLASSROOM"
+    pass_mark: int = 70
+    instructor_ref: str = "NPC-CHIEF-INSTRUCTOR"
+    facility_ref: str = "ACADEMY-CLASSROOM"
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +183,9 @@ def _build_courses() -> tuple[CourseSpec, ...]:
                 credits=1 + (level // 2), delivery=_DELIVERY[(index - 1) % len(_DELIVERY)],
                 assessment=_ASSESSMENT[(index - 1) % len(_ASSESSMENT)],
                 competency_refs=(f"COMP-{school_ref}-{index:03d}",),
-                assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,\n                instructor_ref=("NPC-RECRUIT-DIRECTOR" if school_ref == "RECRUIT" else "NPC-FLIGHT-INSTRUCTOR-01" if school_ref == "AVIATION" else "NPC-DRONE-INSTRUCTOR-01" if "drone" in title.lower() else "NPC-HONOURS-DIRECTOR" if school_ref == "HONOURS" else f"NPC-INSTRUCTOR-{((index - 1) % 12) + 1:02d}"),\n                facility_ref=("RECRUIT-SIMULATOR" if school_ref == "RECRUIT" else "FLIGHT-SIMULATOR" if school_ref == "AVIATION" else "INTELLIGENCE-LAB" if school_ref == "INTELLIGENCE" else "FORENSIC-LAB" if school_ref == "FORENSIC" else "ACADEMY-CLASSROOM"),
+                assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,
+                instructor_ref=("NPC-RECRUIT-DIRECTOR" if school_ref == "RECRUIT" else "NPC-FLIGHT-INSTRUCTOR-01" if school_ref == "AVIATION" else "NPC-DRONE-INSTRUCTOR-01" if "drone" in title.lower() else "NPC-HONOURS-DIRECTOR" if school_ref == "HONOURS" else f"NPC-INSTRUCTOR-{((index - 1) % 12) + 1:02d}"),
+                facility_ref=("RECRUIT-SIMULATOR" if school_ref == "RECRUIT" else "FLIGHT-SIMULATOR" if school_ref == "AVIATION" else "INTELLIGENCE-LAB" if school_ref == "INTELLIGENCE" else "FORENSIC-LAB" if school_ref == "FORENSIC" else "ACADEMY-CLASSROOM"),
             ))
     return tuple(courses)
 
