@@ -9,6 +9,7 @@ from runtime.bp32_academy_programmes import (
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_commands import parse_player_command
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
@@ -232,6 +233,41 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertFalse(self.interface.execute(
             "academy enrol CAP-RECORD-24 CAP-PERSON-24 GENERAL-001"
         ).ok)
+
+    def test_training_qualification_survives_interface_recovery_through_bp38(self):
+        store = InMemoryRecordStore()
+        first_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        first = PlayerCommandInterface(
+            first_kernel, PlayerProfile("player-1", "Saltwater Player"),
+            training_record_store=store,
+        )
+        first_kernel.transition(Lifecycle.READY)
+        first_kernel.close_bootstrap()
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute("academy eligibility PERSIST-PERSON 30 4 CONSTABLE NPC-HR-AUTH").ok)
+        self.assertTrue(first.execute("academy enrol PERSIST-1 PERSIST-PERSON GENERAL-001").ok)
+        for command in (
+            'training attendance PERSIST-1 SESSION-1 ATTENDED "Attended class"',
+            'training complete PERSIST-1 COMPLETION-AUTH "Completed class"',
+            'training assess PERSIST-1 EXAM-1 PASS EVIDENCE-1 NPC-ASSESSOR "Passed"',
+            'training award PERSIST-1 QUAL-1 AWARD-AUTH NPC-REGISTRAR - "Qualification issued"',
+        ):
+            result = first.execute(command)
+            self.assertTrue(result.ok, result.message)
+
+        recovered_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        recovered = PlayerCommandInterface(
+            recovered_kernel, PlayerProfile("player-1", "Saltwater Player"),
+            training_record_store=store,
+        )
+        recovered_kernel.transition(Lifecycle.READY)
+        recovered_kernel.close_bootstrap()
+        self.assertTrue(recovered.execute("start").ok)
+        record = recovered.execute("training show PERSIST-1")
+        self.assertTrue(record.ok, record.message)
+        self.assertIn("QUALIFIED", record.message)
+        self.assertIn("PERSIST-PERSON", record.message)
+        self.assertIn("GENERAL-001", record.message)
 
     def test_player_can_run_mandatory_training_and_honours_workflows(self):
         created = self.interface.execute("academy obligations CHIEF-1 CHIEF")
