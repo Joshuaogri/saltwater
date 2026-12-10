@@ -77,3 +77,18 @@ Focused verification run `48557408804` passed compilation and both BP32 domain/p
 Implementation reuses the existing BP32 training engine. The Academy catalogue is static game content and does not create separate school services, databases or course engines. Recruit School is currently a catalogue entry only: recruit cohorts, curriculum completion and graduation gates are not yet implemented. The catalogue and player shell have focused tests in `tests/pkg001/test_bp32_academy.py`; the BP32 focused workflow now includes them.
 
 **Next phase:** implement Recruit School as a simple progression over the existing training records, with a recruit learning plan, required modules, examinations/practical assessments and an authorised graduation decision. Do not replace the existing recruitment or personnel systems.
+
+
+### Phase 3 — Recruit School: IMPLEMENTED AND FOCUSED-TESTED
+
+Recruit School now creates a mandatory eight-module learning plan over the existing BP32 training engine. The player/NPC Academy interface supports:
+
+- `academy recruit-start <cohort-id> <person-ref>` — creates the cohort and enrols the recruit on all eight mandatory modules.
+- `academy recruit-show <cohort-id>` — shows module-by-module progress.
+- `academy recruit-graduate <cohort-id> <authority-ref> "<reason>"` — records graduation only after every required module has a PASS assessment.
+
+The eight modules cover role/ethics, law/powers, communication/de-escalation, reports/records, radio/dispatch/patrol, incident/evidence awareness, investigation/safeguarding foundations, and an integrated practical/final examination. Each module is a versioned course and learner record in the existing training engine. Attendance, completion and assessment remain separate steps. A missed or incomplete module blocks graduation; no parallel training engine or database was added.
+
+**Verification:** BP32 focused GitHub Actions run [48566116064](https://github.com/Joshuaogri/saltwater/actions/runs/48566116064) — compile passed and all 24 domain, player-interface, Academy catalogue and Recruit School tests passed.
+
+**Remaining:** recruit intake integration with the existing recruitment/career process; recurring all-rank mandatory training; supervisory and command programmes; Intelligence College progression; remaining specialist schools including Aviation; elective credits; and operation-linked individual honours/medal workflow. BP32 remains **IN PROGRESS**.
