@@ -82,9 +82,9 @@ The formal denominator for BP28–BP35 is 80 criteria: 9, 9, 10, 10, 10, 10, 12 
 
 **Unproven:** independent assignment and recusal, fair notice and response, representation, appeal/reinstatement, restricted personnel publication, protected output surfaces, retention/legal holds and persistence. Compact runtime has no database persistence.
 
-## BP32 — Training and development (10)
+## BP32 — Police Academy, training and professional development (14 expanded criteria)
 
-**Source:** `docs/blueprint/divisions/BP-32-TRAINING-AND-DEVELOPMENT.md`; runtime `runtime/bp32_training.py`; test `test_bp32_training.py`; SQL acceptance files for academy admission age, age guard, assessment authority/outcome evidence and controlled qualification definition/award.
+**Sources:** `docs/blueprint/divisions/BP-32-TRAINING-AND-DEVELOPMENT.md`; [expanded Police Academy behemoth design](../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md); existing compact runtime and tests. The compact baseline remains useful but does not satisfy the expanded institutional scope.
 
 | Criterion | Source requirement | Existing focused test evidence |
 |---|---|---|
@@ -99,7 +99,7 @@ The formal denominator for BP28–BP35 is 80 criteria: 9, 9, 10, 10, 10, 10, 12 
 | BP32-AT-09 | NPC learners follow same eligibility/evidence rules | Actor/event tests only; full NPC training progression not proven |
 | BP32-AT-10 | Persistence and BP43 evidence | No focused durable recovery test identified |
 
-**Unproven:** comprehensive age/service/role eligibility integration, instructor and facility capacity, practical rubric depth, remediation and appeal, NPC cohort acceptance, BP06/BP08 handover and durable persistence. SQL acceptance files require run evidence before they count as passed.
+**Expanded status: IN PROGRESS.** The old 10-criterion compact catalogue is superseded by the 14-criterion ACA-01–ACA-14 catalogue in the approved design. The compact course engine remains the foundation. Recruit graduation, all-rank mandatory recurrent training, supervisory and command programmes, Intelligence College, specialist schools, Aviation/Flight School, electives/credits, operation-linked individual honours assessment and medal issue, and NPC Academy operation remain to be implemented and verified. The old compact Actions run does not verify these features. SQL acceptance files require run evidence before they count as passed.
 
 ## BP33 — Human resources (10)
 
@@ -181,9 +181,9 @@ The following compact player-facing workflows were connected to the existing dom
 | BP29 Corrections | Receive exact BP28 guilty sentence; custodial admission/community supervision; authorised completion/release | [48555978216](https://github.com/Joshuaogri/saltwater/actions/runs/48555978216) |
 | BP30 Department Governance | NPC-led governance decisions, status history, active/suspended/revoked state | [48556359416](https://github.com/Joshuaogri/saltwater/actions/runs/48556359416) |
 | BP31 Professional Standards | Complaint intake, allegation/source, NPC review, finding and outcome | [48556931074](https://github.com/Joshuaogri/saltwater/actions/runs/48556931074) |
-| BP32 Training and Development | Course registration, enrolment, attendance, completion, assessment and qualification award | [48557408804](https://github.com/Joshuaogri/saltwater/actions/runs/48557408804) |
+| BP32 Police Academy | Earlier compact course workflow only; expanded Academy is IN PROGRESS and is not complete | Earlier baseline run [48557408804](https://github.com/Joshuaogri/saltwater/actions/runs/48557408804) does not verify expanded scope |
 | BP33 Human Resources | Leave decisions/cancellation and actual attendance; verified attendance only as BP34 input | [48557822018](https://github.com/Joshuaogri/saltwater/actions/runs/48557822018) |
 | BP34 Finance and Procurement | Approved budgets, commitments, settled/cancelled reservations and balanced journals | [48558137996](https://github.com/Joshuaogri/saltwater/actions/runs/48558137996) |
 | BP35 Simulation Engine | Existing kernel clock, scheduler and single Simulation Director retained and verified | [48558259529](https://github.com/Joshuaogri/saltwater/actions/runs/48558259529) |
 
-These are compact single-player gameplay completions, not claims of durable restart persistence, production database deployment or completion of every legacy requirement. All records remain in-session where specified; no production Neon write or upload was made.
+BP28–BP31 and BP33–BP35 remain compact single-player gameplay completions as recorded above. BP32 is explicitly reclassified IN PROGRESS because its approved expanded Academy scope supersedes the earlier compact-only completion label. These records do not claim durable restart persistence or production database deployment. All records remain in-session where specified; no production Neon write or upload was made.
