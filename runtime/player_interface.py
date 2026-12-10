@@ -16,7 +16,7 @@ from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, rend
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
-from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
+from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)\nfrom runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item, change_item_state, create_product, disseminate)
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +77,7 @@ class PlayerCommandInterface:
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
         self._surveillance: dict[str, Any] = {}
-        self._interviews: dict[str, Any] = {}
+        self._interviews: dict[str, Any] = {}\n        self._intelligence_items: dict[str, Any] = {}\n        self._intelligence_products: dict[str, Any] = {}\n        self._intelligence_disseminations: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -584,6 +584,146 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Surveillance command unavailable.")
+
+    def _intelligence(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple in-session BP21 report and analysis gameplay."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._intelligence_items and not self._intelligence_products:
+                    return CommandResult(True, "No intelligence reports or products have been recorded.")
+                lines = [
+                    f"{item.item_id} | {item.state} | {item.source_type} | {item.information}"
+                    for item in self._intelligence_items.values()
+                ]
+                lines.extend(
+                    f"{item.product_id} | PRODUCT | {item.title} | sources {','.join(item.item_refs)}"
+                    for item in self._intelligence_products.values()
+                )
+                return CommandResult(True, "\\n".join(lines))
+
+            if action == "receive":
+                item_id, source_ref, source_type, origin_ref, handling, information = arguments[1:]
+                if item_id in self._intelligence_items:
+                    return CommandResult(False, "That intelligence item ID already exists.")
+                tick = self._advance_interview_tick()
+                item = receive_item(
+                    item_id=item_id, source_ref=source_ref, source_type=source_type,
+                    origin_ref=None if origin_ref == "-" else origin_ref,
+                    information=information, handling=handling, actor_ref="player",
+                    tick=tick, event_id=f"{item_id}:received",
+                )
+                self._intelligence_items[item_id] = item
+                return CommandResult(True, f"Intelligence item {item_id} received.")
+
+            if action == "show":
+                item = self._intelligence_items.get(arguments[1])
+                if item is None:
+                    product = self._intelligence_products.get(arguments[1])
+                    if product is None:
+                        return CommandResult(False, "Intelligence item or product not found.")
+                    lines = [
+                        f"Product: {product.product_id} | {product.title}",
+                        f"Scope: {product.scope} | Cutoff tick: {product.cutoff_tick}",
+                        f"Source items: {', '.join(product.item_refs)}",
+                        f"Gaps: {product.gaps}",
+                        f"Limitations: {product.limitations}",
+                    ]
+                    lines.extend(
+                        f"Hypothesis {h.hypothesis_id} | {h.confidence} | {h.explanation} | caveat: {h.caveats}"
+                        for h in product.hypotheses
+                    )
+                    return CommandResult(True, "\\n".join(lines))
+                lines = [
+                    f"Intelligence: {item.item_id} | {item.state}",
+                    f"Source: {item.source_ref} ({item.source_type}) | Origin: {item.origin_ref or 'Unknown'}",
+                    f"Received tick: {item.received_tick} | Handling: {item.handling}",
+                    f"Report: {item.information}",
+                    f"Linked records: {', '.join(item.linked_refs) or 'None'}",
+                ]
+                lines.extend(
+                    f"Evaluation {e.evaluation_id} | {e.dimension} {e.grade} | {e.framework} | {e.caveat}"
+                    for e in item.evaluations
+                )
+                lines.extend(
+                    f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
+                    for e in item.events
+                )
+                return CommandResult(True, "\\n".join(lines))
+
+            if action in {"evaluate", "link", "supersede", "withdraw"}:
+                item_id = arguments[1]
+                item = self._intelligence_items.get(item_id)
+                if item is None:
+                    return CommandResult(False, "Intelligence item not found.")
+                tick = self._advance_interview_tick()
+                if action == "evaluate":
+                    _, _, evaluation_id, dimension, grade, framework, caveat = arguments
+                    updated = evaluate_item(
+                        item, evaluation_id=evaluation_id, dimension=dimension,
+                        grade=grade, framework=framework, caveat=caveat,
+                        actor_ref="player", tick=tick,
+                        event_id=f"{item_id}:evaluation:{tick}",
+                    )
+                    self._intelligence_items[item_id] = updated
+                    return CommandResult(True, f"Recorded {dimension} evaluation for {item_id}.")
+                if action == "link":
+                    _, _, source_ref, reason = arguments
+                    updated = link_item(
+                        item, source_ref=source_ref, actor_ref="player", tick=tick,
+                        event_id=f"{item_id}:link:{tick}", reason=reason,
+                    )
+                    self._intelligence_items[item_id] = updated
+                    return CommandResult(True, f"Linked {source_ref} to {item_id} by reference.")
+                _, _, reason = arguments
+                state = "SUPERSEDED" if action == "supersede" else "WITHDRAWN"
+                updated = change_item_state(
+                    item, state=state, actor_ref="player", tick=tick,
+                    event_id=f"{item_id}:{state.lower()}:{tick}", reason=reason,
+                )
+                self._intelligence_items[item_id] = updated
+                return CommandResult(True, f"Intelligence item {item_id} is now {state}.")
+
+            if action == "product":
+                (product_id, title, scope, cutoff, item_ids, confidence,
+                 explanation, caveat, gaps, limitations) = arguments[1:]
+                if product_id in self._intelligence_products:
+                    return CommandResult(False, "That intelligence product ID already exists.")
+                refs = tuple(item_ids.split(","))
+                if any(ref not in self._intelligence_items for ref in refs):
+                    return CommandResult(False, "Every product source must be an existing intelligence item.")
+                tick = self._advance_interview_tick()
+                product = create_product(
+                    product_id=product_id, title=title, scope=scope,
+                    cutoff_tick=int(cutoff), item_refs=refs,
+                    hypotheses=(Hypothesis("H1", explanation, confidence, caveat),),
+                    gaps=gaps, limitations=limitations, actor_ref="player",
+                    tick=tick, event_id=f"{product_id}:created",
+                )
+                self._intelligence_products[product_id] = product
+                return CommandResult(True, f"Intelligence product {product_id} created from {len(refs)} report(s).")
+
+            if action == "disseminate":
+                product_id, dissemination_id, recipient_ref, purpose, restrictions = arguments[1:]
+                product = self._intelligence_products.get(product_id)
+                if product is None:
+                    return CommandResult(False, "Intelligence product not found.")
+                if dissemination_id in self._intelligence_disseminations:
+                    return CommandResult(False, "That dissemination ID already exists.")
+                tick = self._advance_interview_tick()
+                record = disseminate(
+                    product, dissemination_id=dissemination_id,
+                    recipient_ref=recipient_ref, purpose=purpose,
+                    restrictions=restrictions, actor_ref="player", tick=tick,
+                )
+                self._intelligence_disseminations[dissemination_id] = record
+                return CommandResult(True, f"Product {product_id} disseminated to {recipient_ref}.")
+
+            return CommandResult(False, "Unsupported intelligence action.")
+        except (IntelligenceError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Intelligence command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
         """Player-facing BP19 commands backed by the injected BP38 record store."""
