@@ -186,31 +186,33 @@ function relatedFor(id){
  return m[id]||[["home","⌂","Command desk"]];
 }
 function recordsPage(){
- return pageHead("BP38 · AUTHORITATIVE RECORD LOOKUP","Search all available records","Search across the connected authoritative Saltwater registers. Results open complete source records without sending you outside the website.","LIVE · BP02 GEOGRAPHY")+
- '<form id="record-search-form" class="record-search-form"><label for="record-q">Search terms</label><div class="record-search-controls"><input id="record-q" name="q" minlength="2" maxlength="120" placeholder="Try a street name, district, address, parcel ID or road ID" required><select id="record-type" aria-label="Record type"><option value="all">All connected record types</option><option value="district">Districts</option><option value="neighbourhood">Neighbourhoods</option><option value="road">Roads</option><option value="road_segment">Road segments</option><option value="parcel">Parcels</option><option value="address">Addresses</option><option value="feature">Map features and buildings</option><option value="junction">Road junctions</option><option value="access_point">Access points</option><option value="bridge_connector">Bridge connectors</option><option value="route">Routes</option><option value="route_node">Route nodes</option><option value="route_segment">Route segments</option></select><button class="primary-btn" type="submit">Search records</button></div></form>'+
- '<div id="record-search-status" class="record-search-status" role="status">Search the live BP02 registers. Enter at least two characters.</div><div id="record-search-results" class="record-search-results"></div>'+
- note("Current verified coverage","The connected service searches all 13 approved BP02 geography tables, including district, neighbourhood, road, segment, parcel, address, feature, junction, access, bridge and route records. People, businesses, property lifecycle, police and case records are not yet connected; they will not be represented as searchable until verified and safely integrated.")+
- note("Privacy and access","Search runs through the private Vercel server API. Database credentials remain server-side; the browser cannot query Neon directly. The reader role cannot access hidden simulation events or archived source records.");
+ return pageHead("BP38 · AUTHORITATIVE RECORD LOOKUP","Search property records","Search the existing BP04 property lookup through your authenticated player session. Results come from the game runtime; no separate browser database is used.","RENDER PLAYER API")+
+ '<form id="record-search-form" class="record-search-form"><label for="record-q">Search terms</label><div class="record-search-controls"><select id="record-type" aria-label="Record type"><option value="property">Properties</option><option value="address">Addresses</option><option value="business">Businesses</option></select><input id="record-q" name="q" minlength="2" maxlength="120" placeholder="Enter a name, address or property reference" required><button class="primary-btn" type="submit">Search</button></div></form>'+
+ '<div id="record-search-status" class="record-search-status" role="status">Sign in to the player console first. Search is read-only and returns up to 10 matches.</div><pre id="record-search-results" class="terminal-output" aria-live="polite"></pre>'+
+ note("Connected coverage","This screen uses the existing BP04 property lookup command for property, address and business searches. It does not search people, police personnel, cases, evidence or justice records. Those registers are not represented as connected here.")+
+ note("Session","The player session credential stays in page memory. If you refresh the site, sign in again through the player console before searching.");
 }
 async function runRecordSearch(event){
  if(event)event.preventDefault();
- const q=$("record-q").value.trim(),type=$("record-type").value,limit=25;
- if(q.length<2){$("record-search-status").textContent="Enter at least two characters.";return}
+ const q=$("record-q").value.trim(),type=$("record-type").value;
  const status=$("record-search-status"),results=$("record-search-results");
- status.textContent="Searching connected authoritative registers…";results.innerHTML="";
+ if(q.length<2){status.textContent="Enter at least two characters.";return}
+ if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent="Searching the existing BP04 lookup…";results.textContent="";
  try{
-  const params=new URLSearchParams({q,type,limit:String(limit),offset:String(S.recordOffset||0)});
-  const response=await fetch("/api/search?"+params.toString(),{headers:{Accept:"application/json"},credentials:"same-origin"});
+  const response=await fetch(PLAYER_API+"/api/player/command",{
+   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},
+   body:JSON.stringify({command_text:"find "+type+" "+q})
+  });
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Search failed");
-  status.textContent=data.total+" matching record(s) · "+data.source+" · "+data.coverage;
-  if(!data.records.length){results.innerHTML='<div class="record-empty">No matching records were found in the connected registers.</div>';return}
-  results.innerHTML=data.records.map(r=>'<article class="record-result"><div class="record-result-head"><span class="record-type">'+esc(r.record_type.replace(/_/g," "))+'</span><code>'+esc(r.id)+'</code></div><h3>'+esc(r.title||r.id)+'</h3>'+(r.district?'<p class="record-district">District / parent: '+esc(r.district)+'</p>':'')+'<details class="record-detail"><summary>Inspect complete record data</summary><pre>'+esc(JSON.stringify(r.detail,null,2))+'</pre></details></article>').join("");
-  const pages='<div class="record-pagination">'+((S.recordOffset||0)>0?'<button type="button" id="record-prev" class="quiet-btn">Previous 25</button>':'')+((S.recordOffset||0)+data.records.length<data.total?'<button type="button" id="record-next" class="quiet-btn">Next 25</button>':'')+'</div>';
-  results.insertAdjacentHTML("beforeend",pages);
-  if($("record-prev"))$("record-prev").onclick=()=>{S.recordOffset=Math.max(0,(S.recordOffset||0)-limit);runRecordSearch()};
-  if($("record-next"))$("record-next").onclick=()=>{S.recordOffset=(S.recordOffset||0)+limit;runRecordSearch()};
- }catch(error){status.textContent=error.message||"The record search could not be completed.";results.innerHTML='<div class="record-empty">The search service is temporarily unavailable. No data has been changed.</div>'}
+  if(!response.ok||!data.ok)throw new Error(data.message||"Record search unavailable.");
+  results.textContent=data.message||"No matching records.";
+  status.textContent="Search complete · BP04 property lookup · read only.";
+ }catch(error){
+  status.textContent=error.message||"The record search could not be completed.";
+  results.textContent="No data was changed. Check your player session and try again.";
+  if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
+ }
 }
 function consolePage(){
  return pageHead("BP40 · PLAYER INTERFACE","Player command console","Sign in with your private player access key, then send commands to the existing Saltwater game runtime.","RENDER PLAYER API")+
@@ -314,7 +316,7 @@ function render(){
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
- if(p==="records"){$("record-search-form").onsubmit=e=>{S.recordOffset=0;runRecordSearch(e)}}
+ if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
