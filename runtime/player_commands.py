@@ -598,7 +598,7 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Unknown scene state.",
                 supplied_token=supplied,
             ))
-        if action == "access" and args[4] not in {"ENTER", "EXIT", "DISCOVERED_LATER"}:
+        if action == "access" and args[5] not in {"ENTER", "EXIT", "DISCOVERED_LATER"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unknown scene access action.",
                 supplied_token=supplied,
