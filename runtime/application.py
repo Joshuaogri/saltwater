@@ -25,6 +25,7 @@ from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
+from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
@@ -423,6 +424,7 @@ def create_postgres_player_application(
         "interview_store": PostgresInterviewStore(bp38_records),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
+    command_options["case_port"] = PostgresCasePort(connect)
     if training_record_store is not None:
         command_options["training_record_store"] = training_record_store
     if bp41_mailbox is not None:
