@@ -279,3 +279,6 @@ No production Neon write, migration, seed, import or upload was performed by the
 
 
 **BP40 accessibility increment (2026-12-10):** Added skip-to-content, visible keyboard focus, active-page semantics and focus transfer after route changes. [Run 48582417935](https://github.com/Joshuaogri/saltwater/actions/runs/48582417935) passed all 12 browser/catalogue/rendering tests, including keyboard navigation checks. This does not claim formal WCAG certification. See [BP40-04 evidence](test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
+
+
+**BP40 local console increment (2026-12-10):** The player console now runs a bounded set of local navigation commands and explicitly rejects unconnected gameplay commands without simulating outcomes. Nested pages preserve active blueprint context. [Run 48583074044](https://github.com/Joshuaogri/saltwater/actions/runs/48583074044) passed all 14 browser/catalogue/rendering tests. This is not an authoritative runtime command bridge. See [BP40-04 evidence](test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
