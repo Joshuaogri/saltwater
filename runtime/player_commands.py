@@ -123,6 +123,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
+    _definition("scene", "Manage fictional crime-scene records", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|note|recovery"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -149,6 +150,7 @@ def render_command_help() -> str:
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
                   " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
                   " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
+                  " [list|create|show|state|access|area|area-status|note|recovery]" if item.token == "scene" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -561,6 +563,51 @@ def parse_player_command(
                     ParseErrorCode.INVALID_VALUE, "Product item references must be comma-separated non-empty IDs.",
                     supplied_token=supplied,
                 ))
+    elif definition.token == "scene":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "scene list"),
+            "create": (6, 'scene create <scene-id> <scene-type> <location-ref> <authority-ref> "<purpose>"'),
+            "show": (2, "scene show <scene-id>"),
+            "state": (4, 'scene state <scene-id> <SCENE_STATE> "<reason>"'),
+            "access": (8, 'scene access <scene-id> <access-id> <person-ref> <role> <ENTER|EXIT|DISCOVERED_LATER> <purpose> <zone-ref> <uncertainty>'),
+            "area": (5, 'scene area <scene-id> <area-id> "<description>" "<limitations>"'),
+            "area-status": (6, 'scene area-status <scene-id> <area-id> <AREA_STATE> "<limitations>" "<reason>"'),
+            "note": (7, 'scene note <scene-id> <note-id> "<description>" <source-ref|-> <certainty> "<limitation>"'),
+            "recovery": (4, 'scene recovery <scene-id> <BP23-recovery-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use scene list|create|show|state|access|area|area-status|note|recovery.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Scene command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "state" and args[2] not in {"PROPOSED", "DESIGNATED", "ASSESSED", "CONTROLLED", "EXAMINATION", "SUSPENDED", "RELEASED", "REOPENED", "CLOSED", "CANCELLED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene state.",
+                supplied_token=supplied,
+            ))
+        if action == "access" and args[4] not in {"ENTER", "EXIT", "DISCOVERED_LATER"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene access action.",
+                supplied_token=supplied,
+            ))
+        if action == "area-status" and args[3] not in {"PLANNED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "INACCESSIBLE", "DEFERRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown search-area state.",
+                supplied_token=supplied,
+            ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
