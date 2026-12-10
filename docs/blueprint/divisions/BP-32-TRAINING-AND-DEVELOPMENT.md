@@ -137,8 +137,10 @@ The representative NPC group spans Recruit, General Police, CPD, Supervisory,
 Command, Intelligence, Investigations, Forensic, Aviation, Traffic, Public Order,
 Specialist Operations and Instructor development. This is a playable NPC simulation
 sample, not a claim that every one of Saltwater's 500 officers has been individually
-materialised. All such learner state remains in-session until an authorised
-persistence integration is deliberately completed.
+materialised. NPC learner progress, eligibility, course results, recruit cohorts and
+monthly cycle idempotency are snapshotted through the existing BP38 RecordStore
+interface. The default adapter is in-memory; the existing PostgresRecordStore can be
+injected for durable saves. No production Neon connection is configured.
 
 
 ## Final BP32 completion record — 10 December 2026
