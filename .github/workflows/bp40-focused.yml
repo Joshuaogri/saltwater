@@ -8,10 +8,17 @@ on:
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
       - "runtime/player_workspace.py"
+      - "runtime/player_command_runtime.py"
+      - "runtime/player_host_adapter.py"
+      - "runtime/application.py"
+      - "runtime/security.py"
       - "tests/pkg001/test_player_commands.py"
       - "tests/pkg001/test_player_workspace.py"
       - "tests/pkg001/test_player_interface.py"
+      - "tests/pkg001/test_player_command_runtime.py"
+      - "tests/pkg001/test_player_host_adapter.py"
       - "docs/blueprint/divisions/BP-40-INTERFACE.md"
+      - "docs/integration/CHATGPT-PLAYER-RUNTIME-CONTRACT.md"
       - "website/index.html"
       - "website/app.js"
       - "website/academy-data.js"
@@ -38,9 +45,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP40 command and workspace interface
-        run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py
+        run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py runtime/player_command_runtime.py runtime/player_host_adapter.py runtime/application.py runtime/security.py
       - name: Run BP40 command, workspace and interface tests
-        run: python -m unittest tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface -v
+        run: python -m unittest tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface tests.pkg001.test_player_command_runtime tests.pkg001.test_player_host_adapter -v
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
