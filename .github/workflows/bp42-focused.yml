@@ -35,3 +35,7 @@ jobs:
         run: python -m compileall -q runtime/bp42_game_access.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
+      - name: Run BP41 notification and report authorization tests
+        run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
+      - name: Run shared BP42 field-redaction tests
+        run: python -m unittest tests.pkg001.test_redaction -v
