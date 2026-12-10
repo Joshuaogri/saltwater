@@ -595,15 +595,15 @@ Cross-cutting invariants X01–X10 and C01–C09 apply: canonical identity, stab
 - [ ] No progression while player is outside simulation.
 - [ ] Population cap and permanent promotion are enforced by BP-03.
 - [ ] BP-27 owns disclosure and BP-42 owns permissions.
-- [ ] All 140 acceptance tests are traceable and await BP-43 execution.
+- [ ] The 12 formal BP17–BP44 acceptance criteria have reproducible BP-43 evidence. Legacy INT-AT IDs remain traceability references, not additional sign-off criteria.
 - [ ] Open decisions remain explicit; no unsupported policy invented.
 - [ ] No Neon write, migration, seed or import has been made or authorised.
 
 ## 32. Status and next dependencies
 
-This is a full division design draft, not user-approved design or implementation evidence.
+This detailed design source remains a draft for unimplemented capabilities; the 12-criterion streamlined catalogue is the sole formal BP19 sign-off denominator.
 
-- Specification: **DESIGNED_DRAFT — full 140-criterion specification and open policy decisions are not approved.**
+- Specification: **STREAMLINED — 12 formal acceptance criteria; detailed legacy INT-AT requirements remain traceability material only.**
 - User approval: **PENDING**
 - Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections, active-episode participant validation and simple player commands for list/create/show/start/turn/complete).
 - Test execution: **BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group. The new player-command tests are awaiting the current GitHub Actions run.
@@ -629,7 +629,7 @@ Implemented in `runtime/bp19_interviews.py`:
 - Player-command interview records are held in the current interface session only; they are not yet durable across a new session.
 - No database persistence or Neon writes; durable storage belongs to BP38/BP39.
 
-This is a compact executable baseline, not completion of all 140 INT-AT criteria. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, NPC knowledge constraints and durable persistence remain assigned to their owning blueprints/integration stage.
+This is a compact executable baseline, not completion of the 12 formal BP19 acceptance criteria. The legacy INT-AT list is not an additional acceptance denominator. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, NPC knowledge constraints and durable persistence remain assigned to their owning blueprints/integration stage.
 
 Focused tests: `tests/pkg001/test_bp19_interviews.py`; included in fast feedback. Execution awaits GitHub Actions.
 
@@ -638,4 +638,4 @@ Focused tests: `tests/pkg001/test_bp19_interviews.py`; included in fast feedback
 
 ## BP17–BP44 formal acceptance catalogue authority
 
-The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material only; useful existing test assertions remain regression subtests mapped to the 12 consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
