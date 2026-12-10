@@ -321,6 +321,12 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 "AND schema_version=1"
             ).fetchone()[0]
         self.assertEqual(count, 1)
+        with self.assertRaises(psycopg.Error):
+            with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+                conn.execute(
+                    "UPDATE sw_core.blueprint_owner_registry SET owner_note='changed' "
+                    "WHERE blueprint_code='BP-18'"
+                )
 
 
     def test_bp19_interview_survives_a_new_command_store_instance(self):
