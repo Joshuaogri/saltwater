@@ -842,3 +842,20 @@ electives and specialist routes across the career, not an expectation that every
 recruit completes all 200. Eligibility, prerequisites, cadre, level, timetable,
 instructor capacity and facility availability determine enrolment. Existing range
 and drone banks remain 100 scenarios each.
+
+
+## 20. Expansion verification
+
+The 200-family expansion passed focused GitHub Actions verification:
+[run 48602953279](https://github.com/Joshuaogri/saltwater/actions/runs/48602953279).
+Compilation passed and all 64 BP32 tests passed in 0.084 seconds. The evidence
+record is
+[BP32-200-FAMILY-ACADEMY-EXPANSION-VERIFICATION-0001](../implementation/test-evidence/BP32-200-FAMILY-ACADEMY-EXPANSION-VERIFICATION-0001.md).
+
+Verified counts: 200 skill families, 1,000 levelled skill courses, 4,000
+course syllabus modules, 2,000 new skill scenarios, 2,200 total practical
+scenarios including the retained range/drone banks, 12 fitness programmes,
+a six-day university timetable and 14 governance offices. The new skill
+courses use the original BP32 enrolment, attendance, completion, assessment
+and qualification engine. Fitness sessions award XP, points, personal bests,
+streaks and badges. No production Neon upload or Vercel operation.
