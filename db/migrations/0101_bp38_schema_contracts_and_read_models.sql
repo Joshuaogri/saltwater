@@ -124,9 +124,20 @@ CREATE INDEX canonical_record_event_outbox_idx
 
 REVOKE ALL ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,sw_core.canonical_record_current,
   sw_core.canonical_record_outbox,sw_core.canonical_record_integrity FROM PUBLIC;
-GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,sw_core.canonical_record_current,
-  sw_core.canonical_record_outbox,sw_core.canonical_record_integrity
-  TO sw_game_readonly,sw_game_command;
+DO $grants$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_readonly') THEN
+    GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,
+      sw_core.canonical_record_current,sw_core.canonical_record_outbox,
+      sw_core.canonical_record_integrity TO sw_game_readonly;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_command') THEN
+    GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,
+      sw_core.canonical_record_current,sw_core.canonical_record_outbox,
+      sw_core.canonical_record_integrity TO sw_game_command;
+  END IF;
+END
+$grants$;
 
 COMMENT ON TABLE sw_core.record_reference_namespace_contract IS
  'BP38 append-only registry mapping typed reference namespaces to their authoritative blueprint owners.';
