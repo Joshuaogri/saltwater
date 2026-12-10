@@ -453,35 +453,21 @@ The focused workflow [48583074044](https://github.com/Joshuaogri/saltwater/actio
 
 ## 28. Existing authenticated runtime bridge and browser boundary
 
-The backend command path is not missing: PKG-005 already implements `PostgresPlayerCommandRuntime`, which resolves the verified player session and immutable player binding, then dispatches through the existing authorization gateway. PKG-006 already implements `TrustedPlayerHostAdapter`, which accepts trusted host context and forwards one allowlisted command to PKG-005 without exposing the credential.
+The existing player runtime and host adapter are reused: PKG-005 resolves the authenticated player session and immutable player binding, and PKG-006 forwards the authorised command. The browser uses the standalone Render player API at `https://saltwater-player-api.onrender.com`; it does not connect directly to Neon.
 
-The browser workstation does not yet have a trusted host-session/credential provider or a deployed command transport. The BP40 console therefore continues to offer local navigation only and explicitly reports that boundary. No browser-supplied credential, public unauthenticated command endpoint or simulated gameplay response is introduced.
+The browser sign-in form sends the configured player access key to `POST /api/player/bootstrap`. The returned short-lived bearer credential remains in page memory only. Gameplay commands are sent to `POST /api/player/command` with that credential. The API and existing permission gateway remain authoritative; browser navigation is handled locally and does not advance simulation time.
 
-The focused BP40 workflow now also compiles the existing runtime/host adapter and runs their unit suites alongside the browser tests. The runtime and adapter are reused rather than rebuilt. Production Neon remains untouched; no Vercel deployment is used. BP40 remains PARTIAL until a permitted trusted host transport is connected and verified end-to-end.
+This is the active integration path. Earlier Vercel deployment and cookie-based transport notes below are superseded and are not the current architecture. No Vercel operation is required or authorised. No production Neon upload, import, migration or write is part of this interface work.
 
+## 29. Runtime bridge verification
 
-## 30. Player-console bridge diagnostics
+The focused BP40 workflow compiles the existing command runtime and host adapter, runs their HTTP transport and interface tests, checks browser JavaScript syntax, and exercises local navigation plus the authenticated command request using a mocked browser transport.
 
-The console exposes a read-only `bridge` diagnostic command. It reports PKG-005 runtime and PKG-006 adapter as implemented, and the trusted host credential provider and browser transport as not connected. The console header and prompt now identify the host bridge as the outstanding boundary rather than incorrectly implying the backend runtime itself is absent. The diagnostic does not dispatch commands or change game state.
+The focused run [48640967308](https://github.com/Joshuaogri/saltwater/actions/runs/48640967308) passed all five workflow steps, including the browser test proving that a gameplay command is sent once to the Render command endpoint with the in-memory bearer credential. This verifies the browser-to-API request contract and the backend component suites; it is not a live production sign-in or end-to-end gameplay session test.
 
-Verified by [BP40 focused run 48585372258](https://github.com/Joshuaogri/saltwater/actions/runs/48585372258): 82 Python tests and 15 browser tests passed. BP40 remains PARTIAL pending a trusted host provider and transport.
+## 30. Remaining BP40 work
 
+BP40 remains **PARTIAL**. The working command bridge is a meaningful integration step, but it does not complete the original interface catalogue. The remaining work is to connect the most useful record and workflow screens to their owning services, ensure every visible action has a real result or an honest unavailable state, and complete the original BP40 acceptance mapping for permissions, record presentation, accessibility, errors, privacy and continuity.
 
-## 31. Vercel player session and command host adapter
+The current record-search page is connected only to the BP02 geography registers. People, property lifecycle, police, cases, evidence and justice records must not be shown as searchable until their owning services are verified and safely exposed. Existing blueprint and Academy pages remain descriptive catalogue views unless backed by real records. No domain records, learner progress or NPC activity may be invented by the interface.
 
-The existing player runtime and PKG-006 adapter are now connected in source to the Saltwater Vercel project, without replacing the command runtime or creating a second game service.
-
-- Added `api/player/bootstrap.py` to issue or renew the one player's game session through the existing PostgreSQL session lifecycle. The session credential is stored only as a digest in Neon and returned to the browser only as an HttpOnly, Secure, SameSite=Strict cookie.
-- Added `api/player/command.py` to mount the existing `runtime.player_http.create_player_command_wsgi_app` and trusted host adapter at `POST /api/player/command`.
-- The Vercel project retains SSO protection for all deployment routes. SSO is the outer access gate; the persisted Saltwater session and PKG-005 permissions remain authoritative.
-- Added a separate least-privilege `saltwater_runtime_app` connection to the isolated Neon branch `saltwater-game-runtime`. The existing read-only `SALTWATER_DATABASE_URL` is unchanged. Production Neon remains unchanged.
-- The isolated branch has migrations 0040–0044 and 0102 recorded. The single player profile `Winnersroadmap` has an accepted recruit career and an immutable binding to canonical person 3. The minimum NPC recruitment approver and recruit supervisor records are in place; the full NPC/resident population has not been seeded.
-- Added the PostgreSQL player-grant lookup function and 37 player command grants. Runtime-role checks confirm it can verify sessions, write audit records, bind identity and load grants.
-
-### Deployment and verification boundary
-
-The Vercel project is configured to serve the existing `website/` static frontend while including root-level Python Functions. The environment variables for the isolated runtime connection and configured player/principal are present in Vercel production.
-
-The deployment request was rejected by Vercel because the team/project reached its daily deployment API quota (retry window reported as 24 hours). Consequently the new Python routes are committed but not deployed, and no browser session cookie has yet been issued. The focused BP40 workflow is being rerun against the updated API and browser source.
-
-**BP40 remains PARTIAL** until Vercel deployment succeeds and the player can execute a real command end-to-end from the protected browser workstation. No completion claim is made from source-only evidence.
