@@ -27,6 +27,7 @@ from runtime.bp27_legal_processes import (LegalProcessError, create_referral, su
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
+from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +103,7 @@ class PlayerCommandInterface:
         self._court_proceedings: dict[str, Any] = {}
         self._corrections: dict[str, Any] = {}
         self._governance_decisions: dict[str, Any] = {}
+        self._standards_matters: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -161,6 +163,8 @@ class PlayerCommandInterface:
             return self._corrections_command(command.arguments)
         if command.token == "governance":
             return self._governance_command(command.arguments)
+        if command.token == "standards":
+            return self._standards_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1111,6 +1115,89 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _standards_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP31 complaint-to-finding workflow; standards officers are NPCs."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._standards_matters:
+                    return CommandResult(True, "No professional-standards matters.")
+                return CommandResult(True, "\n".join(
+                    f"{m.matter_id} | {m.matter_type} | {m.status} | subjects {','.join(m.subject_refs)}"
+                    for m in self._standards_matters.values()
+                ))
+            if action == "create":
+                matter_id, matter_type, subjects, reason = arguments[1:]
+                if matter_id in self._standards_matters:
+                    return CommandResult(False, "That professional-standards matter ID already exists.")
+                tick = self._advance_interview_tick()
+                matter = create_matter(
+                    matter_id=matter_id, matter_type=matter_type,
+                    subject_refs=tuple(subjects.split(",")), actor_ref="player",
+                    tick=tick, event_id=f"{matter_id}:received", reason=reason,
+                )
+                self._standards_matters[matter_id] = matter
+                return CommandResult(True, f"Professional-standards matter {matter_id} received.")
+            matter_id = arguments[1]
+            matter = self._standards_matters.get(matter_id)
+            if matter is None:
+                return CommandResult(False, "Professional-standards matter not found.")
+            if action == "show":
+                lines = [
+                    f"Matter: {matter.matter_id} | {matter.matter_type} | {matter.status}",
+                    f"Subjects: {', '.join(matter.subject_refs)}",
+                    f"Allegations: {', '.join(matter.allegations) or 'None'}",
+                    f"Sources: {', '.join(matter.source_refs) or 'None'}",
+                    f"Findings: {len(matter.findings)} | Outcome: {matter.outcome or 'None'}",
+                ]
+                lines.extend(
+                    f"{finding.allegation_ref} | {finding.finding} | {finding.rationale} | sources {','.join(finding.source_refs)}"
+                    for finding in matter.findings
+                )
+                lines.extend(
+                    f"{event.event_id} | {event.kind} | {event.actor_ref} | tick {event.tick} | {event.reason}"
+                    for event in matter.events
+                )
+                return CommandResult(True, "\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "allegation":
+                updated = add_allegation(
+                    matter, allegation_ref=arguments[2], actor_ref="player",
+                    tick=tick, event_id=f"{matter_id}:allegation:{tick}", reason=arguments[3],
+                )
+            elif action == "source":
+                updated = add_source_reference(
+                    matter, source_ref=arguments[2], actor_ref="player",
+                    tick=tick, event_id=f"{matter_id}:source:{tick}", reason=arguments[3],
+                )
+            elif action == "status":
+                status, reason = arguments[2:]
+                updated = set_standards_status(
+                    matter, status=status, actor_ref="npc-director:standards-officer",
+                    tick=tick, event_id=f"{matter_id}:status:{tick}", reason=reason,
+                )
+            elif action == "finding":
+                allegation_ref, finding, source_refs, rationale, reason = arguments[2:]
+                updated = record_finding(
+                    matter, allegation_ref=allegation_ref, finding=finding,
+                    rationale=rationale, source_refs=tuple(source_refs.split(",")),
+                    actor_ref="npc-director:standards-reviewer", tick=tick,
+                    event_id=f"{matter_id}:finding:{tick}", reason=reason,
+                )
+            elif action == "outcome":
+                outcome, authority_ref, reason = arguments[2:]
+                updated = record_outcome(
+                    matter, outcome=outcome, authority_ref=authority_ref,
+                    actor_ref="npc-director:standards-authority", tick=tick,
+                    event_id=f"{matter_id}:outcome:{tick}", reason=reason,
+                )
+            else:
+                return CommandResult(False, "Unsupported professional-standards action.")
+            self._standards_matters[matter_id] = updated
+            return CommandResult(True, f"Professional-standards matter {matter_id} updated.")
+        except (StandardsError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
 
     def _governance_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP30 decision register; institutional decisions are NPC-led."""
