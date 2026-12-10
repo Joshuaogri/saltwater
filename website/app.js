@@ -344,7 +344,8 @@ function render(){
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
- if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}\n if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
+ if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
+ if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
