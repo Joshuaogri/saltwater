@@ -72,7 +72,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertTrue(linked.ok, linked.message)
         product = self.interface.execute(
-            'intelligence product PROD-PLAY "Situation summary" "Case area" 3 ITEM-PLAY MODERATE "The report may be accurate" "No independent confirmation" "No second account" "Single-source information"'
+            'intelligence product PROD-PLAY "Situation summary" "Case area" 3 ITEM-PLAY UNKNOWN "H1|MODERATE|The report may be accurate|No independent confirmation;H2|LOW|The report may be mistaken|Source account is unverified" "See individual hypothesis caveats" "No second account" "Single-source information"'
         )
         self.assertTrue(product.ok, product.message)
         shown = self.interface.execute("intelligence show ITEM-PLAY")
@@ -81,6 +81,8 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("BP20:OBS-1", shown.message)
         product_shown = self.interface.execute("intelligence show PROD-PLAY")
         self.assertIn("The report may be accurate", product_shown.message)
+        self.assertIn("The report may be mistaken", product_shown.message)
+        self.assertIn("Hypothesis H2", product_shown.message)
         dissemination = self.interface.execute(
             'intelligence disseminate PROD-PLAY DIST-PLAY UNIT-1 "Operational awareness" "Do not treat as established fact"'
         )
