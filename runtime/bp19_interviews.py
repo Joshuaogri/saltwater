@@ -227,3 +227,17 @@ def record_dispute(record, *, dispute_id, target_ref, reason, status, actor, tic
     event = InterviewEvent(dispute_id, actor, tick, "RECORD_DISPUTE",
                            f"target={target_ref}|status={status}|reason={reason}")
     return replace(record, events=record.events + (event,))
+
+
+def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
+                 source_ref, known_source_refs):
+    """Record an NPC answer only when its source is in the NPC Director's known-fact list."""
+    if not isinstance(speaker_ref, str) or not speaker_ref.startswith("npc:"):
+        raise InterviewError("NPC turn speaker must use an NPC reference")
+    if not isinstance(source_ref, str) or not source_ref.strip():
+        raise InterviewError("NPC turn requires a known source reference")
+    known = set(known_source_refs)
+    if source_ref not in known:
+        raise InterviewError("NPC cannot answer from an undisclosed or unknown source")
+    return add_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
+                    content=content, tick=tick, source_ref=source_ref)
