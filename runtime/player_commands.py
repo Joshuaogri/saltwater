@@ -511,7 +511,7 @@ def parse_player_command(
             "link": (4, 'intelligence link <item-id> <record-ref> "<reason>"'),
             "supersede": (3, 'intelligence supersede <item-id> "<reason>"'),
             "withdraw": (3, 'intelligence withdraw <item-id> "<reason>"'),
-            "product": (10, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>"'),
+            "product": (11, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>"'),
             "disseminate": (6, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" "<restrictions>"'),
         }
         if action not in expected:
