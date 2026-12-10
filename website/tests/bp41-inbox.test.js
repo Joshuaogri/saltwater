@@ -8,21 +8,21 @@ const css = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
 
 test("BP41 has a dedicated Messages and Correspondence player screen", () => {
   assert.match(app, /function bp41InboxPage\(\)/);
-  assert.match(app, /p==="reports-notifications"\)\{title="Messages & reports";out=bp41InboxPage\(\)\}/);
-  assert.match(app, /id==="reports-notifications"/);
+  assert.ok(app.includes('else if(p==="reports-notifications"){title=PLAYER_WORKSPACE_PANELS["reports-notifications"].title+" · Messages";out=bp41InboxPage()}'));
+  assert.ok(app.includes('id==="reports-notifications"'));
 });
 
 test("BP41 mailbox separates Inbox, Sent, Drafts, Notifications, Reports and Archive", () => {
   for (const folder of ["inbox", "sent", "drafts", "notifications", "reports", "archive"]) {
     assert.ok(app.includes('["' + folder + '"'), "missing mailbox view " + folder);
   }
-  assert.ok(app.includes("data-bp41-view=\"'+id+'\""));
+  assert.match(app, /data-bp41-view="\$\{id\}"/);
   assert.match(app, /data-bp41-view="compose"/);
 });
 
 test("BP41 screen includes mailbox folders, metrics, search, message preview and composition", () => {
   const start = app.indexOf("function bp41InboxPage(){");
-  const end = app.indexOf("function playerWorkspacePage(key){", start);
+  const end = app.indexOf("function render(){", start);
   assert.ok(start >= 0 && end > start);
   const screen = app.slice(start, end);
   for (const label of ["MAILBOX", "INBOX", "SENT ITEMS", "AUTOMATED ALERTS", "OFFICIAL REPORTS",
@@ -35,7 +35,7 @@ test("BP41 screen includes mailbox folders, metrics, search, message preview and
 
 test("BP41 never invents message or notification activity while its service is disconnected", () => {
   const start = app.indexOf("function bp41InboxPage(){");
-  const end = app.indexOf("function playerWorkspacePage(key){", start);
+  const end = app.indexOf("function render(){", start);
   const screen = app.slice(start, end);
   assert.match(screen, /SERVICE CONNECTION PENDING/);
   assert.match(screen, /No sample messages or fabricated activity are shown/);
