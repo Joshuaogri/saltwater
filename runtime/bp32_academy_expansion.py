@@ -252,6 +252,8 @@ def academy_governance():
 
 def academy_expansion_summary():
     return (f"Skill families: {len(SKILL_FAMILIES)} across {len(DEPARTMENTS)} departments. "
+        f"Skill courses: {len(SKILL_COURSES)} across five levels. "
         f"Practical skill scenarios: {len(SKILL_SCENARIOS)} (10 per family). "
+        f"Total Academy courses: {len(_programmes.COURSES)}. "
         f"Fitness programmes: {len(FITNESS_PROGRAMMES)}. Weekly timetable blocks: {len(WEEKLY_TIMETABLE)}. "
         f"Governance offices: {len(GOVERNANCE_OFFICES)}.")
