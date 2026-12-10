@@ -355,7 +355,7 @@ function requiresGameplayConfirmation(raw){
   court:["list","show"],corrections:["list","show"],
   governance:["list","show","status"],standards:["list","show","status"],
   academy:["overview","schools","school","curriculum","courses","course","eligibility","cadres","staff","timetable","pathway","mandatory","practicals","calendar","obligations","transcript","notifications"],
-  training:["list","course","show"],hr:["list","leave-show","attendance-show","payroll-check"],
+  training:["list","show"],hr:["list","leave-show","attendance-show","payroll-check"],
   finance:["list","budget-show","commit-show","journal-show"],chief:["status","selection"],
   profile:[],career:[],status:[],help:[],home:[],workspaces:[],where:[],back:[],workspace:[]
  };
