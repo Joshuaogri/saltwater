@@ -177,7 +177,7 @@ class BP41MailboxTests(unittest.TestCase):
         first = self.mailbox.receive_from_npc(
             "person:1001", "Allowed", "First.", actor_ref="npc-director:main")
         second = self.mailbox.receive_from_npc(
-            "person:1002", "Denied", "Second.", actor_ref="npc-director:main")
+            "person:1001", "Denied", "Second.", actor_ref="npc-director:main")
         calls = []
         restricted = BP41MailboxService(
             self.store, self.player, lambda: self.tick[0],
