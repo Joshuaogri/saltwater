@@ -31,7 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES)
+from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES, describe_skill_course)
 from runtime import bp32_academy_programmes as _bp32_academy_programmes
 COURSES = _bp32_academy_programmes.COURSES
 COURSE_BY_REF = _bp32_academy_programmes.COURSE_BY_REF
@@ -1458,7 +1458,7 @@ class PlayerCommandInterface:
                     return CommandResult(True, list_courses(school_ref=filt))
                 return CommandResult(True, list_courses(category=filt))
             if action == "course":
-                detail = describe_course(arguments[1])
+                detail = describe_skill_course(arguments[1]) or describe_course(arguments[1])
                 return CommandResult(detail is not None, detail or "Course not found. Use academy courses.")
             if action == "enrol":
                 record_id, person_ref, course_ref = arguments[1:]
