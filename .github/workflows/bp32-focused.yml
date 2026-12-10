@@ -9,12 +9,14 @@ on:
       - "runtime/bp32_academy.py"
       - "runtime/bp32_recruit_school.py"
       - "runtime/bp32_academy_programmes.py"
+      - "runtime/bp32_academy_expansion.py"
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
       - "tests/pkg001/test_bp32_training.py"
       - "tests/pkg001/test_bp32_academy.py"
       - "tests/pkg001/test_bp32_recruit_school.py"
       - "tests/pkg001/test_bp32_academy_programmes.py"
+      - "tests/pkg001/test_bp32_academy_expansion.py"
       - "tests/pkg001/test_bp32_acceptance.py"
       - "tests/pkg001/test_bp32_player_interface.py"
       - ".github/workflows/bp32-focused.yml"
@@ -37,6 +39,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP32 training workflow
-        run: python -m compileall -q runtime/bp32_training.py runtime/bp32_academy.py runtime/bp32_recruit_school.py runtime/bp32_academy_programmes.py runtime/player_commands.py runtime/player_interface.py
+        run: python -m compileall -q runtime/bp32_training.py runtime/bp32_academy.py runtime/bp32_recruit_school.py runtime/bp32_academy_programmes.py runtime/bp32_academy_expansion.py runtime/player_commands.py runtime/player_interface.py
       - name: Run BP32 domain and player tests
-        run: python -m unittest tests.pkg001.test_bp32_training tests.pkg001.test_bp32_player_interface tests.pkg001.test_bp32_academy tests.pkg001.test_bp32_recruit_school tests.pkg001.test_bp32_academy_programmes tests.pkg001.test_bp32_acceptance -v
+        run: python -m unittest tests.pkg001.test_bp32_training tests.pkg001.test_bp32_player_interface tests.pkg001.test_bp32_academy tests.pkg001.test_bp32_recruit_school tests.pkg001.test_bp32_academy_programmes tests.pkg001.test_bp32_academy_expansion tests.pkg001.test_bp32_acceptance -v
