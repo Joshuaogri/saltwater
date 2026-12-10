@@ -361,6 +361,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         restored_participant = restored_participants[0].dispatch.source_record
         self.assertIsInstance(restored_participant, bp17_victims_witnesses.ParticipantRecord)
         self.assertEqual(restored_participant.confidentiality_state, "RESTRICTED")
+        self.assertEqual(restored_participant.source_versions,
+                         (("BP19:STATEMENT-BP17", 1),))
 
     def test_bp16_npc_readiness_reader_executes_against_canonical_bp06_bp08_schema(self):
         def connect():
