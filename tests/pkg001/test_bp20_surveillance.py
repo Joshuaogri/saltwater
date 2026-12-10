@@ -2,7 +2,8 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp20_surveillance import (
     SurveillanceError, create_operation, register_source, set_operation_state,
-    record_observation, set_source_status, link_source_record, assess_coverage
+    record_observation, set_source_status, link_source_record, assess_coverage,
+    record_derivative
 )
 
 
@@ -116,6 +117,59 @@ class BP20SurveillanceTests(unittest.TestCase):
             register_source(op, source_id="src-1", source_type="CCTV",
                 description="x", location_ref="y", limitations="z",
                 actor_ref="player", tick=2, event_id="e1")
+
+    def test_source_owner_and_effective_period_are_preserved(self):
+        op = register_source(self.planned(), source_id="src-period",
+            source_type="FIXED_SOURCE", description="Fixed source",
+            location_ref="premises-2", limitations="Narrow view",
+            owner_ref="NPC:operator-1", effective_from_tick=2,
+            effective_to_tick=5, actor_ref="player", tick=2, event_id="e2")
+        source = op.sources[0]
+        self.assertEqual(source.owner_ref, "NPC:operator-1")
+        self.assertEqual((source.effective_from_tick, source.effective_to_tick), (2, 5))
+
+    def test_observation_records_context_and_method(self):
+        op = self.active()
+        op = record_observation(op, observation_id="o-context",
+            source_id="src-1", observer_ref="player", tick=4,
+            description="A vehicle passed", certainty="uncertain",
+            limitation="Partial view", context="North entrance",
+            method="FIXED_SOURCE", event_id="e4")
+        self.assertEqual(op.observations[0].context, "North entrance")
+        self.assertEqual(op.observations[0].method, "FIXED_SOURCE")
+
+    def test_source_effective_period_blocks_out_of_period_observation(self):
+        op = register_source(self.planned(), source_id="src-period",
+            source_type="FIXED_SOURCE", description="Fixed source",
+            location_ref="premises-2", limitations="Narrow view",
+            owner_ref="NPC:operator-1", effective_from_tick=2,
+            effective_to_tick=3, actor_ref="player", tick=2, event_id="e2")
+        op = set_operation_state(op, state="ACTIVE", actor_ref="player",
+            tick=3, event_id="e3", reason="Start")
+        with self.assertRaisesRegex(SurveillanceError, "effective period"):
+            record_observation(op, observation_id="o-late", source_id="src-period",
+                observer_ref="player", tick=4, description="x", certainty="uncertain",
+                limitation="x", event_id="e4")
+
+    def test_authorized_operation_can_be_activated(self):
+        op = set_operation_state(self.planned(), state="AUTHORIZED",
+            actor_ref="player", tick=2, event_id="e2", reason="Game approval")
+        op = set_operation_state(op, state="ACTIVE", actor_ref="player",
+            tick=3, event_id="e3", reason="Start")
+        self.assertEqual(op.status, "ACTIVE")
+
+    def test_derivative_links_original_observation_without_rewriting_it(self):
+        op = record_observation(self.active(), observation_id="o-source",
+            source_id="src-1", observer_ref="player", tick=4,
+            description="A person crossed the visible area", certainty="uncertain",
+            limitation="Face not visible", event_id="e4")
+        original = op.observations[0]
+        op = record_derivative(op, derivative_id="summary-1",
+            content="One uncertain crossing was observed.",
+            source_observation_ids=("o-source",), actor_ref="player",
+            tick=5, event_id="e5", reason="Player summary")
+        self.assertEqual(op.observations[0], original)
+        self.assertEqual(op.derivatives[0].source_observation_ids, ("o-source",))
 
 
 if __name__ == "__main__":
