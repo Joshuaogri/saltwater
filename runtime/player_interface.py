@@ -2,8 +2,7 @@
 
 This is an application layer over the shared runtime kernel. It deliberately
 accepts injected durable adapters; it does not pretend an in-memory test store
-is a persistent game save.
-"""
+is a persistent game save.\n"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -226,8 +225,7 @@ class PlayerCommandInterface:
                             f"{row['property_id']} | {row.get('primary_use')} | "
                             f"{row.get('source_district_id')} / {row.get('source_neighbourhood_id')}"
                         )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             identifier = arguments[1]
             if entity_type == "property":
@@ -315,15 +313,13 @@ class PlayerCommandInterface:
                                 f"  {staff.get('person_name') or staff.get('person_id')} | "
                                 f"{staff.get('role_title')} | {staff.get('employment_status')}"
                             )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if entity_type == "address":
                 detail = lookup.address_detail(identifier)
                 if detail is None:
                     return CommandResult(True, "Address not found.")
                 address = detail["address"]
-                return CommandResult(True, "
-".join((
+                return CommandResult(True, "\n".join((
                     f"Address: {address['address_id']}",
                     f"Label: {address.get('address_label')}",
                     f"Property: {address.get('property_id')}",
@@ -373,8 +369,7 @@ class PlayerCommandInterface:
                         f"{address.get('address_label', 'address unavailable')} | "
                         f"property {row.get('property_id')}"
                     )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             record = lookup.get(entity_type, identifier)
             if record is None:
@@ -389,8 +384,7 @@ class PlayerCommandInterface:
             for field in fields:
                 if field in record and record[field] is not None:
                     lines.append(f"{field.replace('_', ' ').title()}: {record[field]}")
-            return CommandResult(True, "
-".join(lines))
+            return CommandResult(True, "\n".join(lines))
         except (KeyError, ValueError):
             return CommandResult(False, "Property lookup unavailable.")
         except Exception:
@@ -543,8 +537,7 @@ Capability: {current.availability}")
                 records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
                 if not records:
                     return CommandResult(True, "No surveillance operations have been created.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{item.operation_id} | case {item.case_id} | {item.status} | {item.purpose}"
                     for item in records
                 ))
@@ -589,8 +582,7 @@ Capability: {current.availability}")
                     f"Summary {item.derivative_id} | sources {','.join(item.source_observation_ids)} | {item.content}"
                     for item in operation.derivatives
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action == "coverage":
                 coverage = assess_coverage(operation)
                 return CommandResult(True, f"{coverage.coverage_state} | observations {coverage.observation_count} | {coverage.conclusion}")
@@ -679,8 +671,7 @@ Capability: {current.availability}")
                     f"{item.product_id} | PRODUCT | {item.title} | sources {','.join(item.item_refs)}"
                     for item in self._intelligence_products.values()
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action == "receive":
                 item_id, source_ref, source_type, origin_ref, handling, information = arguments[1:]
@@ -713,8 +704,7 @@ Capability: {current.availability}")
                         f"Hypothesis {h.hypothesis_id} | {h.confidence} | {h.explanation} | caveat: {h.caveats}"
                         for h in product.hypotheses
                     )
-                    return CommandResult(True, "
-".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 lines = [
                     f"Intelligence: {item.item_id} | {item.state}",
                     f"Source: {item.source_ref} ({item.source_type}) | Origin: {item.origin_ref or 'Unknown'}",
@@ -730,8 +720,7 @@ Capability: {current.availability}")
                     f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
                     for e in item.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action in {"evaluate", "link", "supersede", "withdraw"}:
                 item_id = arguments[1]
@@ -828,8 +817,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._scenes:
                     return CommandResult(True, "No crime scenes have been created.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{scene.scene_id} | {scene.status} | {scene.scene_type} | {scene.location_ref}"
                     for scene in self._scenes.values()
                 ))
@@ -876,8 +864,7 @@ Capability: {current.availability}")
                     f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
                     for e in scene.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "state":
                 _, _, state, reason = arguments
@@ -947,8 +934,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._exhibits:
                     return CommandResult(True, "No exhibits have been registered.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{item.exhibit_id} | {item.state} | {item.category} | custodian {item.current_custodian_ref or 'unassigned'}"
                     for item in self._exhibits.values()
                 ))
@@ -989,8 +975,7 @@ Capability: {current.availability}")
                     f"Condition {c.condition_id} | {c.description} | assessor {c.assessor_ref} | {c.limitation}"
                     for c in exhibit.conditions
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "custody":
                 _, _, custodian_ref, location_ref = arguments
@@ -1081,8 +1066,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._custody_records:
                     return CommandResult(True, "No custody records.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{x.custody_id} | {x.status} | person {x.person_ref} | {x.facility_ref}/{x.cell_ref}"
                     for x in self._custody_records.values()
                 ))
@@ -1117,8 +1101,7 @@ Capability: {current.availability}")
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
                 ]
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "check":
                 _, _, check_id, status, note = arguments
@@ -1173,8 +1156,7 @@ Capability: {current.availability}")
                     f"JOURNAL {j.journal_ref} | {j.currency} | source {j.source_ref}"
                     for j in self._finance_journals.values()
                 )
-                return CommandResult(True, "
-".join(lines) if lines else "No finance budgets, commitments or journals.")
+                return CommandResult(True, "\n".join(lines) if lines else "No finance budgets, commitments or journals.")
             if action == "budget":
                 budget_ref, currency, amount, authority, start, end = arguments[1:]
                 if budget_ref in self._finance_budgets:
@@ -1201,10 +1183,8 @@ Capability: {current.availability}")
                     if x.budget_ref == budget.budget_ref and x.status in {"OPEN", "SETTLED"}
                 )
                 return CommandResult(True,
-                    f"Budget: {budget.budget_ref} | {budget.currency} {budget.approved_minor} minor units
-"
-                    f"Authority: {budget.authority_ref} | active: {'YES' if active else 'NO'}
-"
+                    f"Budget: {budget.budget_ref} | {budget.currency} {budget.approved_minor} minor units\n"
+                    f"Authority: {budget.authority_ref} | active: {'YES' if active else 'NO'}\n"
                     f"Committed/spent: {committed} | available: {budget.approved_minor - committed}")
             if action == "commit":
                 commitment_ref, budget_ref, amount, currency, source, authority = arguments[1:]
@@ -1232,10 +1212,8 @@ Capability: {current.availability}")
                 if commitment is None:
                     return CommandResult(False, "Commitment not found.")
                 return CommandResult(True,
-                    f"Commitment: {commitment.commitment_ref} | {commitment.status}
-"
-                    f"Budget / amount: {commitment.budget_ref} / {commitment.amount_minor}
-"
+                    f"Commitment: {commitment.commitment_ref} | {commitment.status}\n"
+                    f"Budget / amount: {commitment.budget_ref} / {commitment.amount_minor}\n"
                     f"Source / authority: {commitment.source_ref} / {commitment.authority_ref}")
             if action == "close":
                 commitment_ref, outcome, authority = arguments[1:]
@@ -1278,8 +1256,7 @@ Capability: {current.availability}")
                     f"{line.account_ref} | debit {line.debit_minor} | credit {line.credit_minor}"
                     for line in journal.lines
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             return CommandResult(False, "Unsupported finance action.")
         except (FinanceError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
@@ -1297,8 +1274,7 @@ Capability: {current.availability}")
                     f"ATTENDANCE {r.attendance_ref} | {r.employment_ref} | {r.shift_ref} | {r.status} | {r.verification}"
                     for r in self._hr_attendance_records.values()
                 )
-                return CommandResult(True, "
-".join(lines) if lines else "No HR leave or attendance records.")
+                return CommandResult(True, "\n".join(lines) if lines else "No HR leave or attendance records.")
             if action == "leave":
                 leave_ref, employment_ref, category, decision, start, end, authority, policy, reason = arguments[1:]
                 if leave_ref in self._hr_leave_records:
@@ -1330,8 +1306,7 @@ Capability: {current.availability}")
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action == "cancel-leave":
                 leave_ref, authority, reason = arguments[1:]
                 record = self._hr_leave_records.get(leave_ref)
@@ -1374,8 +1349,7 @@ Capability: {current.availability}")
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action == "payroll-check":
                 record = self._hr_attendance_records.get(arguments[1])
                 if record is None:
@@ -1457,8 +1431,7 @@ Capability: {current.availability}")
                     f"LEARNER {r.record_id} | {r.person_ref} | {r.course_ref}@{r.course_version} | {r.status}"
                     for r in self._training_records.values()
                 )
-                return CommandResult(True, "
-".join(lines) if lines else "No training courses or learner records.")
+                return CommandResult(True, "\n".join(lines) if lines else "No training courses or learner records.")
             if action == "course":
                 course_ref, version, title, approval_ref, qualification_ref, qualification_version, reason = arguments[1:]
                 key = (course_ref, version)
@@ -1512,8 +1485,7 @@ Capability: {current.availability}")
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in learner.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "attendance":
                 session_ref, attendance, reason = arguments[2:]
@@ -1561,8 +1533,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._standards_matters:
                     return CommandResult(True, "No professional-standards matters.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{m.matter_id} | {m.matter_type} | {m.status} | subjects {','.join(m.subject_refs)}"
                     for m in self._standards_matters.values()
                 ))
@@ -1598,8 +1569,7 @@ Capability: {current.availability}")
                     f"{event.event_id} | {event.kind} | {event.actor_ref} | tick {event.tick} | {event.reason}"
                     for event in matter.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "allegation":
                 updated = add_allegation(
@@ -1646,8 +1616,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._governance_decisions:
                     return CommandResult(True, "No governance decisions recorded.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{d.decision_id} | {d.decision_type} | {d.scope_ref} | {d.status}"
                     for d in self._governance_decisions.values()
                 ))
@@ -1680,8 +1649,7 @@ Capability: {current.availability}")
                     f"{event.event_id} | {event.kind} | {event.actor_ref} | tick {event.tick} | {event.reason}"
                     for event in decision.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action == "status":
                 new_status, authority_ref, reason = arguments[2:]
                 tick = self._advance_interview_tick()
@@ -1703,8 +1671,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._corrections:
                     return CommandResult(True, "No correctional sentence records.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{x.execution_id} | {x.sentence_type} | {x.status} | person {x.person_ref}"
                     for x in self._corrections.values()
                 ))
@@ -1751,8 +1718,7 @@ Capability: {current.availability}")
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "admit":
                 updated = admit_custodial_sentence(
@@ -1803,8 +1769,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._court_proceedings:
                     return CommandResult(True, "No court proceedings.")
-                return CommandResult(True, "\
-".join(
+                return CommandResult(True, "\\n".join(
                     f"{x.proceeding_id} | {x.status} | {x.verdict or 'NO VERDICT'} | case {x.case_ref}"
                     for x in self._court_proceedings.values()
                 ))
@@ -1848,8 +1813,7 @@ Capability: {current.availability}")
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "\
-".join(lines))
+                return CommandResult(True, "\\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "hearing":
                 updated = list_hearing(
@@ -1898,8 +1862,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._legal_processes:
                     return CommandResult(True, "No legal referrals.")
-                return CommandResult(True, "\
-".join(
+                return CommandResult(True, "\\n".join(
                     f"{x.referral_id} | {x.status} | case {x.case_ref} | person {x.person_ref}"
                     for x in self._legal_processes.values()
                 ))
@@ -1930,8 +1893,7 @@ Capability: {current.availability}")
                     f"Court: {record.court_ref or 'Not filed'}",
                 ]
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                return CommandResult(True, "\
-".join(lines))
+                return CommandResult(True, "\\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "submit":
                 updated = submit_referral(record, actor_ref="player", tick=tick,
@@ -1969,8 +1931,7 @@ Capability: {current.availability}")
                     + [f"Warrant {x.warrant_id} | {x.status} | target {x.target_ref}" for x in self._warrants.values()]
                     + [f"Search {x.search_id} | {x.status} | target {x.target_ref}" for x in self._searches.values()]
                 )
-                return CommandResult(True, "
-".join(rows) if rows else "No arrest, warrant or search records.")
+                return CommandResult(True, "\n".join(rows) if rows else "No arrest, warrant or search records.")
             if action == "consider":
                 arrest_id, case_ref, person_ref, grounds, authority, purpose = arguments[1:]
                 if arrest_id in self._arrests:
@@ -1998,8 +1959,7 @@ Capability: {current.availability}")
                         f"Decision / execution: {record.decision_ref or 'None'} / {record.execution_outcome or 'Not attempted'}",
                     ]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "
-".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "decide":
                     _, _, decision, decision_ref, reason = arguments
@@ -2036,8 +1996,7 @@ Capability: {current.availability}")
                         f"Scope: {', '.join(record.scope)}",
                         f"Authority / expiry: {record.authority_ref} / {record.expiry_ref}"]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "
-".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "warrant-decide":
                     _, _, decision, reason = arguments
@@ -2074,8 +2033,7 @@ Capability: {current.availability}")
                         f"Authority / scope: {record.authority_ref} / {', '.join(record.scope)}",
                         f"BP23 exhibits: {', '.join(record.seized_exhibit_refs) or 'None'}"]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "
-".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "search-state":
                     _, _, new_status, reason = arguments
@@ -2102,8 +2060,7 @@ Capability: {current.availability}")
             if action == "list":
                 if not self._forensic_examinations:
                     return CommandResult(True, "No forensic examinations have been requested.")
-                return CommandResult(True, "
-".join(
+                return CommandResult(True, "\n".join(
                     f"{exam.examination_id} | {exam.status} | {exam.discipline} | case {exam.case_ref}"
                     for exam in self._forensic_examinations.values()
                 ))
@@ -2149,8 +2106,7 @@ Capability: {current.availability}")
                     f"Event {e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in exam.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "status":
                 _, _, new_status, examiner_ref, method_ref, reason = arguments
@@ -2208,8 +2164,7 @@ Capability: {current.availability}")
                     f"{item.interview_id} | case {item.case_id} | {item.state} | {item.purpose}"
                     for item in records
                 ]
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action == "create":
                 interview_id, case_id, participant_ref, purpose = arguments[1:]
@@ -2264,8 +2219,7 @@ Capability: {current.availability}")
                     f"Event {event.event_id} | {event.action} | {event.detail}"
                     for event in record.events
                 )
-                return CommandResult(True, "
-".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action in {"start", "pause", "resume", "complete"}:
                 target = {
@@ -2406,8 +2360,7 @@ Capability: {current.availability}")
         state = self.kernel.status()
         return CommandResult(
             True,
-            "
-".join((
+            "\n".join((
                 f"Runtime: {state.lifecycle.value}",
                 f"Player present: {'yes' if state.player_present else 'no'}",
                 f"World tick: {state.world_tick}",
@@ -2419,8 +2372,7 @@ Capability: {current.availability}")
         p = self.profile
         return CommandResult(
             True,
-            "
-".join((
+            "\n".join((
                 f"Player: {p.display_name}",
                 f"Player ID: {p.player_id}",
                 f"Career: {p.career_stage}",
@@ -2468,8 +2420,7 @@ Capability: {current.availability}")
                     f"Career: {item.career_stage}/{item.career_status}; "
                     f"service {item.service_number}; standing {item.service_standing}"
                 )
-        return CommandResult(True, "
-".join(lines))
+        return CommandResult(True, "\n".join(lines))
 
     def _start(self) -> CommandResult:
         state = self.kernel.status()
