@@ -46,6 +46,9 @@ class BP31ProfessionalStandardsPlayerTests(unittest.TestCase):
             'standards create PS-BAD INTERNAL_REFERRAL NPC-2 "Internal referral received"'
         ).ok)
         self.assertTrue(self.interface.execute(
+            'standards allegation PS-BAD ALLEGATION-BAD "Record the allegation before investigation"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
             'standards status PS-BAD SCREENING "Screen matter"'
         ).ok)
         self.assertTrue(self.interface.execute(
@@ -61,7 +64,7 @@ class BP31ProfessionalStandardsPlayerTests(unittest.TestCase):
             'standards finding PS-BAD ALLEGATION-MISSING INCONCLUSIVE SOURCE-MISSING "No source" "Attempt finding"'
         )
         self.assertFalse(blocked.ok)
-        self.assertIn("recorded allegation", blocked.message)
+        self.assertIn("linked source references", blocked.message)
 
     def test_cannot_decide_without_finding_or_record_outcome_early(self):
         self.assertTrue(self.interface.execute(
@@ -71,6 +74,9 @@ class BP31ProfessionalStandardsPlayerTests(unittest.TestCase):
             'standards outcome PS-EARLY NO_ACTION AUTH-3 "Premature outcome"'
         )
         self.assertFalse(blocked.ok)
+        self.assertTrue(self.interface.execute(
+            'standards allegation PS-EARLY ALG-EARLY "Record an allegation"'
+        ).ok)
         self.assertTrue(self.interface.execute(
             'standards status PS-EARLY SCREENING "Screen matter"'
         ).ok)
