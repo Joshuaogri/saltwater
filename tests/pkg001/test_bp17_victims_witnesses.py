@@ -3,6 +3,8 @@ from dataclasses import FrozenInstanceError
 from runtime.bp17_victims_witnesses import (
     ParticipantError, create_participant, add_role, change_role_status,
     set_contact_preferences, record_contact_outcome, set_needs_state, link_source,
+    record_need, record_safeguarding_concern, update_safeguarding_status,
+    create_support_referral, progress_support_referral, set_confidentiality,
 )
 
 
@@ -61,6 +63,81 @@ class BP17ParticipantTests(unittest.TestCase):
                 tick=3, reason="Duplicate", event_id="E-3")
         with self.assertRaises(FrozenInstanceError):
             p.roles[0].status = "ENDED"
+
+
+    def test_contact_record_carries_purpose_channel_authority_and_expiry(self):
+        p = set_contact_preferences(self.p, safe_contact_ref="CONTACT-REF-2",
+            allowed_methods=("PHONE",), actor_ref="player", tick=2,
+            reason="Verified safe number", event_id="E-2",
+            verification_state="VERIFIED", expires_tick=20)
+        p = record_contact_outcome(p, outcome="REFUSED", actor_ref="npc-director:caseworker",
+            tick=3, reason="Participant declined", event_id="E-3",
+            purpose="Arrange voluntary statement", channel="PHONE",
+            authority_ref="AUTH:CONTACT:1", source_ref="CALL-1")
+        event = p.events[-1]
+        self.assertEqual((event.purpose, event.channel, event.authority_ref),
+                         ("Arrange voluntary statement", "PHONE", "AUTH:CONTACT:1"))
+        self.assertEqual(p.contact_expires_tick, 20)
+        self.assertEqual(p.contact_verification, "VERIFIED")
+
+    def test_need_details_preserve_attribution_and_source(self):
+        p = record_need(self.p, category="LANGUAGE", detail="Interpreter requested",
+            source_ref="STATEMENT-1", attributed_to="PARTICIPANT",
+            actor_ref="player", tick=2, reason="Participant request", event_id="E-2")
+        self.assertEqual(p.needs_details[0].attributed_to, "PARTICIPANT")
+        self.assertEqual(p.needs_details[0].source_ref, "STATEMENT-1")
+        self.assertEqual(p.needs_state, "NEEDS_RECORDED")
+
+    def test_safeguarding_concern_requires_source_authority_and_keeps_uncertainty(self):
+        p = record_safeguarding_concern(self.p, concern_id="SAFE-1",
+            basis="Participant reported unwanted contact", uncertainty="UNVERIFIED",
+            source_ref="REPORT-2", authority_ref="AUTH:SAFEGUARD:1",
+            actor_ref="npc-director:safeguarding", tick=2,
+            reason="Record concern", event_id="E-2")
+        self.assertEqual(p.safeguarding[0].status, "OPEN")
+        self.assertEqual(p.safeguarding[0].uncertainty, "UNVERIFIED")
+        p = update_safeguarding_status(p, concern_id="SAFE-1", status="REVIEWED",
+            authority_ref="AUTH:SAFEGUARD:1", actor_ref="player", tick=3,
+            reason="Review completed", event_id="E-3")
+        self.assertEqual(p.safeguarding[0].status, "REVIEWED")
+
+    def test_support_referral_tracks_consent_disclosure_and_provider_outcome(self):
+        p = create_support_referral(self.p, referral_id="REF-1",
+            provider_ref="NPC-SUPPORT-SERVICE-1", purpose="Offer support",
+            consent_state="GIVEN", authority_ref="AUTH:REFERRAL:1",
+            disclosure_refs=("REPORT-1",), actor_ref="player", tick=2,
+            reason="Participant agreed", event_id="E-2")
+        p = progress_support_referral(p, referral_id="REF-1", status="SENT",
+            actor_ref="npc-director:caseworker", tick=3,
+            reason="Referral sent", event_id="E-3")
+        p = progress_support_referral(p, referral_id="REF-1", status="ACKNOWLEDGED",
+            actor_ref="npc-director:caseworker", tick=4,
+            reason="Provider acknowledged", event_id="E-4")
+        p = progress_support_referral(p, referral_id="REF-1", status="ACCEPTED",
+            actor_ref="npc-director:caseworker", tick=5,
+            reason="Provider accepted", event_id="E-5")
+        self.assertEqual(p.referrals[0].status, "ACCEPTED")
+        self.assertEqual(p.referrals[0].disclosure_refs, ("REPORT-1",))
+        with self.assertRaises(ParticipantError):
+            create_support_referral(self.p, referral_id="REF-DENIED",
+                provider_ref="NPC-SUPPORT-SERVICE-1", purpose="Offer support",
+                consent_state="DECLINED", authority_ref="AUTH:REFERRAL:1",
+                disclosure_refs=("REPORT-1",), actor_ref="player", tick=2,
+                reason="Declined", event_id="E-2")
+
+    def test_confidentiality_changes_are_attributed_and_authorised(self):
+        p = set_confidentiality(self.p, state="RESTRICTED",
+            authority_ref="AUTH:CONFIDENTIALITY:1", actor_ref="player",
+            tick=2, reason="Participant protection", event_id="E-2")
+        self.assertEqual(p.confidentiality_state, "RESTRICTED")
+        self.assertEqual(p.events[-1].kind, "CONFIDENTIALITY_RESTRICTED")
+
+    def test_source_links_retain_exact_version(self):
+        p = link_source(self.p, source_ref="INTERVIEW-2", source_version=3,
+            actor_ref="player", tick=2, reason="Link owner version",
+            event_id="E-2")
+        self.assertIn(("INTERVIEW-2", 3), p.source_versions)
+
 
 
 if __name__ == "__main__":
