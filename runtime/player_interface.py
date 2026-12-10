@@ -1759,7 +1759,7 @@ class PlayerCommandInterface:
                     reason="NPC Director monthly Academy curriculum delivery",
                 )
                 self._training_courses[key] = course
-                    self._save_training_course(course)
+                self._save_training_course(course)
             record_id = (
                 f"{person_ref}-{spec.course_ref}-C{progress['cycle']}-A{progress['attempt']}"
             )
@@ -1908,7 +1908,7 @@ class PlayerCommandInterface:
                     event_id=f"{course_ref}:{version}:registered", reason=reason,
                 )
                 self._training_courses[key] = course
-                    self._save_training_course(course)
+                self._save_training_course(course)
                 return CommandResult(True, f"Course {course_ref} version {version} registered.")
             if action == "enrol":
                 record_id, person_ref, course_ref, version, reason = arguments[1:]
