@@ -3,7 +3,8 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** APPROVED  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — BP31 domain and player-interface tests, plus compile, in GitHub Actions run `48556931074`
 
 ## Simple operating model
 
@@ -47,3 +48,19 @@ BP31 records complaints and conduct concerns, screens and accepts matters, links
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact workflow
+
+The existing BP31 runtime is now connected to the text-first player interface through `standards`. The player can file a complaint or internal referral and link allegation/source references; NPC Director-controlled standards staff handle screening, investigation, review, findings and outcomes.
+
+- `standards list` and `standards show <matter-id>`
+- `standards create <matter-id> <COMPLAINT|INTERNAL_REFERRAL> <subject-ref[,subject-ref]> "<reason>"`
+- `standards allegation <matter-id> <allegation-ref> "<reason>"`
+- `standards source <matter-id> <source-ref> "<reason>"`
+- `standards status <matter-id> <SCREENING|ACCEPTED|REFERRED|CLOSED|INVESTIGATING|REVIEW|DECIDED> "<reason>"`
+- `standards finding <matter-id> <allegation-ref> <SUBSTANTIATED|NOT_SUBSTANTIATED|INCONCLUSIVE> <source-ref[,source-ref]> "<rationale>" "<reason>"`
+- `standards outcome <matter-id> <NO_ACTION|GUIDANCE|REFERRAL_TO_DISCIPLINE|REMEDIAL_RECOMMENDATION> <authority-ref> "<reason>"`
+
+The workflow preserves the distinction between allegation, finding and outcome; a finding must cite source references already linked to the matter. It reuses the existing BP31 runtime and simulation clock. No duplicate service or database was added.
+
+Focused verification run `48556931074` passed compilation and both BP31 domain/player-interface suites. The compact completion is in-session only; durable restart persistence, Neon writes, and automatic changes to personnel or career records are not claimed. Those downstream owners retain their own authority.
