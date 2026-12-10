@@ -640,7 +640,7 @@ does not qualify them automatically.
 
 Implemented in the game runtime:
 - 14-school institutional catalogue;
-- 160-course curriculum catalogue and metadata;
+- 210-course curriculum catalogue and metadata;
 - 15 cadre descriptions;
 - ten recurrent requirement families and due/overdue/booked/remedial/renewed states;
 - 24-module recruit intake, twelve-month phase progression and practical graduation gates;
@@ -676,3 +676,15 @@ at the next level. The player can inspect a person's pathway to see completed le
 locked/unlocked levels, course qualifications and earned credits. This applies to
 Intelligence, Aviation and the other specialist colleges while retaining the same
 shared course and qualification engine.
+
+
+### 17.10 Formal acceptance coverage
+
+The formal suite is maintained as ACA-01–ACA-14 in
+\`tests/pkg001/test_bp32_acceptance.py\`. It is intentionally separate from the
+larger detailed curriculum regression suite. The formal checks cover the Academy
+and schools, recruit intake and graduation gate, shared course engine, all-rank
+mandatory learning, leadership programmes, Intelligence College, specialist schools,
+Aviation, elective credits, honours referral, individual award assessment, medal
+issue/notification and NPC Director operation. A supplementary practical-catalogue
+check verifies the 100 range and 100 drone simulator scenarios.
