@@ -45,6 +45,10 @@ class BP29PlayerCommandTests(unittest.TestCase):
             'corrections admit EX-29 ADMISSION-29 "Receiving NPC accepts admission"'
         )
         self.assertTrue(admitted.ok, admitted.message)
+        wrong_order = self.interface.execute(
+            'corrections release EX-29 WRONG-RELEASE SENTENCE-ORDER "Sentence order is not a release order"'
+        )
+        self.assertFalse(wrong_order.ok)
         released = self.interface.execute(
             'corrections release EX-29 RELEASE-29 RELEASE-ORDER "Execute court release order"'
         )
