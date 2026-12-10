@@ -5,10 +5,12 @@ on:
     branches:
       - main
     paths:
-      - "runtime/bp32_training.py"\n      - "runtime/bp32_academy.py"
+      - "runtime/bp32_training.py"
+      - "runtime/bp32_academy.py"
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
-      - "tests/pkg001/test_bp32_training.py"\n      - "tests/pkg001/test_bp32_academy.py"
+      - "tests/pkg001/test_bp32_training.py"
+      - "tests/pkg001/test_bp32_academy.py"
       - "tests/pkg001/test_bp32_player_interface.py"
       - ".github/workflows/bp32-focused.yml"
   workflow_dispatch:
