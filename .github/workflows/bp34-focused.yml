@@ -1,0 +1,35 @@
+name: BP34 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp34_finance.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp34_finance.py"
+      - "tests/pkg001/test_bp34_player_interface.py"
+      - ".github/workflows/bp34-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp34-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp34-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP34 finance workflow
+        run: python -m compileall -q runtime/bp34_finance.py runtime/player_commands.py runtime/player_interface.py
+      - name: Run BP34 domain and player tests
+        run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface -v
