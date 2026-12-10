@@ -329,7 +329,7 @@ class PostgresInterviewStore:
             raise InterviewError("a valid interview record is required")
         reference = self._reference(interview.interview_id)
         payload = asdict(interview)
-        actor = interview.events[-1].actor if interview.events else interview.created_actor
+        actor = "player"
         tick = _latest_tick(interview)
         matches = self._records.find_by_reference(reference)
         if not matches:
