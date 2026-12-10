@@ -1,6 +1,6 @@
 import unittest
 from runtime.bp19_interviews import (
-    InterviewError, create_interview, change_state, add_turn, append_correction
+    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice
 )
 
 
@@ -74,6 +74,23 @@ class BP19InterviewTests(unittest.TestCase):
         valid = add_turn(r, turn_id="t-valid", speaker_ref="person-1",
                          kind="ANSWER", content="After resumption.", tick=5)
         self.assertEqual(valid.turns[0].tick, 5)
+
+    def test_notice_delivery_records_recipient_authority_and_actor(self):
+        r = record_notice(self.planned(), notice="Fictional interview notice v1",
+                          recipient_ref="person-1", authority_ref="authority-1",
+                          actor="player", tick=2, event_id="notice-1")
+        event = r.events[-1]
+        self.assertEqual(event.action, "NOTICE_DELIVERED")
+        self.assertIn("recipient=person-1", event.detail)
+        self.assertIn("authority=authority-1", event.detail)
+
+    def test_notice_requires_registered_recipient_and_newer_tick(self):
+        with self.assertRaises(InterviewError):
+            record_notice(self.planned(), notice="Notice", recipient_ref="unknown",
+                          authority_ref="authority-1", actor="player", tick=2, event_id="n1")
+        with self.assertRaises(InterviewError):
+            record_notice(self.planned(), notice="Notice", recipient_ref="person-1",
+                          authority_ref="authority-1", actor="player", tick=1, event_id="n1")
 
     def test_closed_interview_cannot_receive_turns(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
