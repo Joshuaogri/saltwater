@@ -1,0 +1,140 @@
+import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_commands import parse_player_command
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+
+
+class BP32TrainingPlayerTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def _course(self, ref="COURSE-32", version="1", qualification="QUAL-32"):
+        command = (
+            f'training course {ref} {version} "Foundations of Policing" APPROVAL-32 '
+            f'{qualification} {"1" if qualification != "-" else "-"} "NPC training authority registers course"'
+        )
+        result = self.interface.execute(command)
+        self.assertTrue(result.ok, result.message)
+
+    def test_course_to_assessment_and_authorised_qualification_award(self):
+        self._course()
+        enrolled = self.interface.execute(
+            'training enrol TR-32 PERSON-32 COURSE-32 1 "Player enrols own officer"'
+        )
+        self.assertTrue(enrolled.ok, enrolled.message)
+
+        missed = self.interface.execute(
+            'training attendance TR-32 SESSION-MISSED MISSED "Player was absent"'
+        )
+        self.assertTrue(missed.ok, missed.message)
+        self.assertIn("ENROLLED", self.interface.execute("training show TR-32").message)
+
+        attended = self.interface.execute(
+            'training attendance TR-32 SESSION-ATTENDED ATTENDED "Player attends session"'
+        )
+        self.assertTrue(attended.ok, attended.message)
+        completed = self.interface.execute(
+            'training complete TR-32 COMPLETION-AUTH-32 "NPC instructor confirms completion"'
+        )
+        self.assertTrue(completed.ok, completed.message)
+        assessed = self.interface.execute(
+            'training assess TR-32 ASSESSMENT-32 PASS EVIDENCE-32 NPC-ASSESSOR-32 "NPC assessor records pass"'
+        )
+        self.assertTrue(assessed.ok, assessed.message)
+        awarded = self.interface.execute(
+            'training award TR-32 AWARD-32 AWARD-AUTH-32 SW-POLICE 20 "NPC authority issues qualification"'
+        )
+        self.assertTrue(awarded.ok, awarded.message)
+
+        shown = self.interface.execute("training show TR-32")
+        for expected in (
+            "QUALIFIED", "SESSION-MISSED:MISSED", "SESSION-ATTENDED:ATTENDED",
+            "COMPLETION-AUTH-32", "ASSESSMENT-32", "NPC-ASSESSOR-32",
+            "EVIDENCE-32", "AWARD-32", "AWARD-AUTH-32", "SW-POLICE", "valid now: YES",
+        ):
+            self.assertIn(expected, shown.message)
+        listing = self.interface.execute("training list")
+        self.assertIn("COURSE-32@1", listing.message)
+        self.assertIn("TR-32", listing.message)
+
+    def test_failed_or_deferred_assessment_cannot_award(self):
+        self._course()
+        self.assertTrue(self.interface.execute(
+            'training enrol TR-FAIL PERSON-FAIL COURSE-32 1 "Enrol learner"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training attendance TR-FAIL SESSION-1 ATTENDED "Attended session"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training complete TR-FAIL COMPLETION-AUTH "Course complete"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training assess TR-FAIL ASSESS-FAIL FAIL EVIDENCE-FAIL ASSESSOR-FAIL "Assessment not passed"'
+        ).ok)
+        blocked = self.interface.execute(
+            'training award TR-FAIL AWARD-FAIL AUTH-FAIL ISSUER-FAIL - "Attempt award"'
+        )
+        self.assertFalse(blocked.ok)
+        self.assertIn("passing assessment", blocked.message)
+
+    def test_enrolment_requires_exact_course_version_and_award_requires_linked_qualification(self):
+        self._course(version="2")
+        missing = self.interface.execute(
+            'training enrol TR-MISSING PERSON-1 COURSE-32 1 "Wrong course version"'
+        )
+        self.assertFalse(missing.ok)
+        self._course(ref="COURSE-NO-QUAL", version="1", qualification="-")
+        self.assertTrue(self.interface.execute(
+            'training enrol TR-NO-QUAL PERSON-2 COURSE-NO-QUAL 1 "Enrol on non-qualification course"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training attendance TR-NO-QUAL SESSION-1 ATTENDED "Attend"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training complete TR-NO-QUAL AUTH-COMP "Complete"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'training assess TR-NO-QUAL ASSESS-NQ PASS EVID-NQ ASSESSOR-NQ "Pass"'
+        ).ok)
+        blocked = self.interface.execute(
+            'training award TR-NO-QUAL AWARD-NQ AUTH-NQ ISSUER-NQ - "No qualification attached"'
+        )
+        self.assertFalse(blocked.ok)
+        self.assertIn("no linked qualification", blocked.message)
+
+    def test_training_command_grammar(self):
+        commands = (
+            "training list",
+            'training course COURSE-1 1 "Course title" APPROVAL-1 QUAL-1 1 "Register"',
+            'training course COURSE-2 1 "Course title" APPROVAL-1 - - "Register without qualification"',
+            'training enrol TR-1 PERSON-1 COURSE-1 1 "Enrol"',
+            "training show TR-1",
+            'training attendance TR-1 SESSION-1 ATTENDED "Present"',
+            'training attendance TR-1 SESSION-2 MISSED "Absent"',
+            'training complete TR-1 AUTH-1 "Complete"',
+            'training assess TR-1 ASSESS-1 PASS EVID-1 ASSESSOR-1 "Pass"',
+            'training award TR-1 AWARD-1 AUTH-1 ISSUER-1 - "Award"',
+        )
+        for command in commands:
+            self.assertTrue(parse_player_command(command).ok, command)
+        self.assertFalse(parse_player_command(
+            'training course COURSE-1 1 "Course title" APPROVAL-1 QUAL-1 - "Incomplete qualification"'
+        ).ok)
+        self.assertFalse(parse_player_command(
+            'training attendance TR-1 SESSION-1 ABSENT "Bad attendance state"'
+        ).ok)
+        self.assertFalse(parse_player_command(
+            'training assess TR-1 ASSESS-1 DISTINCTION EVID-1 ASSESSOR-1 "Bad outcome"'
+        ).ok)
+        self.assertFalse(parse_player_command("training show").ok)
+
+
+if __name__ == "__main__":
+    unittest.main()
