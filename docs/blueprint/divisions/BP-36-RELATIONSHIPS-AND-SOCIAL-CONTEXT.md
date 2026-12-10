@@ -3,7 +3,8 @@
 **Project:** Saltwater — fictional, text first simulation  
 **Design:** APPROVED COePACT SCOPE  
 **Implementation:** COePACT BASELINE COMMITTED  
-**Automated verification:** BP36 append-only relationship verification/dispute extension, durable BP42 authorization and real PostgreSQL lifecycle passed in PKG-001 run `48344527956` on 2026-12-09.
+**Status:** COMPLETE — compact social-context baseline
+**Automated verification:** PASSED — BP36 append-only relationship verification/dispute, durable BP42 authorization and disposable PostgreSQL lifecycle in PKG-001 run `48344527956` on 2026-12-09.
 
 ## Simple purpose
 
@@ -69,3 +70,9 @@ The compact BP36 baseline has fail-closed BP42 hooks on protected operations, op
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Completion record
+
+BP36 is complete within the compact scope already implemented: sourced relationship assertions and transitions, household membership history, protected BP42 reads, optional durable BP42 player/NPC Director authorization composition, and the bounded BP03 person-knowledge metadata reader. Existing PostgreSQL integration and authorization work is reused; no new relationship engine, people registry, or player-facing subsystem was added.
+
+The full disposable PostgreSQL evidence is run `48344527956`; the durable BP42 service-principal integration is also recorded in run `48341908207`. These are disposable QA results only. Production migration, complete BP39 relationship/household recovery, full NPC task/dialogue consumption, detailed social-group simulation and exhaustive cross-domain knowledge enforcement remain deferred. No production Neon write or upload is claimed.
