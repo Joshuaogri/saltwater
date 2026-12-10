@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Blueprint:** BP32 — Training and Development / Saltwater Police Academy  
 **Branch:** `main`  
-**Commit:** `353333eeb59957854f2031b552196d35c433e589`  
-**GitHub Actions run:** [48597753508](https://github.com/Joshuaogri/saltwater/actions/runs/48597753508)  
+**Commit:** `4764f1bcdeb4e55d679373e557e76b8ef8862b16`  
+**GitHub Actions run:** [48598029124](https://github.com/Joshuaogri/saltwater/actions/runs/48598029124)  
 **Result:** PASS
 
 ## Verification
@@ -13,7 +13,7 @@ The 14 scenario tests in test_bp32_acceptance.py map to the ten official BP32-AT
 
 - Python compile step: PASS.
 - BP32 focused domain, player-interface, Academy catalogue, Recruit School, programme and formal acceptance suites: PASS.
-- Total: **55 tests passed** in 0.063 seconds.
+- Total: **55 tests passed** in 0.078 seconds.
 - Formal acceptance: **BP32-AT-01 through BP32-AT-10 — 10/10 PASS**. Fourteen additional scenario-level checks supplement the ten official criteria; they do not add acceptance criteria.
 
 ## Verified scope
