@@ -1,0 +1,68 @@
+"""Focused BP41 mailbox tests using the BP38 in-memory reference adapter."""
+from __future__ import annotations
+
+import unittest
+from uuid import uuid4
+
+from runtime.bp38_record_store import InMemoryRecordStore
+from runtime.bp41_mailbox import BP41MailboxService, MailboxError
+
+
+class BP41MailboxTests(unittest.TestCase):
+    def setUp(self):
+        self.store = InMemoryRecordStore()
+        self.player = f"player:{uuid4()}"
+        self.tick = [12]
+        self.mailbox = BP41MailboxService(
+            self.store, self.player, lambda: self.tick[0],
+            lambda ref: ref in {"person:1001", "person:1002"},
+            lambda ref: ref == "npc-director:officer-1001",
+        )
+
+    def test_send_and_sent_folder(self):
+        item = self.mailbox.send("person:1001", "Shift update", "Please review the handover.")
+        self.assertEqual(item.sender_ref, self.player)
+        self.assertEqual(self.mailbox.list_folder("sent"), (item,))
+        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+
+    def test_npc_director_delivery(self):
+        item = self.mailbox.receive_from_npc(
+            "npc-director:officer-1001", "Incident update", "The report is filed.",
+            actor_ref="npc-director:officer-1001",
+        )
+        self.assertEqual(item.recipient_ref, self.player)
+        self.assertEqual(self.mailbox.list_folder("inbox"), (item,))
+
+    def test_unknown_recipient_and_untrusted_npc_are_rejected(self):
+        with self.assertRaises(MailboxError):
+            self.mailbox.send("person:9999", "Hello", "Not a real recipient.")
+        with self.assertRaises(MailboxError):
+            self.mailbox.receive_from_npc(
+                "npc-director:officer-1001", "Hello", "No authority.",
+                actor_ref="player",
+            )
+
+    def test_read_archive_and_immutable_versions(self):
+        item = self.mailbox.receive_from_npc(
+            "npc-director:officer-1001", "Update", "A new update.",
+            actor_ref="npc-director:officer-1001",
+        )
+        self.assertFalse(self.mailbox.mark_read(item.message_id).unread)
+        self.tick[0] += 1
+        archived = self.mailbox.archive(item.message_id)
+        self.assertTrue(archived.archived)
+        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+        latest = self.store.list_records("bp41", "mail_message")[0]
+        self.assertEqual(latest.version, 3)
+        self.assertTrue(latest.payload()["archived"])
+
+    def test_only_recipient_can_read_or_archive(self):
+        item = self.mailbox.send("person:1001", "Outbound", "Sent to another officer.")
+        with self.assertRaises(MailboxError):
+            self.mailbox.mark_read(item.message_id)
+        with self.assertRaises(MailboxError):
+            self.mailbox.archive(item.message_id)
+
+
+if __name__ == "__main__":
+    unittest.main()
