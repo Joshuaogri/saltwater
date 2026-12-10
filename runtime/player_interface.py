@@ -1860,6 +1860,7 @@ class PlayerCommandInterface:
         for stored in self.training_record_store.list_records("bp32", "training_learner"):
             payload = stored.payload()
             payload["events"] = tuple(TrainingEvent(**event) for event in payload.get("events", ()))
+            payload["attendance"] = tuple(payload.get("attendance", ()))
             learner = LearnerRecord(**payload)
             previous = self._training_records.get(learner.record_id)
             if previous is None or len(learner.events) > len(previous.events):
