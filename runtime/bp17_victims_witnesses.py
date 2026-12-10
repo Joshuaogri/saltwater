@@ -322,10 +322,29 @@ def create_support_referral(record, *, referral_id, provider_ref, purpose,
     return replace(record, referrals=record.referrals + (referral,), events=events)
 
 
+def update_referral_consent(record, *, referral_id, consent_state, actor_ref,
+                           tick, reason, event_id):
+    if consent_state not in {"GIVEN", "NOT_REQUIRED", "DECLINED"}:
+        raise ParticipantError("consent update must be GIVEN, NOT_REQUIRED or DECLINED")
+    referral = next((x for x in record.referrals if x.referral_id == referral_id), None)
+    if referral is None or referral.consent_state != "PENDING" or referral.status != "PROPOSED":
+        raise ParticipantError("only a proposed referral with pending consent can be updated")
+    status = "DECLINED" if consent_state == "DECLINED" else referral.status
+    changed = replace(referral, consent_state=consent_state, status=status)
+    events = _append(record, event_id=event_id, kind="SUPPORT_REFERRAL_CONSENT_" + consent_state,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id,
+        authority_ref=referral.authority_ref, purpose=referral.purpose)
+    return replace(record, referrals=tuple(changed if x.referral_id == referral_id else x
+                                            for x in record.referrals),
+                   events=events)
+
+
 def progress_support_referral(record, *, referral_id, status, actor_ref,
                               tick, reason, event_id, outcome=None):
     allowed = {"PROPOSED": {"SENT", "CANCELLED"},
-               "SENT": {"ACKNOWLEDGED", "DECLINED", "ACCEPTED", "CANCELLED"},
+               "SENT": {"DELIVERED", "DECLINED", "CANCELLED"},
+               "DELIVERED": {"ACKNOWLEDGED", "ACCEPTED", "DECLINED", "CANCELLED"},
                "ACKNOWLEDGED": {"ACCEPTED", "DECLINED", "CANCELLED"},
                "ACCEPTED": {"COMPLETED", "CANCELLED"},
                "DECLINED": set(), "COMPLETED": set(), "CANCELLED": set()}
