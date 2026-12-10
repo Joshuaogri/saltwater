@@ -9,6 +9,7 @@ class BP05ChiefTermEventBridgeMigrationTests(unittest.TestCase):
         sql = path.read_text(encoding="utf-8")
         self.assertIn("AFTER INSERT ON sw_police.chief_term_event", sql)
         self.assertIn("sw_runtime.submit_event_work(", sql)
+        self.assertIn("v_queued bigint", sql)
         self.assertIn("'CHIEF_TERM_LIFECYCLE_RECORDED'", sql)
         self.assertIn("NEW.source_event_id", sql)
         self.assertIn("'bp05:chief-term:work:'||NEW.source_event_id", sql)
