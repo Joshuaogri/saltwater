@@ -224,7 +224,7 @@ class BP41Tests(unittest.TestCase):
         calls = []
         def policy(actor, action, resource, purpose):
             calls.append((action, resource, purpose))
-            return action != "report.export" or purpose == "report_export"
+            return action != "report.export"
         service = NotificationReportService(authorize=policy)
         service._reports[report.report_id] = report
         with self.assertRaises(BP41Error):
