@@ -643,3 +643,8 @@ Regression coverage proves a permitted leave-category view, omission of an ungra
 BP31 now provides `prepare_standards_output` for protected professional-standards matter views. It requires a BP42 record-level read/export decision, source-read permission for each subject and linked source, and independent field grants. The adapter returns only the permitted projection; a normal read grant does not imply export permission.
 
 Regression tests cover a permitted case-scoped view, omission of fields without field grants and export denial. The BP31 suite is included in the focused BP42 workflow, which passed on commit `da0e39972251d6e369f86e0de02e29b72030d720` in [run 48676763985](https://github.com/Joshuaogri/saltwater/actions/runs/48676763985). This protects the disclosure adapter only; allegations, findings, outcomes, search and other administrative actions still require their own authorised routes. No production Neon operation was performed.
+
+
+## 48. BP36 durable BP42 authorization adapter regression
+
+The focused BP42 workflow now runs the existing BP36 PostgreSQL authorization adapter contract tests. These tests verify that player actor references resolve to the matching verified BP42 player principal, NPC Director requests use a distinct trusted service principal, malformed/noncanonical actor references fail closed, missing credentials and BP42 denials remain denials, and credential-resolver errors never become an allow. This adds regression protection for the existing BP36 consumer adapter without changing its persistence or identity model. No production Neon operation was performed.
