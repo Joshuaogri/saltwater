@@ -122,6 +122,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
+    _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -147,6 +148,7 @@ def render_command_help() -> str:
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
                   " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
+                  " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -499,6 +501,66 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Translation source and target languages are required.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "intelligence":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "intelligence list"),
+            "receive": (7, 'intelligence receive <item-id> <source-ref> <source-type> <origin-ref|-> <INTERNAL|RESTRICTED|COMPARTMENTED> "<report text>"'),
+            "show": (2, "intelligence show <item-id>"),
+            "evaluate": (7, 'intelligence evaluate <item-id> <evaluation-id> <SOURCE_RELIABILITY|INFORMATION_CREDIBILITY> <grade> <framework> "<caveat>"'),
+            "link": (4, 'intelligence link <item-id> <record-ref> "<reason>"'),
+            "supersede": (3, 'intelligence supersede <item-id> "<reason>"'),
+            "withdraw": (3, 'intelligence withdraw <item-id> "<reason>"'),
+            "product": (10, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>"'),
+            "disseminate": (6, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" "<restrictions>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use intelligence list|receive|show|evaluate|link|supersede|withdraw|product|disseminate.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Intelligence command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "receive" and args[5] not in {"INTERNAL", "RESTRICTED", "COMPARTMENTED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown intelligence handling restriction.",
+                supplied_token=supplied,
+            ))
+        if action == "evaluate" and args[3] not in {"SOURCE_RELIABILITY", "INFORMATION_CREDIBILITY"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Evaluate source reliability and information credibility separately.",
+                supplied_token=supplied,
+            ))
+        if action == "product":
+            if args[6] not in {"LOW", "MODERATE", "HIGH", "UNKNOWN"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Unknown intelligence confidence grade.",
+                    supplied_token=supplied,
+                ))
+            try:
+                cutoff = int(args[4])
+                if cutoff < 0:
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Cutoff tick must be a non-negative whole number.",
+                    supplied_token=supplied,
+                ))
+            if any(not ref.strip() for ref in args[5].split(",")):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Product item references must be comma-separated non-empty IDs.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
