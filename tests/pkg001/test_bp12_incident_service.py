@@ -24,8 +24,9 @@ class FakeVerifier:
 
 
 class FakeCursor:
-    def __init__(self, one=None, many=None):
+    def __init__(self, one=None, many=None, one_results=None):
         self.one = one
+        self.one_results = list(one_results) if one_results is not None else None
         self.many = many or []
         self.calls = []
 
@@ -33,6 +34,8 @@ class FakeCursor:
         self.calls.append((query, params))
 
     def fetchone(self):
+        if self.one_results is not None and self.one_results:
+            return self.one_results.pop(0)
         return self.one
 
     def fetchall(self):
@@ -166,7 +169,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(result[0]["incident_ref"], "SWI-0000007")
 
     def test_create_uses_verified_officer_person_id_and_bp12_function(self):
-        cursor = FakeCursor(one=(71,))
+        cursor = FakeCursor(one_results=[(71,), None, (91, 3), (101,)])
         service, audit, connection = build_service(cursor)
         incident_id = service.create(
             "officer-session", source_type="police_call",
@@ -184,6 +187,13 @@ class BP12IncidentServiceTests(unittest.TestCase):
         ))
         self.assertEqual(params[8], "unassessed")
         self.assertEqual(params[9], "outside the terminal")
+        self.assertTrue(any("sw_runtime.submit_event_work" in query for query, _ in cursor.calls))
+        self.assertEqual(
+            next(params for query, params in cursor.calls if "sw_runtime.submit_event_work" in query),
+            ("INCIDENT_CREATED", "police", "bp12:incident:created", 1, 1, 3, 0,
+             "bp12-incident-created:71", "officer-person:42", "bp12", "incident:71",
+             91, None, "internal", 5),
+        )
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
 
