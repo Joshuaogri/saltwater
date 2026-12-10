@@ -112,6 +112,29 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         advanced = interface.execute(f"academy enrol INTEL-L2 ANALYST-1 {level_two}")
         self.assertTrue(advanced.ok, advanced.message)
 
+    def test_context_aware_instructor_uses_student_profile_and_activity_knowledge(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        interface = PlayerCommandInterface(kernel, PlayerProfile("instructor-player", "Player"))
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertTrue(interface.execute("start").ok)
+        patrol = interface.execute('academy instructor RECRUIT-1 "field patrol" "How should I approach this patrol exercise?"')
+        self.assertTrue(patrol.ok, patrol.message)
+        self.assertIn("Student: RECRUIT-1", patrol.message)
+        self.assertIn("Sergeant", patrol.message)
+        self.assertIn("patrol", patrol.message.lower())
+        swimming = interface.execute('academy instructor RECRUIT-1 swimming "I need help with confidence in the pool."')
+        self.assertTrue(swimming.ok, swimming.message)
+        self.assertIn("Student: RECRUIT-1", swimming.message)
+        self.assertIn("swimming", swimming.message.lower())
+
+    def test_instructor_and_graduation_summary_commands_parse(self):
+        for command in (
+            'academy instructor RECRUIT-1 "field patrol" "What should I focus on?"',
+            "academy graduation-summary COHORT-1",
+        ):
+            self.assertTrue(parse_player_command(command).ok, command)
+
     def test_new_player_commands_parse(self):
         for command in (
             "academy skills",
