@@ -339,7 +339,7 @@ BP37 is delivered as a compact playable foundation by reusing the existing canon
 
 The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test_runtime_kernel` as a dedicated BP37 group. The full specification's advanced exception editing, complete occurrence history, administrative correction workflow and domain-specific policies remain deferred; they are not required for the simple player-facing clock and schedule loop.
 
-**BP37 compact baseline status:** PARTIAL. The clock, calendar configuration, runtime projection and compact scheduler foundation exist; the full 28-suite acceptance catalogue and remaining domain integrations are not complete. The pause-boundary claim-release increment passed fast-feedback and disposable PostgreSQL acceptance; the broader BP37 scope remains partial.
+**BP37 compact baseline status:** COMPLETE — compact single-player gameplay scope. The canonical clock, approved calendar/timezone configuration, runtime projection, one-off/recurring tick scheduler, bounded retry/expiry, owner-handler delegation and safe pre-handoff pause-boundary claim release are implemented and verified. Advanced exception editing, complete occurrence history, administrative correction, domain-specific schedule policies and post-handoff crash reconciliation remain deferred expansion work; they are not required for this compact gameplay baseline.
 
 
 ---
@@ -357,3 +357,14 @@ A due schedule claim is a dispatch lease, not proof that its owner action ran. T
 - **After owner handoff:** if the runtime pauses after the handler has been invoked, the claim remains unresolved. BP39 owner reconciliation must determine whether the domain side effect committed. It is not automatically retried or released.
 
 The release is token-bound and permitted in the paused runtime only for this exact state transition. A stale token cannot release another worker's claim. The disposable PostgreSQL acceptance passed in PKG-001 run `48351891847`; the pause-after-claim and pause-after-owner-handoff unit tests passed in fast-feedback run `48352945893`. No production Neon operation is authorised.
+
+## Compact completion record
+
+BP37 is complete within the simple playable scope. The existing kernel remains the sole clock, the existing scheduler handles bounded due work, and the existing Simulation Director remains the single NPC coordinator. No second clock, scheduler or NPC Director was created.
+
+Verification evidence:
+- Fast-feedback runtime/time/scheduling suite: [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893).
+- Disposable PostgreSQL pause-boundary claim and checkpoint acceptance: [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847).
+- Earlier disposable temporal configuration/checkpoint and Gregorian date-reader acceptance: [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745).
+
+This completion does not claim the deferred advanced schedule administration or all 12 formal criteria as a fully expanded production platform. No production Neon write or upload is claimed.
