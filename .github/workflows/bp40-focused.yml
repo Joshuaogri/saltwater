@@ -13,6 +13,12 @@ on:
       - "runtime/player_http.py"
       - "runtime/application.py"
       - "runtime/security.py"
+      - "runtime/postgres_security.py"
+      - "runtime/postgres_sessions.py"
+      - "runtime/player_activation.py"
+      - "api/player/bootstrap.py"
+      - "api/player/command.py"
+      - "requirements.txt"
       - "tests/pkg001/test_player_commands.py"
       - "tests/pkg001/test_player_workspace.py"
       - "tests/pkg001/test_player_interface.py"
@@ -47,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP40 command and workspace interface
-        run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py runtime/player_command_runtime.py runtime/player_host_adapter.py runtime/player_http.py runtime/application.py runtime/security.py
+        run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py runtime/player_command_runtime.py runtime/player_host_adapter.py runtime/player_http.py runtime/application.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_activation.py api/player/bootstrap.py api/player/command.py
       - name: Run BP40 trusted HTTP transport tests
         run: python -m unittest discover -s tests -p 'test_player_http.py' -v
       - name: Run BP40 command, workspace and interface tests
