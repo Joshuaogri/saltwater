@@ -57,21 +57,4 @@ jobs:
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
         run: |
-          python -m unittest \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_create_replay_and_conflicting_idempotency_key \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_correction_is_append_only_and_replay_safe \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_creation_key_cannot_be_reused_for_correction \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_conflicting_correction_key_is_rejected_without_extra_version \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_database_rejects_update_and_delete_of_history \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_latest_record_reads_and_reference_listing \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_concurrent_create_replay_produces_one_record_and_event \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_concurrent_correction_replay_creates_one_successor \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_create_rolls_back_record_when_audit_event_insert_fails \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_unregistered_schema_is_rejected_at_database_boundary \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_registered_schema_required_fields_are_enforced \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_current_read_model_returns_only_latest_version \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_transactional_outbox_and_integrity_view_match_records \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_schema_contract_registry_is_append_only \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_unregistered_reference_namespace_is_rejected \
-            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_reference_namespace_owner_and_integrity_are_registered \
-            -v
+          python -m unittest tests.pkg001.test_bp38_postgres_integration -v
