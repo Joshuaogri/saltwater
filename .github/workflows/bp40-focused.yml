@@ -1,0 +1,37 @@
+name: BP40 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "runtime/player_workspace.py"
+      - "tests/pkg001/test_player_commands.py"
+      - "tests/pkg001/test_player_workspace.py"
+      - "tests/pkg001/test_player_interface.py"
+      - "docs/blueprint/divisions/BP-40-INTERFACE.md"
+      - ".github/workflows/bp40-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp40-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp40-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP40 command and workspace interface
+        run: python -m compileall -q runtime/player_commands.py runtime/player_interface.py runtime/player_workspace.py
+      - name: Run BP40 command, workspace and interface tests
+        run: python -m unittest tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface -v
