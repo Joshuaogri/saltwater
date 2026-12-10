@@ -88,7 +88,7 @@ class BP11EmergencyOverrideTests(unittest.TestCase):
     def test_invocation_requires_reason_and_audits_denial(self):
         with self.assertRaisesRegex(EmergencyOverrideError, "reason is required"):
             self._invoke(reason=" ")
-        self.assertEqual(self.audit.records, [])
+        self.assertEqual(self.audit.records, ())
 
     def test_post_event_review_is_independent_and_append_once(self):
         record = self._invoke()
