@@ -573,3 +573,12 @@ The BP17–BP44 streamlined catalogue is the formal acceptance denominator. The 
 | BP42-AT-14 Adversarial evidence | Default deny, explicit deny, provider outage, actor mismatch, source/field denial, export denial, delegation expiry/revocation and audit tampering tests. | PARTIAL | Full cross-role, cross-case, concurrency, expiry, export and recovery matrix under BP43. |
 
 **No criterion is marked fully verified by this ledger.** The implementation is materially stronger, but the formal completion gate remains unmet. The next implementation priority is a bounded consumer-integration audit for BP42-AT-13 and BP42-AT-10, followed by only the concrete missing gates found there. No production Neon operation was performed.
+
+
+## 38. BP23 evidence output authorization integration
+
+BP23 now exposes `prepare_exhibit_output` as a BP42-gated disclosure adapter for evidence read/export views. It requires the authoritative game access policy, a canonical exhibit, an explicit action and purpose, a record-level grant, an independent read grant for every linked source, and independent field grants for each requested output field. Export is distinct from ordinary read. The adapter returns only the permitted projection and does not mutate or duplicate the exhibit record.
+
+Focused tests cover successful minimal disclosure, missing export authority, denied source access and omitted fields without field grants. The existing BP23 lifecycle functions remain pure domain transitions; this adapter is the required security boundary for recipient-visible evidence projections. Existing callers must route disclosure through it rather than serializing the raw exhibit.
+
+This closes one concrete BP42 integration gap in BP23, not every evidence mutation, media derivative or other blueprint reader. The new test is included in the focused BP42 workflow. BP42 remains PARTIAL pending verification and wider consumer coverage. No production Neon operation was performed.
