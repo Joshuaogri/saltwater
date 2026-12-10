@@ -699,10 +699,24 @@ class PlayerCommandInterface:
                 if any(ref not in self._intelligence_items for ref in refs):
                     return CommandResult(False, "Every product source must be an existing intelligence item.")
                 tick = self._advance_interview_tick()
+                # Optional compact alternatives: ID|CONFIDENCE|EXPLANATION|CAVEAT;
+                # retain the original single-hypothesis command for simple use.
+                hypotheses = []
+                if ";" in explanation or explanation.count("|") >= 3:
+                    for entry in explanation.split(";"):
+                        parts = entry.split("|", 3)
+                        if len(parts) != 4:
+                            return CommandResult(
+                                False,
+                                "Each alternative must use ID|CONFIDENCE|EXPLANATION|CAVEAT.",
+                            )
+                        hypotheses.append(Hypothesis(*parts))
+                else:
+                    hypotheses.append(Hypothesis("H1", explanation, confidence, caveat))
                 product = create_product(
                     product_id=product_id, title=title, scope=scope,
                     cutoff_tick=int(cutoff), item_refs=refs,
-                    hypotheses=(Hypothesis("H1", explanation, confidence, caveat),),
+                    hypotheses=tuple(hypotheses),
                     gaps=gaps, limitations=limitations, actor_ref="player",
                     tick=tick, event_id=f"{product_id}:created",
                 )
