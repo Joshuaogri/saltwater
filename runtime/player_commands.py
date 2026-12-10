@@ -121,7 +121,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
-    _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|observe|coverage"),
+    _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -146,7 +146,7 @@ def render_command_help() -> str:
                   " [assign <incident-id>]" if item.token == "dispatch" else
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
-                  " [list|create|show|authorize|start|pause|resume|complete|cancel|source|observe|coverage]" if item.token == "surveillance" else
+                  " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -265,13 +265,16 @@ def parse_player_command(
             "complete": (2, "surveillance complete <operation-id>"),
             "cancel": (2, "surveillance cancel <operation-id>"),
             "source": (7, 'surveillance source <operation-id> <source-id> <PHYSICAL|FIXED_SOURCE|MOBILE_SOURCE> <location-ref> "<description>" "<limitations>"'),
+            "source-status": (4, "surveillance source-status <operation-id> <source-id> <AVAILABLE|DEGRADED|UNAVAILABLE|RETIRED>"),
             "observe": (7, 'surveillance observe <operation-id> <observation-id> <source-id> <certainty> "<description>" "<limitation>"'),
+            "link": (3, "surveillance link <operation-id> <external-source-ref>"),
+            "summary": (5, 'surveillance summary <operation-id> <summary-id> <observation-id[,observation-id]> "<summary text>"'),
             "coverage": (2, "surveillance coverage <operation-id>"),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use surveillance list|create|show|authorize|start|pause|resume|complete|cancel|source|observe|coverage.",
+                "Use surveillance list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -279,6 +282,10 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
+            ))
+        if action == "source-status" and args[3] not in {"AVAILABLE", "DEGRADED", "UNAVAILABLE", "RETIRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown source status.", supplied_token=supplied,
             ))
         if action == "source" and args[3] not in {"PHYSICAL", "FIXED_SOURCE", "MOBILE_SOURCE"}:
             return CommandParseResult(error=CommandParseError(

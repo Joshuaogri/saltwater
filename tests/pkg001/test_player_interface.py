@@ -69,6 +69,17 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         shown = self.interface.execute("surveillance show OP-PLAY")
         self.assertIn("A vehicle passed", shown.message)
         self.assertIn("AUTH-1", shown.message)
+        status = self.interface.execute("surveillance source-status OP-PLAY SRC-1 DEGRADED")
+        self.assertTrue(status.ok, status.message)
+        link = self.interface.execute("surveillance link OP-PLAY BP21-REPORT-1")
+        self.assertTrue(link.ok, link.message)
+        summary = self.interface.execute(
+            'surveillance summary OP-PLAY SUM-1 OBS-1 "Brief player summary"'
+        )
+        self.assertTrue(summary.ok, summary.message)
+        shown = self.interface.execute("surveillance show OP-PLAY")
+        self.assertIn("BP21-REPORT-1", shown.message)
+        self.assertIn("Brief player summary", shown.message)
         coverage = self.interface.execute("surveillance coverage OP-PLAY")
         self.assertIn("OBSERVATIONS_WITHIN_LIMITED_COVERAGE", coverage.message)
 

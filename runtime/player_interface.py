@@ -16,7 +16,7 @@ from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, rend
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
-from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_operation_state, record_observation, assess_coverage)
+from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative, assess_coverage)
 
 
 @dataclass(frozen=True, slots=True)
@@ -528,6 +528,36 @@ class PlayerCommandInterface:
                 )
                 self._save_surveillance(updated)
                 return CommandResult(True, f"Surveillance operation {operation_id} is now {target}.")
+            if action == "source-status":
+                _, _, source_id, status = arguments
+                updated = set_source_status(
+                    operation, source_id=source_id, status=status,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{operation_id}:source-status:{tick}",
+                    reason=f"Player set source status to {status}",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"Source {source_id} status is now {status}.")
+            if action == "link":
+                _, _, source_ref = arguments
+                updated = link_source_record(
+                    operation, source_ref=source_ref, actor_ref="player",
+                    tick=tick, event_id=f"{operation_id}:link:{tick}",
+                    reason="Player linked an external source record",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"External source {source_ref} linked by reference.")
+            if action == "summary":
+                _, _, derivative_id, source_ids, summary_text = arguments
+                updated = record_derivative(
+                    operation, derivative_id=derivative_id, content=summary_text,
+                    source_observation_ids=tuple(source_ids.split(",")),
+                    actor_ref="player", tick=tick,
+                    event_id=f"{operation_id}:summary:{tick}",
+                    reason="Player recorded a source-linked summary",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"Summary {derivative_id} recorded and linked to its observations.")
             if action == "source":
                 _, _, source_id, source_type, location_ref, description, limitations = arguments
                 updated = register_source(
