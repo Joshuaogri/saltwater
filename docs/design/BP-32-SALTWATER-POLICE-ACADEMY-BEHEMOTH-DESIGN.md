@@ -847,7 +847,7 @@ and drone banks remain 100 scenarios each.
 ## 20. Expansion verification
 
 The 200-family expansion passed focused GitHub Actions verification:
-[run 48602953279](https://github.com/Joshuaogri/saltwater/actions/runs/48602953279).
+[run 48603278107](https://github.com/Joshuaogri/saltwater/actions/runs/48603278107).
 Compilation passed and all 64 BP32 tests passed in 0.084 seconds. The evidence
 record is
 [BP32-200-FAMILY-ACADEMY-EXPANSION-VERIFICATION-0001](../implementation/test-evidence/BP32-200-FAMILY-ACADEMY-EXPANSION-VERIFICATION-0001.md).
