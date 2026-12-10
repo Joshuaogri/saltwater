@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
-**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests passed in fast-feedback run `48355550252` on commit `97aa8909a8a6c826d8adbdf32e052ffaadd96881` (`fast-notifications-reporting`; 11 focused tests). This verifies the bounded in-memory reference baseline only; BP41 remains PARTIAL.  
+**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests are rerun independently by `.github/workflows/bp41-focused.yml`; this verifies the bounded in-memory reference baseline only. BP41 remains PARTIAL.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
@@ -356,8 +356,8 @@ The following are the exact source requirements assigned to BP-41 by the authori
 
 - Specification: compact reference baseline is defined; the wider operational design still has unresolved channel, retention, scheduling and provider decisions.
 - Implementation: compact in-memory notification/report reference service implemented, including fail-closed injected BP42 authorization hooks; durable provider composition and full operational workflows remain partial.
-- Test execution: focused unit and BP30 handoff integration tests exist; current GitHub Actions execution must be checked against the exact tested commit.
-- Verification: pending successful current-commit fast-feedback evidence and full BP43 criterion reconciliation.
+- Test execution: focused unit and BP30 handoff integration tests exist; the current independent BP41 focused workflow is the verification gate.
+- Verification: bounded reference-service tests are checked by the focused BP41 workflow; full BP43 criterion reconciliation remains outstanding.
 - Production persistence/recovery: not implemented as a complete BP38/BP39-backed BP41 service.
 - Neon writes, migrations, seeds, imports and production configuration changes: none performed or authorised.
 - BP42 is the security policy owner and required dependency, not a subsequent division in the implementation sequence.
@@ -389,7 +389,7 @@ Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change, export or upload.
 
-**BP41 compact baseline status:** IMPLEMENTED with BP42 authorization hooks at the reference-service boundary. Durable provider composition, persistent queues and complete recipient/channel integrations remain deferred. Automated CI verification remains pending until the workflow run completes successfully.
+**BP41 compact baseline status:** IMPLEMENTED with BP42 authorization hooks at the reference-service boundary. Durable provider composition, persistent queues and complete recipient/channel integrations remain deferred. The independent focused workflow compiles the service and runs its 11 focused regression tests.
 
 
 ---
