@@ -97,7 +97,7 @@ The eight modules cover role/ethics, law/powers, communication/de-escalation, re
 
 **Verification:** BP32 focused GitHub Actions run [48566116064](https://github.com/Joshuaogri/saltwater/actions/runs/48566116064) — compile passed and all 24 domain, player-interface, Academy catalogue and Recruit School tests passed.
 
-**Remaining:** recruit intake integration with the existing recruitment/career process; recurring all-rank mandatory training; supervisory and command programmes; Intelligence College progression; remaining specialist schools including Aviation; elective credits; and operation-linked individual honours/medal workflow. BP32 remains **IN PROGRESS**.
+**Historical checkpoint note:** this remaining-work list was accurate at the earlier eight-module Recruit School checkpoint and is superseded by the expanded implementation and passing acceptance record below.
 
 
 ## 2026-12-10 expanded implementation update
@@ -143,7 +143,7 @@ persistence integration is deliberately completed.
 
 ## Final BP32 completion record — 10 December 2026
 
-<badge>COMPLETE</badge>
+**Status: COMPLETE**
 
 **Accepted scope:** Saltwater's fictional, text-first, single-player Police Academy.
 **Evidence:** GitHub Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
