@@ -603,3 +603,10 @@ Regression coverage proves permitted field projection and denial when export per
 BP15 now exposes `prepare_case_output` for authorised case projections. It requires a BP42 case-level read or export decision, then checks every linked incident, document version, party, related case and classification decision as an individual source. Each requested output field must independently pass `read_field`. The adapter preserves the owning BP15 case record and returns only the authorised projection.
 
 Tests cover the allowed read path, export denial without a distinct export grant, and fail-closed behaviour when one linked source is inaccessible. The BP15 suite is included in focused BP42 verification, which passed on commit `a6c171ab57254a7672f7df2291f5c57edbe8757d` in [run 48675817757](https://github.com/Joshuaogri/saltwater/actions/runs/48675817757). This adapter covers case disclosure; case mutation, search/count aggregation, reports and other output routes still need explicit integration. No production Neon operation was performed.
+
+
+## 42. BP17 participant information authorization integration
+
+BP17 now provides `authorised_participant_view_bp42`. It requires a canonical BP42 actor and policy, a case/participant-scoped record-read decision, independent read permission for every linked source, and individual field decisions before returning participant information. Sensitive contact references are not returned unless explicitly requested and separately granted; unknown or denied fields are omitted.
+
+Regression tests prove a permitted participant-role projection, omission of an ungranted contact reference and denial when source permission is absent. The BP17 suite is included in focused BP42 verification. This is a read-projection boundary; participant lifecycle mutations, contact workflows, safeguarding referrals and all recipient-specific outputs still require their own policy checks. No production Neon operation was performed.
