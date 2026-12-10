@@ -402,3 +402,31 @@ No new database, production Neon write, migration, seed, external learning platf
 ### 23.4 Initial acceptance coverage
 
 The clickable navigation increment maps to BP40-AT-01 (text-first operation), BP40-AT-03 (clear state and next action), BP40-AT-04 (stable references), and BP40-AT-09 (accessibility and usability). Browser catalogue tests verify the 14-school structure, eight recruit modules, five intelligence levels, aviation qualification progression, individual honours assessment records and required content sections. JavaScript syntax is checked in the BP40 focused workflow. Run `48579307401` passed the Python command/workspace/interface suites, JavaScript syntax checks and Academy/navigation catalogue tests. Reproducible evidence: [BP40-03 clickable navigation run 0001](../implementation/test-evidence/BP40-03-clickable-blueprint-and-academy-navigation-run-0001.md). This is bounded browser-navigation evidence; it does not complete BP40 or establish live domain-service integration.
+
+
+## 24. Domain-specific nested workspaces for BP01–BP44
+
+The browser workstation now loads `website/blueprint-workspaces.js`, a domain-specific workspace catalogue for all 44 active blueprints. Each profile states the blueprint's purpose, player-facing decisions, NPC Director responsibilities, canonical record families, lifecycle outline and connected blueprint references. It is explanatory design metadata and does not represent live domain data.
+
+Every clickable blueprint section opens five detailed views:
+
+1. **Purpose and scope** — why the section exists and how it fits its owning blueprint.
+2. **Gameplay workflow** — ordered stages and the owner-controlled state transitions.
+3. **Records and history** — record families, stable identity, provenance, history and ownership boundaries.
+4. **Player and NPC roles** — player decisions and NPC Director responsibilities.
+5. **Connected blueprints** — clickable links to the relevant BP workspaces.
+
+Cross-blueprint navigation uses the existing BP identifiers; records are linked by reference rather than duplicated. The BP32 Academy remains the reference for a nested institution with its own school, pathway, course, assessment, qualification and honours pages.
+
+### Verification evidence
+
+The focused workflow [48580664976](https://github.com/Joshuaogri/saltwater/actions/runs/48580664976) passed:
+- Python compile and 56 player command/workspace/interface tests;
+- JavaScript syntax checks for the browser application and both content catalogues;
+- eight catalogue tests verifying the 14-school Academy, Recruit and Intelligence pathways, Aviation and Honours content, and all 44 blueprint workspace definitions.
+
+Detailed evidence: [BP40-04 domain-specific workspaces](../implementation/test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
+
+### Remaining boundary
+
+This increment verifies content definitions and navigation source, not every browser click in a live browser. The authoritative player/runtime bridge, comprehensive BP42 output enforcement, full accessibility/usability acceptance and the complete ten-criterion BP40 catalogue remain open. BP40 remains **PARTIAL**.
