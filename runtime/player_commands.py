@@ -1020,7 +1020,7 @@ def parse_player_command(
             "schools": (0, 0, "academy schools"),
             "school": (1, 1, "academy school <school-ref>"),
             "curriculum": (0, 0, "academy curriculum"),
-            "courses": (0, 1, "academy courses [school-ref|category]"),
+            "courses": (0, 1, "academy courses [school-ref|category:<category>|cadre:<cadre>]"),
             "course": (1, 1, "academy course <course-ref>"),
             "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
             "cadres": (0, 0, "academy cadres"),
@@ -1051,7 +1051,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use academy, academy schools, academy school <school-ref>, academy recruit-start, academy recruit-show, or academy recruit-graduate.",
+                "Use academy schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|obligations|credit|transcript|honours or recruit progression commands.",
                 supplied_token=supplied,
             ))
         minimum, maximum, grammar = expected[action]
