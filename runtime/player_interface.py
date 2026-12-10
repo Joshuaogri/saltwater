@@ -1383,7 +1383,13 @@ class PlayerCommandInterface:
                 return CommandResult(True, academy_catalogue_summary())
             if action == "courses":
                 filt = arguments[1] if len(arguments) > 1 else None
-                if filt and filt.upper() in {x.school_ref for x in __import__("runtime.bp32_academy", fromlist=["SCHOOLS"]).SCHOOLS}:
+                if not filt:
+                    return CommandResult(True, list_courses())
+                if filt.upper().startswith("CADRE:"):
+                    return CommandResult(True, list_courses(cadre=filt.split(":", 1)[1]))
+                if filt.upper().startswith("CATEGORY:"):
+                    return CommandResult(True, list_courses(category=filt.split(":", 1)[1]))
+                if filt.upper() in {x.school_ref for x in __import__("runtime.bp32_academy", fromlist=["SCHOOLS"]).SCHOOLS}:
                     return CommandResult(True, list_courses(school_ref=filt))
                 return CommandResult(True, list_courses(category=filt))
             if action == "course":
