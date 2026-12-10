@@ -4,7 +4,8 @@ from runtime.bp17_victims_witnesses import (
     ParticipantError, create_participant, add_role, change_role_status,
     set_contact_preferences, record_contact_outcome, set_needs_state, link_source,
     record_need, record_safeguarding_concern, update_safeguarding_status,
-    create_support_referral, progress_support_referral, set_confidentiality,
+    create_support_referral, progress_support_referral, update_referral_consent,
+    set_confidentiality,
 )
 
 
@@ -73,12 +74,14 @@ class BP17ParticipantTests(unittest.TestCase):
         p = record_contact_outcome(p, outcome="REFUSED", actor_ref="npc-director:caseworker",
             tick=3, reason="Participant declined", event_id="E-3",
             purpose="Arrange voluntary statement", channel="PHONE",
-            authority_ref="AUTH:CONTACT:1", source_ref="CALL-1")
+            authority_ref="AUTH:CONTACT:1", source_ref="CALL-1", source_version=2)
         event = p.events[-1]
         self.assertEqual((event.purpose, event.channel, event.authority_ref),
                          ("Arrange voluntary statement", "PHONE", "AUTH:CONTACT:1"))
         self.assertEqual(p.contact_expires_tick, 20)
         self.assertEqual(p.contact_verification, "VERIFIED")
+        self.assertIn(("CALL-1", 2), p.source_versions)
+        self.assertEqual(event.source_version, 2)
 
     def test_need_details_preserve_attribution_and_source(self):
         p = record_need(self.p, category="LANGUAGE", detail="Interpreter requested",
@@ -110,13 +113,20 @@ class BP17ParticipantTests(unittest.TestCase):
         p = progress_support_referral(p, referral_id="REF-1", status="SENT",
             actor_ref="npc-director:caseworker", tick=3,
             reason="Referral sent", event_id="E-3")
-        p = progress_support_referral(p, referral_id="REF-1", status="ACKNOWLEDGED",
+        p = progress_support_referral(p, referral_id="REF-1", status="DELIVERED",
             actor_ref="npc-director:caseworker", tick=4,
-            reason="Provider acknowledged", event_id="E-4")
-        p = progress_support_referral(p, referral_id="REF-1", status="ACCEPTED",
+            reason="Provider received referral", event_id="E-4")
+        p = progress_support_referral(p, referral_id="REF-1", status="ACKNOWLEDGED",
             actor_ref="npc-director:caseworker", tick=5,
-            reason="Provider accepted", event_id="E-5")
-        self.assertEqual(p.referrals[0].status, "ACCEPTED")
+            reason="Provider acknowledged", event_id="E-5")
+        p = progress_support_referral(p, referral_id="REF-1", status="ACCEPTED",
+            actor_ref="npc-director:caseworker", tick=6,
+            reason="Provider accepted", event_id="E-6")
+        p = progress_support_referral(p, referral_id="REF-1", status="COMPLETED",
+            actor_ref="npc-director:caseworker", tick=7,
+            reason="Support completed", event_id="E-7", outcome="Participant received support")
+        self.assertEqual(p.referrals[0].status, "COMPLETED")
+        self.assertEqual(p.referrals[0].outcome, "Participant received support")
         self.assertEqual(p.referrals[0].disclosure_refs, ("REPORT-1",))
         with self.assertRaises(ParticipantError):
             create_support_referral(self.p, referral_id="REF-DENIED",
@@ -124,6 +134,23 @@ class BP17ParticipantTests(unittest.TestCase):
                 consent_state="DECLINED", authority_ref="AUTH:REFERRAL:1",
                 disclosure_refs=("REPORT-1",), actor_ref="player", tick=2,
                 reason="Declined", event_id="E-2")
+
+    def test_pending_referral_consent_must_be_resolved_before_delivery(self):
+        p = create_support_referral(self.p, referral_id="REF-PENDING",
+            provider_ref="NPC-SUPPORT-SERVICE-1", purpose="Offer support",
+            consent_state="PENDING", authority_ref="AUTH:REFERRAL:2",
+            disclosure_refs=("REPORT-1",), actor_ref="player", tick=2,
+            reason="Await participant response", event_id="E-2")
+        with self.assertRaises(ParticipantError):
+            progress_support_referral(p, referral_id="REF-PENDING", status="SENT",
+                actor_ref="player", tick=3, reason="Premature send", event_id="E-3")
+        p = update_referral_consent(p, referral_id="REF-PENDING",
+            consent_state="GIVEN", actor_ref="player", tick=3,
+            reason="Participant agreed", event_id="E-3")
+        p = progress_support_referral(p, referral_id="REF-PENDING", status="SENT",
+            actor_ref="npc-director:caseworker", tick=4,
+            reason="Send authorised referral", event_id="E-4")
+        self.assertEqual(p.referrals[0].status, "SENT")
 
     def test_confidentiality_changes_are_attributed_and_authorised(self):
         p = set_confidentiality(self.p, state="RESTRICTED",
