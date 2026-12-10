@@ -121,6 +121,8 @@ class PlayerCommandInterface:
             return self._interview(command.arguments)
         if command.token == "surveillance":
             return self._surveillance_command(command.arguments)
+        if command.token == "intelligence":
+            return self._intelligence(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -927,7 +929,7 @@ class PlayerCommandInterface:
     def _advance_interview_tick(self) -> int:
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
-            raise KernelError("Start active play before changing an interview.")
+            raise KernelError("Start active play before changing a record.")
         return self.kernel.advance_tick().world_tick
 
     def _help(self) -> CommandResult:
