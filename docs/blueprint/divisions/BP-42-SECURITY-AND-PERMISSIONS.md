@@ -549,3 +549,27 @@ The authenticated-session authorization service now treats exceptions from the t
 Regression tests cover both outage paths and assert that the decision and audit record are denied with the corresponding reason. The focused BP42 workflow now also runs the authenticated-session authorization and trusted player host-adapter suites, in addition to game-access, BP41 notification/report, redaction and mailbox tests. The expanded suite passed on commit `08388a7fd9edc550b16d3f0fc5cf6ac700b83b4f` in [run 48674845763](https://github.com/Joshuaogri/saltwater/actions/runs/48674845763). The disposable PostgreSQL audit/delegation acceptance also passed on the preceding implementation commit in [run 48674548459](https://github.com/Joshuaogri/saltwater/actions/runs/48674548459).
 
 This is fail-closed error handling for the existing provider-neutral service. It does not prove provider uptime, production identity-provider configuration, every domain's use of this service, or the full BP42 catalogue. BP42 remains PARTIAL. No production Neon operation was performed.
+
+
+## 37. Formal 14-criterion evidence ledger
+
+The BP17–BP44 streamlined catalogue is the formal acceptance denominator. The current evidence position is recorded below; a passing focused workflow does not automatically pass a whole criterion where domain coverage is incomplete.
+
+| Criterion | Evidence currently available | Honest status | Remaining proof required |
+|---|---|---|---|
+| BP42-AT-01 Default deny | Central authenticated authorization and game-access tests; provider outages fail closed. | PARTIAL | Prove every protected domain operation uses the authoritative boundary. |
+| BP42-AT-02 Actor and role context | Verified principal kind, active person, session roles, player/NPC Director separation and scoped grants. | PARTIAL | Complete role, assignment, unit and case-context integration across consumers. |
+| BP42-AT-03 Action-level control | Distinct read, interact, report.issue, report.read, report.export, mailbox actions and provider-delivery actions. | PARTIAL | Complete action catalogue and prove all write/disclose/admin paths. |
+| BP42-AT-04 Record and field scope | Record/source rechecks and shared field-level redaction; BP09/BP11 integrations. | PARTIAL | Complete participant, case, unit, classification and all-domain field coverage. |
+| BP42-AT-05 Purpose limitation | Purpose is mandatory in authorization decisions, grants and BP41 operations. | PARTIAL | Cross-domain purpose matrix and adversarial tests for purpose substitution. |
+| BP42-AT-06 Separation of duties | Existing BP30 independent-approval/execution contract and BP11 emergency override integration. | PARTIAL | Map all restricted workflows and prove independent execution/review where required. |
+| BP42-AT-07 Temporary/delegated authority | In-memory and durable issuer-bound, scoped, time-bounded delegation and revocation tests. | PARTIAL | Complete policy governance, subdelegation rules and all-consumer expiry/revocation checks. |
+| BP42-AT-08 NPC/player separation | Canonical player/NPC Director actors; trusted host adapter rejects forged identities and credentials. | PARTIAL | Prove restricted NPC knowledge and player-private material across all NPC/domain paths. |
+| BP42-AT-09 Hidden-truth firewall | Central exact player-only `bingo` gate and command/actor tests. | PARTIAL | Adversarial coverage of every search, summary, AI, error, export and indirect inference path. |
+| BP42-AT-10 Output enforcement | BP09/BP11 field redaction, BP41 notification/report/mailbox gates and guarded report-export snapshot. | PARTIAL | Implement/verify any real download adapter and cover search, generated dialogue, errors, media, maps and other outputs. |
+| BP42-AT-11 Sensitive data handling | Field allowlists, deny precedence, unknown-field omission and default-deny sensitive person resources. | PARTIAL | Domain-specific classification and masking matrix for all protected record categories. |
+| BP42-AT-12 Audit and review | Durable PostgreSQL audit continuity, owner-level update/delete rejection, process-local hash chain and outage-denial audit. | PARTIAL | Independent audit review, retention, monitoring and recovery evidence. |
+| BP42-AT-13 Integration enforcement | BP09, BP11, BP12, BP30, BP41 and Simulation Director integration evidence. | PARTIAL | Complete consumer inventory and prove no local bypass or stale cached grant in remaining domains. |
+| BP42-AT-14 Adversarial evidence | Default deny, explicit deny, provider outage, actor mismatch, source/field denial, export denial, delegation expiry/revocation and audit tampering tests. | PARTIAL | Full cross-role, cross-case, concurrency, expiry, export and recovery matrix under BP43. |
+
+**No criterion is marked fully verified by this ledger.** The implementation is materially stronger, but the formal completion gate remains unmet. The next implementation priority is a bounded consumer-integration audit for BP42-AT-13 and BP42-AT-10, followed by only the concrete missing gates found there. No production Neon operation was performed.
