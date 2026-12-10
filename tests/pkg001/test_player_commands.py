@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -59,7 +59,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -78,7 +78,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -90,6 +90,16 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command("dispatch").ok)
         self.assertTrue(parse_player_command("investigation list").ok)
         self.assertTrue(parse_player_command("surveillance list").ok)
+        self.assertTrue(parse_player_command("arrest list").ok)
+        self.assertTrue(parse_player_command('arrest consider A1 C1 P1 SRC-1 AUTH-1 "Fictional grounds"').ok)
+        self.assertTrue(parse_player_command('arrest decide A1 AUTHORISED DEC-1 "Approved"').ok)
+        self.assertTrue(parse_player_command('arrest execute A1 COMPLETED "NPC carried out arrest"').ok)
+        self.assertTrue(parse_player_command("arrest warrant W1 C1 PLACE-1 PREMISES ROOM-A AUTH-1 EXP-1").ok)
+        self.assertTrue(parse_player_command('arrest warrant-decide W1 ISSUED "Approved"').ok)
+        self.assertTrue(parse_player_command("arrest search S1 C1 PLACE-1 PREMISES AUTH-1 ROOM-A").ok)
+        self.assertTrue(parse_player_command('arrest search-state S1 AUTHORISED "Approved"').ok)
+        self.assertTrue(parse_player_command('arrest seizure S1 EX-1 AUTH-1 "Item recovered"').ok)
+        self.assertFalse(parse_player_command("arrest execute A1 COMPLETED").ok)
         self.assertTrue(parse_player_command('surveillance create OP-1 CASE-1 INV-1 AUTH-1 AREA-1 "Check a timeline"').ok)
         self.assertTrue(parse_player_command('surveillance source OP-1 SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Limited view"').ok)
         self.assertTrue(parse_player_command('surveillance observe OP-1 OBS-1 SRC-1 uncertain "Vehicle passed" "Partial view"').ok)
