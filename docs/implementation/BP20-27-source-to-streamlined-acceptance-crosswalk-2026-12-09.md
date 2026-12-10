@@ -109,7 +109,9 @@
 | BP24-AT-08 | BP27/BP42 access and disclosure | No dedicated permissions/disclosure test identified |
 | BP24-AT-09 | Durable recovery and BP43 evidence | No focused test demonstrates BP39 restore or BP43 end-to-end evidence |
 
-**Unproven:** examiner competence evidence, equipment/reference standards, sample consumption and return reconciliation, validated controls/deviations, independent review depth, disclosure permissions and persistence.
+**Player-facing implementation:** `forensics list/request/show/status/finding/report/addendum` commands reuse the existing BP24 runtime through `runtime/player_interface.py`. The focused interface test covers request, NPC examiner assignment, examination progress, findings and limitations, completion/review, report issuance, addendum versioning, show/list output and rejection. GitHub Actions run **48546863491** on commit `cb6bab9d7ca932075260fc94bca659d396ae9970` passed all **30/30 jobs**, including `fast-forensic-examination` and `fast-player-interface`. This verifies the compact runtime and player command path; it does not prove every formal criterion or durable persistence.
+
+**Unproven:** examiner competence evidence, equipment/reference standards, sample consumption and return reconciliation, validated controls/deviations, independent review depth, disclosure permissions, BP38/BP39 durable recovery and BP43 criterion-level evidence. BP24 remains PARTIAL.
 
 ## BP25 — Arrests and warrants (10 formal criteria)
 
