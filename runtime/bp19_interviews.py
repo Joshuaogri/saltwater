@@ -251,16 +251,14 @@ def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
         raise InterviewError("NPC turn speaker must use an NPC reference")
     if not isinstance(source_ref, str) or not source_ref.strip():
         raise InterviewError("NPC turn requires a known source reference")
-    if source_ref.startswith("BP14:"):
-        raise InterviewError("NPC interview turns cannot cite hidden occurrence truth")
     if not isinstance(known_source_refs, (tuple, list, set, frozenset)):
         raise InterviewError("NPC known sources must be an explicit collection")
     if any(not isinstance(ref, str) or not ref.strip() for ref in known_source_refs):
         raise InterviewError("NPC known sources must contain non-empty source references")
-    if any(ref.startswith("BP14:") for ref in known_source_refs):
-        raise InterviewError("NPC knowledge cannot include hidden occurrence truth")
     if source_ref not in known_source_refs:
         raise InterviewError("NPC cannot answer from an undisclosed or unknown source")
+    if source_ref.startswith("BP14:") or any(ref.startswith("BP14:") for ref in known_source_refs):
+        raise InterviewError("NPC interview turns cannot cite hidden occurrence truth")
     return _append_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
                         content=content, tick=tick, source_ref=source_ref)
 
