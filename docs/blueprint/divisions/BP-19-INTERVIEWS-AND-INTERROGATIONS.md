@@ -607,7 +607,7 @@ This detailed design source remains a draft for unimplemented capabilities; the 
 - User approval: **PENDING**
 - Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections, active-episode participant validation and simple player commands for list/create/show/start/turn/complete).
 - Test execution: **BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group. The new player-command tests are awaiting the current GitHub Actions run.
-- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, actual runtime injection of the NPC Director responder and durable BP38/BP39 persistence remain unverified.
+- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, host wiring and generated dialogue from the NPC Director responder, and durable BP38/BP39 persistence remain unverified. The interview boundary now enforces explicit known-source attribution and rejects BP14 hidden-truth sources.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance planning/authorisation, observation operations, technical monitoring, source/coverage/collection/retrieval and surveillance products, while BP-23 owns evidential continuity after collection.
@@ -629,7 +629,7 @@ Implemented in `runtime/bp19_interviews.py`:
 - Player-command interview records are held in the current interface session only; they are not yet durable across a new session.
 - No database persistence or Neon writes; durable storage belongs to BP38/BP39.
 
-This is a compact executable baseline, not completion of the 12 formal BP19 acceptance criteria. The legacy INT-AT list is not an additional acceptance denominator. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, NPC knowledge constraints and durable persistence remain assigned to their owning blueprints/integration stage.
+This is a compact executable baseline, not completion of the 12 formal BP19 acceptance criteria. The legacy INT-AT list is not an additional acceptance denominator. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, live NPC Director host wiring/dialogue generation and durable persistence remain assigned to their owning blueprints/integration stage. The interview record function itself enforces the known-source list and rejects BP14 hidden-truth references.
 
 Focused tests: `tests/pkg001/test_bp19_interviews.py`; included in fast feedback. Execution awaits GitHub Actions.
 
