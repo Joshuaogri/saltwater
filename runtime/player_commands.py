@@ -823,7 +823,7 @@ def parse_player_command(
             "list": (1, "court list"),
             "receive": (4, "court receive <proceeding-id> <legal-referral-id> <filing-ref>"),
             "show": (2, "court show <proceeding-id>"),
-            "hearing": (3, 'court hearing <proceeding-id> <hearing-ref> "<reason>"'),
+            "hearing": (4, 'court hearing <proceeding-id> <hearing-ref> "<reason>"'),
             "hear": (4, 'court hear <proceeding-id> <HELD|ADJOURNED|CANCELLED> "<reason>"'),
             "material": (5, 'court material <proceeding-id> <source-ref> <RECEIVED|ADMITTED|LIMITED|EXCLUDED|DISPUTED> "<reason>"'),
             "verdict": (5, 'court verdict <proceeding-id> <GUILTY|NOT_GUILTY|DISMISSED|UNRESOLVED> <decision-ref> "<reason>"'),
