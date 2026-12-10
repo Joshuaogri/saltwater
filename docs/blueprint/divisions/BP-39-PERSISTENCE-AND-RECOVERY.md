@@ -521,4 +521,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Focused verification
 
-The compact BP39 recovery adapters are verified by the focused workflow `.github/workflows/bp39-focused.yml`, which compiles `runtime/recovery.py` and `runtime/bp11_recovery.py` and runs `tests.pkg001.test_recovery` plus `tests.pkg001.test_bp11_recovery`. This is contract-level evidence only. It does not claim operational production backups, live Neon PITR, a production restore, measured provider RPO/RTO or universal domain-owner registration.
+The compact BP39 recovery adapters passed focused workflow run `48558952406`, which compiled `runtime/recovery.py` and `runtime/bp11_recovery.py` and ran `tests.pkg001.test_recovery` plus `tests.pkg001.test_bp11_recovery`. This is contract-level evidence only. It does not claim operational production backups, live Neon PITR, a production restore, measured provider RPO/RTO or universal domain-owner registration. The full BP39 division remains PARTIAL until those operational items are separately approved and evidenced.
