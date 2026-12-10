@@ -362,7 +362,7 @@ test("BP40 runtime result panels preserve long text and expose accessible contro
 test("BP40 does not claim the separate BP41 report and notification service is connected", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   assert.ok(app.includes("The separate BP41 report/notification service is not yet connected to the player runtime."));
-  assert.ok(app.includes('reports-notifications:{title:"Reports and notifications"'));
+  assert.ok(app.includes('"reports-notifications":{title:"Reports and notifications"'));
 });
 
 test("BP40 workspace panel executes one authenticated owner command and renders its response", async () => {
