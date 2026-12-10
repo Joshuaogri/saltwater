@@ -437,3 +437,14 @@ The authenticated officer `incident report` command now uses the existing BP12 `
 The player application's BP35 dispatcher now registers `bp12:incident:created`, a read-only reconciler that checks the canonical incident and its original creation-event causation. Once that owner handler succeeds, the existing completion listener asks the BP42-authorised NPC Director to persist the alert as a deterministic BP38 mailbox record. `INCIDENT_CREATED` is shown in the separate BP41 Notifications folder as **New incident reported**.
 
 Focused code verification passed in [Saltwater fast feedback run 48665712477](https://github.com/Joshuaogri/saltwater/actions/runs/48665712477). This does not establish live database execution: no live PostgreSQL runtime, event dispatch, notification persistence or restart recovery was tested. Case assignment, overdue tasks, leave decisions, Chief updates and official reports remain separate work. **BP41 remains PARTIAL.**
+
+
+## 19. BP15 case-owner assignment notification bridge — 2026-12-10
+
+The authenticated player command now uses BP15's existing case ledger writer. The assignment is a compare-and-set operation: the player must supply the expected current owner (or `-` for an unassigned case), a new owner, reason, source reference and idempotency key. The player actor and current simulation tick are supplied by trusted runtime context.
+
+Within the same PostgreSQL transaction, the writer records the append-only BP15 assignment, creates the canonical `CASE_OWNER_ASSIGNED` source event and queues its BP35 work item. The source event is the work item's causation record; the BP15 case-history identity is not incorrectly reused as a simulation-event ID. Stable idempotency keys make retries replay-safe. If the event type is unavailable, the whole transaction fails rather than leaving a changed owner without its event.
+
+Migration `0103_bp15_case_owner_assignment_event.sql` registers the event type. The player application registers a read-only BP15 reconciler that checks the case-history row and canonical source-event attributes. On successful reconciliation, the existing BP42-authorised Simulation Director and BP38-backed BP41 completion listener create a deterministic alert titled **Case owner assigned** in Notifications.
+
+The focused test group now includes command parsing, player command execution, PostgreSQL adapter/outbox contract, event reconciliation and application handler registration. Verification is pending. This remains source-code/test integration only: no live PostgreSQL dispatch, BP38 notification persistence or BP39 restart recovery has been exercised. No production Neon migration/write/import or Vercel operation was performed. **BP41 remains PARTIAL.**
