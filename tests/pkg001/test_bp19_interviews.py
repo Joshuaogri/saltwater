@@ -1,6 +1,6 @@
 import unittest
 from runtime.bp19_interviews import (
-    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative
+    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute
 )
 
 
@@ -136,6 +136,26 @@ class BP19InterviewTests(unittest.TestCase):
             record_derivative(r, derivative_id="bad-1", kind="SUMMARY",
                               content="Unsupported source.", source_turn_ids=("missing",),
                               actor="player", tick=4)
+
+
+    def test_dispute_appends_without_changing_original(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="I arrived at noon.", tick=3)
+        r = record_dispute(r, dispute_id="dispute-1", target_ref="t1",
+                           reason="Participant disputes the recorded wording.",
+                           status="OPEN", actor="player", tick=4)
+        self.assertEqual(r.turns[0].content, "I arrived at noon.")
+        self.assertEqual(r.events[-1].action, "RECORD_DISPUTE")
+        self.assertIn("status=OPEN", r.events[-1].detail)
+
+    def test_dispute_requires_existing_target_and_valid_status(self):
+        r = self.active()
+        with self.assertRaises(InterviewError):
+            record_dispute(r, dispute_id="dispute-1", target_ref="missing",
+                           reason="Dispute", status="OPEN", actor="player", tick=3)
+        with self.assertRaises(InterviewError):
+            record_dispute(r, dispute_id="dispute-1", target_ref="missing",
+                           reason="Dispute", status="GUILTY", actor="player", tick=3)
 
     def test_closed_interview_cannot_receive_derivatives(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
