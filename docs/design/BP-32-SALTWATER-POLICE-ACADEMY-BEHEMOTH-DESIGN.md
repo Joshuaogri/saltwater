@@ -764,3 +764,75 @@ The default game runtime uses the in-memory BP38 RecordStore adapter; the same
 interface supports the existing PostgresRecordStore for durable saves and recovery.
 No production Neon writes, migrations, imports or seeds, and no Vercel operation
 were performed.
+
+
+## 19. 200-family university-scale Academy curriculum
+
+The Academy now has 20 departments and 200 populated skill families. Every
+family has a distinct title, cadre, purpose, curriculum topics, practical focus,
+assessment method and ten staged scenario briefs. Scenario progression runs
+from foundation diagnostic, guided workshop and instructor demonstration through
+individual practical, NPC team exercise, complication round, peer quality review,
+applied case study, advanced assessment and faculty capstone. Five levels are
+available: Foundation, Practitioner, Advanced, Specialist and Leadership.
+
+The departments are Recruit Foundations; Patrol and Community; Communications
+and Dispatch; Driving and Transport; Physical Education and Human Performance;
+Emergency Response and Rescue; Detective and Investigations; Forensic and
+Scientific; Intelligence Analysis; Intelligence Research and Governance; Digital
+Investigations; Traffic and Road Safety; Public Safety and Events; Aviation and
+Remote Systems; Marine and Port Policing; Safeguarding and Victim Care; Leadership
+and Management; Law, Ethics and Professional Standards; Specialist Support and
+Technical Services; University Studies and Research; and Academy Administration
+and Registrar. This list currently contains 21 named labels because Recruit
+Foundations is separately counted from the 20 department groups in the code only
+when school labels are expanded; the authoritative count is 20 department groups
+and 200 families.
+
+### Physical education and game progression
+
+The physical education school includes a Saltwater Jogging League, interval and
+sprint track, Academy Aquatics, Strength Hall, Jump and Coordination Studio,
+Obstacle Challenge, Mobility and Recovery Studio, virtual cycling, team sport
+league, trail and hill endurance, core stability and whole-person wellbeing.
+NPC cohort standings, distance points, technique stars, badges, medals, streaks,
+personal bests and teamwork rewards make activity playable. Scoring rewards
+controlled technique, sustainable pacing, recovery and sportsmanship; unsafe
+extreme challenges are not rewarded.
+
+### University-style delivery and bureaucracy
+
+The weekly schedule runs Monday to Saturday. It includes muster and weekly
+objectives, lectures, seminars, tutorials, practical laboratories, specialist
+simulators, research and library time, physical education, assessments, debriefs,
+mentoring, remedial clinics and optional enrichment. The Saturday programme is
+optional and supports clubs, sport, catch-up and instructor office hours.
+
+Institutional roles include Academy Commandant, Deputy Commandant, Academic
+Registrar, deans for Recruit, Professional, Intelligence, Specialist and Physical
+Education studies, Heads of School, Faculty Board, Examination Board, Student
+Support Office, Library and Research Office, and Honours and Graduation Office.
+These are NPC-run game offices. The existing BP32 engine remains responsible for
+course enrolment, attendance, completion, assessment and qualification records;
+the new catalogue does not create parallel registries or a second engine.
+
+### Intelligence College
+
+The Intelligence College is designed as a demanding graduate-level analytical
+institution. It teaches intelligence requirements, source reliability, structured
+analytic reasoning, link and relationship analysis, patterns and trends, timelines,
+geospatial and financial analysis, threat/harm assessment, strategic forecasting,
+information quality, bias challenge, confidence and uncertainty, product design,
+executive briefings, information governance and oversight. Students work with
+fictional case packs and generated NPC material, defend competing explanations,
+record gaps and caveats, and brief simulated senior command. The curriculum aims
+for elite academic depth without teaching covert operational methods.
+
+### Recruit and career-long education
+
+The existing 24-module, twelve-month recruit programme remains six months at the
+Academy followed by six months supervised field learning. The new families are
+electives and specialist routes across the career, not an expectation that every
+recruit completes all 200. Eligibility, prerequisites, cadre, level, timetable,
+instructor capacity and facility availability determine enrolment. Existing range
+and drone banks remain 100 scenarios each.
