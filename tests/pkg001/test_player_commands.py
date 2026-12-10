@@ -197,6 +197,25 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertFalse(parse_player_command("intelligence product P T S -1 ITEM-1 LOW \"x\" \"y\" \"z\" \"w\"").ok)
         self.assertFalse(parse_player_command("intelligence unknown").ok)
 
+    def test_scene_commands_parse_and_validate(self):
+        commands = (
+            "scene list",
+            'scene create SC-1 ROOM BP04:PREM-1 AUTH-1 "Examine location"',
+            "scene show SC-1",
+            'scene state SC-1 CONTROLLED "Ready for examination"',
+            "scene access SC-1 ACCESS-1 PERSON-1 FIRST_RESPONDER ENTER Initial_response ZONE-1 NONE_REPORTED",
+            'scene area SC-1 AREA-1 "North room" "Not assessed"',
+            'scene area-status SC-1 AREA-1 PARTIAL "Furniture blocks corner" "Incomplete coverage"',
+            'scene note SC-1 NOTE-1 "A mark is visible" BP20:OBS-1 DIRECT "Origin unknown"',
+            'scene recovery SC-1 BP23:REC-1 "Possible exhibit"',
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(parse_player_command(command).ok)
+        self.assertFalse(parse_player_command("scene state SC-1 INVALID \"Reason\"").ok)
+        self.assertFalse(parse_player_command("scene access SC-1 A P R UNKNOWN purpose zone NONE").ok)
+        self.assertFalse(parse_player_command("scene unknown").ok)
+
     def test_distinct_typed_parse_errors(self):
         cases = (
             ("", ParseErrorCode.EMPTY_INPUT),
