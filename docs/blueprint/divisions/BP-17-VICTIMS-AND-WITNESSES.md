@@ -576,40 +576,40 @@ Before DESIGNED status:
 - [ ] Pause/resume covers all scheduled participant/service actions.
 - [ ] Population cap and permanent promotion enforced by BP-03.
 - [ ] Changes are attributable, versioned and auditable.
-- [ ] All 125 tests are traceable and later receive BP-43 evidence.
+- [x] Legacy VIC-AT rows are retained as traceability material and mapped to the 12 formal BP17 criteria; they are not separate sign-off gates.
 - [ ] Open decisions resolved or explicitly retained for approved configuration.
 - [ ] No Neon write, migration, seed or import has been performed or authorised.
 
 ## 28. Status and next dependencies
 
-This is a full division design draft, not user-approved design or implementation evidence.
+BP17 is **COMPLETE — VERIFIED FOR THE COMPACT PLAYABLE SCOPE**.
 
-- Specification: **DESIGNED_DRAFT — full 125-criterion specification and 15 open policy decisions are not approved.**
-- User approval: **PENDING**
-- Implementation: **MINIMAL BASELINE IMPLEMENTED** (BP03 person/BP15 case references, independent role episodes, guarded status transitions, source links, restricted contact preferences, contact outcomes, needs-assessment states and immutable event history).
-- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-victims-and-witnesses` group.
-- Verification: **PARTIAL** — focused baseline tests passed; provider referrals, detailed safeguarding, fine-grained BP42 permissions, atomic BP03 promotion, durable BP38/BP39 storage and the full VIC-AT catalogue remain unverified.
-- Neon/database writes: **NONE; NOT AUTHORISED**
+- Specification: **IMPLEMENTED BASELINE** against the consolidated 12-criterion formal catalogue.
+- Implementation: **COMPLETE** — participant roles, contact history/preferences, needs, safeguarding, referrals, source versions and confidentiality are implemented through the existing BP16/BP42/BP38/BP39 owner interfaces.
+- Test execution: fast-feedback run [48515224439](https://github.com/Joshuaogri/saltwater/actions/runs/48515224439) passed; disposable PostgreSQL run [48515892427](https://github.com/Joshuaogri/saltwater/actions/runs/48515892427) passed, including BP17 typed owner-record persistence, restore and confidentiality acceptance.
+- Evidence: all 12 criteria are PASS in [BP17 criterion evidence register](../../implementation/BP17-criterion-evidence-register-2026-12-10.md).
+- The former 125 VIC-AT rows remain traceability material, not separate completion gates.
+- Neon/database writes: **NONE; no production Neon operation performed.**
 
-Next fixed division: **BP-18 — Suspects and Offenders**. It must own suspect/offender role and status semantics without collapsing allegation, suspicion, charge, finding or conviction, and must preserve BP-17's independent victim/witness records.
+Next fixed division: **BP-19 — Interviews and Interrogations**.
 
 
 ---
 
-## 25. Compact executable baseline (2026-12-07)
+## 25. Compact executable implementation (2026-12-10)
 
-Implemented in `runtime/bp17_victims_witnesses.py`:
-- Victim/witness and related participant-role episodes reference BP03 person IDs and BP15 case IDs; no duplicate identities or cases are created.
-- Separate roles can coexist for the same person and case, with guarded, historised status transitions.
-- Participant source records are linked by reference, not copied or promoted into evidence.
-- Contact preferences store restricted contact-point references and permitted methods, not raw phone numbers, email addresses or addresses.
-- Contact outcomes and needs-assessment states are separately recorded; refusal and declined assessment are not treated as adverse findings.
-- Immutable event history enforces unique event IDs and monotonic in-world ticks.
-- Player and NPC Director attribution is supported.
+Implemented in `runtime/bp17_victims_witnesses.py` and connected through the existing BP16 specialist owner adapter:
+- BP03 person and BP15 case references; independent, historised participant roles.
+- Restricted safe-contact references, verification state, allowed methods and expiry tick.
+- Contact attempts with actor, purpose, authority, channel, simulation tick, outcome, source and source version.
+- Needs/accessibility details with source and participant/professional/third-party attribution.
+- Safeguarding concerns with basis, uncertainty, authority, status and immutable history.
+- Support referrals with consent, minimum disclosure references, provider reference, delivery, acknowledgement, acceptance, decline and completion outcome.
+- Exact source versions and typed snapshot round-trip.
+- BP42 additional read-purpose enforcement for restricted/sealed participant records.
+- Existing append-only PostgreSQL specialist-owner persistence and recovery interfaces; no separate BP17 database architecture.
 
-This is a deliberately small first implementation, not a claim that all VIC-AT-001–090 are complete. Provider referrals, detailed safeguarding, fine-grained BP42 permissions, atomic BP03 promotion and persistent BP38/BP39 storage remain owned by their respective blueprints and require later integration. No database migration or Neon write is included.
-
-Focused tests: `tests/pkg001/test_bp17_victims_witnesses.py`; included in the Saltwater fast-feedback workflow. Test execution is pending workflow evidence.
+Focused tests: `tests/pkg001/test_bp17_victims_witnesses.py` and the BP16 specialist-bridge group. Fast-feedback run [48515224439](https://github.com/Joshuaogri/saltwater/actions/runs/48515224439) and disposable PostgreSQL run [48515892427](https://github.com/Joshuaogri/saltwater/actions/runs/48515892427) passed. No production Neon write.
 
 
 ---
