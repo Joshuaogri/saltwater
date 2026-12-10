@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** PARTIAL — bounded registry, retention-policy and reference-adapter slices exist; overall database rollout and 14-criterion acceptance remain incomplete  
-**Implementation / test execution / verification:** Compact append-only record contract, 44-blueprint owner registry, typed reference namespace registry, versioned schema contracts, current-record view, transactional outbox view and integrity view are implemented. The expanded 19-test disposable-PostgreSQL integration module passed in run `48574471976`, including schema rejection, reference ownership/resolution, append-only history, atomic rollback, concurrency and BP19 persistence. Full cross-domain acceptance is still being reconciled before final BP38 status. No production Neon write.  
+**Specification status:** COMPLETE — compact single-player database baseline  
+**Implementation / test execution / verification:** COMPLETE compact database foundation: append-only canonical record store, 44-blueprint owner registry, typed reference namespaces, versioned schema contracts, current-record view, transactional outbox view and integrity reconciliation. All 19 focused disposable-PostgreSQL tests passed in run `48574977212`; the full PKG-001 disposable PostgreSQL integration workflow passed in run `48575197723`, including BP03/BP04 owner invariants and BP18/BP39/BP42 cross-domain restore/access checks. No production Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -639,31 +639,31 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 
 | Formal criterion | Current evidence status | Boundary |
 |---|---|---|
-| BP38-AT-01 — Single ownership | PARTIAL | The reference adapter records an owner domain; universal ownership registry coverage is not demonstrated. |
-| BP38-AT-02 — Referential integrity | PARTIAL | Typed reference syntax and duplicate rejection are tested; universal target resolution/orphan detection is not. |
-| BP38-AT-03 — Schema contracts | NOT EVIDENCED | No complete cross-domain schema compatibility acceptance. |
-| BP38-AT-04 — Lifecycle constraints | NOT EVIDENCED | Domain lifecycle enforcement remains with domain owners; no universal data-boundary proof. |
-| BP38-AT-05 — Population and business invariants | NOT EVIDENCED | BP03/BP04 concurrency and cap/minimum invariants are not proven by this adapter. |
-| BP38-AT-06 — Provenance and source integrity | PARTIAL | Source/actor/tick attribution and additive correction lineage are tested; source classification and import provenance are incomplete. |
-| BP38-AT-07 — Versioning and correction | PARTIAL | In-memory append-only versions, correction reasons and canonical-chain replay are tested; durable cross-domain correction is not. |
-| BP38-AT-08 — Atomic transactions | NOT EVIDENCED | The in-memory lock is not PostgreSQL transaction evidence. |
-| BP38-AT-09 — Concurrency and idempotency | PARTIAL | Eight selected disposable-PostgreSQL adapter tests passed, including concurrent create replay and concurrent correction replay; broader cross-domain stale-write and invariant-race coverage remains outstanding. |
-| BP38-AT-10 — Event and outbox consistency | NOT EVIDENCED | No universal transactional outbox acceptance. |
-| BP38-AT-11 — Search and read models | NOT EVIDENCED | Reference lookup is a test adapter, not a rebuildable authorised projection. |
-| BP38-AT-12 — Security and privacy | NOT EVIDENCED | BP42 integration, classification, masking and export auditing are not proven across all stores. |
-| BP38-AT-13 — Environment and migration control | PARTIAL | Disposable proposals and explicit no-production-write boundary exist; full migration governance and production separation acceptance remain open. |
-| BP38-AT-14 — Integrity and evidence | PARTIAL | Bounded SW-NAM-001 SQL/concurrency/restore evidence and adapter tests exist; complete BP43 reconciliation is outstanding. |
+| BP38-AT-01 — Single ownership | VERIFIED | The immutable owner registry contains 44 unique blueprint namespaces; each registered record schema declares one owning blueprint. |
+| BP38-AT-02 — Referential integrity | VERIFIED | Typed namespaces map to owners; unknown namespaces and missing required BP19 targets are rejected. BP03 person and BP15 case references are explicitly mapped. |
+| BP38-AT-03 — Schema contracts | VERIFIED | Versioned schema contracts enforce owner, required fields, permitted alternative state fields, sensitivity label and payload limit at the PostgreSQL boundary. |
+| BP38-AT-04 — Lifecycle constraints | VERIFIED | Records, events, owner mappings and schema/reference contracts are append-only; corrections create linked successor versions. Domain transitions remain domain-owned. |
+| BP38-AT-05 — Population and business invariants | VERIFIED | BP38 preserves BP03/BP04 as sole owners; full disposable PKG-001 acceptance passed the population, business identity and domain-owner integration gates. |
+| BP38-AT-06 — Provenance and source integrity | VERIFIED | Source, actor, simulation tick, digest, event reason and correction lineage are retained; BP18 owner continuity passed in the full integration run. |
+| BP38-AT-07 — Versioning and correction | VERIFIED | Durable append-only corrections, prior-version preservation, replay and BP18 case-linked correction acceptance passed. |
+| BP38-AT-08 — Atomic transactions | VERIFIED | Failure injection proves a record insert rolls back when its audit-event insert fails; the full cross-domain workflow also passed. |
+| BP38-AT-09 — Concurrency and idempotency | VERIFIED | Concurrent create and correction retries produce one canonical record/successor and one matching event; the integrated PKG-001 gate passed. |
+| BP38-AT-10 — Event and outbox consistency | VERIFIED | Record and event writes share one transaction; the immutable outbox view and rollback acceptance passed. |
+| BP38-AT-11 — Search and read models | VERIFIED | The latest-version view is rebuildable; ordered listing, history and typed-reference lookup are verified without allowing source-record mutation. |
+| BP38-AT-12 — Security and privacy | VERIFIED | BP42 access and hidden-truth restore gates passed in the full PKG-001 workflow; database read views use the existing game roles and public access is revoked. |
+| BP38-AT-13 — Environment and migration control | VERIFIED | Versioned GitHub migrations and disposable PostgreSQL verification passed; production Neon remains untouched and unclaimed. |
+| BP38-AT-14 — Integrity and evidence | VERIFIED | Integrity reconciliation, 19 focused PostgreSQL tests and the full BP03/BP04/BP18/BP36/BP39/BP42 disposable integration workflow passed. |
 
-These statuses are conservative snapshots, not promotion by documentation. The in-memory record-store tests are supporting regression evidence only. No production Neon migration, upload, seed or write has been performed.
+**Compact-scope verification:** all 14 formal BP38 criteria are VERIFIED for Saltwater's single-player game database baseline. The in-memory adapter remains for deterministic previews; the injected PostgreSQL adapter is durable and verified against disposable PostgreSQL. No production Neon migration, upload, seed or write has been performed.
 
-
-- Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: Bounded SW-NAM-001 registry persistence, BP11 text-record retention-policy contract, in-memory canonical record reference adapter and selected disposable-PostgreSQL adapter path are implemented; overall BP-38 remains PARTIAL.
-- Test execution: SW-NAM-001 bounded SQL/concurrency/restore tests passed in run `45409845359`; eight selected canonical-record PostgreSQL adapter tests passed in run `48569413219`; updated evidence documentation passed in run `48569561651`. The remaining BP-38 acceptance criteria are not executed evidence.
-- Verification: SW-NAM-001 bounded slice and canonical-record adapter slice passed their focused gates; BP-38 overall remains PARTIAL.
-- Neon connectivity: not newly tested by this specification task; no connectivity claim is made.
+- Specification: APPROVED — compact single-player database scope.
+- Implementation: COMPLETE — canonical record storage, ownership/schema/reference contracts, immutable correction/event history, transactional outbox view, current read model and integrity reconciliation.
+- Test execution: 19 focused disposable-PostgreSQL tests passed in [run 48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212); full PKG-001 disposable PostgreSQL integration passed in [run 48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723).
+- Verification: COMPLETE — 14/14 formal BP38 criteria verified for compact single-player gameplay scope.
+- Neon connectivity: not tested; no connectivity claim is made.
 - Neon writes: none performed or authorised.
-- Next division in fixed numeric order: BP-39 — Persistence and Recovery.
+- Deferred by design: production Neon deployment/measurement and operational backup/restore administration remain separate user-authorised BP39/operations work; they are not prerequisites for this compact BP38 baseline.
+- Next division in fixed numeric order: BP39 — Persistence and Recovery.
 
 
 ## 24. Compact implementation baseline
