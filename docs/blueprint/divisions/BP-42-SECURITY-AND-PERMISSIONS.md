@@ -615,3 +615,10 @@ Regression tests prove a permitted participant-role projection, omission of an u
 ## 43. BP18 suspect/offender role-view verification
 
 BP18 already exposes `authorised_role_view_bp42`, which requires a canonical BP42 actor and independent `suspect.read` decisions for every field in the case-scoped role view. The existing BP18 tests exercise denial without grants and permitted field-scoped views. The focused BP42 workflow now runs the full BP18 suspect/offender suite so this integration remains part of the security regression gate. This verifies the role-view boundary only; it does not imply BP18 mutation, search, export or every derivative is universally guarded. No production Neon operation was performed.
+
+
+## 44. BP16 investigative output and hidden-truth verification
+
+BP16 already exposes a shared output gateway for dialogue, search, counts, caches, media, reports, notifications, exports and visualisations. The gateway requires an investigation-level BP42 decision, individual source-read decisions for source-bearing channels, rejects protected hidden-truth keys recursively and returns a detached JSON-safe payload. Existing tests cover all supported channels, source denial, default deny and nested hidden-truth payload rejection.
+
+The focused BP42 workflow now runs `tests/pkg001/test_bp16_access.py` as a required step. This is the strongest existing cross-channel output contract, but the gateway's presence does not prove every other domain routes through it. No production Neon operation was performed.
