@@ -208,18 +208,14 @@ def record_contact_outcome(record, *, outcome, actor_ref, tick, reason, event_id
                            purpose, channel, authority_ref, source_ref=None):
     if outcome not in CONTACT_OUTCOMES:
         raise ParticipantError("unknown contact outcome")
-    purpose = _required(purpose, "contact purpose")
-    channel = _required(channel, "contact channel")
-    authority = _required(authority_ref, "contact authority")
-    source = _required(source_ref, "contact source") if source_ref else None
-    event = ParticipantEvent(event_id, "CONTACT_" + outcome, _actor(actor_ref),
-        tick, _required(reason, "reason"), record.roles[0].participant_id,
-        purpose, channel, authority, source, None)
-    if type(tick) is not int or (record.events and tick < record.events[-1].tick):
-        raise ParticipantError("event tick must be monotonic")
-    if any(e.event_id == event_id for e in record.events):
-        raise ParticipantError("event IDs must be unique")
-    return replace(record, events=record.events + (event,))
+    events = _append(record, event_id=event_id, kind="CONTACT_" + outcome,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id,
+        purpose=_required(purpose, "contact purpose"),
+        channel=_required(channel, "contact channel"),
+        authority_ref=_required(authority_ref, "contact authority"),
+        source_ref=_required(source_ref, "contact source") if source_ref else None)
+    return replace(record, events=events)
 
 
 def set_needs_state(record, *, state, actor_ref, tick, reason, event_id):
@@ -240,7 +236,7 @@ def record_need(record, *, category, detail, source_ref, attributed_to,
     need = ParticipantNeed(category, detail, source, attribution, tick)
     events = _append(record, event_id=event_id, kind="NEED_DETAIL_RECORDED",
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, source_ref=source, source_version=1)
     return replace(record, needs_state="NEEDS_RECORDED",
                    needs_details=record.needs_details + (need,),
                    source_refs=record.source_refs + (() if source in record.source_refs else (source,)),
@@ -260,9 +256,11 @@ def record_safeguarding_concern(record, *, concern_id, basis, uncertainty,
         _required(authority_ref, "safeguarding authority"), "OPEN", tick)
     events = _append(record, event_id=event_id, kind="SAFEGUARDING_CONCERN_RECORDED",
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, authority_ref=authority_ref,
+        source_ref=item.source_ref, source_version=1)
     return replace(record, safeguarding=record.safeguarding + (item,),
                    source_refs=record.source_refs + (() if item.source_ref in record.source_refs else (item.source_ref,)),
+                   source_versions=record.source_versions + (() if item.source_ref in record.source_refs else ((item.source_ref, 1),)),
                    events=events)
 
 
