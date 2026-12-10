@@ -590,3 +590,40 @@ class PostgresRecordStore:
                 return tuple(records)
         finally:
             conn.close()
+
+
+    def list_records(self, owner_domain: str, record_type: str) -> tuple[CanonicalRecord, ...]:
+        """List latest records for one owner/type without exposing historical duplicates."""
+        owner = InMemoryRecordStore._text(owner_domain, "owner_domain", _DOMAIN, 48)
+        kind = InMemoryRecordStore._text(record_type, "record_type", _TYPE, 64)
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT r.record_id,r.owner_domain,r.record_type,r.schema_version,r.version,
+                           r.payload_json,r.references_json,r.source_ref,r.actor_ref,
+                           r.recorded_tick,r.idempotency_key,r.supersedes_record_id
+                    FROM sw_core.canonical_record r
+                    WHERE r.owner_domain=%s AND r.record_type=%s
+                      AND NOT EXISTS (
+                        SELECT 1 FROM sw_core.canonical_record child
+                        WHERE child.supersedes_record_id=r.record_id
+                      )
+                    ORDER BY r.recorded_tick,r.record_id
+                    """, (owner, kind),
+                )
+                rows = cur.fetchall()
+                records = []
+                for row in rows:
+                    payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
+                    refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
+                    records.append(CanonicalRecord(
+                        row[0],row[1],row[2],row[3],row[4],
+                        json.dumps(payload,ensure_ascii=False,sort_keys=True,
+                                   separators=(",",":"),allow_nan=False),
+                        tuple(refs),row[7],row[8],row[9],row[10],row[11],
+                    ))
+                return tuple(records)
+        finally:
+            conn.close()
