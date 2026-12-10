@@ -89,7 +89,9 @@
 | BP23-AT-09 | Quarantine and exception history | `test_quarantine_preserves_history` |
 | BP23-AT-10 | BP42 controls and BP38/BP39 persistence | No focused test demonstrates fine-grained permissions or durable recovery |
 
-**Unproven:** detailed recovery metadata, full transfer condition/signature capture, opening/sampling controls, digital evidence, disclosure/court production, retention/disposal, fine-grained permissions and durable persistence.
+**Player-facing implementation:** `evidence list/register/show/custody/transfer/accept/reject/condition/package/forensic-submit/forensic-return/quarantine` commands now reuse the BP23 runtime through `runtime/player_interface.py`. `tests/pkg001/test_player_interface.py` covers intake, initial custody, pending transfer, receiver acceptance/rejection, condition, package/seal, forensic submission/return and quarantine; `tests/pkg001/test_player_commands.py` covers command parsing. GitHub Actions run **48545744602** on `7859815619ce49d497d578d778db343d68a5ceb3` passed all **40/40 jobs**, including `fast-evidence-management` and `fast-player-interface`. Exhibits are in-session only; no BP38/BP39 restore test is claimed.
+
+**Unproven:** detailed recovery metadata, full transfer condition/signature capture, opening/sampling controls, digital evidence, disclosure/court production, retention/disposal, BP42 controls, durable BP38/BP39 persistence/recovery and BP43 criterion-level evidence. BP23 remains PARTIAL.
 
 ## BP24 — Forensic examination (9 formal criteria)
 
