@@ -49,6 +49,19 @@ class Interview:
     turns: tuple[InterviewTurn, ...]
     events: tuple[InterviewEvent, ...]
     participant_roles: tuple[tuple[str, str], ...] = ()
+    derivatives: tuple["InterviewDerivative", ...] = ()
+
+
+@dataclass(frozen=True)
+class InterviewDerivative:
+    derivative_id: str
+    kind: str
+    content: str
+    source_turn_ids: tuple[str, ...]
+    actor: str
+    tick: int
+    source_language: str | None = None
+    target_language: str | None = None
 
 
 def _actor(value):
@@ -139,6 +152,8 @@ def record_notice(record, *, notice, recipient_ref, authority_ref, actor, tick, 
 def assign_participant_role(record, *, person_ref, role, actor, tick, event_id):
     """Record a simple episode-specific role for an existing participant."""
     _actor(actor)
+    if record.state not in {"PLANNED", "ACTIVE", "PAUSED"}:
+        raise InterviewError("participant roles can only change on an open interview")
     allowed = {"INTERVIEWEE", "INTERVIEWER", "RECORDER", "INTERPRETER",
                "REPRESENTATIVE", "SUPPORT", "OBSERVER"}
     if person_ref not in record.participants:
@@ -155,4 +170,37 @@ def assign_participant_role(record, *, person_ref, role, actor, tick, event_id):
     event = InterviewEvent(event_id, actor, tick, "PARTICIPANT_ROLE_ASSIGNED",
                           f"participant={person_ref}|role={role}")
     return replace(record, participant_roles=tuple(sorted(roles.items())),
+                   events=record.events + (event,))
+
+def record_derivative(record, *, derivative_id, kind, content, source_turn_ids, actor, tick,
+                      source_language=None, target_language=None):
+    """Append a clearly labelled transcript, translation, summary or adopted statement."""
+    _actor(actor)
+    if record.state not in {"PLANNED", "ACTIVE", "PAUSED"}:
+        raise InterviewError("derivatives can only be added to an open interview")
+    allowed = {"TRANSCRIPT", "TRANSLATION", "SUMMARY", "ADOPTED_STATEMENT"}
+    if kind not in allowed:
+        raise InterviewError("unknown interview derivative kind")
+    if not isinstance(derivative_id, str) or not derivative_id.strip() or derivative_id in {d.derivative_id for d in record.derivatives}:
+        raise InterviewError("derivative ID must be new and non-empty")
+    if not isinstance(content, str) or not content.strip():
+        raise InterviewError("derivative content is required")
+    sources = tuple(source_turn_ids)
+    known = {turn.turn_id for turn in record.turns}
+    if not sources or len(set(sources)) != len(sources) or any(source not in known for source in sources):
+        raise InterviewError("derivative must reference existing unique source turns")
+    for language in (source_language, target_language):
+        if language is not None and (not isinstance(language, str) or not language.strip()):
+            raise InterviewError("language labels must be non-empty when supplied")
+    if kind == "TRANSLATION" and (not source_language or not target_language):
+        raise InterviewError("translations require source and target language labels")
+    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns]
+                      + [item.tick for item in record.derivatives])
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
+        raise InterviewError("derivative tick must increase beyond the latest interview record")
+    item = InterviewDerivative(derivative_id, kind, content, sources, actor, tick,
+                               source_language, target_language)
+    event = InterviewEvent(f"derivative:{derivative_id}", actor, tick, "DERIVATIVE_ADDED",
+                           f"kind={kind}|sources={','.join(sources)}")
+    return replace(record, derivatives=record.derivatives + (item,),
                    events=record.events + (event,))
