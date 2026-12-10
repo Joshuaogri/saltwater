@@ -213,6 +213,41 @@ class BP41Tests(unittest.TestCase):
                              InteractionState.READ, actor_ref="npc-director:main")
         self.assertIn(("notification.interact.recipient", item.recipient_ref), calls)
 
+    def test_report_export_requires_distinct_export_permission_and_rechecks_sources(self):
+        report = self.service.issue_report(
+            report_type="case-summary", scope="district:5", period_label="today",
+            source_refs=("case:exportable",), content="approved summary",
+            actor_ref="player:1", generated_tick=5,
+            authorize=lambda scope, refs: True,
+            redact=lambda content, refs: "[REDACTED SUMMARY]",
+        )
+        calls = []
+        def policy(actor, action, resource, purpose):
+            calls.append((action, resource, purpose))
+            return action != "report.export" or purpose == "report_export"
+        service = NotificationReportService(authorize=policy)
+        service._reports[report.report_id] = report
+        with self.assertRaises(BP41Error):
+            service.export_report(report.report_id, actor_ref="player:1")
+        self.assertIn(("report.export", f"report:{report.report_id}", "report_export"), calls)
+
+        allowed_calls = []
+        def allow_export_deny_source(actor, action, resource, purpose):
+            allowed_calls.append((action, resource))
+            return action != "report.source.read"
+        restricted = NotificationReportService(authorize=allow_export_deny_source)
+        restricted._reports[report.report_id] = report
+        with self.assertRaises(BP41Error):
+            restricted.export_report(report.report_id, actor_ref="player:1")
+        self.assertIn(("report.source.read", "case:exportable"), allowed_calls)
+
+        permitted = NotificationReportService(authorize=lambda *args: True)
+        permitted._reports[report.report_id] = report
+        self.assertEqual(
+            permitted.export_report(report.report_id, actor_ref="player:1").content,
+            "[REDACTED SUMMARY]",
+        )
+
     def test_report_read_and_history_recheck_each_source_permission(self):
         report = self.service.issue_report(
             report_type="case-summary", scope="district:4", period_label="today",
