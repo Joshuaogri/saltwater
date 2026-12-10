@@ -16,6 +16,7 @@ on:
       - "runtime/bp15_case_management.py"
       - "runtime/bp17_victims_witnesses.py"
       - "runtime/bp18_suspects_offenders.py"
+      - "runtime/bp16_access.py"
       - "runtime/bp41_mailbox.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp42_game_access.py"
@@ -29,6 +30,7 @@ on:
       - "tests/pkg001/test_bp15_case_management.py"
       - "tests/pkg001/test_bp17_victims_witnesses.py"
       - "tests/pkg001/test_bp18_suspects_offenders.py"
+      - "tests/pkg001/test_bp16_access.py"
       - "tests/pkg001/test_bp41_mailbox.py"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
@@ -51,7 +53,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
@@ -62,6 +64,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP16 investigative output and hidden-truth tests
+        run: python -m unittest tests.pkg001.test_bp16_access -v
       - name: Run BP18 suspect/offender authorization tests
         run: python -m unittest tests.pkg001.test_bp18_suspects_offenders -v
       - name: Run BP17 participant output authorization tests
