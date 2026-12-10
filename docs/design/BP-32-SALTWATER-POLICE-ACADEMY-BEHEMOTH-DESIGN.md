@@ -445,24 +445,24 @@ The calendar remains lightweight. The player sees relevant events and obligation
 
 The Academy overview shows recruit cohort readiness, player's upcoming and overdue training, current qualifications and expiry, specialist pathway progress, elective credits, pending results, honours referrals and a short NPC activity summary. Department-level NPC reports may show completion rates, overdue obligations, school activity and capacity issues. These are game context, not an HR analytics platform.
 
-## 13. Compact formal acceptance catalogue
+## 13. Formal acceptance and supplementary scenario coverage
 
-The official BP32-AT catalogue is capped at **10 formal criteria** in the streamlined acceptance catalogue. The following 14 Academy scenario groups provide detailed coverage mapped to those ten criteria; they are not additional formal sign-off criteria.
+The official BP32-AT catalogue contains **10 formal criteria** in the streamlined acceptance catalogue: training catalogue; eligibility; enrolment and attendance; assessment; qualification award; competency records; remediation and appeal; instructor/resource capacity; NPC training; and persistence/evidence. All ten passed. The following 14 Academy scenario groups provide detailed coverage mapped to those ten criteria; they are not additional formal sign-off criteria.
 
-1. **ACA-01 Institution and schools:** overview exposes Academy leadership and defined schools/colleges.
-2. **ACA-02 Recruit intake:** a new recruit enters a cohort and receives a structured learning plan.
-3. **ACA-03 Recruit graduation:** graduation is blocked until mandatory modules, attendance and assessments are satisfied and authorised.
-4. **ACA-04 Shared course engine:** course versions, enrolment, attendance, completion, assessment and qualification award reuse existing BP32 workflow.
-5. **ACA-05 Mandatory recurrent learning:** obligations apply across all ranks including Chief and support due, booked, overdue, remedial, rebooked and renewed states.
-6. **ACA-06 Supervisory and command development:** programmes have visible prerequisites, progress and completion.
-7. **ACA-07 Intelligence College:** progressive foundation-to-leadership pathway with assessed analytical learning and specialist branches.
-8. **ACA-08 Specialist schools:** investigations, forensic, traffic, public-order and specialist-operations pathways exist without duplicating operational systems.
-9. **ACA-09 Aviation and Flight School:** flight pathway, examination, qualification, recurrent check and expiry are represented.
-10. **ACA-10 Advanced electives and credits:** optional advanced courses record credits and distinctions without automatic career changes.
-11. **ACA-11 Honours referral:** major-operation completion can create a referral linked to the existing operation reference.
-12. **ACA-12 Individual award assessment:** nominees are assessed against criteria; presence on an operation alone does not guarantee an award.
-13. **ACA-13 Medal issue and notification:** approved awards have individual citation, issue record and notification.
-14. **ACA-14 NPC operation and traceability:** NPC Director operates learners, instructors and assessors; records preserve course version, authority, evidence and in-game time.
+1. **Scenario group 01 Institution and schools:** overview exposes Academy leadership and defined schools/colleges.
+2. **Scenario group 02 Recruit intake:** a new recruit enters a cohort and receives a structured learning plan.
+3. **Scenario group 03 Recruit graduation:** graduation is blocked until mandatory modules, attendance and assessments are satisfied and authorised.
+4. **Scenario group 04 Shared course engine:** course versions, enrolment, attendance, completion, assessment and qualification award reuse existing BP32 workflow.
+5. **Scenario group 05 Mandatory recurrent learning:** obligations apply across all ranks including Chief and support due, booked, overdue, remedial, rebooked and renewed states.
+6. **Scenario group 06 Supervisory and command development:** programmes have visible prerequisites, progress and completion.
+7. **Scenario group 07 Intelligence College:** progressive foundation-to-leadership pathway with assessed analytical learning and specialist branches.
+8. **Scenario group 08 Specialist schools:** investigations, forensic, traffic, public-order and specialist-operations pathways exist without duplicating operational systems.
+9. **Scenario group 09 Aviation and Flight School:** flight pathway, examination, qualification, recurrent check and expiry are represented.
+10. **Scenario group 10 Advanced electives and credits:** optional advanced courses record credits and distinctions without automatic career changes.
+11. **Scenario group 11 Honours referral:** major-operation completion can create a referral linked to the existing operation reference.
+12. **Scenario group 12 Individual award assessment:** nominees are assessed against criteria; presence on an operation alone does not guarantee an award.
+13. **Scenario group 13 Medal issue and notification:** approved awards have individual citation, issue record and notification.
+14. **Scenario group 14 NPC operation and traceability:** NPC Director operates learners, instructors and assessors; records preserve course version, authority, evidence and in-game time.
 
 Each of the ten official BP32-AT criteria has focused, fast tests. The 14 scenario groups and detailed curriculum checks remain supplementary regression coverage. Do not expand beyond ten formal criteria without an explicit reason.
 
