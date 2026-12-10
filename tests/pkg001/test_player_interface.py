@@ -49,6 +49,35 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
 
+
+    def test_bp19_interview_commands_create_record_turn_and_complete(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        created = self.interface.execute('interview create INT-1 CASE-1 PERSON-1 "Establish timeline"')
+        self.assertTrue(created.ok, created.message)
+        self.assertIn("PLANNED", created.message)
+        started = self.interface.execute("interview start INT-1")
+        self.assertTrue(started.ok, started.message)
+        turn = self.interface.execute('interview turn INT-1 PERSON-1 QUESTION "Where were you?"')
+        self.assertTrue(turn.ok, turn.message)
+        shown = self.interface.execute("interview show INT-1")
+        self.assertTrue(shown.ok)
+        self.assertIn("Where were you?", shown.message)
+        self.assertTrue(self.interface.execute("interview complete INT-1").ok)
+        self.assertIn("COMPLETED", self.interface.execute("interview show INT-1").message)
+
+    def test_bp19_interview_turn_requires_active_play_and_registered_speaker(self):
+        self.assertFalse(self.interface.execute('interview create INT-2 CASE-1 PERSON-1 "Purpose"').ok)
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute('interview create INT-2 CASE-1 PERSON-1 "Purpose"').ok)
+        self.assertTrue(self.interface.execute("interview start INT-2").ok)
+        rejected = self.interface.execute('interview turn INT-2 UNKNOWN QUESTION "Words"')
+        self.assertFalse(rejected.ok)
+        self.assertIn("registered participant", rejected.message)
+
+    def test_bp19_interview_session_records_are_not_claimed_as_durable(self):
+        self.assertTrue(self.interface.execute("interview list").ok)
+        self.assertIn("session", self.interface.execute("interview list").message)
+
     def test_help_and_unknown_commands(self):
         self.assertIn("status", self.interface.execute("help").message)
         self.assertNotIn("bingo", self.interface.execute("help").message)
