@@ -264,6 +264,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
             rendered = service.show_interview("INV-PLAYER-E2E", "REQ-PLAYER-E2E")
         self.assertEqual(owner_port.reads, 1)
         self.assertIn("Interview INT-PLAYER-E2E", rendered)
+        self.assertIn("BP19 owner record version: 1", rendered)
         self.assertIn("Tick 3 | PERSON-E2E | ANSWER: I saw the delivery vehicle leave.", rendered)
         self.assertNotIn("hidden_truth", rendered)
 
