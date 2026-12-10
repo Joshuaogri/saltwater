@@ -61,7 +61,9 @@ class LearnerRecord:
     assessment_evidence_ref: str | None = None
     assessor_ref: str | None = None
     qualification_authority_ref: str | None = None
-    qualification_issuer_ref: str | None = None\n    qualification_action_ref: str | None = None\n    qualification_action_reason: str | None = None
+    qualification_issuer_ref: str | None = None
+    qualification_action_ref: str | None = None
+    qualification_action_reason: str | None = None
 
 
 def _append(events: tuple[TrainingEvent, ...], *, event_id: str,
