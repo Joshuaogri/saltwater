@@ -61,6 +61,9 @@ from runtime.bp12_incident_operational_events import PostgresIncidentCommandHand
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
 )
+from runtime.bp15_case_owner_assigned_handler import (
+    PostgresCaseOwnerAssignedReader, bp15_case_owner_assigned_handler_spec,
+)
 from runtime.bp12_incident_supervision import (
     BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,
     PostgresNPCCommanderSelector,
@@ -578,6 +581,9 @@ def create_postgres_player_application(
         event_engine.register(
             bp12_incident_created_handler_spec(PostgresIncidentCreatedReader(connect))
         )
+        event_engine.register(
+            bp15_case_owner_assigned_handler_spec(PostgresCaseOwnerAssignedReader(connect))
+        )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
     simulation_director = SimulationDirector(
@@ -620,7 +626,7 @@ def create_postgres_player_application(
         bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
         event_engine=event_engine,
-        event_handler_count=len(event_handlers) + (4 if event_engine is not None else 0),
+        event_handler_count=len(event_handlers) + (5 if event_engine is not None else 0),
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
