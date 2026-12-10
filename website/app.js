@@ -211,37 +211,47 @@ async function runRecordSearch(event){
  }catch(error){status.textContent=error.message||"The record search could not be completed.";results.innerHTML='<div class="record-empty">The search service is temporarily unavailable. No data has been changed.</div>'}
 }
 function consolePage(){
- return pageHead("BP40 · PLAYER INTERFACE","Player command console","Use the local navigation commands to move between existing screens. Game commands remain unavailable until a trusted session is connected.","NAVIGATION ONLY")+
- note("Navigation is live; the trusted backend command path already exists","PKG-005 implements the authenticated PostgreSQL player command runtime and PKG-006 implements the trusted host adapter. This website has no configured trusted host-session/credential provider or deployed transport, so it cannot call that path yet. No browser credential is accepted.")+
- '<div class="metric-grid">'+metric("PKG-005 runtime","IMPLEMENTED","Authenticated command entry point") + metric("PKG-006 adapter","IMPLEMENTED","Trusted host contract") + metric("Host credential provider","NOT CONNECTED","No trusted host session source") + metric("Browser transport","NOT DEPLOYED","No command API endpoint")+'</div>'+
- '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/navigation</span><b>LOCAL · READ-ONLY</b></div><div class="terminal-content"><pre id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; status\nNavigation-only mode. Runtime session disconnected.\nNo authoritative game state has been read or changed.</pre><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="120" autocomplete="off" placeholder="Type help, bridge, BP32, academy, map…" aria-label="Navigation command"><button type="submit">Run</button></form></div></div>'+
- '<div class="two-col">'+panel("Available navigation commands","These commands open existing website screens",list([["help","Show available local commands"],["bridge","Show backend and host-connection readiness"],["where","Show current workspace and BP owner"],["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open the existing specialist screen"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
- panel("Not connected","Game operations are not simulated here",list([["Police operations","Dispatch, patrol, arrest and case actions"],["Player identity","Trusted session required"],["Authorisation","Server-side player principal required"],["State changes","Owning domain service required"],["Simulation clock","Never advanced by navigation"]]))+'</div>';
+ return pageHead("BP40 · PLAYER INTERFACE","Player command console","Use the same-origin trusted host bridge for supported game commands; local screen navigation remains available.","HOST BRIDGE · SERVER CONFIGURATION REQUIRED")+
+ note("One command path; existing runtime retained","The browser sends only command_text and an optional request_reference to /api/player/command. The hosting server must authenticate its own session and inject TrustedHostContext plus the existing credential provider. No browser credential, player ID or permission is accepted.")+
+ '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP transport","ADDED","WSGI factory · same-origin route")+metric("Host session provider","HOST SETUP","Must be injected by server")+'</div>'+
+ '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/command</span><b>TRUSTED SERVER · NO BROWSER CREDENTIALS</b></div><div class="terminal-content"><pre id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; status\nThe command bridge will respond when the trusted host server is configured.\nLocal navigation remains available.</pre><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="256" autocomplete="off" placeholder="help, status, profile, recruit, dispatch…" aria-label="Player command"><button type="submit">Run</button></form></div></div>'+
+ '<div class="two-col">'+panel("Local navigation","These open existing website screens without changing game state",list([["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open existing specialist screens"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
+ panel("Supported backend commands","The existing command parser and PKG-005 authorization remain authoritative",list([["help · status · profile · career","Read player and runtime state"],["recruit · start · pause · resume · quit","Existing lifecycle and recruitment commands"],["dispatch · investigation · evidence","Existing domain commands; runtime permissions apply"],["find · inspect","Existing property and record lookups"],["workspace · workspaces · where","Player workspace navigation"]]))+'</div>';
 }
-function runConsoleNavigation(event){
+async function runConsoleNavigation(event){
  if(event)event.preventDefault();
  const field=$("player-command-input"),output=$("player-command-output");
  if(!field||!output)return;
- const raw=field.value.trim(),parts=raw.split(/\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
+ const raw=field.value.trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
  const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
- let message="",target="";
- if(!raw)message="Enter a command. Type help to see the navigation commands.";
- else if(command==="help")message="Commands: help | bridge | where | home | map | records | property | businesses | organisations | academy | tests | workspace BP01–BP44 | back";
- else if(command==="bridge")message="PKG-005 command runtime: implemented.\nPKG-006 trusted host adapter: implemented.\nHost credential provider: not connected.\nBrowser transport: not deployed.\nMode: navigation only; no game command was sent.";
- else if(command==="where")message="Current page: "+S.page+"\nBlueprint owner: "+(activeBlueprintId()||"none")+"\nMode: local navigation only; trusted host bridge not connected.";
- else if(command==="back"){message="Returning to the previous browser page.";output.textContent="saltwater > "+raw+"\n"+message;history.back();return}
- else if(command==="workspace"){
+ let target="";
+ if(!raw){output.textContent="Enter a command.";return}
+ if(command==="back"&&parts.length===1){history.back();return}
+ if(command==="workspace"&&parts.length===2){
   if(byId[arg])target=arg;
   else if(routes[(parts[1]||"").toLowerCase()])target=routes[(parts[1]||"").toLowerCase()];
-  else message="Unknown workspace. Use a BP01–BP44 identifier or type help.";
  }
- else if(routes[command])target=routes[command];
- else if(/^bp\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
- else message="Not connected: '"+raw+"' is not a local navigation command. No game action was executed and no state changed.";
+ else if(parts.length===1&&routes[command])target=routes[command];
+ else if(parts.length===1&&/^bp\\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
  if(target){go(target);return}
- output.textContent="saltwater > "+raw+"\n"+message;
- field.value="";
- field.focus();
+ field.disabled=true;
+ const form=$("player-command-form");
+ if(form){const button=form.querySelector("button");if(button)button.disabled=true}
+ output.textContent="saltwater > "+raw+"\\nSending one command to the trusted server…";
+ try{
+  const response=await fetch("/api/player/command",{
+   method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify({command_text:raw})
+  });
+  const data=await response.json();
+  output.textContent="saltwater > "+raw+"\\n"+(data.message||"Command unavailable.");
+  if(!response.ok)output.textContent+="\\nRequest status: "+response.status;
+ }catch(error){
+  output.textContent="saltwater > "+raw+"\\nTrusted host bridge unavailable. Configure the server-side session resolver and mount runtime.player_http.create_player_command_wsgi_app at /api/player/command. No game command was executed.";
+ }finally{
+  field.disabled=false;field.value="";field.focus();
+  if(form){const button=form.querySelector("button");if(button)button.disabled=false}
+ }
 }
 
 function testsPage(){
