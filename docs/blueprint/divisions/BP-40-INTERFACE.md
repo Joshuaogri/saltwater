@@ -315,7 +315,7 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 | BP40-AT-02 — Role-aware presentation | PARTIAL | Hidden-truth reveal uses an injected trusted service and BP16/dispatch adapters delegate to owning services; universal BP42 enforcement across every read, preview and output is not demonstrated. |
 | BP40-AT-03 — Clear state and next action | PASS for compact baseline | Typed parser errors, explicit runtime status, workspace capability and unavailable-adapter messages are covered by tests. |
 | BP40-AT-04 — Stable references | PARTIAL | BP04 property/address/business lookup and BP16 case-linked commands expose canonical IDs; universal person/case/incident/unit/location search and disambiguation are not complete. |
-| BP40-AT-05 — Error handling | PARTIAL | Malformed input, missing adapters and safe backend failure handling have regression coverage; the latest exception-redaction additions await CI and full cross-domain adversarial testing remains open. |
+| BP40-AT-05 — Error handling | PARTIAL | Malformed input, missing adapters and safe backend failure handling have regression coverage; exception-redaction regressions passed in focused run `48559583590`; full cross-domain adversarial testing remains open. |
 | BP40-AT-06 — Confirmation for consequential actions | NOT EVIDENCED | The command catalogue currently has no formal confirmation-required commands; owner-service confirmation and cancellation coverage is not reconciled end-to-end. |
 | BP40-AT-07 — Search and summaries | PARTIAL | Bounded BP04 lookup and BP16 player views exist; universal source-linked search, uncertainty display, summary provenance and permission-filtered counts are not proven. |
 | BP40-AT-08 — Pause and time | PASS for compact baseline | Workspace navigation and read-only views are tested across READY, RUNNING, PAUSED and STOPPED states without advancing world tick. |
@@ -359,7 +359,7 @@ Advanced search across every domain, full case/evidence/custody workbenches, exp
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change or data upload.
 
-**BP40 compact baseline status:** PARTIAL. The existing command/workspace regression group passed in run `48354880137`; the later safe-error redaction tests are committed but not yet verified. This baseline does not complete the 10 formal BP40 criteria.
+**BP40 compact baseline status:** VERIFIED. The independent command/workspace/interface regression suites and safe-error redaction tests passed in run `48559583590`. This compact baseline does not complete the 10 formal BP40 criteria; universal BP42 enforcement, full search/workspace coverage and accessibility acceptance remain partial.
 
 
 ---
@@ -371,4 +371,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Focused verification
 
-The compact command/workspace interface is rechecked by the independent BP40 workflow, which compiles the existing player command, interface and workspace modules and runs `test_player_commands`, `test_player_workspace` and `test_player_interface`. This verifies the compact text-first baseline only; it does not promote the full 10 formal criteria or claim universal BP42/accessibility coverage.
+The compact command/workspace interface passed independent workflow run `48559583590`, which compiled the existing player command, interface and workspace modules and ran `test_player_commands`, `test_player_workspace` and `test_player_interface`. This verifies the compact text-first baseline only; it does not promote the full 10 formal criteria or claim universal BP42/accessibility coverage.
