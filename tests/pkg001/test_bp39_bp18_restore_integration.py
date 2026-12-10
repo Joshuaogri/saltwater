@@ -1,6 +1,11 @@
 """BP18 owner restore and BP42 hidden-truth gates against disposable PostgreSQL."""
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 try:
@@ -167,6 +172,71 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
         self.assertEqual(view["bp03_person_id"], person_id)
         self.assertEqual(view["case_id"], case_a)
         self.assertNotIn("generator_truth", view)
+
+
+    def test_bp18_checkpoint_survives_physical_postgres_backup_and_restore(self):
+        if not shutil.which("pg_dump") or not shutil.which("pg_restore"):
+            self.skipTest("PostgreSQL backup/restore client tools are unavailable")
+        self.create_bp18_record("physical-restore")
+        checkpoint_id = self.recovery.capture_checkpoint(CheckpointSource(
+            "disposable-ci", "saltwater", "main", "saltwater_test",
+            "test:bp18-physical-restore", f"approval:bp18:physical:{self.prefix}",
+        ))
+
+        database_url = os.environ["DATABASE_URL"]
+        parts = urlsplit(database_url)
+        postgres_url = urlunsplit(parts._replace(path="/postgres"))
+        restored_name = f"bp18_restore_{self.prefix[:12]}"
+        restored_url = urlunsplit(parts._replace(path=f"/{restored_name}"))
+        created = False
+        try:
+            with tempfile.TemporaryDirectory(prefix="bp18-restore-") as directory:
+                dump_path = Path(directory) / "saltwater-disposable.dump"
+                dump = subprocess.run(
+                    ["pg_dump", "--format=custom", "--no-owner", "--no-acl",
+                     "--file", str(dump_path), database_url],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(dump.returncode, 0, dump.stderr[-4000:])
+                with psycopg.connect(postgres_url, autocommit=True) as admin:
+                    admin.execute(f'CREATE DATABASE "{restored_name}"')
+                created = True
+                restore = subprocess.run(
+                    ["pg_restore", "--exit-on-error", "--no-owner", "--no-acl",
+                     "--dbname", restored_url, str(dump_path)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(restore.returncode, 0, restore.stderr[-4000:])
+
+                restored_connect = lambda: psycopg.connect(restored_url)
+                restored_recovery = PostgresRecoveryStore(restored_connect)
+                report = restored_recovery.validate_checkpoint_with_domains(
+                    checkpoint_id,
+                    {
+                        "bp18_suspects_offenders": lambda snapshot: validate_bp18_checkpoint_records(
+                            restored_connect, snapshot
+                        ),
+                    },
+                    technical_gate_validators={
+                        "permission_hidden_truth": lambda snapshot: validate_hidden_truth_restore_gate(),
+                    },
+                    validate_domain_record_manifest=True,
+                )
+                self.assertEqual(report["gates"]["domain_record_manifest"]["status"], "pass")
+                self.assertEqual(report["gates"]["permission_hidden_truth"]["status"], "pass")
+                self.assertEqual(report["domain_owner_gates"]["bp18_suspects_offenders"]["status"], "pass")
+                with restored_connect() as conn:
+                    count = conn.execute(
+                        "SELECT count(*) FROM sw_core.canonical_record "
+                        "WHERE owner_domain='investigations' AND record_type='suspect.role' "
+                        "AND idempotency_key LIKE %s",
+                        (f"bp18:restore:{self.prefix}:%",),
+                    ).fetchone()[0]
+                self.assertEqual(count, 1)
+        finally:
+            if created:
+                with psycopg.connect(postgres_url, autocommit=True) as admin:
+                    admin.execute(f'DROP DATABASE IF EXISTS "{restored_name}" WITH (FORCE)')
 
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
