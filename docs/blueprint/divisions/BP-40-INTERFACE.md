@@ -4,7 +4,7 @@
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.1  
 **Specification:** VERIFIED — all ten formal BP40 acceptance criteria passed within the exposed player-interface scope; explicit unavailable boundaries are recorded  
-**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48650211153](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
+**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48650211153](https://github.com/Joshuaogri/saltwater/actions/runs/48650211153), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
