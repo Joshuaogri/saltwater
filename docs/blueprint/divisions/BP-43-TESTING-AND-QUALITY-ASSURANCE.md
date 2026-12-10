@@ -390,7 +390,7 @@ Focused regression coverage is in `tests/pkg001/test_bp43_quality_assurance.py`.
 
 **Operational boundary:** tests remain isolated from authoritative game state. No Neon connection, migration, schema write, seed/import, production data mutation or upload was performed.
 
-**BP43 compact baseline status:** IMPLEMENTED. Full BP43 programme, full criterion coverage and end-to-end verification remain PARTIAL. CI execution is pending and will be reported only from observed workflow results.
+**BP43 compact baseline status:** IMPLEMENTED. The independent focused workflow `.github/workflows/bp43-focused.yml` compiles the evidence register and tests the register and BP16/BP43 reconciliation contract. Full BP43 programme, full criterion coverage and end-to-end verification remain PARTIAL.
 
 ## 24. Project completion-state rule
 
@@ -402,3 +402,8 @@ For all divisions, keep four distinct states: specification/design approval, imp
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## Focused compact-baseline verification
+
+The independent BP43 workflow compiles `runtime/bp43_quality_assurance.py` and runs `test_bp43_quality_assurance` plus `test_bp16_bp43_evidence_reconciliation`. It verifies that the QA register records only evidence-backed outcomes and that reconciliation distinguishes executed tests from unsupported completion claims. It does not execute every project test, reconcile every one of the 44 blueprints or replace the full BP43 programme.
