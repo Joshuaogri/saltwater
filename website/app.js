@@ -182,7 +182,7 @@ function relatedWorkspaceLinks(id){
  return '<div class="academy-link-list">'+links.map(x=>'<button data-go="'+x[0]+'"><span>'+esc(x[1])+'</span><b>'+esc(x[2])+'</b><small>Open existing game screen ↗</small></button>').join("")+'</div>';
 }
 function relatedFor(id){
- const m={"BP02":[["map","⌖","Master city map"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
+ const m={"BP02":[["map","⌖","Master city map"]],"BP16":[["investigations","⌕","Investigation register"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
  return m[id]||[["home","⌂","Command desk"]];
 }
 function recordsPage(){
@@ -210,6 +210,33 @@ async function runRecordSearch(event){
   status.textContent="Search complete · BP04 property lookup · read only.";
  }catch(error){
   status.textContent=error.message||"The record search could not be completed.";
+  results.textContent="No data was changed. Check your player session and try again.";
+  if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
+ }
+}
+function investigationsPage(){
+ return pageHead("BP16 · INVESTIGATION WORKSPACE","Investigation register","View investigations returned by the existing player investigation service. This is a read-only list; creating or progressing investigations remains under player command control.","RENDER PLAYER API")+
+ '<div class="record-search-controls"><button class="primary-btn" id="investigation-refresh" type="button">Load investigations</button></div>'+
+ '<div id="investigation-status" class="record-search-status" role="status">Sign in through the player console, then load the investigation register.</div>'+
+ '<pre id="investigation-results" class="terminal-output" aria-live="polite"></pre>'+
+ note("Connected capability","This screen sends the existing `investigation list` command to the game runtime. It does not create sample investigations or maintain a separate browser register.")+
+ note("Session","The player session credential stays in page memory. Sign in again after refreshing the site.");
+}
+async function loadInvestigations(){
+ const status=$("investigation-status"),results=$("investigation-results");
+ if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent="Loading investigations from the existing BP16 service…";results.textContent="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{
+   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},
+   body:JSON.stringify({command_text:"investigation list"})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Investigation register unavailable.");
+  results.textContent=data.message||"No investigation records returned.";
+  status.textContent="Loaded from BP16 investigation service.";
+ }catch(error){
+  status.textContent=error.message||"The investigation register could not be loaded.";
   results.textContent="No data was changed. Check your player session and try again.";
   if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
  }
@@ -299,7 +326,7 @@ function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
  else if(p==="map"){title="Master city map";out=mapPage()}
- else if(p==="records"){title="Search all available records";out=recordsPage()}
+ else if(p==="records"){title="Search all available records";out=recordsPage()}\n else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -316,7 +343,7 @@ function render(){
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
- if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
+ if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}\n if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
