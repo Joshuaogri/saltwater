@@ -115,3 +115,9 @@ The expanded core is implemented in-session over the existing BP32 training engi
 It does not claim durable restart persistence or production Neon integration.
 The 14 formal ACA criteria still require focused acceptance verification and
 cross-blueprint reconciliation before BP32 can be marked COMPLETE.
+
+
+The expanded Academy now has a dedicated formal acceptance suite at
+\`tests/pkg001/test_bp32_acceptance.py\` covering ACA-01–ACA-14, in addition to
+domain, player-interface and curriculum regression tests. Formal status remains
+IN PROGRESS until the new workflow run passes and evidence is recorded.
