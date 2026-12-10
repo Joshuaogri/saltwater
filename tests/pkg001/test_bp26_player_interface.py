@@ -1,0 +1,64 @@
+import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+
+
+class BP26PlayerCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(self.kernel, PlayerProfile("player-1", "Saltwater Player"))
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def _completed_arrest(self, arrest_id):
+        self.assertTrue(self.interface.execute(
+            f'arrest consider {arrest_id} CASE-1 PERSON-1 SOURCE-1 AUTH-1 "Fictional grounds"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            f'arrest decide {arrest_id} AUTHORISED DEC-{arrest_id} "NPC decision"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            f'arrest execute {arrest_id} COMPLETED "NPC completed arrest"'
+        ).ok)
+
+    def test_bp25_handover_welfare_contact_transfer_and_release(self):
+        self._completed_arrest("AR-CU-1")
+        intake = self.interface.execute("custody intake CU-1 AR-CU-1 FAC-1 CELL-1")
+        self.assertTrue(intake.ok, intake.message)
+        self.assertTrue(self.interface.execute('custody check CU-1 CHECK-1 COMPLETED "Routine welfare check"').ok)
+        self.assertTrue(self.interface.execute("custody contact CU-1 CONTACT-1 ALLOWED").ok)
+        self.assertTrue(self.interface.execute('custody transfer CU-1 FAC-2 TRANSFER-AUTH "Move to receiving facility"').ok)
+        self.assertTrue(self.interface.execute('custody resolve CU-1 ACCEPTED FAC-2 CELL-2 TRANSFER-AUTH "Receiving NPC accepted"').ok)
+        shown = self.interface.execute("custody show CU-1")
+        self.assertIn("TRANSFERRED", shown.message)
+        self.assertIn("CHECK-1:COMPLETED", shown.message)
+        self.assertIn("CONTACT-1", shown.message)
+        self.assertIn("npc-director:detention-officer", shown.message)
+
+        self._completed_arrest("AR-CU-2")
+        self.assertTrue(self.interface.execute("custody intake CU-2 AR-CU-2 FAC-1 CELL-3").ok)
+        self.assertTrue(self.interface.execute('custody release CU-2 RELEASE-AUTH "NPC supervisor approved release"').ok)
+        self.assertIn("RELEASED", self.interface.execute("custody show CU-2").message)
+        listing = self.interface.execute("custody list")
+        self.assertIn("CU-1", listing.message)
+        self.assertIn("CU-2", listing.message)
+
+    def test_custody_intake_rejects_uncompleted_arrest_and_transfer_rejection(self):
+        self.assertTrue(self.interface.execute(
+            'arrest consider AR-PENDING CASE-1 PERSON-2 SOURCE-1 AUTH-1 "Grounds"'
+        ).ok)
+        failed = self.interface.execute("custody intake CU-PENDING AR-PENDING FAC-1 CELL-1")
+        self.assertFalse(failed.ok)
+        self._completed_arrest("AR-CU-3")
+        self.assertTrue(self.interface.execute("custody intake CU-3 AR-CU-3 FAC-1 CELL-1").ok)
+        self.assertTrue(self.interface.execute('custody transfer CU-3 FAC-2 AUTH-2 "Transfer"').ok)
+        self.assertTrue(self.interface.execute('custody resolve CU-3 REJECTED - - AUTH-2 "Receiving NPC declined"').ok)
+        shown = self.interface.execute("custody show CU-3")
+        self.assertIn("HELD", shown.message)
+        self.assertIn("FAC-1", shown.message)
+
+
+if __name__ == "__main__":
+    unittest.main()
