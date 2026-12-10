@@ -220,6 +220,10 @@ test("player console keeps local navigation and sends game commands to the trust
   ctx.setTestPlayerCredential("test-session-credential");
   await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.deepEqual(calls, ["BP32"]);
+  field.value = "workspace operations";
+  await ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.deepEqual(calls, ["BP32","operations"]);
+  assert.equal(requests.length, 0, "workspace navigation remains local");
   field.value = "recruit";
   await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.equal(requests.length, 1);
