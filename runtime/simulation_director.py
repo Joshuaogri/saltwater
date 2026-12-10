@@ -116,6 +116,12 @@ class SimulationDirector:
                     "bp11/emergency_override/*",
                     "post_event_review",
                 ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "bp41.message.deliver",
+                    "mailbox:*",
+                    "npc_message_delivery",
+                ),
             ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-1",
