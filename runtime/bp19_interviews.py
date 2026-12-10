@@ -181,8 +181,11 @@ def record_derivative(record, *, derivative_id, kind, content, source_turn_ids, 
     allowed = {"TRANSCRIPT", "TRANSLATION", "SUMMARY", "ADOPTED_STATEMENT"}
     if kind not in allowed:
         raise InterviewError("unknown interview derivative kind")
-    if not isinstance(derivative_id, str) or not derivative_id.strip() or derivative_id in {d.derivative_id for d in record.derivatives}:
-        raise InterviewError("derivative ID must be new and non-empty")
+    derivative_event_id = f"derivative:{derivative_id}"
+    if (not isinstance(derivative_id, str) or not derivative_id.strip()
+            or derivative_id in {d.derivative_id for d in record.derivatives}
+            or derivative_event_id in {event.event_id for event in record.events}):
+        raise InterviewError("derivative ID and its event ID must be new and non-empty")
     if not isinstance(content, str) or not content.strip():
         raise InterviewError("derivative content is required")
     sources = tuple(source_turn_ids)
@@ -200,7 +203,7 @@ def record_derivative(record, *, derivative_id, kind, content, source_turn_ids, 
         raise InterviewError("derivative tick must increase beyond the latest interview record")
     item = InterviewDerivative(derivative_id, kind, content, sources, actor, tick,
                                source_language, target_language)
-    event = InterviewEvent(f"derivative:{derivative_id}", actor, tick, "DERIVATIVE_ADDED",
+    event = InterviewEvent(derivative_event_id, actor, tick, "DERIVATIVE_ADDED",
                            f"kind={kind}|sources={','.join(sources)}")
     return replace(record, derivatives=record.derivatives + (item,),
                    events=record.events + (event,))
