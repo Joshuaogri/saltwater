@@ -122,7 +122,8 @@ def create_participant(*, participant_id, person_ref, case_id, role,
     item = ParticipantRole(pid, person, case, role, "PROPOSED", source, tick)
     event = ParticipantEvent(f"{pid}:E001", "ROLE_PROPOSED", actor, tick,
                               "Participant role recorded as provisional", pid)
-    return ParticipantRecord((item,), None, (), "NOT_ASSESSED", (source,), (event,))
+    return ParticipantRecord((item,), None, (), "NOT_ASSESSED", (source,), (event,),
+                             source_versions=((source, 1),))
 
 
 def _append(record, *, event_id, kind, actor_ref, tick, reason, participant_id):
@@ -175,7 +176,9 @@ def add_role(record, *, participant_id, person_ref, case_id, role, source_ref,
     events = _append(record, event_id=event_id, kind="ROLE_PROPOSED",
         actor_ref=actor_ref, tick=tick, reason=reason, participant_id=pid)
     return replace(record, roles=record.roles + (item,),
-                   source_refs=record.source_refs + (item.source_ref,), events=events)
+                   source_refs=record.source_refs + (item.source_ref,),
+                   source_versions=record.source_versions + ((item.source_ref, 1),),
+                   events=events)
 
 
 def set_contact_preferences(record, *, safe_contact_ref, allowed_methods,
