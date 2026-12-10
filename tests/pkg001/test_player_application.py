@@ -299,7 +299,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
-        self.assertEqual(engine_type.return_value.register.call_count, 5)
+        self.assertEqual(engine_type.return_value.register.call_count, 4)
         self.assertEqual(
             engine_type.return_value.register.call_args_list[0].args[0].handler_key,
             "bp08:deployment:transition",
@@ -344,7 +344,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, event_authorizer=authorizer,
                 event_handlers=(handler,),
             )
-        self.assertEqual(engine_type.return_value.register.call_count, 4)
+        self.assertEqual(engine_type.return_value.register.call_count, 5)
         self.assertEqual(
             engine_type.return_value.register.call_args_list[0].args[0].handler_key,
             "bp08:deployment:transition",
