@@ -16,6 +16,16 @@ class FakeVerifier:
         return self.session if credential == "opaque-valid-session" else None
 
 
+class FailingVerifier:
+    def verify(self, credential):
+        raise OSError("session store unavailable")
+
+
+class FailingGrantProvider:
+    def matching(self, **kwargs):
+        raise OSError("policy store unavailable")
+
+
 class FailingAuditSink:
     def append(self, record):
         raise OSError("audit storage unavailable")
@@ -167,6 +177,29 @@ class AuthorizationTests(unittest.TestCase):
         )
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.reason, "hidden_truth_requires_exact_player_trigger")
+
+    def test_session_verifier_and_policy_provider_outages_fail_closed_and_are_audited(self):
+        verifier_failure_audit = InMemoryAuditSink()
+        verifier_failure = AuthorizationService(
+            FailingVerifier(), verifier_failure_audit, self.grants,
+        ).decide(
+            "opaque-valid-session", action="read_case", resource="case/SM-TEST-1",
+            purpose="active_play", now=self.now,
+        )
+        self.assertFalse(verifier_failure.allowed)
+        self.assertEqual(verifier_failure.reason, "session_verifier_unavailable")
+        self.assertEqual(verifier_failure_audit.records[-1].reason, "session_verifier_unavailable")
+
+        policy_failure_audit = InMemoryAuditSink()
+        policy_failure = AuthorizationService(
+            FakeVerifier(self.session), policy_failure_audit, FailingGrantProvider(),
+        ).decide(
+            "opaque-valid-session", action="read_case", resource="case/SM-TEST-1",
+            purpose="active_play", now=self.now,
+        )
+        self.assertFalse(policy_failure.allowed)
+        self.assertEqual(policy_failure.reason, "policy_provider_unavailable")
+        self.assertEqual(policy_failure_audit.records[-1].reason, "policy_provider_unavailable")
 
     def test_invalid_session_and_audit_failure_fail_closed(self):
         self.assertFalse(self.auth.decide(
