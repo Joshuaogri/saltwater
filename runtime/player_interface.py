@@ -624,7 +624,7 @@ class PlayerCommandInterface:
                     f"{item.product_id} | PRODUCT | {item.title} | sources {','.join(item.item_refs)}"
                     for item in self._intelligence_products.values()
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action == "receive":
                 item_id, source_ref, source_type, origin_ref, handling, information = arguments[1:]
@@ -657,7 +657,7 @@ class PlayerCommandInterface:
                         f"Hypothesis {h.hypothesis_id} | {h.confidence} | {h.explanation} | caveat: {h.caveats}"
                         for h in product.hypotheses
                     )
-                    return CommandResult(True, "\\n".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 lines = [
                     f"Intelligence: {item.item_id} | {item.state}",
                     f"Source: {item.source_ref} ({item.source_type}) | Origin: {item.origin_ref or 'Unknown'}",
@@ -673,7 +673,7 @@ class PlayerCommandInterface:
                     f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
                     for e in item.events
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
 
             if action in {"evaluate", "link", "supersede", "withdraw"}:
                 item_id = arguments[1]
@@ -770,7 +770,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._scenes:
                     return CommandResult(True, "No crime scenes have been created.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{scene.scene_id} | {scene.status} | {scene.scene_type} | {scene.location_ref}"
                     for scene in self._scenes.values()
                 ))
@@ -817,7 +817,7 @@ class PlayerCommandInterface:
                     f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
                     for e in scene.events
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "state":
                 _, _, state, reason = arguments
@@ -887,7 +887,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._exhibits:
                     return CommandResult(True, "No exhibits have been registered.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{item.exhibit_id} | {item.state} | {item.category} | custodian {item.current_custodian_ref or 'unassigned'}"
                     for item in self._exhibits.values()
                 ))
@@ -928,7 +928,7 @@ class PlayerCommandInterface:
                     f"Condition {c.condition_id} | {c.description} | assessor {c.assessor_ref} | {c.limitation}"
                     for c in exhibit.conditions
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "custody":
                 _, _, custodian_ref, location_ref = arguments
@@ -1022,7 +1022,7 @@ class PlayerCommandInterface:
                     + [f"Warrant {x.warrant_id} | {x.status} | target {x.target_ref}" for x in self._warrants.values()]
                     + [f"Search {x.search_id} | {x.status} | target {x.target_ref}" for x in self._searches.values()]
                 )
-                return CommandResult(True, "\\n".join(rows) if rows else "No arrest, warrant or search records.")
+                return CommandResult(True, "\n".join(rows) if rows else "No arrest, warrant or search records.")
             if action == "consider":
                 arrest_id, case_ref, person_ref, grounds, authority, purpose = arguments[1:]
                 if arrest_id in self._arrests:
@@ -1050,7 +1050,7 @@ class PlayerCommandInterface:
                         f"Decision / execution: {record.decision_ref or 'None'} / {record.execution_outcome or 'Not attempted'}",
                     ]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "\\n".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "decide":
                     _, _, decision, decision_ref, reason = arguments
@@ -1087,7 +1087,7 @@ class PlayerCommandInterface:
                         f"Scope: {', '.join(record.scope)}",
                         f"Authority / expiry: {record.authority_ref} / {record.expiry_ref}"]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "\\n".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "warrant-decide":
                     _, _, decision, reason = arguments
@@ -1124,7 +1124,7 @@ class PlayerCommandInterface:
                         f"Authority / scope: {record.authority_ref} / {', '.join(record.scope)}",
                         f"BP23 exhibits: {', '.join(record.seized_exhibit_refs) or 'None'}"]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
-                    return CommandResult(True, "\\n".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
                 if action == "search-state":
                     _, _, new_status, reason = arguments
@@ -1151,7 +1151,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._forensic_examinations:
                     return CommandResult(True, "No forensic examinations have been requested.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{exam.examination_id} | {exam.status} | {exam.discipline} | case {exam.case_ref}"
                     for exam in self._forensic_examinations.values()
                 ))
@@ -1197,7 +1197,7 @@ class PlayerCommandInterface:
                     f"Event {e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in exam.events
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "status":
                 _, _, new_status, examiner_ref, method_ref, reason = arguments
