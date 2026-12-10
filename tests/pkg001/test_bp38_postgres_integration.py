@@ -9,6 +9,7 @@ except ImportError:
     psycopg = None
 
 from runtime.bp38_record_store import PostgresRecordStore, RecordStoreError
+from runtime.bp19_interviews import PostgresInterviewStore, create_interview, change_state, add_turn
 
 
 @unittest.skipUnless(os.getenv("DATABASE_URL") and psycopg, "disposable PostgreSQL is required")
@@ -112,6 +113,50 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 with self.assertRaises(psycopg.Error):
                     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
                         conn.execute(statement, (record.record_id,))
+
+
+    def test_latest_record_reads_and_reference_listing(self):
+        original = self.create()
+        corrected = self.store.correct_record(
+            original.record_id, payload={"role": "witness", "status": "reviewed"},
+            source_ref=f"source:read-{uuid4().hex}", actor_ref="player",
+            recorded_tick=101, reason="Read-path integration test",
+            idempotency_key=f"bp38:read-correct:{uuid4().hex}",
+        )
+        latest = self.store.get_record(original.record_id)
+        found = self.store.find_by_reference(self.case_ref)
+        listed = self.store.list_records("investigations", "suspect.role")
+        self.assertEqual(latest.record_id, corrected.record_id)
+        self.assertIn(corrected.record_id, [item.record_id for item in found])
+        self.assertIn(corrected.record_id, [item.record_id for item in listed])
+
+    def test_bp19_interview_survives_a_new_command_store_instance(self):
+        store = PostgresInterviewStore(self.store)
+        interview = create_interview(
+            interview_id=f"int-{uuid4().hex[:12]}",
+            case_id="CASE-INTEGRATION",
+            participants=("person:integration-1",),
+            purpose="Verify durable interview persistence",
+            actor="player", tick=200, event_id=f"created:{uuid4().hex}",
+        )
+        store.save(interview)
+        active = change_state(
+            interview, state="ACTIVE", actor="player", tick=201,
+            event_id=f"active:{uuid4().hex}",
+        )
+        store.save(active)
+        active = add_turn(
+            active, turn_id=f"turn:{uuid4().hex}", speaker_ref="person:integration-1",
+            kind="ANSWER", content="Exact answer survives restart.", tick=202,
+        )
+        store.save(active)
+
+        restored = PostgresInterviewStore(self.store).get(interview.interview_id)
+        self.assertEqual(restored, active)
+        self.assertIn(interview.interview_id, [
+            item.interview_id for item in PostgresInterviewStore(self.store).list()
+        ])
+
 
 
 if __name__ == "__main__":
