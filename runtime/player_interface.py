@@ -1115,7 +1115,7 @@ class PlayerCommandInterface:
             if action == "list":
                 if not self._corrections:
                     return CommandResult(True, "No correctional sentence records.")
-                return CommandResult(True, "\\n".join(
+                return CommandResult(True, "\n".join(
                     f"{x.execution_id} | {x.sentence_type} | {x.status} | person {x.person_ref}"
                     for x in self._corrections.values()
                 ))
@@ -1162,7 +1162,7 @@ class PlayerCommandInterface:
                     f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in record.events
                 )
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             tick = self._advance_interview_tick()
             if action == "admit":
                 updated = admit_custodial_sentence(
@@ -1186,7 +1186,9 @@ class PlayerCommandInterface:
                 order_ref = arguments[3]
                 court = self._court_proceedings.get(record.proceeding_ref)
                 if court is None or order_ref not in court.order_refs or not any(
-                    event.kind == "COURT_ORDER_RELEASE" for event in court.events
+                    event.kind == "COURT_ORDER_RELEASE"
+                    and f"order_ref: {order_ref}" in event.reason
+                    for event in court.events
                 ):
                     return CommandResult(False, "Release requires a BP28 RELEASE order from the linked proceeding.")
                 updated = record_release(
