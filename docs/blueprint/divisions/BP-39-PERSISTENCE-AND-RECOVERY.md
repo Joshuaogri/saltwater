@@ -509,7 +509,7 @@ A new additive `PostgresRecoveryStore.validate_checkpoint_with_domains` coordina
 
 **Explicitly not performed:** no Neon connection, migration, schema application, backup, export, restore, seed, import, upload or production database write. Existing SQL proposal `db/proposals/0008_bp39_checkpoint_recovery.sql` remains a proposal only and was not applied.
 
-**BP39 compact baseline status:** IMPLEMENTED at contract level. Automated CI verification remains pending until the workflow run completes successfully; live backup/restore readiness is not claimed.
+**BP39 compact baseline status:** IMPLEMENTED at contract level. The focused recovery contract workflow is now added; live backup/restore readiness is not claimed.
 
 
 ---
@@ -517,3 +517,8 @@ A new additive `PostgresRecoveryStore.validate_checkpoint_with_domains` coordina
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## Focused verification
+
+The compact BP39 recovery adapters are verified by the focused workflow `.github/workflows/bp39-focused.yml`, which compiles `runtime/recovery.py` and `runtime/bp11_recovery.py` and runs `tests.pkg001.test_recovery` plus `tests.pkg001.test_bp11_recovery`. This is contract-level evidence only. It does not claim operational production backups, live Neon PITR, a production restore, measured provider RPO/RTO or universal domain-owner registration.
