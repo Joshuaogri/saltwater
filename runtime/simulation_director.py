@@ -7,7 +7,7 @@ runtime coordinator; blueprint handlers retain domain ownership and truth.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from runtime.kernel import Lifecycle, RuntimeKernel
 from runtime.bp42_game_access import (
@@ -58,6 +58,7 @@ class SimulationDirector:
         director_actor: GameActor | None = None,
         incident_supervisor: object | None = None,
         investigation_supervisor: object | None = None,
+        bp41_mailbox: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -86,6 +87,9 @@ class SimulationDirector:
             raise SimulationDirectorError("investigation_supervisor must provide run_cycle(world_tick=...)")
         self.incident_supervisor = incident_supervisor
         self.investigation_supervisor = investigation_supervisor
+        if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
+            raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
+        self.bp41_mailbox = bp41_mailbox
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
         if (game_access_policy is None) != (director_actor is None):
@@ -115,6 +119,23 @@ class SimulationDirector:
             ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-1",
+        )
+
+    def deliver_player_message(self, sender_person_ref: str, subject: str, body: str):
+        """Deliver a real NPC-authored message under BP42 Director authority."""
+        if self.bp41_mailbox is None:
+            raise SimulationDirectorError("BP41 mailbox is not connected")
+        state = self.kernel.status()
+        if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+            raise SimulationDirectorError("NPC message delivery is paused while the player is absent or runtime is stopped")
+        self.game_access_policy.require(
+            self.director_actor,
+            action="bp41.message.deliver",
+            resource="mailbox:player",
+            purpose="npc_message_delivery",
+        )
+        return self.bp41_mailbox.receive_from_npc(
+            sender_person_ref, subject, body, actor_ref=self.director_actor.ref
         )
 
     def run_cycle(self) -> DirectorCycleResult:
