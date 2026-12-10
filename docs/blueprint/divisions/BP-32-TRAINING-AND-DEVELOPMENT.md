@@ -161,3 +161,39 @@ monthly NPC Director progression for 13 representative NPC learners.
 The recruit graduation record creates a BP07 career-handoff reference. BP32 does
 not itself promote or post the graduate. All records remain in-session; no
 production Neon writes or Vercel operations were used.
+
+
+## 2026-12-10 200-family Academy expansion
+
+The Academy curriculum has been extended on `main` through
+`runtime/bp32_academy_expansion.py`, using the existing BP32 course and
+qualification workflow rather than creating another training engine.
+
+- 200 populated skill families in 20 departments, with cadre, purpose, curriculum
+  topics, practical focus and assessment method.
+- 2,000 staged practical scenarios (10 per family), from foundation diagnostic
+  through faculty capstone, with five progression levels.
+- Twelve gamified physical-education programmes: jogging, intervals/sprints,
+  swimming, gym strength, jumping/coordination, obstacle course, mobility,
+  cycling, team sport, trail endurance, core conditioning and wellbeing.
+- A six-day weekly university-style timetable with lectures, seminars, tutorials,
+  library/research, practical laboratories, simulator blocks, fitness, assessments,
+  mentoring, remedial clinics and optional Saturday enrichment.
+- Fourteen institutional governance offices covering commandant, registrar,
+  deans, faculty/examination boards, student support, library/research and honours.
+- Player commands: `academy skills [department]`, `academy skill <skill-ref>`,
+  `academy skill-scenarios <skill-ref>`, `academy fitness`,
+  `academy university-timetable` and `academy governance`.
+
+The Intelligence College is a high-level fictional academic pathway in source
+evaluation, structured analysis, link and trend analysis, chronology, geospatial
+and financial analysis, threat/harm assessment, strategic assessment, analytical
+challenge, confidence language, information governance and executive briefings.
+It is designed as advanced analytical education, not covert operational tradecraft.
+The original 100 range and 100 drone simulator exercises remain unchanged.
+
+The new focused verification is pending at the time of this documentation update:
+[GitHub Actions run 48601447199](https://github.com/Joshuaogri/saltwater/actions/runs/48601447199).
+Do not treat this expansion as newly verified until that run and any corrective
+run complete successfully. The original 10/10 BP32-AT completion evidence remains
+the prior accepted baseline. No production Neon operation or Vercel operation.
