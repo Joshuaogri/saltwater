@@ -13,7 +13,7 @@ from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
     def test_extensive_course_catalogue_and_cadres_exist(self):
-        self.assertGreaterEqual(len(COURSES), 150)
+        self.assertGreaterEqual(len(COURSES), 200)
         self.assertGreaterEqual(len(CADRES), 14)
         self.assertTrue(any(x.mandatory for x in COURSES))
         self.assertTrue(any(not x.mandatory for x in COURSES))
@@ -102,6 +102,9 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertFalse(repeated.ok)
 
     def test_catalogue_course_uses_shared_training_engine_and_earns_credits(self):
+        blocked = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
+        self.assertFalse(blocked.ok)
+        self.assertIn("Pathway prerequisite", blocked.message)
         enrolled = self.interface.execute("academy enrol AVI-REC-1 PERSON-1 AVIATION-003")
         self.assertTrue(enrolled.ok, enrolled.message)
         self.assertTrue(self.interface.execute(
@@ -121,6 +124,10 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertIn("credits", credit.message)
         transcript = self.interface.execute("academy transcript PERSON-1")
         self.assertIn("AVIATION-003", transcript.message)
+        pathway = self.interface.execute("academy pathway PERSON-1 AVIATION")
+        self.assertIn("Level 2 (Practitioner) | UNLOCKED", pathway.message)
+        advanced = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
+        self.assertTrue(advanced.ok, advanced.message)
         duplicate = self.interface.execute("academy credit AVI-REC-1")
         self.assertFalse(duplicate.ok)
 
@@ -150,7 +157,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
     def test_new_academy_command_grammar(self):
         valid = (
             "academy curriculum", "academy courses", "academy courses AVIATION",
-            "academy course AVIATION-003", "academy enrol REC-1 PERSON-1 AVIATION-003", "academy cadres",\n            "academy staff", "academy timetable AVIATION", "academy npc-cycle 3", "academy mandatory",
+            "academy course AVIATION-003", "academy enrol REC-1 PERSON-1 AVIATION-003", "academy cadres",\n            "academy staff", "academy timetable AVIATION", "academy pathway PERSON-1 AVIATION", "academy npc-cycle 3", "academy mandatory",
             "academy practicals", "academy practicals DRONE_SIMULATOR",
             'academy exercise RANGE RANGE-001 80 "Simulator attempt"',
             "academy calendar 12", "academy obligations PERSON-1 CHIEF",
