@@ -7,6 +7,10 @@ from runtime.bp32_academy_expansion import (
     fitness_catalogue, university_timetable, academy_governance,
 )
 from runtime.player_commands import parse_player_command
+from runtime.bp32_academy_programmes import COURSE_BY_REF, COURSES
+from runtime.kernel import RuntimeKernel, Lifecycle
+from runtime.stores import InMemoryRuntimeStore
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
 class BP32AcademyExpansionTests(unittest.TestCase):
@@ -49,6 +53,38 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         self.assertIn("SK-RECRUIT-01", list_skill_families("RECRUIT"))
         self.assertIn("Curriculum:", describe_skill("SK-FITNESS-04"))
         self.assertIn("Faculty Capstone", list_skill_scenarios("SK-INTEL_ANALYSIS-10"))
+
+    def test_skill_courses_use_shared_bp32_enrolment_and_exact_prerequisites(self):
+        self.assertEqual(len(SKILL_COURSES), 1000)
+        self.assertGreaterEqual(len(COURSES), 1210)
+        level_one = "SKILL-SK-INTEL_ANALYSIS-01-L1"
+        level_two = "SKILL-SK-INTEL_ANALYSIS-01-L2"
+        self.assertIn(level_one, COURSE_BY_REF)
+        self.assertIn(level_two, COURSE_BY_REF)
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        interface = PlayerCommandInterface(kernel, PlayerProfile("academy-player", "Player"))
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            "academy eligibility ANALYST-1 30 4 INTELLIGENCE NPC-ACADEMY-BOARD"
+        ).ok)
+        self.assertFalse(interface.execute(
+            f"academy enrol INTEL-L2 ANALYST-1 {level_two}"
+        ).ok)
+        self.assertTrue(interface.execute(
+            f"academy enrol INTEL-L1 ANALYST-1 {level_one}"
+        ).ok)
+        for command in (
+            'training attendance INTEL-L1 SESSION-1 ATTENDED "Attended foundation class"',
+            'training complete INTEL-L1 NPC-ACADEMY-COMPLETION "Completed foundation class"',
+            'training assess INTEL-L1 EXAM-1 PASS EVIDENCE-1 NPC-INSTRUCTOR-01 "Passed foundation assessment"',
+            'training award INTEL-L1 AWARD-1 NPC-ACADEMY-BOARD NPC-REGISTRAR - "Foundation qualification awarded"',
+        ):
+            result = interface.execute(command)
+            self.assertTrue(result.ok, result.message)
+        advanced = interface.execute(f"academy enrol INTEL-L2 ANALYST-1 {level_two}")
+        self.assertTrue(advanced.ok, advanced.message)
 
     def test_new_player_commands_parse(self):
         for command in (
