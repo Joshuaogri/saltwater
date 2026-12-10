@@ -13,8 +13,8 @@ class FakeBP04Lookup:
         if kind == "address":
             return [{"address_id": "SWADDR-1", "address_label": "10 Harbour Avenue", "property_id": "SWPROP-1", "source_ref": "BP04:ADDR-SOURCE-1"}]
         if kind == "business":
-            return [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank", "sector": "finance", "status": "active"}]
-        return [{"property_id": "SWPROP-1", "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1", "canonical_status": "VERIFIED"}]
+            return [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank", "sector": "finance", "status": "active", "provenance": {"source_ref": "BP04:BIZ-SOURCE-1", "uncertainty": "source archive assertion"}}]
+        return [{"property_id": "SWPROP-1", "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1", "canonical_status": "VERIFIED", "provenance": {"source_ref": "BP04:PROP-SOURCE-1", "uncertainty": "source map locator only"}}]
 
     def property_detail(self, identifier):
         if identifier != "SWPROP-1":
@@ -618,8 +618,12 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("SWBIZ-1", business.message)
         self.assertIn("Harbour Bank", business.message)
         self.assertIn("status: active", business.message)
+        self.assertIn("source: BP04:BIZ-SOURCE-1", business.message)
+        self.assertIn("uncertainty: source archive assertion", business.message)
         property_result = interface.execute("find property Harbour")
         self.assertIn("status: VERIFIED", property_result.message)
+        self.assertIn("source: BP04:PROP-SOURCE-1", property_result.message)
+        self.assertIn("uncertainty: source map locator only", property_result.message)
 
     def test_inspect_property_address_business_and_building(self):
         interface = PlayerCommandInterface(self.kernel, self.profile, bp04_lookup=FakeBP04Lookup())
