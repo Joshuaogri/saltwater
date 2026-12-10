@@ -427,7 +427,7 @@ BP41 is now subscribed to the existing BP35 event engine through a trusted compl
 
 The initial rule set covers existing event codes for unit deployment issue, acknowledgement, change, start, completion and cancellation; field-activity handover; and organisational command handover. Each supported event produces one deterministic BP38 notification record keyed to the event ID. The stable event due tick is retained to make replay idempotent. Notifications are presented in a distinct Notifications folder and can be opened, marked read and archived.
 
-This is a deliberately narrow first integration. BP12 incident intake is connected separately in Section 18. Case assignment, overdue tasks, leave decisions and Chief updates still require verified source events and recipient-resolution rules. No notification is generated for unsupported event codes. Official report generation/retrieval, delivery-attempt receipts, BP39 restart recovery and live Postgres write-path verification remain outstanding. BP41 is still PARTIAL.
+This is a deliberately narrow first integration. BP12 incident intake is connected separately in Section 18. Case assignment and BP05 Chief-term lifecycle events now have verified source-event bridges. Overdue tasks and leave decisions still require their authoritative source events and recipient-resolution rules. No notification is generated for unsupported event codes. Official report generation/retrieval, delivery-attempt receipts, BP39 restart recovery and live Postgres write-path verification remain outstanding. BP41 is still PARTIAL.
 
 
 ## 18. BP12 incident intake notification bridge — 2026-12-10
@@ -436,7 +436,7 @@ The authenticated officer `incident report` command now uses the existing BP12 `
 
 The player application's BP35 dispatcher now registers `bp12:incident:created`, a read-only reconciler that checks the canonical incident and its original creation-event causation. Once that owner handler succeeds, the existing completion listener asks the BP42-authorised NPC Director to persist the alert as a deterministic BP38 mailbox record. `INCIDENT_CREATED` is shown in the separate BP41 Notifications folder as **New incident reported**.
 
-Focused code verification passed in [Saltwater fast feedback run 48665712477](https://github.com/Joshuaogri/saltwater/actions/runs/48665712477). This does not establish live database execution: no live PostgreSQL runtime, event dispatch, notification persistence or restart recovery was tested. Case assignment, overdue tasks, leave decisions, Chief updates and official reports remain separate work. **BP41 remains PARTIAL.**
+Focused code verification passed in [Saltwater fast feedback run 48665712477](https://github.com/Joshuaogri/saltwater/actions/runs/48665712477). This does not establish live database execution: no live PostgreSQL runtime, event dispatch, notification persistence or restart recovery was tested. Case assignment and Chief-term lifecycle notifications are now connected; overdue tasks, leave decisions and official reports remain separate work. **BP41 remains PARTIAL.**
 
 
 ## 19. BP15 case-owner assignment notification bridge — 2026-12-10
@@ -456,4 +456,4 @@ The existing BP05 CHIEF_TERM_LIFECYCLE_RECORDED event is now connected to BP35 w
 
 The player application registers a read-only BP05 reconciler. It verifies the immutable lifecycle row, event type, source reference, tick, actor and canonical event attributes before the existing BP42-authorised NPC Director can deliver a BP38-backed BP41 notification titled **Chief term update**. The notification reports a BP05 lifecycle event already recorded; it does not make renewal choices, invent player/NPC intentions or create an appointment.
 
-The handler and migration contract have been added to the BP41 focused workflow. Verification is pending. The migration has not been applied to production Neon; no live PostgreSQL event dispatch, BP38 notification write or BP39 restart recovery is claimed. BP41 remains PARTIAL.
+The handler and migration contract have been added to the BP41 focused workflow. Focused verification passed in [BP41 focused run 48671509578](https://github.com/Joshuaogri/saltwater/actions/runs/48671509578), including the new BP05 handler and migration-contract tests. The migration has not been applied to production Neon; no live PostgreSQL event dispatch, BP38 notification write or BP39 restart recovery is claimed. BP41 remains PARTIAL.
