@@ -9,11 +9,13 @@ on:
       - "runtime/bp41_mailbox.py"
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
+      - "runtime/player_http.py"
       - "runtime/application.py"
       - "runtime/simulation_director.py"
       - "tests/test_bp41_mailbox.py"
       - "tests/pkg001/test_bp41_mailbox.py"
       - "tests/pkg001/test_simulation_director.py"
+      - "tests/pkg001/test_player_http_mailbox.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md"
       - ".github/workflows/bp41-focused.yml"
@@ -36,10 +38,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP41 mailbox and player integration
-        run: python -m compileall -q runtime/bp41_notifications_reporting.py runtime/bp41_mailbox.py runtime/player_commands.py runtime/player_interface.py runtime/application.py
+        run: python -m compileall -q runtime/bp41_notifications_reporting.py runtime/bp41_mailbox.py runtime/player_commands.py runtime/player_interface.py runtime/player_http.py runtime/application.py
       - name: Run BP41 notification/report tests
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run BP41 mailbox tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
       - name: Run BP41 NPC Director integration tests
         run: python -m unittest tests.pkg001.test_simulation_director -v
+      - name: Run BP41 player HTTP transport tests
+        run: python -m unittest tests.pkg001.test_player_http_mailbox -v
