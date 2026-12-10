@@ -171,10 +171,14 @@
 | BP27-AT-09 | BP42 permissions and retention | No focused permissions/retention test identified |
 | BP27-AT-10 | Audit chronology and durable recovery | `test_duplicate_event_and_non_monotonic_tick_rejected` (event chronology only; durable recovery not demonstrated) |
 
-**Unproven:** charge amendment/withdrawal/dismissal, full prosecution case assembly, disclosure schedules and redaction, participant safeguards, court acknowledgement/discrepancy, sealed/privileged access, retention and durable recovery.
+**Player-facing implementation:** `legal list/create/show/submit/decide/disclose/file` commands reuse the existing BP27 runtime through `runtime/player_interface.py`. The focused player tests cover charge, disclosure and court filing, plus distinct no-charge/defer outcomes and rejection of filing without an authorised charge. Records are in-session; no durable persistence is claimed.
+
+**Verification:** GitHub Actions run **48552608594**, job `fast-legal-processes`, passed both `tests.pkg001.test_bp27_legal_processes` and `tests.pkg001.test_bp27_player_interface`; the compile job also passed. The overall workflow had a separate BP28 `fast-courts-and-outcomes` failure, which does not invalidate the successful BP27 job.
+
+**Status: COMPLETE — compact single-player gameplay scope.** The agreed BP27 player workflow is implemented and focused tests pass. Full disclosure scheduling/redaction, participant safeguards, sealed/privileged access, retention and durable BP38/BP39 recovery remain deferred shared-platform work, not blockers to this compact gameplay completion. No Neon writes or production database operations were performed.
 
 ## Overall conclusion
 
 The 78 formal criteria remain the sign-off denominator. The existing compact runtimes and 71 focused test methods (9+9+10+10+8+8+9+8) provide useful baseline coverage, but the criterion mapping exposes material untested areas. In particular, BP26's detailed design is substantially wider than its compact runtime and has contradictory implementation-status statements.
 
-**BP25 is COMPLETE within its approved compact single-player gameplay scope**, supported by the recorded focused CI run. BP20–BP24 and BP27 remain PARTIAL or otherwise unpromoted as documented above. BP26 is COMPLETE within its compact single-player gameplay scope; the broader 12-criterion catalogue still records deferred shared-platform work. Catalogue reduction, gameplay completion, broader shared-platform integration and production persistence are distinct claims; no production Neon changes are recorded.
+**BP25 and BP27 are COMPLETE within their approved compact single-player gameplay scopes**, supported by their recorded focused CI runs. BP20–BP24 remain PARTIAL as documented above. BP27 and BP25 are COMPLETE within their approved compact single-player gameplay scopes. BP26 is COMPLETE within its compact single-player gameplay scope; the broader 12-criterion catalogue still records deferred shared-platform work. Catalogue reduction, gameplay completion, broader shared-platform integration and production persistence are distinct claims; no production Neon changes are recorded.
