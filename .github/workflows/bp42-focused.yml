@@ -41,6 +41,11 @@ on:
       - "tests/pkg001/test_bp31_professional_standards.py"
       - "tests/pkg001/test_bp36_postgres_authorization.py"
       - "tests/pkg001/test_bp32_training.py"
+      - "tests/pkg001/test_bp12_authorised_operational_timeline.py"
+      - "tests/pkg001/test_bp12_authorised_location_history.py"
+      - "tests/pkg001/test_bp12_authorised_command_handover.py"
+      - "tests/pkg001/test_bp10_field_activity_read.py"
+      - "tests/pkg001/test_bp09_resource_service.py"
       - "tests/pkg001/test_bp41_mailbox.py"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
@@ -74,6 +79,16 @@ jobs:
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP09 resource redaction integration tests
+        run: python -m unittest tests.pkg001.test_bp09_resource_service -v
+      - name: Run BP10 field activity redaction integration tests
+        run: python -m unittest tests.pkg001.test_bp10_field_activity_read -v
+      - name: Run BP12 authorised command handover tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_command_handover -v
+      - name: Run BP12 authorised location history tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_location_history -v
+      - name: Run BP12 authorised operational timeline tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_operational_timeline -v
       - name: Run BP32 academy learner disclosure tests
         run: python -m unittest tests.pkg001.test_bp32_training -v
       - name: Run BP36 durable authorization adapter tests
