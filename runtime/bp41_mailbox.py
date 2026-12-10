@@ -127,6 +127,16 @@ class BP41MailboxService:
 
     OWNER = "bp41"
     RECORD_TYPE = "mail_message"
+    EVENT_TITLES = {
+        "UNIT_DEPLOYMENT_ISSUED": "Unit deployment issued",
+        "UNIT_DEPLOYMENT_ACKNOWLEDGED": "Unit deployment acknowledged",
+        "UNIT_DEPLOYMENT_CHANGED": "Unit deployment status changed",
+        "UNIT_DEPLOYMENT_STARTED": "Unit deployment started",
+        "UNIT_DEPLOYMENT_COMPLETED": "Unit deployment completed",
+        "UNIT_DEPLOYMENT_CANCELLED": "Unit deployment cancelled",
+        "FIELD_ACTIVITY_HANDED_OVER": "Field activity handover recorded",
+        "ORGANISATIONAL_COMMAND_HANDOVER_RECORDED": "Command handover recorded",
+    }
 
     def __init__(
         self,
@@ -157,6 +167,9 @@ class BP41MailboxService:
         if recipient_lister is not None and not callable(recipient_lister):
             raise TypeError("recipient_lister must be callable")
         self._recipient_lister = recipient_lister
+
+    def supports_completed_event(self, work: Any) -> bool:
+        return getattr(work, "event_code", None) in self.EVENT_TITLES
 
     @staticmethod
     def _text(value: str, label: str, maximum: int) -> str:
@@ -212,18 +225,8 @@ class BP41MailboxService:
 
     def notify_completed_event(self, work: Any, world_tick: int, *, actor_ref: str) -> MailMessage | None:
         """Persist one player notification for a completed, allow-listed simulation event."""
-        event_titles = {
-            "UNIT_DEPLOYMENT_ISSUED": "Unit deployment issued",
-            "UNIT_DEPLOYMENT_ACKNOWLEDGED": "Unit deployment acknowledged",
-            "UNIT_DEPLOYMENT_CHANGED": "Unit deployment status changed",
-            "UNIT_DEPLOYMENT_STARTED": "Unit deployment started",
-            "UNIT_DEPLOYMENT_COMPLETED": "Unit deployment completed",
-            "UNIT_DEPLOYMENT_CANCELLED": "Unit deployment cancelled",
-            "FIELD_ACTIVITY_HANDED_OVER": "Field activity handover recorded",
-            "ORGANISATIONAL_COMMAND_HANDOVER_RECORDED": "Command handover recorded",
-        }
         event_code = getattr(work, "event_code", None)
-        if event_code not in event_titles:
+        if event_code not in self.EVENT_TITLES:
             return None
         event_id = getattr(work, "event_id", None)
         if type(event_id) is not int or event_id < 1:
@@ -237,7 +240,7 @@ class BP41MailboxService:
             raise MailboxError("event due tick is invalid")
         message_id = uuid5(NAMESPACE_URL, f"saltwater:bp41:event-notification:{event_id}")
         source_ref = f"notification:{message_id}"
-        title = event_titles[event_code]
+        title = self.EVENT_TITLES[event_code]
         source = getattr(work, "source_ref", None) or f"event:{event_id}"
         body = f"{title}. Reference: {source}. Simulation event #{event_id}."
         payload = {
