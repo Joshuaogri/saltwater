@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Automated verification:** PASSED — GitHub Actions run `48546863491` (30/30 jobs, including `fast-forensic-examination` and `fast-player-interface`)
 
 ## Purpose
 
