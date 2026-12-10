@@ -1,8 +1,8 @@
 # BP-22 — Crime Scenes
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** COMPACT_EXECUTABLE_BASELINE  
-**Verification status:** PENDING_AUTOMATED_WORKFLOW
+**Implementation status:** PARTIAL  
+**Verification status:** FAST_FEEDBACK_PASSED — 40/40 jobs on `main`
 
 ## Simple game model
 
@@ -30,10 +30,12 @@ BP22 manages fictional examination locations. The user is the only human player;
 ## Implementation
 
 - Runtime: `runtime/bp22_crime_scenes.py`
-- Focused tests: `tests/pkg001/test_bp22_crime_scenes.py` (10 tests)
-- Database-free fast-feedback group: `crime-scenes`.
+- Focused tests: `tests/pkg001/test_bp22_crime_scenes.py` and BP22 player-command coverage in `tests/pkg001/test_player_interface.py` and `tests/pkg001/test_player_commands.py`.
+- Player commands: `scene list/create/show/state/access/area/area-status/note/recovery`.
+- Commands reuse `runtime/bp22_crime_scenes.py` through `runtime/player_interface.py`; scene records are currently in-session only and do not claim restart recovery.
+- GitHub Actions fast-feedback run **48545226430** on commit `c2a66338aa944c9c0ad4ba72e687229cf1cbea0d` passed **40/40 jobs**, including `compile`, `fast-crime-scenes` and `fast-player-interface`.
 
-Detailed scene geometry, safety assessments, complex multi-zone boundaries, contamination review, specialist search protocols, media integrity, full permissions, scene handover governance and durable BP38/BP39 storage remain deferred to their owning blueprints. This compact baseline does not claim completion of every original BP22 design criterion.
+Detailed scene geometry, safety assessments, complex multi-zone boundaries, contamination review, specialist search protocols, media integrity, BP42 integration, scene handover governance, durable BP38/BP39 storage and BP43 criterion-level evidence remain outstanding. BP22 remains PARTIAL; do not rebuild the working baseline.
 
 
 ---
