@@ -254,6 +254,8 @@ function playerWorkspacePage(key){
  return pageHead("SALTWATER · "+cfg.bp.toUpperCase(),cfg.title,cfg.description,"CONNECTED PLAYER RUNTIME")+
  '<div class="record-search-controls"><span class="muted">Each panel requests current records from the existing game runtime.</span></div>'+
  cfg.commands.map((item,i)=>'<section class="panel"><div class="panel-head"><div><h2>'+esc(item[1])+'</h2><p>'+esc(item[0])+'</p></div><button class="primary-btn" type="button" aria-label="Load '+esc(item[1])+'" aria-controls="workspace-result-'+key+'-'+i+'" data-workspace-command="'+esc(item[0])+'" data-workspace-output="workspace-result-'+key+'-'+i+'">Load</button></div><div class="record-search-status" id="workspace-status-'+key+'-'+i+'" role="status">Sign in through Player console, then load this register.</div><pre tabindex="0" id="workspace-result-'+key+'-'+i+'" class="terminal-output" aria-live="polite"></pre><div id="workspace-result-'+key+'-'+i+'-pagination" class="result-pagination" aria-live="polite" aria-label="Workspace result pages"></div></section>').join("")+
+ '<div class="hero-actions"><button class="quiet-btn" type="button" data-go="console">Open Player command console</button></div>'+
+ note("Inspect a record","Use the exact stable ID returned by a register with its owning domain show command in Player console. The interface never guesses a target or invents missing details.")+
  note("Read-only workspace","These buttons run existing list, status or profile commands. They do not create, alter or seed game records.")+
  note("Sign-in","Sign in through Player console first. The session credential is held in page memory.");
 }
