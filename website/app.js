@@ -7,11 +7,27 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function statusName(s){return ({verified:"Verified baseline",partial:"Partial / bounded", "not-measured":"Not yet measurable","not-run":"Acceptance not yet evidenced"})[s]||"Not yet reconciled"}
 function statusClass(s){return "state-"+s}
+function activeBlueprintId(){
+ const p=S.page;
+ if(byId[p])return p;
+ if(p.startsWith("section~")||p.startsWith("section-detail~"))return p.split("~")[1];
+ if(p.startsWith("academy"))return "BP32";
+ const map={map:"BP02",property:"BP04",businesses:"BP04",organisations:"BP04",records:"BP38",console:"BP40",tests:"BP43",training:"BP32"};
+ return map[p]||"";
+}
+function quickWorkspaceActive(route){
+ const p=S.page,owner=activeBlueprintId();
+ if(p===route)return true;
+ return (route==="academy"||route==="training")&&owner==="BP32" ||
+        ["property","businesses","organisations"].includes(route)&&owner==="BP04"&&p===route ||
+        route==="map"&&owner==="BP02" || route==="records"&&owner==="BP38" ||
+        route==="console"&&owner==="BP40" || route==="tests"&&owner==="BP43";
+}
 function nav(){
  const quick=[["home","⌂","Command desk"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["academy","✦","Police Academy"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
- $("quick-nav").innerHTML='<div class="nav-caption">PINNED WORKSPACES</div>'+quick.map(x=>'<button class="nav-link '+(S.page===x[0]?"active":"")+'"'+(S.page===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="nav-symbol">'+x[1]+'</span><span>'+x[2]+'</span></button>').join("");
+ $("quick-nav").innerHTML='<div class="nav-caption">PINNED WORKSPACES</div>'+quick.map(x=>'<button class="nav-link '+(quickWorkspaceActive(x[0])?"active":"")+'"'+(quickWorkspaceActive(x[0])?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="nav-symbol">'+x[1]+'</span><span>'+x[2]+'</span></button>').join("");
  const q=S.filter.trim().toLowerCase();
- $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(S.page===x[0]?"active":"")+'"'+(S.page===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
+ $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(activeBlueprintId()===x[0]?"active":"")+'"'+(activeBlueprintId()===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 function go(page){S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0);$("view").focus({preventScroll:true})}
