@@ -67,3 +67,13 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - Verification: [Saltwater fast feedback run 48665712477](https://github.com/Joshuaogri/saltwater/actions/runs/48665712477) passed, including compilation, the BP12 incident-command group (99 tests) and runtime orchestration tests.
 - The integration is source-code and unit-test verified only. No live PostgreSQL event queue, BP38 notification write, runtime dispatch or restart recovery was exercised. Case-owner assignment, overdue tasks, leave decisions, Chief updates, official reports and full BP41 reconciliation remain outstanding.
 - Formal criterion disposition remains **2 PASS, 7 PARTIAL, 1 UNVERIFIED**. No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
+
+
+## 2026-12-10 implementation update — BP15 case-owner assignment notification bridge
+
+- The player command path now exposes canonical BP15 case lookup and expected-owner compare-and-set assignment using the existing PostgreSQL case ledger.
+- The assignment writer now records the BP15 case-history event, a canonical `sw_core.simulation_event` causation record and a `CASE_OWNER_ASSIGNED` BP35 work item in the same PostgreSQL transaction. Stable event/work idempotency keys bind the three records; missing event registration or a provenance mismatch aborts the transaction.
+- Repository migration `0103_bp15_case_owner_assignment_event.sql` registers the event type. It has not been applied to production Neon.
+- `runtime/bp15_case_owner_assigned_handler.py` verifies the append-only case event and its source event. The player application registers it with the existing BP35 engine; the BP41 mailbox allow-list displays **Case owner assigned**. The existing BP42-authorised NPC Director and BP38 mailbox record path are reused.
+- Focused parser, player-interface, adapter, reconciler and application-composition tests have been added to fast feedback. Current verification is pending; no live PostgreSQL event dispatch or BP38 notification write is claimed.
+- Formal criterion disposition remains **2 PASS, 7 PARTIAL, 1 UNVERIFIED**. No production Neon writes, migrations, seeds or imports were performed; no Vercel operations were performed.
