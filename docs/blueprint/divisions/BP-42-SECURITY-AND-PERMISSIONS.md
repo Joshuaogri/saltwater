@@ -445,7 +445,7 @@ Focused regression coverage is in `tests/pkg001/test_bp42_game_access.py`. The m
 
 **Explicitly not performed:** no Neon connection, migration, schema application, credential change, production policy deployment, database write or upload.
 
-**BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Broader security integration and full verification remain PARTIAL; automated CI is pending.
+**BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Independent verification is run by `.github/workflows/bp42-focused.yml`; broader security integration and full verification remain PARTIAL.
 
 ## 30. BP-42 authorization of the shared Simulation Director (2026-12-09)
 
@@ -489,3 +489,8 @@ BP30 proposal `0061_bp30_governance_authority_records.sql` now exposes a separat
 `PostgresBP30AuthorityResolver.require_independent_execution(...)` calls the durable function on every request and fails closed on a false result or database error. Disposable acceptance verifies the positive executor path, rejects proposer/approver execution, rejects a self-approved decision, and checks the function's game-role execution privileges. The BP30 database acceptance step and BP07 independent service-credit guard passed in PKG-001 run [48358576366](https://github.com/Joshuaogri/saltwater/actions/runs/48358576366). The overall PKG-001 run had completed its test steps successfully; its final workflow status had not yet refreshed when recorded.
 
 This is a reusable durable governance primitive, not proof of universal BP42 enforcement. Existing consumers have not all been migrated to the independent-execution route. BP42-AT-06 remains PARTIAL until restricted workflows are mapped and integrated. The separate BP42 delegated-grant lifecycle and subdelegation controls remain outstanding. Production Neon was not accessed or changed.
+
+
+## Focused game-access verification
+
+The independent BP42 workflow compiles `runtime/bp42_game_access.py` and runs `tests.pkg001.test_bp42_game_access`. It verifies the compact game actor boundary: one player, NPC Director-controlled NPCs, explicit allow grants, default deny, explicit-deny precedence, purpose/resource scoping, per-field decisions and the exact player-only `bingo` reveal trigger. It does not claim provider-backed account authentication, durable policy administration, durable audit retention or universal integration across every domain. Those remain outside the compact single-player game-access baseline.
