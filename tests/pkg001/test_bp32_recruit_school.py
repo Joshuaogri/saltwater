@@ -7,9 +7,8 @@ from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
 class BP32RecruitSchoolTests(unittest.TestCase):
-    def test_cohort_has_eight_mandatory_modules(self):
+    def test_cohort_has_twenty_four_mandatory_modules(self):
         cohort = create_recruit_cohort("COHORT-1", "PERSON-1")
-        self.assertEqual(cohort.status, "IN_TRAINING")
         self.assertEqual(len(cohort.module_record_ids), 24)
         self.assertEqual(len(REQUIRED_RECRUIT_MODULES), 24)
         self.assertEqual(cohort.status, "ACADEMY_TRAINING")
