@@ -1,11 +1,14 @@
 """Shared Simulation Director coordination tests."""
 import unittest
+from uuid import uuid4
 
 from runtime.event_engine import (
     EventEngine, EventWorkDefinition, HandlerReceipt, HandlerSpec,
     InMemoryEventWorkStore,
 )
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.bp38_record_store import InMemoryRecordStore
+from runtime.bp41_mailbox import BP41MailboxService
 from runtime.bp42_game_access import (
     GameAccessError, GameAccessPolicy, GameActor, GameActorKind, InMemoryGameAccessAudit,
 )
@@ -173,6 +176,26 @@ class SimulationDirectorTests(unittest.TestCase):
         result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
         self.assertIsNone(result.incident_supervision_result)
+
+    def test_bp41_npc_director_delivers_existing_person_message_to_player(self):
+        self.start()
+        player_ref = f"player:{uuid4()}"
+        mailbox = BP41MailboxService(
+            InMemoryRecordStore(), player_ref, lambda: self.kernel.status().world_tick,
+            lambda ref: False, lambda ref: ref == "person:1001",
+        )
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events, bp41_mailbox=mailbox,
+        )
+        item = director.deliver_player_message(
+            "person:1001", "Incident update", "The report has been filed."
+        )
+        self.assertEqual(item.sender_ref, "person:1001")
+        self.assertEqual(item.recipient_ref, player_ref)
+        self.assertEqual(mailbox.list_folder("inbox"), (item,))
+        decision = director.game_access_audit.records[-1]
+        self.assertTrue(decision.allowed)
+        self.assertEqual(decision.action, "bp41.message.deliver")
 
     def test_director_does_not_advance_the_canonical_clock(self):
         self.start()
