@@ -381,7 +381,7 @@ async function runConsoleNavigation(event){
  else if(parts.length===1&&routes[command])target=routes[command];
  else if(parts.length===1&&/^bp\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
  if(target){go(target);return}
- if(requiresGameplayConfirmation(raw)&&!window.confirm("This command changes Saltwater simulation records or runtime state. Continue?")){output.textContent="saltwater > "+raw+"\nCancelled. No game command was sent.";return}
+ if(requiresGameplayConfirmation(raw)&&!window.confirm("Send this command to the game runtime?\\n\\n"+raw+"\\n\\nIt may change simulation records or runtime state.")){output.textContent="saltwater > "+raw+"\nCancelled. No game command was sent.";return}
  field.disabled=true;
  const form=$("player-command-form");
  if(form){const button=form.querySelector("button");if(button)button.disabled=true}
