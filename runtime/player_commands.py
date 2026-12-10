@@ -847,10 +847,10 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         allowed = {
-            "hear": (1, {"HELD", "ADJOURNED", "CANCELLED"}),
-            "material": (2, {"RECEIVED", "ADMITTED", "LIMITED", "EXCLUDED", "DISPUTED"}),
-            "verdict": (1, {"GUILTY", "NOT_GUILTY", "DISMISSED", "UNRESOLVED"}),
-            "order": (2, {"BAIL", "REMAND", "RELEASE", "SENTENCE", "OTHER"}),
+            "hear": (2, {"HELD", "ADJOURNED", "CANCELLED"}),
+            "material": (3, {"RECEIVED", "ADMITTED", "LIMITED", "EXCLUDED", "DISPUTED"}),
+            "verdict": (2, {"GUILTY", "NOT_GUILTY", "DISMISSED", "UNRESOLVED"}),
+            "order": (3, {"BAIL", "REMAND", "RELEASE", "SENTENCE", "OTHER"}),
         }
         if action in allowed:
             index, choices = allowed[action]
