@@ -298,3 +298,12 @@ test("BP23 exhibit register calls the existing authenticated evidence command", 
   assert.ok(app.includes('id="evidence-refresh"'));
   assert.ok(app.includes('id="evidence-results"'));
 });
+
+test("BP24 forensic examination register calls the existing authenticated forensics command", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes('else if(p==="forensics")'));
+  assert.ok(app.includes('body:JSON.stringify({command_text:"forensics list"})'));
+  assert.ok(app.includes('if(p==="forensics"){$("forensics-refresh").onclick=loadForensics}'));
+  assert.ok(app.includes('id="forensics-refresh"'));
+  assert.ok(app.includes('id="forensics-results"'));
+});
