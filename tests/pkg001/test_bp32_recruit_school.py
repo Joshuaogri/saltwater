@@ -78,6 +78,8 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
         self.assertTrue(graduated.ok, graduated.message)
         self.assertIn("GRADUATED", graduated.message)
         self.assertIn("ACADEMY-AUTH", graduated.message)
+        self.assertIn("BP07-HANDOFF-COHORT-1", graduated.message)
+        self.assertIn("READY FOR BP07", graduated.message)
 
     def test_recruit_command_grammar(self):
         valid = (
