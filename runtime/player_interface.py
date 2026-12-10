@@ -497,6 +497,7 @@ class PlayerCommandInterface:
                     f"Scope: {operation.scope}",
                     f"State: {operation.status}",
                     f"Sources: {len(operation.sources)} | Observations: {len(operation.observations)} | Summaries: {len(operation.derivatives)}",
+                    f"External source references: {', '.join(operation.external_source_refs) or 'None'}",
                 ]
                 lines.extend(
                     f"Source {item.source_id} | {item.source_type} | owner {item.owner_ref} | {item.status} | {item.limitations}"
