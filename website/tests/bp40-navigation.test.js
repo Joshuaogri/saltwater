@@ -82,3 +82,39 @@ test("BP32 workspace explains career-long Academy and specialist progression", (
   assert.match(p.records, /qualifications/);
   assert.ok(p.links.includes("BP06") && p.links.includes("BP07"));
 });
+
+test("rendered blueprint and section pages contain working nested navigation targets", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const bpMatch = app.match(/const BP=(\\[[\\s\\S]*?\\]);\\nconst GROUPS=/);
+  assert.ok(bpMatch, "blueprint catalogue is present");
+  const bp = vm.runInNewContext("(" + bpMatch[1] + ")");
+  const byId = Object.fromEntries(bp.map(x => [x[0], x]));
+  const helpers = {
+    BP: bp, byId, window: sandbox.window,
+    esc: x => String(x),
+    statusName: x => String(x),
+    pageHead: (...x) => x.join(" "),
+    note: (...x) => x.join(" "),
+    panel: (...x) => x.join(" "),
+    list: x => JSON.stringify(x),
+    tag: x => String(x),
+    home: () => "HOME"
+  };
+  const start = app.indexOf("function divisionPage(b){");
+  const end = app.indexOf("function relatedFor(id){", start);
+  assert.ok(start >= 0 && end > start, "workspace render functions are present");
+  vm.createContext(helpers);
+  vm.runInContext(app.slice(start, end), helpers);
+  for (const b of bp) {
+    const divisionHtml = helpers.divisionPage(b);
+    for (const [i, section] of b[6].split("|").entries()) {
+      assert.ok(divisionHtml.includes('data-go="section~' + b[0] + '~' + i + '"'), b[0] + " section " + section);
+      const sectionHtml = helpers.sectionPage("section~" + b[0] + "~" + i);
+      for (const view of ["overview", "workflow", "records", "roles", "connections"]) {
+        assert.ok(sectionHtml.includes('section-detail~' + b[0] + '~' + i + '~' + view), b[0] + " " + section + " " + view);
+        const detail = helpers.sectionDetailPage("section-detail~" + b[0] + "~" + i + "~" + view);
+        assert.ok(detail.length > 100, b[0] + " " + section + " detail " + view);
+      }
+    }
+  }
+});
