@@ -7,6 +7,10 @@ on:
     paths:
       - "runtime/bp41_notifications_reporting.py"
       - "runtime/bp41_mailbox.py"
+      - "runtime/bp05_chief_term_lifecycle_handler.py"
+      - "db/migrations/0104_bp05_chief_term_event_bp35_bridge.sql"
+      - "tests/pkg001/test_bp05_chief_term_lifecycle_handler.py"
+      - "tests/pkg001/test_bp05_chief_term_event_bridge_migration.py"
       - "runtime/event_engine.py"
       - "website/app.js"
       - "runtime/player_commands.py"
@@ -41,13 +45,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP41 mailbox and player integration
-        run: python -m compileall -q runtime/bp41_notifications_reporting.py runtime/bp41_mailbox.py runtime/event_engine.py runtime/player_commands.py runtime/player_interface.py runtime/player_http.py runtime/application.py
+        run: python -m compileall -q runtime/bp41_notifications_reporting.py runtime/bp41_mailbox.py runtime/bp05_chief_term_lifecycle_handler.py runtime/event_engine.py runtime/player_commands.py runtime/player_interface.py runtime/player_http.py runtime/application.py
       - name: Run BP41 notification/report tests
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run BP41 mailbox tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
       - name: Run event engine completion listener tests
         run: python -m unittest tests.pkg001.test_event_engine -v
+      - name: Run BP05 Chief lifecycle event bridge tests
+        run: python -m unittest tests.pkg001.test_bp05_chief_term_lifecycle_handler tests.pkg001.test_bp05_chief_term_event_bridge_migration -v
       - name: Run BP41 NPC Director integration tests
         run: python -m unittest tests.pkg001.test_simulation_director -v
       - name: Run BP41 player HTTP transport tests
