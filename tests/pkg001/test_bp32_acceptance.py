@@ -23,7 +23,8 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(__import__("runtime.bp32_academy", fromlist=["SCHOOLS"]).SCHOOLS), 14)
 
     def test_aca02_recruit_intake_creates_mandatory_plan(self):
-        self.assertTrue(self.ui.execute("academy eligibility PERSON-A 25 0 RECRUIT BP30-ACADEMY-BOARD").ok)\n        result = self.ui.execute("academy recruit-start C-A PERSON-A")
+        self.assertTrue(self.ui.execute("academy eligibility PERSON-A 25 0 RECRUIT BP30-ACADEMY-BOARD").ok)
+        result = self.ui.execute("academy recruit-start C-A PERSON-A")
         self.assertTrue(result.ok, result.message)
         self.assertEqual(len(REQUIRED_RECRUIT_MODULES), 24)
         self.assertIn("0/24", result.message)
@@ -36,7 +37,8 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
         self.assertEqual(cohort.field_months, 0)
 
     def test_aca04_shared_course_engine_enrols_catalogue_course(self):
-        self.assertTrue(self.ui.execute("academy eligibility PERSON-1 30 5 CONSTABLE BP30-ACADEMY-BOARD").ok)\n        result = self.ui.execute("academy enrol AC-1 PERSON-1 GENERAL-001")
+        self.assertTrue(self.ui.execute("academy eligibility PERSON-1 30 5 CONSTABLE BP30-ACADEMY-BOARD").ok)
+        result = self.ui.execute("academy enrol AC-1 PERSON-1 GENERAL-001")
         self.assertTrue(result.ok, result.message)
         self.assertIn("AC-1", self.ui.execute("training list").message)
 
