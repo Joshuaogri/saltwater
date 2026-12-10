@@ -1017,6 +1017,8 @@ def parse_player_command(
         action = args[0] if args else "overview"
         expected = {
             "overview": (0, 0, "academy"),
+            "instructor": (3, 3, 'academy instructor <person-ref> <activity> "<message>"'),
+            "graduation-summary": (1, 1, "academy graduation-summary <cohort-id>"),
             "schools": (0, 0, "academy schools"),
             "school": (1, 1, "academy school <school-ref>"),
             "curriculum": (0, 0, "academy curriculum"),
@@ -1065,7 +1067,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use academy schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|obligations|credit|transcript|honours or recruit progression commands.",
+                "Use academy instructor|graduation-summary|schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|obligations|credit|transcript|honours or recruit progression commands.",
                 supplied_token=supplied,
             ))
         minimum, maximum, grammar = expected[action]
