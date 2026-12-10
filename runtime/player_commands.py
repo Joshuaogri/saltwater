@@ -133,6 +133,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
     _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
+    _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -868,6 +869,61 @@ def parse_player_command(
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "training":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "training list"),
+            "course": (8, 'training course <course-ref> <version> <title> <approval-ref> <qualification-ref|-> <qualification-version|-> "<reason>"'),
+            "enrol": (6, 'training enrol <record-id> <person-ref> <course-ref> <course-version> "<reason>"'),
+            "show": (2, "training show <record-id>"),
+            "attendance": (5, 'training attendance <record-id> <session-ref> <ATTENDED|MISSED> "<reason>"'),
+            "complete": (4, 'training complete <record-id> <completion-authority-ref> "<reason>"'),
+            "assess": (7, 'training assess <record-id> <assessment-ref> <PASS|FAIL|DEFERRED> <evidence-ref> <assessor-ref> "<reason>"'),
+            "award": (7, 'training award <record-id> <award-ref> <authority-ref> <issuer-ref> <valid-to-tick|-> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use training list|course|enrol|show|attendance|complete|assess|award.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Training command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "course" and ((args[5] == "-") != (args[6] == "-")):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Qualification reference and version must both be supplied or both be -.",
+                supplied_token=supplied,
+            ))
+        if action == "attendance" and args[3] not in {"ATTENDED", "MISSED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Attendance must be ATTENDED or MISSED.",
+                supplied_token=supplied,
+            ))
+        if action == "assess" and args[3] not in {"PASS", "FAIL", "DEFERRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Assessment must be PASS, FAIL or DEFERRED.",
+                supplied_token=supplied,
+            ))
+        if action == "award" and args[5] != "-":
+            try:
+                expiry = int(args[5])
+                if expiry < 0:
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Qualification expiry must be a non-negative tick or -.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "standards":
         action = args[0] if args else ""
         expected = {
