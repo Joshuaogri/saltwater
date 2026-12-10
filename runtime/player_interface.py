@@ -1488,6 +1488,10 @@ class PlayerCommandInterface:
                     cycle = run_npc_academy_cycle(month)
                     outcomes = self._run_academy_npc_cycle(month)
                     self._academy_npc_cycles[month] = (cycle, outcomes)
+                    self._save_academy_snapshot(
+                        "academy_npc_cycle", {"month": month, "outcomes": outcomes},
+                        "bp32:npc-director", f"month:{month}",
+                    )
                 else:
                     cycle, outcomes = entry
                 return CommandResult(True, "\n".join((
@@ -1830,6 +1834,10 @@ class PlayerCommandInterface:
                 remedial += 1
             self._save_training_record(learner)
             records_advanced += 1
+        self._save_academy_snapshot(
+            "academy_npc_progress", {"progress": self._academy_npc_progress},
+            "bp32:npc-director", f"progress:{month}",
+        )
         return {
             "active": len(ACADEMY_NPC_LEARNERS),
             "passed": passed,
@@ -1909,6 +1917,12 @@ class PlayerCommandInterface:
         for stored in self.training_record_store.list_records("bp32", "academy_eligibility"):
             eligibility = AcademyEligibility(**stored.payload())
             self._academy_eligibility[eligibility.person_ref] = eligibility
+        for stored in self.training_record_store.list_records("bp32", "academy_npc_progress"):
+            self._academy_npc_progress.update(stored.payload().get("progress", {}))
+        for stored in self.training_record_store.list_records("bp32", "academy_npc_cycle"):
+            payload = stored.payload()
+            month = int(payload["month"])
+            self._academy_npc_cycles[month] = (run_npc_academy_cycle(month), payload["outcomes"])
         for learner in self._training_records.values():
             if learner.qualification_award_ref and learner.status in {"QUALIFIED", "SUSPENDED", "REVOKED"}:
                 course = self._training_courses.get((learner.course_ref, learner.course_version))
