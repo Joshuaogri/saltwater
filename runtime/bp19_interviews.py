@@ -2,7 +2,8 @@
 References existing BP03 people, BP15 cases and BP17/BP18 roles. It does not
 create identities, decide guilt, read hidden truth, or store audio/video.
 """
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+from hashlib import sha256
 
 STATES = frozenset({"PLANNED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED", "TERMINATED"})
 _ALLOWED = {
@@ -262,3 +263,100 @@ def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
         raise InterviewError("NPC cannot answer from an undisclosed or unknown source")
     return _append_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
                         content=content, tick=tick, source_ref=source_ref)
+
+
+class PostgresInterviewStore:
+    """Small BP19 adapter over the existing append-only BP38 record store."""
+
+    OWNER_DOMAIN = "investigations"
+    RECORD_TYPE = "interview.session"
+
+    def __init__(self, record_store):
+        if not callable(getattr(record_store, "create_record", None)) or not callable(
+            getattr(record_store, "correct_record", None)
+        ) or not callable(getattr(record_store, "find_by_reference", None)):
+            raise InterviewError("BP38 record store does not support interview persistence")
+        self._records = record_store
+
+    @staticmethod
+    def _reference(interview_id):
+        digest = sha256(interview_id.encode("utf-8")).hexdigest()[:32]
+        return f"bp19:interview:{digest}"
+
+    @staticmethod
+    def _decode(payload):
+        try:
+            return Interview(
+                interview_id=payload["interview_id"],
+                case_id=payload["case_id"],
+                participants=tuple(payload["participants"]),
+                purpose=payload["purpose"],
+                state=payload["state"],
+                created_actor=payload["created_actor"],
+                created_tick=payload["created_tick"],
+                turns=tuple(InterviewTurn(**item) for item in payload.get("turns", ())),
+                events=tuple(InterviewEvent(**item) for item in payload.get("events", ())),
+                participant_roles=tuple(tuple(item) for item in payload.get("participant_roles", ())),
+                derivatives=tuple(InterviewDerivative(
+                    **{**item, "source_turn_ids": tuple(item["source_turn_ids"])}
+                ) for item in payload.get("derivatives", ())),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise InterviewError("stored interview record is invalid") from exc
+
+    def list(self):
+        list_records = getattr(self._records, "list_records", None)
+        if not callable(list_records):
+            raise InterviewError("BP38 record store does not support interview listing")
+        return tuple(
+            self._decode(item.payload())
+            for item in list_records(self.OWNER_DOMAIN, self.RECORD_TYPE)
+        )
+
+    def get(self, interview_id):
+        reference = self._reference(interview_id)
+        matches = self._records.find_by_reference(reference)
+        if not matches:
+            return None
+        record = self._records.get_record(matches[-1].record_id)
+        interview = self._decode(record.payload())
+        if interview.interview_id != interview_id:
+            raise InterviewError("stored interview reference does not match its ID")
+        return interview
+
+    def save(self, interview):
+        if not isinstance(interview, Interview):
+            raise InterviewError("a valid interview record is required")
+        reference = self._reference(interview.interview_id)
+        payload = asdict(interview)
+        actor = interview.events[-1].actor if interview.events else interview.created_actor
+        tick = _latest_tick(interview)
+        matches = self._records.find_by_reference(reference)
+        if not matches:
+            self._records.create_record(
+                owner_domain=self.OWNER_DOMAIN,
+                record_type=self.RECORD_TYPE,
+                schema_version=1,
+                payload=payload,
+                references=(reference,),
+                source_ref=reference,
+                actor_ref=actor,
+                recorded_tick=tick,
+                idempotency_key=f"bp19:create:{sha256(interview.interview_id.encode()).hexdigest()[:32]}",
+            )
+            return interview
+        latest = self._records.get_record(matches[-1].record_id)
+        self._records.correct_record(
+            latest.record_id,
+            payload=payload,
+            references=(reference,),
+            source_ref=reference,
+            actor_ref=actor,
+            recorded_tick=tick,
+            reason=f"BP19 interview update: {interview.state}",
+            idempotency_key=(
+                f"bp19:save:{sha256(interview.interview_id.encode()).hexdigest()[:24]}:"
+                f"{latest.version + 1}"
+            ),
+        )
+        return interview
