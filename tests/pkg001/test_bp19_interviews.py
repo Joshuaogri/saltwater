@@ -86,6 +86,18 @@ class BP19InterviewTests(unittest.TestCase):
                          kind="ANSWER", content="After resumption.", tick=5)
         self.assertEqual(valid.turns[0].tick, 5)
 
+    def test_pause_blocks_turns_until_player_resumes(self):
+        paused = change_state(self.active(), state="PAUSED", actor="player",
+                              tick=3, event_id="evt-pause")
+        with self.assertRaises(InterviewError):
+            add_turn(paused, turn_id="t-paused", speaker_ref="person-1",
+                     kind="ANSWER", content="No turn while paused.", tick=4)
+        resumed = change_state(paused, state="ACTIVE", actor="player",
+                               tick=4, event_id="evt-resume")
+        recorded = add_turn(resumed, turn_id="t-resumed", speaker_ref="person-1",
+                            kind="ANSWER", content="Player resumed the interview.", tick=5)
+        self.assertEqual(recorded.turns[0].content, "Player resumed the interview.")
+
     def test_notice_delivery_records_recipient_authority_and_actor(self):
         r = record_notice(self.planned(), notice="Fictional interview notice v1",
                           recipient_ref="person-1", authority_ref="authority-1",
