@@ -173,9 +173,9 @@ class PostgresBP16SpecialistWorkflowService:
                 "BP16/BP15 specialist dispatch transaction failed; no partial dispatch was committed"
             ) from exc
 
-    def read_interview(self, investigation_id: str, request_id: str, *,
-                       actor_ref: str = "player"):
-        """Return the BP19-owned interview record only after BP42 investigation/source checks."""
+    def read_interview_versioned(self, investigation_id: str, request_id: str, *,
+                                 actor_ref: str = "player"):
+        """Return the BP19-owned interview and its exact persisted owner snapshot version."""
         try:
             require_investigation_access(self._access, actor_ref=actor_ref,
                 action="read", investigation_id=investigation_id,
@@ -183,7 +183,7 @@ class PostgresBP16SpecialistWorkflowService:
         except PermissionError as exc:
             raise SpecialistDispatchError("BP42 denied interview access before record retrieval") from exc
         try:
-            registry, _versions = self._owners.load_registry(
+            registry, versions = self._owners.load_registry(
                 investigation_id, access_policy=self._access, actor_ref=actor_ref,
                 purpose="specialist_owner_record_read",
             )
@@ -191,9 +191,18 @@ class PostgresBP16SpecialistWorkflowService:
             raise SpecialistDispatchError("BP42 denied or BP19 interview record could not be read") from exc
         dispatch = next((item for item in registry.dispatches
             if item.request_id == request_id and item.owner_division == "BP19"), None)
-        if dispatch is None or dispatch.source_record.__class__.__name__ != "Interview":
-            raise SpecialistDispatchError("BP19 interview record not found")
-        return dispatch.source_record
+        version = versions.get(request_id)
+        if (dispatch is None or dispatch.source_record.__class__.__name__ != "Interview"
+                or type(version) is not int or version < 1):
+            raise SpecialistDispatchError("BP19 interview record or persisted version not found")
+        return dispatch.source_record, version
+
+    def read_interview(self, investigation_id: str, request_id: str, *,
+                       actor_ref: str = "player"):
+        """Backward-compatible BP19-owned interview read with BP42 checks."""
+        return self.read_interview_versioned(
+            investigation_id, request_id, actor_ref=actor_ref
+        )[0]
 
     def progress(
         self, investigation_id: str, request_id: str, owner_workflow: str, *,
