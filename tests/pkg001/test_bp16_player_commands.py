@@ -206,7 +206,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
     def test_show_interview_composes_bp42_owner_read_with_player_facing_bp19_output(self):
         from runtime.bp16_access import require_source_read
         from runtime.bp16_specialist_bridge import SpecialistDispatch, SpecialistRegistry
-        from runtime.bp19_interviews import create_interview, change_state, add_turn
+        from runtime.bp19_interviews import create_interview, change_state, add_turn, append_correction
         from runtime.bp42_game_access import (
             GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
         )
