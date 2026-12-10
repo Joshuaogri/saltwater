@@ -21,6 +21,7 @@ from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_it
 from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
+from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +89,9 @@ class PlayerCommandInterface:
         self._scenes: dict[str, Any] = {}
         self._exhibits: dict[str, Any] = {}
         self._forensic_examinations: dict[str, Any] = {}
+        self._arrests: dict[str, Any] = {}
+        self._warrants: dict[str, Any] = {}
+        self._searches: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -135,6 +139,8 @@ class PlayerCommandInterface:
             return self._evidence_command(command.arguments)
         if command.token == "forensics":
             return self._forensics_command(command.arguments)
+        if command.token == "arrest":
+            return self._arrest_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1005,6 +1011,138 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Evidence command unavailable.")
+
+    def _arrest_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP25 player workflow; BP23 retains ownership of exhibit custody."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                rows = (
+                    [f"Arrest {x.arrest_id} | {x.status} | person {x.person_ref}" for x in self._arrests.values()]
+                    + [f"Warrant {x.warrant_id} | {x.status} | target {x.target_ref}" for x in self._warrants.values()]
+                    + [f"Search {x.search_id} | {x.status} | target {x.target_ref}" for x in self._searches.values()]
+                )
+                return CommandResult(True, "\\n".join(rows) if rows else "No arrest, warrant or search records.")
+            if action == "consider":
+                arrest_id, case_ref, person_ref, grounds, authority, purpose = arguments[1:]
+                if arrest_id in self._arrests:
+                    return CommandResult(False, "That arrest ID already exists.")
+                tick = self._advance_interview_tick()
+                record = consider_arrest(
+                    arrest_id=arrest_id, case_ref=case_ref, person_ref=person_ref,
+                    grounds_refs=tuple(grounds.split(",")), authority_ref=authority,
+                    purpose=purpose, actor_ref="player", tick=tick,
+                    event_id=f"{arrest_id}:considered",
+                )
+                self._arrests[arrest_id] = record
+                return CommandResult(True, f"Arrest {arrest_id} considered. NPC Director can record the decision.")
+            if action in {"show", "decide", "execute"}:
+                arrest_id = arguments[1]
+                record = self._arrests.get(arrest_id)
+                if record is None:
+                    return CommandResult(False, "Arrest record not found.")
+                if action == "show":
+                    lines = [
+                        f"Arrest: {record.arrest_id} | {record.status}",
+                        f"Case / person: {record.case_ref} / {record.person_ref}",
+                        f"Grounds: {', '.join(record.grounds_refs)}",
+                        f"Authority / purpose: {record.authority_ref} / {record.purpose}",
+                        f"Decision / execution: {record.decision_ref or 'None'} / {record.execution_outcome or 'Not attempted'}",
+                    ]
+                    lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
+                    return CommandResult(True, "\\n".join(lines))
+                tick = self._advance_interview_tick()
+                if action == "decide":
+                    _, _, decision, decision_ref, reason = arguments
+                    updated = decide_arrest(record, decision=decision, decision_ref=decision_ref,
+                        actor_ref="npc-director:decision-maker", tick=tick,
+                        event_id=f"{arrest_id}:decision:{tick}", reason=reason)
+                else:
+                    _, _, outcome, reason = arguments
+                    updated = record_arrest_execution(record, outcome=outcome,
+                        actor_ref="npc-director:arresting-officer", tick=tick,
+                        event_id=f"{arrest_id}:execution:{tick}", reason=reason)
+                self._arrests[arrest_id] = updated
+                return CommandResult(True, f"Arrest {arrest_id} is now {updated.status}.")
+            if action == "warrant":
+                warrant_id, case_ref, target_ref, target_kind, scope, authority, expiry = arguments[1:]
+                if warrant_id in self._warrants:
+                    return CommandResult(False, "That warrant ID already exists.")
+                tick = self._advance_interview_tick()
+                record = create_warrant(warrant_id=warrant_id, case_ref=case_ref,
+                    target_ref=target_ref, target_kind=target_kind,
+                    scope=tuple(scope.split(",")), authority_ref=authority,
+                    expiry_ref=expiry, actor_ref="player", tick=tick,
+                    event_id=f"{warrant_id}:drafted")
+                self._warrants[warrant_id] = record
+                return CommandResult(True, f"Warrant {warrant_id} drafted; it is not yet issued.")
+            if action in {"warrant-show", "warrant-decide", "warrant-update"}:
+                warrant_id = arguments[1]
+                record = self._warrants.get(warrant_id)
+                if record is None:
+                    return CommandResult(False, "Warrant not found.")
+                if action == "warrant-show":
+                    lines = [f"Warrant: {record.warrant_id} | {record.status} | v{record.version}",
+                        f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
+                        f"Scope: {', '.join(record.scope)}",
+                        f"Authority / expiry: {record.authority_ref} / {record.expiry_ref}"]
+                    lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
+                    return CommandResult(True, "\\n".join(lines))
+                tick = self._advance_interview_tick()
+                if action == "warrant-decide":
+                    _, _, decision, reason = arguments
+                    updated = decide_warrant(record, decision=decision,
+                        actor_ref="npc-director:warrant-issuer", tick=tick,
+                        event_id=f"{warrant_id}:decision:{tick}", reason=reason)
+                else:
+                    _, _, new_status, expiry, reason = arguments
+                    updated = update_warrant(record, new_status=new_status,
+                        new_expiry_ref=None if expiry == "-" else expiry,
+                        actor_ref="npc-director:warrant-issuer", tick=tick,
+                        event_id=f"{warrant_id}:update:{tick}", reason=reason)
+                self._warrants[warrant_id] = updated
+                return CommandResult(True, f"Warrant {warrant_id} is now {updated.status} (v{updated.version}).")
+            if action == "search":
+                search_id, case_ref, target_ref, target_kind, authority, scope = arguments[1:]
+                if search_id in self._searches:
+                    return CommandResult(False, "That search ID already exists.")
+                tick = self._advance_interview_tick()
+                record = create_search(search_id=search_id, case_ref=case_ref,
+                    target_ref=target_ref, target_kind=target_kind,
+                    authority_ref=authority, scope=tuple(scope.split(",")),
+                    actor_ref="player", tick=tick, event_id=f"{search_id}:planned")
+                self._searches[search_id] = record
+                return CommandResult(True, f"Search {search_id} planned; it is not yet authorised.")
+            if action in {"search-show", "search-state", "seizure"}:
+                search_id = arguments[1]
+                record = self._searches.get(search_id)
+                if record is None:
+                    return CommandResult(False, "Search record not found.")
+                if action == "search-show":
+                    lines = [f"Search: {record.search_id} | {record.status}",
+                        f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
+                        f"Authority / scope: {record.authority_ref} / {', '.join(record.scope)}",
+                        f"BP23 exhibits: {', '.join(record.seized_exhibit_refs) or 'None'}"]
+                    lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
+                    return CommandResult(True, "\\n".join(lines))
+                tick = self._advance_interview_tick()
+                if action == "search-state":
+                    _, _, new_status, reason = arguments
+                    actor = "npc-director:search-authoriser" if new_status == "AUTHORISED" else "npc-director:search-officer"
+                    updated = update_search(record, new_status=new_status, actor_ref=actor,
+                        tick=tick, event_id=f"{search_id}:{new_status.lower()}:{tick}", reason=reason)
+                else:
+                    _, _, exhibit_ref, authority, reason = arguments
+                    updated = record_seizure(record, exhibit_ref=exhibit_ref,
+                        authority_ref=authority, actor_ref="npc-director:search-officer",
+                        tick=tick, event_id=f"{search_id}:seizure:{tick}", reason=reason)
+                self._searches[search_id] = updated
+                return CommandResult(True, f"Search {search_id} updated. BP23 exhibit custody remains separate.")
+            return CommandResult(False, "Unsupported arrest/warrant action.")
+        except (ActionError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Arrest/warrant command unavailable.")
 
     def _forensics_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple player-facing BP24 workflow backed by the existing forensic rules."""
