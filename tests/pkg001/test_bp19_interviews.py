@@ -263,8 +263,17 @@ class BP19InterviewTests(unittest.TestCase):
 
     def test_npc_turn_cannot_use_bp14_hidden_truth_even_if_listed_as_known(self):
         with self.assertRaisesRegex(InterviewError, "hidden occurrence truth"):
+            record = create_interview(
+                interview_id="int-npc-hidden", case_id="case-1",
+                participants=("npc:person-1",), purpose="Test NPC knowledge",
+                actor="player", tick=1, event_id="evt-npc-hidden",
+            )
+            record = change_state(
+                record, state="ACTIVE", actor="player", tick=2,
+                event_id="evt-npc-hidden-start",
+            )
             add_npc_turn(
-                self.active(), turn_id="t-hidden", speaker_ref="npc:person-1",
+                record, turn_id="t-hidden", speaker_ref="npc:person-1",
                 kind="ANSWER", content="The hidden culprit is X.", tick=3,
                 source_ref="BP14:HIDDEN-TRUTH",
                 known_source_refs=("BP14:HIDDEN-TRUTH",),
