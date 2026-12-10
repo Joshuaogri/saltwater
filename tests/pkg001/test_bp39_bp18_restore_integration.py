@@ -2,9 +2,7 @@
 import os
 import shutil
 import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
@@ -175,8 +173,7 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
 
 
     def test_bp18_checkpoint_survives_physical_postgres_backup_and_restore(self):
-        self.assertTrue(shutil.which("pg_dump"), "pg_dump is required for physical restore acceptance")
-        self.assertTrue(shutil.which("pg_restore"), "pg_restore is required for physical restore acceptance")
+        self.assertTrue(shutil.which("docker"), "Docker is required for PostgreSQL 16 backup/restore")
         self.create_bp18_record("physical-restore")
         checkpoint_id = self.recovery.capture_checkpoint(CheckpointSource(
             "disposable-ci", "saltwater", "main", "saltwater_test",
@@ -188,55 +185,76 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
         postgres_url = urlunsplit(parts._replace(path="/postgres"))
         restored_name = f"bp18_restore_{self.prefix[:12]}"
         restored_url = urlunsplit(parts._replace(path=f"/{restored_name}"))
+        docker_ps = subprocess.run(
+            ["docker", "ps", "--format", "{{.ID}} {{.Image}} {{.Names}}"],
+            capture_output=True, text=True, check=True,
+        )
+        container_id = None
+        for line in docker_ps.stdout.splitlines():
+            fields = line.split(maxsplit=2)
+            if len(fields) == 3 and (
+                fields[1].startswith("postgres:16") or "postgres16" in fields[2]
+            ):
+                container_id = fields[0]
+                break
+        self.assertIsNotNone(container_id, "the disposable PostgreSQL 16 service container must be running")
+
+        def in_pg16(*args):
+            return subprocess.run(
+                ["docker", "exec", container_id, *args],
+                capture_output=True, text=True,
+            )
+
+        dump_path = f"/tmp/saltwater-bp18-{self.prefix[:12]}.dump"
         created = False
         try:
-            with tempfile.TemporaryDirectory(prefix="bp18-restore-") as directory:
-                dump_path = Path(directory) / "saltwater-disposable.dump"
-                dump = subprocess.run(
-                    ["pg_dump", "--format=custom", "--no-owner", "--no-acl",
-                     "--file", str(dump_path), database_url],
-                    capture_output=True, text=True,
-                )
-                self.assertEqual(dump.returncode, 0, dump.stderr[-4000:])
-                with psycopg.connect(postgres_url, autocommit=True) as admin:
-                    admin.execute(f'CREATE DATABASE "{restored_name}"')
-                created = True
-                restore = subprocess.run(
-                    ["pg_restore", "--exit-on-error", "--no-owner", "--no-acl",
-                     "--dbname", restored_url, str(dump_path)],
-                    capture_output=True, text=True,
-                )
-                self.assertEqual(restore.returncode, 0, restore.stderr[-4000:])
+            dump = in_pg16(
+                "pg_dump", "--format=custom", "--no-owner", "--no-acl",
+                "--file", dump_path, "--dbname", database_url,
+            )
+            self.assertEqual(dump.returncode, 0, dump.stderr[-4000:])
+            create_db = in_pg16("createdb", f"--maintenance-db={postgres_url}", restored_name)
+            self.assertEqual(create_db.returncode, 0, create_db.stderr[-4000:])
+            created = True
+            restore = in_pg16(
+                "pg_restore", "--exit-on-error", "--no-owner", "--no-acl",
+                f"--dbname={restored_url}", dump_path,
+            )
+            self.assertEqual(restore.returncode, 0, restore.stderr[-4000:])
 
-                restored_connect = lambda: psycopg.connect(restored_url)
-                restored_recovery = PostgresRecoveryStore(restored_connect)
-                report = restored_recovery.validate_checkpoint_with_domains(
-                    checkpoint_id,
-                    {
-                        "bp18_suspects_offenders": lambda snapshot: validate_bp18_checkpoint_records(
-                            restored_connect, snapshot
-                        ),
-                    },
-                    technical_gate_validators={
-                        "permission_hidden_truth": lambda snapshot: validate_hidden_truth_restore_gate(),
-                    },
-                    validate_domain_record_manifest=True,
-                )
-                self.assertEqual(report["gates"]["domain_record_manifest"]["status"], "pass")
-                self.assertEqual(report["gates"]["permission_hidden_truth"]["status"], "pass")
-                self.assertEqual(report["domain_owner_gates"]["bp18_suspects_offenders"]["status"], "pass")
-                with restored_connect() as conn:
-                    count = conn.execute(
-                        "SELECT count(*) FROM sw_core.canonical_record "
-                        "WHERE owner_domain='investigations' AND record_type='suspect.role' "
-                        "AND idempotency_key LIKE %s",
-                        (f"bp18:restore:{self.prefix}:%",),
-                    ).fetchone()[0]
-                self.assertEqual(count, 1)
+            restored_connect = lambda: psycopg.connect(restored_url)
+            restored_recovery = PostgresRecoveryStore(restored_connect)
+            report = restored_recovery.validate_checkpoint_with_domains(
+                checkpoint_id,
+                {
+                    "bp18_suspects_offenders": lambda snapshot: validate_bp18_checkpoint_records(
+                        restored_connect, snapshot
+                    ),
+                },
+                technical_gate_validators={
+                    "permission_hidden_truth": lambda snapshot: validate_hidden_truth_restore_gate(),
+                },
+                validate_domain_record_manifest=True,
+            )
+            self.assertEqual(report["gates"]["domain_record_manifest"]["status"], "pass")
+            self.assertEqual(report["gates"]["permission_hidden_truth"]["status"], "pass")
+            self.assertEqual(report["domain_owner_gates"]["bp18_suspects_offenders"]["status"], "pass")
+            with restored_connect() as conn:
+                count = conn.execute(
+                    "SELECT count(*) FROM sw_core.canonical_record "
+                    "WHERE owner_domain='investigations' AND record_type='suspect.role' "
+                    "AND idempotency_key LIKE %s",
+                    (f"bp18:restore:{self.prefix}:%",),
+                ).fetchone()[0]
+            self.assertEqual(count, 1)
         finally:
             if created:
-                with psycopg.connect(postgres_url, autocommit=True) as admin:
-                    admin.execute(f'DROP DATABASE IF EXISTS "{restored_name}" WITH (FORCE)')
+                drop_db = in_pg16(
+                    "dropdb", f"--maintenance-db={postgres_url}", "--if-exists",
+                    "--force", restored_name,
+                )
+                self.assertEqual(drop_db.returncode, 0, drop_db.stderr[-4000:])
+            in_pg16("rm", "-f", dump_path)
 
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
