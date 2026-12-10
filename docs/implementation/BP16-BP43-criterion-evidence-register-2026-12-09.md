@@ -2,6 +2,8 @@
 
 **Purpose:** Map every original INV-AT criterion to a version-controlled BP43 evidence definition and its current reproducible execution disposition. This register preserves PARTIAL work and explicit NOT APPLICABLE scope decisions; neither is counted as PASS.
 
+**Current disposition:** 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE (120 historical criteria). These totals are taken from the criterion rows below; NOT APPLICABLE items are excluded from the active compact scope and are not counted as passes.
+
 **Source of truth:** `docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md`.
 
 **Reproducible successful runs:**
