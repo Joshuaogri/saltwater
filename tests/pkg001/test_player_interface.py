@@ -212,6 +212,28 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(denied.ok)
         self.assertIn("unknown source", denied.message)
 
+    def test_bp19_npc_turn_rejects_hidden_truth_even_if_listed_as_known(self):
+        def responder(*args):
+            return {
+                "content": "I know the hidden answer.",
+                "source_ref": "BP14:HIDDEN-TRUTH",
+                "known_source_refs": ("BP14:HIDDEN-TRUTH",),
+            }
+
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, npc_interview_responder=responder,
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create INT-NPC-HIDDEN CASE-1 npc:person-hidden "Test knowledge boundary"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-NPC-HIDDEN").ok)
+        denied = interface.execute(
+            'interview npc-turn INT-NPC-HIDDEN npc:person-hidden ANSWER "What happened?"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("hidden occurrence truth", denied.message)
+
     def test_bp19_empty_interview_list_reports_no_records(self):
         result = self.interface.execute("interview list")
         self.assertTrue(result.ok)
