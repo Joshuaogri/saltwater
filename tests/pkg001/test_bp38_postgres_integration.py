@@ -223,6 +223,11 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         with self.assertRaises(psycopg.errors.RaiseException):
             self.create(payload={"role": "witness"})
 
+    def test_registered_schema_accepts_bp18_state_field(self):
+        record = self.create(payload={"role": "SUSPECT", "state": "PROPOSED"})
+        self.assertEqual(record.payload()["state"], "PROPOSED")
+
+
     def test_current_read_model_returns_only_latest_version(self):
         original = self.create()
         corrected = self.store.correct_record(
