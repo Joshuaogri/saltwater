@@ -394,3 +394,34 @@ test("BP40 workspace panel executes one authenticated owner command and renders 
   assert.match(output.textContent,/EXHIBIT-001/);
   assert.match(status.textContent,/Loaded from the existing player runtime/);
 });
+
+test("BP40 paginates long runtime responses without dropping lines", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("const OUTPUT_PAGE_SIZE=40;");
+  const end = app.indexOf("const PLAYER_WORKSPACE_PANELS=", start);
+  assert.ok(start >= 0 && end > start);
+  const previous = {}, next = {};
+  const pagination = {
+    innerHTML:"",
+    querySelector: selector => selector.includes("prev") ? previous : next
+  };
+  const output = {id:"long-output",textContent:""};
+  const status = {textContent:"Loaded"};
+  const ctx = {document:{getElementById:()=>pagination}};
+  vm.createContext(ctx);
+  vm.runInContext(app.slice(start,end),ctx);
+  const lines = Array.from({length:81},(_,i)=>"Record "+(i+1));
+  ctx.renderPagedText(output,status,lines.join("\\n"));
+  assert.match(pagination.innerHTML,/Page 1 of 3/);
+  assert.match(output.textContent,/Record 1/);
+  assert.match(output.textContent,/Record 40/);
+  assert.doesNotMatch(output.textContent,/Record 41/);
+  next.onclick();
+  assert.match(pagination.innerHTML,/Page 2 of 3/);
+  assert.match(output.textContent,/Record 41/);
+  assert.match(output.textContent,/Record 80/);
+  previous.onclick();
+  assert.match(pagination.innerHTML,/Page 1 of 3/);
+  assert.match(output.textContent,/Record 1/);
+  assert.match(status.textContent,/Page 1 of 3/);
+});
