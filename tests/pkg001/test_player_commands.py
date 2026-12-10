@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -52,13 +52,14 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(first[-5], ("surveillance", "player.surveillance.v1"))
         self.assertEqual(first[-4], ("intelligence", "player.intelligence.v1"))
         self.assertEqual(first[-3], ("scene", "player.scene.v1"))
-        self.assertEqual(first[-2], ("evidence", "player.evidence.v1"))
+        self.assertEqual(first[-3], ("evidence", "player.evidence.v1"))
+        self.assertEqual(first[-2], ("forensics", "player.forensics.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -238,6 +239,26 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
                 self.assertTrue(parse_player_command(command).ok)
         self.assertFalse(parse_player_command("evidence unknown").ok)
         self.assertFalse(parse_player_command("evidence transfer EX-1").ok)
+
+    def test_forensics_commands_parse_and_validate(self):
+        commands = (
+            "forensics list",
+            'forensics request FX-1 CASE-1 EX-1,EX-2 "Trace comparison" "Can these samples be compared?" TRACE METHOD-1 AUTH-1',
+            "forensics show FX-1",
+            'forensics status FX-1 ACCEPTED npc-director:examiner-1 METHOD-1 "Assigned examiner"',
+            'forensics status FX-1 IN_PROGRESS - - "Work started"',
+            'forensics finding FX-1 F-1 OBSERVATION "Feature observed" "Limited sample" RAW-1',
+            'forensics status FX-1 COMPLETED - - "Work completed"',
+            'forensics status FX-1 REVIEWED - - "Reviewed"',
+            "forensics report FX-1 REPORT-1",
+            'forensics addendum FX-1 REPORT-1 "Clarification"',
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(parse_player_command(command).ok)
+        self.assertFalse(parse_player_command("forensics status FX-1 ISSUED - - reason").ok)
+        self.assertFalse(parse_player_command('forensics finding FX-1 F-1 GUILT "Guilty" "None" -').ok)
+        self.assertFalse(parse_player_command("forensics unknown").ok)
 
     def test_distinct_typed_parse_errors(self):
         cases = (
