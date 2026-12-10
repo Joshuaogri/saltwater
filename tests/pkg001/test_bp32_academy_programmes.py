@@ -14,7 +14,7 @@ from runtime.bp38_record_store import InMemoryRecordStore
 
 class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
     def test_extensive_course_catalogue_and_cadres_exist(self):
-        self.assertEqual(len(COURSES), 210)
+        self.assertEqual(len(COURSES), 1210)
         self.assertEqual(len(CADRES), 15)
         self.assertTrue(any(x.mandatory for x in COURSES))
         self.assertTrue(any(not x.mandatory for x in COURSES))
