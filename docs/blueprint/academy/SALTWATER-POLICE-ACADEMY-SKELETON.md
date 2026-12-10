@@ -1,7 +1,7 @@
 # Saltwater Police Academy — Institutional Skeleton
 
 **Parent authority:** BP-32 — Training and Development  
-**Status:** SKELETAL FRAMEWORK — RESERVED FOR LATER EXPANSION  
+**Status:** SUPERSEDED — RETAINED AS HISTORICAL SKELETON  
 **Scope:** Fictional Saltwater Police Service; all ranks, career stages and specialist learning pathways  
 **Authority:** BP-01–BP-44; BP-32 owns training and qualification records. This document does not create a new numbered BP division.
 
@@ -11,7 +11,7 @@ The Saltwater Police Academy is the police service's central learning, professio
 
 ## 2. Institutional remit — reserved domains
 
-The following are high-level coverage domains only. They are placeholders for future design, not established departments, courses, qualifications, staffing structures or operational capabilities.
+The following original coverage domains have been expanded into the governing institutional design: [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md).
 
 1. Recruit formation, induction and foundational policing.
 2. General duties, patrol and public-facing policing.
@@ -51,11 +51,11 @@ The Academy must use existing authoritative records and interfaces. It must not 
 
 The Academy is a fictional game institution. NPC learning and assessment outcomes must arise from recorded participation and evidence; no automatic competence is inferred from attendance or job title. The player retains agency over their officer's participation and choices. Simulation time and scheduling follow BP-35/BP-37; no progress occurs while the player is absent or the game is paused.
 
-## 6. Deliberately deferred
+## 6. Historical deferrals — superseded by expanded design
 
 The following are expressly deferred: detailed organisational chart; schools/faculties and their leadership; course catalogue and syllabi; rank-by-rank learning paths; intelligence curriculum and specialist modules; instructor/assessor recruitment and standards; admissions and cohort rules; assessment formats and scoring; remediation and appeals; facilities, equipment, timetables, budgets, NPC rosters, operating procedures, acceptance tests and implementation.
 
-These items are not defects or missing acceptance evidence at this stage. They are future design work. Expand them only when the Academy is deliberately taken forward for detailed design under BP-32 and the relevant cross-BP owners.
+These items were deferred when this skeleton was written. They are now addressed at design level by the expanded BP32 design. Implementation remains phased and incomplete; see the BP32 specification for current implementation status.
 
 ## 7. Current state
 
