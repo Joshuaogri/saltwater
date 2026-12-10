@@ -153,3 +153,46 @@ def record_outcome(m: StandardsMatter, *, outcome: str, authority_ref: str,
     events = _append(m, event_id=event_id, kind=f"OUTCOME_{outcome}",
         actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(m, outcome=outcome, events=events)
+
+
+
+class BP31AccessError(PermissionError):
+    """Professional-standards information disclosure was denied."""
+
+
+def prepare_standards_output(policy, *, actor, matter: StandardsMatter,
+                             action: str, purpose: str,
+                             fields: tuple[str, ...]) -> dict:
+    """Return only BP42-authorised professional-standards fields."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP31AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(matter, StandardsMatter):
+        raise BP31AccessError("a canonical standards matter is required")
+    if action not in {"read", "export"}:
+        raise BP31AccessError("unsupported standards output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP31AccessError("a declared standards access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP31AccessError("an explicit unique field projection is required")
+    payload = asdict(matter)
+    if any(name not in payload for name in fields):
+        raise BP31AccessError("requested standards field is not part of the matter")
+    sources = tuple(dict.fromkeys(tuple(matter.subject_refs) + tuple(matter.source_refs)))
+    try:
+        policy.require(actor, action=action,
+                       resource=f"standards:{matter.matter_id}", purpose=purpose)
+        if sources:
+            policy.require_sources(
+                actor, sources, action="read", purpose=f"{purpose}:source",
+            )
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="standards.read_field",
+            resource=f"standards:{matter.matter_id}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP31AccessError("BP42 denied professional-standards disclosure") from exc
