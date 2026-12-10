@@ -607,7 +607,7 @@ This detailed design source remains a draft for unimplemented capabilities; the 
 - User approval: **PENDING**
 - Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections, active-episode participant validation and simple player commands for list/create/show/start/turn/complete).
 - Test execution: **BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group. The new player-command tests are awaiting the current GitHub Actions run.
-- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, NPC knowledge constraints and durable BP38/BP39 persistence remain unverified.
+- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, actual runtime injection of the NPC Director responder and durable BP38/BP39 persistence remain unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance planning/authorisation, observation operations, technical monitoring, source/coverage/collection/retrieval and surveillance products, while BP-23 owns evidential continuity after collection.
@@ -619,11 +619,11 @@ Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance plannin
 
 Implemented in `runtime/bp19_interviews.py`:
 - Text-first interview episodes reference existing BP15 cases and existing participant IDs; no identity or case duplication.
-- Player command interface supports `interview list`, `create`, `show`, `start`, `turn` and `complete`; interview actions advance the active simulation clock.
+- Player command interface supports `interview list`, `create`, `show`, `start`, `turn`, `npc-turn` and `complete`; interview actions advance the active simulation clock. `npc-turn` calls a trusted NPC Director responder injected by the game host and records the result only through `add_npc_turn()`.
 - Explicit participant list, purpose, lifecycle and attributed event history.
 - Ordered turns preserve speaker, exact text, kind and optional source reference. Non-answers, questions, answers, volunteered statements, notes, breaks and interruptions are distinct.
 - Corrections append a new turn; original wording remains unchanged.
-- Only registered participants may speak. Turns can be added only while the episode is active.
+- Only registered participants may speak. NPC turns require a trusted injected Director responder and a source in its explicit known-source list; BP14 hidden occurrence truth is rejected even if mistakenly listed. Turns can be added only while the episode is active.
 - Player and NPC Director attribution supported.
 - No lie detection, guilt scoring, hidden-truth access, automatic interview generation, audio/video storage or legal decision.
 - Player-command interview records are held in the current interface session only; they are not yet durable across a new session.
