@@ -129,33 +129,33 @@ function divisionPage(b){
 function sectionPage(route){
  const [,bpId,rawIndex]=route.split("~"),b=byId[bpId];if(!b)return home();
  const sections=b[6].split("|"),i=Number(rawIndex),name=sections[i];if(!name)return divisionPage(b);
- const detailRoutes=["overview","records","gameplay","connections"];
- const descriptions={
- overview:"Purpose, scope and the part this section plays in the fictional Saltwater simulation.",
- records:"The canonical records and history this section presents. Records are created and changed only by the owning blueprint service.",
- gameplay:"The player-facing decisions and NPC activity represented by this section. Reading and navigating do not advance the simulation clock.",
- connections:"The related blueprints and hand-offs that keep this section consistent with the rest of Saltwater."
- };
- return pageHead(bpId+" · "+b[1].toUpperCase(),name,"A dedicated workspace within "+b[1]+". "+descriptions.overview,statusName(b[4]))+
- '<div class="academy-back-row"><button class="quiet-btn" data-go="'+bpId+'">← Back to '+bpId+'</button><button class="quiet-btn" data-go="home">All blueprints</button></div>'+
- '<div class="bp-section-grid">'+detailRoutes.map((x,j)=>'<button class="bp-section-card" data-go="section-detail~'+bpId+'~'+i+'~'+x+'"><span>'+String(j+1).padStart(2,"0")+'</span><b>'+({overview:"Section overview",records:"Records and lifecycle",gameplay:"Player and NPC gameplay",connections:"Blueprint connections"}[x])+'</b><small>Open detailed view ↗</small></button>').join("")+'</div>'+
- '<div class="two-col">'+panel("Section remit","What this part covers",'<p class="section-copy">'+esc(name+" is part of "+b[1]+". Its detailed game content, NPC activity and records follow the owning blueprint's specification. The interface provides navigation and explanation without creating unsupported facts.")+'</p>')+
- panel("Current implementation position","Evidence remains explicit",list([["Blueprint",bpId],["Section",name],["Specification status",statusName(b[4])],["Live record connection","Only where verified"],["Actions","Owning service only"]]))+'</div>';
+ const p=(window.SALTWATER_BLUEPRINT_WORKSPACES||{})[bpId];
+ if(!p)return divisionPage(b);
+ const views=[["overview","Purpose and scope"],["workflow","Gameplay workflow"],["records","Records and history"],["roles","Player and NPC roles"],["connections","Connected blueprints"]];
+ return pageHead(bpId+" · "+b[1].toUpperCase(),name,"Dedicated workspace within "+b[1]+". Explore its purpose, workflow, records, NPC responsibilities and links to related game systems.",statusName(b[4]))+
+ '<div class="academy-back-row"><button class="quiet-btn" data-go="'+bpId+'">← Back to '+bpId+'</button><button class="quiet-btn" data-go="home">All 44 blueprints</button></div>'+
+ '<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · SECTION '+String(i+1).padStart(2,"0")+'</span><h2>'+esc(name)+'</h2><p>'+esc(p.goal)+'</p><small>Section content is grounded in the owning blueprint's scope. It is design guidance, not a claim that every workflow or record service is live.</small></div>'+
+ '<div class="bp-section-grid">'+views.map((x,j)=>'<button class="bp-section-card" data-go="section-detail~'+bpId+'~'+i+'~'+x[0]+'"><span>'+String(j+1).padStart(2,"0")+'</span><b>'+x[1]+'</b><small>Open '+x[1].toLowerCase()+' ↗</small></button>').join("")+'</div>'+
+ '<div class="two-col">'+panel("Section purpose","How this section fits the blueprint",'<p class="section-copy">'+esc(name+" is one of the functional areas through which BP"+bpId.slice(2)+" fulfils its remit. "+p.goal)+'</p>')+
+ panel("Blueprint workflow","The larger division lifecycle",'<div class="academy-detail-list">'+p.flow.split(" → ").map((x,j)=>'<article><span>'+String(j+1).padStart(2,"0")+'</span><div><b>'+esc(x)+'</b><p>Part of the BP'+bpId.slice(2)+' lifecycle. The relevant owner controls the actual state transition.</p></div></article>').join("")+'</div>')+'</div>'+
+ note("Evidence and integration","The blueprint's current evidence position is shown above. This workspace does not create records or claim a live connection; only verified owner services can supply real records and actions.");
 }
 function sectionDetailPage(route){
  const [,bpId,rawIndex,kind]=route.split("~"),b=byId[bpId];if(!b)return home();
  const name=b[6].split("|")[Number(rawIndex)]||"Blueprint section";
- const labels={overview:"Section overview",records:"Records and lifecycle",gameplay:"Player and NPC gameplay",connections:"Blueprint connections"};
- const textByKind={
- overview:"This section groups the relevant game functions under one clear entry point. It should expose a readable overview, the current evidence position, the NPC roles involved and links to the records or actions that actually exist.",
- records:"Show canonical IDs, current status, history, source references and linked records where the owner provides them. Do not fabricate sample records or imply that a planned register is populated.",
- gameplay:"The player makes the meaningful decisions. NPC staff and other residents are operated by the NPC Director. Background activity is governed by the simulation engine; browsing this page never advances world time.",
- connections:"Keep cross-blueprint references linked to their canonical owners. A link must not duplicate a person, property, incident, case, course, qualification or other authoritative record."
- };
- return pageHead(bpId+" · "+name.toUpperCase(),labels[kind]||"Section detail",textByKind[kind]||"", "SECTION DETAIL")+
- '<div class="academy-back-row"><button class="quiet-btn" data-go="section~'+bpId+'~'+rawIndex+'">← Back to section</button><button class="quiet-btn" data-go="'+bpId+'">Back to '+bpId+'</button></div>'+
- '<div class="two-col">'+panel("Design expectations","A usable section should provide",'<ul class="academy-bullet-list"><li>Clear purpose and scope</li><li>Clickable sub-areas and relevant records</li><li>Visible status and honest connection state</li><li>Relevant player decisions and NPC responsibilities</li><li>Links to related blueprint owners</li><li>Text-first access and consistent navigation</li></ul>')+
- panel("Current evidence","No invented live data",list([["Owner",bpId],["Section",name],["View",labels[kind]||"Section detail"],["Simulation time","No change"],["Data mutation","None from this view"]]))+'</div>';
+ const p=(window.SALTWATER_BLUEPRINT_WORKSPACES||{})[bpId];if(!p)return sectionPage("section~"+bpId+"~"+rawIndex);
+ const labels={overview:"Purpose and scope",workflow:"Gameplay workflow",records:"Records and history",roles:"Player and NPC roles",connections:"Connected blueprints"};
+ const back='<div class="academy-back-row"><button class="quiet-btn" data-go="section~'+bpId+'~'+rawIndex+'">← Back to '+name+'</button><button class="quiet-btn" data-go="'+bpId+'">Back to '+bpId+'</button><button class="quiet-btn" data-go="home">All blueprints</button></div>';
+ let body="";
+ if(kind==="overview")body='<div class="two-col">'+panel("Purpose","Why this section exists",'<p class="section-copy">'+esc(p.goal)+'</p><p class="section-copy">This section, “'+esc(name)+'”, is one part of that remit. It should present the player with the relevant context and next meaningful decision without duplicating another blueprint\'s authority.</p>')+panel("Player-facing use","What the player can do",'<p class="section-copy">'+esc(p.player)+'</p>')+'</div>';
+ else if(kind==="workflow")body='<div class="academy-detail-list">'+p.flow.split(" → ").map((x,j)=>'<article><span>'+String(j+1).padStart(2,"0")+'</span><div><b>'+esc(x)+'</b><p>Owner-controlled stage. Any state change must be returned by the connected domain service; opening this view does not advance the simulation.</p></div></article>').join("")+'</div>';
+ else if(kind==="records")body='<div class="two-col">'+panel("Records owned or referenced","Canonical record families",'<ul class="academy-bullet-list">'+p.records.split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>')+panel("Record discipline","History and authority",'<ul class="academy-bullet-list"><li>Stable identity is retained across views.</li><li>Changes belong to the owning blueprint workflow.</li><li>History and source references remain distinguishable from current state.</li><li>Related records are linked by reference, not duplicated.</li><li>No example or live record is fabricated by this design page.</li></ul>')+'</div>';
+ else if(kind==="roles")body='<div class="two-col">'+panel("Player role","Player agency and decisions",'<p class="section-copy">'+esc(p.player)+'</p>')+panel("NPC roles","NPC Director responsibility",'<p class="section-copy">'+esc(p.npc)+'</p><p class="section-copy">NPCs are simulated actors, not additional human players. Their routine actions and decisions are managed by the NPC Director.</p>')+'</div>';
+ else if(kind==="connections")body='<div class="academy-link-list">'+p.links.map(id=>{const x=byId[id];return x?'<button data-go="'+id+'"><span>'+id+'</span><b>'+esc(x[1])+'</b><small>Open connected blueprint ↗</small></button>':""}).join("")+'</div>';
+ else body=panel("Workspace detail","Select a section",'<p class="section-copy">Choose one of the detailed views above.</p>');
+ return pageHead(bpId+" · "+name.toUpperCase(),labels[kind]||"Section detail",labels[kind]+" for "+name+" within "+b[1]+".","SECTION WORKSPACE")+
+ back+'<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · '+esc(name)+'</span><h2>'+esc(labels[kind]||"Section detail")+'</h2><p>'+esc(p.goal)+'</p></div>'+body+
+ note("Implementation status","This page explains the intended gameplay and record boundaries. It does not imply that every listed record family, workflow or cross-blueprint integration is already implemented.");
 }
 function relatedFor(id){
  const m={"BP02":[["map","⌖","Master city map"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
