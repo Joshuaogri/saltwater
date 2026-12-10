@@ -31,8 +31,8 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
-from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
-from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_recruit_school import (RecruitCohort, REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
+from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, AcademyEligibility, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -1832,6 +1832,28 @@ class PlayerCommandInterface:
             "records": records_advanced,
         }
 
+    def _save_academy_snapshot(self, record_type: str, payload: dict[str, Any],
+                               source_ref: str, event_key: str) -> None:
+        tick = self._advance_interview_tick()
+        self.training_record_store.create_record(
+            owner_domain="bp32", record_type=record_type, schema_version=1,
+            payload=payload, references=(), source_ref=source_ref,
+            actor_ref="player", recorded_tick=tick,
+            idempotency_key=f"{record_type}:{event_key}:{tick}",
+        )
+
+    def _save_recruit_cohort(self, cohort: RecruitCohort) -> None:
+        self._save_academy_snapshot(
+            "recruit_cohort", asdict(cohort), "bp32:recruit-school",
+            f"{cohort.cohort_id}:{cohort.status}:{cohort.academy_months}:{cohort.field_months}:{len(cohort.practical_results)}",
+        )
+
+    def _save_academy_eligibility(self, eligibility: AcademyEligibility) -> None:
+        self._save_academy_snapshot(
+            "academy_eligibility", asdict(eligibility), "bp32:academy-runtime",
+            f"{eligibility.person_ref}:{eligibility.age}:{eligibility.service_years}:{eligibility.cadre}",
+        )
+
     def _save_training_course(self, course: Course) -> None:
         if not course.events:
             return
@@ -1869,6 +1891,31 @@ class PlayerCommandInterface:
             previous = self._training_records.get(learner.record_id)
             if previous is None or len(learner.events) > len(previous.events):
                 self._training_records[learner.record_id] = learner
+        for stored in self.training_record_store.list_records("bp32", "recruit_cohort"):
+            payload = stored.payload()
+            payload["module_record_ids"] = tuple(tuple(x) for x in payload.get("module_record_ids", ()))
+            payload["practical_results"] = tuple(tuple(x) for x in payload.get("practical_results", ()))
+            cohort = RecruitCohort(**payload)
+            previous = self._recruit_cohorts.get(cohort.cohort_id)
+            if previous is None or (cohort.academy_months + cohort.field_months) >= (previous.academy_months + previous.field_months):
+                self._recruit_cohorts[cohort.cohort_id] = cohort
+            if cohort.career_handoff_ref:
+                self._academy_career_handoffs[cohort.cohort_id] = cohort.career_handoff_ref
+        for stored in self.training_record_store.list_records("bp32", "academy_eligibility"):
+            eligibility = AcademyEligibility(**stored.payload())
+            self._academy_eligibility[eligibility.person_ref] = eligibility
+        for learner in self._training_records.values():
+            if learner.qualification_award_ref and learner.status in {"QUALIFIED", "SUSPENDED", "REVOKED"}:
+                course = self._training_courses.get((learner.course_ref, learner.course_version))
+                if course is not None:
+                    self._academy_personnel_handoffs[learner.record_id] = {
+                        "BP06 qualification register": f"BP06-QUAL-HANDOFF-{learner.record_id}",
+                        "person": learner.person_ref,
+                        "qualification": course.qualification_ref or "NONE",
+                        "course": course.course_ref,
+                        "BP08 authorised-post eligibility": f"BP08-ELIGIBILITY-REF-{learner.record_id}",
+                        "authority": learner.qualification_authority_ref or "RECOVERED",
+                    }
 
     def _academy_obligation_lines(self, person_ref: str) -> str:
         rows = [record for (person, _), record in self._academy_obligations.items() if person == person_ref]
