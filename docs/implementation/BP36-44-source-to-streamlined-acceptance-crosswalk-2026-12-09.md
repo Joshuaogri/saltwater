@@ -56,7 +56,7 @@
 | BP37-AT-11 Chronology and correction | Effective/recorded/occurred time and additive correction | Temporal engine provides canonical time; the complete cross-domain chronology/correction contract is not proven by the listed focused tests. |
 | BP37-AT-12 Persistence and evidence | Recovery, checkpoint, replay and evidence requirements | Prior disposable PostgreSQL workflow is cited in source for bounded temporal configuration/checkpoint work. No production Neon write; complete queue/checkpoint recovery matrix remains outstanding. |
 
-**Status caution:** the source describes an implemented compact baseline and cites prior bounded PostgreSQL evidence, while also stating the full scheduling, recurrence, exception and occurrence-history contracts are not complete. Do not promote BP37 to division-wide COMPLETE on the basis of these tests.
+**Status clarification:** BP37 is **COMPLETE for the compact single-player gameplay baseline**, as recorded in the source specification and completion register. The 12-criterion expanded/division-wide sign-off remains PARTIAL: advanced exception administration, complete occurrence history, full domain-owner adoption and expanded recovery/concurrency coverage remain deferred. The compact completion does not claim those wider criteria have passed.
 
 ## 4. BP38 — Records and databases (14)
 
