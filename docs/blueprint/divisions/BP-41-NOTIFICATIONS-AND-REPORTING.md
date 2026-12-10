@@ -402,3 +402,11 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 ## Focused verification evidence
 
 GitHub Actions run `48559783768` passed compilation and all 11 tests in `tests/pkg001/test_bp41_notifications_reporting.py`. This verifies the compact reference service and its BP42 authorization hooks only. Persistent queues, provider delivery, extended channels, full operational report catalogue and universal recipient/source integration remain deferred; no Neon changes were made.
+
+## 23. Formal compact acceptance reconciliation — 2026-12-10
+
+The active BP17–BP44 streamlined catalogue defines ten formal BP41 criteria. Their current criterion-by-criterion disposition is recorded in [BP41-criterion-evidence-register-2026-12-10.md](../../implementation/BP41-criterion-evidence-register-2026-12-10.md): **2 PASS, 7 PARTIAL, 1 UNVERIFIED**. The existing focused workflow [48559783768](https://github.com/Joshuaogri/saltwater/actions/runs/48559783768) verifies the compact in-memory reference adapter only; it does not close the outstanding operational integrations.
+
+The most important remaining gap is not a missing catalogue: it is the connection between the existing BP41 service and the player/runtime. BP40 currently reports notifications and reports as not connected. BP41 must expose only actual owner-backed records, with BP42 authorization, and clearly distinguish empty, unavailable and failed sources. It must not invent notifications or reports.
+
+**Current formal disposition: PARTIAL — not approved for completion.** No production Neon write, migration, seed, import, bulk operation or configuration change is authorized or implied.
