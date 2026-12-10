@@ -91,7 +91,7 @@ jobs:
             tests: "tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_player_interface"
           - name: custody-detention
             # BP26 custody handover, detention, welfare checks, contact and release/transfer.
-            tests: "tests.pkg001.test_bp26_custody_detention"
+            tests: "tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_player_interface"
           - name: legal-processes
             # BP27 legal referral, NPC charging decision, disclosure links and BP28 filing.
             tests: "tests.pkg001.test_bp27_legal_processes"
