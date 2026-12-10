@@ -222,5 +222,42 @@ class OfficerCommandRuntimeTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+
+    def test_incident_report_uses_verified_officer_and_authorised_bp12_service(self):
+        incident_calls = []
+        def incident_factory(connect, authorization, principal_id):
+            incident_calls.append(("factory", connect, authorization, principal_id))
+            class Service:
+                def create(self, credential, **kwargs):
+                    incident_calls.append(("create", credential, kwargs))
+                    return 712
+            return Service()
+        runtime, verifier, application, calls = self.build()
+        runtime._incident_service_factory = incident_factory
+        result = runtime.execute(
+            "officer-session",
+            'incident report source_type=police_call source_record_id=CALL-712 '
+            'narrative="Caller reports a disturbance" idempotency_key=incident:CALL-712 '
+            'caller_identity_state=anonymous location_raw="outside the terminal" priority=2'
+        )
+        self.assertTrue(result.ok, result.output)
+        self.assertEqual(result.output, "Incident recorded. Incident ID: 712.")
+        self.assertEqual(incident_calls[0][3], verifier.session.principal_id)
+        self.assertEqual(incident_calls[1][1], "officer-session")
+        self.assertEqual(incident_calls[1][2]["narrative"], "Caller reports a disturbance")
+        self.assertEqual(incident_calls[1][2]["priority"], 2)
+        self.assertEqual(calls, [])
+
+    def test_malformed_incident_report_fails_before_service_construction(self):
+        runtime, verifier, application, calls = self.build()
+        bad = (
+            "incident report source_type=police_call source_record_id=CALL-1 idempotency_key=key",
+            'incident report source_type=police_call source_record_id=CALL-1 narrative="Report" idempotency_key=key priority=8',
+            'incident report source_type=police_call source_record_id=CALL-1 narrative="Report" idempotency_key=key extra=value',
+        )
+        for command in bad:
+            self.assertFalse(runtime.execute("officer-session", command).ok, command)
+        self.assertEqual(calls, [])
+
 if __name__ == "__main__":
     unittest.main()
