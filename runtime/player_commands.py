@@ -381,7 +381,7 @@ def parse_player_command(
             "role": (4, "interview role <interview-id> <participant-id> <INTERVIEWER|INTERVIEWEE|RECORDER|INTERPRETER|REPRESENTATIVE|SUPPORT|OBSERVER>"),
             "notice": (6, 'interview notice <interview-id> <recipient-id> <PREPARED|DELIVERED|ACKNOWLEDGED|DISPUTED> <authority-ref> "<notice text>"'),
             "derivative": (6, 'interview derivative <interview-id> <derivative-id> <TRANSCRIPT|SUMMARY|ADOPTED_STATEMENT> <source-turn-id[,source-turn-id]> "<content>"'),
-            "translation": (8, 'interview translation <interview-id> <derivative-id> <source-turn-id[,source-turn-id]> <source-language> <target-language> "<translated text>"'),
+            "translation": (7, 'interview translation <interview-id> <derivative-id> <source-turn-id[,source-turn-id]> <source-language> <target-language> "<translated text>"'),
             "dispute": (6, 'interview dispute <interview-id> <dispute-id> <target-id> <OPEN|RESOLVED|WITHDRAWN|REFUSED_TO_ADOPT> "<reason>"'),
             "complete": (2, "interview complete <interview-id>"),
         }
