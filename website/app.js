@@ -328,7 +328,7 @@ async function loadInvestigations(){
   });
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Investigation register unavailable.");
-  status.textContent="Loaded from BP16 investigation service.";
+  status.textContent="Loaded · Source command: investigation list · Retrieved "+new Date().toISOString()+" UTC.";
   renderPagedText(results,status,data.message||"No investigation records returned.");
  }catch(error){
   status.textContent=error.message||"The investigation register could not be loaded.";
@@ -419,7 +419,7 @@ async function runConsoleNavigation(event){
    body:JSON.stringify({command_text:raw})
   });
   const data=await response.json();
-  renderPagedText(output,null,"saltwater > "+raw+"\n"+(data.message||"Command unavailable."));
+  renderPagedText(output,null,"saltwater > "+raw+"\nSource command: "+raw+" | Retrieved "+new Date().toISOString()+" UTC\n"+(data.message||"Command unavailable."));
   if(!response.ok){output.textContent+="\nRequest status: "+response.status;if(response.status===401){playerCredential=null;output.textContent+="\nSession expired. Sign in again above."}}
  }catch(error){
   renderPagedText(output,null,"saltwater > "+raw+"\n"+(error.message||"Player API unavailable. No game command was executed."));
