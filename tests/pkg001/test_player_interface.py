@@ -74,6 +74,66 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(rejected.ok)
         self.assertIn("registered participant", rejected.message)
 
+    def test_bp19_npc_turn_uses_director_response_and_known_source_check(self):
+        calls = []
+        def responder(record, npc_ref, kind, question, tick):
+            calls.append((record.interview_id, npc_ref, kind, question, tick))
+            return {
+                "content": "I saw the delivery van outside.",
+                "source_ref": "BP22:SCENE-1",
+                "known_source_refs": ("BP22:SCENE-1",),
+            }
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, npc_interview_responder=responder,
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create INT-NPC CASE-1 npc:person-1 "Establish observations"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-NPC").ok)
+        result = interface.execute(
+            'interview npc-turn INT-NPC npc:person-1 ANSWER "What did you see?"'
+        )
+        self.assertTrue(result.ok, result.message)
+        shown = interface.execute("interview show INT-NPC")
+        self.assertIn("I saw the delivery van outside.", shown.message)
+        self.assertIn("BP22:SCENE-1", shown.message)
+        self.assertEqual(calls[0][:4], (
+            "INT-NPC", "npc:person-1", "ANSWER", "What did you see?"
+        ))
+
+    def test_bp19_npc_turn_fails_closed_without_director_or_known_source(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute(
+            'interview create INT-NPC2 CASE-1 npc:person-2 "Purpose"'
+        ).ok)
+        self.assertTrue(self.interface.execute("interview start INT-NPC2").ok)
+        disconnected = self.interface.execute(
+            'interview npc-turn INT-NPC2 npc:person-2 ANSWER "What happened?"'
+        )
+        self.assertFalse(disconnected.ok)
+        self.assertIn("not connected", disconnected.message)
+
+        def ungrounded(*args):
+            return {
+                "content": "I know what happened.",
+                "source_ref": "BP14:HIDDEN-TRUTH",
+                "known_source_refs": (),
+            }
+        guarded = PlayerCommandInterface(
+            self.kernel, self.profile, npc_interview_responder=ungrounded,
+        )
+        self.assertTrue(guarded.execute("start").ok)
+        self.assertTrue(guarded.execute(
+            'interview create INT-NPC3 CASE-1 npc:person-3 "Purpose"'
+        ).ok)
+        self.assertTrue(guarded.execute("interview start INT-NPC3").ok)
+        denied = guarded.execute(
+            'interview npc-turn INT-NPC3 npc:person-3 ANSWER "What happened?"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("unknown source", denied.message)
+
     def test_bp19_interview_session_records_are_not_claimed_as_durable(self):
         self.assertTrue(self.interface.execute("interview list").ok)
         self.assertIn("session", self.interface.execute("interview list").message)
