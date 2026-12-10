@@ -28,16 +28,16 @@
 | Measure | Current defensible result |
 |---|---:|
 | Blueprint divisions | 44 |
-| Divisions with an explicit acceptance-criteria denominator extracted | 8 |
-| Explicit criteria inventoried in those divisions | 329 |
-| Criteria individually recorded as passed | 282 |
+| Divisions with an explicit acceptance-criteria denominator extracted | 9 |
+| Explicit criteria inventoried in those divisions | 339 |
+| Criteria individually recorded as passed | 292 |
 | Criteria individually recorded as partial | 0 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 47 |
-| Divisions with criterion-level percentages | 7 |
-| Divisions with no defensible criterion percentage yet | 37 |
+| Divisions with criterion-level percentages | 8 |
+| Divisions with no defensible criterion percentage yet | 36 |
 
-The 282 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (10/10) and BP-38 (14/14). BP-03, BP-07 and BP-32 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 36 divisions still have no defensible criterion denominator recorded here.
+The 292 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (10/10), BP-38 (14/14) and BP-40 (10/10). BP-03, BP-07 and BP-32 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 35 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
@@ -135,7 +135,7 @@ No production Neon write, migration, import or upload was performed.
 | BP-37 | Time and Scheduling | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 12 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-38 | Records and Databases | 14 | 14 | 0 | 0 | 0 | 100% | **COMPLETE — 14/14 criteria verified** for the compact single-player database baseline. Nineteen focused disposable PostgreSQL tests passed [48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212); full PKG-001 integration passed [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723), including BP03/BP04 ownership, BP18 record history, BP39 checkpoint/restore and BP42 access/hidden-truth gates. No production Neon write or migration. |
 | BP-39 | Persistence and Recovery | N/A | — | — | — | — | N/A | **COMPLETE — compact single-player gameplay recovery baseline.** Existing checkpoint manifests, isolated restore gates, BP38 record-manifest validation and owner-led interrupted-event recovery reused; focused BP39 contract evidence [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406) and full disposable PostgreSQL integration [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723). Expanded 12-criterion provider-operated backup/PITR/RPO/RTO programme remains PARTIAL; no production Neon operation. |
-| BP-40 | Interface | N/A | — | — | — | — | N/A | **PARTIAL — nested navigation and domain workspace catalogue verified.** BP01–BP44 now have purpose, player decisions, NPC roles, record families, lifecycle and clickable cross-BP links. Every section opens five detailed views. BP32 retains the 14-school Academy. Focused Python, JavaScript and catalogue checks passed [48581396672](https://github.com/Joshuaogri/saltwater/actions/runs/48581396672); nine catalogue/rendering tests passed, including rendered navigation checks across every blueprint section. Contextual links to existing screens are now tested (11 browser/catalogue/rendering tests passed, [run 48582035136](https://github.com/Joshuaogri/saltwater/actions/runs/48582035136)). Full browser end-to-end click testing, authoritative player/runtime integration, universal BP42 enforcement, accessibility and full 10-criterion acceptance remain open. See [BP40-04 evidence](../implementation/test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).|
+| BP-40 | Interface | 10 | 10 | 0 | 0 | 0 | 100% | **COMPLETE — all 10 formal BP40 criteria verified within the exposed player-interface scope.** All nine player workspace groups are linked from home/sidebar and call the authenticated existing runtime; BP16 investigations, BP23 exhibits and BP24 forensics have dedicated screens. Exact-command confirmation, cancellation, source/retrieval metadata, stable-ID inspection and accessible 40-line pagination are tested. Focused run [48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226): 27 browser tests, 115 Python tests, 7 HTTP transport tests and syntax checks passed; GitHub Pages deploy [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded. BP41 notifications/reports are explicitly shown as not connected; no fictional data is presented. See [BP40-05 evidence](../implementation/test-evidence/BP40-05-connected-player-workspaces-run-0001.md).|
 | BP-41 | Notifications and Reporting | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-42 | Security and Permissions | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 14 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-43 | Testing and Quality Assurance | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 12 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
@@ -178,3 +178,10 @@ A legacy-ID-to-parent mapping and BP43 evidence reconciliation are still require
 **BP38 Records and Databases — COMPLETE (14/14).** The compact single-player database baseline is implemented and verified. The immutable owner registry covers all 44 blueprints; schema/reference contracts, durable append-only record/correction storage, transactional event view, current-record view and integrity reconciliation are implemented. Nineteen focused disposable PostgreSQL tests passed [48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212). Full PKG-001 disposable PostgreSQL validation [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723) passed BP38, BP03/BP04 ownership, BP18 durable record history, BP39 checkpoint/restore and BP42 access/hidden-truth integration.
 
 **Boundary:** This completes the compact game database foundation, not a production Neon deployment. No Neon connection, migration, seed, import, upload or production write was performed. Any future Neon mutation still requires a measured size baseline, incremental/projected estimate and explicit approval.
+
+
+## 2026-12-10 BP40 completion reconciliation
+
+BP40 now has a separately enumerated ten-criterion denominator in its original specification and a criterion-to-evidence mapping in BP40-05. All ten are recorded PASS within the exposed single-player interface scope. Focused verification [48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226) passed 27 browser tests, 115 Python tests (including BP41/BP42 owner-boundary tests), 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded.
+
+The BP41 report/notification service itself is not composed into the player runtime. BP40 satisfies the interface boundary by showing this capability as unavailable and not fabricating reports or notifications. No production Neon write, migration, seed/import, Vercel operation or production configuration change was performed.
