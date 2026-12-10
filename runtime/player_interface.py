@@ -16,7 +16,7 @@ from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, rend
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
-from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative, assess_coverage)
+from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
 
 
 @dataclass(frozen=True, slots=True)
@@ -550,7 +550,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"External source {source_ref} linked by reference.")
             if action == "summary":
                 _, _, derivative_id, source_ids, summary_text = arguments
-                updated = record_derivative(
+                updated = record_surveillance_derivative(
                     operation, derivative_id=derivative_id, content=summary_text,
                     source_observation_ids=tuple(source_ids.split(",")),
                     actor_ref="player", tick=tick,
