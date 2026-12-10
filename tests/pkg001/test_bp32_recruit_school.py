@@ -1,6 +1,6 @@
 import unittest
 
-from runtime.bp32_recruit_school import REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, REQUIRED_PRACTICALS, create_recruit_cohort, graduate_recruit, advance_recruit_month, record_recruit_practical)
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_commands import parse_player_command
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
@@ -10,13 +10,16 @@ class BP32RecruitSchoolTests(unittest.TestCase):
     def test_cohort_has_eight_mandatory_modules(self):
         cohort = create_recruit_cohort("COHORT-1", "PERSON-1")
         self.assertEqual(cohort.status, "IN_TRAINING")
-        self.assertEqual(len(cohort.module_record_ids), 8)
-        self.assertEqual(len(REQUIRED_RECRUIT_MODULES), 8)
+        self.assertEqual(len(cohort.module_record_ids), 24)
+        self.assertEqual(len(REQUIRED_RECRUIT_MODULES), 24)
+        self.assertEqual(cohort.status, "ACADEMY_TRAINING")
 
     def test_graduation_is_blocked_until_every_module_is_passed(self):
         cohort = create_recruit_cohort("COHORT-1", "PERSON-1")
         with self.assertRaisesRegex(ValueError, "graduation blocked"):
             graduate_recruit(cohort, {}, "ACADEMY-AUTH", "Attempt early graduation")
+        self.assertEqual(advance_recruit_month(cohort, 6).academy_months, 6)
+        self.assertEqual(advance_recruit_month(advance_recruit_month(cohort, 6), 6).field_months, 6)
 
 
 class BP32RecruitSchoolPlayerTests(unittest.TestCase):
@@ -32,7 +35,7 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
     def test_recruit_plan_requires_all_eight_passes_before_graduation(self):
         started = self.interface.execute("academy recruit-start COHORT-1 PERSON-1")
         self.assertTrue(started.ok, started.message)
-        self.assertIn("0/8", started.message)
+        self.assertIn("0/24", started.message)
 
         blocked = self.interface.execute(
             'academy recruit-graduate COHORT-1 ACADEMY-AUTH "Graduate recruit"'
@@ -55,9 +58,21 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
 
         progress = self.interface.execute("academy recruit-show COHORT-1")
         self.assertTrue(progress.ok, progress.message)
-        self.assertIn("8/8", progress.message)
+        self.assertIn("24/24", progress.message)
+        blocked_for_time = self.interface.execute(
+            'academy recruit-graduate COHORT-1 ACADEMY-AUTH "Try before field training"'
+        )
+        self.assertFalse(blocked_for_time.ok)
+        self.assertIn("6 Academy months and 6 field months", blocked_for_time.message)
+        self.assertTrue(self.interface.execute("academy recruit-month COHORT-1 6").ok)
+        self.assertTrue(self.interface.execute("academy recruit-month COHORT-1 6").ok)
+        for category in REQUIRED_PRACTICALS:
+            result = self.interface.execute(
+                f'academy recruit-practical COHORT-1 {category} 82 NPC-INSTRUCTOR "Passed supervised recruit practical"'
+            )
+            self.assertTrue(result.ok, result.message)
         graduated = self.interface.execute(
-            'academy recruit-graduate COHORT-1 ACADEMY-AUTH "All required modules passed"'
+            'academy recruit-graduate COHORT-1 ACADEMY-AUTH "All twelve months and assessments passed"'
         )
         self.assertTrue(graduated.ok, graduated.message)
         self.assertIn("GRADUATED", graduated.message)
@@ -68,6 +83,8 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
             "academy recruit-start COHORT-1 PERSON-1",
             "academy recruit-show COHORT-1",
             'academy recruit-graduate COHORT-1 AUTH "Reason"',
+            "academy recruit-month COHORT-1 1",
+            'academy recruit-practical COHORT-1 PATROL 75 NPC-INSTRUCTOR "Pass"',
         )
         for command in valid:
             self.assertTrue(parse_player_command(command).ok, command)
