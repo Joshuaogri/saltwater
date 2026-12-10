@@ -428,3 +428,10 @@ test("BP40 paginates long runtime responses without dropping lines", () => {
   assert.match(output.textContent,/Record 1/);
   assert.match(status.textContent,/Page 1 of 3/);
 });
+
+test("BP40 workspace results provide a direct path to exact-ID record inspection", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes('data-go="console">Open Player command console'));
+  assert.ok(app.includes("Use the exact stable ID returned by a register with its owning domain show command"));
+  assert.ok(app.includes("The interface never guesses a target or invents missing details."));
+});
