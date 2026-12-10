@@ -636,3 +636,10 @@ Regression tests cover a permitted minimal journal projection, denial of export 
 BP33 now provides `prepare_hr_output` for leave and attendance record projections. It requires a BP42 record-level read/export decision, independent read access to the linked employment and authority/policy or shift references, and per-field permission for every disclosed field. The adapter returns only the permitted projection.
 
 Regression coverage proves a permitted leave-category view, omission of an ungranted employment reference, and denial of export without a separate export grant. The BP33 suite is included in the focused BP42 workflow, which passed on commit `620d4040a4cd62d92ebec464d3ff7921d7f2cdea` in [run 48676601448](https://github.com/Joshuaogri/saltwater/actions/runs/48676601448). Payroll, broader personnel, recruitment, health, discipline and aggregate HR outputs remain separate integration work. No production Neon operation was performed.
+
+
+## 47. BP31 professional-standards disclosure authorization integration
+
+BP31 now provides `prepare_standards_output` for protected professional-standards matter views. It requires a BP42 record-level read/export decision, source-read permission for each subject and linked source, and independent field grants. The adapter returns only the permitted projection; a normal read grant does not imply export permission.
+
+Regression tests cover a permitted case-scoped view, omission of fields without field grants and export denial. The BP31 suite is included in the focused BP42 workflow. This protects the disclosure adapter only; allegations, findings, outcomes, search and other administrative actions still require their own authorised routes. No production Neon operation was performed.
