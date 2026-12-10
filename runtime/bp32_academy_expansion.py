@@ -63,7 +63,7 @@ _DEPARTMENTS = (
 ("SPECIALIST", "Specialist Support and Technical Services College", "SPECIALIST", "specialist coordination, negotiation, infrastructure awareness, accessibility, equipment stewardship and technical writing", "planning exercises, inventory audits and instructor assessments", [
 "Search Coordination Awareness","Negotiation and Dialogue","Critical Infrastructure Awareness","Protective Safety Awareness","Interpreter Liaison","Accessibility and Service Design","Operational Planning Literacy","Specialist Equipment Stewardship","Technical Report Writing","Specialist Instructor Development"]),
 ("UNIVERSITY", "University Studies and Research College", "INSTRUCTOR", "academic writing, research methods, statistics, policy evaluation, teaching, assessment design and curriculum leadership", "essays, research proposals, teaching observations and capstones", [
-"Academic Writing","Research Methods","Statistics for Decision-Makers","Policy Evaluation","Teaching Practice","Assessment Design","Curriculum Design","Professional Portfolio","Simulation Design","Master Instructor Leadership","Admissions and Eligibility","Enrolment Administration","Attendance Administration","Examination Administration","Academic Appeals","Qualification and Transcript Control","Faculty Timetabling","Student Welfare Administration","Academic Quality Assurance","Dean and Registrar Governance"]),
+"Academic Writing","Research Methods","Statistics for Decision-Makers","Policy Evaluation","Teaching Practice","Assessment Design","Curriculum Design","Professional Portfolio","Simulation Design","Master Instructor Leadership"]),
 )
 
 def _build_families():
@@ -228,7 +228,7 @@ def describe_skill_course(course_ref):
 FITNESS_PROGRAMMES = (
 ("FIT-JOG","Saltwater Jogging League","1 km foundation → 3 km bronze → 5 km silver → 8 km gold → endurance capstone","distance points, pace stars, consistency streaks and NPC league standings"),
 ("FIT-INTERVAL","Interval and Sprint Track","walk/jog → short intervals → controlled sprints → mixed-pace challenge","personal-best tokens, technique badges and relay points"),
-("FIT-SWIM","Academy Aquatics","water confidence → 25 m → 100 m → 400 m → endurance badge","lane badges, distance medals and NPC swim-meet standings"),
+("FIT-SWIM","Swimming and Academy Aquatics","water confidence → 25 m → 100 m → 400 m → endurance badge","lane badges, distance medals and NPC swim-meet standings"),
 ("FIT-GYM","Academy Strength Hall","movement foundations → bodyweight circuit → resistance basics → strength circuit","form stars, strength points, streaks and level unlocks"),
 ("FIT-JUMP","Jump and Coordination Studio","landing basics → rope rhythm → repeated low jumps → agility sequence","rhythm combos, coordination badges and clean-landing streaks"),
 ("FIT-OBSTACLE","Academy Obstacle Challenge","balance → agility → coordination → timed team course","course medals, teamwork bonus and NPC cohort leaderboard"),
