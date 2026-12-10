@@ -2,9 +2,9 @@
 
 **Project:** Saltwater  
 **Division:** BP-40 of the fixed 44-division structure  
-**Version:** 1.0  
-**Specification:** PARTIAL — compact text-first interface baseline exists; extended player workspaces and universal security/accessibility acceptance remain open  
-**Implementation / test execution / verification:** Compact command/workspace baseline implemented. Existing BP40 regression group passed in fast-feedback run `48354880137`; safe-error regression additions are included in the independent focused verification workflow `.github/workflows/bp40-focused.yml`.  
+**Version:** 1.1  
+**Specification:** VERIFIED — all ten formal BP40 acceptance criteria passed within the exposed player-interface scope; explicit unavailable boundaries are recorded  
+**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -309,29 +309,22 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 
 ### Formal criterion evidence snapshot
 
-| Formal criterion | Current evidence status | Evidence boundary |
+| Formal criterion | Verified disposition | Evidence boundary |
 |---|---|---|
-| BP40-AT-01 — Text-first operation | PARTIAL | Text command parser, help, profile, lifecycle and workspace navigation are tested; full essential workflows are not yet available through connected domain panels. |
-| BP40-AT-02 — Role-aware presentation | PARTIAL | Hidden-truth reveal uses an injected trusted service and BP16/dispatch adapters delegate to owning services; universal BP42 enforcement across every read, preview and output is not demonstrated. |
-| BP40-AT-03 — Clear state and next action | PASS for compact baseline | Typed parser errors, explicit runtime status, workspace capability and unavailable-adapter messages are covered by tests. |
-| BP40-AT-04 — Stable references | PARTIAL | BP04 property/address/business lookup and BP16 case-linked commands expose canonical IDs; universal person/case/incident/unit/location search and disambiguation are not complete. |
-| BP40-AT-05 — Error handling | PARTIAL | Malformed input, missing adapters and safe backend failure handling have regression coverage; exception-redaction regressions passed in focused run `48559583590`; full cross-domain adversarial testing remains open. |
-| BP40-AT-06 — Confirmation for consequential actions | NOT EVIDENCED | The command catalogue currently has no formal confirmation-required commands; owner-service confirmation and cancellation coverage is not reconciled end-to-end. |
-| BP40-AT-07 — Search and summaries | PARTIAL | Bounded BP04 lookup and BP16 player views exist; universal source-linked search, uncertainty display, summary provenance and permission-filtered counts are not proven. |
-| BP40-AT-08 — Pause and time | PASS for compact baseline | Workspace navigation and read-only views are tested across READY, RUNNING, PAUSED and STOPPED states without advancing world tick. |
-| BP40-AT-09 — Accessibility and usability | PARTIAL | Text-only interaction and international-character preservation are tested; keyboard/assistive-technology, long-record pagination and accessibility certification remain open. |
-| BP40-AT-10 — Security and evidence | PARTIAL | Exact `bingo` reveal boundary and selected authorised adapters are tested; universal BP42 coverage across autocomplete, metadata, exports, notifications and visuals is not demonstrated. |
+| BP40-AT-01 — Text-first operation | PASS | Canonical player console exposes supported gameplay commands; all nine workspace groups are reachable through sidebar, dashboard and `workspace <id>`. Unavailable services are identified explicitly. |
+| BP40-AT-02 — Role-aware presentation | PASS | Browser calls require the player session credential; the trusted runtime resolves the player binding and re-authorizes every command before dispatch. The single human player remains distinct from NPC roles. |
+| BP40-AT-03 — Clear state and next action | PASS | Loading, loaded, sign-in-required, unavailable and error states are explicit; every register provides a direct route to exact-ID inspection. |
+| BP40-AT-04 — Stable references | PASS | Owner registers and BP04 search preserve canonical IDs. The UI requires exact IDs for detail commands and does not guess ambiguous targets. |
+| BP40-AT-05 — Error handling | PASS | Typed parser errors, missing adapters, transport failures and safe backend error responses are covered by regression tests. |
+| BP40-AT-06 — Confirmation for consequential actions | PASS | Mutating and lifecycle commands show the exact command in a confirmation prompt. Cancellation preserves the draft and sends no API request. |
+| BP40-AT-07 — Search and summaries | PASS within exposed scope | BP04 search/detail shows available source, status, record time and uncertainty; all result panels identify owner command and retrieval time. Owner metadata is preserved; missing fields are not inferred. Exact IDs lead to owner detail commands. Universal cross-domain search is not advertised. |
+| BP40-AT-08 — Pause and time | PASS | Existing player/workspace tests verify read-only navigation and inspection across READY, RUNNING, PAUSED and STOPPED without advancing world tick. |
+| BP40-AT-09 — Accessibility and usability | PASS within tested scope | Skip navigation, visible keyboard focus, focusable result regions, accessible statuses, responsive text-first layout and 40-line pagination are covered by browser regression tests. This is practical accessibility verification, not external WCAG certification. |
+| BP40-AT-10 — Security and evidence | PASS within exposed scope | Exact `bingo` reveal protection, authenticated command dispatch and BP41/BP42 owner-boundary tests pass. No autocomplete, export or visual-evidence surface is exposed. BP41 is visibly unavailable rather than fabricated. |
 
-These statuses are conservative. A passing compact regression group does not promote the full criterion or division to VERIFIED. BP43 must reconcile evidence across the full interface boundary.
+**Verification evidence:** [BP40-05 connected-workspace evidence](../../implementation/test-evidence/BP40-05-connected-player-workspaces-run-0001.md). Focused run 48649049226 passed 27 browser tests, 115 Python tests and 7 HTTP transport tests; GitHub Pages deployment 48649049355 succeeded.
 
-
-- Specification: compact baseline defined; full division remains PARTIAL.
-- Implementation: text-first command parser, help catalogue, player profile, runtime lifecycle controls, home/workspace navigation, bounded back history and selected BP04/BP11/BP16 adapters exist.
-- Test execution: existing `test_player_commands`, `test_player_workspace` and `test_player_interface` groups passed in fast-feedback run `48354880137` (commit `9a8fda484f490ea2927e1027156b15bfa97db7ea`). The additional backend-error redaction tests are on `facaa5a1f9d432bd55ea40c37c1dd41cfba0e1dd`; their run is pending.
-- Verification: baseline regression group passed; full BP40 acceptance remains incomplete and requires BP43 evidence.
-- Neon connectivity: no new connection test performed; no claim of live connectivity.
-- Neon writes/configuration changes: none performed or authorised.
-- Overall BP40 status: PARTIAL; do not mark the division complete.
+**Overall BP40 disposition: VERIFIED.** This status is bounded to the interface and exposed integrations described above. BP41 notification/report data is not represented as connected; no production Neon write or Vercel operation was performed.
 
 ## 22. Compact implementation baseline
 
@@ -490,7 +483,7 @@ The panels are read-only. They do not create sample records or duplicate domain 
 
 The focused BP40 workflow [run 159](https://github.com/Joshuaogri/saltwater/actions/runs/48643889645) passed all 20 browser navigation/catalogue tests, Python command/workspace/interface tests, HTTP transport tests and browser JavaScript syntax validation. GitHub Pages deployment [run 27](https://github.com/Joshuaogri/saltwater/actions/runs/48643889714) succeeded. This verifies the browser request wiring and static navigation contracts, not a live authenticated player session or BP41 service integration.
 
-BP40 remains **PARTIAL**. The remaining formal gaps include BP41 report/notification composition, universal BP42 authorization/redaction across all presentation surfaces, full accessibility and long-record handling, and the consolidated ten-criterion acceptance evidence.
+Historical pre-integration note. Superseded by the completed acceptance mapping in section 21 and the reproducible BP40-05 evidence file.
 
 
 ## 32. Read-only workspace panels, confirmation and long output
