@@ -28,6 +28,7 @@ from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_heari
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
+from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +105,8 @@ class PlayerCommandInterface:
         self._corrections: dict[str, Any] = {}
         self._governance_decisions: dict[str, Any] = {}
         self._standards_matters: dict[str, Any] = {}
+        self._training_courses: dict[tuple[str, str], Any] = {}
+        self._training_records: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -165,6 +168,8 @@ class PlayerCommandInterface:
             return self._governance_command(command.arguments)
         if command.token == "standards":
             return self._standards_command(command.arguments)
+        if command.token == "training":
+            return self._training_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1115,6 +1120,114 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _training_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP32 course-to-qualification workflow."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                lines = [
+                    f"COURSE {c.course_ref}@{c.version} | {c.title} | qualification {c.qualification_ref or 'none'}"
+                    for c in self._training_courses.values()
+                ]
+                lines.extend(
+                    f"LEARNER {r.record_id} | {r.person_ref} | {r.course_ref}@{r.course_version} | {r.status}"
+                    for r in self._training_records.values()
+                )
+                return CommandResult(True, "\n".join(lines) if lines else "No training courses or learner records.")
+            if action == "course":
+                course_ref, version, title, approval_ref, qualification_ref, qualification_version, reason = arguments[1:]
+                key = (course_ref, version)
+                if key in self._training_courses:
+                    return CommandResult(False, "That course version is already registered.")
+                tick = self._advance_interview_tick()
+                course = register_course(
+                    course_ref=course_ref, version=version, title=title,
+                    approval_ref=approval_ref,
+                    qualification_ref=None if qualification_ref == "-" else qualification_ref,
+                    qualification_version=None if qualification_version == "-" else qualification_version,
+                    actor_ref="npc-director:training-authority", tick=tick,
+                    event_id=f"{course_ref}:{version}:registered", reason=reason,
+                )
+                self._training_courses[key] = course
+                return CommandResult(True, f"Course {course_ref} version {version} registered.")
+            if action == "enrol":
+                record_id, person_ref, course_ref, version, reason = arguments[1:]
+                if record_id in self._training_records:
+                    return CommandResult(False, "That learner record ID already exists.")
+                course = self._training_courses.get((course_ref, version))
+                if course is None:
+                    return CommandResult(False, "Exact approved course version not found.")
+                tick = self._advance_interview_tick()
+                record = enrol(
+                    record_id=record_id, person_ref=person_ref, course=course,
+                    actor_ref="player", tick=tick, event_id=f"{record_id}:enrolled",
+                    reason=reason,
+                )
+                self._training_records[record_id] = record
+                return CommandResult(True, f"{person_ref} enrolled on {course_ref} version {version}.")
+            record_id = arguments[1]
+            learner = self._training_records.get(record_id)
+            if learner is None:
+                return CommandResult(False, "Training learner record not found.")
+            if action == "show":
+                course = self._training_courses[(learner.course_ref, learner.course_version)]
+                valid = qualification_is_valid(learner, tick=learner.events[-1].tick)
+                lines = [
+                    f"Learner: {learner.record_id} | {learner.person_ref} | {learner.status}",
+                    f"Course: {course.course_ref} version {course.version} | {course.title}",
+                    f"Attendance: {', '.join(learner.attendance) or 'None'}",
+                    f"Completion authority: {learner.completion_authority_ref or 'None'}",
+                    f"Assessment: {learner.assessment_ref or 'None'} | {learner.assessment_outcome or 'None'}",
+                    f"Assessor / evidence: {learner.assessor_ref or 'None'} / {learner.assessment_evidence_ref or 'None'}",
+                    f"Qualification award: {learner.qualification_award_ref or 'None'} | valid now: {'YES' if valid else 'NO'}",
+                    f"Award authority / issuer: {learner.qualification_authority_ref or 'None'} / {learner.qualification_issuer_ref or 'None'}",
+                    f"Valid to tick: {learner.qualification_valid_to_tick if learner.qualification_valid_to_tick is not None else 'No expiry'}",
+                ]
+                lines.extend(
+                    f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in learner.events
+                )
+                return CommandResult(True, "\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "attendance":
+                session_ref, attendance, reason = arguments[2:]
+                updated = record_attendance(
+                    learner, session_ref=session_ref, attended=attendance == "ATTENDED",
+                    actor_ref="player", tick=tick,
+                    event_id=f"{record_id}:attendance:{tick}", reason=reason,
+                )
+            elif action == "complete":
+                authority_ref, reason = arguments[2:]
+                updated = complete_course(
+                    learner, completion_authority_ref=authority_ref,
+                    actor_ref="npc-director:instructor", tick=tick,
+                    event_id=f"{record_id}:completed:{tick}", reason=reason,
+                )
+            elif action == "assess":
+                assessment_ref, outcome, evidence_ref, assessor_ref, reason = arguments[2:]
+                updated = assess(
+                    learner, assessment_ref=assessment_ref, outcome=outcome,
+                    evidence_ref=evidence_ref, assessor_ref=assessor_ref,
+                    actor_ref="npc-director:assessor", tick=tick,
+                    event_id=f"{record_id}:assessment:{tick}", reason=reason,
+                )
+            elif action == "award":
+                award_ref, authority_ref, issuer_ref, expiry, reason = arguments[2:]
+                course = self._training_courses[(learner.course_ref, learner.course_version)]
+                updated = award_qualification(
+                    learner, course=course, award_ref=award_ref,
+                    authority_ref=authority_ref, issuer_ref=issuer_ref,
+                    valid_to_tick=None if expiry == "-" else int(expiry),
+                    actor_ref="npc-director:qualification-authority", tick=tick,
+                    event_id=f"{record_id}:award:{tick}", reason=reason,
+                )
+            else:
+                return CommandResult(False, "Unsupported training action.")
+            self._training_records[record_id] = updated
+            return CommandResult(True, f"Training record {record_id} is now {updated.status}.")
+        except (TrainingError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
 
     def _standards_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP31 complaint-to-finding workflow; standards officers are NPCs."""
