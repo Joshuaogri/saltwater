@@ -526,7 +526,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Interview {interview_id} is now {target}.")
 
             if action == "role":
-                _, person_ref, role = arguments
+                _, _, person_ref, role = arguments
                 tick = self._advance_interview_tick()
                 updated = assign_participant_role(
                     record, person_ref=person_ref, role=role, actor="player",
@@ -539,7 +539,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Recorded {role} role for {person_ref}.")
 
             if action == "notice":
-                _, recipient_ref, status, authority_ref, notice = arguments
+                _, _, recipient_ref, status, authority_ref, notice = arguments
                 tick = self._advance_interview_tick()
                 updated = record_notice(
                     record, notice=notice, recipient_ref=recipient_ref,
@@ -554,10 +554,10 @@ class PlayerCommandInterface:
 
             if action in {"derivative", "translation"}:
                 if action == "derivative":
-                    _, derivative_id, kind, source_ids, content = arguments
+                    _, _, derivative_id, kind, source_ids, content = arguments
                     source_language = target_language = None
                 else:
-                    _, derivative_id, source_ids, source_language, target_language, content = arguments
+                    _, _, derivative_id, source_ids, source_language, target_language, content = arguments
                     kind = "TRANSLATION"
                 tick = self._advance_interview_tick()
                 updated = record_derivative(
@@ -573,7 +573,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Recorded {kind} derivative {derivative_id}.")
 
             if action == "dispute":
-                _, dispute_id, target_ref, status, reason = arguments
+                _, _, dispute_id, target_ref, status, reason = arguments
                 tick = self._advance_interview_tick()
                 updated = record_dispute(
                     record, dispute_id=dispute_id, target_ref=target_ref,
