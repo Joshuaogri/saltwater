@@ -307,3 +307,16 @@ test("BP24 forensic examination register calls the existing authenticated forens
   assert.ok(app.includes('id="forensics-refresh"'));
   assert.ok(app.includes('id="forensics-results"'));
 });
+
+test("BP40 player workspaces expose live panels backed by existing runtime commands", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  for (const workspace of ["operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","reports-notifications","system-status"]) {
+    assert.ok(app.includes('PLAYER_WORKSPACE_PANELS["'+workspace+'"]'), workspace+" route");
+  }
+  for (const command of ["dispatch","investigation list","interview list","surveillance list","intelligence list","profile","career","academy my-training","hr list","scene list","evidence list","forensics list","chief status","governance list","standards list","training list","arrest list","custody list","legal list","court list","corrections list","finance list","academy overview","academy schools","status","workspaces","where","help"]) {
+    assert.ok(app.includes('["'+command+'"'), "missing existing runtime command "+command);
+  }
+  assert.ok(app.includes('data-workspace-command'));
+  assert.ok(app.includes('runWorkspaceCommand(b.dataset.workspaceCommand,b.dataset.workspaceOutput)'));
+  assert.ok(app.includes('body:JSON.stringify({command_text:command})'));
+});
