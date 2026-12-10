@@ -501,4 +501,4 @@ The player console now asks for confirmation before runtime lifecycle changes, r
 
 Runtime results use complete text in a bounded, scrollable region with line wrapping, an accessible live region, and descriptive labels/controls for workspace load buttons. The interface retains visible keyboard focus, skip navigation and active-route semantics.
 
-The latest confirmation/cancellation and long-output accessibility tests are being added to the focused BP40 suite. No new command, data store, migration or production Neon write is introduced.
+Focused verification [run 182](https://github.com/Joshuaogri/saltwater/actions/runs/48645762490) passed 25 browser tests, 115 Python command/interface/host/owner-boundary tests, 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [run 47](https://github.com/Joshuaogri/saltwater/actions/runs/48645762537) succeeded. No new command, data store, migration or production Neon write was introduced.
