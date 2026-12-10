@@ -458,3 +458,10 @@ The backend command path is not missing: PKG-005 already implements `PostgresPla
 The browser workstation does not yet have a trusted host-session/credential provider or a deployed command transport. The BP40 console therefore continues to offer local navigation only and explicitly reports that boundary. No browser-supplied credential, public unauthenticated command endpoint or simulated gameplay response is introduced.
 
 The focused BP40 workflow now also compiles the existing runtime/host adapter and runs their unit suites alongside the browser tests. The runtime and adapter are reused rather than rebuilt. Production Neon remains untouched; no Vercel deployment is used. BP40 remains PARTIAL until a permitted trusted host transport is connected and verified end-to-end.
+
+
+## 30. Player-console bridge diagnostics
+
+The console exposes a read-only `bridge` diagnostic command. It reports PKG-005 runtime and PKG-006 adapter as implemented, and the trusted host credential provider and browser transport as not connected. The console header and prompt now identify the host bridge as the outstanding boundary rather than incorrectly implying the backend runtime itself is absent. The diagnostic does not dispatch commands or change game state.
+
+Verified by [BP40 focused run 48585372258](https://github.com/Joshuaogri/saltwater/actions/runs/48585372258): 82 Python tests and 15 browser tests passed. BP40 remains PARTIAL pending a trusted host provider and transport.
