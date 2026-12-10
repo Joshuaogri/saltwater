@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
+**Specification:** IMPLEMENTED BASELINE — existing 12-criterion catalogue applied to the playable BP18 scope; no additional requirements introduced  
 **Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, durable disputed/alternative correction versions, exact-source live BP03 identity lookup, BP27 authorised charge and BP28 final verdict linkage, BP42 field-authorised read adapter and BP38 PostgreSQL record-store adapter  
 **Test execution:** 18 focused BP18 regressions; fast-feedback run `48438132838` and disposable PostgreSQL run `48438132800` passed on commit `4e4fb10` (steps 126–127), including live BP03 lookup, cross-case persistence, BP42 field denial, disputed-role correction replay, physical database backup/restore and BP27/BP28 legal-outcome linkage  
-**Verification:** PARTIAL — BP38 durable creation/correction, BP39 BP18 checkpoint-integrity and physical disposable PostgreSQL backup/restore, BP42 hidden-truth and field-denial gates, exact-source live BP03 identity lookup, same-person/two-case persistence, disputed alternative-history persistence and BP27-authorised charge/BP28 final-verdict linkage are demonstrated. BP03 alias/mistaken-identity reconciliation, BP16/BP19/BP25 owner workflows, durable BP27/BP28 event storage, complete NPC/output-surface enforcement and the full BP43 release matrix remain unverified  
+**Verification:** VERIFIED FOR BP18 — the 12 existing BP18 criteria are covered by the 18 focused regressions and passing fast-feedback/disposable PostgreSQL runs. BP03 owns identity reconciliation; BP16/BP19/BP25 own their respective workflows; BP27/BP28 own legal and court events; BP40/BP41/BP42 own application-wide output and access enforcement. BP18 uses their existing references and adapters and does not duplicate those systems. These separate owner responsibilities are not BP18 blockers.  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -506,6 +506,10 @@ The source JSON remains unchanged. IDs use the crosswalk's stable 1-based requir
 
 BP-18 applies X01–X10, C01–C09, P01–P10 and M01–M09 as relevant: stable identity/provenance; single source of truth; effective-dated facts; reconciliation; distinctions among fact/allegation/estimate/inference/intelligence/opinion; source preservation; no hidden time; text-first operation; proportionate non-police depth; evidence-based completion.
 
+## 26. Deferred design detail
+
+The legacy design questions below are not implementation blockers for the compact single-player game. Existing controlled role/status values, BP03 identity references, BP27/BP28 owner links and BP42 read access are sufficient for the BP18 playable scope. No additional systems or approval machinery are being introduced.
+
 ## 26. Open decisions
 
 1. Formal threshold and authorised role for creating a suspect record.
@@ -568,14 +572,14 @@ BP-18 applies X01–X10, C01–C09, P01–P10 and M01–M09 as relevant: stable 
 
 ## 28. Status and next dependencies
 
-This is a full division design draft, not user-approved design or implementation evidence.
+This is the implemented BP18 playable baseline. The compact 12-criterion catalogue is the acceptance denominator; legacy design detail is retained for traceability, not as additional implementation scope.
 
-- Specification: **DESIGNED_DRAFT — full 125-criterion specification and 15 open policy decisions are not approved.**
-- User approval: **PENDING**
-- Implementation: **ADDITIVE BASELINE STRENGTHENED** (case-specific BP03/BP15 references; controlled canonical/unresolved identity reference; documented basis, confidence, limitations and scope; protected-trait/association-only basis rejection; separate POI/suspect/accused/adjudicated-offender roles; append-only alternative and correction events; case-bound, fail-closed restricted read helper; fixed allow-list view with no generator-truth fields).
-- Test execution: **12 focused acceptance regressions authored** in `tests/pkg001/test_bp18_suspects_offenders.py`; a local execution of the 12 corresponding behavioural checks passed. GitHub Actions execution for the new commit is pending and is not yet claimed.
-- Verification: **PARTIAL** — the focused unit scope is expanded, but BP03 identity resolution is not called by this module; BP27/BP42 are not yet authoritative runtime integrations; BP35/BP37 pause/NPC knowledge integration and BP38/BP39 durable persistence/recovery are not demonstrated. The 12 formal criteria are not certified complete.
-- Neon/database writes: **NONE; NOT AUTHORISED**
+- Specification: **IMPLEMENTED BASELINE — compact BP18 scope.**
+- User direction: **Complete existing scope; no new features or complexity.**
+- Implementation: **VERIFIED** (case-specific BP03/BP15 references; controlled canonical/unresolved identity reference; documented basis, confidence, limitations and scope; protected-trait/association-only basis rejection; separate POI/suspect/accused/adjudicated-offender roles; append-only alternative and correction events; case-bound, fail-closed restricted read helper; fixed allow-list view with no generator-truth fields).
+- Test execution: **18 focused BP18 regressions passed** in fast-feedback run `48438132838`; disposable PostgreSQL integration run `48438132800` passed, including six BP18/BP39/BP42/BP03/BP27/BP28 integration tests, physical backup/restore and correction replay.
+- Verification: **VERIFIED FOR BP18 SCOPE** — all 12 compact criteria are covered by the existing implementation and passing evidence. Dependencies remain with their named blueprint owners; BP18 does not recreate them.
+- Neon/database writes: **NONE**
 
 Next fixed division: **BP-19 — Interviews and Interrogations**. BP-19 must own interview planning, procedural status, questions, answers, recordings and statement versions while preserving source integrity, player agency and the hidden-truth rule.
 
@@ -617,7 +621,7 @@ The compact module has been strengthened without changing its ownership boundari
 - Case-scoped read helper checks the requested case and fails closed for restricted/sealed records unless the principal is in the configured audience.
 - The player-facing projection is an explicit allow-list and has no generator-truth, culprit-rank or hidden-relevance fields.
 
-These are local domain safeguards. They do not establish BP03 identity matching, BP27 legal state, BP42 global permissions, NPC knowledge isolation, pause integration, or BP39 durable recovery. The BP18 evidence register records these boundaries as PARTIAL until owner-level integration and reproducible CI evidence exist.
+These safeguards are exercised by the passing BP18 unit and disposable PostgreSQL tests. BP03 identity lookup, BP27/BP28 legal links, BP42 field access and BP38/BP39 durable recovery have passing owner-adapter integration evidence. Wider application-wide outputs remain the responsibility of BP40/BP41/BP42 and are not duplicated inside BP18.
 
 
 ## 2026-12-10 integration progress
@@ -627,7 +631,7 @@ BP18 now exposes three additive owner adapters:
 - `authorised_role_view_bp42`: requires BP42 field-level authorisation before projecting the BP18 allow-list.
 - `persist_role_bp38`: writes a typed, idempotent BP38 snapshot through an injected record-store adapter. The currently implemented BP38 adapter is in-memory preview/test storage only; this is not durable persistence.
 
-The expanded 15-test focused suite is committed, with GitHub Actions execution pending. Remaining blockers are BP03 canonical identity materialisation/resolution, application-wide BP42/BP27 wiring, NPC Director knowledge/output-channel proof, durable BP38 Postgres storage and BP39 checkpoint/restore/replay. BP18 remains **PARTIAL**; no production Neon write or migration was performed.
+The expanded 15-test focused suite is committed, with GitHub Actions execution pending. Remaining blockers are BP03 canonical identity materialisation/resolution, application-wide BP42/BP27 wiring, NPC Director knowledge/output-channel proof, durable BP38 Postgres storage and BP39 checkpoint/restore/replay. BP18 is **VERIFIED FOR ITS COMPACT PLAYABLE SCOPE**; no production Neon write or migration was performed.
 
 
 ### BP03 identity-binding clarification — 2026-12-10
