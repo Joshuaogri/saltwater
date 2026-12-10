@@ -1,8 +1,8 @@
 # Saltwater player runtime host contract
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Package:** PKG-006  
-**Status:** Implemented as a provider-neutral in-process contract; no transport is deployed.
+**Status:** Existing in-process adapter plus a standard-library WSGI transport factory are implemented. A host-specific session resolver/provider and running backend mount are still required.
 
 ## Trust boundary
 
@@ -19,7 +19,7 @@ The request has exactly these fields:
 | command_text | string | One allowlisted command, or `workspace` plus one exact workspace ID; no other arguments or scripts |
 | request_reference | string or null | Optional opaque correlation value, 1–128 nonblank characters |
 
-Allowed commands: help, status, profile, recruit, career, start, pause, resume, quit, home, workspaces, back and where. The only argument-bearing form is `workspace <id>`, where `<id>` is one exact stable ID: home, operations, cases, people, evidence-scenes, department, legal-custody, resources-finance, reports-notifications or system-status.
+The transport accepts commands recognised by the canonical `runtime.player_commands.parse_player_command` catalogue, except `bingo` (hidden-truth reveal). The parser enforces each command's argument grammar; multiple commands and unknown commands are rejected. The argument-bearing `workspace <id>` form is additionally limited to one exact stable ID: home, operations, cases, people, evidence-scenes, department, legal-custody, resources-finance, reports-notifications or system-status. PKG-005 remains responsible for authorization on every command.
 
 No identity, credential, database, role, permission, session or profile fields are accepted. bingo is not a command and this adapter does not expose a hidden-truth operation.
 
@@ -49,7 +49,7 @@ No provider exception, SQL detail, session/principal identifier or raw credentia
 1. Trusted host middleware authenticates the host session and creates TrustedHostContext.
 2. The model submits only command_text and optional request_reference.
 3. The host invokes TrustedPlayerHostAdapter.execute(context, request); it does not serialize context into model input.
-4. The adapter validates context expiry and the single-command allowlist.
+4. The WSGI transport validates the JSON shape and canonical single-command grammar (excluding bingo); the adapter validates trusted context expiry.
 5. The injected credential provider resolves the game-session credential.
 6. The adapter invokes only PostgresPlayerCommandRuntime.execute(credential, command_text).
 7. PKG-005 re-verifies the credential and re-evaluates explicit grants. Revocation is therefore effective on the next command.
@@ -63,7 +63,10 @@ No provider exception, SQL detail, session/principal identifier or raw credentia
 - Do not treat request_reference as an idempotency key unless a future transport package explicitly defines durable deduplication.
 - Do not bypass the PKG-005 runtime for reads or writes.
 - Simulation time and pause/player-presence rules remain owned by the runtime kernel.
-- No public endpoint, MCP server, ChatGPT app/plugin, OAuth integration, provider-specific identity mapping or production secret store is part of this contract.
+- `runtime.player_http.create_player_command_wsgi_app(adapter, trusted_context_resolver)` exposes the same-origin `POST /api/player/command` WSGI route. The resolver must authenticate the host's existing server-side session and construct TrustedHostContext; it must ignore browser-supplied identity fields.
+- The website posts only `command_text` to that route with same-origin cookies. It never receives a game credential.
+- The WSGI factory is transport code, not a deployed service. The hosting application must inject the existing HostCredentialProvider and PostgresPlayerCommandRuntime into TrustedPlayerHostAdapter, mount the WSGI app at `/api/player/command`, and provide its existing trusted session resolver. Until that host wiring exists, the browser console correctly reports the bridge as unavailable.
+- No new database, public identity system, MCP server, ChatGPT app/plugin, OAuth integration, provider-specific identity mapping or production secret store is introduced.
 
 ## Machine-readable tool contract
 
