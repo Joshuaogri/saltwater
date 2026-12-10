@@ -15,7 +15,7 @@ from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
-from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn)
+from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,7 +441,7 @@ class PlayerCommandInterface:
             return CommandResult(False, "Investigation command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
-        """Small in-session BP19 command path; durable saves remain BP38/BP39 work."""
+        """Player-facing BP19 commands backed by the injected BP38 record store."""
         action = arguments[0]
         try:
             if action == "list":
@@ -492,15 +492,28 @@ class PlayerCommandInterface:
                     f"State: {record.state}",
                     f"Participants: {', '.join(record.participants)}",
                     f"Turns: {len(record.turns)}",
+                    f"Roles: {', '.join(f'{person}={role}' for person, role in record.participant_roles) or 'not assigned'}",
+                    f"Derivatives: {len(record.derivatives)}",
                 ]
                 lines.extend(
                     f"{turn.turn_id} | {turn.speaker_ref} | {turn.kind} | {turn.content}"
                     for turn in record.turns
                 )
+                lines.extend(
+                    f"{item.derivative_id} | {item.kind} | sources={','.join(item.source_turn_ids)} | {item.content}"
+                    for item in record.derivatives
+                )
+                lines.extend(
+                    f"Event {event.event_id} | {event.action} | {event.detail}"
+                    for event in record.events
+                )
                 return CommandResult(True, "\n".join(lines))
 
-            if action in {"start", "complete"}:
-                target = "ACTIVE" if action == "start" else "COMPLETED"
+            if action in {"start", "pause", "resume", "complete"}:
+                target = {
+                    "start": "ACTIVE", "pause": "PAUSED",
+                    "resume": "ACTIVE", "complete": "COMPLETED",
+                }[action]
                 tick = self._advance_interview_tick()
                 updated = change_state(
                     record, state=target, actor="player", tick=tick,
@@ -511,6 +524,66 @@ class PlayerCommandInterface:
                 else:
                     self._interviews[interview_id] = updated
                 return CommandResult(True, f"Interview {interview_id} is now {target}.")
+
+            if action == "role":
+                _, person_ref, role = arguments
+                tick = self._advance_interview_tick()
+                updated = assign_participant_role(
+                    record, person_ref=person_ref, role=role, actor="player",
+                    tick=tick, event_id=f"{interview_id}:role:{tick}",
+                )
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded {role} role for {person_ref}.")
+
+            if action == "notice":
+                _, recipient_ref, status, authority_ref, notice = arguments
+                tick = self._advance_interview_tick()
+                updated = record_notice(
+                    record, notice=notice, recipient_ref=recipient_ref,
+                    authority_ref=authority_ref, actor="player", tick=tick,
+                    event_id=f"{interview_id}:notice:{tick}", status=status,
+                )
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded {status} notice for {recipient_ref}.")
+
+            if action in {"derivative", "translation"}:
+                if action == "derivative":
+                    _, derivative_id, kind, source_ids, content = arguments
+                    source_language = target_language = None
+                else:
+                    _, derivative_id, source_ids, source_language, target_language, content = arguments
+                    kind = "TRANSLATION"
+                tick = self._advance_interview_tick()
+                updated = record_derivative(
+                    record, derivative_id=derivative_id, kind=kind,
+                    content=content, source_turn_ids=tuple(source_ids.split(",")),
+                    actor="player", tick=tick,
+                    source_language=source_language, target_language=target_language,
+                )
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded {kind} derivative {derivative_id}.")
+
+            if action == "dispute":
+                _, dispute_id, target_ref, status, reason = arguments
+                tick = self._advance_interview_tick()
+                updated = record_dispute(
+                    record, dispute_id=dispute_id, target_ref=target_ref,
+                    reason=reason, status=status, actor="player", tick=tick,
+                )
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded {status} dispute {dispute_id}.")
 
             if action == "npc-turn":
                 if self.npc_interview_responder is None:
