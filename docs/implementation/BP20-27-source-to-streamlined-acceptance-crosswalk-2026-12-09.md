@@ -134,28 +134,25 @@
 
 **Status: COMPLETE — compact player-facing gameplay scope.** GitHub Actions run **48548609584** passed all **40/40 jobs**, including the BP25 focused group and player-interface tests. The `arrest` commands cover the agreed gameplay loop for arrest consideration/decision/execution, warrants, searches and BP23 seizure references. This completion is explicitly limited to the streamlined single-player game scope; it does not claim durable restart persistence or production Neon changes. Broader safeguard, correction-review and shared BP38/BP39/BP42/BP43 platform integrations are recorded as deferred shared-platform work, not as unfinished BP25 gameplay.
 
-## BP26 — Custody management (12 formal criteria)
+## BP26 — Custody management (12 formal catalogue criteria; compact gameplay scope complete)
 
-**Sources:** compact companion `docs/blueprint/divisions/BP-26-CUSTODY-AND-DETENTION.md`; detailed domain specification `docs/blueprint/divisions/BP-26-CUSTODY-MANAGEMENT.md`; runtime `runtime/bp26_custody_detention.py`; tests `tests/pkg001/test_bp26_custody_detention.py`.
+**Sources:** compact companion `docs/blueprint/divisions/BP-26-CUSTODY-AND-DETENTION.md`; runtime `runtime/bp26_custody_detention.py`; player commands in `runtime/player_commands.py` and `runtime/player_interface.py`; tests `tests/pkg001/test_bp26_custody_detention.py` and `tests/pkg001/test_bp26_player_interface.py`.
 
-**Material specification conflict:** the compact companion describes a `COMPACT_EXECUTABLE_BASELINE` and a small held/welfare/contact/release/transfer workflow. The detailed BP-26-CUSTODY-MANAGEMENT source still declares `DESIGNED_DRAFT`, implementation `NOT_STARTED`, test execution `NOT_STARTED` and verification `NOT_STARTED`, and specifies a much wider custody lifecycle. The detailed source must remain the scope authority; the compact runtime is only a partial baseline. The two status statements must be reconciled before BP26 can be described as implemented or verified.
+**Status: COMPLETE — compact single-player gameplay scope.** The agreed simple workflow is implemented using the existing BP26 runtime and NPC Director actors. It does not attempt to implement the entire legacy custody-management design or introduce new databases, services or real-world mechanisms.
 
-| Formal criterion | Detailed source requirement | Focused test mapping |
-|---|---|---|
-| BP26-AT-01 | Stable episode and canonical person/originating action | `test_handover_creates_simple_held_record` (references only; canonical registry integration not proven) |
-| BP26-AT-02 | Offer/arrival/accept/reject/redirect and responsibility | `test_intake_requires_completed_arrest`; `test_handover_creates_simple_held_record` |
-| BP26-AT-03 | Booking, identity confidence and correction history | No booking/identity-correction test identified |
-| BP26-AT-04 | Explicit detention authority and configured rules | `test_release_requires_authority_and_held_status` (release authority only; detention authority lifecycle not proven) |
-| BP26-AT-05 | Canonical BP37 custody clock, reviews and pause freeze | No clock/review/pause test identified |
-| BP26-AT-06 | Facility capacity, staffing and placement | No capacity/allocation test identified |
-| BP26-AT-07 | Risk, welfare, observation and safeguarding | `test_welfare_check_is_logged_not_medical_record`; `test_declined_check_is_preserved` (basic check only) |
-| BP26-AT-08 | Healthcare, medical referral and emergency | No healthcare/emergency workflow test identified |
-| BP26-AT-09 | Communication, visits, legal access and interpreter | `test_contact_is_reference_only_and_unique` (reference-only contact only) |
-| BP26-AT-10 | Property, incidents, movement and chronology | No full property/incident/movement test identified |
-| BP26-AT-11 | Release and acknowledged transfer | `test_release_requires_authority_and_held_status`; `test_transfer_only_completes_on_receiving_acknowledgement`; `test_rejected_transfer_returns_to_held` |
-| BP26-AT-12 | Shift handover, BP42, BP39 and BP43 | No integrated shift handover/security/recovery test identified |
+| Compact gameplay outcome | Implementation and test evidence |
+|---|---|
+| Accept only a completed BP25 arrest into a facility and cell, with NPC custodian acceptance | `custody intake`; `test_intake_requires_completed_arrest`; `test_bp25_handover_welfare_contact_transfer_and_release` |
+| List and inspect custody episodes | `custody list`, `custody show`; exercised in the player flow |
+| Record completed or declined welfare checks | `custody check`; `test_declined_check_is_preserved`; `test_welfare_check_is_logged_not_medical_record` |
+| Record contact/visit references and outcomes | `custody contact`; `test_contact_is_reference_only_and_unique` |
+| Release only with an authority reference | `custody release`; `test_release_requires_authority_and_held_status` |
+| Transfer only after receiving NPC acceptance; rejected transfer remains at original facility | `custody transfer`, `custody resolve`; `test_transfer_only_completes_on_receiving_acknowledgement`; `test_rejected_transfer_returns_to_held`; player rejection flow |
+| Preserve unique event history and monotonic in-game ticks | `test_monotonic_ticks_and_unique_events` |
 
-**Unproven:** the majority of the detailed design: identity reconciliation, booking, detention clock and reviews, facility capacity, risk/safeguarding, healthcare, communication/legal access, custody property, incidents/force/complaints, movements/escorts, court/hospital/corrections transfer, shift handover, security, persistence and recovery. BP26 is not complete.
+**Verification:** GitHub Actions run **48549382571**, job `fast-custody-detention`, passed all **12/12 focused tests** on commit `74ead72c8abbc14a331808583a6bcd2f91d95f16`. The tests ran from checkout on `main`; no Neon writes or production database operations were performed.
+
+**Explicitly deferred beyond the compact gameplay baseline:** full identity reconciliation and booking discrepancies; detailed detention authority/review clocks; capacity/staffing optimisation; elaborate risk and healthcare systems; legal-access scheduling; property/incident/force workflows; full shift handover; durable BP38/BP39 persistence/recovery; and BP42/BP43 shared-platform integration. The consolidated 12-criterion catalogue remains the broader platform traceability catalogue and is not represented as 12/12 fully implemented by this compact completion.
 
 ## BP27 — Legal processes (10 formal criteria)
 
@@ -180,4 +177,4 @@
 
 The 78 formal criteria remain the sign-off denominator. The existing compact runtimes and 71 focused test methods (9+9+10+10+8+8+9+8) provide useful baseline coverage, but the criterion mapping exposes material untested areas. In particular, BP26's detailed design is substantially wider than its compact runtime and has contradictory implementation-status statements.
 
-**BP25 is COMPLETE within its approved compact single-player gameplay scope**, supported by the recorded focused CI run. BP20–BP24 and BP26–BP27 remain PARTIAL or otherwise unpromoted as documented above. Catalogue reduction, gameplay completion, broader shared-platform integration and production persistence are distinct claims; no production Neon changes are recorded.
+**BP25 is COMPLETE within its approved compact single-player gameplay scope**, supported by the recorded focused CI run. BP20–BP24 and BP27 remain PARTIAL or otherwise unpromoted as documented above. BP26 is COMPLETE within its compact single-player gameplay scope; the broader 12-criterion catalogue still records deferred shared-platform work. Catalogue reduction, gameplay completion, broader shared-platform integration and production persistence are distinct claims; no production Neon changes are recorded.
