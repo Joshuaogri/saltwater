@@ -660,3 +660,8 @@ Regression coverage proves a permitted assessment-outcome projection, source-lin
 ## 50. BP09/BP10/BP12 consumer regression expansion
 
 The focused BP42 workflow now reruns existing integration suites for BP09 resource field redaction, BP10 field-activity read redaction, and BP12 authorised command handover, location history and operational timeline. These tests exercise real owning-service adapters rather than only the shared authorization primitive. The purpose is to prevent regressions in established cross-blueprint permission boundaries while BP42 coverage expands. They do not prove every BP09/BP10/BP12 mutation or output route is protected. No production Neon operation was performed.
+
+
+## 51. BP11 operational authorization regression expansion
+
+The focused BP42 workflow now includes existing BP11 dispatch-board authorization, operator-console access, text-record field-redaction and emergency-override permission tests. This adds regression coverage for the operational command/dispatch interface, restricted text and the joint BP30 approval plus BP42 permission gate. These tests supplement the BP41 mailbox/report coverage; they do not imply that every BP11 CAD, contact, radio or dispatch route has completed a full security audit. No production Neon operation was performed.
