@@ -211,12 +211,37 @@ async function runRecordSearch(event){
  }catch(error){status.textContent=error.message||"The record search could not be completed.";results.innerHTML='<div class="record-empty">The search service is temporarily unavailable. No data has been changed.</div>'}
 }
 function consolePage(){
- return pageHead("BP40 · PLAYER INTERFACE","Player command console","The intended command surface for the single human player. Execution remains disconnected until the trusted session bridge is connected to the authoritative runtime.","NOT CONNECTED")+
- note("No simulated responses are generated","The current runtime requires a verified opaque session and authorised player principal. This browser page cannot establish identity or call protected commands.")+
- '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/session</span><b>DISCONNECTED</b></div><div class="terminal-content"><p><span>saltwater</span> &gt; status</p><p class="terminal-muted">No authenticated player session attached.</p><p class="terminal-muted">No authoritative game state has been read or changed.</p><p class="terminal-warn">Connection path: session verification → player command gateway → owning domain service.</p><div class="terminal-input"><span>saltwater &gt;</span><input disabled placeholder="Command execution is not available yet" aria-label="Command input unavailable"><button disabled>Run</button></div></div></div>'+
- '<div class="two-col">'+panel("Existing command families","Reference only; not executable here",list([["Player and career","help · status · profile · recruit · career"],["World lifecycle","start · pause · resume · quit"],["Navigation","home · workspaces · workspace · back · where"],["Lookup","find · inspect"],["Operations","dispatch · chief"]]))+
- panel("Connection requirements","No browser-trusted identities",list([["Player session","Opaque verified session"],["Authorisation","Server-side player principal"],["Command validation","Canonical runtime validation"],["State changes","Owning service only"],["Audit and continuity","Authoritative event history"],["Simulation clock","Never advanced by page navigation"]]))+'</div>';
+ return pageHead("BP40 · PLAYER INTERFACE","Player command console","Use the local navigation commands to move between existing screens. Game commands remain unavailable until a trusted session is connected.","NAVIGATION ONLY")+
+ note("Navigation is live; game execution is not","This console can open existing website workspaces and report its current page. It cannot read private player data, execute police operations, alter records or advance simulation time.")+
+ '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/navigation</span><b>LOCAL · READ-ONLY</b></div><div class="terminal-content"><pre id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; status\nNavigation-only mode. Runtime session disconnected.\nNo authoritative game state has been read or changed.</pre><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="120" autocomplete="off" placeholder="Type help, BP32, academy, map…" aria-label="Navigation command"><button type="submit">Run</button></form></div></div>'+
+ '<div class="two-col">'+panel("Available navigation commands","These commands open existing website screens",list([["help","Show available local commands"],["where","Show current workspace and BP owner"],["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open the existing specialist screen"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
+ panel("Not connected","Game operations are not simulated here",list([["Police operations","Dispatch, patrol, arrest and case actions"],["Player identity","Trusted session required"],["Authorisation","Server-side player principal required"],["State changes","Owning domain service required"],["Simulation clock","Never advanced by navigation"]]))+'</div>';
 }
+function runConsoleNavigation(event){
+ if(event)event.preventDefault();
+ const field=$("player-command-input"),output=$("player-command-output");
+ if(!field||!output)return;
+ const raw=field.value.trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
+ const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
+ let message="",target="";
+ if(!raw)message="Enter a command. Type help to see the navigation commands.";
+ else if(command==="help")message="Commands: help | where | home | map | records | property | businesses | organisations | academy | tests | workspace BP01–BP44 | back";
+ else if(command==="where")message="Current page: "+S.page+"\\nBlueprint owner: "+(activeBlueprintId()||"none")+"\\nMode: local navigation only; runtime disconnected.";
+ else if(command==="back"){message="Returning to the previous browser page.";output.textContent="saltwater > "+raw+"\\n"+message;history.back();return}
+ else if(command==="workspace"){
+  if(byId[arg])target=arg;
+  else if(routes[(parts[1]||"").toLowerCase()])target=routes[(parts[1]||"").toLowerCase()];
+  else message="Unknown workspace. Use a BP01–BP44 identifier or type help.";
+ }
+ else if(routes[command])target=routes[command];
+ else if(/^bp\\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
+ else message="Not connected: '"+raw+"' is not a local navigation command. No game action was executed and no state changed.";
+ if(target){go(target);return}
+ output.textContent="saltwater > "+raw+"\\n"+message;
+ field.value="";
+ field.focus();
+}
+
 function testsPage(){
  return pageHead("BP43 · TESTING AND QUALITY ASSURANCE","Acceptance & evidence","The current BP01–BP44 criterion/evidence roll-up. Percentages count only evidence mapped to original division criteria, not code volume or screen coverage.","SNAPSHOT · 1 DEC 2026 · 44 DIVISIONS")+
  '<div class="metric-grid">'+metric("Active divisions","44","BP01–BP44")+metric("Source IDs mapped","228 / 228","52-source to 44-target crosswalk")+metric("Criteria passed","123","BP02, BP04 and BP05")+metric("Partial criteria","3","BP05")+'</div>'+
@@ -248,6 +273,7 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
  if(p==="records"){$("record-search-form").onsubmit=e=>{S.recordOffset=0;runRecordSearch(e)}}
+ if(p==="console")$("player-command-form").onsubmit=runConsoleNavigation;
 }
 function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
