@@ -130,6 +130,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
     _definition("legal", "Manage fictional legal referrals, charge decisions and court filing", "BP-27 Legal Processes", CommandClass.DOMAIN_MUTATION, "list|create|show|submit|decide|disclose|file"),
     _definition("court", "Manage fictional court hearings, material, verdicts and orders", "BP-28 Courts and Outcomes", CommandClass.DOMAIN_MUTATION, "list|receive|show|hearing|hear|material|verdict|order"),
+    _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -865,6 +866,46 @@ def parse_player_command(
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "corrections":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "corrections list"),
+            "receive": (8, 'corrections receive <execution-id> <proceeding-id> <person-ref> <sentence-ref> <CUSTODIAL|COMMUNITY> <facility-ref|-> "<reason>"'),
+            "show": (2, "corrections show <execution-id>"),
+            "admit": (4, 'corrections admit <execution-id> <admission-ref> "<reason>"'),
+            "supervise": (4, 'corrections supervise <execution-id> <supervision-ref> "<reason>"'),
+            "complete": (4, 'corrections complete <execution-id> <authority-ref> "<reason>"'),
+            "release": (5, 'corrections release <execution-id> <release-ref> <court-release-order-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use corrections list|receive|show|admit|supervise|complete|release.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Corrections command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "receive":
+            if args[5] not in {"CUSTODIAL", "COMMUNITY"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Sentence type must be CUSTODIAL or COMMUNITY.",
+                    supplied_token=supplied,
+                ))
+            if (args[5] == "CUSTODIAL") != (args[6] != "-"):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE,
+                    "CUSTODIAL requires a facility reference; COMMUNITY must use -.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
