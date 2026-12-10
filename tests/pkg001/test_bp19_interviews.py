@@ -38,6 +38,17 @@ class BP19InterviewTests(unittest.TestCase):
                      kind="NON_ANSWER", content="No response recorded.", tick=3)
         self.assertEqual(r.turns[0].kind, "NON_ANSWER")
 
+    def test_non_answer_never_creates_guilt_or_credibility_score(self):
+        before = self.active()
+        after = add_turn(before, turn_id="t-silent", speaker_ref="person-1",
+                         kind="NON_ANSWER", content="Participant declined to answer.",
+                         tick=3)
+        self.assertEqual(after.turns[0].kind, "NON_ANSWER")
+        self.assertEqual(after.turns[0].content, "Participant declined to answer.")
+        self.assertFalse(hasattr(after, "guilt_score"))
+        self.assertFalse(hasattr(after, "credibility_score"))
+        self.assertEqual(after.events, before.events)
+
     def test_unregistered_speaker_rejected(self):
         with self.assertRaises(InterviewError):
             add_turn(self.active(), turn_id="t1", speaker_ref="unknown",
