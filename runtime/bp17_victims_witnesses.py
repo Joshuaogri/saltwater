@@ -195,6 +195,8 @@ def set_contact_preferences(record, *, safe_contact_ref, allowed_methods,
     methods = tuple(dict.fromkeys(_required(x, "contact_method") for x in allowed_methods))
     if verification_state not in {"UNVERIFIED", "VERIFIED"}:
         raise ParticipantError("contact verification must be UNVERIFIED or VERIFIED")
+    if verification_state == "VERIFIED" and safe_ref is None:
+        raise ParticipantError("a verified contact requires a restricted contact reference")
     if expires_tick is not None and (type(expires_tick) is not int or expires_tick <= tick):
         raise ParticipantError("contact expiry must be later than the current simulation tick")
     events = _append(record, event_id=event_id, kind="CONTACT_PREFERENCE_CHANGED",
