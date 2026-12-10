@@ -301,3 +301,145 @@ def academy_catalogue_summary() -> str:
         f"Drone simulator exercises: {len(DRONE_EXERCISES)}. "
         f"Total practical scenarios: {len(PRACTICALS)}."
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ObligationRecord:
+    person_ref: str
+    cadre: str
+    requirement_ref: str
+    due_month: int
+    status: str = "DUE"
+    booked_month: int | None = None
+    last_outcome: str | None = None
+    attempts: int = 0
+
+
+def obligations_for_person(person_ref: str, cadre: str, start_month: int = 1) -> tuple[ObligationRecord, ...]:
+    person = person_ref.strip()
+    cadre = cadre.strip().upper()
+    if not person or cadre not in {
+        "CONSTABLE", "INVESTIGATOR", "INTELLIGENCE", "FORENSIC", "TRAFFIC",
+        "AVIATION", "PUBLIC_ORDER", "SPECIALIST", "SUPERVISOR",
+        "MIDDLE_COMMAND", "SENIOR_COMMAND", "CHIEF", "ALL_RANKS",
+    }:
+        raise ValueError("person reference and a recognised cadre are required")
+    if type(start_month) is not int or start_month < 1:
+        raise ValueError("start month must be a positive whole month")
+    rows = []
+    for requirement in MANDATORY_REQUIREMENTS:
+        audience = requirement.audience
+        applies = audience == "ALL_RANKS" or (
+            audience == "SUPERVISOR_AND_ABOVE" and cadre in {
+                "SUPERVISOR", "MIDDLE_COMMAND", "SENIOR_COMMAND", "CHIEF"
+            }
+        ) or (audience == "CHIEF_AND_EXECUTIVE" and cadre in {
+            "SENIOR_COMMAND", "CHIEF"
+        }) or (audience == "SPECIALIST_ROLES" and cadre in {
+            "INVESTIGATOR", "INTELLIGENCE", "FORENSIC", "TRAFFIC",
+            "AVIATION", "PUBLIC_ORDER", "SPECIALIST"
+        })
+        if applies:
+            rows.append(ObligationRecord(
+                person, cadre, requirement.requirement_ref,
+                start_month + requirement.interval_months - 1,
+            ))
+    return tuple(rows)
+
+
+def obligation_status(record: ObligationRecord, current_month: int) -> str:
+    if record.status in {"RENEWED", "REMEDIAL_REQUIRED", "DEFERRED", "BOOKED"}:
+        if record.status == "BOOKED" and record.booked_month is not None and current_month > record.booked_month:
+            return "OVERDUE"
+        return record.status
+    return "OVERDUE" if current_month > record.due_month else "DUE"
+
+
+def book_obligation(record: ObligationRecord, current_month: int) -> ObligationRecord:
+    if type(current_month) is not int or current_month < 1:
+        raise ValueError("current month must be a positive whole month")
+    return ObligationRecord(
+        record.person_ref, record.cadre, record.requirement_ref,
+        record.due_month, "BOOKED", current_month, record.last_outcome, record.attempts,
+    )
+
+
+def assess_obligation(record: ObligationRecord, outcome: str, current_month: int) -> ObligationRecord:
+    outcome = outcome.upper()
+    if outcome not in {"PASS", "FAIL", "DEFERRED"}:
+        raise ValueError("outcome must be PASS, FAIL or DEFERRED")
+    if type(current_month) is not int or current_month < 1:
+        raise ValueError("current month must be a positive whole month")
+    if outcome == "PASS":
+        requirement = next(x for x in MANDATORY_REQUIREMENTS if x.requirement_ref == record.requirement_ref)
+        return ObligationRecord(
+            record.person_ref, record.cadre, record.requirement_ref,
+            current_month + requirement.interval_months, "RENEWED",
+            None, outcome, record.attempts + 1,
+        )
+    return ObligationRecord(
+        record.person_ref, record.cadre, record.requirement_ref,
+        record.due_month, "REMEDIAL_REQUIRED" if outcome == "FAIL" else "DEFERRED",
+        None, outcome, record.attempts + 1,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class HonoursReferral:
+    referral_ref: str
+    operation_ref: str
+    person_ref: str
+    award_class: str
+    reason: str
+    status: str = "REFERRED"
+    contribution_score: int | None = None
+    criteria_score: int | None = None
+    assessor_ref: str | None = None
+    assessment_notes: str | None = None
+    citation: str | None = None
+    authority_ref: str | None = None
+
+
+def create_honours_referral(referral_ref: str, operation_ref: str, person_ref: str,
+                            award_class: str, reason: str) -> HonoursReferral:
+    values = [x.strip() for x in (referral_ref, operation_ref, person_ref, award_class, reason)]
+    if not all(values):
+        raise ValueError("referral, operation, nominee, award class and reason are required")
+    if values[3].upper() not in {
+        "MERIT", "DISTINGUISHED_SERVICE", "BRAVERY", "LIFESAVING",
+        "COMMENDATION", "TEAMWORK",
+    }:
+        raise ValueError("unsupported honours class")
+    return HonoursReferral(values[0], values[1], values[2], values[3].upper(), values[4])
+
+
+def assess_honours_referral(referral: HonoursReferral, contribution_score: int,
+                            criteria_score: int, assessor_ref: str,
+                            notes: str) -> HonoursReferral:
+    if referral.status != "REFERRED":
+        raise ValueError("only a referred nomination can be assessed")
+    if any(type(x) is not int or not 0 <= x <= 100 for x in (contribution_score, criteria_score)):
+        raise ValueError("honours scores must be whole numbers from 0 to 100")
+    if not assessor_ref.strip() or not notes.strip():
+        raise ValueError("assessor and assessment notes are required")
+    status = "RECOMMENDED" if contribution_score >= 70 and criteria_score >= 70 else "NOT_RECOMMENDED"
+    return HonoursReferral(
+        referral.referral_ref, referral.operation_ref, referral.person_ref,
+        referral.award_class, referral.reason, status, contribution_score,
+        criteria_score, assessor_ref.strip(), notes.strip(),
+    )
+
+
+def issue_honours(referral: HonoursReferral, authority_ref: str,
+                  citation: str, reason: str) -> HonoursReferral:
+    if referral.status != "RECOMMENDED":
+        raise ValueError("only an individually recommended nomination can receive an award")
+    if not authority_ref.strip() or not citation.strip() or not reason.strip():
+        raise ValueError("award authority, individual citation and issue reason are required")
+    return HonoursReferral(
+        referral.referral_ref, referral.operation_ref, referral.person_ref,
+        referral.award_class, referral.reason, "ISSUED",
+        referral.contribution_score, referral.criteria_score,
+        referral.assessor_ref, referral.assessment_notes, citation.strip(),
+        authority_ref.strip(),
+    )
