@@ -497,7 +497,7 @@ class PlayerCommandInterface:
                     return CommandResult(True, "No active NPC personnel matched the directory search.")
                 lines = ["ACTIVE POLICE PERSONNEL DIRECTORY"]
                 lines.extend(f"{row['person_ref']} | {row['display_name']}" for row in rows)
-                return CommandResult(True, "\\n".join(lines))
+                return CommandResult(True, "\n".join(lines))
             if action in {"inbox", "sent"}:
                 messages = self.bp41_mailbox.list_folder(action)
                 if not messages:
