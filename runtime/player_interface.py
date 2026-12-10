@@ -25,6 +25,7 @@ from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
+from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +99,7 @@ class PlayerCommandInterface:
         self._custody_records: dict[str, Any] = {}
         self._legal_processes: dict[str, Any] = {}
         self._court_proceedings: dict[str, Any] = {}
+        self._corrections: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -153,6 +155,8 @@ class PlayerCommandInterface:
             return self._legal_command(command.arguments)
         if command.token == "court":
             return self._court_command(command.arguments)
+        if command.token == "corrections":
+            return self._corrections_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1103,6 +1107,102 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _corrections_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP29 sentence execution; correctional staff are NPC Director actors."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._corrections:
+                    return CommandResult(True, "No correctional sentence records.")
+                return CommandResult(True, "\\n".join(
+                    f"{x.execution_id} | {x.sentence_type} | {x.status} | person {x.person_ref}"
+                    for x in self._corrections.values()
+                ))
+            if action == "receive":
+                execution_id, proceeding_id, person_ref, sentence_ref, sentence_type, facility_ref, reason = arguments[1:]
+                if execution_id in self._corrections:
+                    return CommandResult(False, "That correctional execution ID already exists.")
+                court = self._court_proceedings.get(proceeding_id)
+                if court is None:
+                    return CommandResult(False, "BP28 court proceeding not found in this game session.")
+                if court.verdict != "GUILTY" or court.sentence_ref != sentence_ref:
+                    return CommandResult(False, "BP29 can receive only the exact sentence issued after a BP28 guilty verdict.")
+                if court.person_ref != person_ref:
+                    return CommandResult(False, "Person reference does not match the BP28 sentence.")
+                if sentence_type == "CUSTODIAL" and not facility_ref.strip():
+                    return CommandResult(False, "Custodial sentence requires a receiving facility.")
+                if sentence_type == "COMMUNITY" and facility_ref != "-":
+                    return CommandResult(False, "Community supervision does not use a custodial facility.")
+                tick = self._advance_interview_tick()
+                record = receive_sentence(
+                    execution_id=execution_id, person_ref=person_ref,
+                    proceeding_ref=proceeding_id, court_sentence_ref=sentence_ref,
+                    court_verdict=court.verdict, sentence_type=sentence_type,
+                    institution_ref=None if facility_ref == "-" else facility_ref,
+                    actor_ref="npc-director:corrections-clerk", tick=tick,
+                    event_id=f"{execution_id}:received", reason=reason,
+                )
+                self._corrections[execution_id] = record
+                return CommandResult(True, f"BP28 sentence {sentence_ref} received by BP29 as {execution_id}.")
+            execution_id = arguments[1]
+            record = self._corrections.get(execution_id)
+            if record is None:
+                return CommandResult(False, "Correctional sentence record not found.")
+            if action == "show":
+                lines = [
+                    f"Execution: {record.execution_id} | {record.status}",
+                    f"Person / proceeding / sentence: {record.person_ref} / {record.proceeding_ref} / {record.court_sentence_ref}",
+                    f"Type / institution: {record.sentence_type} / {record.institution_ref or 'not applicable'}",
+                    f"Admission: {record.admission_ref or 'None'}",
+                    f"Supervision: {record.supervision_ref or 'None'}",
+                    f"Release: {record.release_ref or 'None'}",
+                ]
+                lines.extend(
+                    f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in record.events
+                )
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "admit":
+                updated = admit_custodial_sentence(
+                    record, admission_ref=arguments[2], receiving_acknowledged=True,
+                    actor_ref="npc-director:receiving-officer", tick=tick,
+                    event_id=f"{execution_id}:admit:{tick}", reason=arguments[3],
+                )
+            elif action == "supervise":
+                updated = start_community_supervision(
+                    record, supervision_ref=arguments[2],
+                    actor_ref="npc-director:supervisor", tick=tick,
+                    event_id=f"{execution_id}:supervise:{tick}", reason=arguments[3],
+                )
+            elif action == "complete":
+                updated = complete_execution(
+                    record, completion_authority_ref=arguments[2],
+                    actor_ref="npc-director:corrections-officer", tick=tick,
+                    event_id=f"{execution_id}:complete:{tick}", reason=arguments[3],
+                )
+            elif action == "release":
+                order_ref = arguments[3]
+                court = self._court_proceedings.get(record.proceeding_ref)
+                if court is None or order_ref not in court.order_refs or not any(
+                    event.kind == "COURT_ORDER_RELEASE" for event in court.events
+                ):
+                    return CommandResult(False, "Release requires a BP28 RELEASE order from the linked proceeding.")
+                updated = record_release(
+                    record, release_ref=arguments[2],
+                    court_release_order_ref=order_ref,
+                    actor_ref="npc-director:receiving-officer", tick=tick,
+                    event_id=f"{execution_id}:release:{tick}", reason=arguments[4],
+                )
+            else:
+                return CommandResult(False, "Unsupported corrections action.")
+            self._corrections[execution_id] = updated
+            return CommandResult(True, f"Correctional execution {execution_id} is now {updated.status}.")
+        except (CorrectionsError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Corrections command unavailable.")
 
     def _court_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP28 court workflow; judges and clerks are NPC Director actors."""
