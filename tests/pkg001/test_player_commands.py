@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -47,19 +47,23 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-10], ("investigation", "player.investigation.v1"))
-        self.assertEqual(first[-9], ("interview", "player.interview.v1"))
-        self.assertEqual(first[-8], ("surveillance", "player.surveillance.v1"))
-        self.assertEqual(first[-7], ("intelligence", "player.intelligence.v1"))
-        self.assertEqual(first[-6], ("scene", "player.scene.v1"))
-        self.assertEqual(first[-5], ("evidence", "player.evidence.v1"))
-        self.assertEqual(first[-4], ("forensics", "player.forensics.v1"))
+        positions = {token: index for index, (token, _command_id) in enumerate(first)}
+        ordered = (
+            "investigation", "interview", "surveillance", "intelligence",
+            "scene", "evidence", "forensics", "arrest", "custody",
+            "legal", "court", "corrections", "governance", "standards",
+            "training", "hr", "finance",
+        )
+        self.assertEqual([positions[token] for token in ordered],
+                         sorted(positions[token] for token in ordered))
+        for token, command_id in first:
+            self.assertEqual(command_id, f"player.{token}.v1")
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -78,7 +82,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
