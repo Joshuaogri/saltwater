@@ -48,4 +48,3 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO saltwater_runtime_app;
