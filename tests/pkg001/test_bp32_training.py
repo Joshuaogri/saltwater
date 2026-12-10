@@ -47,7 +47,7 @@ class BP32TrainingTests(unittest.TestCase):
             GameGrant(GameActorKind.PLAYER, "training.read_field",
                       resource + "/field/assessment_outcome", "training_record_access"),
         ]
-        for source in ("PERSON1", "COURSE1", "ASSESS1", "EVIDENCE1", "ASSESSOR1"):
+        for source in ("PERSON1", "COURSE1", "ASSESS1", "EVIDENCE1", "ASSESSOR1", "COMPLETION-AUTH"):
             grants.append(GameGrant(
                 GameActorKind.PLAYER, "read", f"source:{source}",
                 "training_record_access:source",
