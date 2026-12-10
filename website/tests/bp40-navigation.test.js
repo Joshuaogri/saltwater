@@ -62,7 +62,7 @@ test("all 44 blueprints have dedicated gameplay workspace definitions", () => {
     for (const key of ["goal", "player", "npc", "records", "flow", "links"]) {
       assert.ok(typeof p[key] === "string" ? p[key].length > 20 : Array.isArray(p[key]) && p[key].length > 0, id + " " + key);
     }
-    assert.ok(p.links.every(x => /^BP\\d{2}$/.test(x)), id + " links");
+    assert.ok(p.links.every(x => /^BP\d{2}$/.test(x)), id + " links");
   }
 });
 
