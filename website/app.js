@@ -134,11 +134,11 @@ function sectionPage(route){
  const views=[["overview","Purpose and scope"],["workflow","Gameplay workflow"],["records","Records and history"],["roles","Player and NPC roles"],["connections","Connected blueprints"]];
  return pageHead(bpId+" · "+b[1].toUpperCase(),name,"Dedicated workspace within "+b[1]+". Explore its purpose, workflow, records, NPC responsibilities and links to related game systems.",statusName(b[4]))+
  '<div class="academy-back-row"><button class="quiet-btn" data-go="'+bpId+'">← Back to '+bpId+'</button><button class="quiet-btn" data-go="home">All 44 blueprints</button></div>'+
- '<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · SECTION '+String(i+1).padStart(2,"0")+'</span><h2>'+esc(name)+'</h2><p>'+esc(p.goal)+'</p><small>Section content is grounded in the owning blueprint's scope. It is design guidance, not a claim that every workflow or record service is live.</small></div>'+
+ '<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · SECTION '+String(i+1).padStart(2,"0")+'</span><h2>'+esc(name)+'</h2><p>'+esc(p.goal)+'</p><small>Section content is grounded in the owning blueprint\\'s scope. It is design guidance, not a claim that every workflow or record service is live.</small></div>'+
  '<div class="bp-section-grid">'+views.map((x,j)=>'<button class="bp-section-card" data-go="section-detail~'+bpId+'~'+i+'~'+x[0]+'"><span>'+String(j+1).padStart(2,"0")+'</span><b>'+x[1]+'</b><small>Open '+x[1].toLowerCase()+' ↗</small></button>').join("")+'</div>'+
  '<div class="two-col">'+panel("Section purpose","How this section fits the blueprint",'<p class="section-copy">'+esc(name+" is one of the functional areas through which BP"+bpId.slice(2)+" fulfils its remit. "+p.goal)+'</p>')+
  panel("Blueprint workflow","The larger division lifecycle",'<div class="academy-detail-list">'+p.flow.split(" → ").map((x,j)=>'<article><span>'+String(j+1).padStart(2,"0")+'</span><div><b>'+esc(x)+'</b><p>Part of the BP'+bpId.slice(2)+' lifecycle. The relevant owner controls the actual state transition.</p></div></article>').join("")+'</div>')+'</div>'+
- note("Evidence and integration","The blueprint's current evidence position is shown above. This workspace does not create records or claim a live connection; only verified owner services can supply real records and actions.");
+ note("Evidence and integration","The blueprint\\'s current evidence position is shown above. This workspace does not create records or claim a live connection; only verified owner services can supply real records and actions.");
 }
 function sectionDetailPage(route){
  const [,bpId,rawIndex,kind]=route.split("~"),b=byId[bpId];if(!b)return home();
