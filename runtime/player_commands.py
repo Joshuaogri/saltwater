@@ -138,6 +138,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
+    _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
 )
 
 COMMAND_CATALOGUE: Final[tuple[PlayerCommandDefinition, ...]] = _DEFINITIONS
@@ -167,6 +168,7 @@ def render_command_help() -> str:
                   " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
+                  " [inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
                   " [schools|school|curriculum|courses|course|eligibility|enrol|qualification-action|handoff-show|remedial|appeal|appeal-decision|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
