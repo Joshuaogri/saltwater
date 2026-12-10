@@ -46,7 +46,7 @@ function home(){
  return pageHead("SALTWATER · PRIVATE TEST WORKSTATION","The city is your beat.","A single-player police simulation workspace for the fictional sovereign city-state of Saltwater. Explore the city, the police service and the complete active 44-division blueprint.","ACTIVE SCOPE · BP01—BP44")+
  '<div class="hero-strip"><div><div class="hero-kicker">THE SALTWATER SIMULATION</div><h2>One city. One officer. A world of people.</h2><p>Text-first gameplay, persistent NPCs and a connected city. This website is the test workstation; the authoritative game runtime remains a separate service.</p><div class="hero-actions"><button class="primary-btn" data-go="map">Explore the city map <span>↗</span></button><button class="quiet-btn" data-go="console">Open player console</button></div></div><div class="hero-seal"><span>SW</span><small>CITY-STATE</small><b>EST. CANON</b></div></div>'+
  '<div class="metric-grid">'+metric("Active divisions","44","BP01–BP44")+metric("Verified baselines",String(pass),"BP02 and BP04 criteria")+metric("Partial divisions",String(partial),"Bounded implementation evidence")+metric("Reconciliation pending",String(pending),"No completion inferred")+'</div>'+
- '<div class="section-title-row"><div><div class="eyebrow">START HERE</div><h2>City and operational workspaces</h2></div><span class="muted">Specialist views sit under their owning BP</span></div>'+
+ '<div class="section-title-row"><div><div class="eyebrow">PLAYER WORKSPACES</div><h2>Connected game registers</h2></div><span class="muted">Sign in once through Player console</span></div><div class="feature-grid"><button class="feature-card" data-go="operations"><span class="feature-overline">PLAYER WORKSPACE</span><b>Operations</b><small>Dispatch and runtime status</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="cases"><span class="feature-overline">PLAYER WORKSPACE</span><b>Cases and investigations</b><small>Investigations, interviews and intelligence</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="people"><span class="feature-overline">PLAYER WORKSPACE</span><b>People and career</b><small>Player career, training and HR</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="evidence-scenes"><span class="feature-overline">PLAYER WORKSPACE</span><b>Evidence and scenes</b><small>Scenes, exhibits and forensics</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="department"><span class="feature-overline">PLAYER WORKSPACE</span><b>Department</b><small>Chief, governance, standards and training</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="legal-custody"><span class="feature-overline">PLAYER WORKSPACE</span><b>Legal and custody</b><small>Arrests through corrections</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="resources-finance"><span class="feature-overline">PLAYER WORKSPACE</span><b>Resources and finance</b><small>HR and finance records</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="reports-notifications"><span class="feature-overline">PLAYER WORKSPACE</span><b>Reports and notifications</b><small>Intelligence and Academy notices</small><span class="feature-link">Open workspace ↗</span></button><button class="feature-card" data-go="system-status"><span class="feature-overline">PLAYER WORKSPACE</span><b>System status</b><small>Runtime and workspace status</small><span class="feature-link">Open workspace ↗</span></button></div><div class="section-title-row"><div><div class="eyebrow">START HERE</div><h2>City and operational workspaces</h2></div><span class="muted">Specialist views sit under their owning BP</span></div>'+
  '<div class="feature-grid"><button class="feature-card feature-map" data-go="map"><span class="feature-icon">⌖</span><span class="feature-overline">BP02 · GEOGRAPHY</span><b>Master city atlas</b><small>Eight districts · 24 neighbourhoods · 685 connected road segments</small><span class="feature-link">Open map viewer ↗</span></button><button class="feature-card" data-go="property"><span class="feature-icon">▦</span><span class="feature-overline">BP04 · BUILT WORLD</span><b>Property & premises</b><small>Canonical assets, buildings, premises, units and access references</small><span class="feature-link">Open property register ↗</span></button><button class="feature-card" data-go="businesses"><span class="feature-icon">▤</span><span class="feature-overline">BP04 · COMMERCIAL WORLD</span><b>Business directory</b><small>Business identities, establishments, sectors and operating sites</small><span class="feature-link">Open business directory ↗</span></button><button class="feature-card" data-go="organisations"><span class="feature-icon">◎</span><span class="feature-overline">BP04 · INSTITUTIONS</span><b>Organisations</b><small>Public bodies, healthcare, education, transport and essential services</small><span class="feature-link">Open organisation register ↗</span></button><button class="feature-card" data-go="academy"><span class="feature-icon">✦</span><span class="feature-overline">BP32 · TRAINING</span><b>Training & qualifications</b><small>Essential training events and verified qualifications for role eligibility</small><span class="feature-link">Open personnel capability ↗</span></button><button class="feature-card" data-go="tests"><span class="feature-icon">✓</span><span class="feature-overline">BP43 · QUALITY ASSURANCE</span><b>Acceptance & evidence</b><small>See what has passed, what remains partial and what has not been tested</small><span class="feature-link">Open evidence register ↗</span></button></div>'+
  '<div class="section-title-row"><div><div class="eyebrow">ACTIVE BLUEPRINT</div><h2>All 44 divisions</h2></div><span class="muted">Approved scope · BP01–BP44</span></div>'+
  '<div class="division-grid">'+BP.map(bpCard).join("")+'</div>'+
@@ -214,6 +214,37 @@ async function runRecordSearch(event){
   if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
  }
 }
+const PLAYER_WORKSPACE_PANELS={
+ operations:{title:"Operations",bp:"BP10–BP12",description:"Dispatch and live operational status from the existing game runtime.",commands:[["dispatch","Dispatch board"],["status","Runtime status"],["where","Current player location and workspace"]]},
+ cases:{title:"Cases and investigations",bp:"BP16–BP21",description:"Existing investigation, interview, surveillance and intelligence records.",commands:[["investigation list","Investigations"],["interview list","Interviews"],["surveillance list","Surveillance operations"],["intelligence list","Intelligence reports"]]},
+ people:{title:"People and career",bp:"BP04–BP08 · BP32–BP33",description:"Your player profile, recruitment/career state, learner progress and HR records.",commands:[["profile","Player profile"],["career","Career and recruitment"],["academy my-training","My recruit training"],["hr list","HR leave and attendance"]]},
+ "evidence-scenes":{title:"Evidence and scenes",bp:"BP22–BP24",description:"Existing crime-scene, exhibit and forensic registers.",commands:[["scene list","Crime scenes"],["evidence list","Exhibits and custody"],["forensics list","Forensic examinations"]]},
+ department:{title:"Department",bp:"BP05 · BP30–BP32",description:"Chief succession, governance, professional standards and training records.",commands:[["chief status","Chief succession"],["governance list","Governance decisions"],["standards list","Professional-standards matters"],["training list","Courses and learner records"]]},
+ "legal-custody":{title:"Legal and custody",bp:"BP25–BP29",description:"Existing arrest, detention, legal referral, court and correctional records.",commands:[["arrest list","Arrests, warrants and searches"],["custody list","Custody records"],["legal list","Legal referrals"],["court list","Court proceedings"],["corrections list","Correctional records"]]},
+ "resources-finance":{title:"Resources and finance",bp:"BP33–BP34",description:"Existing staff attendance, leave, budget, commitment and journal records.",commands:[["hr list","HR records"],["finance list","Finance registers"]]},
+ "reports-notifications":{title:"Reports and notifications",bp:"BP21 · BP32 · BP41",description:"Existing intelligence products and Academy notifications. No invented reports are shown.",commands:[["intelligence list","Intelligence reports and products"],["academy notifications","Academy notifications"],["academy transcript","Academy transcript"]]},
+ "system-status":{title:"System status",bp:"BP40 · BP42–BP44",description:"Live player-session status and current runtime navigation.",commands:[["status","Simulation status"],["workspaces","Runtime workspace catalogue"],["where","Current workspace context"],["help","Available game commands"]]}
+};
+function playerWorkspacePage(key){
+ const cfg=PLAYER_WORKSPACE_PANELS[key];if(!cfg)return pageHead("BP40 · PLAYER WORKSPACES","Workspace unavailable","This workspace is not configured yet.");
+ return pageHead("SALTWATER · "+cfg.bp.toUpperCase(),cfg.title,cfg.description,"CONNECTED PLAYER RUNTIME")+
+ '<div class="record-search-controls"><span class="muted">Each panel requests current records from the existing game runtime.</span></div>'+
+ cfg.commands.map((item,i)=>'<section class="panel"><div class="panel-head"><div><h2>'+esc(item[1])+'</h2><p>'+esc(item[0])+'</p></div><button class="primary-btn" type="button" data-workspace-command="'+esc(item[0])+'" data-workspace-output="workspace-result-'+key+'-'+i+'">Load</button></div><div class="record-search-status" id="workspace-status-'+key+'-'+i+'" role="status">Sign in through Player console, then load this register.</div><pre id="workspace-result-'+key+'-'+i+'" class="terminal-output" aria-live="polite"></pre></section>').join("")+
+ note("Read-only workspace","These buttons run existing list, status or profile commands. They do not create, alter or seed game records.")+
+ note("Sign-in","Sign in through Player console first. The session credential is held in page memory.");
+}
+async function runWorkspaceCommand(command,outputId){
+ const output=$(outputId),status=output?document.getElementById(outputId.replace("workspace-result-","workspace-status-")):null;
+ if(!output||!status)return;
+ if(!playerCredential){status.textContent="Sign in through Player console first.";output.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent="Requesting "+command+"…";output.textContent="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:command})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"The runtime command was not available.");
+  output.textContent=data.message||"No records returned.";status.textContent="Loaded from the existing player runtime.";
+ }catch(error){status.textContent=error.message||"The runtime request failed.";output.textContent="No data was changed. Check your player session and try again.";if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
+}
 function evidencePage(){
  return pageHead("BP23 · EVIDENCE WORKSPACE","Exhibit register","Load exhibit and custody records from the existing BP23 game service. This screen is read-only.","RENDER PLAYER API")+
  '<div class="record-search-controls"><button class="primary-btn" id="evidence-refresh" type="button">Load exhibits</button></div>'+
@@ -368,6 +399,15 @@ function render(){
  else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
  else if(p==="evidence"){title="Exhibit register";out=evidencePage()}
  else if(p==="forensics"){title="Forensic examinations";out=forensicsPage()}
+ else if(p==="operations"){title=PLAYER_WORKSPACE_PANELS["operations"].title;out=playerWorkspacePage("operations")}
+ else if(p==="cases"){title=PLAYER_WORKSPACE_PANELS["cases"].title;out=playerWorkspacePage("cases")}
+ else if(p==="people"){title=PLAYER_WORKSPACE_PANELS["people"].title;out=playerWorkspacePage("people")}
+ else if(p==="evidence-scenes"){title=PLAYER_WORKSPACE_PANELS["evidence-scenes"].title;out=playerWorkspacePage("evidence-scenes")}
+ else if(p==="department"){title=PLAYER_WORKSPACE_PANELS["department"].title;out=playerWorkspacePage("department")}
+ else if(p==="legal-custody"){title=PLAYER_WORKSPACE_PANELS["legal-custody"].title;out=playerWorkspacePage("legal-custody")}
+ else if(p==="resources-finance"){title=PLAYER_WORKSPACE_PANELS["resources-finance"].title;out=playerWorkspacePage("resources-finance")}
+ else if(p==="reports-notifications"){title=PLAYER_WORKSPACE_PANELS["reports-notifications"].title;out=playerWorkspacePage("reports-notifications")}
+ else if(p==="system-status"){title=PLAYER_WORKSPACE_PANELS["system-status"].title;out=playerWorkspacePage("system-status")}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -388,6 +428,7 @@ function render(){
  if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
  if(p==="forensics"){$("forensics-refresh").onclick=loadForensics}
+ document.querySelectorAll("[data-workspace-command]").forEach(b=>b.onclick=()=>runWorkspaceCommand(b.dataset.workspaceCommand,b.dataset.workspaceOutput));
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
