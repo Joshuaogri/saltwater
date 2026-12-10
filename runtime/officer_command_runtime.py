@@ -176,12 +176,6 @@ class OfficerCommandRuntime:
             else:
                 return OfficerCommandResult(False, "Unknown officer command. Use help, dispatch, or a patrol operation.")
 
-            # Only construct the database-backed application after validating the command.
-            application = self._application_factory(
-                self._connect, self._authorization, session.principal_id, credential
-            )
-            if operation[0] == "dispatch":
-                return OfficerCommandResult(True, application.console.render(application.console.snapshot()))
             if operation[0] == "incident":
                 incident_service = self._incident_service_factory(
                     self._connect, self._authorization, session.principal_id
@@ -190,6 +184,13 @@ class OfficerCommandRuntime:
                     credential, **operation[1]
                 )
                 return OfficerCommandResult(True, f"Incident recorded. Incident ID: {incident_id}.")
+
+            # Only construct the dispatch application for validated dispatch/patrol commands.
+            application = self._application_factory(
+                self._connect, self._authorization, session.principal_id, credential
+            )
+            if operation[0] == "dispatch":
+                return OfficerCommandResult(True, application.console.render(application.console.snapshot()))
             if operation[0] == "review":
                 review = application.console.review_field_activity(operation[1])
                 return OfficerCommandResult(True, application.console.render_field_activity_review(review))
