@@ -87,7 +87,8 @@ class PlayerCommandInterface:
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
                  training_record_store: Any | None = None,
-                 bp41_mailbox: BP41MailboxService | None = None):
+                 bp41_mailbox: BP41MailboxService | None = None,
+                 case_port: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -189,6 +190,8 @@ class PlayerCommandInterface:
             return self._chief(command.arguments)
         if command.token == "mail":
             return self._mail(command.arguments)
+        if command.token == "case":
+            return self._case(command.arguments)
         if command.token == "investigation":
             return self._investigation(command.arguments)
         if command.token == "interview":
@@ -524,6 +527,45 @@ class PlayerCommandInterface:
             return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
             return CommandResult(False, f"Mailbox action unavailable: {exc}")
+
+    def _case(self, arguments: tuple[str, ...] = ()) -> CommandResult:
+        if self.case_port is None:
+            return CommandResult(False, "BP15 case ledger is not connected.")
+        action = arguments[0] if arguments else ""
+        try:
+            if action == "show":
+                record = self.case_port.get_case(arguments[1])
+                if record is None:
+                    return CommandResult(True, "Case not found.")
+                return CommandResult(True, "\\n".join((
+                    f"Case: {record['case_id']}",
+                    f"Title: {record.get('title') or 'not recorded'}",
+                    f"State: {record.get('case_state') or 'not recorded'}",
+                    f"Owner: {record.get('owner_ref') or 'unassigned'}",
+                    f"Last event tick: {record.get('last_event_tick')}",
+                )))
+            if action == "assign":
+                case_id, expected_ref, new_ref, reason, source_ref, idempotency_key = arguments[1:]
+                result = self.case_port.assign_case_owner(
+                    case_id=case_id,
+                    expected_owner_ref=None if expected_ref == "-" else expected_ref,
+                    new_owner_ref=new_ref,
+                    actor_ref=self.profile.player_id,
+                    tick=self.kernel.status().world_tick,
+                    reason=reason,
+                    source_ref=source_ref,
+                    idempotency_key=idempotency_key,
+                )
+                return CommandResult(
+                    True,
+                    f"Case {result['case_id']} assigned to {result['owner_ref']}."
+                    + (" (idempotent replay)" if result.get("replayed") else ""),
+                )
+            return CommandResult(False, "Use case show|assign.")
+        except (ValueError, KeyError) as exc:
+            return CommandResult(False, f"Case action unavailable: {exc}")
+        except Exception:
+            return CommandResult(False, "Case action failed. Check the case ledger before retrying.")
 
     def _chief(self, arguments: tuple[str, ...] = ()) -> CommandResult:
         """Handle player Chief renewal and succession commands."""
