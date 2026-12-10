@@ -4,8 +4,8 @@
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
 **Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events, exact-source live BP03 identity lookup, BP27 charge-link validation, BP42 field-authorised read adapter and BP38 PostgreSQL record-store adapter  
-**Test execution:** 18 focused BP18 regressions; fast-feedback run `48435051590` and disposable PostgreSQL run `48435051669` passed on commit `18bd8b9` (steps 126–127)  
-**Verification:** PARTIAL — BP38 durable creation/correction, BP39 BP18 checkpoint-integrity validation, BP42 hidden-truth gate and exact-source live BP03 identity lookup are demonstrated. BP03 alias/mistaken-identity reconciliation, full BP27/BP28 owner integration, complete NPC/output-surface enforcement and physical backup/restore remain unverified  
+**Test execution:** 18 focused BP18 regressions; disposable PostgreSQL run `48435574702` passed on commit `48c679c` (steps 126–127), including live BP03 lookup, cross-case persistence and BP42 field-denial integration  
+**Verification:** PARTIAL — BP38 durable creation/correction, BP39 BP18 checkpoint-integrity validation, BP42 hidden-truth and field-denial gates, exact-source live BP03 identity lookup and same-person/two-case persistence are demonstrated. BP03 alias/mistaken-identity reconciliation, full BP27/BP28 owner integration, complete NPC/output-surface enforcement and physical backup/restore remain unverified  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
