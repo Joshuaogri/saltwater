@@ -536,7 +536,7 @@ not a separate engine or service for each school.
 
 ### 17.1 Course scale and structure
 
-The catalogue currently contains **160 distinct course entries** across the 14 schools
+The catalogue currently contains **204 distinct course entries** across the 14 schools
 and offices. Each course carries:
 - stable course reference and school owner;
 - category: mandatory core, mandatory recurrent, leadership, specialist or elective;
@@ -658,3 +658,21 @@ Still requiring explicit acceptance verification:
 - cross-blueprint reporting/notification integration.
 
 Do not claim BP32 complete until those acceptance checks are reconciled and pass.
+
+
+### 17.9 NPC Director activity and five-level pathway progression
+
+The Academy has a game-native NPC staff register covering commandant and deputy,
+school directors, registrar, chief instructor, honours director, school instructors,
+assessors, flight instructors and drone-simulator instructors. The NPC Director
+runs a repeatable monthly Academy cycle report covering recruit teaching, serving-rank
+CPD, specialist practicals, moderated examinations and remedial rebooking. A cycle
+is idempotent for its month and does not create duplicate activity when inspected
+again. School timetables allocate course sessions and NPC instructors.
+
+Specialist course enrolment uses a five-level prerequisite rule: a learner must hold
+at least one qualification at the preceding level in the same school before enrolling
+at the next level. The player can inspect a person's pathway to see completed levels,
+locked/unlocked levels, course qualifications and earned credits. This applies to
+Intelligence, Aviation and the other specialist colleges while retaining the same
+shared course and qualification engine.
