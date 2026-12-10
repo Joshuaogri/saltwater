@@ -122,6 +122,12 @@ class SimulationDirector:
                     "mailbox:*",
                     "npc_message_delivery",
                 ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "bp41.notification.deliver",
+                    "notifications:*",
+                    "event_notification",
+                ),
             ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-1",
@@ -142,6 +148,23 @@ class SimulationDirector:
         )
         return self.bp41_mailbox.receive_from_npc(
             sender_person_ref, subject, body, actor_ref=self.director_actor.ref
+        )
+
+    def deliver_completed_event_notification(self, work, world_tick, receipt) -> None:
+        """Persist an allow-listed event alert before its event work is committed."""
+        if self.bp41_mailbox is None:
+            raise SimulationDirectorError("BP41 mailbox is not connected")
+        state = self.kernel.status()
+        if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+            raise SimulationDirectorError("event notification is paused while the player is absent or runtime is stopped")
+        self.game_access_policy.require(
+            self.director_actor,
+            action="bp41.notification.deliver",
+            resource=f"notifications:event:{work.event_id}",
+            purpose="event_notification",
+        )
+        self.bp41_mailbox.notify_completed_event(
+            work, world_tick, actor_ref=self.director_actor.ref
         )
 
     def run_cycle(self) -> DirectorCycleResult:
