@@ -2,7 +2,8 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — BP30 governance domain and player-interface tests, plus compile, in GitHub Actions run `48556359416`
 
 ## Simple operating model
 
@@ -72,3 +73,16 @@ The compact runtime in `runtime/bp30_governance.py` provides the in-memory game 
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact governance workflow
+
+The existing BP30 decision runtime is now connected to the text-first player interface through the `governance` command. Institutional decisions are recorded by NPC Director officeholders; this does not give the player control of NPC government roles.
+
+- `governance list` — list decisions.
+- `governance record <decision-id> <type> <scope-ref> <APPROVED|APPROVED_WITH_CONDITIONS|REFUSED|DEFERRED> <authority-ref> "<reason>"` — record an NPC-led decision.
+- `governance show <decision-id>` — inspect the decision and event history, including whether it is active.
+- `governance status <decision-id> <new-status> <authority-ref> "<reason>"` — suspend, reactivate an eligible suspended decision, or revoke; revoked decisions cannot be reactivated.
+
+The player interface reuses `runtime/bp30_governance.py`; decisions are held in the game session and advance the existing simulation clock. The existing BP30 authority-gate, delegation and BP07 review domain functions remain in place and are covered by the existing BP30 domain tests. No new database, service or Neon write was introduced.
+
+Focused verification run `48556359416` passed compilation, `tests.pkg001.test_bp30_governance` and `tests.pkg001.test_bp30_player_interface`. This completion is limited to the compact playable scope: it does not claim durable restart persistence, complete implementation of every proposed institutional-agreement database feature, or universal wiring of the independent-execution resolver to every restricted operation. Those remain outside this compact gameplay completion.
