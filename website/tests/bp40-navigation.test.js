@@ -85,9 +85,10 @@ test("BP32 workspace explains career-long Academy and specialist progression", (
 
 test("rendered blueprint and section pages contain working nested navigation targets", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
-  const bpMatch = app.match(/const BP=(\\[[\\s\\S]*?\\]);\\nconst GROUPS=/);
-  assert.ok(bpMatch, "blueprint catalogue is present");
-  const bp = vm.runInNewContext("(" + bpMatch[1] + ")");
+  const bpStart = app.indexOf("const BP=") + 9;
+  const bpEnd = app.indexOf(";\\nconst GROUPS=", bpStart);
+  assert.ok(bpStart >= 9 && bpEnd > bpStart, "blueprint catalogue is present");
+  const bp = vm.runInNewContext("(" + app.slice(bpStart, bpEnd) + ")");
   const byId = Object.fromEntries(bp.map(x => [x[0], x]));
   const helpers = {
     BP: bp, byId, window: sandbox.window,
