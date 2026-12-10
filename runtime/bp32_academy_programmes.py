@@ -584,3 +584,43 @@ ACADEMY_NPC_LEARNERS = (
     ("NPC-ACADEMY-SPECIALIST-001", "SPECIALIST-OPS", "SPECIALIST"),
     ("NPC-ACADEMY-INSTRUCTOR-001", "EXCELLENCE", "INSTRUCTOR"),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class AcademyEligibility:
+    person_ref: str
+    age: int
+    service_years: int
+    cadre: str
+    authority_ref: str
+    status: str = "ELIGIBLE"
+
+
+def register_academy_eligibility(person_ref: str, age: int, service_years: int,
+                                 cadre: str, authority_ref: str) -> AcademyEligibility:
+    person = person_ref.strip()
+    cadre = cadre.strip().upper()
+    authority = authority_ref.strip()
+    valid_cadres = {x.cadre_ref for x in CADRES}
+    if not person or not authority or cadre not in valid_cadres:
+        raise ValueError("person, recognised Academy cadre and eligibility authority are required")
+    if type(age) is not int or type(service_years) is not int or age < 18 or age > 70 or service_years < 0:
+        raise ValueError("age must be 18–70 and service years must be a non-negative whole number")
+    if cadre == "RECRUIT" and (age > 35 or service_years != 0):
+        raise ValueError("Recruit School entry requires age 18–35 and no prior Saltwater police service")
+    if cadre != "RECRUIT" and service_years < 1:
+        raise ValueError("serving-officer cadres require at least one year of service")
+    return AcademyEligibility(person, age, service_years, cadre, authority)
+
+
+def eligibility_allows(eligibility: AcademyEligibility, required_cadre: str) -> bool:
+    required = required_cadre.upper()
+    if eligibility.status != "ELIGIBLE":
+        return False
+    if required in {"ALL", "ALL_RANKS"}:
+        return True
+    allowed = {
+        "SUPERVISOR": {"SUPERVISOR", "MIDDLE_COMMAND", "SENIOR_COMMAND"},
+        "SENIOR_COMMAND": {"SENIOR_COMMAND"},
+    }
+    return eligibility.cadre in allowed.get(required, {required})
