@@ -221,3 +221,29 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - PAT-001–PAT-090 are reconciled: 34 BP10-owned passes and 56 BP10-side interface passes. Interface passes do not claim downstream completion by the receiving divisions.
 - No access-point mapping is fabricated. Because no reviewed physical-entry/legal-access evidence pair exists, those access-point endpoints remain fail-closed; direct canonical BP02 road-node routing remains usable.
 - **BP10 is COMPLETE.** Production Neon remains untouched; no production migration, seed, import or other production write was performed.
+
+## 2026-12-10 implementation and focused-evidence update — BP28–BP44
+
+This is a bounded status delta to the initial ledger above, not a repeat audit of BP01–BP27. It records the new compact player workflows and focused verification already committed on `main`.
+
+| BP | Updated status | Evidence / boundary |
+|---|---|---|
+| BP28 | **COMPLETE — compact single-player gameplay** | Filed referral → hearing/material → verdict/order player workflow passed [48554122904](https://github.com/Joshuaogri/saltwater/actions/runs/48554122904). |
+| BP29 | **COMPLETE — compact single-player gameplay** | BP28 sentence handoff, custody admission/community supervision, completion and exact court release order passed [48555978216](https://github.com/Joshuaogri/saltwater/actions/runs/48555978216). |
+| BP30 | **COMPLETE — compact single-player gameplay** | NPC-led governance decision/status player workflow passed [48556359416](https://github.com/Joshuaogri/saltwater/actions/runs/48556359416). |
+| BP31 | **COMPLETE — compact single-player gameplay** | Complaint/allegation/source/finding/outcome player workflow passed [48556931074](https://github.com/Joshuaogri/saltwater/actions/runs/48556931074). |
+| BP32 | **COMPLETE — compact single-player gameplay** | Course/attendance/completion/assessment/qualification player workflow passed [48557408804](https://github.com/Joshuaogri/saltwater/actions/runs/48557408804). Completion, assessor, evidence and award authority references are retained. |
+| BP33 | **COMPLETE — compact single-player gameplay** | Leave and attendance workflow passed [48557822018](https://github.com/Joshuaogri/saltwater/actions/runs/48557822018); only verified attendance is exposed as BP34 payroll input. |
+| BP34 | **COMPLETE — compact single-player gameplay** | Budget, commitment and balanced journal workflow passed [48558137996](https://github.com/Joshuaogri/saltwater/actions/runs/48558137996). |
+| BP35 | **COMPLETE — compact baseline** | Existing kernel, scheduler and Simulation Director suites passed [48558259529](https://github.com/Joshuaogri/saltwater/actions/runs/48558259529); no duplicate clock/coordinator created. |
+| BP36 | **COMPLETE — compact social-context baseline** | Existing append-only social-context, BP42 authorization and disposable PostgreSQL evidence [48344527956](https://github.com/Joshuaogri/saltwater/actions/runs/48344527956). |
+| BP37 | **COMPLETE — compact time/scheduling baseline** | Runtime/time/scheduling suite [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893) and pause-boundary PostgreSQL acceptance [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847). |
+| BP38 | **PARTIAL — compact record contract VERIFIED** | Focused record-store tests passed [48558665712](https://github.com/Joshuaogri/saltwater/actions/runs/48558665712). Full 14-criterion records/database programme and production rollout remain open. |
+| BP39 | **PARTIAL — compact recovery contract VERIFIED** | Recovery adapter tests passed [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406). Live backup/PITR/production restore remains open. |
+| BP40 | **PARTIAL — compact interface VERIFIED** | Command/workspace/interface/safe-error tests passed [48559583590](https://github.com/Joshuaogri/saltwater/actions/runs/48559583590). Full criteria and universal BP42/accessibility coverage remain open. |
+| BP41 | **PARTIAL — compact notification/report service VERIFIED** | Eleven focused tests passed [48559783768](https://github.com/Joshuaogri/saltwater/actions/runs/48559783768). Persistent queues/provider channels/full report catalogue remain open. |
+| BP42 | **PARTIAL — compact game-access baseline VERIFIED** | Player/NPC Director game-access contract passed [48559951428](https://github.com/Joshuaogri/saltwater/actions/runs/48559951428). Full domain integration/durable policy administration remain open. |
+| BP43 | **PARTIAL — compact QA evidence register VERIFIED** | QA register and evidence reconciliation passed [48560103184](https://github.com/Joshuaogri/saltwater/actions/runs/48560103184). Full programme remains open; design approval is pending. |
+| BP44 | **PARTIAL — compact change-control baseline VERIFIED** | Change-control tests passed [48560237282](https://github.com/Joshuaogri/saltwater/actions/runs/48560237282). Full programme remains open; design approval is pending. |
+
+All BP28–BP37 COMPLETE labels are explicitly limited to their compact playable/runtime baseline. BP38–BP44 remain PARTIAL at division level as stated above. No production Neon write, migration, seed, import or upload was performed. No Vercel operation was performed.
