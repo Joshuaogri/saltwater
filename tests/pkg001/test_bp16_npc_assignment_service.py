@@ -235,5 +235,28 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.port.save.assert_not_called()
 
 
+    def test_assignment_rejects_deceased_separated_and_unavailable_personnel_before_director_work(self):
+        for state in ("deceased", "separated", "unavailable"):
+            with self.subTest(personnel_state=state):
+                self.readiness.read.return_value = SimpleNamespace(
+                    eligible=False, personnel_id="PERS-1", world_tick=3,
+                    personnel_state=state,
+                    npc_career_active=False,
+                    player_bound=False,
+                    roster_state="no_verified_active_BP08_roster_assignment",
+                )
+                self.port.save.reset_mock()
+                with self.assertRaises(PermissionError):
+                    self.service.assign(
+                        "INV-READY", "TASK-READY", npc_ref="npc-director:one",
+                        personnel_id="PERS-1", actor_ref="player",
+                        authority_ref="AUTH", world_tick=3, reason="Readiness rejection",
+                        event_id=f"EV-{state.upper()}",
+                        idempotency_key=f"bp16-reject-{state}",
+                        simulation_paused=False,
+                    )
+                self.port.save.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
