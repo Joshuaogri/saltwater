@@ -1386,6 +1386,35 @@ class PlayerCommandInterface:
             if action == "course":
                 detail = describe_course(arguments[1])
                 return CommandResult(detail is not None, detail or "Course not found. Use academy courses.")
+            if action == "enrol":
+                record_id, person_ref, course_ref = arguments[1:]
+                spec = COURSE_BY_REF.get(course_ref.upper())
+                if spec is None:
+                    return CommandResult(False, "Course not found. Use academy courses.")
+                if record_id in self._training_records:
+                    return CommandResult(False, "That learner record ID already exists.")
+                key = (spec.course_ref, "1")
+                course = self._training_courses.get(key)
+                if course is None:
+                    tick = self._advance_interview_tick()
+                    course = register_course(
+                        course_ref=spec.course_ref, version="1", title=spec.title,
+                        approval_ref="BP30-ACADEMIC-BOARD-CATALOGUE",
+                        qualification_ref=f"QUAL-{spec.course_ref}",
+                        qualification_version="1",
+                        actor_ref="npc-director:academy-registrar", tick=tick,
+                        event_id=f"{spec.course_ref}:1:catalogue-approved",
+                        reason="Academy catalogue course version approved",
+                    )
+                    self._training_courses[key] = course
+                tick = self._advance_interview_tick()
+                learner = enrol(
+                    record_id=record_id, person_ref=person_ref, course=course,
+                    actor_ref="player", tick=tick, event_id=f"{record_id}:enrolled",
+                    reason=f"Academy course enrolment: {spec.title}",
+                )
+                self._training_records[record_id] = learner
+                return CommandResult(True, f"{person_ref} enrolled on {spec.course_ref} — {spec.title}. Use training attendance, complete, assess and award to finish the shared course workflow.")
             if action == "cadres":
                 return CommandResult(True, "\\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
             if action == "mandatory":
