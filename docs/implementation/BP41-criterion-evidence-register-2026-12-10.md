@@ -2,7 +2,7 @@
 
 **Branch:** `main`  
 **Formal denominator:** 10 criteria from the BP17–BP44 streamlined acceptance catalogue.  
-**Disposition:** **2 PASS · 7 PARTIAL · 1 UNVERIFIED — BP41 remains PARTIAL.** Latest focused mailbox/runtime verification: [run 48659307327](https://github.com/Joshuaogri/saltwater/actions/runs/48659307327), successful.  
+**Disposition:** **2 PASS · 7 PARTIAL · 1 UNVERIFIED — BP41 remains PARTIAL.** Latest event-notification integration verification: [run 48660732610](https://github.com/Joshuaogri/saltwater/actions/runs/48660732610), successful.  
 **Scope rule:** Retain the existing compact reference service. No production Neon writes, migrations, seeds, imports or configuration changes.
 
 ## Evidence source
@@ -16,13 +16,13 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 | BP41-AT-01 — Notification identity | PASS | `Notification` carries a stable UUID, source reference, recipient, purpose through rule ID, priority and creation tick. Creation and replay are covered by focused tests. |
 | BP41-AT-02 — Authorised recipients | PARTIAL | BP42 authorization is required for source access, notification creation, notification reads and recipient interactions. Recipient identity is checked. The live Postgres directory now resolves active, non-player police personnel from BP03/BP06 canonical tables. Content-specific role, unit, assignment and case relationship restrictions are not yet applied. |
 | BP41-AT-03 — Preference and channel | PARTIAL | Channel is explicit and required. Recipient preferences, frequency, quiet periods, opt-outs and mandatory-alert exceptions are not implemented. |
-| BP41-AT-04 — Delivery lifecycle | PARTIAL | Queued, delivered, failed and unknown delivery outcomes are distinct; read, acknowledged, dismissed and archived interactions are separate. Direct messages now persist as BP38 records and support Inbox, Sent, opening/read and archive. Provider delivery attempts, deferred/cancelled states and acknowledgement receipts are not implemented. |
+| BP41-AT-04 — Delivery lifecycle | PARTIAL | Queued, delivered, failed and unknown delivery outcomes are distinct; read, acknowledged, dismissed and archived interactions are separate. Direct messages and event notifications now persist as BP38 records. Completed allow-listed BP35 events create an idempotent player notification before the event is committed; failed notification persistence retries the event. Inbox, Notifications, Sent, opening/read and archive are exposed. External provider delivery attempts, deferred/cancelled states and delivery receipts are not implemented. |
 | BP41-AT-05 — Duplicate protection | PASS | Stable idempotency keys return the original notification on an identical replay and reject conflicting content. Covered by focused tests. |
 | BP41-AT-06 — Content minimisation | PARTIAL | Report generation requires an injected redaction function and BP42 source checks; notification source/recipient checks fail closed. A complete recipient-specific preview policy and explicit hidden-truth filter are not composed at the BP41 boundary. |
 | BP41-AT-07 — Report provenance | PARTIAL | Report snapshots retain stable ID, type, scope, period, source references, content, state, limitations, template version, actor, generated tick and supersession link. Query/filter definition, source versions and output integrity hash are not retained. |
 | BP41-AT-08 — Reconciliation | UNVERIFIED | No executable reconciliation of report aggregates against canonical owner records, nor stale/missing-source reconciliation workflow, is present in the compact adapter. |
-| BP41-AT-09 — Pause and persistence | PARTIAL | The mailbox now uses the existing BP38 Postgres record store in the composed application; NPC Director delivery is gated by BP42 and frozen while paused or the player is absent. A durable queued dispatch/retry workflow and BP39 recovery reconciliation remain absent. No persistence claim is made. |
-| BP41-AT-10 — Evidence | PARTIAL | The focused workflow compiles BP41 and passes notification/report tests, mailbox tests, NPC Director/BP42 integration tests and bounded player-HTTP message-size tests. Durable queue recovery, report-source reconciliation and provider failure integration evidence remain absent. |
+| BP41-AT-09 — Pause and persistence | PARTIAL | The mailbox and notification records are composed over the existing BP38 Postgres record store. Notifications are emitted from completed BP35 event work through a retry-safe completion listener; the BP42-authorised NPC Director checks that the runtime is running and the player is present. The event queue already supplies bounded retry and pause-aware dispatch, but BP39 restart/recovery reconciliation and a separate delivery-attempt ledger remain outstanding. Production write-path evidence has not been executed. No persistence claim is made. |
+| BP41-AT-10 — Evidence | PARTIAL | The focused workflow compiles the BP41 mailbox, BP35 event engine and player integration; it passes BP41 notification/report tests, BP41 mailbox tests, event-engine completion-listener retry tests, NPC Director/BP42 integration tests and bounded player-HTTP message-size tests. The live event-to-Postgres write path, BP39 recovery, report-source reconciliation and provider failure integration remain unverified. |
 
 ## Implementation boundaries
 
@@ -46,3 +46,14 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - The BP41 Messages screen now loads Inbox/Sent, opens messages, marks received messages read, archives received messages and composes messages using the active personnel directory. The screen uses the existing authenticated player command endpoint.
 - Automatic notifications, report generation/retrieval, delivery attempts/receipts, report reconciliation and restart/queue recovery are still not complete. The 10-criterion disposition therefore remains unchanged.
 - No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
+
+
+## 2026-12-10 implementation update — automatic event notifications
+
+- `runtime/event_engine.py` now supports trusted completion listeners. A listener runs after the owner handler has succeeded but before the event work is committed. If notification persistence fails, the event is returned to the existing bounded retry path; a notification cannot silently be lost while its event is marked complete.
+- `runtime/simulation_director.py` applies the dedicated BP42 `bp41.notification.deliver` grant and refuses notification delivery while the simulation is paused, stopped or the player is absent.
+- `runtime/bp41_mailbox.py` stores deterministic, idempotent event alerts as BP38 `mail_message` records. Notification identity is derived from the stable event ID, and the event's due tick is used so retries do not create conflicting versions.
+- The Notifications folder and `mail notifications` command now list those records separately from direct Inbox messages. Opening an alert marks it read; the recipient can archive it.
+- The initial event rules cover the existing event-engine codes for unit deployment issue/acknowledgement/change/start/completion/cancellation, field-activity handover and organisational command handover. This is not yet a complete notification catalogue: incident reports, case assignments, overdue tasks, leave decisions and Chief updates still need their authoritative source events and recipient rules.
+- Focused verification passed: [GitHub Actions run 48660732610](https://github.com/Joshuaogri/saltwater/actions/runs/48660732610). GitHub Pages deployment passed: [run 48660732792](https://github.com/Joshuaogri/saltwater/actions/runs/48660732792).
+- The event-to-Postgres write path and restart recovery have not been exercised against a live database. No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
