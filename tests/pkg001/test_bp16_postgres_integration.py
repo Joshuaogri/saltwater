@@ -19,7 +19,7 @@ from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16Specia
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatch, progress_bp19_interview, assess_bp20_surveillance_coverage,
 )
-from runtime import bp19_interviews, bp20_surveillance
+from runtime import bp17_victims_witnesses, bp19_interviews, bp20_surveillance
 from runtime.bp16_player_service import player_investigation_access_policy
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
@@ -309,6 +309,58 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
                     ("INV-BP16-OWNER","REQ-BP16-OWNER"),
                 )
                 self.assertEqual(cur.fetchone()[0], 3)
+
+        # BP17 uses the same typed, append-only owner store. Confidential participant
+        # snapshots require an additional BP42 purpose beyond ordinary owner reads.
+        case_port.register_case(
+            case_id="SW-CASE-BP17-OWNER", title="BP17 participant persistence",
+            creation_basis="Disposable BP17 typed owner acceptance",
+            actor_ref="player", tick=81100, source_ref="acceptance:bp17:owner",
+            idempotency_key="bp17:owner:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        participant_inv = create_investigation(
+            investigation_id="INV-BP17-OWNER", case_id="SW-CASE-BP17-OWNER",
+            title="Persistent participant record", actor_ref="player", tick=81101)
+        participant_inv = submit_specialist_request(participant_inv,
+            request_id="REQ-BP17-OWNER", owner_division="BP17",
+            requested_action="Register participant", scope="One case participant",
+            purpose="Record victim or witness role", authority_ref="AUTH:BP30:BP17",
+            actor_ref="player", tick=81102, reason="Register BP17 participant")
+        investigation_port.save(participant_inv, expected_version=0,
+            actor_ref="player", tick=81102, reason="Persist BP17 request",
+            idempotency_key="bp17:owner:inv:save")
+        participant = bp17_victims_witnesses.create_participant(
+            participant_id="PART-BP17-OWNER", person_ref="PERSON-BP17-OWNER",
+            case_id="SW-CASE-BP17-OWNER", role="WITNESS",
+            source_ref="BP19:STATEMENT-BP17", actor_ref="player", tick=81103)
+        participant = bp17_victims_witnesses.set_confidentiality(
+            participant, state="RESTRICTED", authority_ref="AUTH:BP30:BP17-PRIVACY",
+            actor_ref="player", tick=81104, reason="Protect participant details",
+            event_id="EV-BP17-PRIVACY")
+        participant_dispatch = SpecialistDispatch(
+            "REQ-BP17-OWNER", "BP17", "PART-BP17-OWNER", "b" * 64,
+            "player", 81103, participant)
+        participant_owner = owner_port.save_dispatch("INV-BP17-OWNER",
+            participant_dispatch, expected_version=0, actor_ref="player",
+            tick=81104, reason="Persist BP17 participant",
+            event_id="EV-BP17-OWNER", idempotency_key="bp17:owner:save")
+        self.assertEqual(participant_owner, {"record_version":1,"replayed":False})
+        with self.assertRaises(PermissionError):
+            owner_port.get_dispatches("INV-BP17-OWNER",
+                access_policy=self._owner_read_policy(), actor_ref="player")
+        confidential_policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "specialist_owner_record_read"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "participant_confidential_read"),
+        ), InMemoryGameAccessAudit(), "bp17-confidential-read")
+        restored_participants = owner_port.get_dispatches(
+            "INV-BP17-OWNER", access_policy=confidential_policy, actor_ref="player")
+        self.assertEqual(len(restored_participants), 1)
+        restored_participant = restored_participants[0].dispatch.source_record
+        self.assertIsInstance(restored_participant, bp17_victims_witnesses.ParticipantRecord)
+        self.assertEqual(restored_participant.confidentiality_state, "RESTRICTED")
 
     def test_bp16_npc_readiness_reader_executes_against_canonical_bp06_bp08_schema(self):
         def connect():
