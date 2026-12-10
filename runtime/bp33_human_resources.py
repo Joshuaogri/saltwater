@@ -120,3 +120,51 @@ def record_attendance(*, attendance_ref, employment_ref, shift_ref, status,
 def attendance_available_for_payroll(record):
     """BP34 may consume verified records; BP33 never calculates or posts pay."""
     return record.verification == "verified"
+
+
+
+class BP33AccessError(PermissionError):
+    """HR record disclosure was denied."""
+
+
+def prepare_hr_output(policy, *, actor, record,
+                      action: str, purpose: str,
+                      fields: tuple[str, ...]) -> dict:
+    """Project BP33 leave/attendance records through BP42 record/source/field checks."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP33AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(record, (LeaveRecord, AttendanceRecord)):
+        raise BP33AccessError("a canonical BP33 HR record is required")
+    if action not in {"read", "export"}:
+        raise BP33AccessError("unsupported HR output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP33AccessError("a declared HR access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP33AccessError("an explicit unique field projection is required")
+    record_ref = record.leave_ref if isinstance(record, LeaveRecord) else record.attendance_ref
+    record_type = "leave" if isinstance(record, LeaveRecord) else "attendance"
+    sources = [record.employment_ref]
+    if isinstance(record, LeaveRecord):
+        sources.extend((record.authority_ref, record.policy_ref))
+    else:
+        sources.append(record.shift_ref)
+    payload = asdict(record)
+    if any(name not in payload for name in fields):
+        raise BP33AccessError("requested HR field is not part of the record")
+    try:
+        policy.require(actor, action=action,
+                       resource=f"hr:{record_type}:{record_ref}", purpose=purpose)
+        policy.require_sources(
+            actor, tuple(sources), action="read", purpose=f"{purpose}:source",
+        )
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="hr.read_field",
+            resource=f"hr:{record_type}:{record_ref}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP33AccessError("BP42 denied HR record disclosure") from exc
