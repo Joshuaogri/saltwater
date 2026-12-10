@@ -113,7 +113,9 @@ class PlayerCommandInterface:
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
         self._recruit_cohorts: dict[str, Any] = {}
-        self._academy_career_handoffs: dict[str, str] = {}\n        self._academy_personnel_handoffs: dict[str, dict[str, str]] = {}\n        self._academy_appeals: dict[str, dict[str, str]] = {}\n        self._academy_eligibility: dict[str, Any] = {}
+        self._academy_career_handoffs: dict[str, str] = {}
+        self._academy_personnel_handoffs: dict[str, dict[str, str]] = {}
+        self._academy_appeals: dict[str, dict[str, str]] = {}\n        self._academy_eligibility: dict[str, Any] = {}
         self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
