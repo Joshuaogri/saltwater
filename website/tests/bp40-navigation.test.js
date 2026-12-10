@@ -328,3 +328,12 @@ test("BP40 pins every operational workspace and preserves its owning blueprint c
     assert.ok(app.includes(route+':"BP') || app.includes('"'+route+'":"BP'), "workspace has owning BP context: "+route);
   }
 });
+
+test("BP40 asks before consequential game commands and preserves cancellation", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes("function requiresGameplayConfirmation(raw)"));
+  assert.ok(app.includes('window.confirm("This command changes Saltwater simulation records or runtime state. Continue?")'));
+  assert.ok(app.includes("Cancelled. No game command was sent."));
+  assert.ok(app.includes('training:["list","show"]'));
+  assert.ok(app.includes('if(token==="start"||token==="pause"||token==="resume"||token==="quit"||token==="recruit")return true'));
+});
