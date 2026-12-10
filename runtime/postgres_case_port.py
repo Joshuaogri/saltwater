@@ -207,6 +207,10 @@ class PostgresCasePort:
         reason = self._text(reason, "reason", 500)
         source = self._text(source_ref, "source_ref")
         key = self._text(idempotency_key, "idempotency_key", 128)
+        if len(key) > 100:
+            raise ValueError("idempotency_key must be at most 100 characters for BP35 event linkage")
+        source_event_key = f"bp15:case-owner:event:{key}"
+        work_key = f"bp15:case-owner:work:{key}"
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
@@ -216,8 +220,100 @@ class PostgresCasePort:
                         (case_id, expected, new_owner, actor, tick, reason, source, key),
                     )
                     row = cur.fetchone()
-            if row is None:
-                raise PostgresCasePortError("BP15 owner writer returned no result")
+                    if row is None:
+                        raise PostgresCasePortError("BP15 owner writer returned no result")
+                    cur.execute(
+                        """
+                        SELECT case_event_id,case_id,prior_owner_ref,resulting_owner_ref,
+                               actor_ref,effective_tick,reason,source_ref,idempotency_key
+                        FROM sw_police.case_event
+                        WHERE idempotency_key=%s AND event_kind='CASE_OWNER_ASSIGNED'
+                        """,
+                        (key,),
+                    )
+                    event = cur.fetchone()
+                    if event is None:
+                        raise PostgresCasePortError("BP15 owner history returned no assignment event")
+                    (case_event_id,event_case_id,prior_owner,new_owner_recorded,
+                     event_actor,event_tick,event_reason,event_source,event_key) = event
+                    if (
+                        event_case_id != case_id or prior_owner != expected
+                        or new_owner_recorded != new_owner or event_actor != actor
+                        or event_tick != tick or event_reason != reason
+                        or event_source != source or event_key != key
+                    ):
+                        raise PostgresCasePortError("BP15 owner history does not match the requested assignment")
+                    attributes = {
+                        "case_event_id": case_event_id,
+                        "prior_owner_ref": prior_owner,
+                        "owner_ref": new_owner_recorded,
+                        "actor_ref": event_actor,
+                        "tick": event_tick,
+                        "reason": event_reason,
+                        "source_ref": event_source,
+                        "idempotency_key": key,
+                    }
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event(
+                          event_type_id,occurred_at,world_tick,subject_kind,subject_ref,
+                          source_ref,attributes,idempotency_key
+                        )
+                        SELECT et.event_type_id,now(),rs.world_tick,'case',%s,%s,%s::jsonb,%s
+                        FROM sw_core.event_type et CROSS JOIN sw_runtime.state rs
+                        WHERE et.event_code='CASE_OWNER_ASSIGNED'
+                          AND rs.singleton=1 AND rs.world_tick=%s
+                        ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL
+                        DO NOTHING
+                        RETURNING event_id
+                        """,
+                        (case_id, source, json.dumps(attributes, sort_keys=True),
+                         source_event_key, tick),
+                    )
+                    source_event = cur.fetchone()
+                    if source_event is None:
+                        cur.execute(
+                            """
+                            SELECT se.event_id,et.event_code,se.subject_kind,se.subject_ref,
+                                   se.source_ref,se.world_tick,se.attributes
+                            FROM sw_core.simulation_event se
+                            JOIN sw_core.event_type et USING(event_type_id)
+                            WHERE se.idempotency_key=%s
+                            """,
+                            (source_event_key,),
+                        )
+                        source_event = cur.fetchone()
+                        if source_event is None:
+                            raise PostgresCasePortError(
+                                "BP35 case-owner event type is not registered or runtime tick is unavailable"
+                            )
+                        (source_event_id,source_code,subject_kind,subject_ref,
+                         source_event_ref,source_tick,source_attributes) = source_event
+                        if isinstance(source_attributes, str):
+                            source_attributes = json.loads(source_attributes)
+                        if (
+                            source_code != "CASE_OWNER_ASSIGNED" or subject_kind != "case"
+                            or subject_ref != case_id or source_event_ref != source
+                            or source_tick != tick or source_attributes != attributes
+                        ):
+                            raise PostgresCasePortError("BP35 case-owner event idempotency conflict")
+                    else:
+                        source_event_id = source_event[0]
+                    cur.execute(
+                        """
+                        SELECT sw_runtime.submit_event_work(
+                          %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            "CASE_OWNER_ASSIGNED", "police", "bp15:case:owner:assigned",
+                            1, 1, tick, 0, work_key, actor, "bp15",
+                            f"case:{case_id}", source_event_id, None, "internal", 5,
+                        ),
+                    )
+                    queued = cur.fetchone()
+                    if queued is None or type(queued[0]) is not int or queued[0] < 1:
+                        raise PostgresCasePortError("BP35 case-owner notification work was not queued")
             return dict(zip(("case_id", "owner_ref", "replayed"), row))
         except PostgresCasePortError:
             raise
