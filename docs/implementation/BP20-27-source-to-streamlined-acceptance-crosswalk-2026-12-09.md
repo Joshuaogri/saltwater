@@ -41,16 +41,16 @@
 | BP21-AT-01 | Report origin/source, handling and intake | `test_receipt_preserves_source_origin_and_handling`; player receive/show flow |
 | BP21-AT-02 | Separate source reliability and information credibility | `test_source_and_content_evaluations_are_separate`; `test_invalid_combined_evaluation_rejected`; player evaluation flow |
 | BP21-AT-03 | Provenance and duplicate-origin control | `test_links_are_reference_only_and_unique`; player link flow (independent corroboration/deduplication remains unproven) |
-| BP21-AT-04 | Products, hypotheses, uncertainty, gaps and caveats | `test_product_preserves_alternative_explanations_and_caveats`; `test_product_requires_sources_and_hypothesis`; player product flow currently exposes one supplied hypothesis/explanation |
+| BP21-AT-04 | Products, hypotheses, uncertainty, gaps and caveats | `test_product_preserves_alternative_explanations_and_caveats`; `test_product_requires_sources_and_hypothesis`; player product flow covers single and multiple hypotheses |
 | BP21-AT-05 | Recipient, purpose and restrictions on dissemination | `test_dissemination_requires_recipient_purpose_and_restrictions`; player dissemination flow |
 | BP21-AT-06 | Supersession/withdrawal and retained versions | `test_supersede_and_withdraw_preserve_old_version`; player withdrawal/supersession flow |
 | BP21-AT-07 | Intelligence is not evidence, charge or guilt | Domain boundary appears in spec; no complete cross-blueprint negative test identified |
 | BP21-AT-08 | BP42 security, hidden-truth and recommendation boundaries | No comprehensive permissions/hidden-truth test demonstrated by this focused suite |
 | BP21-AT-09 | Durable recovery and BP43 evidence | Current player-interface collections are in-session only; no focused test demonstrates BP38/BP39 restart recovery or BP43 end-to-end evidence |
 
-**Player-facing implementation:** `intelligence list/show/receive/evaluate/link/product/disseminate/supersede/withdraw` commands were added to the existing player interface. They reuse the BP21 runtime and add no new engine or database schema. GitHub Actions run **48542989079** on `218e5f5af5162d328972e1e915ac37aa375e8b40` passed all **30/30 jobs**, including `compile`, `fast-intelligence` and `fast-player-interface`. The separate disposable BP11 PostgreSQL acceptance run **48542988745** passed on the same commit; it is not a BP21 PostgreSQL persistence test.
+**Player-facing implementation:** `intelligence list/show/receive/evaluate/link/product/disseminate/supersede/withdraw` commands were added to the existing player interface. They reuse the BP21 runtime and add no new engine or database schema. GitHub Actions run **48544511948** on `d58936fe7f766d294a1d9445cc3caaf05aba4a2b` passed all **40/40 jobs**, including `compile`, `fast-intelligence` and `fast-player-interface`. The separate disposable BP11 PostgreSQL acceptance run **48544511970** passed on the same commit; it is not a BP21 PostgreSQL persistence test.
 
-**Unproven:** origin-claim deduplication across reports, full analytical source-version pinning, multiple hypotheses through the player interface, authority and delivery-result capture, BP42 security enforcement, hidden-truth non-leakage, BP38/BP39 durable persistence/recovery and BP43 criterion-level evidence. BP21 remains PARTIAL.
+**Unproven:** origin-claim deduplication across reports, full analytical source-version pinning, authority and delivery-result capture, BP42 security enforcement, hidden-truth non-leakage, BP38/BP39 durable persistence/recovery and BP43 criterion-level evidence. BP21 remains PARTIAL.
 
 ## BP22 — Crime scenes (9 formal criteria)
 
