@@ -289,3 +289,12 @@ test("BP16 investigation register calls the existing authenticated player comman
   assert.ok(app.includes('if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}'));
   assert.ok(app.includes('if(!playerCredential){status.textContent="Sign in through the player console first."'));
 });
+
+test("BP23 exhibit register calls the existing authenticated evidence command", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes('else if(p==="evidence")'));
+  assert.ok(app.includes('body:JSON.stringify({command_text:"evidence list"})'));
+  assert.ok(app.includes('if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}'));
+  assert.ok(app.includes('id="evidence-refresh"'));
+  assert.ok(app.includes('id="evidence-results"'));
+});
