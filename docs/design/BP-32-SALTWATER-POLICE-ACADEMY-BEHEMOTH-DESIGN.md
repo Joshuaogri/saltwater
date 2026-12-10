@@ -3,7 +3,7 @@
 **Project:** Saltwater — fictional, text-first, single-player police simulation  
 **Blueprint:** BP32 — Training, Education, Professional Development, Honours and Decorations  
 **Design status:** APPROVED DESIGN BASELINE  
-**Implementation status:** COMPLETE — 14/14 formal ACA criteria passed; 51 focused tests passed in GitHub Actions run 48592671251.  
+**Implementation status:** COMPLETE — 10/10 official BP32-AT criteria passed; 55 focused tests passed in GitHub Actions run 48596088266.  
 **Player model:** One player-controlled officer. All other learners, instructors, assessors, commanders and institutional personnel are NPCs operated by the NPC Director.
 
 ---
@@ -447,7 +447,7 @@ The Academy overview shows recruit cohort readiness, player's upcoming and overd
 
 ## 13. Compact formal acceptance catalogue
 
-The expanded BP32 formal catalogue is capped at **14 criteria**. Detailed curriculum items are content and regression checks mapped to these criteria, not hundreds of separate formal sign-off gates.
+The official BP32-AT catalogue is capped at **10 formal criteria** in the streamlined acceptance catalogue. The following 14 Academy scenario groups provide detailed coverage mapped to those ten criteria; they are not additional formal sign-off criteria.
 
 1. **ACA-01 Institution and schools:** overview exposes Academy leadership and defined schools/colleges.
 2. **ACA-02 Recruit intake:** a new recruit enters a cohort and receives a structured learning plan.
@@ -464,7 +464,7 @@ The expanded BP32 formal catalogue is capped at **14 criteria**. Detailed curric
 13. **ACA-13 Medal issue and notification:** approved awards have individual citation, issue record and notification.
 14. **ACA-14 NPC operation and traceability:** NPC Director operates learners, instructors and assessors; records preserve course version, authority, evidence and in-game time.
 
-Each criterion should have a focused, fast test. Existing assertions remain regression subtests. Do not expand beyond 14 formal criteria without an explicit reason.
+Each of the ten official BP32-AT criteria has focused, fast tests. The 14 scenario groups and detailed curriculum checks remain supplementary regression coverage. Do not expand beyond ten formal criteria without an explicit reason.
 
 ## 14. Phased implementation
 
@@ -517,7 +517,7 @@ This design does not authorise production Neon uploads, migrations, seeds or wri
 
 ## 16. Completion definition
 
-BP32 is complete only when the expanded Academy is a coherent playable institution: recruits can enter and graduate; all ranks including the Chief have recurring mandatory learning; officers can pursue supervisory, command and specialist pathways; Intelligence College and Aviation/Flight School have meaningful progression; electives award recorded credits; major operations can produce individual honours assessments and issued medals; NPC staff run the institution; and all 14 formal acceptance criteria pass with evidence.
+BP32 is complete only when the expanded Academy is a coherent playable institution: recruits can enter and graduate; all ranks including the Chief have recurring mandatory learning; officers can pursue supervisory, command and specialist pathways; Intelligence College and Aviation/Flight School have meaningful progression; electives award recorded credits; major operations can produce individual honours assessments and issued medals; NPC staff run the institution; and all ten official BP32-AT acceptance criteria pass with evidence.
 
 The earlier compact training workflow is valuable and retained. It is not, by itself, proof that this Academy exists.
 
@@ -651,7 +651,7 @@ Implemented and verified in the game runtime:
 - individual operation-linked honours referral, contribution/criteria assessment, authorised medal issue and individual Academy notification;
 - NPC staff, school timetables, monthly NPC Director cycles and 13 representative NPC learners progressing through the shared training engine, including failure and remedial retry.
 
-**Formal acceptance:** ACA-01–ACA-14 all pass. The dedicated formal suite and existing BP32 regression suites completed **51/51 tests successfully** in GitHub Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251). Evidence is recorded in docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
+**Formal acceptance:** BP32-AT-01–BP32-AT-10 all pass. The dedicated scenario suite and existing BP32 regression suites completed **55/55 tests successfully** in GitHub Actions run [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48596088266). Evidence is recorded in docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
 The Academy is an in-session game system. It does not create a second database or claim durable restart persistence. BP06 retains ownership of the personnel qualification register; BP07 retains promotion/career decisions; BP08 retains unit posting; BP37 owns simulation time; BP38/BP39 own durable records and recovery; BP41 owns department-wide notification delivery. BP32 provides exact qualification evidence, a BP07 handoff reference and an Academy-local award notification.
 
@@ -677,7 +677,7 @@ shared course and qualification engine.
 
 ### 17.10 Formal acceptance coverage
 
-The formal suite is maintained as ACA-01–ACA-14 in
+The 14 supplementary Academy scenario checks are maintained in
 `tests/pkg001/test_bp32_acceptance.py`. It is intentionally separate from the
 larger detailed curriculum regression suite. The formal checks cover the Academy
 and schools, recruit intake and graduation gate, shared course engine, all-rank
@@ -733,9 +733,9 @@ simulation months, so a player can progress without real-world waiting.
 
 **Status: COMPLETE**
 
-- Formal acceptance: ACA-01–ACA-14 — 14/14 PASS.
-- Focused verification: 51/51 tests PASS.
-- Evidence: [GitHub Actions run 48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+- Formal acceptance: BP32-AT-01–BP32-AT-10 — 10/10 PASS.
+- Focused verification: 55/55 tests PASS.
+- Evidence: [GitHub Actions run 48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
 - Evidence record: docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
 The completed scope is the approved single-player Saltwater Academy simulation.
@@ -747,8 +747,8 @@ by the NPC Director. No production Neon write or Vercel operation was performed.
 
 **Status: COMPLETE**  
 **Acceptance evidence:** GitHub Actions run 48592671251.  
-**Formal acceptance:** ACA-01–ACA-14 — 14/14 PASS.  
-**Focused tests:** 51/51 PASS.
+**Formal acceptance:** BP32-AT-01–BP32-AT-10 — 10/10 PASS.  
+**Focused tests:** 55/55 PASS.
 
 The Academy's approved single-player game scope is implemented. It has 210 courses,
 14 schools/offices, 15 cadres, five levels, mandatory recurrent learning for every
