@@ -326,7 +326,8 @@ function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
  else if(p==="map"){title="Master city map";out=mapPage()}
- else if(p==="records"){title="Search all available records";out=recordsPage()}\n else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
+ else if(p==="records"){title="Search all available records";out=recordsPage()}
+ else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
