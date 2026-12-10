@@ -1,6 +1,6 @@
 import unittest
 from runtime.bp19_interviews import (
-    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute
+    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute, add_npc_turn
 )
 
 
@@ -137,6 +137,24 @@ class BP19InterviewTests(unittest.TestCase):
                               content="Unsupported source.", source_turn_ids=("missing",),
                               actor="player", tick=4)
 
+
+
+    def test_npc_turn_requires_explicitly_known_source(self):
+        planned = create_interview(interview_id="npc-int", case_id="case-1",
+            participants=("npc:witness-1", "officer-2"), purpose="Witness account",
+            actor="npc-director:director-1", tick=1, event_id="npc-created")
+        active = change_state(planned, state="ACTIVE", actor="player",
+                              tick=2, event_id="npc-active")
+        with self.assertRaises(InterviewError):
+            add_npc_turn(active, turn_id="npc-t1", speaker_ref="npc:witness-1",
+                         kind="ANSWER", content="I saw a blue car.",
+                         tick=3, source_ref="hidden-truth-1",
+                         known_source_refs=("public-observation-1",))
+        recorded = add_npc_turn(active, turn_id="npc-t1", speaker_ref="npc:witness-1",
+                                kind="ANSWER", content="I saw a blue car.",
+                                tick=3, source_ref="public-observation-1",
+                                known_source_refs=("public-observation-1",))
+        self.assertEqual(recorded.turns[0].source_ref, "public-observation-1")
 
     def test_dispute_appends_without_changing_original(self):
         r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
