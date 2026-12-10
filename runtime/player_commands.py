@@ -133,6 +133,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
     _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
+    _definition("academy", "Explore the Saltwater Police Academy, schools and colleges", "BP-32 Police Academy", CommandClass.READ_ONLY, "overview|schools|school <school-ref>"),
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
     _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
@@ -1011,6 +1012,30 @@ def parse_player_command(
                         ParseErrorCode.INVALID_VALUE, "Actual attendance ticks must be valid non-negative ticks.",
                         supplied_token=supplied,
                     ))
+    elif definition.token == "academy":
+        action = args[0] if args else "overview"
+        expected = {
+            "overview": (0, "academy"),
+            "schools": (0, "academy schools"),
+            "school": (1, "academy school <school-ref>"),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use academy, academy schools, or academy school <school-ref>.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args[1:]) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if action == "school" and not args[1].strip():
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "School reference cannot be blank.",
+                supplied_token=supplied,
+            ))
     elif definition.token == "training":
         action = args[0] if args else ""
         expected = {
