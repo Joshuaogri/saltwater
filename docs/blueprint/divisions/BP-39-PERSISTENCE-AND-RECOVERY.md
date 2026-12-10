@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-39 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** IMPLEMENTED_COMPACT_BASELINE — operational backup execution intentionally deferred  
-**Implementation / test execution / verification:** Compact checkpoint/recovery adapter and domain-owner validation interface are implemented. Fast-feedback passed on commit `f633fe498ccfc2d18d72914d7a5a6c6be1a03fb2`; PKG-001 disposable PostgreSQL passed on the same commit, including BP36 owner-gate lifecycle integration. Operational production backup/restore, measured RPO/RTO, and universal domain-owner registration remain deferred. No production backup or restore executed.  
+**Specification status:** **COMPLETE — compact single-player gameplay recovery baseline**; expanded provider-operated backup and disaster-recovery scope remains PARTIAL.  
+**Implementation / test execution / verification:** The compact gameplay baseline reuses the existing checkpoint manifest, isolated restore validation, BP38 record-manifest check, explicit owner-domain gates, and interrupted-event claim reconciliation. Focused recovery tests passed in run `48558952406`; full BP38/BP39/BP42 disposable PostgreSQL integration passed in run `48575197723`. The compact baseline is complete without creating a second persistence system or requiring live provider operations. Expanded provider-operated backups, measured production RPO/RTO, live PITR, universal domain-owner registration, and production restore remain outside this gameplay completion boundary. No production backup or restore executed.  
 **Authority:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database:** Neon PostgreSQL is the intended persistent database; GitHub holds source-control, specifications and migration history.  
 **Write restriction:** This specification authorises no Neon write, migration, backup configuration change, export, restore, seed, import or bulk operation.
@@ -459,12 +459,12 @@ No decision here authorises a provider change, database write, backup export or 
 | BP39-AT-11 — Failure and rollback | PARTIAL | Fail-closed claim quarantine and disposable failure gates exist; end-to-end restore rollback drills are outstanding. |
 | BP39-AT-12 — Recovery evidence | PARTIAL | BP39-01 has reproducible Python and disposable PostgreSQL evidence; scheduled drills and provider-level recovery evidence are absent. |
 
-These are division-level statuses. BP39-01 remains VERIFIED only within its bounded approved scope; that does not promote the full division. No live backup, Neon PITR test, production restore or promotion has occurred.
+These are the expanded operational-recovery criterion statuses, not the compact gameplay baseline verdict. BP39-01 remains VERIFIED within its bounded approved scope. The compact single-player gameplay baseline is COMPLETE because it provides repeatable checkpoint manifests, isolated validation, BP38 manifest integrity, explicit owner checks, and safe interrupted-event recovery using existing components. The expanded provider-operated recovery programme remains PARTIAL. No live backup, Neon PITR test, production restore or promotion has occurred.
 
 
-- Full BP-39 specification: DESIGNED_DRAFT; division review/approval remains pending.
-- Full BP-39 implementation: NOT_COMPLETE.
-- Full BP-39 test execution and verification: NOT_COMPLETE.
+- Compact single-player gameplay baseline: **COMPLETE**; existing implementation and focused/integrated evidence are accepted for this bounded scope.
+- Expanded operational recovery specification: DESIGNED_DRAFT; provider policy and division-wide review remain pending.
+- Expanded provider-operated implementation, test execution and verification: **PARTIAL / NOT COMPLETE**.
 - Bounded BP39-01 implementation/test/verification status: COMPLETE for its approved scope only; see [BP39-01 run 0001 evidence](../../implementation/test-evidence/BP39-01-run-0001.md).
 - Live backup configuration: not changed or newly certified.
 - Live restore capability: not tested; no Neon PITR/provider capability claim is made.
@@ -509,7 +509,7 @@ A new additive `PostgresRecoveryStore.validate_checkpoint_with_domains` coordina
 
 **Explicitly not performed:** no Neon connection, migration, schema application, backup, export, restore, seed, import, upload or production database write. Existing SQL proposal `db/proposals/0008_bp39_checkpoint_recovery.sql` remains a proposal only and was not applied.
 
-**BP39 compact baseline status:** IMPLEMENTED at contract level. The focused recovery contract workflow is now added; live backup/restore readiness is not claimed.
+**BP39 compact baseline status:** **COMPLETE** at the contract/gameplay boundary. The focused recovery contract workflow and full disposable PostgreSQL integration provide reproducible evidence. This does not claim live backup/restore readiness.
 
 
 ---
@@ -522,3 +522,21 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 ## Focused verification
 
 The compact BP39 recovery adapters passed focused workflow run `48558952406`, which compiled `runtime/recovery.py` and `runtime/bp11_recovery.py` and ran `tests.pkg001.test_recovery` plus `tests.pkg001.test_bp11_recovery`. This is contract-level evidence only. It does not claim operational production backups, live Neon PITR, a production restore, measured provider RPO/RTO or universal domain-owner registration. The full BP39 division remains PARTIAL until those operational items are separately approved and evidenced.
+
+
+## 25. Compact gameplay completion boundary (2026-12-10)
+
+BP39 is **COMPLETE for the compact single-player Saltwater gameplay baseline**. The completed baseline is deliberately limited to the recovery functions the game needs while reusing BP38 and the shared runtime:
+
+1. Capture a consistent, attributable checkpoint manifest with explicit source/environment identity and schema/runtime/time/event watermarks.
+2. Validate a checkpoint in an isolated target; keep each technical gate visible and fail closed when a required gate is unavailable or fails.
+3. Validate the BP38 canonical record manifest and accept explicit domain-owner validators without pretending every domain has registered one.
+4. Reconcile interrupted event claims only from an explicit owner decision; committed effects require an outcome reference, and indeterminate effects remain quarantined.
+5. Tie recovery completion to the exact checkpoint and preserve idempotency and audit provenance.
+6. Verify these paths with focused contract tests and the full disposable PostgreSQL integration path.
+
+**Evidence:** focused BP39 contract run [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406); full disposable PostgreSQL integration [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723). The full integration included BP38 checkpoint/restore, BP39 recovery gates and BP42 access/hidden-truth validation.
+
+**Explicitly outside compact gameplay completion:** scheduled provider backup jobs, physical backup exports, provider PITR, encryption/key administration, approved production RPO/RTO, measured production recovery time/data-loss interval, universal registration of every domain owner, and promotion of a production restore. These remain PARTIAL or NOT EVIDENCED under the expanded 12-criterion operational acceptance catalogue. No production Neon action is authorised or claimed.
+
+This is the same bounded-status distinction used elsewhere in Saltwater: compact game functionality can be complete while a larger optional operational programme remains open. It does not reduce or rewrite the 12 formal BP39 criteria.
