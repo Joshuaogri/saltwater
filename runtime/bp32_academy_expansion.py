@@ -152,6 +152,79 @@ def _build_scenarios(family):
 SKILL_SCENARIOS = tuple(s for f in SKILL_FAMILIES for s in _build_scenarios(f))
 SCENARIOS_BY_SKILL = {f.skill_ref: tuple(s for s in SKILL_SCENARIOS if s.skill_ref == f.skill_ref) for f in SKILL_FAMILIES}
 
+
+@dataclass(frozen=True, slots=True)
+class SkillCourseModule:
+    title: str
+    lesson: str
+    learning_outcome: str
+    assignment: str
+
+@dataclass(frozen=True, slots=True)
+class SkillCourseGuide:
+    course_ref: str
+    skill_ref: str
+    level: int
+    level_name: str
+    modules: tuple[SkillCourseModule, ...]
+    final_assessment: str
+
+def _course_guide(family, level):
+    names = {
+        1: ("Orientation and vocabulary", "Core principles and standards", "Guided case interpretation", "Foundation portfolio"),
+        2: ("Applied methods workshop", "Structured practical laboratory", "NPC team assignment", "Practitioner report"),
+        3: ("Advanced case analysis", "Complexity and uncertainty", "Quality assurance clinic", "Advanced assessment"),
+        4: ("Specialist elective seminar", "Extended specialist project", "Peer challenge and moderation", "Specialist oral board"),
+        5: ("Leadership and programme design", "Governance, ethics and assurance", "Faculty improvement project", "Leadership capstone"),
+    }[level]
+    outcomes = {
+        1: ("explain purpose, scope and limits", "identify and explain core concepts", "apply principles to a short fictional case", "record learning and improvement needs"),
+        2: ("select a suitable method for a defined task", "complete a supervised practical to rubric", "contribute to a team deliverable and review peer work", "write a clear report with evidence and limitations"),
+        3: ("analyse a complex fictional case", "recognise gaps and alternative explanations", "audit work against standards and correct weaknesses", "defend an independent decision with rationale"),
+        4: ("demonstrate specialist depth", "complete a sustained project with documented sources", "respond to expert challenge and peer review", "explain specialist judgement and referral boundaries"),
+        5: ("design and lead a high-quality programme", "apply governance, fairness, welfare and quality standards", "evaluate outcomes and recommend improvements", "defend a strategic proposal to an NPC faculty board"),
+    }[level]
+    modules = tuple(SkillCourseModule(
+        names[i],
+        f"{family.topics[i]}: {family.purpose} Teaching includes lecture, guided reading, NPC seminar and applied exercise.",
+        f"{outcomes[i]}; demonstrate understanding of {family.topics[i]}.",
+        f"Submit a {'reflection' if level == 1 else 'worksheet' if level == 2 else 'case analysis' if level == 3 else 'specialist project extract' if level == 4 else 'leadership paper'} on {family.topics[i]}.",
+    ) for i in range(4))
+    assessments = {
+        1:"foundation knowledge check, guided practical and reflective portfolio",
+        2:"knowledge test, practical observation and written report",
+        3:"complex scenario, analytical paper and independent examiner board",
+        4:"specialist project, moderated practical and oral board",
+        5:"leadership portfolio, programme review and capstone defence",
+    }
+    return SkillCourseGuide(f"SKILL-{family.skill_ref}-L{level}", family.skill_ref, level,
+        ("Foundation","Practitioner","Advanced","Specialist","Leadership")[level-1], modules, assessments[level])
+
+SKILL_COURSE_GUIDES = {
+    guide.course_ref: guide
+    for family in SKILL_FAMILIES
+    for guide in (_course_guide(family, level) for level in range(1, 6))
+}
+
+def describe_skill_course(course_ref):
+    guide = SKILL_COURSE_GUIDES.get(course_ref.upper())
+    if guide is None:
+        return None
+    family = SKILL_BY_REF[guide.skill_ref]
+    lines = [
+        f"{guide.course_ref} | {family.title} — {guide.level_name}",
+        f"Department: {family.department} | Cadre: {family.cadre} | Level: {guide.level}/5",
+        f"Purpose: {family.purpose}",
+        "Prerequisite: " + ("approved eligibility" if guide.level == 1 else f"qualified completion of {family.title} Level {guide.level-1}"),
+        "Core topics: " + "; ".join(family.topics),
+    ]
+    for i, module in enumerate(guide.modules, 1):
+        lines.extend((f"Module {i}: {module.title}", f"  Lesson: {module.lesson}",
+                      f"  Outcome: {module.learning_outcome}", f"  Assignment: {module.assignment}"))
+    lines.extend((f"Final assessment: {guide.final_assessment}",
+                  "Delivery: NPC instructor, scheduled class, learning journal, practical or case work, feedback and reassessment through BP32."))
+    return "\\n".join(lines)
+
 FITNESS_PROGRAMMES = (
 ("FIT-JOG","Saltwater Jogging League","1 km foundation → 3 km bronze → 5 km silver → 8 km gold → endurance capstone","distance points, pace stars, consistency streaks and NPC league standings"),
 ("FIT-INTERVAL","Interval and Sprint Track","walk/jog → short intervals → controlled sprints → mixed-pace challenge","personal-best tokens, technique badges and relay points"),
