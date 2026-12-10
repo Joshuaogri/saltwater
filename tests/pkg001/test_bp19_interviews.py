@@ -1,6 +1,6 @@
 import unittest
 from runtime.bp19_interviews import (
-    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role
+    InterviewError, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative
 )
 
 
@@ -108,6 +108,43 @@ class BP19InterviewTests(unittest.TestCase):
             assign_participant_role(self.planned(), person_ref="person-1",
                                     role="GUILTY", actor="player",
                                     tick=2, event_id="role-1")
+
+    def test_derivative_is_labelled_and_links_original_turns(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="I arrived at noon.", tick=3)
+        r = record_derivative(r, derivative_id="summary-1", kind="SUMMARY",
+                              content="Participant reports arriving at noon.",
+                              source_turn_ids=("t1",), actor="player", tick=4)
+        self.assertEqual(r.derivatives[0].kind, "SUMMARY")
+        self.assertEqual(r.derivatives[0].source_turn_ids, ("t1",))
+        self.assertEqual(r.turns[0].content, "I arrived at noon.")
+        self.assertEqual(r.events[-1].action, "DERIVATIVE_ADDED")
+
+    def test_translation_requires_languages_and_real_source(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="Bonjour.", tick=3)
+        with self.assertRaises(InterviewError):
+            record_derivative(r, derivative_id="tr-1", kind="TRANSLATION",
+                              content="Hello.", source_turn_ids=("t1",),
+                              actor="player", tick=4)
+        translated = record_derivative(r, derivative_id="tr-1", kind="TRANSLATION",
+                                       content="Hello.", source_turn_ids=("t1",),
+                                       actor="player", tick=4,
+                                       source_language="French", target_language="English")
+        self.assertEqual(translated.derivatives[0].target_language, "English")
+        with self.assertRaises(InterviewError):
+            record_derivative(r, derivative_id="bad-1", kind="SUMMARY",
+                              content="Unsupported source.", source_turn_ids=("missing",),
+                              actor="player", tick=4)
+
+    def test_closed_interview_cannot_receive_derivatives(self):
+        r = change_state(self.active(), state="COMPLETED", actor="player",
+                         tick=3, event_id="evt-3")
+        with self.assertRaises(InterviewError):
+            record_derivative(r, derivative_id="summary-1", kind="SUMMARY",
+                              content="Summary.", source_turn_ids=("missing",),
+                              actor="player", tick=4)
+
     def test_closed_interview_cannot_receive_turns(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
                          tick=3, event_id="evt-3")
