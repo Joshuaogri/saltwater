@@ -1,0 +1,34 @@
+name: BP43 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp43_quality_assurance.py"
+      - "tests/pkg001/test_bp43_quality_assurance.py"
+      - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      - "docs/blueprint/divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md"
+      - ".github/workflows/bp43-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp43-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp43-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP43 QA evidence register
+        run: python -m compileall -q runtime/bp43_quality_assurance.py
+      - name: Run BP43 QA and evidence reconciliation tests
+        run: python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v
