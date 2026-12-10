@@ -230,6 +230,39 @@ test("player console keeps local navigation and sends game commands to the trust
   assert.match(app, /id="player-command-input"/);
 });
 
+test("BP40 record search uses the authenticated BP04 lookup command", async () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("function recordsPage(){");
+  const end = app.indexOf("function consolePage(){", start);
+  assert.ok(start >= 0 && end > start);
+  const fields = {
+    "record-q": { value: "Market Street" },
+    "record-type": { value: "address" },
+    "record-search-status": { textContent: "" },
+    "record-search-results": { textContent: "" }
+  };
+  const requests = [];
+  const ctx = {
+    $: id => fields[id] || null,
+    PLAYER_API: "https://saltwater-player-api.onrender.com",
+    fetch: async (url, options) => {
+      requests.push({url, options});
+      return {ok:true, json:async()=>({ok:true,message:"Matches: 1\\nADDR-001 | Market Street"})};
+    }
+  };
+  vm.createContext(ctx);
+  vm.runInContext("let playerCredential = null;\\n" + app.slice(start, end) +
+    "\\nfunction setTestPlayerCredential(value){playerCredential=value;}", ctx);
+  ctx.setTestPlayerCredential("test-session-credential");
+  await ctx.runRecordSearch({preventDefault(){}});
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://saltwater-player-api.onrender.com/api/player/command");
+  assert.equal(requests[0].options.headers.Authorization, "Bearer test-session-credential");
+  assert.deepEqual(JSON.parse(requests[0].options.body), {command_text:"find address Market Street"});
+  assert.match(fields["record-search-results"].textContent, /ADDR-001/);
+  assert.match(fields["record-search-status"].textContent, /Search complete/);
+});
+
 test("BP40 console reports the trusted backend bridge and Render player-session boundary", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   const runtime = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_command_runtime.py"), "utf8");
