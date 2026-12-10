@@ -512,3 +512,81 @@ class PostgresRecordStore:
             )
         finally:
             conn.close()
+
+
+    def get_record(self, record_id: UUID) -> CanonicalRecord:
+        """Read the latest version in an append-only record history."""
+        if not isinstance(record_id, UUID):
+            raise RecordStoreError("record_id must be a UUID")
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    WITH RECURSIVE history AS (
+                      SELECT record_id,owner_domain,record_type,schema_version,version,
+                             payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                             idempotency_key,supersedes_record_id
+                      FROM sw_core.canonical_record WHERE record_id=%s
+                      UNION ALL
+                      SELECT child.record_id,child.owner_domain,child.record_type,
+                             child.schema_version,child.version,child.payload_json,
+                             child.references_json,child.source_ref,child.actor_ref,
+                             child.recorded_tick,child.idempotency_key,child.supersedes_record_id
+                      FROM sw_core.canonical_record child
+                      JOIN history parent ON child.supersedes_record_id=parent.record_id
+                    )
+                    SELECT record_id,owner_domain,record_type,schema_version,version,
+                           payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                           idempotency_key,supersedes_record_id
+                    FROM history ORDER BY version DESC LIMIT 1
+                    """, (record_id,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise RecordStoreError("record does not exist")
+                payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
+                refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
+                return CanonicalRecord(
+                    row[0],row[1],row[2],row[3],row[4],
+                    json.dumps(payload,ensure_ascii=False,sort_keys=True,
+                               separators=(",",":"),allow_nan=False),
+                    tuple(refs),row[7],row[8],row[9],row[10],row[11],
+                )
+        finally:
+            conn.close()
+
+    def find_by_reference(self, typed_ref: str) -> tuple[CanonicalRecord, ...]:
+        """List latest canonical records carrying one exact typed reference."""
+        ref = InMemoryRecordStore._text(typed_ref, "typed_ref", _REF, 160)
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT r.record_id,r.owner_domain,r.record_type,r.schema_version,r.version,
+                           r.payload_json,r.references_json,r.source_ref,r.actor_ref,
+                           r.recorded_tick,r.idempotency_key,r.supersedes_record_id
+                    FROM sw_core.canonical_record r
+                    WHERE r.references_json @> %s::jsonb
+                      AND NOT EXISTS (
+                        SELECT 1 FROM sw_core.canonical_record child
+                        WHERE child.supersedes_record_id=r.record_id
+                      )
+                    ORDER BY r.recorded_tick,r.record_id
+                    """, (json.dumps([ref]),),
+                )
+                rows = cur.fetchall()
+                records = []
+                for row in rows:
+                    payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
+                    refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
+                    records.append(CanonicalRecord(
+                        row[0],row[1],row[2],row[3],row[4],
+                        json.dumps(payload,ensure_ascii=False,sort_keys=True,
+                                   separators=(",",":"),allow_nan=False),
+                        tuple(refs),row[7],row[8],row[9],row[10],row[11],
+                    ))
+                return tuple(records)
+        finally:
+            conn.close()
