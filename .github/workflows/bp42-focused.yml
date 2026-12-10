@@ -6,7 +6,11 @@ on:
       - main
     paths:
       - "runtime/bp42_game_access.py"
+      - "runtime/bp41_notifications_reporting.py"
+      - "runtime/redaction.py"
       - "tests/pkg001/test_bp42_game_access.py"
+      - "tests/pkg001/test_bp41_notifications_reporting.py"
+      - "tests/pkg001/test_redaction.py"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
   workflow_dispatch:
