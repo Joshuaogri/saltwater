@@ -536,7 +536,7 @@ not a separate engine or service for each school.
 
 ### 17.1 Course scale and structure
 
-The catalogue currently contains **204 distinct course entries** across the 14 schools
+The catalogue currently contains **210 distinct course entries** across the 14 schools
 and offices. Each course carries:
 - stable course reference and school owner;
 - category: mandatory core, mandatory recurrent, leadership, specialist or elective;
