@@ -28,16 +28,16 @@
 | Measure | Current defensible result |
 |---|---:|
 | Blueprint divisions | 44 |
-| Divisions with an explicit acceptance-criteria denominator extracted | 7 |
-| Explicit criteria inventoried in those divisions | 319 |
-| Criteria individually recorded as passed | 272 |
+| Divisions with an explicit acceptance-criteria denominator extracted | 8 |
+| Explicit criteria inventoried in those divisions | 333 |
+| Criteria individually recorded as passed | 286 |
 | Criteria individually recorded as partial | 0 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 47 |
-| Divisions with criterion-level percentages | 6 |
-| Divisions with no defensible criterion percentage yet | 38 |
+| Divisions with criterion-level percentages | 7 |
+| Divisions with no defensible criterion percentage yet | 37 |
 
-The 272 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73) and BP-38 (14/14). BP-03 and BP-07 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 37 divisions still have no defensible criterion denominator recorded here.
+The 286 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (14/14) and BP-38 (14/14). BP-03, BP-07 and BP-32 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 36 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
@@ -47,7 +47,7 @@ The earlier fast-feedback run [47725576106](https://github.com/Joshuaogri/saltwa
 
 **Corrective verification passed:** fast-feedback run [47726094807](https://github.com/Joshuaogri/saltwater/actions/runs/47726094807) completed successfully, and BP11 disposable PostgreSQL acceptance [47726094847](https://github.com/Joshuaogri/saltwater/actions/runs/47726094847) completed successfully. These results verify the test groups and disposable BP11 SQL gate at the tested commit; they do not certify all original BP16/BP44 or BP11 catalogue criteria. No Neon operation was performed.
 
-The existing project-wide criterion counts above remain unchanged: only the five divisions with defensible explicit criterion denominators contribute to those totals. The compact BP12–BP44 modules do not convert scenario catalogue counts into criterion completion percentages.
+The existing project-wide criterion counts above remain unchanged: only the seven divisions with defensible explicit criterion denominators contribute to those totals. The compact BP12–BP44 modules do not convert scenario catalogue counts into criterion completion percentages.
 
 ## 2026-12-08 BP09 completion reconciliation
 
@@ -127,7 +127,7 @@ No production Neon write, migration, import or upload was performed.
 | BP-29 | Corrections | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 9 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-30 | Department Governance | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-31 | Professional Standards | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
-| BP-32 | Training and Development | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
+| BP-32 | Training and Development | 14 | 14 | 0 | 0 | 0 | 100% | **COMPLETE — 14/14 ACA criteria passed.** Expanded Academy: 210 courses, 14 schools/offices, 15 cadres, five levels, 24-module/12-month recruit programme (6 Academy + 6 field), 100 range and 100 drone simulator scenarios, all-rank mandatory learning, specialist progression, elective credits, individual honours and NPC Director monthly learner simulation. Focused Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251): 51/51 tests passed. Evidence: [BP32 acceptance record](../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). In-session game records only; no production Neon write or Vercel operation.|
 | BP-33 | Human Resources | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-34 | Finance and Procurement | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 12 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-35 | Simulation Engine | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
