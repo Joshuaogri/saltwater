@@ -18,6 +18,7 @@ from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerSer
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
 from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item, change_item_state, create_product, disseminate)
+from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +83,7 @@ class PlayerCommandInterface:
         self._intelligence_items: dict[str, Any] = {}
         self._intelligence_products: dict[str, Any] = {}
         self._intelligence_disseminations: dict[str, Any] = {}
+        self._scenes: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -123,6 +125,8 @@ class PlayerCommandInterface:
             return self._surveillance_command(command.arguments)
         if command.token == "intelligence":
             return self._intelligence(command.arguments)
+        if command.token == "scene":
+            return self._scene_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -744,6 +748,123 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Intelligence command unavailable.")
+
+    def _scene_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple text-first BP22 scene gameplay using the existing scene rules."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._scenes:
+                    return CommandResult(True, "No crime scenes have been created.")
+                return CommandResult(True, "\\n".join(
+                    f"{scene.scene_id} | {scene.status} | {scene.scene_type} | {scene.location_ref}"
+                    for scene in self._scenes.values()
+                ))
+            if action == "create":
+                scene_id, scene_type, location_ref, authority_ref, purpose = arguments[1:]
+                if scene_id in self._scenes:
+                    return CommandResult(False, "That scene ID already exists.")
+                tick = self._advance_interview_tick()
+                scene = create_scene(
+                    scene_id=scene_id, scene_type=scene_type,
+                    location_ref=location_ref, authority_ref=authority_ref,
+                    purpose=purpose, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:created",
+                )
+                self._scenes[scene_id] = scene
+                return CommandResult(True, f"Scene {scene_id} created. State: PROPOSED.")
+            scene_id = arguments[1]
+            scene = self._scenes.get(scene_id)
+            if scene is None:
+                return CommandResult(False, "Crime scene not found.")
+            if action == "show":
+                lines = [
+                    f"Scene: {scene.scene_id} | {scene.status}",
+                    f"Type / location: {scene.scene_type} / {scene.location_ref}",
+                    f"Authority: {scene.authority_ref}",
+                    f"Purpose: {scene.purpose}",
+                    f"Cases: {', '.join(scene.case_refs) or 'None'} | Incidents: {', '.join(scene.incident_refs) or 'None'}",
+                    f"Access entries: {len(scene.access_log)} | Search areas: {len(scene.search_areas)} | Notes: {len(scene.notes)}",
+                    f"BP23 recovery references: {', '.join(scene.recovery_refs) or 'None'}",
+                ]
+                lines.extend(
+                    f"Access {a.access_id} | {a.person_ref} | {a.role} | {a.action} | {a.purpose} | zone {a.zone_ref} | {a.uncertainty}"
+                    for a in scene.access_log
+                )
+                lines.extend(
+                    f"Area {a.area_id} | {a.status} | {a.description} | {a.limitations}"
+                    for a in scene.search_areas
+                )
+                lines.extend(
+                    f"Note {n.note_id} | {n.description} | source {n.source_ref or 'None'} | {n.certainty} | {n.limitation}"
+                    for n in scene.notes
+                )
+                lines.extend(
+                    f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
+                    for e in scene.events
+                )
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "state":
+                _, _, state, reason = arguments
+                updated = set_scene_state(
+                    scene, state=state, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:{state.lower()}:{tick}", reason=reason,
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"Scene {scene_id} is now {state}.")
+            if action == "access":
+                _, _, access_id, person_ref, role, access_action, purpose, zone_ref, uncertainty = arguments
+                updated = record_access(
+                    scene, access_id=access_id, person_ref=person_ref, role=role,
+                    action=access_action, purpose=purpose, zone_ref=zone_ref,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:access:{tick}", uncertainty=uncertainty,
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"Access event {access_id} recorded.")
+            if action == "area":
+                _, _, area_id, description, limitations = arguments
+                updated = add_search_area(
+                    scene, area_id=area_id, description=description,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:area:{tick}", limitations=limitations,
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"Search area {area_id} added.")
+            if action == "area-status":
+                _, _, area_id, state, limitations, reason = arguments
+                updated = update_search_area(
+                    scene, area_id=area_id, state=state, limitations=limitations,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:area-status:{tick}", reason=reason,
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"Search area {area_id} is now {state}.")
+            if action == "note":
+                _, _, note_id, description, source_ref, certainty, limitation = arguments
+                updated = add_scene_note(
+                    scene, note_id=note_id, description=description,
+                    source_ref=None if source_ref == "-" else source_ref,
+                    certainty=certainty, limitation=limitation,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:note:{tick}",
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"Scene note {note_id} recorded.")
+            if action == "recovery":
+                _, _, recovery_ref, reason = arguments
+                updated = link_recovery_request(
+                    scene, recovery_ref=recovery_ref, actor_ref="player",
+                    tick=tick, event_id=f"{scene_id}:recovery:{tick}", reason=reason,
+                )
+                self._scenes[scene_id] = updated
+                return CommandResult(True, f"BP23 recovery reference {recovery_ref} linked.")
+            return CommandResult(False, "Unsupported scene action.")
+        except (SceneError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Crime-scene command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
         """Player-facing BP19 commands backed by the injected BP38 record store."""
