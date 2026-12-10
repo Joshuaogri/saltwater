@@ -29,6 +29,7 @@ from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
+from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -1352,6 +1353,20 @@ class PlayerCommandInterface:
             return CommandResult(False, "Unsupported HR action.")
         except (HRError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
+
+    def _academy_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Read-only BP32 Academy shell; school data is shared catalogue content."""
+        action = arguments[0] if arguments else "overview"
+        if action == "overview":
+            return CommandResult(True, academy_overview())
+        if action == "schools":
+            return CommandResult(True, list_schools())
+        if action == "school":
+            detail = describe_school(arguments[1])
+            if detail is None:
+                return CommandResult(False, f"Unknown Academy school: {arguments[1]}. Use academy schools.")
+            return CommandResult(True, detail)
+        return CommandResult(False, "Use academy, academy schools, or academy school <school-ref>.")
 
     def _training_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP32 course-to-qualification workflow."""
