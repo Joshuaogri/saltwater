@@ -135,6 +135,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
     _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
+    _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -870,6 +871,77 @@ def parse_player_command(
                 "Only SENTENCE requires a sentence reference; use - otherwise.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "finance":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "finance list"),
+            "budget": (7, 'finance budget <budget-ref> <currency> <approved-minor> <authority-ref> <effective-from-tick> <effective-to-tick|->'),
+            "budget-show": (2, "finance budget-show <budget-ref>"),
+            "commit": (7, 'finance commit <commitment-ref> <budget-ref> <amount-minor> <currency> <source-ref> <authority-ref>'),
+            "commit-show": (2, "finance commit-show <commitment-ref>"),
+            "close": (4, 'finance close <commitment-ref> <SETTLED|CANCELLED> <authority-ref>'),
+            "journal": (7, 'finance journal <journal-ref> <currency> <source-ref> <authority-ref> <account:debit:credit[,account:debit:credit]> "<reason>"'),
+            "journal-show": (2, "finance journal-show <journal-ref>"),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use finance list|budget|budget-show|commit|commit-show|close|journal|journal-show.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Finance command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "budget":
+            try:
+                amount, start = int(args[3]), int(args[5])
+                end = None if args[6] == "-" else int(args[6])
+                if amount < 0 or start < 0 or (end is not None and end <= start):
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Budget amount and effective ticks are invalid.",
+                    supplied_token=supplied,
+                ))
+        if action == "commit":
+            try:
+                if int(args[3]) <= 0:
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Commitment amount must be a positive integer minor-unit value.",
+                    supplied_token=supplied,
+                ))
+        if action == "close" and args[2] not in {"SETTLED", "CANCELLED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Commitment outcome must be SETTLED or CANCELLED.",
+                supplied_token=supplied,
+            ))
+        if action == "journal":
+            for entry in args[5].split(","):
+                parts = entry.split(":")
+                if len(parts) != 3 or not parts[0].strip():
+                    return CommandParseResult(error=CommandParseError(
+                        ParseErrorCode.INVALID_VALUE, "Journal lines must use ACCOUNT:DEBIT: CREDIT comma-separated syntax without spaces in the account reference.",
+                        supplied_token=supplied,
+                    ))
+                try:
+                    debit, credit = int(parts[1]), int(parts[2])
+                    if debit < 0 or credit < 0:
+                        raise ValueError
+                except ValueError:
+                    return CommandParseResult(error=CommandParseError(
+                        ParseErrorCode.INVALID_VALUE, "Journal line amounts must be non-negative integers.",
+                        supplied_token=supplied,
+                    ))
     elif definition.token == "hr":
         action = args[0] if args else ""
         expected = {
