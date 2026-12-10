@@ -217,6 +217,16 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertTrue(revoked.ok, revoked.message)
         self.assertIn("REVOKED", revoked.message)
 
+        self.assertTrue(self.interface.execute("academy enrol FAIL-2 PERSON-2 AVIATION-003").ok)
+        self.assertTrue(self.interface.execute('training attendance FAIL-2 SESSION-3 ATTENDED "Attended"').ok)
+        self.assertTrue(self.interface.execute('training complete FAIL-2 COMPLETION-AUTH "Completed"').ok)
+        self.assertTrue(self.interface.execute('training assess FAIL-2 EXAM-3 FAIL EVIDENCE-3 NPC-ASSESSOR "Incorrect marking alleged"').ok)
+        self.assertTrue(self.interface.execute('academy appeal FAIL-2 APPEAL-2 APPEAL-AUTH "Challenges recorded assessment"').ok)
+        overturned = self.interface.execute('academy appeal-decision APPEAL-2 OVERTURN APPEAL-BOARD "Original assessment overturned; original event retained"')
+        self.assertTrue(overturned.ok, overturned.message)
+        self.assertIn("OVERTURN", overturned.message)
+        self.assertIn("FAILED", self.interface.execute("training show FAIL-2").message)
+
     def test_withdrawal_records_authority_and_preserves_the_enrolment(self):
         self.assertTrue(self.interface.execute("academy eligibility PERSON-3 29 3 CONSTABLE NPC-HR-AUTH").ok)
         self.assertTrue(self.interface.execute("academy enrol WITHDRAW-1 PERSON-3 GENERAL-001").ok)
