@@ -105,6 +105,8 @@
 
 **Critical distinction:** the presence of `bp39_recovery_acceptance.sql` is not proof that a complete backup/restore operation has been executed. The source explicitly says operational backup execution is deferred and no production backup or restore has been performed. No production Neon action is taken.
 
+**Compact gameplay completion (2026-12-10): COMPLETE.** The existing checkpoint manifest, isolated restore coordinator, BP38 domain-record manifest validation, explicit domain-owner gates and event-claim recovery contract satisfy the compact single-player recovery baseline. Focused BP39 contract run [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406) and full disposable PostgreSQL integration [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723) provide the evidence. The expanded 12-criterion provider-operated programme remains PARTIAL: physical backup/export, live PITR, production RPO/RTO, universal owner registration and production restore are not claimed. No Neon production operation was performed.
+
 ## 6. BP40 — Interface (10)
 
 **Source:** `docs/blueprint/divisions/BP-40-INTERFACE.md`  
