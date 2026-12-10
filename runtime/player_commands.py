@@ -133,7 +133,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("corrections", "Execute fictional court sentences and correctional orders", "BP-29 Corrections", CommandClass.DOMAIN_MUTATION, "list|receive|show|admit|supervise|complete|release"),
     _definition("governance", "Record and review fictional department governance decisions", "BP-30 Department Governance", CommandClass.DOMAIN_MUTATION, "list|record|show|status"),
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
-    _definition("academy", "Explore the Saltwater Police Academy, schools and colleges", "BP-32 Police Academy", CommandClass.READ_ONLY, "overview|schools|school <school-ref>"),
+    _definition("academy", "Explore and participate in the Saltwater Police Academy", "BP-32 Police Academy", CommandClass.DOMAIN_MUTATION, "schools|courses|cadres|mandatory|practicals|recruit progression|simulator exercises"),
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
     _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school <school-ref>|recruit-start|recruit-show|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|cadres|mandatory|practicals|exercise|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1016,12 +1016,21 @@ def parse_player_command(
     elif definition.token == "academy":
         action = args[0] if args else "overview"
         expected = {
-            "overview": (0, "academy"),
-            "schools": (0, "academy schools"),
-            "school": (1, "academy school <school-ref>"),
-            "recruit-start": (2, "academy recruit-start <cohort-id> <person-ref>"),
-            "recruit-show": (1, "academy recruit-show <cohort-id>"),
-            "recruit-graduate": (3, 'academy recruit-graduate <cohort-id> <authority-ref> "<reason>"'),
+            "overview": (0, 0, "academy"),
+            "schools": (0, 0, "academy schools"),
+            "school": (1, 1, "academy school <school-ref>"),
+            "curriculum": (0, 0, "academy curriculum"),
+            "courses": (0, 1, "academy courses [school-ref|category]"),
+            "course": (1, 1, "academy course <course-ref>"),
+            "cadres": (0, 0, "academy cadres"),
+            "mandatory": (0, 0, "academy mandatory"),
+            "practicals": (0, 1, "academy practicals [RANGE_SIMULATOR|DRONE_SIMULATOR]"),
+            "exercise": (4, 4, 'academy exercise <RANGE|DRONE> <exercise-ref> <score-0-100> "<notes>"'),
+            "recruit-start": (2, 2, "academy recruit-start <cohort-id> <person-ref>"),
+            "recruit-show": (1, 1, "academy recruit-show <cohort-id>"),
+            "recruit-month": (2, 2, "academy recruit-month <cohort-id> <months-1-6>"),
+            "recruit-practical": (5, 5, 'academy recruit-practical <cohort-id> <category> <score-0-100> <assessor-ref> "<notes>"'),
+            "recruit-graduate": (3, 3, 'academy recruit-graduate <cohort-id> <authority-ref> "<reason>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
@@ -1029,15 +1038,31 @@ def parse_player_command(
                 "Use academy, academy schools, academy school <school-ref>, academy recruit-start, academy recruit-show, or academy recruit-graduate.",
                 supplied_token=supplied,
             ))
-        count, grammar = expected[action]
-        if len(args[1:]) != count:
+        minimum, maximum, grammar = expected[action]
+        supplied_count = len(args[1:])
+        if supplied_count < minimum or supplied_count > maximum:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
             ))
-        if action == "school" and not args[1].strip():
+        if any(not value.strip() for value in args[1:]):
             return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_VALUE, "School reference cannot be blank.",
+                ParseErrorCode.INVALID_VALUE, "Academy command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "exercise" and args[3] not in {str(x) for x in range(101)}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Exercise score must be a whole number from 0 to 100.",
+                supplied_token=supplied,
+            ))
+        if action == "recruit-month" and args[2] not in {"1", "2", "3", "4", "5", "6"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Advance between 1 and 6 whole programme months.",
+                supplied_token=supplied,
+            ))
+        if action == "recruit-practical" and args[3] not in {str(x) for x in range(101)}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Practical score must be a whole number from 0 to 100.",
                 supplied_token=supplied,
             ))
     elif definition.token == "training":
