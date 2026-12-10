@@ -120,7 +120,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
-    _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|turn|npc-turn|complete"),
+    _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -144,7 +144,7 @@ def render_command_help() -> str:
                   " <type> <id>" if item.token == "inspect" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
-                  " [list|create|show|start|turn|npc-turn|complete]" if item.token == "interview" else
+                  " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -374,14 +374,21 @@ def parse_player_command(
             "create": (5, 'interview create <interview-id> <case-id> <participant-id> "<purpose>"'),
             "show": (2, "interview show <interview-id>"),
             "start": (2, "interview start <interview-id>"),
+            "pause": (2, "interview pause <interview-id>"),
+            "resume": (2, "interview resume <interview-id>"),
             "turn": (5, 'interview turn <interview-id> <speaker-id> <QUESTION|ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION|NOTE|BREAK|INTERRUPTION> "<exact text>"'),
-            "npc-turn": (5, 'interview npc-turn <interview-id> <npc:person-id> <ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION> \"<player question>\"'),
+            "npc-turn": (5, 'interview npc-turn <interview-id> <npc:person-id> <ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION> "<player question>"'),
+            "role": (4, "interview role <interview-id> <participant-id> <INTERVIEWER|INTERVIEWEE|RECORDER|INTERPRETER|REPRESENTATIVE|SUPPORT|OBSERVER>"),
+            "notice": (6, 'interview notice <interview-id> <recipient-id> <PREPARED|DELIVERED|ACKNOWLEDGED|DISPUTED> <authority-ref> "<notice text>"'),
+            "derivative": (6, 'interview derivative <interview-id> <derivative-id> <TRANSCRIPT|SUMMARY|ADOPTED_STATEMENT> <source-turn-id[,source-turn-id]> "<content>"'),
+            "translation": (8, 'interview translation <interview-id> <derivative-id> <source-turn-id[,source-turn-id]> <source-language> <target-language> "<translated text>"'),
+            "dispute": (6, 'interview dispute <interview-id> <dispute-id> <target-id> <OPEN|RESOLVED|WITHDRAWN|REFUSED_TO_ADOPT> "<reason>"'),
             "complete": (2, "interview complete <interview-id>"),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use interview list|create|show|start|turn|npc-turn|complete.",
+                "Use interview list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -408,6 +415,46 @@ def parse_player_command(
         }:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unsupported interview turn kind.",
+                supplied_token=supplied,
+            ))
+        if action == "role" and args[3] not in {
+            "INTERVIEWEE", "INTERVIEWER", "RECORDER", "INTERPRETER",
+            "REPRESENTATIVE", "SUPPORT", "OBSERVER",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported interview participant role.",
+                supplied_token=supplied,
+            ))
+        if action == "notice" and args[3] not in {
+            "PREPARED", "DELIVERED", "ACKNOWLEDGED", "DISPUTED",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported interview notice status.",
+                supplied_token=supplied,
+            ))
+        if action == "derivative" and args[3] not in {
+            "TRANSCRIPT", "SUMMARY", "ADOPTED_STATEMENT",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Use TRANSCRIPT, SUMMARY or ADOPTED_STATEMENT; use translation for translations.",
+                supplied_token=supplied,
+            ))
+        if action == "dispute" and args[4] not in {
+            "OPEN", "RESOLVED", "WITHDRAWN", "REFUSED_TO_ADOPT",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported interview dispute status.",
+                supplied_token=supplied,
+            ))
+        source_index = 4 if action == "derivative" else 3 if action == "translation" else None
+        if source_index is not None and any(not item.strip() for item in args[source_index].split(",")):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Source turn IDs must be comma-separated non-empty IDs.",
+                supplied_token=supplied,
+            ))
+        if action == "translation" and (not args[4].strip() or not args[5].strip()):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Translation source and target languages are required.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
