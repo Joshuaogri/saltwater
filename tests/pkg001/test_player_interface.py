@@ -30,7 +30,7 @@ class FakeBP04Lookup:
     def address_detail(self, identifier):
         if identifier != "SWADDR-1":
             return None
-        return {"address": {"address_id": identifier, "address_label": "10 Harbour Avenue", "property_id": "SWPROP-1", "road_id": "SW-R01", "district_id": "SW-D01", "neighbourhood_id": "SW-D01-N1"}, "geography_binding": "source_geography_reference_only"}
+        return {"address": {"address_id": identifier, "address_label": "10 Harbour Avenue", "property_id": "SWPROP-1", "road_id": "SW-R01", "district_id": "SW-D01", "neighbourhood_id": "SW-D01-N1", "source_ref": "BP04:ADDR-SOURCE-1"}, "geography_binding": "source_geography_reference_only"}
 
     def business_detail(self, identifier):
         if identifier != "SWBIZ-1":
