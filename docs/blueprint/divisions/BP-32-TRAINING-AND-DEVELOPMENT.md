@@ -3,8 +3,8 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** EXPANDED — APPROVED  
 **Implementation:** COMPLETE — EXPANDED ACADEMY VERIFIED  
-**Status:** COMPLETE — all 10 official BP32-AT criteria passed; expanded Academy verified in GitHub Actions run 48596088266
-**Final expanded verification:** PASSED — 55 tests, including 14 supplementary scenarios mapped to BP32-AT-01–10, in GitHub Actions run 48596088266. Evidence: [BP32 expanded Academy acceptance record](../../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). Earlier compact verification run 48557408804 is retained as historical evidence.
+**Status:** COMPLETE — all 10 official BP32-AT criteria passed; expanded Academy verified in GitHub Actions run 48597112155
+**Final expanded verification:** PASSED — 55 tests, including 14 supplementary scenarios mapped to BP32-AT-01–10, in GitHub Actions run 48597112155. Evidence: [BP32 expanded Academy acceptance record](../../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). Earlier compact verification run 48557408804 is retained as historical evidence.
 
 ## Governing expanded Academy design
 
@@ -117,10 +117,10 @@ through the Academy command interface.
 
 The expanded core is implemented in-session over the existing BP32 training engine.
 It does not claim durable restart persistence or production Neon integration.
-All ten official BP32-AT criteria have passed in run 48596088266. Cross-blueprint ownership remains intact: BP32 issues a BP07 handoff reference, BP06 owns the personnel qualification register, BP41 owns department-wide notifications, and BP38/BP39 own durable persistence. These boundaries do not create duplicate BP32 systems.
+All ten official BP32-AT criteria have passed in run 48597112155. Cross-blueprint ownership remains intact: BP32 issues a BP07 handoff reference, BP06 owns the personnel qualification register, BP41 owns department-wide notifications, and BP38/BP39 own durable persistence. These boundaries do not create duplicate BP32 systems.
 
 
-The expanded Academy has a dedicated formal acceptance suite at `tests/pkg001/test_bp32_acceptance.py` covering the Academy scenario groups mapped to BP32-AT-01–10, in addition to domain, player-interface and curriculum regression tests. All passed in run 48596088266: 55 tests in 0.040 seconds.
+The expanded Academy has a dedicated formal acceptance suite at `tests/pkg001/test_bp32_acceptance.py` covering the Academy scenario groups mapped to BP32-AT-01–10, in addition to domain, player-interface and curriculum regression tests. All passed in run 48597112155: 55 tests in 0.046 seconds.
 
 
 ### NPC Director simulation extension
@@ -146,7 +146,7 @@ persistence integration is deliberately completed.
 **Status: COMPLETE**
 
 **Accepted scope:** Saltwater's fictional, text-first, single-player Police Academy.
-**Evidence:** GitHub Actions run [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48596088266).
+**Evidence:** GitHub Actions run [48597112155](https://github.com/Joshuaogri/saltwater/actions/runs/48597112155).
 **Result:** 55/55 tests passed; BP32-AT-01–BP32-AT-10 passed.
 
 The completed Academy contains 210 courses, 14 schools/offices, 15 cadres,
