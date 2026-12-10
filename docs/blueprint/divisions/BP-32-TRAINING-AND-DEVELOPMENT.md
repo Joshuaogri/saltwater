@@ -3,7 +3,8 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** APPROVED  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Status:** COMPLETE — compact single-player gameplay scope
+**Automated verification:** PASSED — BP32 domain and player-interface tests, plus compile, in GitHub Actions run `48557408804`
 
 ## Simple operating model
 
@@ -46,3 +47,19 @@ BP32 handles police courses, enrolment, attendance, completion, assessment and q
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact training workflow
+
+The existing BP32 runtime is connected to the text-first player interface through `training`. NPC Director-controlled training staff register courses, confirm completion, assess learners and issue authorised qualifications. The player enrols their own officer and records attendance.
+
+- `training list` and `training show <record-id>`
+- `training course <course-ref> <version> <title> <approval-ref> <qualification-ref|-> <qualification-version|-> "<reason>"`
+- `training enrol <record-id> <person-ref> <course-ref> <course-version> "<reason>"`
+- `training attendance <record-id> <session-ref> <ATTENDED|MISSED> "<reason>"`
+- `training complete <record-id> <completion-authority-ref> "<reason>"`
+- `training assess <record-id> <assessment-ref> <PASS|FAIL|DEFERRED> <evidence-ref> <assessor-ref> "<reason>"`
+- `training award <record-id> <award-ref> <authority-ref> <issuer-ref> <valid-to-tick|-> "<reason>"`
+
+The workflow requires the exact course version, keeps absence separate from failure, requires attendance before completion, requires completion before assessment, and requires a passing assessment plus authority before qualification award. Completion authority, assessor, evidence, award authority and issuer references are retained in the learner record. Qualification expiry is checked against the simulation tick. An award does not grant rank, appointment, legal authority or deployment.
+
+Focused verification run `48557408804` passed compilation and both BP32 domain/player-interface suites. Records remain in-session only; no Neon writes or durable restart persistence are claimed.
