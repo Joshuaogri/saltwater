@@ -272,6 +272,17 @@ class InMemoryRecordStore:
                 key=lambda record: (record.recorded_tick, str(record.record_id)),
             ))
 
+    def list_records(self, owner_domain: str, record_type: str) -> tuple[CanonicalRecord, ...]:
+        owner = self._text(owner_domain, "owner_domain", _DOMAIN, 48)
+        kind = self._text(record_type, "record_type", _TYPE, 64)
+        with self._lock:
+            return tuple(sorted(
+                (self._records[record_id] for record_id in self._latest.values()
+                 if self._records[record_id].owner_domain == owner
+                 and self._records[record_id].record_type == kind),
+                key=lambda record: (record.recorded_tick, str(record.record_id)),
+            ))
+
 
 
 class PostgresRecordStore:
