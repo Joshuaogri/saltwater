@@ -276,6 +276,7 @@ test("BP40 record search uses the authenticated BP04 lookup command", async () =
   assert.match(fields["record-search-results"].textContent, /ADDR-001/);
   assert.match(fields["record-search-results"].textContent, /BP04:ADDR-SOURCE-1/);
   assert.match(fields["record-search-status"].textContent, /Search complete/);
+  assert.match(fields["record-search-status"].textContent, /Retrieved .* UTC/);
 });
 
 test("BP40 console reports the trusted backend bridge and Render player-session boundary", () => {
@@ -395,7 +396,8 @@ test("BP40 workspace panel executes one authenticated owner command and renders 
   assert.equal(requests[0].options.headers.Authorization,"Bearer test-session-credential");
   assert.deepEqual(JSON.parse(requests[0].options.body),{command_text:"evidence list"});
   assert.match(output.textContent,/EXHIBIT-001/);
-  assert.match(status.textContent,/Loaded from the existing player runtime/);
+  assert.match(status.textContent,/Source command: evidence list/);
+  assert.match(status.textContent,/Retrieved .* UTC/);
 });
 
 test("BP40 paginates long runtime responses without dropping lines", () => {
