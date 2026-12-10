@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-19 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
+**Implementation:** MINIMAL_BASELINE_IMPLEMENTED — simple player command workflow added; session-only  
 **Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
 **Verification:** PARTIAL — minimal baseline only  
 **Authority:** Original 52-division source remains unchanged. This specification incorporates the BP-19 destination mappings and binding Saltwater canon; it does not change the 44-division structure.
@@ -619,12 +619,14 @@ Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance plannin
 
 Implemented in `runtime/bp19_interviews.py`:
 - Text-first interview episodes reference existing BP15 cases and existing participant IDs; no identity or case duplication.
+- Player command interface supports `interview list`, `create`, `show`, `start`, `turn` and `complete`; interview actions advance the active simulation clock.
 - Explicit participant list, purpose, lifecycle and attributed event history.
 - Ordered turns preserve speaker, exact text, kind and optional source reference. Non-answers, questions, answers, volunteered statements, notes, breaks and interruptions are distinct.
 - Corrections append a new turn; original wording remains unchanged.
 - Only registered participants may speak. Turns can be added only while the episode is active.
 - Player and NPC Director attribution supported.
 - No lie detection, guilt scoring, hidden-truth access, automatic interview generation, audio/video storage or legal decision.
+- Player-command interview records are held in the current interface session only; they are not yet durable across a new session.
 - No database persistence or Neon writes; durable storage belongs to BP38/BP39.
 
 This is a compact executable baseline, not completion of all 140 INT-AT criteria. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, NPC knowledge constraints and durable persistence remain assigned to their owning blueprints/integration stage.
