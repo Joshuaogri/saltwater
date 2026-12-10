@@ -120,6 +120,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
+    _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|turn|complete"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -143,6 +144,7 @@ def render_command_help() -> str:
                   " <type> <id>" if item.token == "inspect" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
+                  " [list|create|show|start|turn|complete]" if item.token == "interview" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -365,6 +367,41 @@ def parse_player_command(
                     ParseErrorCode.INVALID_VALUE, "Owner progression fields must be a JSON object.",
                     supplied_token=supplied,
                 ))
+    elif definition.token == "interview":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "interview list"),
+            "create": (5, 'interview create <interview-id> <case-id> <participant-id> "<purpose>"'),
+            "show": (2, "interview show <interview-id>"),
+            "start": (2, "interview start <interview-id>"),
+            "turn": (5, 'interview turn <interview-id> <speaker-id> <QUESTION|ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION|NOTE|BREAK|INTERRUPTION> "<exact text>"'),
+            "complete": (2, "interview complete <interview-id>"),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use interview list|create|show|start|turn|complete.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Interview command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "turn" and args[3] not in {
+            "QUESTION", "ANSWER", "NON_ANSWER", "VOLUNTEERED",
+            "CLARIFICATION", "NOTE", "BREAK", "INTERRUPTION",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported interview turn kind.",
+                supplied_token=supplied,
+            ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
