@@ -531,3 +531,12 @@ The BP41 mailbox now accepts a trusted BP42 authorization callback and requires 
 The application composition root exposes an optional trusted `mailbox_authorize(actor_ref, action, resource, purpose)` callback and passes it into the existing mailbox service; no second permission framework or schema was added. Regression tests cover denied folder/read/mark/archive operations, no state mutation on denial, missing-provider and wrong-actor rejection, and independent per-message authorization. The BP42 focused workflow now runs the BP41 mailbox suite.
 
 **Integration limitation:** the application host must supply the callback backed by its active BP42 authorization policy. If it does not, mailbox reads and interactions deliberately remain unavailable rather than silently bypassing BP42. Recipient-directory lookup and message creation remain separate BP41 flows and are not represented as covered by this read/interact gate. BP42 remains PARTIAL; export/download and other generated-output paths remain to be traced. No production Neon access, migration or write was performed.
+
+
+## 35. BP41 report export boundary
+
+The BP41 report service now exposes a guarded export-snapshot operation. It requires a distinct BP42 `report.export` decision for the report resource and the `report_export` purpose, then reuses the report-read boundary so every underlying source is re-authorized before the snapshot is returned. The operation returns only the already-redacted report snapshot; it does not mint a public URL, create a download endpoint, or grant permission to other report records. A denied export or denied source read fails closed.
+
+The focused BP42 workflow exercises denied export permission, source-level denial after export permission, and successful retrieval of the redacted snapshot. The current API host has no report-export/download HTTP route, so no downloadable endpoint or client-side export capability is claimed. Any future transport adapter must independently authenticate the request, call this service boundary at retrieval time, apply no-store response handling, and avoid caching or exposing source payloads.
+
+**Status remains PARTIAL.** This closes the report-service export-snapshot gate only; it does not prove every export, download, search, media, cache, AI, secret-management, or administrative path in the full BP42 specification.
