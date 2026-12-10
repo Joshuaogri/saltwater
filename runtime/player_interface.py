@@ -588,7 +588,7 @@ class PlayerCommandInterface:
             if action == "npc-turn":
                 if self.npc_interview_responder is None:
                     return CommandResult(False, "NPC Director interview response is not connected.")
-                _, npc_ref, kind, question = arguments
+                _, _, npc_ref, kind, question = arguments
                 if not npc_ref.startswith("npc:"):
                     return CommandResult(False, "NPC speaker must use an npc: reference.")
                 tick = self._advance_interview_tick()
@@ -617,7 +617,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Recorded NPC {kind} in interview {interview_id}.")
 
             if action == "turn":
-                _, speaker_ref, kind, exact_text = arguments
+                _, _, speaker_ref, kind, exact_text = arguments
                 tick = self._advance_interview_tick()
                 updated = add_turn(
                     record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
