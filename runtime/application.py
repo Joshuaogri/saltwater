@@ -24,7 +24,7 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
-from runtime.bp41_mailbox import BP41MailboxService
+from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
@@ -403,12 +403,19 @@ def create_postgres_player_application(
     activation = PostgresPlayerActivationService(connect, sessions)
     bp38_records = PostgresRecordStore(connect)
     bp41_mailbox = None
-    if mailbox_recipient_exists is not None:
-        bp41_mailbox = BP41MailboxService(
-            bp38_records, f"player:{profile.player_id}",
-            lambda: kernel.status().world_tick,
-            mailbox_recipient_exists, mailbox_npc_exists,
-        )
+    if mailbox_recipient_exists is None:
+        mailbox_directory = PostgresBP41PersonnelDirectory(connect)
+        mailbox_recipient_exists = mailbox_directory.exists
+        mailbox_npc_exists = mailbox_directory.exists
+        mailbox_recipient_lister = mailbox_directory.list_recipients
+    else:
+        mailbox_recipient_lister = None
+    bp41_mailbox = BP41MailboxService(
+        bp38_records, f"player:{profile.player_id}",
+        lambda: kernel.status().world_tick,
+        mailbox_recipient_exists, mailbox_npc_exists,
+        recipient_lister=mailbox_recipient_lister,
+    )
     command_options = {
         "interview_store": PostgresInterviewStore(bp38_records),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
