@@ -6,7 +6,7 @@ from runtime.bp15_case_management import (
     case_management_metrics, create_case, create_case_referral, initiate_case_handover,
     link_related_case, record_case_closure_outcome, record_case_review,
     register_case_document, register_case_party, schedule_case_review,
-    transition_case, update_case_management, update_case_referral, case_administration_payload,
+    transition_case, update_case_management, update_case_referral, case_administration_payload,\n    prepare_case_output, BP15AccessError,
 )
 
 
@@ -20,6 +20,54 @@ class BP15CaseManagementTests(unittest.TestCase):
             incident_refs=("BP12:INC-100", "BP12:INC-101", "BP12:INC-100"),
             classification_decision_id="BP13:DEC-44",
         )
+
+    def test_case_output_requires_bp42_record_source_and_field_permissions(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "case:SW-CASE-0001", "case_review"),
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "case:SW-CASE-0001/field/title", "case_review"),
+        ]
+        for source in ("BP12:INC-100", "BP12:INC-101", "BP13:DEC-44"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "case_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp15-output-test")
+        visible = prepare_case_output(
+            policy, actor_ref="player", case=self.case, action="read",
+            purpose="case_review", fields=("title",),
+        )
+        self.assertEqual(visible, {"title": "Warehouse incident review"})
+        with self.assertRaises(BP15AccessError):
+            prepare_case_output(
+                policy, actor_ref="player", case=self.case, action="export",
+                purpose="case_review", fields=("title",),
+            )
+
+    def test_case_output_fails_closed_when_one_linked_source_is_denied(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "case:SW-CASE-0001", "case_review"),
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "case:SW-CASE-0001/field/title", "case_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP12:INC-100",
+                      "case_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP13:DEC-44",
+                      "case_review:source"),
+        ]
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp15-source-denial")
+        with self.assertRaises(BP15AccessError):
+            prepare_case_output(
+                policy, actor_ref="player", case=self.case, action="read",
+                purpose="case_review", fields=("title",),
+            )
 
     def test_case_creation_links_sources_without_copying_them(self):
         self.assertEqual(self.case.state, "REGISTERED")
