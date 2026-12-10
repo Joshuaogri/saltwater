@@ -19,6 +19,7 @@ from runtime.bp19_interviews import (InterviewError, create_interview, change_st
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
 from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item, change_item_state, create_product, disseminate)
 from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
+from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +85,7 @@ class PlayerCommandInterface:
         self._intelligence_products: dict[str, Any] = {}
         self._intelligence_disseminations: dict[str, Any] = {}
         self._scenes: dict[str, Any] = {}
+        self._exhibits: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -127,6 +129,8 @@ class PlayerCommandInterface:
             return self._intelligence(command.arguments)
         if command.token == "scene":
             return self._scene_command(command.arguments)
+        if command.token == "evidence":
+            return self._evidence_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -865,6 +869,138 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Crime-scene command unavailable.")
+
+    def _evidence_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP23 exhibit and custody gameplay using the existing domain rules."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._exhibits:
+                    return CommandResult(True, "No exhibits have been registered.")
+                return CommandResult(True, "\\n".join(
+                    f"{item.exhibit_id} | {item.state} | {item.category} | custodian {item.current_custodian_ref or 'unassigned'}"
+                    for item in self._exhibits.values()
+                ))
+            if action == "register":
+                exhibit_id, category, source_ref, scene_ref, case_ref, description = arguments[1:]
+                if exhibit_id in self._exhibits:
+                    return CommandResult(False, "That exhibit ID already exists.")
+                tick = self._advance_interview_tick()
+                exhibit = register_exhibit(
+                    exhibit_id=exhibit_id, description=description, category=category,
+                    source_refs=(source_ref,),
+                    scene_refs=() if scene_ref == "-" else (scene_ref,),
+                    case_refs=() if case_ref == "-" else (case_ref,),
+                    actor_ref="player", tick=tick, event_id=f"{exhibit_id}:registered",
+                )
+                self._exhibits[exhibit_id] = exhibit
+                return CommandResult(True, f"Exhibit {exhibit_id} registered.")
+            exhibit_id = arguments[1]
+            exhibit = self._exhibits.get(exhibit_id)
+            if exhibit is None:
+                return CommandResult(False, "Exhibit not found.")
+            if action == "show":
+                lines = [
+                    f"Exhibit: {exhibit.exhibit_id} | {exhibit.state}",
+                    f"Description / category: {exhibit.description} / {exhibit.category}",
+                    f"Sources: {', '.join(exhibit.source_refs)}",
+                    f"Scenes / cases: {', '.join(exhibit.scene_refs) or 'None'} / {', '.join(exhibit.case_refs) or 'None'}",
+                    f"Custodian / location: {exhibit.current_custodian_ref or 'Unassigned'} / {exhibit.current_location_ref or 'Unassigned'}",
+                    f"Package / seal: {exhibit.package_ref or 'None'} / {exhibit.seal_ref or 'None'}",
+                    f"Forensic references: {', '.join(exhibit.forensic_refs) or 'None'}",
+                    f"Unresolved gaps: {', '.join(exhibit.unresolved_gaps) or 'None'}",
+                ]
+                lines.extend(
+                    f"Custody {e.event_id} | {e.kind} | {e.from_ref or '-'} -> {e.to_ref or '-'} | {e.acknowledgement} | {e.purpose}"
+                    for e in exhibit.custody
+                )
+                lines.extend(
+                    f"Condition {c.condition_id} | {c.description} | assessor {c.assessor_ref} | {c.limitation}"
+                    for c in exhibit.conditions
+                )
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "custody":
+                _, _, custodian_ref, location_ref = arguments
+                updated = accept_initial_custody(
+                    exhibit, custodian_ref=custodian_ref, location_ref=location_ref,
+                    actor_ref="player", tick=tick, event_id=f"{exhibit_id}:custody:{tick}",
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Initial custody for {exhibit_id} accepted.")
+            if action == "transfer":
+                _, _, transfer_id, receiving_custodian, purpose = arguments
+                updated = dispatch_transfer(
+                    exhibit, transfer_id=transfer_id,
+                    from_ref=exhibit.current_custodian_ref or "",
+                    to_ref=receiving_custodian, actor_ref="player", tick=tick,
+                    event_id=f"{exhibit_id}:transfer:{tick}", purpose=purpose,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Transfer {transfer_id} dispatched; receiving acknowledgement is pending.")
+            if action in {"accept", "reject"}:
+                _, _, transfer_id, *details = arguments
+                accepted = action == "accept"
+                location_ref, reason = (details[0], details[1]) if accepted else (None, details[0])
+                updated = resolve_transfer(
+                    exhibit, transfer_id=transfer_id, accepted=accepted,
+                    actor_ref="npc-director:receiving-custodian", tick=tick,
+                    event_id=f"{exhibit_id}:transfer-resolution:{tick}",
+                    receiving_location_ref=location_ref, reason=reason,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Transfer {transfer_id} {'accepted' if accepted else 'rejected'} by the receiving NPC.")
+            if action == "condition":
+                _, _, condition_id, assessor_ref, description, limitation = arguments
+                updated = record_condition(
+                    exhibit, condition_id=condition_id, description=description,
+                    assessor_ref=assessor_ref, tick=tick,
+                    event_id=f"{exhibit_id}:condition:{tick}",
+                    limitation=limitation, actor_ref="player",
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Condition {condition_id} recorded.")
+            if action == "package":
+                _, _, package_ref, seal_ref, purpose = arguments
+                updated = set_package_and_seal(
+                    exhibit, package_ref=package_ref, seal_ref=seal_ref,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{exhibit_id}:package:{tick}", purpose=purpose,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Exhibit {exhibit_id} packaged and sealed.")
+            if action == "forensic-submit":
+                _, _, submission_ref, lab_ref, purpose = arguments
+                updated = submit_for_forensics(
+                    exhibit, submission_ref=submission_ref, lab_ref=lab_ref,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{exhibit_id}:forensic-submit:{tick}", purpose=purpose,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Exhibit {exhibit_id} submitted to forensics.")
+            if action == "forensic-return":
+                _, _, lab_ref, custodian_ref, location_ref, reason = arguments
+                updated = return_from_forensics(
+                    exhibit, lab_ref=lab_ref, custodian_ref=custodian_ref,
+                    location_ref=location_ref, actor_ref="npc-director:lab",
+                    tick=tick, event_id=f"{exhibit_id}:forensic-return:{tick}",
+                    reason=reason,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Exhibit {exhibit_id} returned from forensics.")
+            if action == "quarantine":
+                reason = arguments[2]
+                updated = quarantine_exhibit(
+                    exhibit, actor_ref="player", tick=tick,
+                    event_id=f"{exhibit_id}:quarantine:{tick}", reason=reason,
+                )
+                self._exhibits[exhibit_id] = updated
+                return CommandResult(True, f"Exhibit {exhibit_id} quarantined.")
+            return CommandResult(False, "Unsupported evidence action.")
+        except (EvidenceError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Evidence command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
         """Player-facing BP19 commands backed by the injected BP38 record store."""
