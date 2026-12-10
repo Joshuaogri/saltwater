@@ -20,6 +20,7 @@ from runtime.bp20_surveillance import (SurveillanceError, create_operation, regi
 from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item, change_item_state, create_product, disseminate)
 from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
+from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +87,7 @@ class PlayerCommandInterface:
         self._intelligence_disseminations: dict[str, Any] = {}
         self._scenes: dict[str, Any] = {}
         self._exhibits: dict[str, Any] = {}
+        self._forensic_examinations: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -131,6 +133,8 @@ class PlayerCommandInterface:
             return self._scene_command(command.arguments)
         if command.token == "evidence":
             return self._evidence_command(command.arguments)
+        if command.token == "forensics":
+            return self._forensics_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1001,6 +1005,105 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Evidence command unavailable.")
+
+    def _forensics_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple player-facing BP24 workflow backed by the existing forensic rules."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._forensic_examinations:
+                    return CommandResult(True, "No forensic examinations have been requested.")
+                return CommandResult(True, "\\n".join(
+                    f"{exam.examination_id} | {exam.status} | {exam.discipline} | case {exam.case_ref}"
+                    for exam in self._forensic_examinations.values()
+                ))
+            if action == "request":
+                examination_id, case_ref, exhibit_refs, purpose, question, discipline, method_ref, authority_ref = arguments[1:]
+                if examination_id in self._forensic_examinations:
+                    return CommandResult(False, "That examination ID already exists.")
+                tick = self._advance_interview_tick()
+                exam = request_examination(
+                    examination_id=examination_id, case_ref=case_ref,
+                    exhibit_refs=tuple(exhibit_refs.split(",")),
+                    purpose=purpose, question=question, discipline=discipline,
+                    method_ref=method_ref, authority_ref=authority_ref,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{examination_id}:requested",
+                )
+                self._forensic_examinations[examination_id] = exam
+                return CommandResult(True, f"Forensic examination {examination_id} requested. NPC Director can assign an examiner.")
+            examination_id = arguments[1]
+            exam = self._forensic_examinations.get(examination_id)
+            if exam is None:
+                return CommandResult(False, "Forensic examination not found.")
+            if action == "show":
+                lines = [
+                    f"Examination: {exam.examination_id} | {exam.status}",
+                    f"Case: {exam.case_ref} | Exhibits: {', '.join(exam.exhibit_refs)}",
+                    f"Purpose: {exam.purpose}",
+                    f"Question: {exam.question}",
+                    f"Discipline / requested method: {exam.discipline} / {exam.requested_method_ref}",
+                    f"Authority: {exam.authority_ref}",
+                    f"Examiner / accepted method: {exam.examiner_ref or 'Unassigned'} / {exam.accepted_method_ref or 'Not accepted'}",
+                ]
+                lines.extend(
+                    f"Finding {f.finding_id} | {f.kind} | {f.text} | method {f.method_ref} | author {f.author_ref} | limitation {f.limitation}"
+                    + (f" | raw result: {f.raw_result}" if f.raw_result else "")
+                    for f in exam.findings
+                )
+                lines.extend(
+                    f"Report {r.report_id} v{r.version} | {r.status} | findings {', '.join(r.finding_ids)} | addenda: {'; '.join(r.addenda) or 'None'}"
+                    for r in exam.reports
+                )
+                lines.extend(
+                    f"Event {e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
+                    for e in exam.events
+                )
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "status":
+                _, _, new_status, examiner_ref, method_ref, reason = arguments
+                updated = set_forensic_status(
+                    exam, new_status=new_status, actor_ref="player", tick=tick,
+                    event_id=f"{examination_id}:{new_status.lower()}:{tick}",
+                    reason=reason,
+                    examiner_ref=None if examiner_ref == "-" else examiner_ref,
+                    method_ref=None if method_ref == "-" else method_ref,
+                )
+                self._forensic_examinations[examination_id] = updated
+                return CommandResult(True, f"Examination {examination_id} is now {new_status}.")
+            if action == "finding":
+                _, _, finding_id, kind, finding_text, limitation, raw_result = arguments
+                updated = add_finding(
+                    exam, finding_id=finding_id, kind=kind, text=finding_text,
+                    limitation=limitation, actor_ref=exam.examiner_ref or "",
+                    tick=tick, event_id=f"{examination_id}:finding:{tick}",
+                    raw_result=None if raw_result == "-" else raw_result,
+                )
+                self._forensic_examinations[examination_id] = updated
+                return CommandResult(True, f"Finding {finding_id} recorded by assigned NPC examiner.")
+            if action == "report":
+                report_id = arguments[2]
+                updated = issue_report(
+                    exam, report_id=report_id, actor_ref="player", tick=tick,
+                    event_id=f"{examination_id}:report:{tick}",
+                )
+                self._forensic_examinations[examination_id] = updated
+                return CommandResult(True, f"Forensic report {report_id} issued.")
+            if action == "addendum":
+                report_id, addendum_text = arguments[2:]
+                updated = add_report_addendum(
+                    exam, report_id=report_id, text=addendum_text,
+                    actor_ref="player", tick=tick,
+                    event_id=f"{examination_id}:addendum:{tick}",
+                )
+                self._forensic_examinations[examination_id] = updated
+                return CommandResult(True, f"Addendum added to report {report_id}; original report retained.")
+            return CommandResult(False, "Unsupported forensic action.")
+        except (ForensicError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Forensic examination command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
         """Player-facing BP19 commands backed by the injected BP38 record store."""
