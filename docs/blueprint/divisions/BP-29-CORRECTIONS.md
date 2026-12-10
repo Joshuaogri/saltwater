@@ -3,7 +3,7 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
 **Status:** COMPLETE — compact single-player gameplay scope
-**Automated verification:** PASSED — compile and both BP29 domain/player-interface suites in GitHub Actions run `48555978216`
+**Automated verification:** PASSED — BP29 domain and player-interface suites (12/12 tests) in GitHub Actions run `48560535706`; focused job `fast-corrections` completed successfully.
 
 ## Simple operating model
 
@@ -36,16 +36,15 @@ BP29 receives a sentence issued by BP28 and records how it is carried out. It su
 - Text-first, minimal and reference-only. No Neon writes or database persistence.
 - All actions carry unique event IDs, NPC/player attribution and monotonic in-game ticks.
 
-
 ---
 
 ## BP17–BP44 formal acceptance catalogue authority
 
-The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+The formal sign-off catalogue for this division is the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
 
 ## Player-facing compact implementation
 
-The existing BP29 runtime is now connected to the text-first player interface through the `corrections` command. It reuses BP28 court proceedings and the existing BP29 domain functions; no new service or database is introduced.
+The existing BP29 runtime is connected to the text-first player interface through the `corrections` command. It reuses BP28 court proceedings and the existing BP29 domain functions; no new service or database is introduced.
 
 - `corrections list` and `corrections show <execution-id>`
 - `corrections receive <execution-id> <proceeding-id> <person-ref> <sentence-ref> <CUSTODIAL|COMMUNITY> <facility-ref|-> "<reason>"` — accepts only the exact sentence on the linked BP28 proceeding after a GUILTY verdict, for the same person.
@@ -56,4 +55,4 @@ The existing BP29 runtime is now connected to the text-first player interface th
 
 NPC Director actors handle correctional receipt, admission, supervision, completion and release execution. The player-facing records are in-session only; no durable persistence or Neon write is claimed.
 
-Focused coverage is in `tests/pkg001/test_bp29_corrections.py` and `tests/pkg001/test_bp29_player_interface.py`. Both suites passed in the independent `BP29 focused verification` workflow (run `48555978216`); compile also passed. The broader fast-feedback matrix was repeatedly cancelled by its shared concurrency setting, so this focused run is the authoritative BP29 verification. The implementation remains in-session only: durable restart persistence and Neon changes are not claimed.
+Focused verification ran `python -m unittest tests.pkg001.test_bp29_corrections tests.pkg001.test_bp29_player_interface -v`. All **12 tests passed** in 0.004 seconds in GitHub Actions run [48560535706](https://github.com/Joshuaogri/saltwater/actions/runs/48560535706), job `fast-corrections`. The broader workflow contains unrelated jobs and is not the BP29 completion gate; this focused job is the authoritative BP29 verification. Durable restart persistence and Neon changes are not claimed.
