@@ -223,7 +223,7 @@ def describe_skill_course(course_ref):
                       f"  Outcome: {module.learning_outcome}", f"  Assignment: {module.assignment}"))
     lines.extend((f"Final assessment: {guide.final_assessment}",
                   "Delivery: NPC instructor, scheduled class, learning journal, practical or case work, feedback and reassessment through BP32."))
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 FITNESS_PROGRAMMES = (
 ("FIT-JOG","Saltwater Jogging League","1 km foundation → 3 km bronze → 5 km silver → 8 km gold → endurance capstone","distance points, pace stars, consistency streaks and NPC league standings"),
