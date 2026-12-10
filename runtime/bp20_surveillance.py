@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 METHODS = frozenset({"PHYSICAL", "FIXED_SOURCE", "MOBILE_SOURCE"})
-STATES = frozenset({"PLANNED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"})
+STATES = frozenset({"PLANNED", "AUTHORIZED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"})
 SOURCE_STATES = frozenset({"AVAILABLE", "DEGRADED", "UNAVAILABLE", "RETIRED"})
 
 
@@ -43,6 +43,9 @@ class SurveillanceSource:
     description: str
     location_ref: str
     limitations: str
+    owner_ref: str
+    effective_from_tick: int
+    effective_to_tick: int | None = None
     status: str = "AVAILABLE"
 
 
@@ -55,6 +58,17 @@ class Observation:
     description: str
     certainty: str
     limitation: str
+    context: str
+    method: str
+
+
+@dataclass(frozen=True, slots=True)
+class SurveillanceDerivative:
+    derivative_id: str
+    content: str
+    source_observation_ids: tuple[str, ...]
+    actor_ref: str
+    tick: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +95,7 @@ class SurveillanceOperation:
     observations: tuple[Observation, ...]
     events: tuple[SurveillanceEvent, ...]
     external_source_refs: tuple[str, ...] = ()
+    derivatives: tuple[SurveillanceDerivative, ...] = ()
 
 
 def _event(op: SurveillanceOperation, *, event_id: str, kind: str,
@@ -116,7 +131,10 @@ def create_operation(*, operation_id: str, case_id: str, investigation_id: str,
 
 def register_source(op: SurveillanceOperation, *, source_id: str, source_type: str,
                     description: str, location_ref: str, limitations: str,
-                    actor_ref: str, tick: int, event_id: str) -> SurveillanceOperation:
+                    actor_ref: str, tick: int, event_id: str,
+                    owner_ref: str | None = None,
+                    effective_from_tick: int | None = None,
+                    effective_to_tick: int | None = None) -> SurveillanceOperation:
     if op.status not in {"PLANNED", "ACTIVE", "PAUSED"}:
         raise SurveillanceError("sources can only be registered on an open operation")
     if source_type not in METHODS:
@@ -124,9 +142,17 @@ def register_source(op: SurveillanceOperation, *, source_id: str, source_type: s
     source_id = _required(source_id, "source_id")
     if any(s.source_id == source_id for s in op.sources):
         raise SurveillanceError("source IDs must be unique within an operation")
+    owner = _required(owner_ref or actor_ref, "owner_ref")
+    effective_from = _tick(tick if effective_from_tick is None else effective_from_tick)
+    if effective_to_tick is not None:
+        effective_to = _tick(effective_to_tick)
+        if effective_to < effective_from:
+            raise SurveillanceError("source effective period is invalid")
+    else:
+        effective_to = None
     source = SurveillanceSource(source_id, source_type,
         _required(description, "description"), _required(location_ref, "location_ref"),
-        _required(limitations, "limitations"))
+        _required(limitations, "limitations"), owner, effective_from, effective_to)
     events = _event(op, event_id=event_id, kind="SOURCE_REGISTERED",
                     actor_ref=actor_ref, tick=tick, reason=f"Registered {source_id}")
     return replace(op, sources=op.sources + (source,), events=events)
@@ -149,7 +175,8 @@ def set_source_status(op: SurveillanceOperation, *, source_id: str, status: str,
 def set_operation_state(op: SurveillanceOperation, *, state: str, actor_ref: str,
                         tick: int, event_id: str, reason: str) -> SurveillanceOperation:
     allowed = {
-        "PLANNED": {"ACTIVE", "CANCELLED"},
+        "PLANNED": {"AUTHORIZED", "ACTIVE", "CANCELLED"},
+        "AUTHORIZED": {"ACTIVE", "CANCELLED"},
         "ACTIVE": {"PAUSED", "COMPLETED", "CANCELLED"},
         "PAUSED": {"ACTIVE", "COMPLETED", "CANCELLED"},
         "COMPLETED": set(), "CANCELLED": set(),
@@ -166,7 +193,8 @@ def set_operation_state(op: SurveillanceOperation, *, state: str, actor_ref: str
 def record_observation(op: SurveillanceOperation, *, observation_id: str,
                        source_id: str, observer_ref: str, tick: int,
                        description: str, certainty: str, limitation: str,
-                       event_id: str) -> SurveillanceOperation:
+                       event_id: str, context: str | None = None,
+                       method: str | None = None) -> SurveillanceOperation:
     if op.status != "ACTIVE":
         raise SurveillanceError("observations require an active operation")
     source = next((s for s in op.sources if s.source_id == source_id), None)
@@ -178,9 +206,15 @@ def record_observation(op: SurveillanceOperation, *, observation_id: str,
     tick = _tick(tick, op.start_tick)
     if op.events and tick < op.events[-1].tick:
         raise SurveillanceError("observation tick must be monotonic")
+    if tick < source.effective_from_tick or (
+        source.effective_to_tick is not None and tick > source.effective_to_tick
+    ):
+        raise SurveillanceError("source is outside its effective period")
     observation = Observation(oid, source_id, _actor(observer_ref), tick,
         _required(description, "description"), _required(certainty, "certainty"),
-        _required(limitation, "limitation"))
+        _required(limitation, "limitation"),
+        _required(context or source.location_ref, "context"),
+        _required(method or source.source_type, "method"))
     events = _event(op, event_id=event_id, kind="OBSERVATION_RECORDED",
                     actor_ref=observer_ref, tick=tick, reason=f"Observation {oid}")
     return replace(op, observations=op.observations + (observation,), events=events)
@@ -197,6 +231,31 @@ def link_source_record(op: SurveillanceOperation, *, source_ref: str,
                     actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(op, external_source_refs=op.external_source_refs + (source_ref,),
                    events=events)
+
+
+def record_derivative(op: SurveillanceOperation, *, derivative_id: str,
+                      content: str, source_observation_ids: tuple[str, ...],
+                      actor_ref: str, tick: int, event_id: str,
+                      reason: str) -> SurveillanceOperation:
+    """Append a short summary linked to existing observations; originals stay unchanged."""
+    if op.status not in {"ACTIVE", "PAUSED", "COMPLETED"}:
+        raise SurveillanceError("derivatives require an existing operation record")
+    derivative_id = _required(derivative_id, "derivative_id")
+    if any(item.derivative_id == derivative_id for item in op.derivatives):
+        raise SurveillanceError("derivative IDs must be unique")
+    source_ids = tuple(source_observation_ids)
+    known = {item.observation_id for item in op.observations}
+    if not source_ids or len(set(source_ids)) != len(source_ids) or any(
+        source_id not in known for source_id in source_ids
+    ):
+        raise SurveillanceError("derivative must link existing unique observations")
+    item = SurveillanceDerivative(
+        derivative_id, _required(content, "content"), source_ids,
+        _actor(actor_ref), _tick(tick, op.start_tick)
+    )
+    events = _event(op, event_id=event_id, kind="DERIVATIVE_RECORDED",
+                    actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(op, derivatives=op.derivatives + (item,), events=events)
 
 
 @dataclass(frozen=True, slots=True)
