@@ -126,6 +126,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("scene", "Manage fictional crime-scene records", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|note|recovery"),
     _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
     _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
+    _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -683,6 +684,57 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Unknown forensic finding kind.",
                 supplied_token=supplied,
             ))
+    elif definition.token == "arrest":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "arrest list"),
+            "consider": (7, 'arrest consider <arrest-id> <case-ref> <person-ref> <grounds-ref[,grounds-ref]> <authority-ref> "<purpose>"'),
+            "show": (2, "arrest show <arrest-id>"),
+            "decide": (5, 'arrest decide <arrest-id> <AUTHORISED|NOT_AUTHORISED|DEFERRED> <decision-ref> "<reason>"'),
+            "execute": (4, 'arrest execute <arrest-id> <COMPLETED|FAILED|CANCELLED> "<reason>"'),
+            "warrant": (8, 'arrest warrant <warrant-id> <case-ref> <target-ref> <PERSON|PREMISES|VEHICLE|PROPERTY> <scope[,scope]> <authority-ref> <expiry-ref>'),
+            "warrant-show": (2, "arrest warrant-show <warrant-id>"),
+            "warrant-decide": (4, 'arrest warrant-decide <warrant-id> <ISSUED|PARTIALLY_ISSUED|REFUSED> "<reason>"'),
+            "warrant-update": (5, 'arrest warrant-update <warrant-id> <SUSPENDED|REVOKED|EXPIRED|EXECUTED|PARTIALLY_EXECUTED|UNSUCCESSFUL|ISSUED> <new-expiry-ref|-> "<reason>"'),
+            "search": (7, 'arrest search <search-id> <case-ref> <target-ref> <PERSON|PREMISES|VEHICLE|PROPERTY> <authority-ref> <scope[,scope]>'),
+            "search-show": (2, "arrest search-show <search-id>"),
+            "search-state": (4, 'arrest search-state <search-id> <AUTHORISED|IN_PROGRESS|COMPLETED|PARTIAL|ABANDONED|CANCELLED> "<reason>"'),
+            "seizure": (5, 'arrest seizure <search-id> <BP23-exhibit-ref> <authority-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use arrest list|consider|show|decide|execute|warrant|warrant-show|warrant-decide|warrant-update|search|search-show|search-state|seizure.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Arrest command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "decide" and args[2] not in {"AUTHORISED", "NOT_AUTHORISED", "DEFERRED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown arrest decision.", supplied_token=supplied))
+        if action == "execute" and args[2] not in {"COMPLETED", "FAILED", "CANCELLED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown arrest execution outcome.", supplied_token=supplied))
+        if action in {"warrant", "search"}:
+            kind_index = 4 if action == "warrant" else 4
+            if args[kind_index] not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
+                return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant/search target kind.", supplied_token=supplied))
+            refs_index = 5 if action == "warrant" else 6
+            if any(not ref.strip() for ref in args[refs_index].split(",")):
+                return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Scope entries must be comma-separated non-empty references.", supplied_token=supplied))
+        if action == "warrant-decide" and args[2] not in {"ISSUED", "PARTIALLY_ISSUED", "REFUSED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant decision.", supplied_token=supplied))
+        if action == "warrant-update" and args[2] not in {"SUSPENDED", "REVOKED", "EXPIRED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL", "ISSUED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant update.", supplied_token=supplied))
+        if action == "search-state" and args[2] not in {"AUTHORISED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "ABANDONED", "CANCELLED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown search state.", supplied_token=supplied))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
