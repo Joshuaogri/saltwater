@@ -124,6 +124,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
     _definition("scene", "Manage fictional crime-scene records", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|note|recovery"),
+    _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -151,6 +152,7 @@ def render_command_help() -> str:
                   " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
                   " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
                   " [list|create|show|state|access|area|area-status|note|recovery]" if item.token == "scene" else
+                  " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -606,6 +608,39 @@ def parse_player_command(
         if action == "area-status" and args[3] not in {"PLANNED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "INACCESSIBLE", "DEFERRED"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unknown search-area state.",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "evidence":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "evidence list"),
+            "register": (7, 'evidence register <exhibit-id> <category> <source-ref> <scene-ref|-> <case-ref|-> "<description>"'),
+            "show": (2, "evidence show <exhibit-id>"),
+            "custody": (4, "evidence custody <exhibit-id> <custodian-ref> <location-ref>"),
+            "transfer": (5, 'evidence transfer <exhibit-id> <transfer-id> <receiving-custodian-ref> "<purpose>"'),
+            "accept": (5, 'evidence accept <exhibit-id> <transfer-id> <receiving-location-ref> "<reason>"'),
+            "reject": (4, 'evidence reject <exhibit-id> <transfer-id> "<reason>"'),
+            "condition": (6, 'evidence condition <exhibit-id> <condition-id> <assessor-ref> "<description>" "<limitation>"'),
+            "package": (5, 'evidence package <exhibit-id> <package-ref> <seal-ref> "<purpose>"'),
+            "forensic-submit": (5, 'evidence forensic-submit <exhibit-id> <submission-ref> <lab-ref> "<purpose>"'),
+            "forensic-return": (6, 'evidence forensic-return <exhibit-id> <lab-ref> <custodian-ref> <location-ref> "<reason>"'),
+            "quarantine": (3, 'evidence quarantine <exhibit-id> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use evidence list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Evidence command values cannot be blank.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
