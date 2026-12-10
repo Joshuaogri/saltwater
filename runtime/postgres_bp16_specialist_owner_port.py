@@ -255,6 +255,16 @@ class PostgresBP16SpecialistOwnerPort:
                         or latest_snapshot != snapshot):
                     raise ValueError("specialist owner snapshot and append-only event history do not reconcile")
                 source_record = _decode(snapshot)
+                if owner == "BP17" and getattr(source_record, "confidentiality_state", "OPEN") in {"RESTRICTED", "SEALED"}:
+                    required_purpose = (
+                        "participant_sealed_read"
+                        if source_record.confidentiality_state == "SEALED"
+                        else "participant_confidential_read"
+                    )
+                    require_source_read(
+                        access_policy, actor_ref=actor_ref,
+                        source_ref=record_ref, purpose=required_purpose,
+                    )
                 actual_type = f"{source_record.__class__.__module__}.{source_record.__class__.__name__}"
                 if actual_type != record_type or OWNER_MODULES[owner].__name__ != source_record.__class__.__module__:
                     raise ValueError("stored specialist source record type does not match its owner")
