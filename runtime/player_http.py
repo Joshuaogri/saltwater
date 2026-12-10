@@ -9,7 +9,25 @@ import json
 import re
 from typing import Callable, Any
 
-from runtime.player_host_adapter import (
+from runtime.player_commands import parse_player_command\nfrom runtime.player_host_adapter import (
+    HostCommandRequest,
+    TrustedHostContext,
+    TrustedPlayerHostAdapter,
+)
+
+MAX_BODY_BYTES = 2048
+_WORKSPACESSGI transport for the existing PKG-006 player host adapter.
+
+The hosting application must authenticate its own session and supply a trusted
+context resolver. Browser requests never provide identity or credentials.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Callable, Any
+
+from runtime.player_commands import parse_player_command\nfrom runtime.player_host_adapter import (
     HostCommandRequest,
     TrustedHostContext,
     TrustedPlayerHostAdapter,
@@ -31,17 +49,12 @@ _INSPECT = re.compile(
 def _allowed_command(value: Any) -> bool:
     if not isinstance(value, str) or not value or len(value) > 256 or value != value.strip():
         return False
-    parts = value.split()
-    token = parts[0].lower() if parts else ""
-    if token not in _ALLOWED:
+    parsed = parse_player_command(value)
+    if not parsed.ok or parsed.command.token == "bingo":
         return False
-    if token == "workspace":
-        return len(parts) == 2 and parts[1] in _WORKSPACES
-    if token == "find":
-        return bool(_FIND.fullmatch(value))
-    if token == "inspect":
-        return bool(_INSPECT.fullmatch(value))
-    return len(parts) == 1
+    if parsed.command.token == "workspace":
+        return len(parsed.command.arguments) == 1 and parsed.command.arguments[0] in _WORKSPACES
+    return True
 
 
 def create_player_command_wsgi_app(
