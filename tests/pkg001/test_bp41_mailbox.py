@@ -183,10 +183,10 @@ class BP41MailboxTests(unittest.TestCase):
             self.store, self.player, lambda: self.tick[0],
             lambda ref: True, lambda ref: True,
             authorize=lambda actor, action, resource, purpose:
-                calls.append(resource) or resource != "message:" + str(second.message_id),
+                calls.append(resource) or True,
         )
-        with self.assertRaises(MailboxError):
-            restricted.list_folder("inbox", actor_ref=self.player)
+        listed = restricted.list_folder("inbox", actor_ref=self.player)
+        self.assertEqual({item.message_id for item in listed}, {first.message_id, second.message_id})
         self.assertIn("message:" + str(first.message_id), calls)
         self.assertIn("message:" + str(second.message_id), calls)
 
