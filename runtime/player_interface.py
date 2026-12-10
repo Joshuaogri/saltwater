@@ -710,7 +710,7 @@ class PlayerCommandInterface:
                                 False,
                                 "Each alternative must use ID|CONFIDENCE|EXPLANATION|CAVEAT.",
                             )
-                        hypotheses.append(Hypothesis(*parts))
+                        hypotheses.append(Hypothesis(parts[0], parts[2], parts[1], parts[3]))
                 else:
                     hypotheses.append(Hypothesis("H1", explanation, confidence, caveat))
                 product = create_product(
