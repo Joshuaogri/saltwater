@@ -394,3 +394,53 @@ def link_source(record, *, source_ref, actor_ref, tick, reason, event_id,
     return replace(record, source_refs=record.source_refs + (source,),
                    source_versions=record.source_versions + ((source, source_version),),
                    events=record.events + (event,))
+
+
+
+class BP17AccessError(PermissionError):
+    """Participant information disclosure was denied."""
+
+
+def authorised_participant_view_bp42(record: ParticipantRecord, *,
+                                     participant_id: str, actor,
+                                     policy, purpose: str = "participant_record_access",
+                                     fields: tuple[str, ...] = (
+                                         "roles", "needs_state", "source_refs",
+                                         "events", "contact_verification",
+                                         "confidentiality_state",
+                                     )) -> dict:
+    """Return a recipient-specific BP42 projection of a participant record."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(record, ParticipantRecord):
+        raise BP17AccessError("a canonical BP17 participant record is required")
+    if not isinstance(actor, GameActor) or not isinstance(policy, GameAccessPolicy):
+        raise BP17AccessError("canonical BP42 actor and policy are required")
+    pid = _required(participant_id, "participant_id")
+    role = next((item for item in record.roles if item.participant_id == pid), None)
+    if role is None:
+        raise BP17AccessError("participant role is not part of this record")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP17AccessError("a declared participant access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP17AccessError("an explicit unique field projection is required")
+    resource = f"case/{role.case_id}/participant/{pid}"
+    try:
+        policy.require(actor, action="participant.read",
+                       resource=resource, purpose=purpose)
+        policy.require_sources(
+            actor, tuple(record.source_refs), action="read",
+            purpose=f"{purpose}:source",
+        )
+        payload = asdict(record)
+        if any(name not in payload for name in fields):
+            raise BP17AccessError("requested participant field is not part of the record")
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="participant.read_field", resource=resource,
+            purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP17AccessError("BP42 denied participant disclosure") from exc
