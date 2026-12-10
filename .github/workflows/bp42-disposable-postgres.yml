@@ -86,4 +86,4 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Run BP42 and protected-output regression suites
         run: |
-          python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer tests.pkg001.test_authorization tests.pkg001.test_bp16_access tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp41_notifications_reporting -v
+          python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_audit_survives_new_connection_and_rejects_update_delete tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer tests.pkg001.test_authorization tests.pkg001.test_bp16_access tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp41_notifications_reporting -v
