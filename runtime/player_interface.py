@@ -79,7 +79,9 @@ class PlayerCommandInterface:
         self.surveillance_store = surveillance_store
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
-        self._intelligence_items: dict[str, Any] = {}\n        self._intelligence_products: dict[str, Any] = {}\n        self._intelligence_disseminations: dict[str, Any] = {}
+        self._intelligence_items: dict[str, Any] = {}
+        self._intelligence_products: dict[str, Any] = {}
+        self._intelligence_disseminations: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
