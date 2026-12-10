@@ -218,3 +218,18 @@ test("player console safely executes local navigation commands only", () => {
   assert.match(app, /id="player-command-form"/);
   assert.match(app, /id="player-command-input"/);
 });
+
+test("BP40 console reports the real backend bridge and its unconnected host boundary", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const runtime = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_command_runtime.py"), "utf8");
+  const adapter = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_host_adapter.py"), "utf8");
+  const contract = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "docs", "integration", "CHATGPT-PLAYER-RUNTIME-CONTRACT.md"), "utf8");
+  assert.match(runtime, /class PostgresPlayerCommandRuntime/);
+  assert.match(runtime, /bind_authorized_player_commands/);
+  assert.match(adapter, /class TrustedPlayerHostAdapter/);
+  assert.match(adapter, /PostgresPlayerCommandRuntime/);
+  assert.match(contract, /No public endpoint, MCP server, ChatGPT app\/plugin/);
+  assert.match(app, /PKG-005 implements the authenticated PostgreSQL player command runtime/);
+  assert.match(app, /PKG-006 implements the trusted host adapter/);
+  assert.match(app, /No browser credential is accepted/);
+});
