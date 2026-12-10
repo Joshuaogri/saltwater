@@ -2,7 +2,9 @@ import unittest
 
 from runtime.bp32_academy_programmes import (
     COURSES, CADRES, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES,
-    courses_for, describe_course, academy_catalogue_summary,
+    courses_for, describe_course, academy_catalogue_summary, obligations_for_person,
+    obligation_status, book_obligation, assess_obligation, create_honours_referral,
+    assess_honours_referral, issue_honours,
 )
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_commands import parse_player_command
@@ -33,6 +35,33 @@ class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
         self.assertEqual(len(RANGE_EXERCISES), 100)
         self.assertEqual(len(DRONE_EXERCISES), 100)
         self.assertEqual(len({x.exercise_ref for x in RANGE_EXERCISES + DRONE_EXERCISES}), 200)
+
+    def test_mandatory_obligations_due_overdue_remedial_and_renewal(self):
+        chief = obligations_for_person("CHIEF-1", "CHIEF", 1)
+        refs = {x.requirement_ref for x in chief}
+        self.assertIn("M-LEGAL", refs)
+        self.assertIn("M-CHIEF", refs)
+        legal = next(x for x in chief if x.requirement_ref == "M-LEGAL")
+        self.assertEqual(obligation_status(legal, 12), "DUE")
+        self.assertEqual(obligation_status(legal, 13), "OVERDUE")
+        booked = book_obligation(legal, 13)
+        self.assertEqual(obligation_status(booked, 13), "BOOKED")
+        failed = assess_obligation(booked, "FAIL", 13)
+        self.assertEqual(failed.status, "REMEDIAL_REQUIRED")
+        passed = assess_obligation(failed, "PASS", 14)
+        self.assertEqual(passed.status, "RENEWED")
+        self.assertEqual(passed.due_month, 26)
+
+    def test_honours_requires_individual_assessment_and_authorised_issue(self):
+        referral = create_honours_referral("HON-1", "OP-1", "PERSON-1", "BRAVERY", "Individual contribution")
+        rejected = assess_honours_referral(referral, 65, 95, "ASSESSOR-1", "Contribution did not meet standard")
+        self.assertEqual(rejected.status, "NOT_RECOMMENDED")
+        with self.assertRaisesRegex(ValueError, "individually recommended"):
+            issue_honours(rejected, "AUTH-1", "Citation", "Issue award")
+        recommended = assess_honours_referral(referral, 90, 88, "ASSESSOR-1", "Exceptional individual contribution")
+        issued = issue_honours(recommended, "HONOURS-BOARD", "For exceptional service during OP-1", "Approved by panel")
+        self.assertEqual(issued.status, "ISSUED")
+        self.assertEqual(issued.person_ref, "PERSON-1")
 
     def test_filters_and_summary_are_useful(self):
         self.assertTrue(courses_for(school_ref="AVIATION"))
@@ -72,12 +101,43 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         )
         self.assertFalse(repeated.ok)
 
+    def test_player_can_run_mandatory_training_and_honours_workflows(self):
+        created = self.interface.execute("academy obligations CHIEF-1 CHIEF")
+        self.assertTrue(created.ok, created.message)
+        self.assertIn("M-CHIEF", created.message)
+        self.assertTrue(self.interface.execute("academy calendar 14").ok)
+        overdue = self.interface.execute("academy obligation-show CHIEF-1")
+        self.assertIn("OVERDUE", overdue.message)
+        self.assertTrue(self.interface.execute("academy obligation-book CHIEF-1 M-LEGAL").ok)
+        self.assertIn("RENEWED", self.interface.execute(
+            "academy obligation-result CHIEF-1 M-LEGAL PASS"
+        ).message)
+        self.assertTrue(self.interface.execute(
+            'academy honours-refer HON-1 OP-1 PERSON-1 BRAVERY "Documented individual contribution"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'academy honours-assess HON-1 90 92 NPC-HONOURS-ASSESSOR "Exceptional contribution"'
+        ).ok)
+        issued = self.interface.execute(
+            'academy honours-issue HON-1 HONOURS-BOARD "For exceptional individual contribution during OP-1" "Approved medal issue"'
+        )
+        self.assertTrue(issued.ok, issued.message)
+        self.assertIn("ISSUED", issued.message)
+
     def test_new_academy_command_grammar(self):
         valid = (
             "academy curriculum", "academy courses", "academy courses AVIATION",
             "academy course AVIATION-003", "academy cadres", "academy mandatory",
             "academy practicals", "academy practicals DRONE_SIMULATOR",
             'academy exercise RANGE RANGE-001 80 "Simulator attempt"',
+            "academy calendar 12", "academy obligations PERSON-1 CHIEF",
+            "academy obligation-show PERSON-1", "academy obligation-book PERSON-1 M-LEGAL",
+            "academy obligation-result PERSON-1 M-LEGAL PASS", "academy credit RECORD-1",
+            "academy transcript PERSON-1",
+            'academy honours-refer HON-1 OP-1 PERSON-1 MERIT "Reason"',
+            "academy honours-show HON-1",
+            'academy honours-assess HON-1 80 85 NPC-ASSESSOR "Notes"',
+            'academy honours-issue HON-1 AUTH "Citation" "Reason"',
         )
         for command in valid:
             self.assertTrue(parse_player_command(command).ok, command)
