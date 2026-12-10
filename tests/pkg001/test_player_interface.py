@@ -550,6 +550,56 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("Use resume", result.message)
         self.assertEqual(self.kernel.status().lifecycle, Lifecycle.PAUSED)
 
+    def test_bp24_forensic_player_commands_request_examine_review_and_issue_report(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        requested = self.interface.execute(
+            'forensics request FX-PLAY CASE-1 EX-PLAY "Trace comparison" "Can these submitted samples be compared?" TRACE METHOD-1 AUTH-1'
+        )
+        self.assertTrue(requested.ok, requested.message)
+        accepted = self.interface.execute(
+            'forensics status FX-PLAY ACCEPTED npc-director:examiner-1 METHOD-1 "NPC Director assigns examiner"'
+        )
+        self.assertTrue(accepted.ok, accepted.message)
+        started = self.interface.execute(
+            'forensics status FX-PLAY IN_PROGRESS - - "Examination started"'
+        )
+        self.assertTrue(started.ok, started.message)
+        finding = self.interface.execute(
+            'forensics finding FX-PLAY F-1 OBSERVATION "A feature is visible in the submitted description" "No original material was independently inspected" -'
+        )
+        self.assertTrue(finding.ok, finding.message)
+        completed = self.interface.execute(
+            'forensics status FX-PLAY COMPLETED - - "Examination completed"'
+        )
+        self.assertTrue(completed.ok, completed.message)
+        reviewed = self.interface.execute(
+            'forensics status FX-PLAY REVIEWED - - "Player completed review"'
+        )
+        self.assertTrue(reviewed.ok, reviewed.message)
+        report = self.interface.execute("forensics report FX-PLAY REPORT-1")
+        self.assertTrue(report.ok, report.message)
+        addendum = self.interface.execute(
+            'forensics addendum FX-PLAY REPORT-1 "Clarification: this is not an identification conclusion"'
+        )
+        self.assertTrue(addendum.ok, addendum.message)
+        shown = self.interface.execute("forensics show FX-PLAY")
+        self.assertIn("ISSUED", shown.message)
+        self.assertIn("npc-director:examiner-1", shown.message)
+        self.assertIn("No original material was independently inspected", shown.message)
+        self.assertIn("REPORT-1 v2", shown.message)
+        self.assertIn("Clarification:", shown.message)
+        self.assertIn("FX-PLAY", self.interface.execute("forensics list").message)
+
+        rejected_request = self.interface.execute(
+            'forensics request FX-REJECT CASE-2 EX-2 "Initial review" "Is this item suitable?" TRACE METHOD-2 AUTH-2'
+        )
+        self.assertTrue(rejected_request.ok, rejected_request.message)
+        rejected = self.interface.execute(
+            'forensics status FX-REJECT REJECTED - - "Insufficient material"'
+        )
+        self.assertTrue(rejected.ok, rejected.message)
+        self.assertIn("REJECTED", self.interface.execute("forensics show FX-REJECT").message)
+
     def test_commands_reject_arguments_and_malformed_quotes(self):
         self.assertFalse(self.interface.execute("status extra").ok)
         self.assertFalse(self.interface.execute('"unterminated').ok)
