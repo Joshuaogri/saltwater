@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|cadres|mandatory|practicals|exercise|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|cadres|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1026,6 +1026,17 @@ def parse_player_command(
             "mandatory": (0, 0, "academy mandatory"),
             "practicals": (0, 1, "academy practicals [RANGE_SIMULATOR|DRONE_SIMULATOR]"),
             "exercise": (4, 4, 'academy exercise <RANGE|DRONE> <exercise-ref> <score-0-100> "<notes>"'),
+            "calendar": (1, 1, "academy calendar <month>"),
+            "obligations": (2, 2, "academy obligations <person-ref> <cadre>"),
+            "obligation-show": (1, 1, "academy obligation-show <person-ref>"),
+            "obligation-book": (2, 2, "academy obligation-book <person-ref> <requirement-ref>"),
+            "obligation-result": (3, 3, "academy obligation-result <person-ref> <requirement-ref> <PASS|FAIL|DEFERRED>"),
+            "credit": (1, 1, "academy credit <qualified-training-record-id>"),
+            "transcript": (1, 1, "academy transcript <person-ref>"),
+            "honours-refer": (5, 5, 'academy honours-refer <referral-ref> <operation-ref> <person-ref> <award-class> "<reason>"'),
+            "honours-show": (1, 1, "academy honours-show <referral-ref>"),
+            "honours-assess": (5, 5, 'academy honours-assess <referral-ref> <contribution-0-100> <criteria-0-100> <assessor-ref> "<notes>"'),
+            "honours-issue": (4, 4, 'academy honours-issue <referral-ref> <authority-ref> <citation> "<reason>"'),
             "recruit-start": (2, 2, "academy recruit-start <cohort-id> <person-ref>"),
             "recruit-show": (1, 1, "academy recruit-show <cohort-id>"),
             "recruit-month": (2, 2, "academy recruit-month <cohort-id> <months-1-6>"),
@@ -1063,6 +1074,30 @@ def parse_player_command(
         if action == "recruit-practical" and args[3] not in {str(x) for x in range(101)}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Practical score must be a whole number from 0 to 100.",
+                supplied_token=supplied,
+            ))
+        if action == "calendar" and (not args[1].isdigit() or int(args[1]) < 1):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Academy calendar month must be a positive whole number.",
+                supplied_token=supplied,
+            ))
+        if action in {"honours-assess", "exercise"}:
+            score_indexes = (2, 3) if action == "honours-assess" else (3,)
+            if any(args[index] not in {str(x) for x in range(101)} for index in score_indexes):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Assessment scores must be whole numbers from 0 to 100.",
+                    supplied_token=supplied,
+                ))
+        if action == "obligation-result" and args[3] not in {"PASS", "FAIL", "DEFERRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Outcome must be PASS, FAIL or DEFERRED.",
+                supplied_token=supplied,
+            ))
+        if action == "honours-refer" and args[4] not in {
+            "MERIT", "DISTINGUISHED_SERVICE", "BRAVERY", "LIFESAVING", "COMMENDATION", "TEAMWORK"
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unsupported honours award class.",
                 supplied_token=supplied,
             ))
     elif definition.token == "training":
