@@ -345,8 +345,6 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             ).ok)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_bp15_case_commands_parse_exact_show_and_assignment_forms(self):
         shown = parse_player_command("case show SW-CASE-15")
@@ -359,3 +357,7 @@ if __name__ == "__main__":
         self.assertEqual(assigned.command.permission_action, "player.command.case")
         self.assertFalse(parse_player_command("case assign SW-CASE-15 - - \"Reason\" BP15:SRC key").ok)
         self.assertFalse(parse_player_command("case assign SW-CASE-15").ok)
+
+
+if __name__ == "__main__":
+    unittest.main()
