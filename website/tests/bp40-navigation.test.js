@@ -213,7 +213,7 @@ test("player console keeps local navigation and sends game commands to the trust
     }
   };
   vm.createContext(ctx);
-  vm.runInContext("let playerCredential = 'test-session-credential';\\n" + app.slice(start, end), ctx);
+  vm.runInContext("let playerCredential = 'test-session-credential';\n" + app.slice(start, end), ctx);
   await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.deepEqual(calls, ["BP32"]);
   field.value = "recruit";
