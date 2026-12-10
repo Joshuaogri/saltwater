@@ -23,6 +23,7 @@ from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, a
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer)
+from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +95,7 @@ class PlayerCommandInterface:
         self._warrants: dict[str, Any] = {}
         self._searches: dict[str, Any] = {}
         self._custody_records: dict[str, Any] = {}
+        self._legal_processes: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -145,6 +147,8 @@ class PlayerCommandInterface:
             return self._arrest_command(command.arguments)
         if command.token == "custody":
             return self._custody_command(command.arguments)
+        if command.token == "legal":
+            return self._legal_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1095,6 +1099,72 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _legal_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP27 legal referral workflow; NPC Director controls legal decisions."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._legal_processes:
+                    return CommandResult(True, "No legal referrals.")
+                return CommandResult(True, "\\n".join(
+                    f"{x.referral_id} | {x.status} | case {x.case_ref} | person {x.person_ref}"
+                    for x in self._legal_processes.values()
+                ))
+            if action == "create":
+                referral_id, case_ref, person_ref, offence_ref, source_text, reason = arguments[1:]
+                if referral_id in self._legal_processes:
+                    return CommandResult(False, "That legal referral ID already exists.")
+                tick = self._advance_interview_tick()
+                record = create_referral(
+                    referral_id=referral_id, case_ref=case_ref, person_ref=person_ref,
+                    offence_ref=offence_ref, source_refs=tuple(source_text.split(",")),
+                    actor_ref="player", tick=tick, event_id=f"{referral_id}:created",
+                    reason=reason,
+                )
+                self._legal_processes[referral_id] = record
+                return CommandResult(True, f"Legal referral {referral_id} created.")
+            referral_id = arguments[1]
+            record = self._legal_processes.get(referral_id)
+            if record is None:
+                return CommandResult(False, "Legal referral not found.")
+            if action == "show":
+                lines = [
+                    f"Referral: {record.referral_id} | {record.status}",
+                    f"Case / person / offence: {record.case_ref} / {record.person_ref} / {record.offence_ref}",
+                    f"Sources: {', '.join(record.source_refs)}",
+                    f"Decision / charge: {record.decision_ref or 'None'} / {record.charge_ref or 'None'}",
+                    f"Disclosure references: {', '.join(record.disclosure_refs) or 'None'}",
+                    f"Court: {record.court_ref or 'Not filed'}",
+                ]
+                lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
+                return CommandResult(True, "\\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "submit":
+                updated = submit_referral(record, actor_ref="player", tick=tick,
+                    event_id=f"{referral_id}:submitted:{tick}", reason=arguments[2])
+            elif action == "decide":
+                decision, decision_ref, charge_ref, reason = arguments[2:]
+                updated = decide_referral(record, decision=decision, decision_ref=decision_ref,
+                    charge_ref=None if charge_ref == "-" else charge_ref,
+                    actor_ref="npc-director:legal-officer", tick=tick,
+                    event_id=f"{referral_id}:decision:{tick}", reason=reason)
+            elif action == "disclose":
+                updated = add_disclosure_reference(record, source_ref=arguments[2],
+                    actor_ref="npc-director:disclosure-clerk", tick=tick,
+                    event_id=f"{referral_id}:disclosure:{tick}", reason=arguments[3])
+            elif action == "file":
+                updated = file_with_court(record, court_ref=arguments[2], filing_ref=arguments[3],
+                    actor_ref="npc-director:prosecutor", tick=tick,
+                    event_id=f"{referral_id}:filed:{tick}", reason=arguments[4])
+            else:
+                return CommandResult(False, "Unsupported legal action.")
+            self._legal_processes[referral_id] = updated
+            return CommandResult(True, f"Legal referral {referral_id} is now {updated.status}.")
+        except (LegalProcessError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Legal command unavailable.")
 
     def _arrest_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP25 player workflow; BP23 retains ownership of exhibit custody."""
