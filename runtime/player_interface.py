@@ -6,7 +6,7 @@ is a persistent game save.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any, Callable
 from uuid import UUID
 
@@ -28,7 +28,8 @@ from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_heari
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
-from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
+from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
+from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
 from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
@@ -78,7 +79,8 @@ class PlayerCommandInterface:
                  investigation_service: PostgresBP16PlayerService | None = None,
                  npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
                  interview_store: Any | None = None,
-                 surveillance_store: Any | None = None):
+                 surveillance_store: Any | None = None,
+                 training_record_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -93,6 +95,7 @@ class PlayerCommandInterface:
         self.npc_interview_responder = npc_interview_responder
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
+        self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -115,7 +118,8 @@ class PlayerCommandInterface:
         self._recruit_cohorts: dict[str, Any] = {}
         self._academy_career_handoffs: dict[str, str] = {}
         self._academy_personnel_handoffs: dict[str, dict[str, str]] = {}
-        self._academy_appeals: dict[str, dict[str, str]] = {}\n        self._academy_eligibility: dict[str, Any] = {}
+        self._academy_appeals: dict[str, dict[str, str]] = {}
+        self._academy_eligibility: dict[str, Any] = {}
         self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
@@ -138,6 +142,7 @@ class PlayerCommandInterface:
         self._finance_budgets: dict[str, Any] = {}
         self._finance_commitments: dict[str, Any] = {}
         self._finance_journals: dict[str, Any] = {}
+        self._restore_training_state()
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -1812,6 +1817,43 @@ class PlayerCommandInterface:
             "remedial": remedial,
             "records": records_advanced,
         }
+
+    def _save_training_course(self, course: Course) -> None:
+        if not course.events:
+            return
+        event = course.events[-1]
+        self.training_record_store.create_record(
+            owner_domain="bp32", record_type="training_course", schema_version=1,
+            payload=asdict(course), references=(), source_ref="bp32:training-runtime",
+            actor_ref=event.actor_ref, recorded_tick=event.tick,
+            idempotency_key=f"course:{course.course_ref}:{course.version}:{event.event_id}",
+        )
+
+    def _save_training_record(self, learner: LearnerRecord) -> None:
+        if not learner.events:
+            return
+        event = learner.events[-1]
+        self.training_record_store.create_record(
+            owner_domain="bp32", record_type="training_learner", schema_version=1,
+            payload=asdict(learner), references=(), source_ref="bp32:training-runtime",
+            actor_ref=event.actor_ref, recorded_tick=event.tick,
+            idempotency_key=f"learner:{learner.record_id}:{event.event_id}",
+        )
+        self._training_records[learner.record_id] = learner
+
+    def _restore_training_state(self) -> None:
+        for stored in self.training_record_store.list_records("bp32", "training_course"):
+            payload = stored.payload()
+            payload["events"] = tuple(TrainingEvent(**event) for event in payload.get("events", ()))
+            course = Course(**payload)
+            self._training_courses[(course.course_ref, course.version)] = course
+        for stored in self.training_record_store.list_records("bp32", "training_learner"):
+            payload = stored.payload()
+            payload["events"] = tuple(TrainingEvent(**event) for event in payload.get("events", ()))
+            learner = LearnerRecord(**payload)
+            previous = self._training_records.get(learner.record_id)
+            if previous is None or len(learner.events) > len(previous.events):
+                self._training_records[learner.record_id] = learner
 
     def _academy_obligation_lines(self, person_ref: str) -> str:
         rows = [record for (person, _), record in self._academy_obligations.items() if person == person_ref]
