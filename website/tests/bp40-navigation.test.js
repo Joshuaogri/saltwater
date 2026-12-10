@@ -166,3 +166,24 @@ test("keyboard users can skip navigation and identify the active workspace", () 
   assert.match(app, /aria-current="page"/);
   assert.match(app, /\$\("view"\)\.focus\(\{preventScroll:true\}\)/);
 });
+
+test("nested routes retain their owning blueprint and Academy sidebar context", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("function activeBlueprintId(){");
+  const end = app.indexOf("function nav(){", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = { S: { page: "home" }, byId: { BP02:{}, BP04:{}, BP32:{}, BP38:{}, BP40:{}, BP43:{} } };
+  vm.createContext(ctx);
+  vm.runInContext(app.slice(start, end), ctx);
+  for (const [route, bp] of [
+    ["BP02","BP02"], ["section~BP04~2","BP04"],
+    ["section-detail~BP32~0~workflow","BP32"],
+    ["academy-school~INTELLIGENCE","BP32"], ["records","BP38"],
+    ["console","BP40"], ["tests","BP43"]
+  ]) {
+    ctx.S.page = route;
+    assert.equal(ctx.activeBlueprintId(), bp, route);
+  }
+  ctx.S.page = "academy-school~INTELLIGENCE";
+  assert.equal(ctx.quickWorkspaceActive("academy"), true);
+});
