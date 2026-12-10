@@ -90,8 +90,12 @@ def add_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=No
         raise InterviewError("speaker must be a registered participant")
     if kind not in TURN_KINDS:
         raise InterviewError("unknown turn kind")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= (record.turns[-1].tick if record.turns else record.events[-1].tick):
-        raise InterviewError("turn tick must increase")
+    latest_tick = max(
+        [event.tick for event in record.events]
+        + [turn.tick for turn in record.turns]
+    )
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
+        raise InterviewError("turn tick must increase beyond the latest interview event or turn")
     if turn_id in {t.turn_id for t in record.turns}:
         raise InterviewError("turn ID must be unique")
     if source_ref is not None and (not isinstance(source_ref, str) or not source_ref.strip()):
