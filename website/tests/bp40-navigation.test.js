@@ -344,7 +344,7 @@ test("BP40 pins every operational workspace and preserves its owning blueprint c
 test("BP40 asks before consequential game commands and preserves cancellation", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   assert.ok(app.includes("function requiresGameplayConfirmation(raw)"));
-  assert.ok(app.includes('window.confirm("This command changes Saltwater simulation records or runtime state. Continue?")'));
+  assert.ok(app.includes('window.confirm("Send this command to the game runtime?\\n\\n"+raw+"\\n\\nIt may change simulation records or runtime state.")'));
   assert.ok(app.includes("Cancelled. No game command was sent."));
   assert.ok(app.includes('training:["list","show"]'));
   assert.ok(app.includes('if(token==="start"||token==="pause"||token==="resume"||token==="quit"||token==="recruit")return true'));
