@@ -254,6 +254,29 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
             context_provider,
         )
 
+    def test_trusted_npc_interview_responder_reaches_composed_player_application(self):
+        responder = lambda record, npc_ref, kind, question, tick: {
+            "content": "No comment.", "source_ref": "BP17:MEMORY-1",
+            "known_source_refs": ("BP17:MEMORY-1",),
+        }
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "profile")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_interview_responder=responder,
+            )
+            runtime.execute("opaque-credential", "profile")
+        self.assertIs(
+            create_app.call_args.kwargs["npc_interview_responder"], responder,
+        )
+
     def test_npc_director_proposal_and_context_providers_must_be_paired(self):
         with self.assertRaises(TypeError):
             PostgresPlayerCommandRuntime(
