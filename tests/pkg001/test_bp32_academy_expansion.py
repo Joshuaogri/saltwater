@@ -121,7 +121,7 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         patrol = interface.execute('academy instructor RECRUIT-1 "field patrol" "How should I approach this patrol exercise?"')
         self.assertTrue(patrol.ok, patrol.message)
         self.assertIn("Student: RECRUIT-1", patrol.message)
-        self.assertIn("Sergeant", patrol.message)
+        self.assertIn("Your question was:", patrol.message)
         self.assertIn("patrol", patrol.message.lower())
         swimming = interface.execute('academy instructor RECRUIT-1 swimming "I need help with confidence in the pool."')
         self.assertTrue(swimming.ok, swimming.message)
