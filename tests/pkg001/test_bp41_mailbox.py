@@ -85,6 +85,14 @@ class BP41MailboxTests(unittest.TestCase):
         self.assertEqual(latest.version, 3)
         self.assertTrue(latest.payload()["archived"])
 
+    def test_sender_can_open_sent_copy_without_changing_recipient_read_state(self):
+        item = self.mailbox.send("person:1001", "Outbound", "Sent to another officer.")
+        opened = self.mailbox.open_message(item.message_id)
+        self.assertEqual(opened.message_id, item.message_id)
+        self.assertTrue(opened.unread)
+        with self.assertRaises(MailboxError):
+            self.mailbox.mark_read(item.message_id)
+
     def test_only_recipient_can_read_or_archive(self):
         item = self.mailbox.send("person:1001", "Outbound", "Sent to another officer.")
         with self.assertRaises(MailboxError):
