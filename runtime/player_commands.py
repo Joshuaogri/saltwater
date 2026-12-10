@@ -1322,7 +1322,7 @@ def parse_player_command(
                 ))
     elif definition.token == "mail":
         action = args[0] if args else "inbox"
-        if action in {"inbox", "sent", "archived"} and len(args) != 1 and not (not args and action == "inbox"):
+        if action in {"inbox", "sent", "archived", "notifications"} and len(args) != 1 and not (not args and action == "inbox"):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
                 f"mail {action} accepts no additional arguments.",
@@ -1345,10 +1345,10 @@ def parse_player_command(
                 'Use mail send <person-ref> "subject" "message".',
                 supplied_token=supplied,
             ))
-        if action not in {"inbox", "sent", "archived", "directory", "open", "read", "archive", "send"}:
+        if action not in {"inbox", "sent", "archived", "notifications", "directory", "open", "read", "archive", "send"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use mail directory|inbox|sent|archived|open|read|archive|send.",
+                "Use mail directory|inbox|notifications|sent|archived|open|read|archive|send.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
