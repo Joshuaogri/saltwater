@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Automated verification:** PENDING — focused player-interface tests added; GitHub Actions run is queued
 
 ## Simple operating model
 
@@ -40,3 +40,19 @@ BP28 receives a charge filing from BP27, lists and records a hearing, records ho
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact implementation
+
+The existing BP28 runtime is connected to the text-first player interface through the `court` command. The implementation reuses the BP28 domain functions and BP27 legal referral records; it adds no new service or database.
+
+- `court list` and `court show <proceeding-id>`
+- `court receive <proceeding-id> <legal-referral-id> <filing-ref>` — accepts only a BP27 referral already marked `FILED` with a charge and court reference.
+- `court hearing <proceeding-id> <hearing-ref> "<reason>"`
+- `court hear <proceeding-id> <HELD|ADJOURNED|CANCELLED> "<reason>"`
+- `court material <proceeding-id> <source-ref> <RECEIVED|ADMITTED|LIMITED|EXCLUDED|DISPUTED> "<reason>"`
+- `court verdict <proceeding-id> <GUILTY|NOT_GUILTY|DISMISSED|UNRESOLVED> <decision-ref> "<reason>"`
+- `court order <proceeding-id> <order-ref> <BAIL|REMAND|RELEASE|SENTENCE|OTHER> <sentence-ref|-> "<reason>"`
+
+NPC Director actors record court-clerk receipt and judge-controlled hearing outcomes, material treatment, verdicts and orders. Sentence orders require a guilty verdict. Court records retain references to BP27 filings and source material rather than copying or rewriting them. Records are in-session only; no durable persistence or Neon write is claimed.
+
+Focused coverage is in `tests/pkg001/test_bp28_courts_outcomes.py` and `tests/pkg001/test_bp28_player_interface.py`. The BP28 fast-feedback group runs both suites. **Do not mark BP28 complete until that group passes.**
