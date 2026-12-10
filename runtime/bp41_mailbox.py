@@ -253,6 +253,21 @@ class BP41MailboxService:
             )]
         return tuple(sorted(items, key=lambda m: (m.created_tick, str(m.message_id)), reverse=True))
 
+    def open_message(self, message_id: UUID) -> MailMessage:
+        """Open a message for either participant; only recipient opens change read state."""
+        if not isinstance(message_id, UUID):
+            raise MailboxError("message ID must be a UUID")
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+                       if row.payload().get("message_id") == str(message_id)), None)
+        if record is None:
+            raise MailboxError("message not found")
+        data = record.payload()
+        if self._player_ref not in {data.get("sender_ref"), data.get("recipient_ref")}:
+            raise MailboxError("message is not addressed to this player")
+        if data.get("recipient_ref") == self._player_ref:
+            return self.mark_read(message_id)
+        return self._decode(record)
+
     def mark_read(self, message_id: UUID) -> MailMessage:
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
