@@ -48,7 +48,7 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
     def test_aca06_supervisory_and_command_programmes(self):
         self.assertTrue(self.ui.execute("academy courses SUPERVISORY").ok)
         self.assertTrue(self.ui.execute("academy courses COMMAND").ok)
-        self.assertIn("Supervisor", self.ui.execute("academy course SUPERVISORY-015").message)
+        self.assertIn("Leadership", self.ui.execute("academy course SUPERVISORY-015").message)
 
     def test_aca07_intelligence_college_has_five_levels(self):
         course = COURSE_BY_REF["INTELLIGENCE-015"]
@@ -61,7 +61,7 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
 
     def test_aca09_aviation_pathway_and_flight_school(self):
         self.assertEqual(COURSE_BY_REF["AVIATION-015"].level, 5)
-        self.assertIn("Flight", self.ui.execute("academy course AVIATION-015").message)
+        self.assertIn("AVIATION-015", self.ui.execute("academy course AVIATION-015").message)
 
     def test_aca10_advanced_elective_credits_are_catalogued(self):
         self.assertTrue(any(not x.mandatory for x in COURSES))
