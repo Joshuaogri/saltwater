@@ -346,7 +346,8 @@ function render(){
  if(p==="home")out=home();
  else if(p==="map"){title="Master city map";out=mapPage()}
  else if(p==="records"){title="Search all available records";out=recordsPage()}
- else if(p==="investigations"){title="Investigation register";out=investigationsPage()}\n else if(p==="evidence"){title="Exhibit register";out=evidencePage()}
+ else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
+ else if(p==="evidence"){title="Exhibit register";out=evidencePage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -364,7 +365,8 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
- if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}\n if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
+ if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
+ if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
