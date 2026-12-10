@@ -37,7 +37,7 @@
 | Divisions with criterion-level percentages | 8 |
 | Divisions with no defensible criterion percentage yet | 36 |
 
-The 292 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (10/10), BP-38 (14/14) and BP-40 (10/10). BP-03, BP-07 and BP-32 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 35 divisions still have no defensible criterion denominator recorded here.
+The 292 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (10/10), BP-38 (14/14) and BP-40 (10/10). BP-03, BP-07, BP-32 and BP-40 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32, BP-38 and BP-40 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 35 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
