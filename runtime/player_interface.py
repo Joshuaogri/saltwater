@@ -22,7 +22,7 @@ from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
@@ -1049,8 +1049,8 @@ class PlayerCommandInterface:
             return CommandResult(False, "Unsupported evidence action.")
         except (EvidenceError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
-        except Exception as exc:
-            return CommandResult(False, f"Evidence command unavailable ({type(exc).__name__}).")
+        except Exception:
+            return CommandResult(False, "Evidence command unavailable.")
 
     def _custody_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP26 detention workflow; intake requires a completed BP25 arrest."""
@@ -1118,7 +1118,7 @@ class PlayerCommandInterface:
                     tick=tick, event_id=f"{custody_id}:transfer:{tick}", reason=reason)
             elif action == "resolve":
                 _, _, outcome, facility_ref, cell_ref, authority_ref, reason = arguments
-                updated = resolve_transfer(record, accepted=outcome == "ACCEPTED",
+                updated = resolve_custody_transfer(record, accepted=outcome == "ACCEPTED",
                     receiving_facility_ref=None if facility_ref == "-" else facility_ref,
                     receiving_cell_ref=None if cell_ref == "-" else cell_ref,
                     authority_ref=authority_ref, actor_ref="npc-director:receiving-officer",
