@@ -245,6 +245,31 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(outbox, [(record.record_id, "RECORD_CREATED")])
         self.assertEqual(integrity, (0, 0, 0))
 
+    def test_unregistered_reference_namespace_is_rejected(self):
+        with self.assertRaises(psycopg.errors.RaiseException):
+            self.store.create_record(
+                owner_domain="investigations", record_type="suspect.role",
+                schema_version=1, payload={"role": "witness", "status": "open"},
+                references=["unknown:target-1"], source_ref=self.source,
+                actor_ref="player", recorded_tick=100,
+                idempotency_key=f"bp38:unknown-ref:{uuid4().hex}",
+            )
+
+    def test_reference_namespace_owner_and_integrity_are_registered(self):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            namespace_owner = conn.execute(
+                "SELECT owning_blueprint FROM sw_core.record_reference_namespace_contract "
+                "WHERE namespace='case'"
+            ).fetchone()[0]
+            integrity = conn.execute(
+                "SELECT unregistered_schema_records,orphan_events,"
+                "unregistered_reference_namespaces,orphan_successors "
+                "FROM sw_core.canonical_record_integrity"
+            ).fetchone()
+        self.assertEqual(namespace_owner, "BP-15")
+        self.assertEqual(integrity, (0, 0, 0, 0))
+
+
     def test_schema_contract_registry_is_append_only(self):
         with self.assertRaises(psycopg.Error):
             with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
