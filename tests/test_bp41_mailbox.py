@@ -61,5 +61,6 @@ def test_read_and_archive_are_recipient_scoped_and_versioned():
     archived = mailbox.archive(incoming.message_id)
     assert archived.archived is True
     assert mailbox.list_folder("inbox") == ()
-    history = store.get_history(next(iter(store.list_records("bp41", "mail_message"))).record_id)
-    assert len(history) == 3
+    latest = store.list_records("bp41", "mail_message")[0]
+    assert latest.version == 3
+    assert latest.payload()["archived"] is True
