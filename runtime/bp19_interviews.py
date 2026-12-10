@@ -48,6 +48,7 @@ class Interview:
     created_tick: int
     turns: tuple[InterviewTurn, ...]
     events: tuple[InterviewEvent, ...]
+    participant_roles: tuple[tuple[str, str], ...] = ()
 
 
 def _actor(value):
@@ -133,3 +134,25 @@ def record_notice(record, *, notice, recipient_ref, authority_ref, actor, tick, 
     detail = f"{status}|{notice}|recipient={recipient_ref}|authority={authority_ref}"
     event = InterviewEvent(event_id, actor, tick, "NOTICE_" + status, detail)
     return replace(record, events=record.events + (event,))
+
+
+def assign_participant_role(record, *, person_ref, role, actor, tick, event_id):
+    """Record a simple episode-specific role for an existing participant."""
+    _actor(actor)
+    allowed = {"INTERVIEWEE", "INTERVIEWER", "RECORDER", "INTERPRETER",
+               "REPRESENTATIVE", "SUPPORT", "OBSERVER"}
+    if person_ref not in record.participants:
+        raise InterviewError("role assignment requires a registered participant")
+    if role not in allowed:
+        raise InterviewError("unknown interview participant role")
+    if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in record.events}:
+        raise InterviewError("event ID must be new and non-empty")
+    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns])
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
+        raise InterviewError("role tick must increase beyond the latest interview event or turn")
+    roles = dict(record.participant_roles)
+    roles[person_ref] = role
+    event = InterviewEvent(event_id, actor, tick, "PARTICIPANT_ROLE_ASSIGNED",
+                          f"participant={person_ref}|role={role}")
+    return replace(record, participant_roles=tuple(sorted(roles.items())),
+                   events=record.events + (event,))
