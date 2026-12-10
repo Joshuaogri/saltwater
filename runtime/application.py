@@ -570,6 +570,7 @@ def create_postgres_player_application(
         max_schedules_per_cycle=100,
         incident_supervisor=incident_supervisor,
         investigation_supervisor=npc_investigation_supervisor,
+        bp41_mailbox=bp41_mailbox,
     )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
