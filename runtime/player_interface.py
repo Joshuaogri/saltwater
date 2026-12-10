@@ -1428,6 +1428,14 @@ class PlayerCommandInterface:
                         return CommandResult(False, f"Pathway prerequisite: complete and qualify at least one Level {spec.level - 1} {spec.school_ref} course first.")
                 if record_id in self._training_records:
                     return CommandResult(False, "That learner record ID already exists.")
+                class_size = sum(
+                    1 for existing in self._training_records.values()
+                    if existing.course_ref == spec.course_ref
+                    and existing.course_version == "1"
+                    and existing.status in {"ENROLLED", "IN_PROGRESS", "COMPLETED"}
+                )
+                if class_size >= spec.capacity:
+                    return CommandResult(False, f"Class capacity reached for {spec.course_ref}: {spec.capacity} learners.")
                 key = (spec.course_ref, "1")
                 course = self._training_courses.get(key)
                 if course is None:
@@ -1521,6 +1529,64 @@ class PlayerCommandInterface:
                 self._academy_obligations[key] = assess_obligation(record, outcome, self._academy_calendar_month)
                 updated = self._academy_obligations[key]
                 return CommandResult(True, f"{person_ref} | {requirement_ref} | {updated.status} | {updated.last_outcome} | attempts {updated.attempts} | next due {updated.due_month}.")
+            if action == "qualification-action":
+                record_id, action_name, authority, evidence, reason = arguments[1:]
+                learner = self._training_records.get(record_id)
+                if learner is None:
+                    return CommandResult(False, "Training learner record not found.")
+                tick = self._advance_interview_tick()
+                updated = change_qualification_status(
+                    learner, action=action_name, authority_ref=authority,
+                    evidence_ref=evidence, actor_ref="player", tick=tick,
+                    event_id=f"{record_id}:qualification-{action_name.lower()}:{tick}",
+                    reason=reason,
+                )
+                self._training_records[record_id] = updated
+                return CommandResult(True, f"{record_id} | qualification {updated.status} | {updated.qualification_action_ref} | {updated.qualification_action_reason}")
+            if action == "handoff-show":
+                record_id = arguments[1]
+                handoff = self._academy_personnel_handoffs.get(record_id)
+                if handoff is None:
+                    return CommandResult(False, "No BP06/BP08 qualification handoff exists for that learner record.")
+                return CommandResult(True, "\n".join(f"{key}: {value}" for key, value in handoff.items()))
+            if action == "remedial":
+                failed_record_id, new_record_id, authority, reason = arguments[1:]
+                old_record = self._training_records.get(failed_record_id)
+                if old_record is None or old_record.status not in {"FAILED", "DEFERRED"}:
+                    return CommandResult(False, "Remedial enrolment requires a FAILED or DEFERRED learner record.")
+                if new_record_id in self._training_records:
+                    return CommandResult(False, "Remedial learner record ID already exists.")
+                course = self._training_courses[(old_record.course_ref, old_record.course_version)]
+                tick = self._advance_interview_tick()
+                retry = enrol(
+                    record_id=new_record_id, person_ref=old_record.person_ref,
+                    course=course, actor_ref="player", tick=tick,
+                    event_id=f"{new_record_id}:remedial-enrolled",
+                    reason=f"Remedial authority {authority}: {reason}",
+                )
+                self._training_records[new_record_id] = retry
+                return CommandResult(True, f"Remedial enrolment {new_record_id} opened for {old_record.person_ref} on {old_record.course_ref}. Original result remains unchanged.")
+            if action == "appeal":
+                record_id, appeal_ref, authority, reason = arguments[1:]
+                learner = self._training_records.get(record_id)
+                if learner is None or learner.status not in {"FAILED", "DEFERRED"}:
+                    return CommandResult(False, "Appeal requires a FAILED or DEFERRED assessment.")
+                if appeal_ref in self._academy_appeals:
+                    return CommandResult(False, "Appeal reference already exists.")
+                self._academy_appeals[appeal_ref] = {
+                    "record_id": record_id, "authority": authority,
+                    "reason": reason, "status": "FILED",
+                }
+                return CommandResult(True, f"{appeal_ref} | FILED | learner {record_id} | authority {authority}.")
+            if action == "appeal-decision":
+                appeal_ref, decision, authority, reason = arguments[1:]
+                appeal = self._academy_appeals.get(appeal_ref)
+                if appeal is None or appeal["status"] != "FILED":
+                    return CommandResult(False, "Open appeal not found.")
+                if decision not in {"UPHOLD", "REASSESS", "OVERTURN"}:
+                    return CommandResult(False, "Decision must be UPHOLD, REASSESS or OVERTURN.")
+                appeal.update({"status": decision, "decision_authority": authority, "decision_reason": reason})
+                return CommandResult(True, f"{appeal_ref} | {decision} | authority {authority} | {reason}")
             if action == "credit":
                 record_id = arguments[1]
                 learner = self._training_records.get(record_id)
@@ -1868,6 +1934,20 @@ class PlayerCommandInterface:
                     valid_to_tick=None if expiry == "-" else int(expiry),
                     actor_ref="npc-director:qualification-authority", tick=tick,
                     event_id=f"{record_id}:award:{tick}", reason=reason,
+                )
+                self._academy_personnel_handoffs[record_id] = {
+                    "BP06 qualification register": f"BP06-QUAL-HANDOFF-{record_id}",
+                    "person": updated.person_ref,
+                    "qualification": course.qualification_ref or "NONE",
+                    "course": course.course_ref,
+                    "BP08 authorised-post eligibility": f"BP08-ELIGIBILITY-REF-{record_id}",
+                    "authority": authority_ref,
+                }
+            elif action == "withdraw":
+                authority_ref, reason = arguments[2:]
+                updated = withdraw_enrolment(
+                    learner, authority_ref=authority_ref, actor_ref="player",
+                    tick=tick, event_id=f"{record_id}:withdrawn:{tick}", reason=reason,
                 )
             else:
                 return CommandResult(False, "Unsupported training action.")
