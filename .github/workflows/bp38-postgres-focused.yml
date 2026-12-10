@@ -72,4 +72,6 @@ jobs:
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_current_read_model_returns_only_latest_version \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_transactional_outbox_and_integrity_view_match_records \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_schema_contract_registry_is_append_only \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_unregistered_reference_namespace_is_rejected \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_reference_namespace_owner_and_integrity_are_registered \
             -v
