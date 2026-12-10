@@ -151,6 +151,7 @@ class BP41MailboxService:
         npc_exists: Callable[[str], bool],
         director_actor_ref: str = "npc-director:main",
         recipient_lister: Callable[[str], tuple[dict, ...]] | None = None,
+        authorize: Callable[[str, str, str, str], bool] | None = None,
     ) -> None:
         if not callable(getattr(record_store, "create_record", None)) or not callable(
             getattr(record_store, "list_records", None)
@@ -171,6 +172,9 @@ class BP41MailboxService:
         if recipient_lister is not None and not callable(recipient_lister):
             raise TypeError("recipient_lister must be callable")
         self._recipient_lister = recipient_lister
+        if authorize is not None and not callable(authorize):
+            raise TypeError("authorize must be a trusted BP42 authorization callback")
+        self._authorize = authorize
 
     def supports_completed_event(self, work: Any) -> bool:
         return getattr(work, "event_code", None) in self.EVENT_TITLES
@@ -291,27 +295,46 @@ class BP41MailboxService:
         )
         return self._decode(record)
 
-    def list_folder(self, folder: str = "inbox") -> tuple[MailMessage, ...]:
+    def _require_access(self, actor_ref: str, action: str, resource: str, purpose: str) -> None:
+        if actor_ref != self._player_ref:
+            raise MailboxError("mailbox access is restricted to the active player actor")
+        if self._authorize is None:
+            raise MailboxError("BP42 mailbox authorization provider is not connected")
+        try:
+            allowed = self._authorize(actor_ref, action, resource, purpose)
+        except Exception as exc:
+            raise MailboxError("BP42 mailbox authorization is unavailable") from exc
+        if allowed is not True:
+            raise MailboxError("BP42 mailbox access denied")
+
+    def list_folder(self, folder: str = "inbox", *, actor_ref: str) -> tuple[MailMessage, ...]:
         if folder not in {"inbox", "sent", "archive", "notifications"}:
             raise MailboxError("folder must be inbox, sent, archive or notifications")
         records = self._store.list_records(self.OWNER, self.RECORD_TYPE)
-        items = [self._decode(row) for row in records]
-        kinds = {row.payload().get("message_id"): row.payload().get("message_kind", "direct") for row in records}
-        if folder == "inbox":
-            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived
-                     and kinds.get(str(m.message_id)) == "direct"]
-        elif folder == "notifications":
-            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived
-                     and kinds.get(str(m.message_id)) == "notification"]
-        elif folder == "sent":
-            items = [m for m in items if m.sender_ref == self._player_ref]
-        else:
-            items = [m for m in items if m.archived and (
-                m.sender_ref == self._player_ref or m.recipient_ref == self._player_ref
-            )]
+        items: list[MailMessage] = []
+        for row in records:
+            data = row.payload()
+            sender, recipient = data.get("sender_ref"), data.get("recipient_ref")
+            archived = bool(data.get("archived", False))
+            kind = data.get("message_kind", "direct")
+            if folder == "inbox":
+                visible = recipient == self._player_ref and not archived and kind == "direct"
+            elif folder == "notifications":
+                visible = recipient == self._player_ref and not archived and kind == "notification"
+            elif folder == "sent":
+                visible = sender == self._player_ref
+            else:
+                visible = archived and (sender == self._player_ref or recipient == self._player_ref)
+            if not visible:
+                continue
+            message_id = data.get("message_id")
+            if not isinstance(message_id, str):
+                raise MailboxError("mail record has an invalid message identifier")
+            self._require_access(actor_ref, "mailbox.read", f"message:{message_id}", "mailbox_access")
+            items.append(self._decode(row))
         return tuple(sorted(items, key=lambda m: (m.created_tick, str(m.message_id)), reverse=True))
 
-    def open_message(self, message_id: UUID) -> MailMessage:
+    def open_message(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
         """Open a message for either participant; only recipient opens change read state."""
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
@@ -322,11 +345,12 @@ class BP41MailboxService:
         data = record.payload()
         if self._player_ref not in {data.get("sender_ref"), data.get("recipient_ref")}:
             raise MailboxError("message is not addressed to this player")
+        self._require_access(actor_ref, "mailbox.read", f"message:{message_id}", "mailbox_access")
         if data.get("recipient_ref") == self._player_ref:
-            return self.mark_read(message_id)
+            return self.mark_read(message_id, actor_ref=actor_ref)
         return self._decode(record)
 
-    def mark_read(self, message_id: UUID) -> MailMessage:
+    def mark_read(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
         record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
@@ -336,6 +360,7 @@ class BP41MailboxService:
         data = record.payload()
         if data.get("recipient_ref") != self._player_ref:
             raise MailboxError("only the recipient can mark this message as read")
+        self._require_access(actor_ref, "mailbox.mark_read", f"message:{message_id}", "mailbox_interaction")
         if data.get("read_tick") is not None:
             return self._decode(record)
         tick = self._now()
@@ -348,7 +373,7 @@ class BP41MailboxService:
         )
         return self._decode(corrected)
 
-    def archive(self, message_id: UUID) -> MailMessage:
+    def archive(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
         record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
@@ -358,6 +383,7 @@ class BP41MailboxService:
         data = record.payload()
         if data.get("recipient_ref") != self._player_ref:
             raise MailboxError("only the recipient can archive this message")
+        self._require_access(actor_ref, "mailbox.archive", f"message:{message_id}", "mailbox_interaction")
         if data.get("archived"):
             return self._decode(record)
         tick = self._now()
