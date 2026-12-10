@@ -83,6 +83,17 @@ class BP41MailboxTests(unittest.TestCase):
                 work, 12, actor_ref="player"
             )
 
+    def test_unsupported_event_codes_do_not_create_notifications(self):
+        from types import SimpleNamespace
+        self.assertFalse(self.mailbox.supports_completed_event(
+            SimpleNamespace(event_code="UNREGISTERED_EVENT")
+        ))
+        self.assertIsNone(self.mailbox.notify_completed_event(
+            SimpleNamespace(event_id=99, event_code="UNREGISTERED_EVENT"),
+            12, actor_ref="npc-director:main",
+        ))
+        self.assertEqual(self.mailbox.list_folder("notifications"), ())
+
     def test_unknown_recipient_and_untrusted_npc_are_rejected(self):
         with self.assertRaises(MailboxError):
             self.mailbox.send("person:9999", "Hello", "Not a real recipient.")
