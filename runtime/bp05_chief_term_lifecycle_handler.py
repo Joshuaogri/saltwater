@@ -82,8 +82,9 @@ class BP05ChiefTermLifecycleReconciler:
                 False, error_code="chief_term_lifecycle_contract_invalid",
                 retry_after_tick=world_tick, retryable=False,
             )
-        source_event_id = int(match.group(1))
-        if key != str(source_event_id) or work.causation_event_id != source_event_id:
+        chief_term_event_id = int(match.group(1))
+        source_event_id = work.causation_event_id
+        if key != str(source_event_id):
             return HandlerReceipt(
                 False, error_code="chief_term_lifecycle_causation_invalid",
                 retry_after_tick=world_tick, retryable=False,
@@ -107,7 +108,8 @@ class BP05ChiefTermLifecycleReconciler:
             "reason": record["reason"],
         }
         if (
-            record["event_id"] != source_event_id
+            record["chief_term_event_id"] != chief_term_event_id
+            or record["event_id"] != source_event_id
             or record["source_event_id"] != source_event_id
             or record["event_code"] != "CHIEF_TERM_LIFECYCLE_RECORDED"
             or record["subject_kind"] != "personnel"
