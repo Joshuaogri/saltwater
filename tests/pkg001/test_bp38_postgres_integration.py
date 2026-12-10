@@ -149,6 +149,31 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         self.assertEqual(event_count, 1)
 
 
+    def test_concurrent_correction_replay_creates_one_successor(self):
+        original = self.create()
+        kwargs = dict(
+            payload={"role": "suspect", "status": "identified"},
+            source_ref=f"source:concurrent-correction-{uuid4().hex}",
+            actor_ref="player", recorded_tick=105,
+            reason="Concurrent correction replay",
+            idempotency_key=f"bp38:concurrent-correction:{uuid4().hex}",
+        )
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            records = list(pool.map(
+                lambda _: self.store.correct_record(original.record_id, **kwargs),
+                range(4),
+            ))
+        self.assertEqual(len({record.record_id for record in records}), 1)
+        self.assertTrue(all(record.version == 2 for record in records))
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            count = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record "
+                "WHERE record_id=%s OR supersedes_record_id=%s",
+                (original.record_id, original.record_id),
+            ).fetchone()[0]
+        self.assertEqual(count, 2)
+
+
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store)
         interview = create_interview(
