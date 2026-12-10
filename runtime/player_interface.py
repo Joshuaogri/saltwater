@@ -515,8 +515,10 @@ class PlayerCommandInterface:
                         source_ref=response.get("source_ref"),
                         known_source_refs=response.get("known_source_refs"),
                     )
+                except InterviewError as exc:
+                    return CommandResult(False, str(exc))
                 except Exception:
-                    return CommandResult(False, "NPC Director response was unavailable or failed source validation.")
+                    return CommandResult(False, "NPC Director response was unavailable.")
                 self._interviews[interview_id] = updated
                 return CommandResult(True, f"Recorded NPC {kind} in interview {interview_id}.")
 
