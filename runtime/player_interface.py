@@ -498,15 +498,16 @@ class PlayerCommandInterface:
                 lines = ["ACTIVE POLICE PERSONNEL DIRECTORY"]
                 lines.extend(f"{row['person_ref']} | {row['display_name']}" for row in rows)
                 return CommandResult(True, "\n".join(lines))
-            if action in {"inbox", "sent", "archived"}:
+            if action in {"inbox", "sent", "archived", "notifications"}:
                 folder = "archive" if action == "archived" else action
                 messages = self.bp41_mailbox.list_folder(folder)
                 if not messages:
                     return CommandResult(True, f"{action.title()} is empty.")
                 lines = [f"{action.title()} · {len(messages)} message(s)"]
                 for item in messages:
-                    peer = item.sender_ref if action == "inbox" else item.recipient_ref
-                    state = "UNREAD" if item.unread and action == "inbox" else "READ" if action == "inbox" else "SENT"
+                    is_received = action in {"inbox", "notifications"}
+                    peer = item.sender_ref if is_received else item.recipient_ref
+                    state = "UNREAD" if item.unread and is_received else "READ" if is_received else "SENT"
                     lines.append(f"{item.message_id} | {state} | {peer} | tick {item.created_tick} | {item.subject}")
                 return CommandResult(True, "\n".join(lines))
             if action == "send" and len(arguments) == 4:
@@ -520,7 +521,7 @@ class PlayerCommandInterface:
                 from uuid import UUID
                 item = self.bp41_mailbox.archive(UUID(arguments[1]))
                 return CommandResult(True, f"Message {item.message_id} archived.")
-            return CommandResult(False, 'Use mail directory [search], mail inbox, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
+            return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
             return CommandResult(False, f"Mailbox action unavailable: {exc}")
 
