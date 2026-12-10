@@ -203,6 +203,7 @@ test("player console keeps local navigation and sends game commands to the trust
     $: id => id === "player-command-input" ? field : id === "player-command-output" ? output : null,
     S: { page: "console" },
     playerCredential: "test-session-credential",
+    PLAYER_API: "https://saltwater-player-api.onrender.com",
     byId: { BP32: {}, BP04: {} },
     activeBlueprintId: () => "BP40",
     go: route => calls.push(route),
