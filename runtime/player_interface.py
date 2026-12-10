@@ -15,7 +15,7 @@ from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
-from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn)
+from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +57,8 @@ class PlayerCommandInterface:
                  chief_renewal: Any | None = None,
                  chief_selection_cycle: Any | None = None,
                  chief_appointment: Any | None = None,
-                 investigation_service: PostgresBP16PlayerService | None = None):
+                 investigation_service: PostgresBP16PlayerService | None = None,
+                 npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -69,6 +70,7 @@ class PlayerCommandInterface:
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
+        self.npc_interview_responder = npc_interview_responder
         self._interviews: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
@@ -491,6 +493,29 @@ class PlayerCommandInterface:
                 )
                 self._interviews[interview_id] = updated
                 return CommandResult(True, f"Interview {interview_id} is now {target}.")
+
+            if action == "npc-turn":
+                if self.npc_interview_responder is None:
+                    return CommandResult(False, "NPC Director interview response is not connected.")
+                _, npc_ref, kind, question = arguments
+                if not npc_ref.startswith("npc:"):
+                    return CommandResult(False, "NPC speaker must use an npc: reference.")
+                tick = self._advance_interview_tick()
+                response = self.npc_interview_responder(
+                    record, npc_ref, kind, question, tick
+                )
+                if not isinstance(response, dict):
+                    return CommandResult(False, "NPC Director returned no usable interview response.")
+                updated = add_npc_turn(
+                    record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
+                    speaker_ref=npc_ref, kind=kind,
+                    content=response.get("content"),
+                    tick=tick,
+                    source_ref=response.get("source_ref"),
+                    known_source_refs=response.get("known_source_refs"),
+                )
+                self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded NPC {kind} in interview {interview_id}.")
 
             if action == "turn":
                 _, speaker_ref, kind, exact_text = arguments
