@@ -125,6 +125,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
     _definition("scene", "Manage fictional crime-scene records", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|note|recovery"),
     _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
+    _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -153,6 +154,7 @@ def render_command_help() -> str:
                   " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
                   " [list|create|show|state|access|area|area-status|note|recovery]" if item.token == "scene" else
                   " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
+                  " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -641,6 +643,44 @@ def parse_player_command(
         if any(not value.strip() for value in args[1:]):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Evidence command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "forensics":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "forensics list"),
+            "request": (9, 'forensics request <examination-id> <case-ref> <exhibit-ref[,exhibit-ref]> "<purpose>" "<question>" <discipline> <method-ref> <authority-ref>'),
+            "show": (2, "forensics show <examination-id>"),
+            "status": (6, 'forensics status <examination-id> <ACCEPTED|IN_PROGRESS|PAUSED|COMPLETED|REVIEWED|REJECTED|CANCELLED> <examiner-ref|-> <method-ref|-> "<reason>"'),
+            "finding": (7, 'forensics finding <examination-id> <finding-id> <OBSERVATION|RESULT|INTERPRETATION|LIMITATION> "<text>" "<limitation>" <raw-result|->'),
+            "report": (3, "forensics report <examination-id> <report-id>"),
+            "addendum": (4, 'forensics addendum <examination-id> <report-id> "<text>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use forensics list|request|show|status|finding|report|addendum.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Forensic command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "status" and args[2] not in {"ACCEPTED", "IN_PROGRESS", "PAUSED", "COMPLETED", "REVIEWED", "REJECTED", "CANCELLED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown forensic examination status.",
+                supplied_token=supplied,
+            ))
+        if action == "finding" and args[3] not in {"OBSERVATION", "RESULT", "INTERPRETATION", "LIMITATION"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown forensic finding kind.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
