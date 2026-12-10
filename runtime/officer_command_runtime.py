@@ -12,6 +12,7 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.application import create_postgres_dispatcher_application
+from runtime.bp12_incident_service import PostgresIncidentService
 from runtime.security import PrincipalKind, PrincipalStatus, SessionStatus
 
 
@@ -47,7 +48,8 @@ class OfficerCommandRuntime:
     _UUID_FIELDS = {"field_activity_id", "deployment_id", "membership_id", "observation_id"}
 
     def __init__(self, connect: Callable[[], Any], verifier: Any, authorization: Any,
-                 *, application_factory: Callable[..., Any] = create_postgres_dispatcher_application):
+                 *, application_factory: Callable[..., Any] = create_postgres_dispatcher_application,
+                 incident_service_factory: Callable[..., Any] = PostgresIncidentService):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         if not callable(getattr(verifier, "verify", None)):
@@ -56,10 +58,13 @@ class OfficerCommandRuntime:
             raise TypeError("authorization must provide decide")
         if not callable(application_factory):
             raise TypeError("application_factory must be callable")
+        if not callable(incident_service_factory):
+            raise TypeError("incident_service_factory must be callable")
         self._connect = connect
         self._verifier = verifier
         self._authorization = authorization
         self._application_factory = application_factory
+        self._incident_service_factory = incident_service_factory
 
     @staticmethod
     def _parse_arguments(tokens: list[str], required: set[str], optional: set[str]) -> dict[str, str]:
@@ -133,6 +138,7 @@ class OfficerCommandRuntime:
                 return OfficerCommandResult(True,
                     "Officer commands\n"
                     "  dispatch\n"
+                    "  incident report source_type=<police_call|officer_report|other> source_record_id=<source-ref> narrative=<quoted-report> idempotency_key=<key> [caller_identity_state=<state>] [category_code=<code>] [priority=<1-5>] [severity_code=<level>] [location_raw=<quoted-location>] [location_ref=<ref>] [location_type=<type>] [location_confidence=<level>]\n"
                     "  patrol review activity_id=<uuid>\n"
                     "  patrol start field_activity_id=<uuid> deployment_id=<uuid> activity_type=<type> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick> [start_location_ref=<ref>]\n"
                     "  patrol attendance field_activity_id=<uuid> membership_id=<uuid> attendance_status=<present|absent|excused> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick>\n"
@@ -144,6 +150,19 @@ class OfficerCommandRuntime:
 
             if parts == ["dispatch"]:
                 operation = ("dispatch", None)
+            elif len(parts) >= 3 and parts[:2] == ["incident", "report"]:
+                required = {"source_type", "source_record_id", "narrative", "idempotency_key"}
+                optional = {"caller_identity_state", "category_code", "priority", "severity_code",
+                            "location_raw", "location_ref", "location_type", "location_confidence"}
+                args = self._parse_arguments(parts[2:], required, optional)
+                if "priority" in args:
+                    try:
+                        args["priority"] = int(args["priority"])
+                    except ValueError as exc:
+                        raise ValueError("priority must be an integer from 1 to 5.") from exc
+                    if not 1 <= args["priority"] <= 5:
+                        raise ValueError("priority must be an integer from 1 to 5.")
+                operation = ("incident", args)
             elif len(parts) >= 3 and parts[:2] == ["patrol", "review"]:
                 args = self._parse_arguments(parts[2:], {"activity_id"}, set())
                 try:
@@ -163,6 +182,14 @@ class OfficerCommandRuntime:
             )
             if operation[0] == "dispatch":
                 return OfficerCommandResult(True, application.console.render(application.console.snapshot()))
+            if operation[0] == "incident":
+                incident_service = self._incident_service_factory(
+                    self._connect, self._authorization, session.principal_id
+                )
+                incident_id = incident_service.create(
+                    credential, **operation[1]
+                )
+                return OfficerCommandResult(True, f"Incident recorded. Incident ID: {incident_id}.")
             if operation[0] == "review":
                 review = application.console.review_field_activity(operation[1])
                 return OfficerCommandResult(True, application.console.render_field_activity_review(review))
