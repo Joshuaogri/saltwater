@@ -259,7 +259,7 @@ test("BP40 record search uses the authenticated BP04 lookup command", async () =
     PLAYER_API: "https://saltwater-player-api.onrender.com",
     fetch: async (url, options) => {
       requests.push({url, options});
-      return {ok:true, json:async()=>({ok:true,message:"Matches: 1\\nADDR-001 | Market Street"})};
+      return {ok:true, json:async()=>({ok:true,message:"Matches: 1\\nADDR-001 | Market Street | property SWPROP-001\\n  source: BP04:ADDR-SOURCE-1\\nUse inspect <entity-type> <stable-id> for full details, source and uncertainty where recorded."})};
     }
   };
   vm.createContext(ctx);
@@ -272,6 +272,7 @@ test("BP40 record search uses the authenticated BP04 lookup command", async () =
   assert.equal(requests[0].options.headers.Authorization, "Bearer test-session-credential");
   assert.deepEqual(JSON.parse(requests[0].options.body), {command_text:"find address Market Street"});
   assert.match(fields["record-search-results"].textContent, /ADDR-001/);
+  assert.match(fields["record-search-results"].textContent, /BP04:ADDR-SOURCE-1/);
   assert.match(fields["record-search-status"].textContent, /Search complete/);
 });
 
