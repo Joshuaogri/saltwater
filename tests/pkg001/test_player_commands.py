@@ -47,10 +47,10 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-6], ("investigation", "player.investigation.v1"))
-        self.assertEqual(first[-5], ("interview", "player.interview.v1"))
-        self.assertEqual(first[-4], ("surveillance", "player.surveillance.v1"))
-        self.assertEqual(first[-3], ("intelligence", "player.intelligence.v1"))
+        self.assertEqual(first[-7], ("investigation", "player.investigation.v1"))
+        self.assertEqual(first[-6], ("interview", "player.interview.v1"))
+        self.assertEqual(first[-5], ("surveillance", "player.surveillance.v1"))
+        self.assertEqual(first[-4], ("intelligence", "player.intelligence.v1"))
         self.assertEqual(first[-3], ("scene", "player.scene.v1"))
         self.assertEqual(first[-2], ("evidence", "player.evidence.v1"))
 
