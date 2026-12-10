@@ -34,7 +34,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - BP41 mailbox and Notifications folder are connected to the player command surface. BP12 incident intake now atomically enqueues an `INCIDENT_CREATED` work item in the existing BP35 queue; the player application registers a BP12 read-only reconciler, after which the existing BP42-authorised completion listener writes the BP41 notification through BP38. The code path is covered by unit tests, but has not been exercised against a live PostgreSQL runtime.
 - No production Neon writes, migrations, seeds, imports, uploads or configuration changes were performed. No Vercel operation was performed.
 
-**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. The next implementation work is the smallest safe player/runtime integration over existing owner records, with current BP42 authorization and explicit unavailable-source states; durable persistence/provider integrations remain outside this no-Neon-write boundary.
+**Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. Remaining implementation work is the smallest safe connection for case assignment, overdue tasks, leave decisions and Chief updates, plus report reconciliation, delivery receipts and BP39 restart recovery; live persistence/provider verification remains outside this no-Neon-write boundary.
 
 
 ## 2026-12-10 implementation update — mailbox integration
@@ -44,7 +44,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - `runtime/simulation_director.py` exposes NPC-to-player delivery under a dedicated BP42 grant. The route checks the canonical player/runtime state and refuses delivery while paused or absent.
 - The player command surface supports directory, inbox, sent, archived, send, open/read and archive operations. Player HTTP transport accepts bounded message payloads up to the defined request limit.
 - The BP41 Messages screen now loads Inbox/Sent, opens messages, marks received messages read, archives received messages and composes messages using the active personnel directory. The screen uses the existing authenticated player command endpoint.
-- Automatic notifications, report generation/retrieval, delivery attempts/receipts, report reconciliation and restart/queue recovery are still not complete. The 10-criterion disposition therefore remains unchanged.
+- At the time of this mailbox update, automatic notifications and official reports were not connected. BP12 incident notifications were added subsequently in the implementation update below. Report generation/retrieval, delivery attempts/receipts, report reconciliation and restart/queue recovery remain incomplete; the 10-criterion disposition is unchanged.
 - No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
 
 
@@ -54,7 +54,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - `runtime/simulation_director.py` applies the dedicated BP42 `bp41.notification.deliver` grant and refuses notification delivery while the simulation is paused, stopped or the player is absent.
 - `runtime/bp41_mailbox.py` stores deterministic, idempotent event alerts as BP38 `mail_message` records. Notification identity is derived from the stable event ID, and the event's due tick is used so retries do not create conflicting versions.
 - The Notifications folder and `mail notifications` command now list those records separately from direct Inbox messages. Opening an alert marks it read; the recipient can archive it.
-- The initial event rules cover the existing event-engine codes for unit deployment issue/acknowledgement/change/start/completion/cancellation, field-activity handover and organisational command handover. This is not yet a complete notification catalogue: incident reports, case assignments, overdue tasks, leave decisions and Chief updates still need their authoritative source events and recipient rules.
+- The initial event rules cover the existing event-engine codes for unit deployment issue/acknowledgement/change/start/completion/cancellation, field-activity handover and organisational command handover. BP12 incident creation is now connected through the bridge documented below. Case assignments, overdue tasks, leave decisions and Chief updates still need their authoritative source events and recipient rules.
 - Focused verification passed: [GitHub Actions run 48660732610](https://github.com/Joshuaogri/saltwater/actions/runs/48660732610). GitHub Pages deployment passed: [run 48660732792](https://github.com/Joshuaogri/saltwater/actions/runs/48660732792).
 - The event-to-Postgres write path and restart recovery have not been exercised against a live database. No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
 
