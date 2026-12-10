@@ -3,9 +3,9 @@
 **Project:** Saltwater  
 **Division:** BP-19 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** MINIMAL_BASELINE_IMPLEMENTED — simple player command workflow added; session-only  
-**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
-**Verification:** PARTIAL — minimal baseline only  
+**Implementation:** PARTIAL — player commands now use BP38 append-only persistence and restore across new command interfaces; NPC Director dialogue provider and selected owner integrations remain outstanding  
+**Test execution:** BP19 domain and PostgreSQL persistence integration passed in disposable PostgreSQL workflow; new player-interface cross-session test awaits fast-feedback CI  
+**Verification:** PARTIAL — durable BP38 persistence implemented; not all 12 formal criteria are evidenced  
 **Authority:** Original 52-division source remains unchanged. This specification incorporates the BP-19 destination mappings and binding Saltwater canon; it does not change the 44-division structure.
 
 ## 1. Purpose
@@ -607,7 +607,7 @@ This detailed design source remains a draft for unimplemented capabilities; the 
 - User approval: **PENDING**
 - Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections, active-episode participant validation and simple player commands for list/create/show/start/turn/complete).
 - Test execution: **BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group. The new player-command tests are awaiting the current GitHub Actions run.
-- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Qualification/authority and safeguarding integrations, media/recording integrity, fine-grained permissions, a configured concrete NPC Director dialogue provider, and BP39 restore-drill evidence remain unverified. BP38 save/restore command wiring is implemented but awaits CI and a verified database-backed integration run. The interview boundary now enforces explicit known-source attribution and rejects BP14 hidden-truth sources.
+- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Qualification/authority and safeguarding integrations, media/recording integrity, fine-grained permissions, a configured concrete NPC Director dialogue provider, and BP39 restore-drill evidence remain unverified. BP38 PostgreSQL save/restore command wiring passed the disposable PostgreSQL integration workflow; the additional player-interface cross-session test is awaiting fast-feedback CI. The interview boundary now enforces explicit known-source attribution and rejects BP14 hidden-truth sources.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance planning/authorisation, observation operations, technical monitoring, source/coverage/collection/retrieval and surveillance products, while BP-23 owns evidential continuity after collection.
@@ -626,12 +626,12 @@ Implemented in `runtime/bp19_interviews.py`:
 - Only registered participants may speak. NPC turns require a trusted injected Director responder and a source in its explicit known-source list; BP14 hidden occurrence truth is rejected even if mistakenly listed. Turns can be added only while the episode is active.
 - Player and NPC Director attribution supported.
 - No lie detection, guilt scoring, hidden-truth access, automatic interview generation, audio/video storage or legal decision.
-- Player-command interview records now use the existing BP38 canonical record store through `PostgresInterviewStore`; each change is saved as an append-only BP38 version and can be listed/restored in a later command session. This uses the existing canonical-record schema (migration 0099); no new table or production migration was added.
-- Durable command-path persistence is now wired to BP38 PostgreSQL records; restore/list use the existing BP38 record schema. BP39 checkpoint/recovery remains governed by the existing checkpoint process. No production Neon write, migration or data seed was performed.
+- Player-command interview records now use the existing BP38 canonical record store through `PostgresInterviewStore`; each change is saved as an append-only BP38 version and can be listed/restored in a later command session. This uses the existing canonical-record schema (migration 0099); no new table or production migration was added. A disposable PostgreSQL integration test proves a new store instance restores the latest interview and exact dialogue. A disposable PostgreSQL integration test proves a new store instance restores the latest interview and exact dialogue.
+- Durable command-path persistence is wired to BP38 PostgreSQL records; restore/list use the existing BP38 record schema. BP39 checkpoint/recovery is not claimed complete. No production Neon write, migration or data seed was performed.
 
-This is a compact executable baseline, not completion of the 12 formal BP19 acceptance criteria. The legacy INT-AT list is not an additional acceptance denominator. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, live NPC Director host wiring/dialogue generation and durable persistence remain assigned to their owning blueprints/integration stage. The interview record function itself enforces the known-source list and rejects BP14 hidden-truth references.
+This is a compact executable baseline, not completion of the 12 formal BP19 acceptance criteria. The legacy INT-AT list is not an additional acceptance denominator. Full procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, permissions, a configured NPC Director dialogue provider and BP39 restore-drill evidence remain outstanding. The interview record function itself enforces the known-source list and rejects BP14 hidden-truth references.
 
-Focused tests: `tests/pkg001/test_bp19_interviews.py`; included in fast feedback. Execution awaits GitHub Actions.
+Focused tests: `tests/pkg001/test_bp19_interviews.py`, `tests/pkg001/test_player_interface.py` and `tests/pkg001/test_bp38_postgres_integration.py`; the disposable PostgreSQL workflow passed on commit `26d6c3c`. The newest player-interface regression awaits fast-feedback CI.
 
 
 ---
