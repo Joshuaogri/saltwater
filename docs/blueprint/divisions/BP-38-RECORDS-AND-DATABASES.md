@@ -4,7 +4,7 @@
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** PARTIAL — bounded registry, retention-policy and reference-adapter slices exist; overall database rollout and 14-criterion acceptance remain incomplete  
-**Implementation / test execution / verification:** Compact append-only record contract, 44-blueprint owner registry, typed reference namespace registry, versioned schema contracts, current-record view, transactional outbox view and integrity view are implemented. The expanded 18-test disposable-PostgreSQL integration module passed in run `48573647083`, including schema rejection, reference ownership/resolution, append-only history, atomic rollback, concurrency and BP19 persistence. Full cross-domain acceptance is still being reconciled before final BP38 status. No production Neon write.  
+**Implementation / test execution / verification:** Compact append-only record contract, 44-blueprint owner registry, typed reference namespace registry, versioned schema contracts, current-record view, transactional outbox view and integrity view are implemented. The expanded 19-test disposable-PostgreSQL integration module passed in run `48574471976`, including schema rejection, reference ownership/resolution, append-only history, atomic rollback, concurrency and BP19 persistence. Full cross-domain acceptance is still being reconciled before final BP38 status. No production Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -722,14 +722,14 @@ The focused workflow now runs nine selected PostgreSQL integration tests, includ
 Migration `0101_bp38_schema_contracts_and_read_models.sql` adds a small database-boundary contract layer without replacing domain systems:
 
 - A canonical owner registry contains exactly one namespace for each of the 44 blueprints.
-- Typed reference namespaces map to their owning blueprint. Unknown namespaces are rejected; namespaces requiring resolution reject missing targets; explicitly external/unresolved references remain permitted by their owner contract.
-- Versioned record schema contracts declare the owning blueprint, required payload fields, sensitivity label and payload-size limit. Unregistered record types and missing required fields are rejected by a PostgreSQL trigger.
+- Typed reference namespaces map to their owning blueprint. Unknown namespaces are rejected; namespaces requiring resolution reject missing targets; BP03 person and BP15 case references are mapped to their owners, and explicitly external/unresolved references remain permitted by their owner contract.
+- Versioned record schema contracts declare the owning blueprint, required payload fields, sensitivity label and payload-size limit. Unregistered record types and missing required fields are rejected by a PostgreSQL trigger; the BP18 contract accepts its existing `state` or `status` field without changing domain payloads.
 - Schema and reference contracts are append-only.
 - `canonical_record_current` exposes the latest version while preserving all original versions.
 - `canonical_record_outbox` exposes immutable events committed in the same transaction as their records.
 - `canonical_record_integrity` reports unregistered schemas, orphan events, unregistered reference namespaces and orphan correction links.
 - Read access is granted to the existing game roles when present; public access is revoked. Domain access policy remains owned by BP42.
 
-The focused disposable PostgreSQL workflow applies migrations 0001, 0099 and 0101 and runs the complete BP38 integration module. All 18 tests passed in [run 48573647083](https://github.com/Joshuaogri/saltwater/actions/runs/48573647083). This includes the 44-owner registry count, required schema fields, typed reference namespace checks, required reference resolution, current read model, outbox/integrity views, immutable record/event history, concurrent idempotent create/correction, and transaction rollback after audit-event failure.
+The focused disposable PostgreSQL workflow applies migrations 0001, 0099 and 0101 and runs the complete BP38 integration module. All 19 tests passed in [run 48574471976](https://github.com/Joshuaogri/saltwater/actions/runs/48574471976). This includes the 44-owner registry count, required schema fields, typed reference namespace checks, required reference resolution, current read model, outbox/integrity views, immutable record/event history, concurrent idempotent create/correction, and transaction rollback after audit-event failure.
 
 This is the compact single-player database foundation, not a claim of production Neon deployment, live multi-environment administration or full enterprise database operations. No Neon connection, migration, seed, import, upload or production database mutation was performed.
