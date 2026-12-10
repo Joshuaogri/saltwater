@@ -99,7 +99,9 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
         self.assertIn("NPC-INSTRUCTOR", self.ui.execute("academy timetable GENERAL").message)
         cycle = self.ui.execute("academy npc-cycle 9")
         self.assertTrue(cycle.ok, cycle.message)
-        self.assertIn("NPC learners active", cycle.message)
+        self.assertIn("NPC learners active: 13", cycle.message)
+        self.assertIn("NPC learner records advanced: 13", cycle.message)
+        self.assertIn("NPC-ACADEMY-RECRUIT-001", self.ui.execute("training list").message)
         self.assertEqual(cycle.message, self.ui.execute("academy npc-cycle 9").message)
 
     def test_practical_catalogues_have_two_hundred_simulator_scenarios(self):
