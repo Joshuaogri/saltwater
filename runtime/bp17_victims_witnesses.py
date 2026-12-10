@@ -41,6 +41,11 @@ class ParticipantEvent:
     tick: int
     reason: str
     participant_id: str
+    purpose: str | None = None
+    channel: str | None = None
+    authority_ref: str | None = None
+    source_ref: str | None = None
+    source_version: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +60,39 @@ class ParticipantRole:
 
 
 @dataclass(frozen=True, slots=True)
+class ParticipantNeed:
+    category: str
+    detail: str
+    source_ref: str
+    attributed_to: str
+    recorded_tick: int
+
+
+@dataclass(frozen=True, slots=True)
+class SafeguardingConcern:
+    concern_id: str
+    basis: str
+    uncertainty: str
+    source_ref: str
+    authority_ref: str
+    status: str
+    recorded_tick: int
+
+
+@dataclass(frozen=True, slots=True)
+class SupportReferral:
+    referral_id: str
+    provider_ref: str
+    purpose: str
+    consent_state: str
+    authority_ref: str
+    disclosure_refs: tuple[str, ...]
+    status: str
+    recorded_tick: int
+    outcome: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ParticipantRecord:
     roles: tuple[ParticipantRole, ...]
     safe_contact_ref: str | None
@@ -62,6 +100,13 @@ class ParticipantRecord:
     needs_state: str
     source_refs: tuple[str, ...]
     events: tuple[ParticipantEvent, ...]
+    source_versions: tuple[tuple[str, int], ...] = ()
+    needs_details: tuple[ParticipantNeed, ...] = ()
+    safeguarding: tuple[SafeguardingConcern, ...] = ()
+    referrals: tuple[SupportReferral, ...] = ()
+    contact_verification: str = "UNVERIFIED"
+    contact_expires_tick: int | None = None
+    confidentiality_state: str = "OPEN"
 
 
 def create_participant(*, participant_id, person_ref, case_id, role,
@@ -134,24 +179,40 @@ def add_role(record, *, participant_id, person_ref, case_id, role, source_ref,
 
 
 def set_contact_preferences(record, *, safe_contact_ref, allowed_methods,
-                             actor_ref, tick, reason, event_id):
+                             actor_ref, tick, reason, event_id,
+                             verification_state="UNVERIFIED", expires_tick=None):
     """Store a restricted reference, never raw phone/email/address values."""
     safe_ref = _required(safe_contact_ref, "safe_contact_ref") if safe_contact_ref else None
     methods = tuple(dict.fromkeys(_required(x, "contact_method") for x in allowed_methods))
+    if verification_state not in {"UNVERIFIED", "VERIFIED"}:
+        raise ParticipantError("contact verification must be UNVERIFIED or VERIFIED")
+    if expires_tick is not None and (type(expires_tick) is not int or expires_tick <= tick):
+        raise ParticipantError("contact expiry must be later than the current simulation tick")
     events = _append(record, event_id=event_id, kind="CONTACT_PREFERENCE_CHANGED",
         actor_ref=actor_ref, tick=tick, reason=reason,
         participant_id=record.roles[0].participant_id)
     return replace(record, safe_contact_ref=safe_ref,
-                   allowed_contact_methods=methods, events=events)
+                   allowed_contact_methods=methods, events=events,
+                   contact_verification=verification_state,
+                   contact_expires_tick=expires_tick)
 
 
-def record_contact_outcome(record, *, outcome, actor_ref, tick, reason, event_id):
+def record_contact_outcome(record, *, outcome, actor_ref, tick, reason, event_id,
+                           purpose, channel, authority_ref, source_ref=None):
     if outcome not in CONTACT_OUTCOMES:
         raise ParticipantError("unknown contact outcome")
-    events = _append(record, event_id=event_id, kind="CONTACT_" + outcome,
-        actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
-    return replace(record, events=events)
+    purpose = _required(purpose, "contact purpose")
+    channel = _required(channel, "contact channel")
+    authority = _required(authority_ref, "contact authority")
+    source = _required(source_ref, "contact source") if source_ref else None
+    event = ParticipantEvent(event_id, "CONTACT_" + outcome, _actor(actor_ref),
+        tick, _required(reason, "reason"), record.roles[0].participant_id,
+        purpose, channel, authority, source, None)
+    if type(tick) is not int or (record.events and tick < record.events[-1].tick):
+        raise ParticipantError("event tick must be monotonic")
+    if any(e.event_id == event_id for e in record.events):
+        raise ParticipantError("event IDs must be unique")
+    return replace(record, events=record.events + (event,))
 
 
 def set_needs_state(record, *, state, actor_ref, tick, reason, event_id):
@@ -163,11 +224,130 @@ def set_needs_state(record, *, state, actor_ref, tick, reason, event_id):
     return replace(record, needs_state=state, events=events)
 
 
-def link_source(record, *, source_ref, actor_ref, tick, reason, event_id):
-    source = _required(source_ref, "source_ref")
-    if source in record.source_refs:
-        raise ParticipantError("source already linked")
-    events = _append(record, event_id=event_id, kind="SOURCE_LINKED",
+def record_need(record, *, category, detail, source_ref, attributed_to,
+                actor_ref, tick, reason, event_id):
+    category = _required(category, "need category")
+    detail = _required(detail, "need detail")
+    source = _required(source_ref, "need source")
+    attribution = _required(attributed_to, "need attribution")
+    need = ParticipantNeed(category, detail, source, attribution, tick)
+    events = _append(record, event_id=event_id, kind="NEED_DETAIL_RECORDED",
         actor_ref=actor_ref, tick=tick, reason=reason,
         participant_id=record.roles[0].participant_id)
-    return replace(record, source_refs=record.source_refs + (source,), events=events)
+    return replace(record, needs_state="NEEDS_RECORDED",
+                   needs_details=record.needs_details + (need,),
+                   source_refs=record.source_refs + (() if source in record.source_refs else (source,)),
+                   events=events)
+
+
+def record_safeguarding_concern(record, *, concern_id, basis, uncertainty,
+                                source_ref, authority_ref, actor_ref, tick,
+                                reason, event_id):
+    cid = _required(concern_id, "concern_id")
+    if any(item.concern_id == cid for item in record.safeguarding):
+        raise ParticipantError("safeguarding concern ID must be unique")
+    uncertainty = _required(uncertainty, "uncertainty")
+    item = SafeguardingConcern(cid, _required(basis, "safeguarding basis"),
+        uncertainty, _required(source_ref, "safeguarding source"),
+        _required(authority_ref, "safeguarding authority"), "OPEN", tick)
+    events = _append(record, event_id=event_id, kind="SAFEGUARDING_CONCERN_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id)
+    return replace(record, safeguarding=record.safeguarding + (item,),
+                   source_refs=record.source_refs + (() if item.source_ref in record.source_refs else (item.source_ref,)),
+                   events=events)
+
+
+def update_safeguarding_status(record, *, concern_id, status, actor_ref,
+                               tick, reason, event_id, authority_ref):
+    allowed = {"OPEN": {"REVIEWED", "MITIGATED", "REFERRED", "CLOSED"},
+               "REVIEWED": {"MITIGATED", "REFERRED", "CLOSED"},
+               "MITIGATED": {"REVIEWED", "CLOSED"},
+               "REFERRED": {"REVIEWED", "MITIGATED", "CLOSED"},
+               "CLOSED": {"REVIEWED"}}
+    if status not in {"OPEN", "REVIEWED", "MITIGATED", "REFERRED", "CLOSED"}:
+        raise ParticipantError("unknown safeguarding status")
+    concern = next((x for x in record.safeguarding if x.concern_id == concern_id), None)
+    if concern is None or status not in allowed[concern.status]:
+        raise ParticipantError("invalid safeguarding concern transition")
+    _required(authority_ref, "safeguarding authority")
+    events = _append(record, event_id=event_id, kind="SAFEGUARDING_" + status,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id)
+    changed = replace(concern, status=status)
+    return replace(record, safeguarding=tuple(changed if x.concern_id == concern_id else x
+                                               for x in record.safeguarding),
+                   events=events)
+
+
+def create_support_referral(record, *, referral_id, provider_ref, purpose,
+                            consent_state, authority_ref, disclosure_refs,
+                            actor_ref, tick, reason, event_id):
+    rid = _required(referral_id, "referral_id")
+    if any(x.referral_id == rid for x in record.referrals):
+        raise ParticipantError("referral ID must be unique")
+    if consent_state not in {"GIVEN", "NOT_REQUIRED", "PENDING", "DECLINED"}:
+        raise ParticipantError("unknown referral consent state")
+    disclosures = tuple(dict.fromkeys(_required(x, "disclosure reference") for x in disclosure_refs))
+    if consent_state == "DECLINED":
+        raise ParticipantError("a declined referral cannot be sent")
+    referral = SupportReferral(rid, _required(provider_ref, "provider_ref"),
+        _required(purpose, "referral purpose"), consent_state,
+        _required(authority_ref, "referral authority"), disclosures,
+        "PROPOSED", tick)
+    events = _append(record, event_id=event_id, kind="SUPPORT_REFERRAL_PROPOSED",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id)
+    return replace(record, referrals=record.referrals + (referral,), events=events)
+
+
+def progress_support_referral(record, *, referral_id, status, actor_ref,
+                              tick, reason, event_id, outcome=None):
+    allowed = {"PROPOSED": {"SENT", "CANCELLED"},
+               "SENT": {"ACKNOWLEDGED", "DECLINED", "ACCEPTED", "CANCELLED"},
+               "ACKNOWLEDGED": {"ACCEPTED", "DECLINED", "CANCELLED"},
+               "ACCEPTED": {"COMPLETED", "CANCELLED"},
+               "DECLINED": set(), "COMPLETED": set(), "CANCELLED": set()}
+    referral = next((x for x in record.referrals if x.referral_id == referral_id), None)
+    if referral is None or status not in allowed.get(referral.status, set()):
+        raise ParticipantError("invalid support referral transition")
+    if status == "SENT" and referral.consent_state not in {"GIVEN", "NOT_REQUIRED"}:
+        raise ParticipantError("referral cannot be sent without consent or recorded authority")
+    changed = replace(referral, status=status,
+                      outcome=_required(outcome, "referral outcome") if outcome else referral.outcome)
+    events = _append(record, event_id=event_id, kind="SUPPORT_REFERRAL_" + status,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id)
+    return replace(record, referrals=tuple(changed if x.referral_id == referral_id else x
+                                            for x in record.referrals),
+                   events=events)
+
+
+def set_confidentiality(record, *, state, authority_ref, actor_ref, tick,
+                        reason, event_id):
+    if state not in {"OPEN", "RESTRICTED", "SEALED"}:
+        raise ParticipantError("unknown confidentiality state")
+    _required(authority_ref, "confidentiality authority")
+    events = _append(record, event_id=event_id, kind="CONFIDENTIALITY_" + state,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        participant_id=record.roles[0].participant_id)
+    return replace(record, confidentiality_state=state, events=events)
+
+
+def link_source(record, *, source_ref, actor_ref, tick, reason, event_id,
+                source_version=1):
+    source = _required(source_ref, "source_ref")
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("source version must be a positive integer")
+    if source in record.source_refs:
+        raise ParticipantError("source already linked")
+    event = ParticipantEvent(event_id, "SOURCE_LINKED", _actor(actor_ref), tick,
+        _required(reason, "reason"), record.roles[0].participant_id,
+        source_ref=source, source_version=source_version)
+    if type(tick) is not int or (record.events and tick < record.events[-1].tick):
+        raise ParticipantError("event tick must be monotonic")
+    if any(e.event_id == event_id for e in record.events):
+        raise ParticipantError("event IDs must be unique")
+    return replace(record, source_refs=record.source_refs + (source,),
+                   source_versions=record.source_versions + ((source, source_version),),
+                   events=record.events + (event,))
