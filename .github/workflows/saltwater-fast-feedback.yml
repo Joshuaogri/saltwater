@@ -100,7 +100,7 @@ jobs:
             tests: "tests.pkg001.test_bp28_courts_outcomes tests.pkg001.test_bp28_player_interface"
           - name: corrections
             # BP29 sentence intake, acknowledged admission, supervision and release execution.
-            tests: "tests.pkg001.test_bp29_corrections"
+            tests: "tests.pkg001.test_bp29_corrections tests.pkg001.test_bp29_player_interface"
           - name: department-governance
             # BP30 institutional decisions, authority references and status lifecycle.
             tests: "tests.pkg001.test_bp30_governance tests.pkg001.test_bp30_authority_gate tests.pkg001.test_bp07_promotion_board tests.pkg001.test_bp07_dependency_contracts"
