@@ -81,7 +81,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("BP21-REPORT-1", shown.message)
         self.assertIn("Brief player summary", shown.message)
         coverage = self.interface.execute("surveillance coverage OP-PLAY")
-        self.assertIn("OBSERVATIONS_WITHIN_LIMITED_COVERAGE", coverage.message)
+        self.assertIn("NO_AVAILABLE_COVERAGE", coverage.message)
 
     def test_bp20_surveillance_commands_restore_from_bp38_store(self):
         records = InMemoryRecordStore()
