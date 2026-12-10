@@ -220,6 +220,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
             ).ok)
             result = self.interface.execute(f"academy enrol {record} {person} GENERAL-001")
             self.assertTrue(result.ok, result.message)
+        self.assertTrue(self.interface.execute("academy eligibility CAP-PERSON-24 30 4 CONSTABLE NPC-HR-AUTH").ok)
         self.assertFalse(self.interface.execute(
             "academy enrol CAP-RECORD-24 CAP-PERSON-24 GENERAL-001"
         ).ok)
@@ -271,6 +272,12 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         for command in ("academy course", "academy exercise DRONE DRONE-001 101 notes",
                         "academy recruit-month COHORT-1 7"):
             self.assertFalse(parse_player_command(command).ok, command)
+        self.assertTrue(parse_player_command("academy eligibility PERSON-1 28 4 AVIATION NPC-BOARD").ok)
+        self.assertTrue(parse_player_command('academy remedial FAIL-1 RETRY-1 AUTH "Reason"').ok)
+        self.assertTrue(parse_player_command('academy appeal FAIL-1 APPEAL-1 AUTH "Reason"').ok)
+        self.assertTrue(parse_player_command('academy appeal-decision APPEAL-1 REASSESS AUTH "Reason"').ok)
+        self.assertTrue(parse_player_command('academy qualification-action REC-1 SUSPEND AUTH EVIDENCE "Reason"').ok)
+        self.assertTrue(parse_player_command('training withdraw REC-1 AUTH "Reason"').ok)
 
 
 if __name__ == "__main__":
