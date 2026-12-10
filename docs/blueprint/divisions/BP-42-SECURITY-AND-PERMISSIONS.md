@@ -589,3 +589,10 @@ This closes one concrete BP42 integration gap in BP23, not every evidence mutati
 BP21 now provides `secure_disseminate` as the guarded dissemination path. It requires three independent BP42 decisions before creating a dissemination record: authority to disseminate the specific intelligence product for the declared purpose, read authority for every referenced intelligence source item, and receive authority for the exact recipient. Missing source or recipient authority denies the operation. The existing pure `disseminate` function remains the domain transition primitive; recipient-facing application code must use the guarded adapter.
 
 Regression tests cover the fully permitted path and independent source/recipient denials. The BP21 suite is included in the focused BP42 workflow, which passed on commit `4c1ad01b207eb77716d948f5894102c35b6ddfe5` in [run 48675434859](https://github.com/Joshuaogri/saltwater/actions/runs/48675434859). This closes the BP21 dissemination boundary only; intelligence item reads, search, summaries, generated dialogue, exports and other domain surfaces still require their own guarded integration. No production Neon operation was performed.
+
+
+## 40. BP22 crime-scene output authorization integration
+
+BP22 now exposes `prepare_scene_output` for recipient-visible scene projections. It requires a BP42 record-level read or export decision, checks each linked case, incident and recovery reference as a source, and independently filters each requested field. An export requires its own action grant; read permission alone is insufficient. The adapter returns only the allowed projection and leaves the canonical scene unchanged.
+
+Regression coverage proves permitted field projection and denial when export permission is absent. The BP22 suite is included in the focused BP42 workflow. Scene mutation functions remain pure domain transitions and must be invoked through an authorised owning-service route; this adapter covers output disclosure, not every scene operation. No production Neon operation was performed.
