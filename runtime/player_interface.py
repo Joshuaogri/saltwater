@@ -253,10 +253,16 @@ class PlayerCommandInterface:
                         label = row.get("address_label") or row.get("address_id")
                         lines.append(f"{row['address_id']} | {label} | property {row.get('property_id')}")
                         lines.append(f"  source: {row.get('source_ref') or 'not recorded'}")
+                        lines.append("  recorded/effective time: " + str(row.get('recorded_at') or row.get('effective_from') or "not recorded"))
+                        lines.append("  uncertainty: " + str(row.get('uncertainty') or "inspect for record details"))
                     elif entity_type == "business":
                         label = row.get("trading_name") or row.get("registered_name") or row.get("business_id")
                         lines.append(f"{row['business_id']} | {label} | {row.get('sector')}")
                         lines.append(f"  status: {row.get('status') or 'not recorded'}")
+                        provenance = row.get("provenance") or {}
+                        lines.append(f"  source: {provenance.get('source_ref') or provenance.get('source_basis') or 'inspect for record details'}")
+                        lines.append(f"  recorded/effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}")
+                        lines.append(f"  uncertainty: {provenance.get('uncertainty') or 'not recorded'}")
                     else:
                         lines.append(
                             f"{row['property_id']} | {row.get('primary_use')} | "
@@ -265,6 +271,10 @@ class PlayerCommandInterface:
                         lines.append(
                             f"  status: {row.get('canonical_status') or row.get('site_state') or 'not recorded'}"
                         )
+                        provenance = row.get("provenance") or {}
+                        lines.append(f"  source: {provenance.get('source_ref') or provenance.get('source_basis') or 'inspect for record details'}")
+                        lines.append(f"  recorded/effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}")
+                        lines.append(f"  uncertainty: {provenance.get('uncertainty') or 'not recorded'}")
                 lines.append(f"Use inspect <entity-type> <stable-id> for full details, source and uncertainty where recorded.")
                 return CommandResult(True, "\n".join(lines))
 
@@ -293,6 +303,7 @@ class PlayerCommandInterface:
                     f"Geography: {detail['geography_binding']}",
                     f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
                     f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
+                    f"Recorded / effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}",
                     f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
                 for occupancy in detail.get("occupancies", [])[:10]:
@@ -366,6 +377,7 @@ class PlayerCommandInterface:
                     f"Property: {address.get('property_id')}",
                     f"Road / district / neighbourhood: {address.get('road_id')} / {address.get('district_id')} / {address.get('neighbourhood_id')}",
                     f"Source: {address.get('source_ref') or 'not recorded'}",
+                    f"Recorded / effective time: {address.get('recorded_at') or address.get('effective_from') or 'not recorded'}",
                     f"Uncertainty: {address.get('uncertainty') or 'not recorded'}",
                     f"Geography: {detail['geography_binding']}",
                 )))
