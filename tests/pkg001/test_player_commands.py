@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -53,7 +53,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -72,7 +72,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -83,6 +83,11 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command("inspect property SWPROP-001").ok)
         self.assertTrue(parse_player_command("dispatch").ok)
         self.assertTrue(parse_player_command("investigation list").ok)
+        self.assertTrue(parse_player_command("interview list").ok)
+        self.assertTrue(parse_player_command('interview create INT-1 CASE-1 PERSON-1 "Timeline"').ok)
+        self.assertTrue(parse_player_command('interview turn INT-1 PERSON-1 QUESTION "Where were you?"').ok)
+        self.assertFalse(parse_player_command("interview nonsense").ok)
+        self.assertFalse(parse_player_command("interview start").ok)
         self.assertTrue(parse_player_command(
             'investigation create INV-1 CASE-1 "Main enquiry"').ok)
         self.assertTrue(parse_player_command("investigation show INV-1").ok)
