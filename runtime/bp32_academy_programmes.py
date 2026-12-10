@@ -449,3 +449,71 @@ def issue_honours(referral: HonoursReferral, authority_ref: str,
         referral.assessor_ref, referral.assessment_notes, citation.strip(),
         authority_ref.strip(),
     )
+
+
+ACADEMY_STAFF = (
+    ("NPC-ACADEMY-COMMANDANT", "Academy Commandant"),
+    ("NPC-ACADEMY-DEPUTY", "Deputy Commandant"),
+    ("NPC-RECRUIT-DIRECTOR", "Director of Recruit Education"),
+    ("NPC-CPD-DIRECTOR", "Director of Continuing Professional Development"),
+    ("NPC-SPECIALIST-DIRECTOR", "Director of Specialist Education"),
+    ("NPC-COMMAND-DIRECTOR", "Director of Leadership and Command Education"),
+    ("NPC-ASSESSMENT-DIRECTOR", "Director of Assessment and Standards"),
+    ("NPC-ACADEMY-REGISTRAR", "Academy Registrar"),
+    ("NPC-CHIEF-INSTRUCTOR", "Chief Instructor"),
+    ("NPC-HONOURS-DIRECTOR", "Director of Honours and Decorations"),
+    *((f"NPC-INSTRUCTOR-{i:02d}", "School Instructor") for i in range(1, 13)),
+    *((f"NPC-ASSESSOR-{i:02d}", "Practical and Examination Assessor") for i in range(1, 9)),
+    *((f"NPC-FLIGHT-INSTRUCTOR-{i:02d}", "Flight Instructor") for i in range(1, 5)),
+    *((f"NPC-DRONE-INSTRUCTOR-{i:02d}", "Drone Simulator Instructor") for i in range(1, 3)),
+)
+
+
+def academy_timetable(school_ref: str) -> str:
+    school = school_ref.upper()
+    rows = courses_for(school_ref=school)
+    if not rows:
+        return "Unknown school or no scheduled courses. Use academy schools."
+    days = ("MON", "TUE", "WED", "THU", "FRI", "SAT")
+    instructors = tuple(x[0] for x in ACADEMY_STAFF if "INSTRUCTOR" in x[0])
+    lines = [f"WEEKLY ACADEMY TIMETABLE | {school}"]
+    for index, course in enumerate(rows[:12]):
+        day = days[index % len(days)]
+        slot = ("09:00", "13:00", "15:30")[index % 3]
+        instructor = instructors[index % len(instructors)]
+        lines.append(
+            f"{day} {slot} | {course.course_ref} | {course.title} | "
+            f"L{course.level} | {course.delivery} | {instructor}"
+        )
+    lines.append("Timetable is a repeatable game schedule; assessment outcomes are recorded separately.")
+    return "\n".join(lines)
+
+
+@dataclass(frozen=True, slots=True)
+class AcademyNpcCycle:
+    month: int
+    classes_run: int
+    npc_learners_active: int
+    assessments_passed: int
+    remedial_required: int
+    instructor_count: int
+    narrative: str
+
+
+def run_npc_academy_cycle(month: int) -> AcademyNpcCycle:
+    if type(month) is not int or month < 1:
+        raise ValueError("NPC Academy cycle month must be a positive whole month")
+    # Deterministic game simulation: the same month always returns the same
+    # report, so a player can inspect it repeatedly without duplicating events.
+    classes = 18 + (month % 7)
+    learners = 72 + (month % 11) * 4
+    passed = learners - (5 + month % 6)
+    remedial = learners - passed
+    instructors = 12 + (month % 5)
+    narrative = (
+        f"NPC Director completed month {month}: recruit cohorts attended core classes; "
+        "CPD sessions ran for serving ranks; specialist schools held practicals; "
+        "examiners moderated results; remedial learners were rebooked; "
+        "the Honours Office reviewed pending referrals."
+    )
+    return AcademyNpcCycle(month, classes, learners, passed, remedial, instructors, narrative)
