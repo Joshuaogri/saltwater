@@ -1455,13 +1455,14 @@ class PlayerCommandInterface:
                         reason="Academy catalogue course version approved",
                     )
                     self._training_courses[key] = course
+                    self._save_training_course(course)
                 tick = self._advance_interview_tick()
                 learner = enrol(
                     record_id=record_id, person_ref=person_ref, course=course,
                     actor_ref="player", tick=tick, event_id=f"{record_id}:enrolled",
                     reason=f"Academy course enrolment: {spec.title}",
                 )
-                self._training_records[record_id] = learner
+                self._save_training_record(learner)
                 return CommandResult(True, f"{person_ref} enrolled on {spec.course_ref} — {spec.title}. Use training attendance, complete, assess and award to finish the shared course workflow.")
             if action == "eligibility":
                 person_ref, age_text, service_text, cadre, authority = arguments[1:]
@@ -1546,7 +1547,7 @@ class PlayerCommandInterface:
                     event_id=f"{record_id}:qualification-{action_name.lower()}:{tick}",
                     reason=reason,
                 )
-                self._training_records[record_id] = updated
+                self._save_training_record(updated)
                 return CommandResult(True, f"{record_id} | qualification {updated.status} | {updated.qualification_action_ref} | {updated.qualification_action_reason}")
             if action == "handoff-show":
                 record_id = arguments[1]
@@ -1569,7 +1570,7 @@ class PlayerCommandInterface:
                     event_id=f"{new_record_id}:remedial-enrolled",
                     reason=f"Remedial authority {authority}: {reason}",
                 )
-                self._training_records[new_record_id] = retry
+                self._save_training_record(retry)
                 return CommandResult(True, f"Remedial enrolment {new_record_id} opened for {old_record.person_ref} on {old_record.course_ref}. Original result remains unchanged.")
             if action == "appeal":
                 record_id, appeal_ref, authority, reason = arguments[1:]
@@ -1688,6 +1689,7 @@ class PlayerCommandInterface:
                             reason="Approved mandatory twelve-month Recruit School curriculum",
                         )
                         self._training_courses[key] = course
+                    self._save_training_course(course)
                     record_id = f"{cohort_id}-{module.module_ref}"
                     record = enrol(
                         record_id=record_id, person_ref=person_ref, course=course,
@@ -1695,7 +1697,7 @@ class PlayerCommandInterface:
                         event_id=f"{record_id}:enrolled",
                         reason="Mandatory Recruit School learning plan",
                     )
-                    self._training_records[record_id] = record
+                    self._save_training_record(record)
                 self._recruit_cohorts[cohort_id] = cohort
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             if action == "recruit-show":
@@ -1757,6 +1759,7 @@ class PlayerCommandInterface:
                     reason="NPC Director monthly Academy curriculum delivery",
                 )
                 self._training_courses[key] = course
+                    self._save_training_course(course)
             record_id = (
                 f"{person_ref}-{spec.course_ref}-C{progress['cycle']}-A{progress['attempt']}"
             )
@@ -1809,7 +1812,7 @@ class PlayerCommandInterface:
             else:
                 progress["attempt"] += 1
                 remedial += 1
-            self._training_records[record_id] = learner
+            self._save_training_record(learner)
             records_advanced += 1
         return {
             "active": len(ACADEMY_NPC_LEARNERS),
@@ -1905,6 +1908,7 @@ class PlayerCommandInterface:
                     event_id=f"{course_ref}:{version}:registered", reason=reason,
                 )
                 self._training_courses[key] = course
+                    self._save_training_course(course)
                 return CommandResult(True, f"Course {course_ref} version {version} registered.")
             if action == "enrol":
                 record_id, person_ref, course_ref, version, reason = arguments[1:]
@@ -1919,7 +1923,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick, event_id=f"{record_id}:enrolled",
                     reason=reason,
                 )
-                self._training_records[record_id] = record
+                self._save_training_record(record)
                 return CommandResult(True, f"{person_ref} enrolled on {course_ref} version {version}.")
             record_id = arguments[1]
             learner = self._training_records.get(record_id)
@@ -1993,7 +1997,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported training action.")
-            self._training_records[record_id] = updated
+            self._save_training_record(updated)
             return CommandResult(True, f"Training record {record_id} is now {updated.status}.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
