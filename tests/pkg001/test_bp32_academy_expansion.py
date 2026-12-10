@@ -47,7 +47,7 @@ class BP32AcademyExpansionTests(unittest.TestCase):
 
     def test_browse_outputs_are_not_empty(self):
         self.assertIn("SK-RECRUIT-01", list_skill_families("RECRUIT"))
-        self.assertIn("Core curriculum", describe_skill("SK-FITNESS-04"))
+        self.assertIn("Curriculum:", describe_skill("SK-FITNESS-04"))
         self.assertIn("Faculty Capstone", list_skill_scenarios("SK-INTEL_ANALYSIS-10"))
 
     def test_new_player_commands_parse(self):
