@@ -115,6 +115,28 @@ class BP19InterviewTests(unittest.TestCase):
             record_notice(self.planned(), notice="Notice", recipient_ref="person-1",
                           authority_ref="authority-1", actor="player", tick=1, event_id="n1")
 
+    def test_notice_preparation_delivery_and_acknowledgement_are_separate_events(self):
+        prepared = record_notice(
+            self.planned(), notice="Fictional interview notice v1",
+            recipient_ref="person-1", authority_ref="authority-1",
+            actor="player", tick=2, event_id="notice-prepared", status="PREPARED")
+        self.assertEqual(prepared.events[-1].action, "NOTICE_PREPARED")
+        self.assertEqual(len(prepared.events), 2)
+
+        delivered = record_notice(
+            prepared, notice="Fictional interview notice v1",
+            recipient_ref="person-1", authority_ref="authority-1",
+            actor="player", tick=3, event_id="notice-delivered", status="DELIVERED")
+        acknowledged = record_notice(
+            delivered, notice="Fictional interview notice v1",
+            recipient_ref="person-1", authority_ref="authority-1",
+            actor="player", tick=4, event_id="notice-acknowledged", status="ACKNOWLEDGED")
+
+        self.assertEqual(
+            [event.action for event in acknowledged.events[-3:]],
+            ["NOTICE_PREPARED", "NOTICE_DELIVERED", "NOTICE_ACKNOWLEDGED"])
+        self.assertEqual(len(acknowledged.events), 4)
+
     def test_participant_role_is_recorded_for_registered_person(self):
         r = assign_participant_role(self.planned(), person_ref="person-1",
                                     role="INTERVIEWEE", actor="player",
