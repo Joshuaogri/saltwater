@@ -55,3 +55,17 @@ No production Neon write, migration, seed, upload, Vercel deployment or public d
 - All 11 browser/catalogue/rendering tests passed, including the new contextual-link tests.
 
 These are navigation integrations to existing screens. They do not imply that the destination screen supports every record family described by its blueprint.
+
+
+## Follow-on increment — keyboard navigation and focus
+
+**Verification:** [BP40 focused run 48582417935](https://github.com/Joshuaogri/saltwater/actions/runs/48582417935) — PASS.
+
+- Added a skip-to-main-content link.
+- Added visible keyboard focus indicators for links, buttons, fields and other interactive controls.
+- Added `aria-current="page"` to the active pinned workspace and blueprint navigation item.
+- Moving to another screen returns keyboard focus to the main content region without a second scroll.
+- Added regression tests for these accessibility behaviours.
+- All 12 browser/catalogue/rendering tests passed.
+
+This is a practical keyboard-accessibility improvement, not a claim of full WCAG or assistive-technology certification.
