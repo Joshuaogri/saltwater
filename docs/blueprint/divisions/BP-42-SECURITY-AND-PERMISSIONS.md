@@ -622,3 +622,10 @@ BP18 already exposes `authorised_role_view_bp42`, which requires a canonical BP4
 BP16 already exposes a shared output gateway for dialogue, search, counts, caches, media, reports, notifications, exports and visualisations. The gateway requires an investigation-level BP42 decision, individual source-read decisions for source-bearing channels, rejects protected hidden-truth keys recursively and returns a detached JSON-safe payload. Existing tests cover all supported channels, source denial, default deny and nested hidden-truth payload rejection.
 
 The focused BP42 workflow now runs `tests/pkg001/test_bp16_access.py` as a required step. This is the strongest existing cross-channel output contract, but the gateway's presence does not prove every other domain routes through it. No production Neon operation was performed.
+
+
+## 45. BP34 finance journal disclosure authorization integration
+
+BP34 now provides `prepare_journal_output` for guarded journal views. The adapter requires a BP42 record-level read/export decision, independent permission to read the journal's source reference, a separate permission to read the approving authority reference, and per-field disclosure grants. Export is distinct from ordinary read; missing source or authority access denies the whole request.
+
+Regression tests cover a permitted minimal journal projection, denial of export without an export grant, and denial when the source is inaccessible. The finance suite is included in focused BP42 verification. This covers journal disclosure only; budget, commitment, procurement, payroll and aggregate-report outputs remain to be integrated. No production Neon operation was performed.
