@@ -355,6 +355,7 @@ test("BP40 runtime result panels preserve long text and expose accessible contro
   const css = fs.readFileSync(require("node:path").join(__dirname, "..", "styles.css"), "utf8");
   assert.ok(app.includes('aria-label="Load \'+esc(item[1])'));
   assert.ok(app.includes('aria-controls="workspace-result-'));
+  assert.ok(app.includes('<pre tabindex="0" id="workspace-result-'));
   assert.ok(app.includes('aria-live="polite"'));
   assert.ok(css.includes('.terminal-output{max-height:560px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere'));
 });
