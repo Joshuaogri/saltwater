@@ -47,7 +47,9 @@ class BP17ParticipantTests(unittest.TestCase):
 
     def test_contact_refusal_is_recorded_without_inference(self):
         p = record_contact_outcome(self.p, outcome="REFUSED", actor_ref="player",
-            tick=2, reason="Participant declined contact", event_id="E-2")
+            tick=2, reason="Participant declined contact", event_id="E-2",
+            purpose="Voluntary contact", channel="PHONE",
+            authority_ref="AUTH:CONTACT:TEST")
         self.assertEqual(p.events[-1].kind, "CONTACT_REFUSED")
 
     def test_needs_unknown_and_declined_are_distinct(self):
