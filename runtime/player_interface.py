@@ -30,6 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
+from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -109,7 +110,7 @@ class PlayerCommandInterface:
         self._governance_decisions: dict[str, Any] = {}
         self._standards_matters: dict[str, Any] = {}
         self._training_courses: dict[tuple[str, str], Any] = {}
-        self._training_records: dict[str, Any] = {}
+        self._training_records: dict[str, Any] = {}\n        self._recruit_cohorts: dict[str, Any] = {}
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1368,7 +1369,51 @@ class PlayerCommandInterface:
             if detail is None:
                 return CommandResult(False, f"Unknown Academy school: {arguments[1]}. Use academy schools.")
             return CommandResult(True, detail)
-        return CommandResult(False, "Use academy, academy schools, or academy school <school-ref>.")
+        if action == "recruit-start":
+            cohort_id, person_ref = arguments[1:]
+            if cohort_id in self._recruit_cohorts:
+                return CommandResult(False, "That recruit cohort ID already exists.")
+            cohort = create_recruit_cohort(cohort_id, person_ref)
+            tick = self._advance_interview_tick()
+            for module in REQUIRED_RECRUIT_MODULES:
+                key = (module.course_ref, "1")
+                course = self._training_courses.get(key)
+                if course is None:
+                    course = register_course(
+                        course_ref=module.course_ref, version="1", title=module.title,
+                        approval_ref="BP30-ACADEMY-RECRUIT-CURRICULUM",
+                        actor_ref="npc-director:academy-registrar", tick=tick,
+                        event_id=f"{module.course_ref}:1:academy-approved",
+                        reason="Approved mandatory Recruit School curriculum",
+                    )
+                    self._training_courses[key] = course
+                record_id = f"{cohort_id}-{module.module_ref}"
+                record = enrol(
+                    record_id=record_id, person_ref=person_ref, course=course,
+                    actor_ref="npc-director:academy-registrar", tick=tick,
+                    event_id=f"{record_id}:enrolled",
+                    reason="Mandatory Recruit School learning plan",
+                )
+                self._training_records[record_id] = record
+            self._recruit_cohorts[cohort_id] = cohort
+            return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
+        if action == "recruit-show":
+            cohort = self._recruit_cohorts.get(arguments[1])
+            if cohort is None:
+                return CommandResult(False, "Recruit cohort not found.")
+            return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
+        if action == "recruit-graduate":
+            cohort_id, authority_ref, reason = arguments[1:]
+            cohort = self._recruit_cohorts.get(cohort_id)
+            if cohort is None:
+                return CommandResult(False, "Recruit cohort not found.")
+            try:
+                cohort = graduate_recruit(cohort, self._training_records, authority_ref, reason)
+            except ValueError as exc:
+                return CommandResult(False, str(exc))
+            self._recruit_cohorts[cohort_id] = cohort
+            return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
+        return CommandResult(False, "Use academy, academy schools, academy school <school-ref>, academy recruit-start, academy recruit-show, or academy recruit-graduate.")
 
     def _training_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP32 course-to-qualification workflow."""
