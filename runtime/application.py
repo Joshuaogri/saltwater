@@ -24,6 +24,7 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.bp41_mailbox import BP41MailboxService
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
@@ -160,6 +161,7 @@ class PostgresPlayerApplication:
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
     social_context: BP36PostgresWriter | None = None
+    bp41_mailbox: BP41MailboxService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -294,6 +296,8 @@ def create_postgres_player_application(
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
     bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
     training_record_store=None,
+    mailbox_recipient_exists: Callable[[str], bool] | None = None,
+    mailbox_npc_exists: Callable[[str], bool] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -306,6 +310,10 @@ def create_postgres_player_application(
         raise TypeError("connect must be a trusted PostgreSQL connection factory")
     if not isinstance(profile, PlayerProfile):
         raise TypeError("profile must be a PlayerProfile")
+    if (mailbox_recipient_exists is None) != (mailbox_npc_exists is None):
+        raise ValueError("BP41 personnel and NPC identity resolvers must be supplied together")
+    if mailbox_recipient_exists is not None and (not callable(mailbox_recipient_exists) or not callable(mailbox_npc_exists)):
+        raise TypeError("BP41 identity resolvers must be trusted callables")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if npc_interview_responder is not None and not callable(npc_interview_responder):
@@ -394,12 +402,21 @@ def create_postgres_player_application(
     sessions = PostgresSessionLifecycle(connect)
     activation = PostgresPlayerActivationService(connect, sessions)
     bp38_records = PostgresRecordStore(connect)
+    bp41_mailbox = None
+    if mailbox_recipient_exists is not None:
+        bp41_mailbox = BP41MailboxService(
+            bp38_records, f"player:{profile.player_id}",
+            lambda: kernel.status().world_tick,
+            mailbox_recipient_exists, mailbox_npc_exists,
+        )
     command_options = {
         "interview_store": PostgresInterviewStore(bp38_records),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
     if training_record_store is not None:
         command_options["training_record_store"] = training_record_store
+    if bp41_mailbox is not None:
+        command_options["bp41_mailbox"] = bp41_mailbox
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     if npc_interview_responder is not None:
@@ -580,6 +597,7 @@ def create_postgres_player_application(
         npc_investigation_supervisor=npc_investigation_supervisor,
         npc_investigation_task_service=npc_investigation_task_service,
         social_context=social_context,
+        bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
