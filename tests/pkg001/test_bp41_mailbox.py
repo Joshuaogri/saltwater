@@ -62,6 +62,27 @@ class BP41MailboxTests(unittest.TestCase):
         self.assertEqual(item.recipient_ref, self.player)
         self.assertEqual(self.mailbox.list_folder("inbox"), (item,))
 
+    def test_completed_event_notification_is_durable_idempotent_and_separate(self):
+        from types import SimpleNamespace
+        work = SimpleNamespace(
+            event_id=77, event_code="UNIT_DEPLOYMENT_ISSUED",
+            source_ref="deployment:550",
+        )
+        first = self.mailbox.notify_completed_event(
+            work, 12, actor_ref="npc-director:main"
+        )
+        second = self.mailbox.notify_completed_event(
+            work, 12, actor_ref="npc-director:main"
+        )
+        self.assertEqual(first.message_id, second.message_id)
+        self.assertEqual(self.mailbox.list_folder("notifications"), (first,))
+        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+        self.assertEqual(len(self.store.list_records("bp41", "mail_message")), 1)
+        with self.assertRaises(MailboxError):
+            self.mailbox.notify_completed_event(
+                work, 12, actor_ref="player"
+            )
+
     def test_unknown_recipient_and_untrusted_npc_are_rejected(self):
         with self.assertRaises(MailboxError):
             self.mailbox.send("person:9999", "Hello", "Not a real recipient.")
