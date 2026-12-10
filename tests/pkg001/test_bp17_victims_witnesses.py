@@ -68,6 +68,13 @@ class BP17ParticipantTests(unittest.TestCase):
             p.roles[0].status = "ENDED"
 
 
+    def test_verified_contact_requires_restricted_contact_reference(self):
+        with self.assertRaises(ParticipantError):
+            set_contact_preferences(self.p, safe_contact_ref=None,
+                allowed_methods=("PHONE",), actor_ref="player", tick=2,
+                reason="Invalid verification", event_id="E-2",
+                verification_state="VERIFIED")
+
     def test_contact_record_carries_purpose_channel_authority_and_expiry(self):
         p = set_contact_preferences(self.p, safe_contact_ref="CONTACT-REF-2",
             allowed_methods=("PHONE",), actor_ref="player", tick=2,
