@@ -9,7 +9,7 @@ SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
 AS $function$
 DECLARE
-  v_queued integer;
+  v_queued bigint;
 BEGIN
   SELECT sw_runtime.submit_event_work(
     'CHIEF_TERM_LIFECYCLE_RECORDED',
