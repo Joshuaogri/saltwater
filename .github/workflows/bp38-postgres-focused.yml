@@ -67,4 +67,9 @@ jobs:
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_concurrent_create_replay_produces_one_record_and_event \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_concurrent_correction_replay_creates_one_successor \
             tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_create_rolls_back_record_when_audit_event_insert_fails \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_unregistered_schema_is_rejected_at_database_boundary \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_registered_schema_required_fields_are_enforced \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_current_read_model_returns_only_latest_version \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_transactional_outbox_and_integrity_view_match_records \
+            tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests.test_schema_contract_registry_is_append_only \
             -v
