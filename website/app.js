@@ -221,23 +221,23 @@ function runConsoleNavigation(event){
  if(event)event.preventDefault();
  const field=$("player-command-input"),output=$("player-command-output");
  if(!field||!output)return;
- const raw=field.value.trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
+ const raw=field.value.trim(),parts=raw.split(/\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
  const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
  let message="",target="";
  if(!raw)message="Enter a command. Type help to see the navigation commands.";
  else if(command==="help")message="Commands: help | where | home | map | records | property | businesses | organisations | academy | tests | workspace BP01–BP44 | back";
- else if(command==="where")message="Current page: "+S.page+"\\nBlueprint owner: "+(activeBlueprintId()||"none")+"\\nMode: local navigation only; runtime disconnected.";
- else if(command==="back"){message="Returning to the previous browser page.";output.textContent="saltwater > "+raw+"\\n"+message;history.back();return}
+ else if(command==="where")message="Current page: "+S.page+"\nBlueprint owner: "+(activeBlueprintId()||"none")+"\nMode: local navigation only; runtime disconnected.";
+ else if(command==="back"){message="Returning to the previous browser page.";output.textContent="saltwater > "+raw+"\n"+message;history.back();return}
  else if(command==="workspace"){
   if(byId[arg])target=arg;
   else if(routes[(parts[1]||"").toLowerCase()])target=routes[(parts[1]||"").toLowerCase()];
   else message="Unknown workspace. Use a BP01–BP44 identifier or type help.";
  }
  else if(routes[command])target=routes[command];
- else if(/^bp\\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
+ else if(/^bp\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
  else message="Not connected: '"+raw+"' is not a local navigation command. No game action was executed and no state changed.";
  if(target){go(target);return}
- output.textContent="saltwater > "+raw+"\\n"+message;
+ output.textContent="saltwater > "+raw+"\n"+message;
  field.value="";
  field.focus();
 }
