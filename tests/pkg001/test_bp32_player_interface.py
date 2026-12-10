@@ -3,6 +3,7 @@ import unittest
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_commands import parse_player_command
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP32TrainingPlayerTests(unittest.TestCase):
@@ -134,6 +135,59 @@ class BP32TrainingPlayerTests(unittest.TestCase):
             'training assess TR-1 ASSESS-1 DISTINCTION EVID-1 ASSESSOR-1 "Bad outcome"'
         ).ok)
         self.assertFalse(parse_player_command("training show").ok)
+
+
+    def test_player_recruit_enrolment_and_progress_survive_new_command_interfaces(self):
+        store = InMemoryRecordStore()
+        profile = PlayerProfile(
+            "player-1", "Saltwater Player", officer_person_id=3,
+            career_stage="recruit",
+        )
+
+        first_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        first = PlayerCommandInterface(
+            first_kernel, profile, training_record_store=store,
+        )
+        first_kernel.transition(Lifecycle.READY)
+        first_kernel.close_bootstrap()
+        self.assertTrue(first.execute("start").ok)
+
+        enrolled = first.execute("academy my-training")
+        self.assertTrue(enrolled.ok, enrolled.message)
+        self.assertIn("RECRUIT-PLAYER-3", enrolled.message)
+        self.assertIn("Passed modules: 0/24", enrolled.message)
+        record_id = "RECRUIT-PLAYER-3-ROLE-ETHICS"
+
+        second_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        second = PlayerCommandInterface(
+            second_kernel, profile, training_record_store=store,
+        )
+        second_kernel.transition(Lifecycle.READY)
+        second_kernel.close_bootstrap()
+        self.assertTrue(second.execute("start").ok)
+
+        progress = second.execute("academy my-training")
+        self.assertTrue(progress.ok, progress.message)
+        self.assertIn("Passed modules: 0/24", progress.message)
+        attendance = second.execute(
+            f'training attendance {record_id} SESSION-1 ATTENDED "Attended recruit class"'
+        )
+        self.assertTrue(attendance.ok, attendance.message)
+
+        third_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        third = PlayerCommandInterface(
+            third_kernel, profile, training_record_store=store,
+        )
+        third_kernel.transition(Lifecycle.READY)
+        third_kernel.close_bootstrap()
+        self.assertTrue(third.execute("start").ok)
+        shown = third.execute(f"training show {record_id}")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("IN_PROGRESS", shown.message)
+        self.assertIn("SESSION-1:ATTENDED", shown.message)
+
+    def test_academy_my_training_command_grammar(self):
+        self.assertTrue(parse_player_command("academy my-training").ok)
 
 
 if __name__ == "__main__":
