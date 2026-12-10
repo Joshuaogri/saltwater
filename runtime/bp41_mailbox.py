@@ -35,6 +35,93 @@ class MailMessage:
         return self.read_tick is None
 
 
+class PostgresBP41PersonnelDirectory:
+    """Read-only resolver for active, non-player police personnel in BP03/BP06."""
+
+    def __init__(self, connect: Callable[[], Any]) -> None:
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+
+    @staticmethod
+    def _person_id(person_ref: str) -> int | None:
+        match = re.fullmatch(r"person:([1-9][0-9]{0,11})", person_ref or "")
+        return int(match.group(1)) if match else None
+
+    def exists(self, person_ref: str) -> bool:
+        person_id = self._person_id(person_ref)
+        if person_id is None:
+            return False
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM sw_police.personnel p
+                            JOIN sw_police.personnel_service_current service
+                              ON service.personnel_id=p.personnel_id
+                             AND service.service_state IN ('active','probationary')
+                            JOIN sw_police.career_episode career
+                              ON career.personnel_id=p.personnel_id
+                             AND career.player_id IS NULL
+                             AND career.career_status='active'
+                            WHERE p.person_id=%s
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM sw_player.identity_binding binding
+                                  WHERE binding.person_id=p.person_id
+                              )
+                        )
+                        """,
+                        (person_id,),
+                    )
+                    return bool(cur.fetchone()[0])
+        finally:
+            conn.close()
+
+    def list_recipients(self, query: str = "", limit: int = 50) -> tuple[dict, ...]:
+        if not isinstance(query, str) or len(query.strip()) > 80:
+            raise MailboxError("directory search must be 80 characters or fewer")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise MailboxError("directory result limit must be between 1 and 100")
+        term = query.strip()
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT p.person_id,
+                               trim(concat_ws(' ',p.given_name,p.middle_name,p.family_name)) AS display_name
+                        FROM sw_police.personnel personnel
+                        JOIN sw_people.person p ON p.person_id=personnel.person_id
+                        JOIN sw_police.personnel_service_current service
+                          ON service.personnel_id=personnel.personnel_id
+                         AND service.service_state IN ('active','probationary')
+                        JOIN sw_police.career_episode career
+                          ON career.personnel_id=personnel.personnel_id
+                         AND career.player_id IS NULL
+                         AND career.career_status='active'
+                        WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_player.identity_binding binding
+                            WHERE binding.person_id=p.person_id
+                        )
+                          AND (%s='' OR lower(concat_ws(' ',p.given_name,p.middle_name,p.family_name)) LIKE lower(%s))
+                        ORDER BY display_name,p.person_id
+                        LIMIT %s
+                        """,
+                        (term, f"%{term}%", limit),
+                    )
+                    return tuple(
+                        {"person_ref": f"person:{row[0]}", "display_name": row[1] or f"Personnel {row[0]}"}
+                        for row in cur.fetchall()
+                    )
+        finally:
+            conn.close()
+
+
 class BP41MailboxService:
     """Internal messages stored as versioned BP38 records, with recipient checks."""
 
@@ -49,6 +136,7 @@ class BP41MailboxService:
         recipient_exists: Callable[[str], bool],
         npc_exists: Callable[[str], bool],
         director_actor_ref: str = "npc-director:main",
+        recipient_lister: Callable[[str], tuple[dict, ...]] | None = None,
     ) -> None:
         if not callable(getattr(record_store, "create_record", None)) or not callable(
             getattr(record_store, "list_records", None)
@@ -66,6 +154,9 @@ class BP41MailboxService:
         if not isinstance(director_actor_ref, str) or not re.fullmatch(r"npc-director:[A-Za-z0-9][A-Za-z0-9:._-]{0,114}", director_actor_ref):
             raise TypeError("director_actor_ref must be a canonical NPC Director actor reference")
         self._director_actor_ref = director_actor_ref
+        if recipient_lister is not None and not callable(recipient_lister):
+            raise TypeError("recipient_lister must be callable")
+        self._recipient_lister = recipient_lister
 
     @staticmethod
     def _text(value: str, label: str, maximum: int) -> str:
@@ -87,6 +178,11 @@ class BP41MailboxService:
             data["subject"], data["body"], data["created_tick"],
             data.get("read_tick"), bool(data.get("archived", False)),
         )
+
+    def list_recipients(self, query: str = "") -> tuple[dict, ...]:
+        if self._recipient_lister is None:
+            raise MailboxError("authoritative personnel directory is not connected")
+        return self._recipient_lister(query)
 
     def send(self, recipient_ref: str, subject: str, body: str) -> MailMessage:
         recipient_ref = self._text(recipient_ref, "recipient reference", 160)
