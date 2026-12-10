@@ -162,6 +162,28 @@ class BP19InterviewTests(unittest.TestCase):
 
 
 
+    def test_all_interview_events_follow_latest_derivative_tick(self):
+        recorded = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                            kind="ANSWER", content="Original account.", tick=3)
+        with_derivative = record_derivative(
+            recorded, derivative_id="summary-latest", kind="SUMMARY",
+            content="Short summary.", source_turn_ids=("t1",),
+            actor="player", tick=4)
+        with self.assertRaises(InterviewError):
+            add_turn(with_derivative, turn_id="t2", speaker_ref="person-1",
+                     kind="ANSWER", content="Out of order.", tick=4)
+        with self.assertRaises(InterviewError):
+            change_state(with_derivative, state="PAUSED", actor="player",
+                         tick=4, event_id="evt-too-early")
+        with self.assertRaises(InterviewError):
+            record_notice(with_derivative, notice="Notice",
+                          recipient_ref="person-1", authority_ref="authority-1",
+                          actor="player", tick=4, event_id="notice-too-early")
+        with self.assertRaises(InterviewError):
+            assign_participant_role(with_derivative, person_ref="person-1",
+                                    role="INTERVIEWEE", actor="player",
+                                    tick=4, event_id="role-too-early")
+
     def test_derivative_event_id_cannot_collide_with_existing_event(self):
         planned = create_interview(interview_id="collision-int", case_id="case-1",
             participants=("person-1",), purpose="Record account", actor="player",
