@@ -1049,8 +1049,8 @@ class PlayerCommandInterface:
             return CommandResult(False, "Unsupported evidence action.")
         except (EvidenceError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
-        except Exception:
-            return CommandResult(False, "Evidence command unavailable.")
+        except Exception as exc:
+            return CommandResult(False, f"Evidence command unavailable ({type(exc).__name__}).")
 
     def _custody_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP26 detention workflow; intake requires a completed BP25 arrest."""
