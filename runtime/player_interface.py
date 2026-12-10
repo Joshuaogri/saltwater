@@ -105,6 +105,7 @@ class PlayerCommandInterface:
         self.surveillance_store = surveillance_store
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
+        self.case_port = case_port
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -537,7 +538,7 @@ class PlayerCommandInterface:
                 record = self.case_port.get_case(arguments[1])
                 if record is None:
                     return CommandResult(True, "Case not found.")
-                return CommandResult(True, "\\n".join((
+                return CommandResult(True, "\n".join((
                     f"Case: {record['case_id']}",
                     f"Title: {record.get('title') or 'not recorded'}",
                     f"State: {record.get('case_state') or 'not recorded'}",
