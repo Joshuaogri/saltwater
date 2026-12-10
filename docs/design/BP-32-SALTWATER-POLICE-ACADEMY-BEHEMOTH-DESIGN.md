@@ -770,10 +770,14 @@ were performed.
 
 The Academy now has 20 departments and 200 populated skill families. Every
 family has a distinct title, cadre, purpose, curriculum topics, practical focus,
-assessment method and ten staged scenario briefs. Scenario progression runs
+assessment method and ten staged scenario briefs. Each family also has five actual
+versioned BP32 courses, one at each level, giving 1,000 new skill courses and
+1,210 total courses when added to the original 210. Scenario progression runs
 from foundation diagnostic, guided workshop and instructor demonstration through
 individual practical, NPC team exercise, complication round, peer quality review,
-applied case study, advanced assessment and faculty capstone. Five levels are
+applied case study, advanced assessment and faculty capstone. This adds 2,000
+skill scenarios; the original 100 range and 100 drone scenarios remain unchanged,
+for 2,200 practical scenarios overall. Five levels are
 available: Foundation, Practitioner, Advanced, Specialist and Leadership.
 
 The departments are Recruit Foundations; Patrol and Community; Communications
