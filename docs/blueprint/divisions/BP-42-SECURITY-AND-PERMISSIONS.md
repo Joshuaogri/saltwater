@@ -655,3 +655,8 @@ The focused BP42 workflow now runs the existing BP36 PostgreSQL authorization ad
 BP32 now provides `prepare_learner_output` for protected learner, attendance, assessment and qualification views. It requires a BP42 record-level read/export decision, independent read access to the canonical person, course, assessment, evidence, assessor and qualification/authority references present on the record, and per-field disclosure grants. A read grant does not imply export authority.
 
 Regression coverage proves a permitted assessment-outcome projection, source-linked access and export denial without a separate export grant. The BP32 training suite is included in focused BP42 verification, which passed on commit `746b65dc4e3552f66e80b9b558af16a726265d06` in [run 48677180916](https://github.com/Joshuaogri/saltwater/actions/runs/48677180916). This covers learner-record disclosure; academy-wide course catalogue, enrolment, instructor, board and aggregate reporting routes remain to be mapped. No production Neon operation was performed.
+
+
+## 50. BP09/BP10/BP12 consumer regression expansion
+
+The focused BP42 workflow now reruns existing integration suites for BP09 resource field redaction, BP10 field-activity read redaction, and BP12 authorised command handover, location history and operational timeline. These tests exercise real owning-service adapters rather than only the shared authorization primitive. The purpose is to prevent regressions in established cross-blueprint permission boundaries while BP42 coverage expands. They do not prove every BP09/BP10/BP12 mutation or output route is protected. No production Neon operation was performed.
