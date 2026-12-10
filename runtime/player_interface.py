@@ -15,6 +15,7 @@ from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
+from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +69,7 @@ class PlayerCommandInterface:
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
+        self._interviews: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -103,6 +105,8 @@ class PlayerCommandInterface:
             return self._chief(command.arguments)
         if command.token == "investigation":
             return self._investigation(command.arguments)
+        if command.token == "interview":
+            return self._interview(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -431,6 +435,82 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Investigation command unavailable.")
+
+    def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Small in-session BP19 command path; durable saves remain BP38/BP39 work."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._interviews:
+                    return CommandResult(True, "No interviews have been created in this session.")
+                lines = [
+                    f"{item.interview_id} | case {item.case_id} | {item.state} | {item.purpose}"
+                    for item in self._interviews.values()
+                ]
+                return CommandResult(True, "\n".join(lines))
+
+            if action == "create":
+                interview_id, case_id, participant_ref, purpose = arguments[1:]
+                if interview_id in self._interviews:
+                    return CommandResult(False, "That interview ID already exists.")
+                tick = self._advance_interview_tick()
+                record = create_interview(
+                    interview_id=interview_id, case_id=case_id,
+                    participants=(participant_ref,), purpose=purpose,
+                    actor="player", tick=tick, event_id=f"{interview_id}:created",
+                )
+                self._interviews[interview_id] = record
+                return CommandResult(True, f"Interview {interview_id} created for case {case_id}. State: PLANNED.")
+
+            interview_id = arguments[1]
+            record = self._interviews.get(interview_id)
+            if record is None:
+                return CommandResult(False, "Interview not found in this play session.")
+
+            if action == "show":
+                lines = [
+                    f"Interview: {record.interview_id}",
+                    f"Case: {record.case_id}",
+                    f"Purpose: {record.purpose}",
+                    f"State: {record.state}",
+                    f"Participants: {', '.join(record.participants)}",
+                    f"Turns: {len(record.turns)}",
+                ]
+                lines.extend(
+                    f"{turn.turn_id} | {turn.speaker_ref} | {turn.kind} | {turn.content}"
+                    for turn in record.turns
+                )
+                return CommandResult(True, "\n".join(lines))
+
+            if action in {"start", "complete"}:
+                target = "ACTIVE" if action == "start" else "COMPLETED"
+                tick = self._advance_interview_tick()
+                updated = change_state(
+                    record, state=target, actor="player", tick=tick,
+                    event_id=f"{interview_id}:{target.lower()}:{tick}",
+                )
+                self._interviews[interview_id] = updated
+                return CommandResult(True, f"Interview {interview_id} is now {target}.")
+
+            if action == "turn":
+                _, speaker_ref, kind, exact_text = arguments
+                tick = self._advance_interview_tick()
+                updated = add_turn(
+                    record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
+                    speaker_ref=speaker_ref, kind=kind, content=exact_text, tick=tick,
+                )
+                self._interviews[interview_id] = updated
+                return CommandResult(True, f"Recorded {kind} in interview {interview_id}.")
+
+            return CommandResult(False, "Unsupported interview action.")
+        except (InterviewError, KernelError) as exc:
+            return CommandResult(False, str(exc))
+
+    def _advance_interview_tick(self) -> int:
+        state = self.kernel.status()
+        if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+            raise KernelError("Start active play before changing an interview.")
+        return self.kernel.advance_tick().world_tick
 
     def _help(self) -> CommandResult:
         return CommandResult(True, HELP.rstrip())
