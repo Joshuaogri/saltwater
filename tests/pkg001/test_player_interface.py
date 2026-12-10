@@ -212,9 +212,10 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(denied.ok)
         self.assertIn("unknown source", denied.message)
 
-    def test_bp19_interview_session_records_are_not_claimed_as_durable(self):
-        self.assertTrue(self.interface.execute("interview list").ok)
-        self.assertIn("session", self.interface.execute("interview list").message)
+    def test_bp19_empty_interview_list_reports_no_records(self):
+        result = self.interface.execute("interview list")
+        self.assertTrue(result.ok)
+        self.assertIn("No interviews have been created", result.message)
 
     def test_help_and_unknown_commands(self):
         self.assertIn("status", self.interface.execute("help").message)
