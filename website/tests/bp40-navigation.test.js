@@ -34,7 +34,7 @@ test("Aviation and Honours have distinct qualifications and individual assessmen
   const aviation = schools.find(x => x.id === "aviation");
   const honours = schools.find(x => x.id === "honours");
   assert.ok(aviation.awards.includes("Qualified Pilot"));
-  assert.ok(aviation.records.some(x => /validity\/renewal/.test(x)));
+  assert.ok(aviation.records.some(x => /[Vv]alidity\/renewal/.test(x)));
   assert.ok(honours.records.some(x => /Individual referral/.test(x)));
   assert.ok(honours.remit.includes("officer's actual contribution"));
 });
