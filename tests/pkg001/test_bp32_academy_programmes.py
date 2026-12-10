@@ -89,6 +89,17 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertIn("Aviation Cadre", self.interface.execute("academy cadres").message)
         self.assertIn("NPC-ACADEMY-COMMANDANT", self.interface.execute("academy staff").message)
         self.assertIn("AVIATION-001", self.interface.execute("academy timetable AVIATION").message)
+        first_cycle = self.interface.execute("academy npc-cycle 1")
+        self.assertTrue(first_cycle.ok, first_cycle.message)
+        self.assertIn("Remedial / rebook: 1", first_cycle.message)
+        first_records = self.interface.execute("training list").message
+        self.assertIn("NPC-ACADEMY-INVESTIGATOR-001-INVESTIGATIONS-001-C1-A1", first_records)
+        self.assertIn("FAILED", first_records)
+        second_cycle = self.interface.execute("academy npc-cycle 2")
+        self.assertTrue(second_cycle.ok, second_cycle.message)
+        second_records = self.interface.execute("training list").message
+        self.assertIn("NPC-ACADEMY-INVESTIGATOR-001-INVESTIGATIONS-001-C1-A2", second_records)
+        self.assertIn("QUALIFIED", second_records)
         npc_cycle = self.interface.execute("academy npc-cycle 3")
         self.assertTrue(npc_cycle.ok, npc_cycle.message)
         self.assertIn("NPC learners active: 13", npc_cycle.message)
