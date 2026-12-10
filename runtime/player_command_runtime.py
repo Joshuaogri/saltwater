@@ -7,6 +7,7 @@ by the existing gateway for every command.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from typing import Any, Callable
 
 from runtime.application import (
@@ -17,6 +18,9 @@ from runtime.application import (
 from runtime.player_interface import CommandResult, PlayerProfile
 from runtime.security import AuthorizationService, PrincipalKind, SessionVerifier
 from runtime.bp04_lookup import BP04Lookup
+
+
+logger = logging.getLogger(__name__)
 
 
 class PlayerContextError(RuntimeError):
@@ -176,5 +180,7 @@ class PostgresPlayerCommandRuntime:
         except PlayerContextError:
             return CommandResult(False, "Access denied.")
         except Exception:
-            # Do not expose SQL errors, credentials, or internal security details.
+            # Keep diagnostics in the private host logs; never expose SQL errors,
+            # credentials, or internal security details to the player.
+            logger.exception("Authenticated player command execution failed")
             return CommandResult(False, "Command unavailable.")
