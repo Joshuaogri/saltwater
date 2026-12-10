@@ -706,3 +706,27 @@ Specialist Operations and Instructor development. This is a playable NPC simulat
 sample, not a claim that every one of Saltwater's 500 officers has been individually
 materialised. All such learner state remains in-session until an authorised
 persistence integration is deliberately completed.
+
+
+### 17.11 Twelve-month Recruit School calendar
+
+The Recruit School cohort record exposes the full month-by-month plan rather than
+only a pair of counters.
+
+| Month | Phase | Principal focus |
+|---:|---|---|
+| 1 | Academy | Induction, public service, ethics, standards and teamwork |
+| 2 | Academy | Law, powers, rights, responsibilities and decision-making |
+| 3 | Academy | Communication, de-escalation, safeguarding and victim care |
+| 4 | Academy | Radio, dispatch, patrol observation and traffic foundations |
+| 5 | Academy | Reports, evidence awareness, scene preservation and investigation |
+| 6 | Academy | First response, driving awareness, range/drone awareness and final Academy board |
+| 7 | Field | Field induction, mentor assignment and observation shifts |
+| 8 | Field | Supervised public contact and community engagement |
+| 9 | Field | Supervised patrol, dispatch, radio and road safety |
+| 10 | Field | Incident response, scene preservation and evidence |
+| 11 | Field | Witness care, interview foundations, safeguarding and case files |
+| 12 | Field | Integrated supervised service, mentor recommendation and final field board |
+
+Each month has a defined practical or review. The game advances the programme by
+simulation months, so a player can progress without real-world waiting.
