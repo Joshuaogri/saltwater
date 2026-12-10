@@ -57,9 +57,9 @@ class PlayerHttpTests(unittest.TestCase):
         self.assertEqual(len(self.runtime.commands), 1)
 
     def test_existing_gameplay_commands_reach_the_runtime(self):
-        _, body = self.request({"command_text": "dispatch"})
+        _, body = self.request({"command_text": "recruit"})
         self.assertTrue(body["ok"])
-        self.assertEqual(self.runtime.commands, [("opaque-game-session", "dispatch")])
+        self.assertEqual(self.runtime.commands, [("opaque-game-session", "recruit")])
 
     def test_hidden_truth_and_unknown_commands_are_rejected(self):
         _, body = self.request({"command_text": "bingo"})
