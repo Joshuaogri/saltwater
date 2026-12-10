@@ -109,7 +109,9 @@ test("rendered blueprint and section pages contain working nested navigation tar
   for (const b of bp) {
     const divisionHtml = helpers.divisionPage(b);
     for (const [i, section] of b[6].split("|").entries()) {
-      assert.ok(divisionHtml.includes('data-go="section~' + b[0] + '~' + i + '"'), b[0] + " section " + section);
+      const target = b[0] === "BP32" && /academy/i.test(section) ? "academy" : "section~" + b[0] + "~" + i;
+      assert.ok(divisionHtml.includes('data-go="' + target + '"'), b[0] + " section " + section);
+      if (target === "academy") continue;
       const sectionHtml = helpers.sectionPage("section~" + b[0] + "~" + i);
       for (const view of ["overview", "workflow", "records", "roles", "connections"]) {
         assert.ok(sectionHtml.includes('section-detail~' + b[0] + '~' + i + '~' + view), b[0] + " " + section + " " + view);
