@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING
+**Automated verification:** PENDING — focused domain and player-interface tests added; GitHub Actions run awaited
 
 ## Simple operating model
 
@@ -41,3 +41,18 @@ BP29 receives a sentence issued by BP28 and records how it is carried out. It su
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+## Player-facing compact implementation
+
+The existing BP29 runtime is now connected to the text-first player interface through the `corrections` command. It reuses BP28 court proceedings and the existing BP29 domain functions; no new service or database is introduced.
+
+- `corrections list` and `corrections show <execution-id>`
+- `corrections receive <execution-id> <proceeding-id> <person-ref> <sentence-ref> <CUSTODIAL|COMMUNITY> <facility-ref|-> "<reason>"` — accepts only the exact sentence on the linked BP28 proceeding after a GUILTY verdict, for the same person.
+- `corrections admit <execution-id> <admission-ref> "<reason>"` — NPC receiving officer acknowledges custodial admission.
+- `corrections supervise <execution-id> <supervision-ref> "<reason>"` — NPC supervisor starts a community sentence.
+- `corrections complete <execution-id> <authority-ref> "<reason>"`
+- `corrections release <execution-id> <release-ref> <court-release-order-ref> "<reason>"` — requires a RELEASE order recorded on the linked BP28 proceeding.
+
+NPC Director actors handle correctional receipt, admission, supervision, completion and release execution. The player-facing records are in-session only; no durable persistence or Neon write is claimed.
+
+Focused coverage is in `tests/pkg001/test_bp29_corrections.py` and `tests/pkg001/test_bp29_player_interface.py`. Both suites are included in the `fast-corrections` GitHub Actions job. **Do not mark BP29 complete until that focused job passes.**
