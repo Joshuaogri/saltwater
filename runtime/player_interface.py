@@ -2,7 +2,8 @@
 
 This is an application layer over the shared runtime kernel. It deliberately
 accepts injected durable adapters; it does not pretend an in-memory test store
-is a persistent game save.\n"""
+is a persistent game save.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -452,8 +453,7 @@ class PlayerCommandInterface:
                 personnel_id = UUID(arguments[1])
                 scores = tuple(int(value) for value in arguments[2:])
                 assessment_id = self.chief_selection_cycle.record_interview(personnel_id, scores)
-                return CommandResult(True, f"Interview assessment {assessment_id} recorded.
-{self.chief_selection_cycle.render_current_cycle()}")
+                return CommandResult(True, f"Interview assessment {assessment_id} recorded.\n{self.chief_selection_cycle.render_current_cycle()}")
             if action == "appoint":
                 if self.chief_appointment is None:
                     return CommandResult(False, "Chief appointment service is not connected.")
@@ -478,9 +478,7 @@ class PlayerCommandInterface:
 
     def _where(self) -> CommandResult:
         current = WORKSPACE_BY_ID[self.workspace_navigation.current]
-        return CommandResult(True, f"Workspace: {current.label} ({current.id})
-Selected record: none
-Capability: {current.availability}")
+        return CommandResult(True, f"Workspace: {current.label} ({current.id})\nSelected record: none\nCapability: {current.availability}")
 
     def _investigation(self, arguments: tuple[str, ...]) -> CommandResult:
         if self.investigation_service is None:
@@ -1361,7 +1359,7 @@ Capability: {current.availability}")
             return CommandResult(False, str(exc))
 
     def _academy_command(self, arguments: tuple[str, ...]) -> CommandResult:
-        """Read-only BP32 Academy shell; school data is shared catalogue content."""
+        """Academy catalogue and simple Recruit School progression."""
         action = arguments[0] if arguments else "overview"
         if action == "overview":
             return CommandResult(True, academy_overview())
