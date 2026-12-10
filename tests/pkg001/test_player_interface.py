@@ -100,6 +100,46 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("WITHDRAWN", shown.message)
         self.assertIn("ITEM_WITHDRAWN", shown.message)
 
+    def test_bp22_scene_player_commands_cover_lifecycle_access_search_notes_and_bp23_link(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        created = self.interface.execute(
+            'scene create SC-PLAY ROOM BP04:PREM-1 AUTH-1 "Examine reported location"'
+        )
+        self.assertTrue(created.ok, created.message)
+        for state in ("DESIGNATED", "ASSESSED", "CONTROLLED"):
+            changed = self.interface.execute(
+                f'scene state SC-PLAY {state} "Progress scene"'
+            )
+            self.assertTrue(changed.ok, changed.message)
+        access = self.interface.execute(
+            "scene access SC-PLAY ACCESS-1 PERSON-1 FIRST_RESPONDER ENTER Initial_response ZONE-1 UNCERTAIN"
+        )
+        self.assertTrue(access.ok, access.message)
+        area = self.interface.execute(
+            'scene area SC-PLAY AREA-1 "North room" "Not yet assessed"'
+        )
+        self.assertTrue(area.ok, area.message)
+        progress = self.interface.execute(
+            'scene area-status SC-PLAY AREA-1 PARTIAL "Furniture blocks one corner" "Incomplete coverage"'
+        )
+        self.assertTrue(progress.ok, progress.message)
+        note = self.interface.execute(
+            'scene note SC-PLAY NOTE-1 "A mark is visible" BP20:OBS-1 DIRECT "Origin unknown"'
+        )
+        self.assertTrue(note.ok, note.message)
+        recovery = self.interface.execute(
+            'scene recovery SC-PLAY BP23:REC-1 "Refer possible recovered item"'
+        )
+        self.assertTrue(recovery.ok, recovery.message)
+        shown = self.interface.execute("scene show SC-PLAY")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("CONTROLLED", shown.message)
+        self.assertIn("ACCESS-1", shown.message)
+        self.assertIn("PARTIAL", shown.message)
+        self.assertIn("Origin unknown", shown.message)
+        self.assertIn("BP23:REC-1", shown.message)
+        self.assertIn("SC-PLAY", self.interface.execute("scene list").message)
+
     def test_bp20_surveillance_player_commands_create_observe_and_assess_coverage(self):
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
