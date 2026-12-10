@@ -217,14 +217,19 @@ class AuthorizationService:
         expected_principal_kind: PrincipalKind | None = None,
     ) -> AuthorizationDecision:
         at = now or datetime.now(timezone.utc)
-        session = self._verifier.verify(credential) if credential else None
-        reason = "default_deny"
+        verifier_unavailable = False
+        try:
+            session = self._verifier.verify(credential) if credential else None
+        except Exception:
+            session = None
+            verifier_unavailable = True
+        reason = "session_verifier_unavailable" if verifier_unavailable else "default_deny"
         allowed = False
 
         if not action or not resource or not purpose:
             reason = "incomplete_request"
         elif session is None:
-            reason = "invalid_or_unverifiable_session"
+            reason = "session_verifier_unavailable" if verifier_unavailable else "invalid_or_unverifiable_session"
         elif expected_principal_id is not None and session.principal_id != expected_principal_id:
             reason = "principal_mismatch"
         elif expected_principal_kind is not None and session.principal_kind != expected_principal_kind:
@@ -242,35 +247,40 @@ class AuthorizationService:
         ):
             reason = "hidden_truth_requires_exact_player_trigger"
         else:
-            if hasattr(self._grants, "matching"):
-                effective_grants = self._grants.matching(
-                    session=session,
-                    action=action,
-                    resource=resource,
-                    purpose=purpose,
-                    at=at,
-                )
-            elif hasattr(self._grants, "load"):
-                effective_grants = self._grants.load(at)
-            else:
-                effective_grants = self._grants
-            matching = [
-                grant for grant in effective_grants
-                if grant.action == action
-                and _resource_matches(grant.resource_pattern, resource)
-                and grant.purpose == purpose
-                and (grant.expires_at is None or (grant.expires_at.tzinfo is not None and at < grant.expires_at))
-                and (grant.principal_id is None or grant.principal_id == session.principal_id)
-                and (grant.principal_kind is None or grant.principal_kind == session.principal_kind)
-                and (grant.role is None or grant.role in session.roles)
-            ]
-            if any(grant.effect == Effect.DENY for grant in matching):
-                reason = "explicit_deny"
-            elif any(grant.effect == Effect.ALLOW for grant in matching):
-                allowed = True
-                reason = "explicit_allow"
-            else:
-                reason = "no_matching_grant"
+            try:
+                if hasattr(self._grants, "matching"):
+                    effective_grants = self._grants.matching(
+                        session=session,
+                        action=action,
+                        resource=resource,
+                        purpose=purpose,
+                        at=at,
+                    )
+                elif hasattr(self._grants, "load"):
+                    effective_grants = self._grants.load(at)
+                else:
+                    effective_grants = self._grants
+                matching = [
+                    grant for grant in effective_grants
+                    if grant.action == action
+                    and _resource_matches(grant.resource_pattern, resource)
+                    and grant.purpose == purpose
+                    and (grant.expires_at is None or (grant.expires_at.tzinfo is not None and at < grant.expires_at))
+                    and (grant.principal_id is None or grant.principal_id == session.principal_id)
+                    and (grant.principal_kind is None or grant.principal_kind == session.principal_kind)
+                    and (grant.role is None or grant.role in session.roles)
+                ]
+            except Exception:
+                matching = None
+                reason = "policy_provider_unavailable"
+            if matching is not None:
+                if any(grant.effect == Effect.DENY for grant in matching):
+                    reason = "explicit_deny"
+                elif any(grant.effect == Effect.ALLOW for grant in matching):
+                    allowed = True
+                    reason = "explicit_allow"
+                else:
+                    reason = "no_matching_grant"
 
         decision = AuthorizationDecision(
             allowed=allowed,
