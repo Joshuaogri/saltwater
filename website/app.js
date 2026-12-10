@@ -346,7 +346,7 @@ async function signInPlayer(event){
  }
 }
 function requiresGameplayConfirmation(raw){
- const parts=raw.trim().split(/\\s+/),token=(parts[0]||"").toLowerCase(),action=(parts[1]||"").toLowerCase();
+ const parts=raw.trim().split(/\s+/),token=(parts[0]||"").toLowerCase(),action=(parts[1]||"").toLowerCase();
  const readOnly={
   dispatch:[],investigation:["list","show"],interview:["list","show"],
   surveillance:["list","show","coverage"],intelligence:["list","show"],
