@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -49,13 +49,14 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(first[0], ("help", "player.help.v1"))
         self.assertEqual(first[-4], ("investigation", "player.investigation.v1"))
         self.assertEqual(first[-3], ("interview", "player.interview.v1"))
-        self.assertEqual(first[-2], ("surveillance", "player.surveillance.v1"))
+        self.assertEqual(first[-3], ("surveillance", "player.surveillance.v1"))
+        self.assertEqual(first[-2], ("intelligence", "player.intelligence.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -74,7 +75,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -176,6 +177,25 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             'surveillance source OP-1 SRC-1 CCTV AREA-1 "Camera" "Limited view"'
         ).ok)
         self.assertFalse(parse_player_command("surveillance unknown OP-1").ok)
+
+    def test_intelligence_commands_parse_and_validate(self):
+        commands = (
+            "intelligence list",
+            'intelligence receive ITEM-1 SOURCE-1 NPC_REPORT - RESTRICTED "A fictional report"',
+            "intelligence show ITEM-1",
+            'intelligence evaluate ITEM-1 EV-1 SOURCE_RELIABILITY C GAME-1 "Limited source history"',
+            'intelligence link ITEM-1 BP20:OBS-1 "Related observation"',
+            'intelligence supersede ITEM-1 "Newer report received"',
+            'intelligence withdraw ITEM-1 "Report withdrawn"',
+            'intelligence product PROD-1 "Situation summary" "Case area" 3 ITEM-1 MODERATE "May be accurate" "No independent confirmation" "No second account" "Single source"',
+            'intelligence disseminate PROD-1 DIST-1 UNIT-1 "Operational awareness" "Do not treat as fact"',
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertTrue(parse_player_command(command).ok)
+        self.assertFalse(parse_player_command("intelligence evaluate ITEM-1 EV-1 OVERALL C GAME-1 \"Caveat\"").ok)
+        self.assertFalse(parse_player_command("intelligence product P T S -1 ITEM-1 LOW \"x\" \"y\" \"z\" \"w\"").ok)
+        self.assertFalse(parse_player_command("intelligence unknown").ok)
 
     def test_distinct_typed_parse_errors(self):
         cases = (
