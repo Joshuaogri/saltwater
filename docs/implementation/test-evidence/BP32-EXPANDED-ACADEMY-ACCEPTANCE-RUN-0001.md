@@ -2,9 +2,9 @@
 
 **Project:** Saltwater  
 **Blueprint:** BP32 — Training and Development / Saltwater Police Academy  
-**Branch:** \`main\`  
-**Commit:** \`0ef2e2359c44262918fe25b47a6a841de91f7a43\`  
-**GitHub Actions run:** [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251)  
+**Branch:** `main`  
+**Commit:** `6a4e46ef0e98f0bb00947ed345552cc6dbfd5938`  
+**GitHub Actions run:** [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48596088266)  
 **Result:** PASS
 
 ## Verification
@@ -13,7 +13,7 @@ The 14 scenario tests in test_bp32_acceptance.py map to the ten official BP32-AT
 
 - Python compile step: PASS.
 - BP32 focused domain, player-interface, Academy catalogue, Recruit School, programme and formal acceptance suites: PASS.
-- Total: **55 tests passed** in 0.027 seconds.
+- Total: **55 tests passed** in 0.040 seconds.
 - Formal acceptance: **BP32-AT-01 through BP32-AT-10 — 10/10 PASS**. Fourteen additional scenario-level checks supplement the ten official criteria; they do not add acceptance criteria.
 
 ## Verified scope
@@ -47,10 +47,10 @@ The 14 scenario tests in test_bp32_acceptance.py map to the ten official BP32-AT
 
 Training courses and learner snapshots are written through the existing BP38 record-store interface. The runtime defaults to the in-memory reference adapter; an existing BP38 PostgresRecordStore can be injected for durable game saves. No production Neon connection was used.
 
-BP32 records remain in-session in the existing game runtime. No production Neon writes,
-migrations, imports or seeds were performed. No Vercel deployment was used. Durable
-restart persistence remains owned by the existing BP38/BP39 persistence work; the
-Academy does not create a second database. The BP07 handoff is a recorded reference
+The default game runtime uses the in-memory BP38 reference adapter. The same interface
+accepts the existing BP38 PostgresRecordStore for durable saves and restores. No production
+Neon writes, migrations, imports or seeds were performed. No Vercel deployment was used;
+BP32 creates no second database. The BP07 handoff is a recorded reference
 for the existing career process, not a duplicate promotion or personnel decision.
 
 **Conclusion:** The approved BP32 Academy scope and all ten official BP32-AT acceptance
