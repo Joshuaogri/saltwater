@@ -3,12 +3,12 @@
 **Project:** Saltwater — fictional, text-first police simulation  
 **Design:** EXPANDED — APPROVED  
 **Implementation:** COMPLETE — EXPANDED ACADEMY VERIFIED  
-**Status:** COMPLETE — all 14 formal ACA criteria passed; expanded Academy verified in GitHub Actions run 48592671251
-**Final expanded verification:** PASSED — 51 tests, including ACA-01–ACA-14, in GitHub Actions run 48592671251. Evidence: [BP32 expanded Academy acceptance record](../../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). Earlier compact verification run 48557408804 is retained as historical evidence.
+**Status:** COMPLETE — all 10 official BP32-AT criteria passed; expanded Academy verified in GitHub Actions run 48596088266
+**Final expanded verification:** PASSED — 55 tests, including 14 supplementary scenarios mapped to BP32-AT-01–10, in GitHub Actions run 48596088266. Evidence: [BP32 expanded Academy acceptance record](../../implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md). Earlier compact verification run 48557408804 is retained as historical evidence.
 
 ## Governing expanded Academy design
 
-The authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 14 criteria.
+The authoritative institutional design is [BP-32 Saltwater Police Academy — Behemoth Institutional Design](../../design/BP-32-SALTWATER-POLICE-ACADEMY-BEHEMOTH-DESIGN.md). It defines Recruit School and graduation, universal mandatory continuing training through Chief, Supervisory Development School, Command College, the deep Intelligence College, Detective and Investigations School, Forensic and Scientific School, Aviation and Flight School, Traffic and Road Policing School, Public Order and Major Incident School, Specialist Operations School, advanced electives and credits, and the Honours and Decorations Office. Major-operation completion can create an individual honours referral; the Academy assesses contribution, records a decision and citation, issues an approved medal and notifies the officer. The formal acceptance catalogue is capped at 10 official criteria.
 
 The previous compact course workflow remains the shared foundation and has been extended. Completion is established by the expanded Academy acceptance evidence linked above.
 
@@ -52,7 +52,7 @@ BP32 handles police courses, enrolment, attendance, completion, assessment and q
 
 ## BP17–BP44 formal acceptance catalogue authority
 
-The expanded Academy design defines a BP32 formal acceptance catalogue capped at **14 criteria** (ACA-01–ACA-14). The detailed curriculum remains traceability and regression material, not a reason to inflate the formal denominator. These criteria are not yet verified. The earlier compact workflow tests do not establish expanded Academy completion.
+The official BP32 acceptance catalogue contains **10 criteria (BP32-AT-01–BP32-AT-10)**. The 14 ACA-labelled checks in the Academy design are supplementary scenario groups mapped to those ten criteria, not additional formal criteria. The detailed curriculum remains traceability and regression material.
 
 ## Player-facing compact training workflow
 
@@ -117,10 +117,10 @@ through the Academy command interface.
 
 The expanded core is implemented in-session over the existing BP32 training engine.
 It does not claim durable restart persistence or production Neon integration.
-All 14 formal ACA criteria have passed in run 48592671251. Cross-blueprint ownership remains intact: BP32 issues a BP07 handoff reference, BP06 owns the personnel qualification register, BP41 owns department-wide notifications, and BP38/BP39 own durable persistence. These boundaries do not create duplicate BP32 systems.
+All ten official BP32-AT criteria have passed in run 48596088266. Cross-blueprint ownership remains intact: BP32 issues a BP07 handoff reference, BP06 owns the personnel qualification register, BP41 owns department-wide notifications, and BP38/BP39 own durable persistence. These boundaries do not create duplicate BP32 systems.
 
 
-The expanded Academy has a dedicated formal acceptance suite at `tests/pkg001/test_bp32_acceptance.py` covering ACA-01–ACA-14, in addition to domain, player-interface and curriculum regression tests. All passed in run 48592671251: 51 tests in 0.027 seconds.
+The expanded Academy has a dedicated formal acceptance suite at `tests/pkg001/test_bp32_acceptance.py` covering the Academy scenario groups mapped to BP32-AT-01–10, in addition to domain, player-interface and curriculum regression tests. All passed in run 48596088266: 55 tests in 0.040 seconds.
 
 
 ### NPC Director simulation extension
@@ -146,8 +146,8 @@ persistence integration is deliberately completed.
 **Status: COMPLETE**
 
 **Accepted scope:** Saltwater's fictional, text-first, single-player Police Academy.
-**Evidence:** GitHub Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
-**Result:** 51/51 tests passed; ACA-01–ACA-14 passed.
+**Evidence:** GitHub Actions run [48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+**Result:** 55/55 tests passed; BP32-AT-01–BP32-AT-10 passed.
 
 The completed Academy contains 210 courses, 14 schools/offices, 15 cadres,
 five course levels, mandatory and elective categories, 100 range simulator
