@@ -10,6 +10,7 @@ on:
       - "runtime/redaction.py"
       - "runtime/security.py"
       - "runtime/player_host_adapter.py"
+      - "runtime/bp23_evidence_management.py"
       - "runtime/bp41_mailbox.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp42_game_access.py"
@@ -17,6 +18,7 @@ on:
       - "tests/pkg001/test_redaction.py"
       - "tests/pkg001/test_authorization.py"
       - "tests/pkg001/test_player_host_adapter.py"
+      - "tests/pkg001/test_bp23_evidence_management.py"
       - "tests/pkg001/test_bp41_mailbox.py"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
@@ -39,7 +41,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
@@ -50,5 +52,7 @@ jobs:
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP23 evidence output authorization tests
+        run: python -m unittest tests.pkg001.test_bp23_evidence_management -v
       - name: Run BP41 mailbox authorization tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
