@@ -26,6 +26,7 @@ from runtime.bp26_custody_detention import (CustodyError, receive_handover, reco
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
+from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +101,7 @@ class PlayerCommandInterface:
         self._legal_processes: dict[str, Any] = {}
         self._court_proceedings: dict[str, Any] = {}
         self._corrections: dict[str, Any] = {}
+        self._governance_decisions: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -157,6 +159,8 @@ class PlayerCommandInterface:
             return self._court_command(command.arguments)
         if command.token == "corrections":
             return self._corrections_command(command.arguments)
+        if command.token == "governance":
+            return self._governance_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1107,6 +1111,61 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _governance_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP30 decision register; institutional decisions are NPC-led."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._governance_decisions:
+                    return CommandResult(True, "No governance decisions recorded.")
+                return CommandResult(True, "\n".join(
+                    f"{d.decision_id} | {d.decision_type} | {d.scope_ref} | {d.status}"
+                    for d in self._governance_decisions.values()
+                ))
+            if action == "record":
+                decision_id, decision_type, scope_ref, status, authority_ref, reason = arguments[1:]
+                if decision_id in self._governance_decisions:
+                    return CommandResult(False, "That governance decision ID already exists.")
+                tick = self._advance_interview_tick()
+                decision = record_decision(
+                    decision_id=decision_id, decision_type=decision_type,
+                    scope_ref=scope_ref, status=status, authority_ref=authority_ref,
+                    effective_tick=tick, actor_ref="npc-director:governor",
+                    event_id=f"{decision_id}:recorded", reason=reason,
+                )
+                self._governance_decisions[decision_id] = decision
+                return CommandResult(True, f"Governance decision {decision_id} recorded as {status}.")
+            decision_id = arguments[1]
+            decision = self._governance_decisions.get(decision_id)
+            if decision is None:
+                return CommandResult(False, "Governance decision not found.")
+            if action == "show":
+                active = decision_is_active(decision, tick=decision.events[-1].tick)
+                lines = [
+                    f"Decision: {decision.decision_id} | {decision.status}",
+                    f"Type / scope: {decision.decision_type} / {decision.scope_ref}",
+                    f"Authority: {decision.authority_ref}",
+                    f"Effective tick: {decision.effective_tick} | Active: {'YES' if active else 'NO'}",
+                ]
+                lines.extend(
+                    f"{event.event_id} | {event.kind} | {event.actor_ref} | tick {event.tick} | {event.reason}"
+                    for event in decision.events
+                )
+                return CommandResult(True, "\n".join(lines))
+            if action == "status":
+                new_status, authority_ref, reason = arguments[2:]
+                tick = self._advance_interview_tick()
+                updated = change_decision_status(
+                    decision, status=new_status, authority_ref=authority_ref,
+                    actor_ref="npc-director:governor", tick=tick,
+                    event_id=f"{decision_id}:status:{tick}", reason=reason,
+                )
+                self._governance_decisions[decision_id] = updated
+                return CommandResult(True, f"Governance decision {decision_id} changed to {new_status}.")
+            return CommandResult(False, "Unsupported governance action.")
+        except (GovernanceError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
 
     def _corrections_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP29 sentence execution; correctional staff are NPC Director actors."""
