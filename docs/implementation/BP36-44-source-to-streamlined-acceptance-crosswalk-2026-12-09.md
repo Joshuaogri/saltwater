@@ -128,6 +128,9 @@
 
 **Scope note:** this is a real compact player interface slice, not evidence that every police and simulation workflow is fully playable through the interface.
 
+**Additional browser workspace evidence (2026-12-10):** BP01–BP44 now have domain-specific workspace profiles covering purpose, player decisions, NPC Director responsibilities, record families, lifecycle and related blueprints. Every BP section opens five detail views: purpose/scope, gameplay workflow, records/history, player/NPC roles and connected blueprints. BP32 retains its separate 14-school Academy catalogue. Focused run [48580664976](https://github.com/Joshuaogri/saltwater/actions/runs/48580664976) passed 56 Python interface tests, JavaScript syntax checks and eight browser catalogue tests. See [BP40-04 evidence](test-evidence/BP40-04-domain-specific-workspaces-run-0001.md). This improves navigation and explanatory depth but does not close any of the ten formal criteria by itself or prove live domain integration.
+
+
 ## 7. BP41 — Notifications and reporting (10)
 
 **Source:** `docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md`  
