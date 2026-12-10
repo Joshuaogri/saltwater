@@ -2,14 +2,14 @@ import unittest
 
 from runtime.bp32_academy_expansion import (
     SKILL_FAMILIES, SKILL_SCENARIOS, SKILL_BY_REF, SCENARIOS_BY_SKILL,
-    FITNESS_PROGRAMMES, WEEKLY_TIMETABLE, GOVERNANCE_OFFICES,
+    FITNESS_PROGRAMMES, WEEKLY_TIMETABLE, GOVERNANCE_OFFICES, SKILL_COURSES,
     describe_skill, list_skill_families, list_skill_scenarios,
     fitness_catalogue, university_timetable, academy_governance,
 )
 from runtime.player_commands import parse_player_command
 from runtime.bp32_academy_programmes import COURSE_BY_REF, COURSES
 from runtime.kernel import RuntimeKernel, Lifecycle
-from runtime.stores import InMemoryRuntimeStore
+from runtime.kernel import InMemoryRuntimeStore
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
