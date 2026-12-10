@@ -928,7 +928,8 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
         elif operation == 'CONTACT_OUTCOME':
             changed = bp17.record_contact_outcome(record, outcome=outcome,
                 actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
-                purpose=purpose, channel=channel, authority_ref=authority_ref, source_ref=source_ref)
+                purpose=purpose, channel=channel, authority_ref=authority_ref,
+                source_ref=source_ref, source_version=source_version)
         elif operation == 'NEEDS_STATE':
             changed = bp17.set_needs_state(record, state=needs_state,
                 actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
@@ -943,7 +944,7 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
         elif operation == 'NEED_DETAIL':
             changed = bp17.record_need(record, category=need_category, detail=need_detail,
                 source_ref=source_ref, attributed_to=attributed_to, actor_ref=actor_ref,
-                tick=tick, reason=reason, event_id=event_id)
+                tick=tick, reason=reason, event_id=event_id, source_version=source_version)
         elif operation == 'SAFEGUARDING':
             changed = bp17.record_safeguarding_concern(record, concern_id=concern_id,
                 basis=safeguarding_basis, uncertainty=uncertainty, source_ref=source_ref,
