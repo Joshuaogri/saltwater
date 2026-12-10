@@ -7,7 +7,7 @@
 
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-09  
+**Snapshot:** 2026-12-10  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -28,16 +28,16 @@
 | Measure | Current defensible result |
 |---|---:|
 | Blueprint divisions | 44 |
-| Divisions with an explicit acceptance-criteria denominator extracted | 6 |
-| Explicit criteria inventoried in those divisions | 305 |
-| Criteria individually recorded as passed | 249 |
-| Criteria individually recorded as partial | 8 |
+| Divisions with an explicit acceptance-criteria denominator extracted | 7 |
+| Explicit criteria inventoried in those divisions | 319 |
+| Criteria individually recorded as passed | 272 |
+| Criteria individually recorded as partial | 0 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 47 |
-| Divisions with criterion-level percentages | 5 |
-| Divisions with no defensible criterion percentage yet | 39 |
+| Divisions with criterion-level percentages | 6 |
+| Divisions with no defensible criterion percentage yet | 38 |
 
-The 258 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49) and BP-07 (73/73). BP-03 and BP-07 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07 is released at the blueprint/software evidence boundary; no production Neon deployment was made. The other 38 divisions still have no defensible criterion denominator recorded here.
+The 272 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73) and BP-38 (14/14). BP-03 and BP-07 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07 and BP-38 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 37 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
@@ -133,7 +133,7 @@ No production Neon write, migration, import or upload was performed.
 | BP-35 | Simulation Engine | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-36 | Relationships and Social Context | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 9 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-37 | Time and Scheduling | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 12 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
-| BP-38 | Records and Databases | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 14 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
+| BP-38 | Records and Databases | 14 | 14 | 0 | 0 | 0 | 100% | **COMPLETE — 14/14 criteria verified** for the compact single-player database baseline. Nineteen focused disposable PostgreSQL tests passed [48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212); full PKG-001 integration passed [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723), including BP03/BP04 ownership, BP18 record history, BP39 checkpoint/restore and BP42 access/hidden-truth gates. No production Neon write or migration. |
 | BP-39 | Persistence and Recovery | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 12 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-40 | Interface | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
 | BP-41 | Notifications and Reporting | N/A | — | — | — | — | N/A | Streamlined formal catalogue: 10 criteria (legacy numbered lists retained for traceability; not additional sign-off criteria).|
@@ -171,3 +171,10 @@ The canonical formal acceptance catalogue is now [BP17–BP44 Streamlined Accept
 The previous long-form numbered lists remain source/traceability material and their useful test assertions remain regression subtests mapped to the new parent criteria. They are not additional formal acceptance obligations or additional denominator items. This is a catalogue reduction only: it does not mark implementation or verification complete, delete technical tests, approve unapproved policy, or authorise production Neon writes.
 
 A legacy-ID-to-parent mapping and BP43 evidence reconciliation are still required before any revised completion percentage or verified status is published. Catalogue counts are not implementation completion counts.
+
+
+## 2026-12-10 BP38 completion reconciliation
+
+**BP38 Records and Databases — COMPLETE (14/14).** The compact single-player database baseline is implemented and verified. The immutable owner registry covers all 44 blueprints; schema/reference contracts, durable append-only record/correction storage, transactional event view, current-record view and integrity reconciliation are implemented. Nineteen focused disposable PostgreSQL tests passed [48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212). Full PKG-001 disposable PostgreSQL validation [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723) passed BP38, BP03/BP04 ownership, BP18 durable record history, BP39 checkpoint/restore and BP42 access/hidden-truth integration.
+
+**Boundary:** This completes the compact game database foundation, not a production Neon deployment. No Neon connection, migration, seed, import, upload or production write was performed. Any future Neon mutation still requires a measured size baseline, incremental/projected estimate and explicit approval.
