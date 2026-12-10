@@ -53,6 +53,20 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP38 reference uses an unregistered typed namespace';
   END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements_text(NEW.references_json) AS supplied(reference_value)
+    JOIN sw_core.record_reference_namespace_contract namespace
+      ON namespace.namespace=split_part(supplied.reference_value,':',1)
+    WHERE NOT namespace.unresolved_allowed
+      AND supplied.reference_value<>NEW.source_ref
+      AND NOT EXISTS (
+        SELECT 1 FROM sw_core.canonical_record target
+        WHERE target.references_json ? supplied.reference_value
+      )
+  ) THEN
+    RAISE EXCEPTION 'BP38 reference target is unresolved for a namespace requiring resolution';
+  END IF;
   IF octet_length(NEW.payload_json::text)>contract_row.max_payload_bytes THEN
     RAISE EXCEPTION 'BP38 payload exceeds registered schema size limit';
   END IF;
