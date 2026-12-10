@@ -2,6 +2,8 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp38_record_store import InMemoryRecordStore
+from runtime.bp19_interviews import PostgresInterviewStore
 
 
 
@@ -64,6 +66,37 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("Where were you?", shown.message)
         self.assertTrue(self.interface.execute("interview complete INT-1").ok)
         self.assertIn("COMPLETED", self.interface.execute("interview show INT-1").message)
+
+
+    def test_bp19_interview_commands_restore_from_bp38_store_in_a_new_interface(self):
+        records = InMemoryRecordStore()
+        durable = PostgresInterviewStore(records)
+        first = PlayerCommandInterface(
+            self.kernel, self.profile, interview_store=durable,
+        )
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute(
+            'interview create INT-DURABLE CASE-1 PERSON-1 "Preserve account"'
+        ).ok)
+        self.assertTrue(first.execute("interview start INT-DURABLE").ok)
+        self.assertTrue(first.execute(
+            'interview turn INT-DURABLE PERSON-1 ANSWER "I arrived before noon."'
+        ).ok)
+
+        new_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        new_kernel.transition(Lifecycle.READY)
+        new_kernel.close_bootstrap()
+        second = PlayerCommandInterface(
+            new_kernel, self.profile,
+            interview_store=PostgresInterviewStore(records),
+        )
+        listing = second.execute("interview list")
+        self.assertTrue(listing.ok, listing.message)
+        self.assertIn("INT-DURABLE", listing.message)
+        restored = second.execute("interview show INT-DURABLE")
+        self.assertTrue(restored.ok, restored.message)
+        self.assertIn("I arrived before noon.", restored.message)
+        self.assertIn("ACTIVE", restored.message)
 
     def test_bp19_interview_turn_requires_active_play_and_registered_speaker(self):
         self.assertFalse(self.interface.execute('interview create INT-2 CASE-1 PERSON-1 "Purpose"').ok)
