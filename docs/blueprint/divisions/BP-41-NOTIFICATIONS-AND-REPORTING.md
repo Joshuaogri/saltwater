@@ -427,7 +427,7 @@ BP41 is now subscribed to the existing BP35 event engine through a trusted compl
 
 The initial rule set covers existing event codes for unit deployment issue, acknowledgement, change, start, completion and cancellation; field-activity handover; and organisational command handover. Each supported event produces one deterministic BP38 notification record keyed to the event ID. The stable event due tick is retained to make replay idempotent. Notifications are presented in a distinct Notifications folder and can be opened, marked read and archived.
 
-This is a deliberately narrow first integration. It does not yet cover incident intake/report submission, case assignment, overdue tasks, leave decisions or Chief updates; those require verified source events and recipient-resolution rules. No notification is generated for unsupported event codes. Official report generation/retrieval, delivery-attempt receipts, BP39 restart recovery and live Postgres write-path verification remain outstanding. BP41 is still PARTIAL.
+This is a deliberately narrow first integration. BP12 incident intake is connected separately in Section 18. Case assignment, overdue tasks, leave decisions and Chief updates still require verified source events and recipient-resolution rules. No notification is generated for unsupported event codes. Official report generation/retrieval, delivery-attempt receipts, BP39 restart recovery and live Postgres write-path verification remain outstanding. BP41 is still PARTIAL.
 
 
 ## 18. BP12 incident intake notification bridge — 2026-12-10
