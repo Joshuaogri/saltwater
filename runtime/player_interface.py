@@ -31,6 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
+from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance)
 from runtime.bp32_recruit_school import (RecruitCohort, REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
 from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, AcademyEligibility, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
@@ -1389,7 +1390,7 @@ class PlayerCommandInterface:
         action = arguments[0] if arguments else "overview"
         try:
             if action == "overview":
-                return CommandResult(True, academy_overview() + "\n" + academy_catalogue_summary())
+                return CommandResult(True, academy_overview() + "\n" + academy_catalogue_summary() + "\n" + academy_expansion_summary())
             if action == "schools":
                 return CommandResult(True, list_schools())
             if action == "school":
@@ -1398,7 +1399,21 @@ class PlayerCommandInterface:
                     return CommandResult(False, f"Unknown Academy school: {arguments[1]}. Use academy schools.")
                 return CommandResult(True, detail)
             if action == "curriculum":
-                return CommandResult(True, academy_catalogue_summary())
+                return CommandResult(True, academy_catalogue_summary() + "\n" + academy_expansion_summary())
+            if action == "skills":
+                department = arguments[1] if len(arguments) > 1 else None
+                return CommandResult(True, list_skill_families(department))
+            if action == "skill":
+                detail = describe_skill(arguments[1])
+                return CommandResult(detail is not None, detail or "Skill family not found. Use academy skills.")
+            if action == "skill-scenarios":
+                return CommandResult(True, list_skill_scenarios(arguments[1]))
+            if action == "fitness":
+                return CommandResult(True, fitness_catalogue())
+            if action == "university-timetable":
+                return CommandResult(True, university_timetable())
+            if action == "governance":
+                return CommandResult(True, academy_governance())
             if action == "courses":
                 filt = arguments[1] if len(arguments) > 1 else None
                 if not filt:
