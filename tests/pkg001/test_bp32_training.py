@@ -2,6 +2,7 @@ import unittest
 from runtime.bp32_training import (
     TrainingError, register_course, enrol, record_attendance, complete_course,
     assess, award_qualification, qualification_is_valid,
+    prepare_learner_output, BP32AccessError,
 )
 
 
@@ -33,6 +34,37 @@ def passed():
 
 
 class BP32TrainingTests(unittest.TestCase):
+    def test_learner_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        record = passed()
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        resource = "training:TR1"
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", resource, "training_record_access"),
+            GameGrant(GameActorKind.PLAYER, "training.read_field",
+                      resource + "/field/assessment_outcome", "training_record_access"),
+        ]
+        for source in ("PERSON1", "COURSE1", "ASSESS1", "EVIDENCE1", "ASSESSOR1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "training_record_access:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp32-output-test")
+        visible = prepare_learner_output(
+            policy, actor=actor, record=record, action="read",
+            purpose="training_record_access", fields=("assessment_outcome",),
+        )
+        self.assertEqual(visible, {"assessment_outcome": "PASS"})
+        with self.assertRaises(BP32AccessError):
+            prepare_learner_output(
+                policy, actor=actor, record=record, action="export",
+                purpose="training_record_access", fields=("assessment_outcome",),
+            )
+
     def test_registers_versioned_course(self):
         c = course()
         self.assertEqual((c.course_ref, c.version), ("COURSE1", "1"))
