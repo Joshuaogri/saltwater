@@ -423,7 +423,7 @@ Cross-blueprint navigation uses the existing BP identifiers; records are linked 
 The focused workflow [48580664976](https://github.com/Joshuaogri/saltwater/actions/runs/48580664976) passed:
 - Python compile and 56 player command/workspace/interface tests;
 - JavaScript syntax checks for the browser application and both content catalogues;
-- eight catalogue tests verifying the 14-school Academy, Recruit and Intelligence pathways, Aviation and Honours content, and all 44 blueprint workspace definitions.
+- nine catalogue/rendering tests verifying the 14-school Academy, Recruit and Intelligence pathways, Aviation and Honours content, all 44 blueprint workspace definitions, and rendered navigation targets for every blueprint section and five detail views.
 
 Detailed evidence: [BP40-04 domain-specific workspaces](../implementation/test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
 
