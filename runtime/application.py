@@ -67,6 +67,10 @@ from runtime.bp15_case_owner_assigned_handler import (
 from runtime.bp05_chief_term_lifecycle_handler import (
     PostgresChiefTermLifecycleReader, bp05_chief_term_lifecycle_handler_spec,
 )
+from runtime.bp16_task_deadline_notifications import (
+    PostgresBP16TaskDeadlineReader, bp16_task_overdue_handler_spec,
+    register_bp16_task_deadline_schedule,
+)
 from runtime.bp12_incident_supervision import (
     BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,
     PostgresNPCCommanderSelector,
@@ -591,6 +595,12 @@ def create_postgres_player_application(
             bp05_chief_term_lifecycle_handler_spec(
                 PostgresChiefTermLifecycleReader(connect)
             )
+        )
+        event_engine.register(
+            bp16_task_overdue_handler_spec(PostgresBP16TaskDeadlineReader(connect))
+        )
+        bp16_task_deadline_schedule_id, bp16_task_deadline_schedule_handler = (
+            register_bp16_task_deadline_schedule(scheduler, connect, interval_ticks=1)
         )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
