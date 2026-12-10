@@ -5,6 +5,7 @@ from runtime.bp32_academy_expansion import (
     FITNESS_PROGRAMMES, WEEKLY_TIMETABLE, GOVERNANCE_OFFICES, SKILL_COURSES,
     describe_skill, list_skill_families, list_skill_scenarios,
     fitness_catalogue, university_timetable, academy_governance,
+    describe_skill_course, SKILL_COURSE_GUIDES,
 )
 from runtime.player_commands import parse_player_command
 from runtime.bp32_academy_programmes import COURSE_BY_REF, COURSES
