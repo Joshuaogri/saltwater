@@ -35,6 +35,8 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
         started = self.interface.execute("academy recruit-start COHORT-1 PERSON-1")
         self.assertTrue(started.ok, started.message)
         self.assertIn("0/24", started.message)
+        self.assertIn("Month 01 | ACADEMY", started.message)
+        self.assertIn("Month 12 | FIELD", started.message)
 
         blocked = self.interface.execute(
             'academy recruit-graduate COHORT-1 ACADEMY-AUTH "Graduate recruit"'
