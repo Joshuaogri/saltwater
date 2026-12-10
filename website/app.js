@@ -222,7 +222,7 @@ async function runConsoleNavigation(event){
  if(event)event.preventDefault();
  const field=$("player-command-input"),output=$("player-command-output");
  if(!field||!output)return;
- const raw=field.value.trim(),parts=raw.split(/\\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
+ const raw=field.value.trim(),parts=raw.split(/\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
  const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
  let target="";
  if(!raw){output.textContent="Enter a command.";return}
@@ -232,22 +232,22 @@ async function runConsoleNavigation(event){
   else if(routes[(parts[1]||"").toLowerCase()])target=routes[(parts[1]||"").toLowerCase()];
  }
  else if(parts.length===1&&routes[command])target=routes[command];
- else if(parts.length===1&&/^bp\\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
+ else if(parts.length===1&&/^bp\d{2}$/.test(command)&&byId[command.toUpperCase()])target=command.toUpperCase();
  if(target){go(target);return}
  field.disabled=true;
  const form=$("player-command-form");
  if(form){const button=form.querySelector("button");if(button)button.disabled=true}
- output.textContent="saltwater > "+raw+"\\nSending one command to the trusted server…";
+ output.textContent="saltwater > "+raw+"\nSending one command to the trusted server…";
  try{
   const response=await fetch("/api/player/command",{
    method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},
    body:JSON.stringify({command_text:raw})
   });
   const data=await response.json();
-  output.textContent="saltwater > "+raw+"\\n"+(data.message||"Command unavailable.");
-  if(!response.ok)output.textContent+="\\nRequest status: "+response.status;
+  output.textContent="saltwater > "+raw+"\n"+(data.message||"Command unavailable.");
+  if(!response.ok)output.textContent+="\nRequest status: "+response.status;
  }catch(error){
-  output.textContent="saltwater > "+raw+"\\nTrusted host bridge unavailable. Configure the server-side session resolver and mount runtime.player_http.create_player_command_wsgi_app at /api/player/command. No game command was executed.";
+  output.textContent="saltwater > "+raw+"\nTrusted host bridge unavailable. Configure the server-side session resolver and mount runtime.player_http.create_player_command_wsgi_app at /api/player/command. No game command was executed.";
  }finally{
   field.disabled=false;field.value="";field.focus();
   if(form){const button=form.querySelector("button");if(button)button.disabled=false}
