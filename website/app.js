@@ -188,7 +188,7 @@ function relatedFor(id){
 function recordsPage(){
  return pageHead("BP38 · AUTHORITATIVE RECORD LOOKUP","Search property records","Search the existing BP04 property lookup through your authenticated player session. Results come from the game runtime; no separate browser database is used.","RENDER PLAYER API")+
  '<form id="record-search-form" class="record-search-form"><label for="record-q">Search terms</label><div class="record-search-controls"><select id="record-type" aria-label="Record type"><option value="property">Properties</option><option value="address">Addresses</option><option value="business">Businesses</option></select><input id="record-q" name="q" minlength="2" maxlength="120" placeholder="Enter a name, address or property reference" required><button class="primary-btn" type="submit">Search</button></div></form>'+
- '<div id="record-search-status" class="record-search-status" role="status">Sign in to the player console first. Search is read-only and returns up to 10 matches.</div><pre tabindex="0" id="record-search-results" class="terminal-output" aria-live="polite"></pre>'+
+ '<div id="record-search-status" class="record-search-status" role="status">Sign in to the player console first. Search is read-only and returns up to 10 matches.</div><pre tabindex="0" id="record-search-results" class="terminal-output" aria-live="polite"></pre><div id="record-search-results-pagination" class="result-pagination" aria-label="Search result pages"></div>'+
  note("Connected coverage","This screen uses the existing BP04 property lookup command for property, address and business searches. It does not search people, police personnel, cases, evidence or justice records. Those registers are not represented as connected here.")+
  note("Session","The player session credential stays in page memory. If you refresh the site, sign in again through the player console before searching.");
 }
@@ -253,7 +253,7 @@ function playerWorkspacePage(key){
  const cfg=PLAYER_WORKSPACE_PANELS[key];if(!cfg)return pageHead("BP40 · PLAYER WORKSPACES","Workspace unavailable","This workspace is not configured yet.");
  return pageHead("SALTWATER · "+cfg.bp.toUpperCase(),cfg.title,cfg.description,"CONNECTED PLAYER RUNTIME")+
  '<div class="record-search-controls"><span class="muted">Each panel requests current records from the existing game runtime.</span></div>'+
- cfg.commands.map((item,i)=>'<section class="panel"><div class="panel-head"><div><h2>'+esc(item[1])+'</h2><p>'+esc(item[0])+'</p></div><button class="primary-btn" type="button" aria-label="Load '+esc(item[1])+'" aria-controls="workspace-result-'+key+'-'+i+'" data-workspace-command="'+esc(item[0])+'" data-workspace-output="workspace-result-'+key+'-'+i+'">Load</button></div><div class="record-search-status" id="workspace-status-'+key+'-'+i+'" role="status">Sign in through Player console, then load this register.</div><pre tabindex="0" id="workspace-result-'+key+'-'+i+'" class="terminal-output" aria-live="polite"></pre></section>').join("")+
+ cfg.commands.map((item,i)=>'<section class="panel"><div class="panel-head"><div><h2>'+esc(item[1])+'</h2><p>'+esc(item[0])+'</p></div><button class="primary-btn" type="button" aria-label="Load '+esc(item[1])+'" aria-controls="workspace-result-'+key+'-'+i+'" data-workspace-command="'+esc(item[0])+'" data-workspace-output="workspace-result-'+key+'-'+i+'">Load</button></div><div class="record-search-status" id="workspace-status-'+key+'-'+i+'" role="status">Sign in through Player console, then load this register.</div><pre tabindex="0" id="workspace-result-'+key+'-'+i+'" class="terminal-output" aria-live="polite"></pre><div id="workspace-result-'+key+'-'+i+'-pagination" class="result-pagination" aria-label="Workspace result pages"></div></section>').join("")+
  note("Read-only workspace","These buttons run existing list, status or profile commands. They do not create, alter or seed game records.")+
  note("Sign-in","Sign in through Player console first. The session credential is held in page memory.");
 }
@@ -273,7 +273,7 @@ function evidencePage(){
  return pageHead("BP23 · EVIDENCE WORKSPACE","Exhibit register","Load exhibit and custody records from the existing BP23 game service. This screen is read-only.","RENDER PLAYER API")+
  '<div class="record-search-controls"><button class="primary-btn" id="evidence-refresh" type="button">Load exhibits</button></div>'+
  '<div id="evidence-status" class="record-search-status" role="status">Sign in through the player console, then load the exhibit register.</div>'+
- '<pre tabindex="0" id="evidence-results" class="terminal-output" aria-live="polite"></pre>'+
+ '<pre tabindex="0" id="evidence-results" class="terminal-output" aria-live="polite"></pre><div id="evidence-results-pagination" class="result-pagination" aria-label="Exhibit result pages"></div>'+
  note("Connected capability","Uses the existing evidence list command. Registering exhibits and custody changes remain in the game command interface.")+
  note("Session","Sign in through Player console first. The session credential is held in page memory.");
 }
@@ -292,7 +292,7 @@ function forensicsPage(){
  return pageHead("BP24 · FORENSICS WORKSPACE","Forensic examination register","Load examination and report status from the existing BP24 game service. This screen is read-only.","RENDER PLAYER API")+
  '<div class="record-search-controls"><button class="primary-btn" id="forensics-refresh" type="button">Load examinations</button></div>'+
  '<div id="forensics-status" class="record-search-status" role="status">Sign in through the player console, then load forensic examinations.</div>'+
- '<pre tabindex="0" id="forensics-results" class="terminal-output" aria-live="polite"></pre>'+
+ '<pre tabindex="0" id="forensics-results" class="terminal-output" aria-live="polite"></pre><div id="forensics-results-pagination" class="result-pagination" aria-label="Forensic result pages"></div>'+
  note("Connected capability","Uses the existing forensics list command. Requesting examinations and recording findings remain in the game command interface.")+
  note("Session","Sign in through Player console first. The session credential is held in page memory.");
 }
@@ -311,7 +311,7 @@ function investigationsPage(){
  return pageHead("BP16 · INVESTIGATION WORKSPACE","Investigation register","View investigations returned by the existing player investigation service. This is a read-only list; creating or progressing investigations remains under player command control.","RENDER PLAYER API")+
  '<div class="record-search-controls"><button class="primary-btn" id="investigation-refresh" type="button">Load investigations</button></div>'+
  '<div id="investigation-status" class="record-search-status" role="status">Sign in through the player console, then load the investigation register.</div>'+
- '<pre tabindex="0" id="investigation-results" class="terminal-output" aria-live="polite"></pre>'+
+ '<pre tabindex="0" id="investigation-results" class="terminal-output" aria-live="polite"></pre><div id="investigation-results-pagination" class="result-pagination" aria-label="Investigation result pages"></div>'+
  note("Connected capability","This screen sends the existing `investigation list` command to the game runtime. It does not create sample investigations or maintain a separate browser register.")+
  note("Session","The player session credential stays in page memory. Sign in again after refreshing the site.");
 }
