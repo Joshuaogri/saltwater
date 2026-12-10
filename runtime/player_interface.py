@@ -120,7 +120,11 @@ class PlayerCommandInterface:
         self._academy_credit_records: set[str] = set()
         self._academy_notifications: dict[str, list[str]] = {}
         self._academy_calendar_month = 1
-        self._academy_npc_cycles: dict[int, Any] = {}\n        self._academy_npc_progress: dict[str, dict[str, int]] = {\n            person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}\n            for person_ref, _, _ in ACADEMY_NPC_LEARNERS\n        }
+        self._academy_npc_cycles: dict[int, Any] = {}
+        self._academy_npc_progress: dict[str, dict[str, int]] = {
+            person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}
+            for person_ref, _, _ in ACADEMY_NPC_LEARNERS
+        }
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
