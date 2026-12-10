@@ -22,6 +22,7 @@ from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +93,7 @@ class PlayerCommandInterface:
         self._arrests: dict[str, Any] = {}
         self._warrants: dict[str, Any] = {}
         self._searches: dict[str, Any] = {}
+        self._custody_records: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -141,6 +143,8 @@ class PlayerCommandInterface:
             return self._forensics_command(command.arguments)
         if command.token == "arrest":
             return self._arrest_command(command.arguments)
+        if command.token == "custody":
+            return self._custody_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1011,6 +1015,86 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Evidence command unavailable.")
+
+    def _custody_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP26 detention workflow; intake requires a completed BP25 arrest."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                if not self._custody_records:
+                    return CommandResult(True, "No custody records.")
+                return CommandResult(True, "\n".join(
+                    f"{x.custody_id} | {x.status} | person {x.person_ref} | {x.facility_ref}/{x.cell_ref}"
+                    for x in self._custody_records.values()
+                ))
+            if action == "intake":
+                custody_id, arrest_id, facility_ref, cell_ref = arguments[1:]
+                if custody_id in self._custody_records:
+                    return CommandResult(False, "That custody ID already exists.")
+                arrest = self._arrests.get(arrest_id)
+                if arrest is None:
+                    return CommandResult(False, "Completed BP25 arrest not found.")
+                tick = self._advance_interview_tick()
+                record = receive_handover(
+                    custody_id=custody_id, case_ref=arrest.case_ref,
+                    arrest_ref=arrest.arrest_id, person_ref=arrest.person_ref,
+                    facility_ref=facility_ref, cell_ref=cell_ref,
+                    receiving_npc_ref="npc-director:detention-officer",
+                    arrest_status=arrest.status, actor_ref="npc-director:booking-officer",
+                    tick=tick, event_id=f"{custody_id}:received",
+                )
+                self._custody_records[custody_id] = record
+                return CommandResult(True, f"Arrest {arrest_id} accepted into custody as {custody_id}.")
+            custody_id = arguments[1]
+            record = self._custody_records.get(custody_id)
+            if record is None:
+                return CommandResult(False, "Custody record not found.")
+            if action == "show":
+                lines = [
+                    f"Custody: {record.custody_id} | {record.status}",
+                    f"Case / arrest / person: {record.case_ref} / {record.arrest_ref} / {record.person_ref}",
+                    f"Facility / cell / receiving NPC: {record.facility_ref} / {record.cell_ref} / {record.receiving_npc_ref}",
+                    f"Welfare checks: " + (", ".join(f"{x.check_id}:{x.status}" for x in record.checks) or "None"),
+                    f"Contact references: " + (", ".join(record.contact_refs) or "None"),
+                ]
+                lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
+                return CommandResult(True, "\n".join(lines))
+            tick = self._advance_interview_tick()
+            if action == "check":
+                _, _, check_id, status, note = arguments
+                updated = record_welfare_check(record, check_id=check_id, status=status,
+                    actor_ref="npc-director:detention-officer", tick=tick,
+                    event_id=f"{custody_id}:check:{tick}", note=note)
+            elif action == "contact":
+                _, _, contact_ref, outcome = arguments
+                updated = record_contact(record, contact_ref=contact_ref,
+                    actor_ref="npc-director:detention-officer", tick=tick,
+                    event_id=f"{custody_id}:contact:{tick}", outcome=outcome)
+            elif action == "release":
+                _, _, authority_ref, reason = arguments
+                updated = release_person(record, authority_ref=authority_ref,
+                    actor_ref="npc-director:supervisor", tick=tick,
+                    event_id=f"{custody_id}:release:{tick}", reason=reason)
+            elif action == "transfer":
+                _, _, destination_ref, authority_ref, reason = arguments
+                updated = begin_transfer(record, destination_ref=destination_ref,
+                    authority_ref=authority_ref, actor_ref="npc-director:supervisor",
+                    tick=tick, event_id=f"{custody_id}:transfer:{tick}", reason=reason)
+            elif action == "resolve":
+                _, _, outcome, facility_ref, cell_ref, authority_ref, reason = arguments
+                updated = resolve_transfer(record, accepted=outcome == "ACCEPTED",
+                    receiving_facility_ref=None if facility_ref == "-" else facility_ref,
+                    receiving_cell_ref=None if cell_ref == "-" else cell_ref,
+                    authority_ref=authority_ref, actor_ref="npc-director:receiving-officer",
+                    tick=tick, event_id=f"{custody_id}:transfer-resolution:{tick}", reason=reason)
+            else:
+                return CommandResult(False, "Unsupported custody action.")
+            self._custody_records[custody_id] = updated
+            return CommandResult(True, f"Custody {custody_id} is now {updated.status}.")
+        except (CustodyError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Custody command unavailable.")
 
     def _arrest_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP25 player workflow; BP23 retains ownership of exhibit custody."""
