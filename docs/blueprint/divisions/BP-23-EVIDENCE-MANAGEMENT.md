@@ -1,8 +1,8 @@
 # BP-23 — Evidence Management
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** COMPACT_EXECUTABLE_BASELINE  
-**Verification status:** PENDING_AUTOMATED_WORKFLOW
+**Implementation status:** PARTIAL  
+**Verification status:** FAST_FEEDBACK_PASSED — 40/40 jobs on `main`
 
 ## Simple game model
 
@@ -29,10 +29,12 @@ BP23 gives each exhibit a stable ID and tracks its source references, current ho
 ## Implementation
 
 - Runtime: `runtime/bp23_evidence_management.py`
-- Focused tests: `tests/pkg001/test_bp23_evidence_management.py` (10 tests)
-- Database-free fast-feedback group: `evidence-management`.
+- Focused tests: `tests/pkg001/test_bp23_evidence_management.py` plus player-command coverage in `tests/pkg001/test_player_interface.py` and `tests/pkg001/test_player_commands.py`.
+- Player commands: `evidence list/register/show/custody/transfer/accept/reject/condition/package/forensic-submit/forensic-return/quarantine`.
+- Commands reuse `runtime/bp23_evidence_management.py` through `runtime/player_interface.py`; exhibits are currently in-session only and do not claim restart recovery.
+- GitHub Actions fast-feedback run **48545744602** on commit `7859815619ce49d497d578d778db343d68a5ceb3` passed **40/40 jobs**, including `compile`, `fast-evidence-management` and `fast-player-interface`.
 
-Detailed digital acquisition, cryptographic integrity workflows, complex seal/packaging hierarchies, multi-item manifests, disclosure/court interfaces, detailed retention/disposal, specialist contamination reviews and full permission enforcement remain with later owning blueprints. This compact baseline does not claim completion of every original BP23 design criterion.
+Detailed digital acquisition, cryptographic integrity workflows, complex seal/packaging hierarchies, multi-item manifests, disclosure/court interfaces, detailed retention/disposal, specialist contamination reviews, BP42 integration, durable BP38/BP39 storage and BP43 criterion-level evidence remain outstanding. BP23 remains PARTIAL; do not rebuild the working baseline.
 
 
 ---
