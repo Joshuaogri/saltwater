@@ -6,6 +6,12 @@ on:
       - main
     paths:
       - "runtime/bp41_notifications_reporting.py"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/test_bp41_mailbox.py"
+      - "tests/pkg001/test_bp41_mailbox.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md"
       - ".github/workflows/bp41-focused.yml"
@@ -27,7 +33,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile BP41 notification/report service
-        run: python -m compileall -q runtime/bp41_notifications_reporting.py
+      - name: Compile BP41 mailbox and player integration
+        run: python -m compileall -q runtime/bp41_notifications_reporting.py runtime/bp41_mailbox.py runtime/player_commands.py runtime/player_interface.py runtime/application.py
       - name: Run BP41 notification/report tests
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
+      - name: Run BP41 mailbox tests
+        run: python -m unittest tests.pkg001.test_bp41_mailbox -v
