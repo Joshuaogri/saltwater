@@ -31,6 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
+from runtime.bp32_academy_instructors import build_student_profile, instructor_reply, graduation_conversation_summary, normalise_activity
 from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES, describe_skill_course)
 from runtime import bp32_academy_programmes as _bp32_academy_programmes
 COURSES = _bp32_academy_programmes.COURSES
@@ -132,6 +133,8 @@ class PlayerCommandInterface:
         self._academy_notifications: dict[str, list[str]] = {}
         self._academy_calendar_month = 1
         self._academy_fitness_records: dict[tuple[str, str], dict[str, int]] = {}
+        self._academy_instructor_conversations: dict[str, list[dict[str, str]]] = {}
+        self._academy_graduation_summaries: dict[str, str] = {}
         self._academy_npc_cycles: dict[int, Any] = {}
         self._academy_npc_progress: dict[str, dict[str, int]] = {
             person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}
@@ -1393,6 +1396,26 @@ class PlayerCommandInterface:
         """BP32 Academy catalogue, recruit programme and practical game actions."""
         action = arguments[0] if arguments else "overview"
         try:
+            if action == "instructor":
+                person_ref, activity, student_message = arguments[1:]
+                profile = build_student_profile(
+                    person_ref, self._training_records, self._recruit_cohorts,
+                    self._academy_fitness_records,
+                )
+                history = self._academy_instructor_conversations.setdefault(person_ref, [])
+                instructor_ref, reply = instructor_reply(
+                    person_ref, activity, student_message, profile, len(history) + 1,
+                )
+                history.append({
+                    "activity": normalise_activity(activity),
+                    "instructor": instructor_ref,
+                    "student_message": student_message,
+                    "reply": reply,
+                })
+                return CommandResult(True, f"{profile}\\n{reply}")
+            if action == "graduation-summary":
+                summary = self._academy_graduation_summaries.get(arguments[1])
+                return CommandResult(summary is not None, summary or "No graduation summary is recorded for that cohort.")
             if action == "overview":
                 return CommandResult(True, academy_overview() + "\n" + academy_catalogue_summary() + "\n" + academy_expansion_summary())
             if action == "schools":
@@ -1801,8 +1824,11 @@ class PlayerCommandInterface:
                 cohort = graduate_recruit(cohort, self._training_records, authority_ref, reason)
                 self._recruit_cohorts[cohort_id] = cohort
                 self._academy_career_handoffs[cohort_id] = cohort.career_handoff_ref
+                conversation = self._academy_instructor_conversations.pop(cohort.person_ref, [])
+                summary = graduation_conversation_summary(cohort.person_ref, conversation)
+                self._academy_graduation_summaries[cohort_id] = summary
                 self._save_recruit_cohort(cohort)
-                return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
+                return CommandResult(True, show_recruit_cohort(cohort, self._training_records) + "\\nGRADUATION CONVERSATION SUMMARY\\n" + summary)
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
