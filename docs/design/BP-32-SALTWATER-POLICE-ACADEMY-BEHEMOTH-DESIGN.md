@@ -735,7 +735,7 @@ simulation months, so a player can progress without real-world waiting.
 
 - Formal acceptance: BP32-AT-01–BP32-AT-10 — 10/10 PASS.
 - Focused verification: 55/55 tests PASS.
-- Evidence: [GitHub Actions run 48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+- Evidence: [GitHub Actions run 48596088266](https://github.com/Joshuaogri/saltwater/actions/runs/48596088266).
 - Evidence record: docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
 The completed scope is the approved single-player Saltwater Academy simulation.
@@ -746,7 +746,7 @@ by the NPC Director. No production Neon write or Vercel operation was performed.
 ## 18. Final completion record
 
 **Status: COMPLETE**  
-**Acceptance evidence:** GitHub Actions run 48592671251.  
+**Acceptance evidence:** GitHub Actions run 48596088266.  
 **Formal acceptance:** BP32-AT-01–BP32-AT-10 — 10/10 PASS.  
 **Focused tests:** 55/55 PASS.
 
