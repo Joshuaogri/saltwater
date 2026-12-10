@@ -354,12 +354,13 @@ function requiresGameplayConfirmation(raw){
   arrest:["list","show"],custody:["list","show"],legal:["list","show"],
   court:["list","show"],corrections:["list","show"],
   governance:["list","show","status"],standards:["list","show","status"],
-  academy:["overview","schools","school","curriculum","courses","course","eligibility","cadres","staff","timetable","pathway","mandatory","practicals","calendar","obligations","transcript","notifications"],
+  academy:["","overview","schools","school","curriculum","courses","course","eligibility","cadres","staff","timetable","pathway","mandatory","practicals","calendar","obligations","transcript","notifications"],
   training:["list","show"],hr:["list","leave-show","attendance-show","payroll-check"],
-  finance:["list","budget-show","commit-show","journal-show"],chief:["status","selection"],
+  finance:["list","budget-show","commit-show","journal-show"],chief:["","status","selection"],
   profile:[],career:[],status:[],help:[],home:[],workspaces:[],where:[],back:[],workspace:[]
  };
  if(token==="start"||token==="pause"||token==="resume"||token==="quit"||token==="recruit")return true;
+ if(token==="workspace")return false;
  if(!(token in readOnly))return false;
  if(readOnly[token].length===0)return parts.length>1;
  return !readOnly[token].includes(action);
@@ -369,7 +370,7 @@ async function runConsoleNavigation(event){
  const field=$("player-command-input"),output=$("player-command-output");
  if(!field||!output)return;
  const raw=field.value.trim(),parts=raw.split(/\s+/),command=(parts[0]||"").toLowerCase(),arg=(parts[1]||"").toUpperCase();
- const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console"};
+ const routes={home:"home",map:"map",records:"records",property:"property",businesses:"businesses",organisations:"organisations",academy:"academy",training:"academy",tests:"tests",console:"console",operations:"operations",cases:"cases",people:"people","evidence-scenes":"evidence-scenes",department:"department","legal-custody":"legal-custody","resources-finance":"resources-finance","reports-notifications":"reports-notifications","system-status":"system-status"};
  let target="";
  if(!raw){output.textContent="Enter a command.";return}
  if(command==="back"&&parts.length===1){history.back();return}
