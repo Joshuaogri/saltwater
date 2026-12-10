@@ -960,6 +960,10 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
                 consent_state=consent_state, authority_ref=authority_ref,
                 disclosure_refs=disclosure_refs, actor_ref=actor_ref,
                 tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'REFERRAL_CONSENT':
+            changed = bp17.update_referral_consent(record, referral_id=referral_id,
+                consent_state=consent_state, actor_ref=actor_ref, tick=tick,
+                reason=reason, event_id=event_id)
         elif operation == 'REFERRAL_STATUS':
             changed = bp17.progress_support_referral(record, referral_id=referral_id,
                 status=referral_status, outcome=referral_outcome, actor_ref=actor_ref,
