@@ -121,3 +121,36 @@ test("rendered blueprint and section pages contain working nested navigation tar
     }
   }
 });
+
+test("blueprint pages link only to existing, functional player screens", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  const start = app.indexOf("function relatedWorkspaceLinks(id){");
+  const end = app.indexOf("function recordsPage(){", start);
+  assert.ok(start >= 0 && end > start, "related screen mapping is present");
+  const ctx = { esc: x => String(x) };
+  vm.createContext(ctx);
+  vm.runInContext(app.slice(start, end), ctx);
+  const expected = {
+    BP02: ["map"],
+    BP04: ["property", "businesses", "organisations"],
+    BP32: ["training"],
+    BP38: ["records"],
+    BP40: ["console"],
+    BP43: ["tests"]
+  };
+  for (const [bp, routes] of Object.entries(expected)) {
+    assert.deepEqual(Array.from(ctx.relatedFor(bp), x => x[0]), routes, bp);
+    const html = ctx.relatedWorkspaceLinks(bp);
+    for (const route of routes) assert.ok(html.includes('data-go="' + route + '"'), bp + " " + route);
+  }
+  const valid = new Set(["home","map","records","property","businesses","organisations","training","academy","console","tests"]);
+  for (const bp of Object.keys(expected)) for (const link of ctx.relatedFor(bp)) assert.ok(valid.has(link[0]), bp + " invalid route " + link[0]);
+});
+
+test("blueprint overview and nested detail pages expose contextual playable-screen shortcuts", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes('panel("Open existing game screens"'));
+  assert.ok(app.includes('panel("Existing game screens"'));
+  assert.ok(app.includes("relatedWorkspaceLinks(b[0])"));
+  assert.ok(app.includes("relatedWorkspaceLinks(bpId)"));
+});
