@@ -648,3 +648,10 @@ Regression tests cover a permitted case-scoped view, omission of fields without 
 ## 48. BP36 durable BP42 authorization adapter regression
 
 The focused BP42 workflow now runs the existing BP36 PostgreSQL authorization adapter contract tests; the expanded suite passed on commit `10e39adc896a879829fbb8886162ad4e5201fc42` in [run 48676898493](https://github.com/Joshuaogri/saltwater/actions/runs/48676898493). These tests verify that player actor references resolve to the matching verified BP42 player principal, NPC Director requests use a distinct trusted service principal, malformed/noncanonical actor references fail closed, missing credentials and BP42 denials remain denials, and credential-resolver errors never become an allow. This adds regression protection for the existing BP36 consumer adapter without changing its persistence or identity model. No production Neon operation was performed.
+
+
+## 49. BP32 academy learner and assessment disclosure integration
+
+BP32 now provides `prepare_learner_output` for protected learner, attendance, assessment and qualification views. It requires a BP42 record-level read/export decision, independent read access to the canonical person, course, assessment, evidence, assessor and qualification/authority references present on the record, and per-field disclosure grants. A read grant does not imply export authority.
+
+Regression coverage proves a permitted assessment-outcome projection, source-linked access and export denial without a separate export grant. The BP32 training suite is included in focused BP42 verification. This covers learner-record disclosure; academy-wide course catalogue, enrolment, instructor, board and aggregate reporting routes remain to be mapped. No production Neon operation was performed.
