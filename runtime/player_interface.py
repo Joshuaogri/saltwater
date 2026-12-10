@@ -1471,6 +1471,7 @@ class PlayerCommandInterface:
                 person_ref, age_text, service_text, cadre, authority = arguments[1:]
                 eligibility = register_academy_eligibility(person_ref, int(age_text), int(service_text), cadre, authority)
                 self._academy_eligibility[person_ref] = eligibility
+                self._save_academy_eligibility(eligibility)
                 return CommandResult(True, f"{person_ref} | {eligibility.cadre} | age {eligibility.age} | service {eligibility.service_years} years | {eligibility.status} | authority {eligibility.authority_ref}")
             if action == "cadres":
                 return CommandResult(True, "\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
@@ -1706,6 +1707,7 @@ class PlayerCommandInterface:
                     )
                     self._save_training_record(record)
                 self._recruit_cohorts[cohort_id] = cohort
+                self._save_recruit_cohort(cohort)
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             if action == "recruit-show":
                 cohort = self._recruit_cohorts.get(arguments[1])
@@ -1719,6 +1721,7 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Recruit cohort not found.")
                 cohort = advance_recruit_month(cohort, int(months_text))
                 self._recruit_cohorts[cohort_id] = cohort
+                self._save_recruit_cohort(cohort)
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             if action == "recruit-practical":
                 cohort_id, category, score_text, assessor, notes = arguments[1:]
@@ -1727,6 +1730,7 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Recruit cohort not found.")
                 cohort = record_recruit_practical(cohort, category, int(score_text), assessor, notes)
                 self._recruit_cohorts[cohort_id] = cohort
+                self._save_recruit_cohort(cohort)
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             if action == "recruit-graduate":
                 cohort_id, authority_ref, reason = arguments[1:]
@@ -1736,6 +1740,7 @@ class PlayerCommandInterface:
                 cohort = graduate_recruit(cohort, self._training_records, authority_ref, reason)
                 self._recruit_cohorts[cohort_id] = cohort
                 self._academy_career_handoffs[cohort_id] = cohort.career_handoff_ref
+                self._save_recruit_cohort(cohort)
                 return CommandResult(True, show_recruit_cohort(cohort, self._training_records))
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
