@@ -173,7 +173,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
 
 
     def test_show_interview_displays_bp19_owned_turns_without_copying_them_into_bp16(self):
-        from runtime.bp19_interviews import create_interview, change_state, add_turn
+        from runtime.bp19_interviews import create_interview, change_state, add_turn, append_correction
         interview = create_interview(
             interview_id="INT-PLAYER-SHOW", case_id="CASE-PLAYER-SHOW",
             participants=("PERSON-1", "OFFICER-1"),
@@ -225,6 +225,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
         interview = add_turn(interview, turn_id="TURN-E2E",
             speaker_ref="PERSON-E2E", kind="ANSWER",
             content="I saw the delivery vehicle leave.", tick=3)
+        interview = append_correction(interview, turn_id="TURN-E2E",
+            speaker_ref="PERSON-E2E",
+            content="I could not identify the vehicle's colour.", tick=4)
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read",
                 "investigation:INV-PLAYER-E2E", "view_investigation", True),
@@ -266,6 +269,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("Interview INT-PLAYER-E2E", rendered)
         self.assertIn("BP19 owner record version: 1", rendered)
         self.assertIn("Tick 3 | PERSON-E2E | ANSWER: I saw the delivery vehicle leave.", rendered)
+        self.assertIn("Tick 4 | PERSON-E2E | CLARIFICATION: I could not identify the vehicle's colour.", rendered)
+        self.assertEqual(interview.turns[0].turn_id, "TURN-E2E")
+        self.assertEqual(interview.turns[1].turn_id, "TURN-E2E:correction:1")
         self.assertNotIn("hidden_truth", rendered)
 
 
