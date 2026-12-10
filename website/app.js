@@ -286,7 +286,7 @@ async function loadBp41Directory(){
 }
 async function loadBp41Folder(){
  const view=S.bp41View||"inbox";
- if(!["inbox","sent","archive"].includes(view))return;
+ if(!["inbox","sent","archive","notifications"].includes(view))return;
  const list=$("bp41-message-list");if(!list)return;
  list.innerHTML='<div class="bp41-empty-icon">◌</div><b>Loading correspondence…</b><p>Requesting current records from BP41.</p>';
  try{
@@ -298,9 +298,11 @@ async function loadBp41Folder(){
    if(parts.length<5)return null;
    return {id:parts[0],state:parts[1],peer:parts[2],tick:parts[3],subject:parts.slice(4).join(" | ")};
   }).filter(Boolean);
-  if(view==="inbox"){
+  if(view==="inbox"||view==="notifications"){
    const unread=rows.filter(x=>x.state==="UNREAD").length;
-   $("bp41-count-inbox").textContent=String(rows.length);$("bp41-count-unread").textContent=String(unread);
+   if(view==="inbox")$("bp41-count-inbox").textContent=String(rows.length);
+   if(view==="notifications")$("bp41-count-priority").textContent=String(rows.length);
+   $("bp41-count-unread").textContent=String(unread);
   }
   if(!rows.length){list.innerHTML='<div class="bp41-empty-icon">✉</div><b>Nothing here yet</b><p>'+(view==="sent"?"Messages you send will appear here.":view==="archive"?"Archived correspondence will appear here.":"Your inbox is clear. Messages from department personnel will appear here.")+'</p>';return}
   list.innerHTML=rows.map(item=>'<button type="button" class="bp41-message-row '+(item.state==="UNREAD"?"unread":"")+'" data-bp41-message="'+esc(item.id)+'"><span class="bp41-message-main"><b>'+esc(item.subject)+'</b><small>'+esc(item.peer)+'</small></span><span class="bp41-message-date">Tick '+esc(item.tick)+'</span><span class="bp41-message-state">'+esc(item.state)+'</span></button>').join("");
@@ -317,9 +319,9 @@ async function openBp41Message(id){
   const subject=(lines.find(x=>x.startsWith("Subject: "))||"Subject: —").slice(9);
   const tick=(lines.find(x=>x.startsWith("Tick: "))||"Tick: —").slice(6);
   const bodyIndex=lines.findIndex(x=>x==="");const body=bodyIndex>=0?lines.slice(bodyIndex+1).join("\n"):result;
-  pane.innerHTML='<div class="bp41-reading-head"><span class="bp41-section-kicker">MESSAGE DETAILS</span><h2>'+esc(subject)+'</h2><p>From '+esc(from)+'</p></div><div class="bp41-preview-meta"><span>FROM</span><b>'+esc(from)+'</b><span>WORLD TICK</span><b>'+esc(tick)+'</b><span>MESSAGE ID</span><b>'+esc(id)+'</b></div><div class="bp41-message-body">'+esc(body)+'</div>'+(S.bp41View==="inbox"?'<div class="bp41-compose-foot"><span>Read status updated.</span><button type="button" class="bp41-filter-button" id="bp41-archive-message">Archive</button></div>':"");
+  pane.innerHTML='<div class="bp41-reading-head"><span class="bp41-section-kicker">MESSAGE DETAILS</span><h2>'+esc(subject)+'</h2><p>From '+esc(from)+'</p></div><div class="bp41-preview-meta"><span>FROM</span><b>'+esc(from)+'</b><span>WORLD TICK</span><b>'+esc(tick)+'</b><span>MESSAGE ID</span><b>'+esc(id)+'</b></div><div class="bp41-message-body">'+esc(body)+'</div>'+(["inbox","notifications"].includes(S.bp41View)?'<div class="bp41-compose-foot"><span>Read status updated.</span><button type="button" class="bp41-filter-button" id="bp41-archive-message">Archive</button></div>':"");
   const archive=$("bp41-archive-message");if(archive)archive.onclick=async()=>{try{await bp41Command("mail archive "+id);S.bp41View="archive";render()}catch(e){alert(e.message)}};
-  if(S.bp41View==="inbox")loadBp41Folder();
+  if(["inbox","notifications"].includes(S.bp41View))loadBp41Folder();
  }catch(error){pane.innerHTML='<div class="bp41-reading-empty"><b>Unable to open message</b><p>'+esc(error.message)+'</p></div>'}
 }
 async function sendBp41Message(event){
@@ -526,9 +528,9 @@ function bp41InboxPage(){
  <section class="bp41-commandbar"><div class="bp41-commandbar-copy"><span class="bp41-live-dot"></span><div><b>DEPARTMENT COMMUNICATIONS</b><small>Internal correspondence · Operational notices · Official reporting</small></div></div><div class="bp41-commandbar-actions"><span class="bp41-connection"><i></i> PLAYER SESSION REQUIRED</span><button class="bp41-compose-btn" type="button" data-bp41-view="compose">＋ Compose message</button></div></section>
  <div class="bp41-overview"><article><span>INBOX</span><b id="bp41-count-inbox">—</b><small>Messages received</small></article><article><span>UNREAD</span><b id="bp41-count-unread">—</b><small>Awaiting your attention</small></article><article><span>PRIORITY</span><b id="bp41-count-priority">—</b><small>Urgent and important</small></article><article><span>REPORTS</span><b id="bp41-count-reports">—</b><small>Issued this period</small></article></div>
  <div class="bp41-mail-layout"><aside class="bp41-mail-sidebar"><div class="bp41-sidebar-heading">MAILBOX</div>${folderNav}<div class="bp41-sidebar-divider"></div><div class="bp41-sidebar-heading">QUICK VIEWS</div><button class="bp41-quick-filter" type="button" data-bp41-view="inbox">All correspondence</button><button class="bp41-quick-filter" type="button" data-bp41-view="notifications">Operational alerts</button><button class="bp41-quick-filter" type="button" data-bp41-view="reports">Report library</button><div class="bp41-mailbox-note"><b>BP41 · SERVICE DESK</b><p>Messages are separate from automatic notifications. Official reports retain their source period and coverage limitations.</p></div></aside>
- <section class="bp41-message-list"><div class="bp41-list-top"><div><span class="bp41-section-kicker">${heading[0]}</span><h2>${heading[1]}</h2></div><button type="button" class="bp41-icon-button" id="bp41-refresh" aria-label="Refresh mailbox" title="Refresh mailbox">↻</button></div><div class="bp41-list-tools"><label class="bp41-search"><span>⌕</span><input id="bp41-search" type="search" placeholder="Search messages, people or subjects" disabled></label><button class="bp41-filter-button" type="button" disabled>Filter⌄</button></div><div class="bp41-list-columns"><span>MESSAGE</span><span>RECEIVED</span></div><div class="bp41-empty-list" id="bp41-message-list"><div class="bp41-empty-icon">✉</div><b>Nothing here yet</b><p>${empty}</p></div><div class="bp41-list-foot"><span>Showing 0 items</span><span>BP41 MESSAGE CENTRE</span></div></section>
+ <section class="bp41-message-list"><div class="bp41-list-top"><div><span class="bp41-section-kicker">${heading[0]}</span><h2>${heading[1]}</h2></div><button type="button" class="bp41-icon-button" id="bp41-refresh" aria-label="Refresh mailbox" title="Refresh mailbox">↻</button></div><div class="bp41-list-tools"><label class="bp41-search"><span>⌕</span><input id="bp41-search" type="search" placeholder="Search messages, people or subjects"></label><button class="bp41-filter-button" type="button" disabled>Filter⌄</button></div><div class="bp41-list-columns"><span>MESSAGE</span><span>RECEIVED</span></div><div class="bp41-empty-list" id="bp41-message-list"><div class="bp41-empty-icon">✉</div><b>Nothing here yet</b><p>${empty}</p></div><div class="bp41-list-foot"><span>Showing 0 items</span><span>BP41 MESSAGE CENTRE</span></div></section>
  <section class="bp41-reading-pane">${reading}</section></div>
- <div class="bp41-integrity-note"><span>i</span><p><b>Live records only.</b> Inbox, Sent, personnel lookup, message opening and sending use the signed-in player runtime. Notifications and official reports remain separate and will show only when their owner services are connected. No sample messages or fabricated activity are shown.</p></div>`;
+ <div class="bp41-integrity-note"><span>i</span><p><b>Live records only.</b> Inbox, Sent, personnel lookup, message opening and sending use the signed-in player runtime. Notifications are generated from completed simulation events; official reports remain a separate service. No sample messages or fabricated activity are shown.</p></div>`;
 }
 
 function render(){
@@ -574,7 +576,7 @@ function render(){
   const refresh=$("bp41-refresh");if(refresh)refresh.onclick=loadBp41Folder;
   const loadDirectory=$("bp41-load-directory");if(loadDirectory)loadDirectory.onclick=loadBp41Directory;
   const form=$("bp41-compose-form");if(form){form.onsubmit=sendBp41Message;loadBp41Directory()}
-  if(["inbox","sent","archive"].includes(S.bp41View||"inbox"))loadBp41Folder();
+  if(["inbox","sent","archive","notifications"].includes(S.bp41View||"inbox"))loadBp41Folder();
  }
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
