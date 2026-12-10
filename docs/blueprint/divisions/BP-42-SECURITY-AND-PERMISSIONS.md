@@ -540,3 +540,12 @@ The BP41 report service now exposes a guarded export-snapshot operation. It requ
 The focused BP42 workflow exercises denied export permission, source-level denial after export permission, and successful retrieval of the redacted snapshot. The complete focused workflow passed on commit `4115d5e17264b76d201f363063ebd2f036c43633` in [run 48674548508](https://github.com/Joshuaogri/saltwater/actions/runs/48674548508), including game-access, notification/report, shared redaction and mailbox suites. The current API host has no report-export/download HTTP route, so no downloadable endpoint or client-side export capability is claimed. Any future transport adapter must independently authenticate the request, call this service boundary at retrieval time, apply no-store response handling, and avoid caching or exposing source payloads.
 
 **Status remains PARTIAL.** This closes the report-service export-snapshot gate only; it does not prove every export, download, search, media, cache, AI, secret-management, or administrative path in the full BP42 specification.
+
+
+## 36. BP42 verifier and policy-provider outage handling
+
+The authenticated-session authorization service now treats exceptions from the trusted session verifier and grant provider as explicit denial outcomes rather than allowing provider exceptions to escape the decision boundary. A verifier failure produces `session_verifier_unavailable`; a grant-provider failure produces `policy_provider_unavailable`. Both decisions are sent to the existing audit sink. If the audit sink itself fails, the existing `audit_unavailable` denial remains authoritative.
+
+Regression tests cover both outage paths and assert that the decision and audit record are denied with the corresponding reason. The focused BP42 workflow now also runs the authenticated-session authorization and trusted player host-adapter suites, in addition to game-access, BP41 notification/report, redaction and mailbox tests.
+
+This is fail-closed error handling for the existing provider-neutral service. It does not prove provider uptime, production identity-provider configuration, every domain's use of this service, or the full BP42 catalogue. BP42 remains PARTIAL. No production Neon operation was performed.
