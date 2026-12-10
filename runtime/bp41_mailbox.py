@@ -128,6 +128,7 @@ class BP41MailboxService:
     OWNER = "bp41"
     RECORD_TYPE = "mail_message"
     EVENT_TITLES = {
+        "INCIDENT_CREATED": "New incident reported",
         "UNIT_DEPLOYMENT_ISSUED": "Unit deployment issued",
         "UNIT_DEPLOYMENT_ACKNOWLEDGED": "Unit deployment acknowledged",
         "UNIT_DEPLOYMENT_CHANGED": "Unit deployment status changed",
