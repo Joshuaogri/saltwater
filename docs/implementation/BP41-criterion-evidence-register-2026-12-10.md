@@ -2,7 +2,7 @@
 
 **Branch:** `main`  
 **Formal denominator:** 10 criteria from the BP17–BP44 streamlined acceptance catalogue.  
-**Disposition:** **2 PASS · 7 PARTIAL · 1 UNVERIFIED — BP41 remains PARTIAL.** Latest event-notification integration verification: [run 48660732610](https://github.com/Joshuaogri/saltwater/actions/runs/48660732610), successful.  
+**Disposition:** **2 PASS · 7 PARTIAL · 1 UNVERIFIED — BP41 remains PARTIAL.** Latest event-notification integration verification: [run 48661359727](https://github.com/Joshuaogri/saltwater/actions/runs/48661359727), successful.  
 **Scope rule:** Retain the existing compact reference service. No production Neon writes, migrations, seeds, imports or configuration changes.
 
 ## Evidence source
@@ -22,7 +22,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 | BP41-AT-07 — Report provenance | PARTIAL | Report snapshots retain stable ID, type, scope, period, source references, content, state, limitations, template version, actor, generated tick and supersession link. Query/filter definition, source versions and output integrity hash are not retained. |
 | BP41-AT-08 — Reconciliation | UNVERIFIED | No executable reconciliation of report aggregates against canonical owner records, nor stale/missing-source reconciliation workflow, is present in the compact adapter. |
 | BP41-AT-09 — Pause and persistence | PARTIAL | The mailbox and notification records are composed over the existing BP38 Postgres record store. Notifications are emitted from completed BP35 event work through a retry-safe completion listener; the BP42-authorised NPC Director checks that the runtime is running and the player is present. The event queue already supplies bounded retry and pause-aware dispatch, but BP39 restart/recovery reconciliation and a separate delivery-attempt ledger remain outstanding. Production write-path evidence has not been executed. No persistence claim is made. |
-| BP41-AT-10 — Evidence | PARTIAL | The focused workflow compiles the BP41 mailbox, BP35 event engine and player integration; it passes BP41 notification/report tests, BP41 mailbox tests, event-engine completion-listener retry tests, NPC Director/BP42 integration tests and bounded player-HTTP message-size tests. The live event-to-Postgres write path, BP39 recovery, report-source reconciliation and provider failure integration remain unverified. |
+| BP41-AT-10 — Evidence | PARTIAL | The focused workflow compiles the BP41 mailbox, BP35 event engine and player integration; it passes BP41 notification/report tests, BP41 mailbox tests, event-engine completion-listener retry tests, BP42-authorised Simulation Director event delivery tests and bounded player-HTTP message-size tests. The live event-to-Postgres write path, BP39 recovery, report-source reconciliation and provider failure integration remain unverified. |
 
 ## Implementation boundaries
 
