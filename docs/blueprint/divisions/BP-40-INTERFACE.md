@@ -430,3 +430,10 @@ Detailed evidence: [BP40-04 domain-specific workspaces](../implementation/test-e
 ### Remaining boundary
 
 This increment verifies content definitions and navigation source, not every browser click in a live browser. The authoritative player/runtime bridge, comprehensive BP42 output enforcement, full accessibility/usability acceptance and the complete ten-criterion BP40 catalogue remain open. BP40 remains **PARTIAL**.
+
+
+## 25. Contextual shortcuts to existing player screens
+
+Blueprint overview and nested section-detail pages now show context-sensitive links to existing functional screens where available. The verified mapping is BP02 to the city map; BP04 to property, business and organisation directories; BP32 to Academy/training; BP38 to record search; BP40 to the player console; and BP43 to acceptance/evidence. The same shortcuts appear within section detail pages.
+
+The focused workflow [48582035136](https://github.com/Joshuaogri/saltwater/actions/runs/48582035136) passed all 11 browser/catalogue/rendering tests, including route-target checks for the contextual links. This is a navigation connection only; it does not expand the underlying data or action capabilities of the destination screens. BP40 remains PARTIAL.
