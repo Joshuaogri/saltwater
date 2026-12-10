@@ -39,6 +39,22 @@ class BP32AcademyExpansionTests(unittest.TestCase):
             self.assertIn(term, text)
         self.assertGreaterEqual(len(FITNESS_PROGRAMMES), 10)
 
+    def test_fitness_sessions_award_xp_points_personal_bests_and_badges(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        interface = PlayerCommandInterface(kernel, PlayerProfile("fitness-player", "Player"))
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertTrue(interface.execute("start").ok)
+        first = interface.execute("academy fitness-session RECRUIT-1 FIT-JOG 80")
+        self.assertTrue(first.ok, first.message)
+        self.assertIn("XP earned: 16", first.message)
+        self.assertIn("Badge: FOUNDATION", first.message)
+        interface.execute("academy fitness-session RECRUIT-1 FIT-JOG 75")
+        third = interface.execute("academy fitness-session RECRUIT-1 FIT-JOG 90")
+        self.assertIn("SESSION 3", third.message)
+        self.assertIn("Badge: BRONZE", third.message)
+        self.assertIn("Personal best: 90", third.message)
+
     def test_university_timetable_and_academic_bureaucracy_are_populated(self):
         timetable = university_timetable()
         for day in ("MON", "TUE", "WED", "THU", "FRI", "SAT"):
@@ -93,6 +109,7 @@ class BP32AcademyExpansionTests(unittest.TestCase):
             "academy skill SK-INTEL_ANALYSIS-10",
             "academy skill-scenarios SK-FITNESS-01",
             "academy fitness",
+            "academy fitness-session RECRUIT-1 FIT-JOG 90",
             "academy university-timetable",
             "academy governance",
         ):
