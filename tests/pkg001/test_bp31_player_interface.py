@@ -61,7 +61,7 @@ class BP31ProfessionalStandardsPlayerTests(unittest.TestCase):
             'standards status PS-BAD REVIEW "Submit for review"'
         ).ok)
         blocked = self.interface.execute(
-            'standards finding PS-BAD ALLEGATION-MISSING INCONCLUSIVE SOURCE-MISSING "No source" "Attempt finding"'
+            'standards finding PS-BAD ALLEGATION-BAD INCONCLUSIVE SOURCE-MISSING "No source" "Attempt finding"'
         )
         self.assertFalse(blocked.ok)
         self.assertIn("linked source references", blocked.message)
