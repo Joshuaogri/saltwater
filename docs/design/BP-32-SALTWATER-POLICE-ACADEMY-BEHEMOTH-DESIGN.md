@@ -506,7 +506,7 @@ Each of the ten official BP32-AT criteria has focused, fast tests. The 14 scenar
 - Create no duplicate operation or personnel records.
 
 **Phase 8 — Acceptance and status**
-- Run the 14 focused criteria and existing regression tests.
+- Run the ten official BP32-AT criteria and the 14 supplementary scenario groups.
 - Verify player and NPC flows.
 - Reconcile specification, acceptance catalogue, crosswalk and Actions evidence.
 - Only then mark expanded BP32 COMPLETE.
@@ -519,11 +519,11 @@ This design does not authorise production Neon uploads, migrations, seeds or wri
 
 BP32 is complete only when the expanded Academy is a coherent playable institution: recruits can enter and graduate; all ranks including the Chief have recurring mandatory learning; officers can pursue supervisory, command and specialist pathways; Intelligence College and Aviation/Flight School have meaningful progression; electives award recorded credits; major operations can produce individual honours assessments and issued medals; NPC staff run the institution; and all ten official BP32-AT acceptance criteria pass with evidence.
 
-The earlier compact training workflow is valuable and retained. It is not, by itself, proof that this Academy exists.
+The earlier compact training workflow is valuable, retained and extended. Completion is supported by the ten official BP32-AT criteria and the linked 55-test evidence.
 
 ---
 
-**Design decision:** This document is the governing expanded BP32 design baseline. Implementation remains IN PROGRESS until the phased scope and acceptance criteria are delivered and verified.
+**Design decision:** This document is the governing expanded BP32 design baseline. Implementation is COMPLETE. The ten official BP32-AT criteria and 55 focused tests passed in GitHub Actions run 48598029124.
 
 
 ---
@@ -701,8 +701,10 @@ The representative NPC group spans Recruit, General Police, CPD, Supervisory,
 Command, Intelligence, Investigations, Forensic, Aviation, Traffic, Public Order,
 Specialist Operations and Instructor development. This is a playable NPC simulation
 sample, not a claim that every one of Saltwater's 500 officers has been individually
-materialised. All such learner state remains in-session until an authorised
-persistence integration is deliberately completed.
+materialised. NPC learner progress, eligibility, course results, recruit cohorts and monthly cycle
+idempotency are snapshotted through the existing BP38 RecordStore interface. The
+default adapter is in-memory; the existing PostgresRecordStore can be injected for
+durable saves. No production Neon connection is configured.
 
 
 ### 17.11 Twelve-month Recruit School calendar
@@ -758,5 +760,7 @@ NPC Director-driven monthly learner activity.
 
 Recruit graduation records a BP07 career-handoff reference; it does not make a
 promotion or posting decision. Academy award notifications are recorded locally.
-All BP32 game records remain in-session. No production Neon writes, migrations,
-imports or seeds, and no Vercel operation were performed.
+The default game runtime uses the in-memory BP38 RecordStore adapter; the same
+interface supports the existing PostgresRecordStore for durable saves and recovery.
+No production Neon writes, migrations, imports or seeds, and no Vercel operation
+were performed.
