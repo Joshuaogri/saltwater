@@ -98,6 +98,47 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("I arrived before noon.", restored.message)
         self.assertIn("ACTIVE", restored.message)
 
+    def test_bp19_player_commands_cover_roles_notices_pause_derivatives_and_disputes(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute(
+            'interview create INT-FULL CASE-1 PERSON-1 "Record witness account"'
+        ).ok)
+        role = self.interface.execute(
+            "interview role INT-FULL PERSON-1 INTERVIEWEE"
+        )
+        self.assertTrue(role.ok, role.message)
+        self.assertTrue(self.interface.execute("interview start INT-FULL").ok)
+        turn = self.interface.execute(
+            'interview turn INT-FULL PERSON-1 ANSWER "I arrived before noon."'
+        )
+        self.assertTrue(turn.ok, turn.message)
+        pause = self.interface.execute("interview pause INT-FULL")
+        self.assertTrue(pause.ok, pause.message)
+        blocked = self.interface.execute(
+            'interview turn INT-FULL PERSON-1 ANSWER "This must not be recorded."'
+        )
+        self.assertFalse(blocked.ok)
+        self.assertTrue(self.interface.execute("interview resume INT-FULL").ok)
+        derivative = self.interface.execute(
+            'interview derivative INT-FULL SUMMARY-1 SUMMARY INT-FULL:turn:1 "Witness says they arrived before noon."'
+        )
+        self.assertTrue(derivative.ok, derivative.message)
+        notice = self.interface.execute(
+            'interview notice INT-FULL PERSON-1 DELIVERED AUTH-REF-1 "Interview rights notice delivered."'
+        )
+        self.assertTrue(notice.ok, notice.message)
+        dispute = self.interface.execute(
+            'interview dispute INT-FULL DISPUTE-1 SUMMARY-1 OPEN "Participant disputes the summary."'
+        )
+        self.assertTrue(dispute.ok, dispute.message)
+        shown = self.interface.execute("interview show INT-FULL")
+        self.assertIn("INTERVIEWEE", shown.message)
+        self.assertIn("SUMMARY-1", shown.message)
+        self.assertIn("NOTICE_DELIVERED", shown.message)
+        self.assertIn("RECORD_DISPUTE", shown.message)
+        self.assertIn("I arrived before noon.", shown.message)
+        self.assertTrue(self.interface.execute("interview complete INT-FULL").ok)
+
     def test_bp19_interview_turn_requires_active_play_and_registered_speaker(self):
         self.assertFalse(self.interface.execute('interview create INT-2 CASE-1 PERSON-1 "Purpose"').ok)
         self.assertTrue(self.interface.execute("start").ok)
