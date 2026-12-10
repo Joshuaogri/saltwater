@@ -266,3 +266,52 @@ def link_recovery_request(scene: Scene, *, recovery_ref: str, actor_ref: str,
     events = _event(scene, event_id=event_id, kind="RECOVERY_REQUEST_LINKED",
                     actor_ref=actor_ref, tick=tick, detail=reason)
     return replace(scene, recovery_refs=scene.recovery_refs + (ref,), events=events)
+
+
+
+class BP22AccessError(PermissionError):
+    """Scene disclosure was denied or could not be safely represented."""
+
+
+def prepare_scene_output(policy, *, actor_ref: str, scene: Scene,
+                         action: str, purpose: str,
+                         fields: tuple[str, ...]) -> dict:
+    """Return an explicitly authorised scene projection through BP42."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor, GameActorKind,
+    )
+    if not isinstance(policy, GameAccessPolicy):
+        raise BP22AccessError("an authoritative BP42 policy is required")
+    if not isinstance(scene, Scene):
+        raise BP22AccessError("a canonical scene record is required")
+    if action not in {"read", "export"}:
+        raise BP22AccessError("unsupported scene output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP22AccessError("a declared scene access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP22AccessError("an explicit unique field projection is required")
+    if actor_ref == "player":
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+    elif isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+        actor = GameActor(actor_ref, GameActorKind.NPC_DIRECTOR)
+    else:
+        raise BP22AccessError("actor must be the player or NPC Director")
+    try:
+        policy.require(actor, action=action,
+                       resource=f"scene:{scene.scene_id}", purpose=purpose)
+        sources = tuple(scene.case_refs) + tuple(scene.incident_refs) + tuple(scene.recovery_refs)
+        if sources:
+            policy.require_sources(
+                actor, sources, action="read", purpose=f"{purpose}:source",
+            )
+        record = asdict(scene)
+        if any(name not in record for name in fields):
+            raise BP22AccessError("requested scene field is not part of the scene")
+        return policy.filter_fields(
+            actor, {name: record[name] for name in fields},
+            action="read_field", resource=f"scene:{scene.scene_id}",
+            purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP22AccessError("BP42 denied scene disclosure") from exc
