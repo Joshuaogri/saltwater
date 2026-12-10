@@ -202,6 +202,7 @@ test("player console keeps local navigation and sends game commands to the trust
   const ctx = {
     $: id => id === "player-command-input" ? field : id === "player-command-output" ? output : null,
     S: { page: "console" },
+    playerCredential: "test-session-credential",
     byId: { BP32: {}, BP04: {} },
     activeBlueprintId: () => "BP40",
     go: route => calls.push(route),
@@ -218,16 +219,16 @@ test("player console keeps local navigation and sends game commands to the trust
   field.value = "recruit";
   await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, "/api/player/command");
+  assert.equal(requests[0].url, "https://saltwater-player-api.onrender.com/api/player/command");
   assert.equal(requests[0].options.method, "POST");
-  assert.equal(requests[0].options.credentials, "same-origin");
+  assert.equal(requests[0].options.headers.Authorization, "Bearer test-session-credential");
   assert.deepEqual(JSON.parse(requests[0].options.body), {command_text:"recruit"});
   assert.match(output.textContent, /Game command accepted/);
   assert.match(app, /id="player-command-form"/);
   assert.match(app, /id="player-command-input"/);
 });
 
-test("BP40 console reports the trusted backend bridge and SSO host boundary", () => {
+test("BP40 console reports the trusted backend bridge and Render player-session boundary", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   const runtime = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_command_runtime.py"), "utf8");
   const adapter = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_host_adapter.py"), "utf8");
@@ -239,6 +240,8 @@ test("BP40 console reports the trusted backend bridge and SSO host boundary", ()
   assert.match(contract, /POST \/api\/player\/command/);
   assert.match(app, /PKG-005 runtime/);
   assert.match(app, /PKG-006 adapter/ );
-  assert.match(app, /fetch\("\/api\/player\/command"/);
-  assert.match(app, /No browser credential, player ID or permission is accepted/);
+  assert.match(app, /fetch\(PLAYER_API\+"\/api\/player\/command"/);
+  assert.match(app, /Authorization":"Bearer "\+playerCredential/);
+  assert.match(app, /fetch\(PLAYER_API\+"\/api\/player\/bootstrap"/);
+  assert.match(app, /let playerCredential=null/);
 });
