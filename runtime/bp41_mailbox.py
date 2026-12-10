@@ -232,6 +232,9 @@ class BP41MailboxService:
             raise MailboxError("notification tick is invalid")
         if actor_ref != self._director_actor_ref:
             raise MailboxError("event notifications require the authorised NPC Director")
+        event_tick = getattr(work, "due_tick", world_tick)
+        if type(event_tick) is not int or event_tick < 0:
+            raise MailboxError("event due tick is invalid")
         message_id = uuid5(NAMESPACE_URL, f"saltwater:bp41:event-notification:{event_id}")
         source_ref = f"notification:{message_id}"
         title = event_titles[event_code]
@@ -240,7 +243,7 @@ class BP41MailboxService:
         payload = {
             "message_id": str(message_id), "sender_ref": self._director_actor_ref,
             "recipient_ref": self._player_ref, "subject": title, "body": body,
-            "created_tick": world_tick, "read_tick": None, "archived": False,
+            "created_tick": event_tick, "read_tick": None, "archived": False,
             "message_kind": "notification", "event_id": event_id,
             "event_code": event_code, "source_ref": source,
         }
@@ -248,7 +251,7 @@ class BP41MailboxService:
             owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
             schema_version=1, payload=payload,
             references=(self._director_actor_ref, self._player_ref, f"event:{event_id}"),
-            source_ref=source_ref, actor_ref=actor_ref, recorded_tick=world_tick,
+            source_ref=source_ref, actor_ref=actor_ref, recorded_tick=event_tick,
             idempotency_key=f"bp41-event-notification:{event_id}",
         )
         return self._decode(record)
