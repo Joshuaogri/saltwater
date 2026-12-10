@@ -159,6 +159,8 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         )
         self.assertTrue(issued.ok, issued.message)
         self.assertIn("ISSUED", issued.message)
+        notification = self.interface.execute("academy notifications PERSON-1")
+        self.assertIn("DECORATION ISSUED", notification.message)
 
     def test_new_academy_command_grammar(self):
         valid = (
@@ -170,7 +172,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
             "academy calendar 12", "academy obligations PERSON-1 CHIEF",
             "academy obligation-show PERSON-1", "academy obligation-book PERSON-1 M-LEGAL",
             "academy obligation-result PERSON-1 M-LEGAL PASS", "academy credit RECORD-1",
-            "academy transcript PERSON-1",
+            "academy transcript PERSON-1", "academy notifications PERSON-1",
             'academy honours-refer HON-1 OP-1 PERSON-1 MERIT "Reason"',
             "academy honours-show HON-1",
             'academy honours-assess HON-1 80 85 NPC-ASSESSOR "Notes"',
