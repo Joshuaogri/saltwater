@@ -35,7 +35,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         replay = self.create()
         self.assertEqual(first.record_id, replay.record_id)
         with self.assertRaisesRegex(RecordStoreError, "conflicts"):
-            self.create(payload={"role": "different"})
+            self.create(payload={"role": "different", "status": "unresolved"})
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             count = conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE idempotency_key=%s", (self.key,)).fetchone()[0]
             events = conn.execute("SELECT count(*) FROM sw_core.canonical_record_event WHERE idempotency_key=%s", (self.key,)).fetchone()[0]
