@@ -69,6 +69,14 @@ def _actor(value):
         raise InterviewError("actor must be player or NPC Director")
 
 
+def _latest_tick(record):
+    return max(
+        [event.tick for event in record.events]
+        + [turn.tick for turn in record.turns]
+        + [item.tick for item in record.derivatives]
+    )
+
+
 def create_interview(*, interview_id, case_id, participants, purpose, actor, tick, event_id):
     _actor(actor)
     vals = (interview_id, case_id, purpose, event_id)
@@ -87,7 +95,7 @@ def change_state(record, *, state, actor, tick, event_id, detail=""):
     _actor(actor)
     if state not in STATES or state not in _ALLOWED.get(record.state, set()):
         raise InterviewError("invalid interview lifecycle transition")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= max(record.events[-1].tick, record.turns[-1].tick if record.turns else -1):
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= _latest_tick(record):
         raise InterviewError("event tick must increase beyond the latest interview event or turn")
     if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in record.events}:
         raise InterviewError("event ID must be new and non-empty")
@@ -104,10 +112,7 @@ def add_turn(record, *, turn_id, speaker_ref, kind, content, tick, source_ref=No
         raise InterviewError("speaker must be a registered participant")
     if kind not in TURN_KINDS:
         raise InterviewError("unknown turn kind")
-    latest_tick = max(
-        [event.tick for event in record.events]
-        + [turn.tick for turn in record.turns]
-    )
+    latest_tick = _latest_tick(record)
     if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
         raise InterviewError("turn tick must increase beyond the latest interview event or turn")
     if turn_id in {t.turn_id for t in record.turns}:
@@ -141,7 +146,7 @@ def record_notice(record, *, notice, recipient_ref, authority_ref, actor, tick, 
         raise InterviewError("unknown notice status")
     if event_id in {event.event_id for event in record.events}:
         raise InterviewError("event ID must be unique")
-    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns])
+    latest_tick = _latest_tick(record)
     if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
         raise InterviewError("notice tick must increase beyond the latest interview event or turn")
     detail = f"{status}|{notice}|recipient={recipient_ref}|authority={authority_ref}"
@@ -162,7 +167,7 @@ def assign_participant_role(record, *, person_ref, role, actor, tick, event_id):
         raise InterviewError("unknown interview participant role")
     if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in record.events}:
         raise InterviewError("event ID must be new and non-empty")
-    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns])
+    latest_tick = _latest_tick(record)
     if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
         raise InterviewError("role tick must increase beyond the latest interview event or turn")
     roles = dict(record.participant_roles)
@@ -197,8 +202,7 @@ def record_derivative(record, *, derivative_id, kind, content, source_turn_ids, 
             raise InterviewError("language labels must be non-empty when supplied")
     if kind == "TRANSLATION" and (not source_language or not target_language):
         raise InterviewError("translations require source and target language labels")
-    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns]
-                      + [item.tick for item in record.derivatives])
+    latest_tick = _latest_tick(record)
     if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
         raise InterviewError("derivative tick must increase beyond the latest interview record")
     item = InterviewDerivative(derivative_id, kind, content, sources, actor, tick,
@@ -223,8 +227,7 @@ def record_dispute(record, *, dispute_id, target_ref, reason, status, actor, tic
         raise InterviewError("dispute must reference an existing original or derivative record")
     if status not in {"OPEN", "RESOLVED", "WITHDRAWN", "REFUSED_TO_ADOPT"}:
         raise InterviewError("unknown dispute status")
-    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns]
-                      + [item.tick for item in record.derivatives])
+    latest_tick = _latest_tick(record)
     if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
         raise InterviewError("dispute tick must increase beyond the latest interview record")
     event = InterviewEvent(dispute_id, actor, tick, "RECORD_DISPUTE",
