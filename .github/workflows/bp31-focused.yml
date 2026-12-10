@@ -1,0 +1,35 @@
+name: BP31 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp31_professional_standards.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp31_professional_standards.py"
+      - "tests/pkg001/test_bp31_player_interface.py"
+      - ".github/workflows/bp31-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp31-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp31-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP31 professional-standards workflow
+        run: python -m compileall -q runtime/bp31_professional_standards.py runtime/player_commands.py runtime/player_interface.py
+      - name: Run BP31 domain and player tests
+        run: python -m unittest tests.pkg001.test_bp31_professional_standards tests.pkg001.test_bp31_player_interface -v
