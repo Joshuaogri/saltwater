@@ -127,14 +127,10 @@ REVOKE ALL ON sw_core.record_schema_contract,sw_core.record_reference_namespace_
 DO $grants$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_readonly') THEN
-    GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,
-      sw_core.canonical_record_current,sw_core.canonical_record_outbox,
-      sw_core.canonical_record_integrity TO sw_game_readonly;
+    EXECUTE 'GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract, sw_core.canonical_record_current,sw_core.canonical_record_outbox,sw_core.canonical_record_integrity TO sw_game_readonly';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_command') THEN
-    GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract,
-      sw_core.canonical_record_current,sw_core.canonical_record_outbox,
-      sw_core.canonical_record_integrity TO sw_game_command;
+    EXECUTE 'GRANT SELECT ON sw_core.record_schema_contract,sw_core.record_reference_namespace_contract, sw_core.canonical_record_current,sw_core.canonical_record_outbox,sw_core.canonical_record_integrity TO sw_game_command';
   END IF;
 END
 $grants$;
