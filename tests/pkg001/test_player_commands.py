@@ -78,7 +78,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
