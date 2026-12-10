@@ -6,44 +6,20 @@ context resolver. Browser requests never provide identity or credentials.
 from __future__ import annotations
 
 import json
-import re
 from typing import Callable, Any
 
-from runtime.player_commands import parse_player_command\nfrom runtime.player_host_adapter import (
+from runtime.player_commands import parse_player_command
+from runtime.player_host_adapter import (
     HostCommandRequest,
     TrustedHostContext,
     TrustedPlayerHostAdapter,
 )
 
 MAX_BODY_BYTES = 2048
-_WORKSPACESSGI transport for the existing PKG-006 player host adapter.
-
-The hosting application must authenticate its own session and supply a trusted
-context resolver. Browser requests never provide identity or credentials.
-"""
-from __future__ import annotations
-
-import json
-import re
-from typing import Callable, Any
-
-from runtime.player_commands import parse_player_command\nfrom runtime.player_host_adapter import (
-    HostCommandRequest,
-    TrustedHostContext,
-    TrustedPlayerHostAdapter,
-)
-
-MAX_BODY_BYTES = 2048
-_ALLOWED = {"help", "status", "profile", "recruit", "career", "start", "pause",
-            "resume", "quit", "home", "workspaces", "workspace", "back", "where", "find", "inspect"}
-_WORKSPACES = {"home", "operations", "cases", "people", "evidence-scenes",
-               "department", "legal-custody", "resources-finance",
-               "reports-notifications", "system-status"}
-_FIND = re.compile(r"^find (address|property|business) .{2,}$", re.I)
-_INSPECT = re.compile(
-    r"^inspect (property|address|building|premises|unit|access_point|business|establishment) [A-Za-z0-9._-]+$",
-    re.I,
-)
+_WORKSPACES = {
+    "home", "operations", "cases", "people", "evidence-scenes", "department",
+    "legal-custody", "resources-finance", "reports-notifications", "system-status",
+}
 
 
 def _allowed_command(value: Any) -> bool:
