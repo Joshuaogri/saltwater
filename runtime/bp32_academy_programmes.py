@@ -27,6 +27,7 @@ class CourseSpec:
     pass_mark: int = 70
     instructor_ref: str = "NPC-CHIEF-INSTRUCTOR"
     facility_ref: str = "ACADEMY-CLASSROOM"
+    equipment_refs: tuple[str, ...] = ("CLASSROOM",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,8 +185,9 @@ def _build_courses() -> tuple[CourseSpec, ...]:
                 assessment=_ASSESSMENT[(index - 1) % len(_ASSESSMENT)],
                 competency_refs=(f"COMP-{school_ref}-{index:03d}",),
                 assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,
-                instructor_ref=("NPC-RECRUIT-DIRECTOR" if school_ref == "RECRUIT" else "NPC-FLIGHT-INSTRUCTOR-01" if school_ref == "AVIATION" else "NPC-DRONE-INSTRUCTOR-01" if "drone" in title.lower() else "NPC-HONOURS-DIRECTOR" if school_ref == "HONOURS" else f"NPC-INSTRUCTOR-{((index - 1) % 12) + 1:02d}"),
+                instructor_ref=(f"NPC-INSTRUCTOR-{((index - 1) % 4) + 1:02d}" if school_ref == "RECRUIT" else f"NPC-FLIGHT-INSTRUCTOR-{((index - 1) % 4) + 1:02d}" if school_ref == "AVIATION" else f"NPC-DRONE-INSTRUCTOR-{((index - 1) % 2) + 1:02d}" if "drone" in title.lower() else "NPC-HONOURS-DIRECTOR" if school_ref == "HONOURS" else f"NPC-INSTRUCTOR-{((index - 1) % 12) + 1:02d}"),
                 facility_ref=("RECRUIT-SIMULATOR" if school_ref == "RECRUIT" else "FLIGHT-SIMULATOR" if school_ref == "AVIATION" else "INTELLIGENCE-LAB" if school_ref == "INTELLIGENCE" else "FORENSIC-LAB" if school_ref == "FORENSIC" else "ACADEMY-CLASSROOM"),
+                equipment_refs=(("FLIGHT-SIMULATOR", "NAVIGATION-SIMULATOR") if school_ref == "AVIATION" else ("DRONE-SIMULATOR", "MAPPING-SIMULATOR") if "drone" in title.lower() else ("RANGE-SIMULATOR", "SAFETY-SIMULATOR") if "range" in title.lower() else ("FORENSIC-LAB", "EXHIBIT-SIMULATOR") if school_ref == "FORENSIC" else ("RADIO-SIMULATOR", "SCENARIO-ROOM") if school_ref == "RECRUIT" else ("CLASSROOM", "SCENARIO-ROOM")),
             ))
     return tuple(courses)
 
@@ -511,7 +513,7 @@ def academy_timetable(school_ref: str) -> str:
         instructor = course.instructor_ref or instructors[index % len(instructors)]
         lines.append(
             f"{day} {slot} | {course.course_ref} | {course.title} | "
-            f"L{course.level} | {course.delivery} | {instructor} | {course.facility_ref} | capacity {course.capacity}"
+            f"L{course.level} | {course.delivery} | {instructor} | {course.facility_ref} | {course.equipment_refs} | capacity {course.capacity}"
         )
     lines.append("Timetable is a repeatable game schedule; assessment outcomes are recorded separately.")
     return "\n".join(lines)
