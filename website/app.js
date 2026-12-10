@@ -14,7 +14,7 @@ function activeBlueprintId(){
  if(byId[p])return p;
  if(p.startsWith("section~")||p.startsWith("section-detail~"))return p.split("~")[1];
  if(p.startsWith("academy"))return "BP32";
- const map={map:"BP02",property:"BP04",businesses:"BP04",organisations:"BP04",records:"BP38",console:"BP40",tests:"BP43",training:"BP32"};
+ const map={map:"BP02",property:"BP04",businesses:"BP04",organisations:"BP04",records:"BP38",console:"BP40",tests:"BP43",training:"BP32",operations:"BP11",cases:"BP16",people:"BP05","evidence-scenes":"BP22",department:"BP30","legal-custody":"BP25","resources-finance":"BP34","reports-notifications":"BP41","system-status":"BP40"};
  return map[p]||"";
 }
 function quickWorkspaceActive(route){
@@ -26,7 +26,7 @@ function quickWorkspaceActive(route){
         route==="console"&&owner==="BP40" || route==="tests"&&owner==="BP43";
 }
 function nav(){
- const quick=[["home","⌂","Command desk"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["academy","✦","Police Academy"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
+ const quick=[["home","⌂","Command desk"],["operations","◈","Operations"],["cases","⌕","Cases and investigations"],["people","♙","People and career"],["evidence-scenes","▣","Evidence and scenes"],["department","▤","Department"],["legal-custody","§","Legal and custody"],["resources-finance","▦","Resources and finance"],["reports-notifications","◉","Reports and notifications"],["system-status","⌁","System status"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["academy","✦","Police Academy"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
  $("quick-nav").innerHTML='<div class="nav-caption">PINNED WORKSPACES</div>'+quick.map(x=>'<button class="nav-link '+(quickWorkspaceActive(x[0])?"active":"")+'"'+(quickWorkspaceActive(x[0])?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="nav-symbol">'+x[1]+'</span><span>'+x[2]+'</span></button>').join("");
  const q=S.filter.trim().toLowerCase();
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(activeBlueprintId()===x[0]?"active":"")+'"'+(activeBlueprintId()===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
