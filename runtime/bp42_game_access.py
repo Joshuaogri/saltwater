@@ -7,6 +7,8 @@ human login and durable policy storage are separate deployment concerns and are 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import hashlib
+import json
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
@@ -70,15 +72,63 @@ class GameAccessDecision:
     decided_at: datetime
 
 
-@dataclass
 class InMemoryGameAccessAudit:
-    records: list[GameAccessDecision]
+    """Process-local append-only audit with a verifiable hash chain.
+
+    This detects accidental or in-process record alteration; it is not a durable
+    or hostile-administrator-resistant audit store.
+    """
 
     def __init__(self) -> None:
-        self.records = []
+        self._records: list[GameAccessDecision] = []
+        self._hashes: list[str] = []
+        self._head = "0" * 64
+
+    @property
+    def records(self) -> tuple[GameAccessDecision, ...]:
+        return tuple(self._records)
+
+    @property
+    def chain_head(self) -> str:
+        return self._head
+
+    @staticmethod
+    def _payload(decision: GameAccessDecision) -> dict[str, str | bool]:
+        return {
+            "actor_ref": decision.actor_ref,
+            "action": decision.action,
+            "resource": decision.resource,
+            "purpose": decision.purpose,
+            "allowed": decision.allowed,
+            "reason": decision.reason,
+            "policy_version": decision.policy_version,
+            "decided_at": decision.decided_at.isoformat(),
+        }
 
     def append(self, decision: GameAccessDecision) -> None:
-        self.records.append(decision)
+        if not isinstance(decision, GameAccessDecision):
+            raise TypeError("only BP42 authorization decisions may enter the audit")
+        encoded = json.dumps(
+            self._payload(decision), sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        digest = hashlib.sha256(bytes.fromhex(self._head) + encoded).hexdigest()
+        self._records.append(decision)
+        self._hashes.append(digest)
+        self._head = digest
+
+    def verify(self) -> bool:
+        previous = "0" * 64
+        if len(self._records) != len(self._hashes):
+            return False
+        for decision, stored_hash in zip(self._records, self._hashes):
+            encoded = json.dumps(
+                self._payload(decision), sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+            expected = hashlib.sha256(bytes.fromhex(previous) + encoded).hexdigest()
+            if expected != stored_hash:
+                return False
+            previous = stored_hash
+        return previous == self._head
 
 
 def _matches(pattern: str, resource: str) -> bool:
