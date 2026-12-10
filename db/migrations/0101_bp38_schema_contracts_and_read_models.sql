@@ -79,6 +79,10 @@ CREATE TRIGGER record_schema_contract_append_only
 BEFORE UPDATE OR DELETE ON sw_core.record_schema_contract
 FOR EACH ROW EXECUTE FUNCTION sw_core.reject_record_schema_contract_mutation();
 
+CREATE TRIGGER blueprint_owner_registry_append_only
+BEFORE UPDATE OR DELETE ON sw_core.blueprint_owner_registry
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_record_schema_contract_mutation();
+
 CREATE FUNCTION sw_core.reject_reference_namespace_contract_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
 BEGIN
