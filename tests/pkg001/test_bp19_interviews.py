@@ -150,6 +150,19 @@ class BP19InterviewTests(unittest.TestCase):
 
 
 
+    def test_derivative_event_id_cannot_collide_with_existing_event(self):
+        planned = create_interview(interview_id="collision-int", case_id="case-1",
+            participants=("person-1",), purpose="Record account", actor="player",
+            tick=1, event_id="derivative:summary-1")
+        active = change_state(planned, state="ACTIVE", actor="player",
+                              tick=2, event_id="evt-active")
+        recorded = add_turn(active, turn_id="t1", speaker_ref="person-1",
+                            kind="ANSWER", content="Original account.", tick=3)
+        with self.assertRaises(InterviewError):
+            record_derivative(recorded, derivative_id="summary-1", kind="SUMMARY",
+                              content="Summary.", source_turn_ids=("t1",),
+                              actor="player", tick=4)
+
     def test_npc_turn_requires_explicitly_known_source(self):
         planned = create_interview(interview_id="npc-int", case_id="case-1",
             participants=("npc:witness-1", "officer-2"), purpose="Witness account",
