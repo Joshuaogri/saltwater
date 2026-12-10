@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
-**Implementation / test execution / verification:** The compact notification/report reference runtime remains in place. The BP41 mailbox is now composed over BP38 records, the active police personnel directory, the BP42-authorised Simulation Director and the player command/API surface. Focused compile and regression workflow `48659307327` passed. This verifies mailbox operations and the bounded NPC delivery bridge, not full notifications/reporting. BP41 remains PARTIAL.  
+**Implementation / test execution / verification:** The compact notification/report reference runtime remains in place. The BP41 mailbox is now composed over BP38 records, the active police personnel directory, the BP42-authorised Simulation Director and the player command/API surface. Focused compile and regression workflow `48660732610` passed. It verifies the event completion hook, idempotent BP38 notification record logic, mailbox folder operations, NPC Director/BP42 integration and player command transport. GitHub Pages deployment `48660732792` passed. Live database write/recovery and full notifications/reporting remain unverified. BP41 remains PARTIAL.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
@@ -419,3 +419,12 @@ The BP41 Messages screen is connected to the existing player command endpoint. I
 `PostgresBP41PersonnelDirectory` performs read-only resolution against active, non-player police personnel in the canonical BP03/BP06 tables. The mailbox stores direct correspondence through the existing BP38 record store. The Simulation Director can deliver an NPC-authored message only under its BP42 `bp41.message.deliver` authority grant and only while the player is present and the runtime is running. The NPC sender reference is the existing canonical `person:<id>` identity; the actor recorded for delivery is the NPC Director.
 
 Notifications and official reports remain distinct folders and are not populated with fabricated entries. Their event-driven notification/report services still require integration. BP41 is not complete.
+
+
+## 17. Automatic event notifications — 2026-12-10
+
+BP41 is now subscribed to the existing BP35 event engine through a trusted completion-listener contract. The listener runs only after the owning domain handler reports success and before the event work is committed. If notification persistence fails, event work follows its existing bounded retry path. BP42 authorizes the NPC Director to deliver only while the runtime is running and the player is present.
+
+The initial rule set covers existing event codes for unit deployment issue, acknowledgement, change, start, completion and cancellation; field-activity handover; and organisational command handover. Each supported event produces one deterministic BP38 notification record keyed to the event ID. The stable event due tick is retained to make replay idempotent. Notifications are presented in a distinct Notifications folder and can be opened, marked read and archived.
+
+This is a deliberately narrow first integration. It does not yet cover incident intake/report submission, case assignment, overdue tasks, leave decisions or Chief updates; those require verified source events and recipient-resolution rules. No notification is generated for unsupported event codes. Official report generation/retrieval, delivery-attempt receipts, BP39 restart recovery and live Postgres write-path verification remain outstanding. BP41 is still PARTIAL.
