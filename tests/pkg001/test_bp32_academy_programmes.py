@@ -13,10 +13,12 @@ from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
     def test_extensive_course_catalogue_and_cadres_exist(self):
-        self.assertGreaterEqual(len(COURSES), 200)
-        self.assertGreaterEqual(len(CADRES), 14)
+        self.assertEqual(len(COURSES), 210)
+        self.assertEqual(len(CADRES), 15)
         self.assertTrue(any(x.mandatory for x in COURSES))
         self.assertTrue(any(not x.mandatory for x in COURSES))
+        self.assertEqual({x.level for x in COURSES}, {1, 2, 3, 4, 5})
+        self.assertGreaterEqual(len({x.category for x in COURSES}), 5)
         self.assertEqual(len({x.course_ref for x in COURSES}), len(COURSES))
 
     def test_course_metadata_has_levels_delivery_and_assessment(self):
