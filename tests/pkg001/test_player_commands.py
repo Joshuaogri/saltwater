@@ -47,7 +47,8 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-2], ("investigation", "player.investigation.v1"))
+        self.assertEqual(first[-3], ("investigation", "player.investigation.v1"))
+        self.assertEqual(first[-2], ("interview", "player.interview.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
