@@ -32,8 +32,12 @@ class BP32AcademyProgrammeCatalogueTests(unittest.TestCase):
         self.assertEqual(course.pass_mark, 70)
         self.assertTrue(course.instructor_ref)
         self.assertTrue(course.facility_ref)
+        self.assertTrue(course.equipment_refs)
         self.assertEqual(course.capacity, 24)
-        self.assertIn(course.course_ref, describe_course(course.course_ref))
+        detail = describe_course(course.course_ref)
+        self.assertIn(course.course_ref, detail)
+        self.assertIn("Rubric:", detail)
+        self.assertIn("Instructor:", detail)
 
     def test_mandatory_requirements_cover_every_rank_and_executive(self):
         self.assertGreaterEqual(len(MANDATORY_REQUIREMENTS), 8)
@@ -132,6 +136,8 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
     def test_catalogue_course_uses_shared_training_engine_and_earns_credits(self):
         too_old = self.interface.execute("academy eligibility PERSON-OLD 36 0 RECRUIT BP30-ACADEMY-BOARD")
         self.assertFalse(too_old.ok)
+        no_service = self.interface.execute("academy eligibility PERSON-NEW 30 0 CONSTABLE BP30-ACADEMY-BOARD")
+        self.assertFalse(no_service.ok)
         self.assertTrue(self.interface.execute("academy eligibility PERSON-1 28 4 AVIATION NPC-AVIATION-BOARD").ok)
         blocked = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
         self.assertFalse(blocked.ok)
@@ -214,6 +220,10 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
     def test_withdrawal_records_authority_and_preserves_the_enrolment(self):
         self.assertTrue(self.interface.execute("academy eligibility PERSON-3 29 3 CONSTABLE NPC-HR-AUTH").ok)
         self.assertTrue(self.interface.execute("academy enrol WITHDRAW-1 PERSON-3 GENERAL-001").ok)
+        missed = self.interface.execute(
+            'training attendance WITHDRAW-1 SESSION-1 MISSED "Did not attend"'
+        )
+        self.assertTrue(missed.ok, missed.message)
         withdrawn = self.interface.execute(
             'training withdraw WITHDRAW-1 ACADEMY-REGISTRAR "Learner withdrew voluntarily"'
         )
