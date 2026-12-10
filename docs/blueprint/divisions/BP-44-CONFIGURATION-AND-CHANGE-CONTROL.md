@@ -371,7 +371,7 @@ The main-branch fast-feedback workflow now includes a dedicated `configuration-c
 
 **Operational boundary:** no Neon connection, migration, schema application, seed/import, bulk write, upload, credential change, production deployment or external side effect was performed. In particular, this implementation does not override the user's standing instruction that Neon must not be touched.
 
-**BP44 compact baseline status:** IMPLEMENTED for the in-memory change-control, immutable decision, configuration snapshot and approval-evidence contracts. The independent focused workflow `.github/workflows/bp44-focused.yml` verifies this compact contract. Overall BP44 and whole-blueprint verification remain PARTIAL.
+**BP44 compact baseline status:** IMPLEMENTED for the in-memory change-control, immutable decision, configuration snapshot and approval-evidence contracts. The independent focused workflow passed in run `48560237282`. Overall BP44 and whole-blueprint verification remain PARTIAL.
 
 
 ---
@@ -383,4 +383,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Focused compact-baseline verification
 
-The independent BP44 workflow compiles `runtime/bp44_change_control.py` and runs `tests.pkg001.test_bp44_change_control`. It verifies the compact change-control register, immutable decision history, configuration snapshots, approval gates and evidence-backed progression. It does not approve the draft BP44 specification, execute all 12 formal criteria, perform production configuration activation or authorise Neon changes.
+The independent BP44 workflow passed in run `48560237282`: it compiled `runtime/bp44_change_control.py` and passed `tests.pkg001.test_bp44_change_control`. It verifies the compact change-control register, immutable decision history, configuration snapshots, approval gates and evidence-backed progression. It does not approve the draft BP44 specification, execute all 12 formal criteria, perform production configuration activation or authorise Neon changes.
