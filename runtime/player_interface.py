@@ -1032,8 +1032,8 @@ class PlayerCommandInterface:
                 if custody_id in self._custody_records:
                     return CommandResult(False, "That custody ID already exists.")
                 arrest = self._arrests.get(arrest_id)
-                if arrest is None:
-                    return CommandResult(False, "Completed BP25 arrest not found.")
+                if arrest is None or arrest.status != "COMPLETED":
+                    return CommandResult(False, "A completed BP25 arrest is required for custody intake.")
                 tick = self._advance_interview_tick()
                 record = receive_handover(
                     custody_id=custody_id, case_ref=arrest.case_ref,
