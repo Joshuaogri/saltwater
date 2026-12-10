@@ -63,3 +63,17 @@ The existing BP32 runtime is connected to the text-first player interface throug
 The workflow requires the exact course version, keeps absence separate from failure, requires attendance before completion, requires completion before assessment, and requires a passing assessment plus authority before qualification award. Completion authority, assessor, evidence, award authority and issuer references are retained in the learner record. Qualification expiry is checked against the simulation tick. An award does not grant rank, appointment, legal authority or deployment.
 
 Focused verification run `48557408804` passed compilation and both BP32 domain/player-interface suites. Records remain in-session only; no Neon writes or durable restart persistence are claimed.
+
+
+## 2026-12-10 implementation update — Academy shell
+
+**Phase 2: PARTIALLY IMPLEMENTED.** A compact read-only Academy shell now exposes the institutional catalogue through the player command interface:
+
+- `academy` — Academy overview and institutional remit.
+- `academy schools` — all 14 schools/offices.
+- `academy school <school-ref>` — school purpose and pathway.
+- School references include `RECRUIT`, `GENERAL`, `CPD`, `SUPERVISORY`, `COMMAND`, `INTELLIGENCE`, `INVESTIGATIONS`, `FORENSIC`, `AVIATION`, `TRAFFIC`, `PUBLIC-ORDER`, `SPECIALIST-OPS`, `EXCELLENCE` and `HONOURS`.
+
+Implementation reuses the existing BP32 training engine. The Academy catalogue is static game content and does not create separate school services, databases or course engines. Recruit School is currently a catalogue entry only: recruit cohorts, curriculum completion and graduation gates are not yet implemented. The catalogue and player shell have focused tests in `tests/pkg001/test_bp32_academy.py`; the BP32 focused workflow now includes them.
+
+**Next phase:** implement Recruit School as a simple progression over the existing training records, with a recruit learning plan, required modules, examinations/practical assessments and an authorised graduation decision. Do not replace the existing recruitment or personnel systems.
