@@ -127,6 +127,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
     _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
     _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
+    _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -735,6 +736,39 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant update.", supplied_token=supplied))
         if action == "search-state" and args[2] not in {"AUTHORISED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "ABANDONED", "CANCELLED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown search state.", supplied_token=supplied))
+    elif definition.token == "custody":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "custody list"),
+            "intake": (5, "custody intake <custody-id> <completed-arrest-id> <facility-ref> <cell-ref>"),
+            "show": (2, "custody show <custody-id>"),
+            "check": (5, 'custody check <custody-id> <check-id> <COMPLETED|DECLINED> "<note>"'),
+            "contact": (4, "custody contact <custody-id> <contact-ref> <outcome>"),
+            "release": (4, 'custody release <custody-id> <authority-ref> "<reason>"'),
+            "transfer": (5, 'custody transfer <custody-id> <destination-ref> <authority-ref> "<reason>"'),
+            "resolve": (7, 'custody resolve <custody-id> <ACCEPTED|REJECTED> <facility-ref|-> <cell-ref|-> <authority-ref> "<reason>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use custody list|intake|show|check|contact|release|transfer|resolve.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if any(not value.strip() for value in args[1:]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Custody command values cannot be blank.",
+                supplied_token=supplied,
+            ))
+        if action == "check" and args[3] not in {"COMPLETED", "DECLINED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Welfare check must be COMPLETED or DECLINED.", supplied_token=supplied))
+        if action == "resolve" and args[2] not in {"ACCEPTED", "REJECTED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Transfer outcome must be ACCEPTED or REJECTED.", supplied_token=supplied))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
