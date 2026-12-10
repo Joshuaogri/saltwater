@@ -190,38 +190,39 @@ test("nested routes retain their owning blueprint and Academy sidebar context", 
   assert.equal(ctx.quickWorkspaceActive("academy"), true);
 });
 
-test("player console safely executes local navigation commands only", () => {
+test("player console keeps local navigation and sends game commands to the trusted bridge", async () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
-  const start = app.indexOf("function runConsoleNavigation(event){");
+  const start = app.indexOf("async function runConsoleNavigation(event){");
   const end = app.indexOf("function testsPage(){", start);
   assert.ok(start >= 0 && end > start);
-  const field = { value: "help", focus() {} };
+  const field = { value: "workspace BP32", focus() {} };
   const output = { textContent: "" };
   const calls = [];
+  const requests = [];
   const ctx = {
     $: id => id === "player-command-input" ? field : id === "player-command-output" ? output : null,
     S: { page: "console" },
     byId: { BP32: {}, BP04: {} },
     activeBlueprintId: () => "BP40",
     go: route => calls.push(route),
-    history: { back: () => calls.push("back") }
+    history: { back: () => calls.push("back") },
+    fetch: async (url, options) => {
+      requests.push({url, options});
+      return {ok:true, json:async()=>({ok:true,message:"Game command accepted."})};
+    }
   };
   vm.createContext(ctx);
   vm.runInContext(app.slice(start, end), ctx);
-  ctx.runConsoleNavigation({ preventDefault() {} });
-  assert.match(output.textContent, /workspace BP01–BP44/);
-  field.value = "workspace BP32";
-  ctx.runConsoleNavigation({ preventDefault() {} });
+  await ctx.runConsoleNavigation({ preventDefault() {} });
   assert.deepEqual(calls, ["BP32"]);
-  field.value = "arrest PERSON-1";
-  ctx.runConsoleNavigation({ preventDefault() {} });
-  assert.match(output.textContent, /Not connected/);
-  field.value = "bridge";
-  ctx.runConsoleNavigation({ preventDefault() {} });
-  assert.match(output.textContent, /PKG-005 command runtime: implemented/);
-  assert.match(output.textContent, /Host credential provider: not connected/);
-  assert.match(output.textContent, /Browser transport: not deployed/);
-  assert.deepEqual(calls, ["BP32"]);
+  field.value = "recruit";
+  await ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "/api/player/command");
+  assert.equal(requests[0].options.method, "POST");
+  assert.equal(requests[0].options.credentials, "same-origin");
+  assert.deepEqual(JSON.parse(requests[0].options.body), {command_text:"recruit"});
+  assert.match(output.textContent, /Game command accepted/);
   assert.match(app, /id="player-command-form"/);
   assert.match(app, /id="player-command-input"/);
 });
@@ -235,8 +236,8 @@ test("BP40 console reports the real backend bridge and its unconnected host boun
   assert.match(runtime, /bind_authorized_player_commands/);
   assert.match(adapter, /class TrustedPlayerHostAdapter/);
   assert.match(adapter, /PostgresPlayerCommandRuntime/);
-  assert.match(contract, /No public endpoint, MCP server, ChatGPT app\/plugin/);
-  assert.match(app, /PKG-005 implements the authenticated PostgreSQL player command runtime/);
-  assert.match(app, /PKG-006 implements the trusted host adapter/);
-  assert.match(app, /No browser credential is accepted/);
+  assert.match(contract, /POST \/api\/player\/command/);
+  assert.match(app, /PKG-005 runtime/);
+  assert.match(app, /PKG-006 adapter/);\n  assert.match(app, /fetch\("\/api\/player\/command"/);
+  assert.match(app, /No browser credential, player ID or permission is accepted/);
 });
