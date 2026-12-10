@@ -276,3 +276,6 @@ No production Neon write, migration, seed, import or upload was performed by the
 
 
 **BP40 follow-on evidence (2026-12-10):** Blueprint overview and nested section-detail pages now link contextually to existing screens: BP02 map; BP04 property/business/organisation directories; BP32 Academy/training; BP38 record search; BP40 player console; BP43 acceptance/evidence. [Run 48582035136](https://github.com/Joshuaogri/saltwater/actions/runs/48582035136) passed all 11 browser/catalogue/rendering tests, including route-target validation. This is navigation integration, not a claim of broader live domain-service coverage. See [BP40-04 evidence](test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
+
+
+**BP40 accessibility increment (2026-12-10):** Added skip-to-content, visible keyboard focus, active-page semantics and focus transfer after route changes. [Run 48582417935](https://github.com/Joshuaogri/saltwater/actions/runs/48582417935) passed all 12 browser/catalogue/rendering tests, including keyboard navigation checks. This does not claim formal WCAG certification. See [BP40-04 evidence](test-evidence/BP40-04-domain-specific-workspaces-run-0001.md).
