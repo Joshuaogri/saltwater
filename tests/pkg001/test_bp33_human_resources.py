@@ -2,6 +2,7 @@ import unittest
 from runtime.bp33_human_resources import (
     HRError, decide_leave, cancel_leave, leave_is_active,
     record_attendance, attendance_available_for_payroll,
+    prepare_hr_output, BP33AccessError,
 )
 
 
@@ -14,6 +15,31 @@ def leave(decision="APPROVED"):
 
 
 class BP33HumanResourcesTests(unittest.TestCase):
+    def test_hr_leave_view_requires_bp42_record_sources_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "hr:leave:L1", "hr_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:EMP1", "hr_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:AUTH1", "hr_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:POLICY1", "hr_review:source"),
+            GameGrant(GameActorKind.PLAYER, "hr.read_field",
+                      "hr:leave:L1/field/category", "hr_review"),
+        ), InMemoryGameAccessAudit(), "bp33-output-test")
+        visible = prepare_hr_output(
+            policy, actor=actor, record=leave(), action="read",
+            purpose="hr_review", fields=("category", "employment_ref"),
+        )
+        self.assertEqual(visible, {"category": "annual"})
+        with self.assertRaises(BP33AccessError):
+            prepare_hr_output(
+                policy, actor=actor, record=leave(), action="export",
+                purpose="hr_review", fields=("category",),
+            )
+
     def test_approved_leave_is_active_only_inside_interval(self):
         r = leave()
         self.assertFalse(leave_is_active(r, tick=9))
