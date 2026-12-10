@@ -123,7 +123,7 @@ function divisionPage(b){
  '<div class="section-title-row"><div><div class="eyebrow">BLUEPRINT CONTENT</div><h2>Open a section</h2></div><span class="muted">'+sections.length+' clickable sections</span></div>'+
  '<div class="bp-section-grid">'+sections.map((x,i)=>'<button class="bp-section-card" data-go="'+(b[0]==="BP32"&&/academy/i.test(x)?"academy":"section~"+b[0]+"~"+i)+'"><span>'+String(i+1).padStart(2,"0")+'</span><b>'+esc(x)+'</b><small>Open detailed section ↗</small></button>').join("")+'</div>'+
  '<div class="two-col">'+panel("Integration and boundaries","Domain ownership remains with the relevant BP",list([["Active owner",b[0]],["Domain group",b[3]],["Evidence",statusName(b[4])],["Browser data API","Only explicitly connected sources"],["State-changing actions","Only through the owning service"],["World time on navigation","Never"]]))+
- panel("Navigate the blueprint","Use the section pages to explore its contents",'<div class="academy-link-list"><button data-go="home"><span>PROJECT</span><b>Return to all 44 blueprints</b><small>Open the main Saltwater dashboard ↗</small></button>'+(b[0]==="BP32"?'<button data-go="academy"><span>BP32 INSTITUTION</span><b>Saltwater Police Academy</b><small>Open all schools, colleges and offices ↗</small></button>':"")+'</div>')+'</div>'+
+ panel("Open existing game screens","Shortcuts are shown only where a corresponding screen already exists",relatedWorkspaceLinks(b[0]))+'</div>'+
  note("Implementation honesty","A visible section is a navigable design/workspace, not proof of a connected domain service. Live records and actions appear only after their owning service has been integrated and verified.");
 }
 function sectionPage(route){
@@ -153,9 +153,15 @@ function sectionDetailPage(route){
  else if(kind==="roles")body='<div class="two-col">'+panel("Player role","Player agency and decisions",'<p class="section-copy">'+esc(p.player)+'</p>')+panel("NPC roles","NPC Director responsibility",'<p class="section-copy">'+esc(p.npc)+'</p><p class="section-copy">NPCs are simulated actors, not additional human players. Their routine actions and decisions are managed by the NPC Director.</p>')+'</div>';
  else if(kind==="connections")body='<div class="academy-link-list">'+p.links.map(id=>{const x=byId[id];return x?'<button data-go="'+id+'"><span>'+id+'</span><b>'+esc(x[1])+'</b><small>Open connected blueprint ↗</small></button>':""}).join("")+'</div>';
  else body=panel("Workspace detail","Select a section",'<p class="section-copy">Choose one of the detailed views above.</p>');
+ const shortcuts=relatedFor(bpId);
+ const shortcutPanel=panel("Existing game screens","Open a connected screen when one is already available",relatedWorkspaceLinks(bpId));
  return pageHead(bpId+" · "+name.toUpperCase(),labels[kind]||"Section detail",labels[kind]+" for "+name+" within "+b[1]+".","SECTION WORKSPACE")+
- back+'<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · '+esc(name)+'</span><h2>'+esc(labels[kind]||"Section detail")+'</h2><p>'+esc(p.goal)+'</p></div>'+body+
+ back+'<div class="bp-workspace-intro"><span class="eyebrow">'+bpId+' · '+esc(name)+'</span><h2>'+esc(labels[kind]||"Section detail")+'</h2><p>'+esc(p.goal)+'</p></div>'+body+shortcutPanel+
  note("Implementation status","This page explains the intended gameplay and record boundaries. It does not imply that every listed record family, workflow or cross-blueprint integration is already implemented.");
+}
+function relatedWorkspaceLinks(id){
+ const links=relatedFor(id);
+ return '<div class="academy-link-list">'+links.map(x=>'<button data-go="'+x[0]+'"><span>'+esc(x[1])+'</span><b>'+esc(x[2])+'</b><small>Open existing game screen ↗</small></button>').join("")+'</div>';
 }
 function relatedFor(id){
  const m={"BP02":[["map","⌖","Master city map"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
