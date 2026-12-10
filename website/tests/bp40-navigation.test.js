@@ -411,7 +411,7 @@ test("BP40 paginates long runtime responses without dropping lines", () => {
   vm.createContext(ctx);
   vm.runInContext(app.slice(start,end),ctx);
   const lines = Array.from({length:81},(_,i)=>"Record "+(i+1));
-  ctx.renderPagedText(output,status,lines.join("\\n"));
+  ctx.renderPagedText(output,status,lines.join("\n"));
   assert.match(pagination.innerHTML,/Page 1 of 3/);
   assert.match(output.textContent,/Record 1/);
   assert.match(output.textContent,/Record 40/);
