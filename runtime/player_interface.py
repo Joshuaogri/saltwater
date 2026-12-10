@@ -252,14 +252,20 @@ class PlayerCommandInterface:
                     if entity_type == "address":
                         label = row.get("address_label") or row.get("address_id")
                         lines.append(f"{row['address_id']} | {label} | property {row.get('property_id')}")
+                        lines.append(f"  source: {row.get('source_ref') or 'not recorded'}")
                     elif entity_type == "business":
                         label = row.get("trading_name") or row.get("registered_name") or row.get("business_id")
                         lines.append(f"{row['business_id']} | {label} | {row.get('sector')}")
+                        lines.append(f"  status: {row.get('status') or 'not recorded'}")
                     else:
                         lines.append(
                             f"{row['property_id']} | {row.get('primary_use')} | "
                             f"{row.get('source_district_id')} / {row.get('source_neighbourhood_id')}"
                         )
+                        lines.append(
+                            f"  status: {row.get('canonical_status') or row.get('site_state') or 'not recorded'}"
+                        )
+                lines.append(f"Use inspect <entity-type> <stable-id> for full details, source and uncertainty where recorded.")
                 return CommandResult(True, "\n".join(lines))
 
             identifier = arguments[1]
@@ -359,6 +365,8 @@ class PlayerCommandInterface:
                     f"Label: {address.get('address_label')}",
                     f"Property: {address.get('property_id')}",
                     f"Road / district / neighbourhood: {address.get('road_id')} / {address.get('district_id')} / {address.get('neighbourhood_id')}",
+                    f"Source: {address.get('source_ref') or 'not recorded'}",
+                    f"Uncertainty: {address.get('uncertainty') or 'not recorded'}",
                     f"Geography: {detail['geography_binding']}",
                 )))
             if entity_type == "business":
