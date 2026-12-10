@@ -564,3 +564,23 @@ def pathway_progress(person_ref: str, school_ref: str, learner_records: dict) ->
     lines.extend(f"{x.course_ref} | {x.title} | L{x.level} | {x.credits} credits"
                  for x in sorted(completed, key=lambda item: (item.level, item.course_ref)))
     return "\n".join(lines)
+
+
+# Representative NPC learners make the NPC Director's monthly activity concrete.
+# Each learner advances through their school's course sequence using the same
+# BP32 enrolment, attendance, completion, assessment and award engine as the player.
+ACADEMY_NPC_LEARNERS = (
+    ("NPC-ACADEMY-RECRUIT-001", "RECRUIT", "RECRUIT"),
+    ("NPC-ACADEMY-GENERAL-001", "GENERAL", "CONSTABLE"),
+    ("NPC-ACADEMY-CPD-001", "CPD", "CONSTABLE"),
+    ("NPC-ACADEMY-SUPERVISOR-001", "SUPERVISORY", "SUPERVISOR"),
+    ("NPC-ACADEMY-COMMAND-001", "COMMAND", "SENIOR_COMMAND"),
+    ("NPC-ACADEMY-INTEL-001", "INTELLIGENCE", "INTELLIGENCE"),
+    ("NPC-ACADEMY-INVESTIGATOR-001", "INVESTIGATIONS", "INVESTIGATOR"),
+    ("NPC-ACADEMY-FORENSIC-001", "FORENSIC", "FORENSIC"),
+    ("NPC-ACADEMY-PILOT-001", "AVIATION", "AVIATION"),
+    ("NPC-ACADEMY-TRAFFIC-001", "TRAFFIC", "TRAFFIC"),
+    ("NPC-ACADEMY-ORDER-001", "PUBLIC-ORDER", "PUBLIC_ORDER"),
+    ("NPC-ACADEMY-SPECIALIST-001", "SPECIALIST-OPS", "SPECIALIST"),
+    ("NPC-ACADEMY-INSTRUCTOR-001", "EXCELLENCE", "INSTRUCTOR"),
+)
