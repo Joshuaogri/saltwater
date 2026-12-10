@@ -48,3 +48,37 @@ test("every school has clickable-content source material for all major sections"
     assert.ok(school.records.length >= 3, school.id);
   }
 });
+
+const workspaceSource = fs.readFileSync(require("node:path").join(__dirname, "..", "blueprint-workspaces.js"), "utf8");
+vm.runInNewContext(workspaceSource, sandbox);
+const workspaces = sandbox.window.SALTWATER_BLUEPRINT_WORKSPACES;
+
+test("all 44 blueprints have dedicated gameplay workspace definitions", () => {
+  assert.equal(Object.keys(workspaces).length, 44);
+  for (let n = 1; n <= 44; n++) {
+    const id = "BP" + String(n).padStart(2, "0");
+    const p = workspaces[id];
+    assert.ok(p, id);
+    for (const key of ["goal", "player", "npc", "records", "flow", "links"]) {
+      assert.ok(typeof p[key] === "string" ? p[key].length > 20 : Array.isArray(p[key]) && p[key].length > 0, id + " " + key);
+    }
+    assert.ok(p.links.every(x => /^BP\\d{2}$/.test(x)), id + " links");
+  }
+});
+
+test("section workspaces expose five meaningful detail levels", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  for (const route of ["overview", "workflow", "records", "roles", "connections"]) {
+    assert.ok(app.includes('["' + route + '"'), route);
+    assert.ok(app.includes('kind === "' + route + '"') || app.includes('kind==="' + route + '"'), route);
+  }
+});
+
+test("BP32 workspace explains career-long Academy and specialist progression", () => {
+  const p = workspaces.BP32;
+  assert.match(p.goal, /Academy/);
+  assert.match(p.player, /CPD|courses/);
+  assert.match(p.npc, /instructors/);
+  assert.match(p.records, /qualifications/);
+  assert.ok(p.links.includes("BP06") && p.links.includes("BP07"));
+});
