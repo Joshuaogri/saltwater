@@ -214,6 +214,20 @@ class BP19InterviewTests(unittest.TestCase):
                                 known_source_refs=("public-observation-1",))
         self.assertEqual(recorded.turns[0].source_ref, "public-observation-1")
 
+    def test_npc_known_sources_must_be_explicit_valid_collection(self):
+        planned = create_interview(interview_id="npc-source-int", case_id="case-1",
+            participants=("npc:witness-1",), purpose="Witness account",
+            actor="npc-director:director-1", tick=1, event_id="npc-source-created")
+        active = change_state(planned, state="ACTIVE", actor="player",
+                              tick=2, event_id="npc-source-active")
+        for invalid_sources in (None, "public-observation-1", ("", 7)):
+            with self.subTest(invalid_sources=invalid_sources):
+                with self.assertRaises(InterviewError):
+                    add_npc_turn(active, turn_id="npc-invalid", speaker_ref="npc:witness-1",
+                                 kind="ANSWER", content="I saw something.",
+                                 tick=3, source_ref="public-observation-1",
+                                 known_source_refs=invalid_sources)
+
     def test_dispute_appends_without_changing_original(self):
         r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
                      kind="ANSWER", content="I arrived at noon.", tick=3)
