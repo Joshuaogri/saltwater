@@ -1,0 +1,85 @@
+import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_commands import parse_player_command
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+
+
+class BP33HRPlayerTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def test_leave_decision_activity_and_authorised_cancellation(self):
+        approved = self.interface.execute(
+            'hr leave LEAVE-33 EMP-33 annual APPROVED 1 20 HR-AUTH-33 POLICY-33 "NPC HR approves annual leave"'
+        )
+        self.assertTrue(approved.ok, approved.message)
+        self.assertIn("active now: YES", self.interface.execute("hr leave-show LEAVE-33").message)
+
+        cancelled = self.interface.execute(
+            'hr cancel-leave LEAVE-33 CANCEL-AUTH-33 "NPC HR records approved cancellation"'
+        )
+        self.assertTrue(cancelled.ok, cancelled.message)
+        shown = self.interface.execute("hr leave-show LEAVE-33")
+        self.assertIn("cancelled:", shown.message)
+        self.assertIn("active now: NO", shown.message)
+        self.assertIn("LEAVE_CANCELLED", shown.message)
+
+    def test_declined_leave_never_becomes_active(self):
+        result = self.interface.execute(
+            'hr leave LEAVE-DECLINED EMP-33 personal DECLINED 1 20 HR-AUTH POLICY-33 "NPC HR declines leave"'
+        )
+        self.assertTrue(result.ok, result.message)
+        shown = self.interface.execute("hr leave-show LEAVE-DECLINED")
+        self.assertIn("DECLINED", shown.message)
+        self.assertIn("active now: NO", shown.message)
+
+    def test_attendance_reported_is_not_payroll_verified(self):
+        reported = self.interface.execute(
+            'hr attendance ATT-REPORTED EMP-33 SHIFT-33 present reported 3 10 "Player reports actual shift attendance"'
+        )
+        self.assertTrue(reported.ok, reported.message)
+        check = self.interface.execute("hr payroll-check ATT-REPORTED")
+        self.assertIn("NOT AVAILABLE", check.message)
+        shown = self.interface.execute("hr attendance-show ATT-REPORTED")
+        self.assertIn("player", shown.message)
+        self.assertIn("Available to BP34 payroll input: NO", shown.message)
+
+        verified = self.interface.execute(
+            'hr attendance ATT-VERIFIED EMP-33 SHIFT-34 late verified 12 20 "NPC HR verifies attendance"'
+        )
+        self.assertTrue(verified.ok, verified.message)
+        check = self.interface.execute("hr payroll-check ATT-VERIFIED")
+        self.assertIn("VERIFIED INPUT AVAILABLE", check.message)
+        self.assertIn("does not calculate or post pay", check.message)
+
+    def test_hr_command_grammar(self):
+        commands = (
+            "hr list",
+            'hr leave LEAVE-1 EMP-1 annual APPROVED 1 10 AUTH-1 POLICY-1 "Approve leave"',
+            "hr leave-show LEAVE-1",
+            'hr cancel-leave LEAVE-1 AUTH-2 "Cancel leave"',
+            'hr attendance ATT-1 EMP-1 SHIFT-1 present reported 2 8 "Report shift"',
+            'hr attendance ATT-2 EMP-1 SHIFT-2 absent unverified - - "Record absence"',
+            "hr attendance-show ATT-1",
+            "hr payroll-check ATT-1",
+        )
+        for command in commands:
+            self.assertTrue(parse_player_command(command).ok, command)
+        self.assertFalse(parse_player_command(
+            'hr leave LEAVE-1 EMP-1 annual APPROVED 10 10 AUTH-1 POLICY-1 "Invalid interval"'
+        ).ok)
+        self.assertFalse(parse_player_command(
+            'hr attendance ATT-1 EMP-1 SHIFT-1 present reported 2 - "Missing end"'
+        ).ok)
+        self.assertFalse(parse_player_command("hr attendance-show").ok)
+
+
+if __name__ == "__main__":
+    unittest.main()
