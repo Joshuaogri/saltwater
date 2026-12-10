@@ -161,7 +161,7 @@ test("keyboard users can skip navigation and identify the active workspace", () 
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   assert.match(html, /class="skip-link" href="#view"/);
   assert.match(html, /id="view" class="view" tabindex="-1"/);
-  assert.match(html, /HOST BRIDGE NOT CONNECTED/);
+  assert.match(html, /CHECKING PLAYER SESSION/);
   assert.doesNotMatch(html, /RUNTIME NOT CONNECTED/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /\.skip-link:focus/);
@@ -227,7 +227,7 @@ test("player console keeps local navigation and sends game commands to the trust
   assert.match(app, /id="player-command-input"/);
 });
 
-test("BP40 console reports the real backend bridge and its unconnected host boundary", () => {
+test("BP40 console reports the trusted backend bridge and SSO host boundary", () => {
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   const runtime = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_command_runtime.py"), "utf8");
   const adapter = fs.readFileSync(require("node:path").join(__dirname, "..", "..", "runtime", "player_host_adapter.py"), "utf8");
