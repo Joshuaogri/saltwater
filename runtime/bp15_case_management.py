@@ -518,3 +518,57 @@ def case_administration_payload(case: PoliceCase) -> dict:
         "next_review_tick": case.next_review_tick,
         "closure_outcome": case.closure_outcome,
     }
+
+
+
+class BP15AccessError(PermissionError):
+    """Case disclosure was denied or could not be safely represented."""
+
+
+def prepare_case_output(policy, *, actor_ref: str, case: PoliceCase,
+                        action: str, purpose: str,
+                        fields: tuple[str, ...]) -> dict:
+    """Project case data only after BP42 record, source and field checks."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor, GameActorKind,
+    )
+    if not isinstance(policy, GameAccessPolicy):
+        raise BP15AccessError("an authoritative BP42 policy is required")
+    if not isinstance(case, PoliceCase):
+        raise BP15AccessError("a canonical case record is required")
+    if action not in {"read", "export"}:
+        raise BP15AccessError("unsupported case output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP15AccessError("a declared case access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP15AccessError("an explicit unique field projection is required")
+    if actor_ref == "player":
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+    elif isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+        actor = GameActor(actor_ref, GameActorKind.NPC_DIRECTOR)
+    else:
+        raise BP15AccessError("actor must be the player or NPC Director")
+    record = asdict(case)
+    if any(name not in record for name in fields):
+        raise BP15AccessError("requested case field is not part of the case")
+    sources = tuple(dict.fromkeys(
+        tuple(case.incident_refs)
+        + tuple(item.version_ref for item in case.document_refs)
+        + tuple(item.party_ref for item in case.party_refs)
+        + tuple(case.related_case_refs)
+    ))
+    try:
+        policy.require(actor, action=action,
+                       resource=f"case:{case.case_id}", purpose=purpose)
+        if sources:
+            policy.require_sources(
+                actor, sources, action="read", purpose=f"{purpose}:source",
+            )
+        return policy.filter_fields(
+            actor, {name: record[name] for name in fields},
+            action="read_field", resource=f"case:{case.case_id}",
+            purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP15AccessError("BP42 denied case disclosure") from exc
