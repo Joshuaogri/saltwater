@@ -104,6 +104,16 @@ def build_authorised(reader,grants=None):
         Grant("bp10.patrol.coverage.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.field_activity.assistance.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.field_activity.assistance.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","location:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","person:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","vehicle:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","incident:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","beat:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","field-activity:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","contact:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","coverage-plan:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","authority:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("read","source:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
     ]
     auth=AuthorizationService(Verifier(session),InMemoryAuditSink(),defaults if grants is None else grants)
     return PostgresAuthorisedFieldActivityOperationsReader(reader,auth,principal_id),auth
@@ -175,6 +185,26 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
         port=PostgresFieldActivityOperationsReadPort(lambda:Connection([tuple(row.values())]))
         with self.assertRaises(FieldActivityOperationsReadError):
             port.read_traffic(activity_id)
+
+    def test_traffic_row_is_omitted_when_linked_location_access_is_denied(self):
+        activity_id=uuid4()
+        row=traffic_row(activity_id)
+        reader=Reader(traffic=[row])
+        grants=[
+            Grant("bp10.field_activity.traffic.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.traffic.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+            Grant("read","location:bp02:bp02_access_point:AP-1","police_workflow:linked",Effect.DENY,principal_kind=PrincipalKind.OFFICER),
+            Grant("read","vehicle:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+            Grant("read","incident:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+            Grant("read","contact:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        ]
+        service,auth=build_authorised(reader,grants)
+        result=service.read_traffic("officer-session",activity_id)
+        self.assertEqual(result,[])
+        self.assertTrue(any(
+            item.resource=="location:bp02:bp02_access_point:AP-1" and not item.allowed
+            for item in auth._audit.records
+        ))
 
     def test_authorised_reader_applies_default_deny_before_database_read(self):
         activity_id=uuid4();reader=Reader(contacts=[contact_row(activity_id)])
