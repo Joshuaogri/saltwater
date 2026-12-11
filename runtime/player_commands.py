@@ -120,7 +120,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("navigate", "Preview a route on the accepted BP02 road graph without moving the player", "BP-02 City Geography", CommandClass.READ_ONLY, "road <atlas-road-name> for junction choices, or car|walk plus exact origin and destination node/access-point IDs", permission_action="player.command.find"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
-    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
+    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|report|lead|task|request|dispatch|progress"),
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
@@ -391,6 +391,7 @@ def parse_player_command(
             "list": (1, "investigation list"),
             "create": (4, 'investigation create <investigation-id> <case-id> "<title>"'),
             "show": (2, "investigation show <investigation-id>"),
+            "report": (3, "investigation report <investigation-id> <report-id>"),
             "lead": (5, 'investigation lead <investigation-id> <lead-id> "<description>" "<basis>"'),
             "task": (4, 'investigation task <investigation-id> <task-id> "<description>"'),
             "request": (8, 'investigation request <id> <request-id> <BP17-BP27> <action> "<scope>" "<purpose>" <authority-ref>'),
@@ -400,7 +401,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use investigation list|create|show|lead|task|request|dispatch|progress. Type help for details.",
+                "Use investigation list|create|show|report|lead|task|request|dispatch|progress. Type help for details.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -410,7 +411,7 @@ def parse_player_command(
                 f"Use {grammar}.",
                 supplied_token=supplied,
             ))
-        if action in {"create", "show", "lead", "task", "request", "dispatch", "progress"}:
+        if action in {"create", "show", "report", "lead", "task", "request", "dispatch", "progress"}:
             identifiers = args[1:2] if action == "show" else args[1:3]
             if any(not value.strip() for value in identifiers):
                 return CommandParseResult(error=CommandParseError(
