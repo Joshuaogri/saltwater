@@ -90,6 +90,42 @@ jobs:
               throw new Error("503 sign-in error was not displayed clearly: " + unavailable);
             }
 
+            // Exercise the successful sign-in and personnel-routing path with a disposable mock session.
+            await page.unroute("**/api/player/bootstrap");
+            await page.route("**/api/player/bootstrap", route => route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify({ ok: true, credential: "chromium-disposable-session", player: "Chromium Test Player", expires_at: "test-only" })
+            }));
+            const profileText = "Personnel status: Active\\nSubstantive rank: Constable\\nPosition: Patrol Officer\\nDivision: Central Patrol\\nService number: SW-TEST-0001\\nCareer: serving";
+            const careerText = "Career: serving\\nService status: Active";
+            const readCommands = [];
+            await page.route("**/api/player/command", async route => {
+              const request = route.request();
+              const payload = request.postDataJSON();
+              if (request.headers()["authorization"] !== "Bearer chromium-disposable-session") {
+                throw new Error("Player command did not carry the disposable session credential");
+              }
+              readCommands.push(payload.command_text);
+              const message = payload.command_text === "profile" ? profileText : payload.command_text === "career" ? careerText : null;
+              if (!message) {
+                await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected test command" }) });
+                return;
+              }
+              await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, message }) });
+            });
+            await page.locator("#player-access-key").fill("disposable-chromium-test-key-12345");
+            await page.locator("#player-signin-form button[type=submit]").click();
+            await page.getByText("Your police workstation").waitFor({ timeout: 10000 });
+            await page.getByText("Serving police officer").waitFor({ timeout: 10000 });
+            const playerHome = await page.locator("body").innerText();
+            for (const expected of ["Chromium Test Player", "Constable", "Patrol Officer", "Central Patrol", "SW-TEST-0001"]) {
+              if (!playerHome.includes(expected)) throw new Error("Authenticated player home did not show " + expected);
+            }
+            if (readCommands.length !== 2 || !readCommands.includes("profile") || !readCommands.includes("career")) {
+              throw new Error("Player home did not read exactly the profile and career records: " + readCommands.join(", "));
+            }
+
             if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
             console.log('PASS: Chromium loaded the live Saltwater website.');
