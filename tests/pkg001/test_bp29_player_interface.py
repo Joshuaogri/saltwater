@@ -64,7 +64,11 @@ class BP29PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP42 access denied", denied_person.message)
 
         self.interface.set_bp42_authorizer(
-            lambda action, resource, purpose: action == "bp29.corrections.admit"
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "person:PERSON-29", "court:CP-29"
+                }
+            )
         )
         denied_action = self.interface.execute(
             'corrections admit EX-SECURE ADMISSION-SECURE "Admit without person grant"'
