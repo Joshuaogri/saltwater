@@ -33,6 +33,16 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             self.assertIsInstance(item.classification, CommandClass)
             self.assertFalse(item.may_advance_time)
 
+    def test_academy_staff_command_accepts_optional_exact_staff_reference(self):
+        self.assertTrue(parse_player_command("academy staff").ok)
+        parsed = parse_player_command("academy staff NPC-ACADEMY-REGISTRAR")
+        self.assertTrue(parsed.ok)
+        self.assertEqual(parsed.command.arguments, ("staff", "NPC-ACADEMY-REGISTRAR"))
+        parsed_npc = parse_player_command("academy staff npc:academy:academy-registrar")
+        self.assertTrue(parsed_npc.ok)
+        self.assertFalse(parse_player_command("academy staff one two").ok)
+
+
     def test_catalogue_and_parse_result_are_immutable(self):
         with self.assertRaises(TypeError):
             COMMAND_BY_TOKEN["new-command"] = COMMAND_BY_TOKEN["help"]
