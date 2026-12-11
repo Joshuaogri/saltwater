@@ -60,6 +60,47 @@ class BP33HRPlayerTests(unittest.TestCase):
         self.assertIn("VERIFIED INPUT AVAILABLE", check.message)
         self.assertIn("does not calculate or post pay", check.message)
 
+    def test_hr_leave_attendance_and_payroll_require_bp42_record_and_employment_grants(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp33.hr.leave.decide"
+        )
+        denied_leave = self.interface.execute(
+            'hr leave LEAVE-DENIED EMP-SECURE annual APPROVED 1 10 AUTH-1 POLICY-1 "Denied leave"'
+        )
+        self.assertFalse(denied_leave.ok)
+        self.assertIn("BP42 access denied", denied_leave.message)
+        self.assertNotIn("LEAVE-DENIED", self.interface._hr_leave_records)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute(
+            'hr leave LEAVE-SECURE EMP-SECURE annual APPROVED 1 10 AUTH-1 POLICY-1 "Protected leave"'
+        )
+        self.assertTrue(created.ok, created.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "leave:LEAVE-SECURE"
+            )
+        )
+        denied_employment = self.interface.execute("hr leave-show LEAVE-SECURE")
+        self.assertFalse(denied_employment.ok)
+        self.assertIn("BP42 access denied", denied_employment.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        attendance = self.interface.execute(
+            'hr attendance ATT-SECURE EMP-SECURE SHIFT-SECURE present reported 2 8 "Reported shift"'
+        )
+        self.assertTrue(attendance.ok, attendance.message)
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp33.hr.payroll-check"
+                or (action == "read" and resource == "attendance:ATT-SECURE")
+            )
+        )
+        denied_payroll = self.interface.execute("hr payroll-check ATT-SECURE")
+        self.assertFalse(denied_payroll.ok)
+        self.assertIn("BP42 access denied", denied_payroll.message)
+
     def test_hr_command_grammar(self):
         commands = (
             "hr list",
