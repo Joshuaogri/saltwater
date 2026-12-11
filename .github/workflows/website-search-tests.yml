@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "website/app.js"
+      - "website/api/*.js"
       - "website/styles.css"
       - "website/blueprint-workspaces.js"
       - "website/tests/**"
