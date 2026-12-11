@@ -1221,7 +1221,7 @@ class PlayerCommandInterface:
                 if note.source_ref:
                     self._bp42_sources((note.source_ref,), f"bp22_scene:{action}:note")
             for recovery_ref in scene.recovery_refs:
-                self._bp42_exhibits((recovery_ref,), f"bp22_scene:{action}:recovery")
+                self._bp42_require("read", f"recovery:{recovery_ref}", f"bp22_scene:{action}:recovery")
             if action == "show":
                 lines = [
                     f"Scene: {scene.scene_id} | {scene.status}",
@@ -1303,7 +1303,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Scene note {note_id} recorded.")
             if action == "recovery":
                 _, _, recovery_ref, reason = arguments
-                self._bp42_exhibits((recovery_ref,), "bp22_scene:recovery")
+                self._bp42_require("read", f"recovery:{recovery_ref}", "bp22_scene:recovery:reference")
                 updated = link_recovery_request(
                     scene, recovery_ref=recovery_ref, actor_ref="player",
                     tick=tick, event_id=f"{scene_id}:recovery:{tick}", reason=reason,
