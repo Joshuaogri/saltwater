@@ -823,3 +823,11 @@ The audit review adapter now requires both a separate authorization decision (`a
 **Verification:** BP42 focused disposable PostgreSQL acceptance run [#48742135624](https://github.com/Joshuaogri/saltwater/actions/runs/48742135624) completed SUCCESS. The workflow applies only BP42 prerequisites to an isolated disposable PostgreSQL service; it does not connect to or modify production Neon.
 
 **Remaining AT12 gap:** no approved retention/archival period or lifecycle has been authorized, and there is no scheduled audit-volume/integrity monitoring or operational alert/review rota evidenced. The append-only table is intentionally not pruned by this change. AT12 remains PARTIAL until retention, monitoring, recovery and review operations are specified and verified.
+
+## 70. BP42-AT-12 — authorized audit-volume monitoring summary — 2026-12-11
+
+Extended the PostgreSQL audit-review adapter with a separate `audit.monitor` permission and `security_audit_monitoring` purpose. The read-only aggregate returns event count, denied-event count, first event and latest event since a caller-supplied timezone-aware boundary; it returns no audit payloads. Monitoring access itself must be durably recorded before the aggregate query. Tests cover the separate monitoring grant, denial, aggregate result and review-access record.
+
+**Verification:** BP42 focused disposable PostgreSQL acceptance run [#48742286143](https://github.com/Joshuaogri/saltwater/actions/runs/48742286143) completed SUCCESS with the expanded audit-review test module. No production Neon database was used.
+
+**Remaining operational gap:** this is a callable monitoring primitive, not a scheduled monitor or alerting service. No schedule, alert threshold, notification destination, retention/archival period or recovery exercise has been approved and verified. AT12 remains PARTIAL; no deletion or archival operation is enabled.
