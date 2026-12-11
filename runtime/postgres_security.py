@@ -115,6 +115,72 @@ class PostgresAuditSink(AuditSink):
 
 
 
+class PostgresAuditReader:
+    """Narrow, independently authorized reader for security audit review.
+
+    The adapter exposes audit metadata only, applies a bounded newest-first
+    query, and fails closed when review authorization is unavailable.
+    Retention/deletion is deliberately not implemented here: the audit table
+    remains append-only and any retention policy requires separately approved
+    archival governance.
+    """
+
+    def __init__(self, connect: Callable, authorize: Callable[[str, str, str, str], bool]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if not callable(authorize):
+            raise TypeError("audit review authorization provider is required")
+        self._connect = connect
+        self._authorize = authorize
+
+    def recent(self, *, actor_ref: str, limit: int = 100, since=None,
+               allowed: bool | None = None) -> tuple[dict, ...]:
+        from datetime import datetime
+
+        if not isinstance(actor_ref, str) or not actor_ref.strip() or len(actor_ref) > 200:
+            raise ValueError("a bounded audit reviewer actor reference is required")
+        if type(limit) is not int or not 1 <= limit <= 500:
+            raise ValueError("audit review limit must be between 1 and 500")
+        if since is not None and (not isinstance(since, datetime) or since.tzinfo is None):
+            raise ValueError("audit review start time must be timezone-aware")
+        if allowed is not None and type(allowed) is not bool:
+            raise ValueError("audit outcome filter must be boolean")
+        try:
+            permitted = self._authorize(
+                actor_ref, "audit.read", "security-audit", "security_audit_review"
+            )
+        except Exception as exc:
+            raise PermissionError("security audit review authorization is unavailable") from exc
+        if permitted is not True:
+            raise PermissionError("security audit review denied")
+
+        clauses, params = [], []
+        if since is not None:
+            clauses.append("decided_at >= %s")
+            params.append(since)
+        if allowed is not None:
+            clauses.append("allowed = %s")
+            params.append(allowed)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        params.append(limit)
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT audit_id, decided_at, principal_id, session_id, action, "
+                    "resource, purpose, allowed, reason, policy_version, correlation_id "
+                    "FROM sw_auth.audit" + where +
+                    " ORDER BY decided_at DESC, audit_id DESC LIMIT %s",
+                    tuple(params),
+                )
+                rows = cur.fetchall()
+        fields = (
+            "audit_id", "decided_at", "principal_id", "session_id", "action",
+            "resource", "purpose", "allowed", "reason", "policy_version",
+            "correlation_id",
+        )
+        return tuple(dict(zip(fields, row)) for row in rows)
+
+
 class PostgresGrantProvider:
     """Fetch only grants matching a verified session and one requested read/action.
 
