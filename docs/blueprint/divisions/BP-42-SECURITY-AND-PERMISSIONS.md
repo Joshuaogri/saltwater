@@ -793,6 +793,19 @@ The player command gateway previously checked only the broad `player.command.fin
 
 A separate output review found that ordinary player property/business inspection displayed access-point modes, security-door/lock and access-zone details, utility/facility dependencies, occupancy details and employee names/roles. Those details are no longer included in the ordinary player-facing BP04 summary. The normal view retains the basic property/business identity, address, use/sector/status, establishment names and source/provenance information. Generic entity inspection also omits access-mode, unit-locator and floor-detail fields. The source archive and owning BP04 records are unchanged; this is a reduction of the player-visible projection, not deletion of domain data.
 
-Regression tests cover allowed search and inspection decisions, denial before command dispatch when the entity-scoped grant is missing, and omission of synthetic private employee and physical-security fixtures from player-facing inspection. The BP42 focused workflow now runs these targeted tests. The first expanded workflow exposed two unrelated pre-existing scheduling-fixture errors in the full `test_player_application` module; the BP42 job was narrowed to the four gateway tests relevant to this change, which passed in [run 48741229307](https://github.com/Joshuaogri/saltwater/actions/runs/48741229307). The new player-output redaction tests are being added to the same focused workflow and require their own passing run before this section is considered verified.
+Regression tests cover allowed search and inspection decisions, denial before command dispatch when the entity-scoped grant is missing, and omission of synthetic private employee and physical-security fixtures from player-facing inspection. The BP42 focused workflow now runs these targeted tests. The first expanded workflow exposed two unrelated pre-existing scheduling-fixture errors in the full `test_player_application` module; the BP42 job was narrowed to the four gateway tests relevant to this change, which passed in [run 48741229307](https://github.com/Joshuaogri/saltwater/actions/runs/48741229307). The BP04 player output-redaction tests also passed in [run 48741386768](https://github.com/Joshuaogri/saltwater/actions/runs/48741386768), alongside the entity-scoped gateway tests.
 
 This closes one specific BP04 player disclosure path. It does not complete the full BP04 field-level classification matrix or the BP42-AT-10/13 consumer inventory. No Neon access, migration, upload, database write, credential change or deployment was performed.
+
+
+## 68. BP15 player case command scope (2026-12-11)
+
+The player-facing `case show` and `case assign` commands call the BP15 case port directly. The case port's `get_case` method is a thin database reader and does not itself invoke BP42. The general `player.command.case` gateway decision therefore did not provide case-level isolation.
+
+The player command gateway now performs a second, case-scoped BP42 decision before dispatch:
+- `case show <id>` requires `bp15.case.read` on `case:<id>` for purpose `case_view`.
+- `case assign <id> ...` requires `bp15.case.assign` on `case:<id>` for purpose `case_assignment`.
+
+The expected principal must be the authenticated player. A denial prevents the case port from running. Tests cover both allowed action mappings and a denied case read before dispatch. This is a narrow resource-level command boundary; it does not yet replace the BP15 `prepare_case_output` projection for full source/field-level disclosure, nor does it prove every BP15 case lifecycle and history route is guarded.
+
+The two case-gateway tests have been added to the BP42 focused workflow. Verification is pending the workflow run triggered by this commit. No Neon access, migration, upload, database write, credential change or deployment was performed.
