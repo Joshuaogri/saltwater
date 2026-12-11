@@ -47,6 +47,13 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.addCleanup(npc_patcher.stop)
         self.npc_patrol_registration = npc_patcher.start()
 
+        bp16_patcher = patch(
+            "runtime.application.register_bp16_task_deadline_schedule",
+            return_value=(63, Mock()),
+        )
+        self.addCleanup(bp16_patcher.stop)
+        self.bp16_task_deadline_registration = bp16_patcher.start()
+
     def test_factory_rejects_legacy_in_memory_dispatch_console(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         legacy_console = object.__new__(NPCDispatchConsole)
