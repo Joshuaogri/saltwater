@@ -99,6 +99,7 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
             "INV-AT-034",
             "INV-AT-036",
             "INV-AT-037",
+            "INV-AT-038",
             "INV-AT-040",
             "INV-AT-041",
             "INV-AT-045",
