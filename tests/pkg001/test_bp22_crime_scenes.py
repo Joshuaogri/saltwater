@@ -50,6 +50,8 @@ class BP22CrimeSceneTests(unittest.TestCase):
         scene = self.scene()
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read", "scene:scene-1", "scene_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:bp04:premises-1", "scene_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:game-authority-1", "scene_review:source"),
             GameGrant(GameActorKind.PLAYER, "read", "source:case-1", "scene_review:source"),
             GameGrant(GameActorKind.PLAYER, "read", "source:incident-1", "scene_review:source"),
             GameGrant(GameActorKind.PLAYER, "read_field",
