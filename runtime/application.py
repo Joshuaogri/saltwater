@@ -619,7 +619,7 @@ def create_postgres_player_application(
             bp38_records,
             tick_reader=lambda: kernel.status().world_tick,
         )
-        def authorize_academy_appointment(application_id: str) -> bool:
+        def authorize_academy_appointment(application_id: str, idempotency_key: str) -> bool:
             director = simulation_director_holder["director"]
             if director is None:
                 return False
@@ -627,7 +627,7 @@ def create_postgres_player_application(
                 decision = director.game_access_policy.require(
                     director.director_actor,
                     action="academy.recruit.appoint",
-                    resource=f"academy-application:{application_id}",
+                    resource=f"academy-application:{application_id}/appointment:{idempotency_key}",
                     purpose="academy_appointment",
                 )
                 return decision.allowed is True
