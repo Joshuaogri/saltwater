@@ -88,7 +88,7 @@ function mapPage(){
  return pageHead("BP02 · SOVEREIGN CITY-STATE","Explore Saltwater","Explore one continuous city map. Select roads, parcels, districts, neighbourhoods and landmarks to connect the map to their existing BP02/BP04 records.","BP02 VERIFIED · CONNECTED CITY MAP")+
  '<section class="panel universal-location-panel"><div class="panel-head"><div><h2>Universal Location Search</h2><p>One search across districts, neighbourhoods, streets, junction labels, landmarks, map codes, properties and addresses.</p></div><span class="eyebrow">CITY-WIDE · READ-ONLY</span></div><form id="universal-location-form"><label for="universal-location-query">Where in Saltwater?</label><div class="universal-location-input-row"><input id="universal-location-query" type="search" minlength="2" maxlength="120" placeholder="Try Westgate, Crown Street, a landmark, P001 or an address" autocomplete="off" required><button class="primary-btn" type="submit">Search all locations</button></div><div id="universal-location-status" class="record-search-status" role="status">Searches the connected BP02 map first. If no map label matches, it checks the existing read-only BP04 address/property lookup.</div><div id="universal-location-results" class="universal-location-results" aria-live="polite"></div></form></section>'+
  '<div class="map-stat-grid">'+metric("Districts","8","Accepted administrative areas")+metric("Neighbourhoods","24","Named localities")+metric("Named roads","42","Atlas inventory")+metric("Road segments","685","Connected road and bridge segments")+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+'</div>'+
- '<section class="panel city-explorer-index-panel"><div class="panel-head"><div><h2>Explore by category</h2><p>Browse the canonical BP02 directory and focus a district, neighbourhood, road or landmark on the connected city map.</p></div><span class="eyebrow">CANONICAL INDEX</span></div><div class="city-explorer-controls"><label for="city-explorer-category">Location type</label><select id="city-explorer-category"><option value="all">All categories</option><option value="districts">Districts</option><option value="neighbourhoods">Neighbourhoods</option><option value="roads">Roads</option><option value="landmarks">Landmarks</option></select><label for="city-explorer-filter">Filter locations</label><input id="city-explorer-filter" type="search" maxlength="100" placeholder="Search names or IDs"></div><div id="city-explorer-index-status" class="record-search-status" role="status">Loading canonical location index…</div><div id="city-explorer-index-results" class="city-explorer-index-results" aria-live="polite"></div></section>'+
+ '<section class="panel city-explorer-index-panel"><div class="panel-head"><div><h2>Explore by category</h2><p>Browse the canonical BP02 directory and focus a district, neighbourhood, road or landmark on the connected city map.</p></div><span class="eyebrow">CANONICAL INDEX</span></div><div class="city-explorer-controls"><label for="city-explorer-category">Location type</label><select id="city-explorer-category"><option value="all">All categories</option><option value="districts">Districts</option><option value="neighbourhoods">Neighbourhoods</option><option value="roads">Roads</option><option value="landmarks">Landmarks</option></select><label for="city-explorer-filter">Filter locations</label><input id="city-explorer-filter" type="search" maxlength="100" placeholder="Search names or IDs"></div><div id="city-explorer-index-status" class="record-search-status" role="status">Loading City Explorer index…</div><div id="city-explorer-index-results" class="city-explorer-index-results" aria-live="polite"></div></section>'+
  '<section id="city-area-profile" class="panel city-area-profile" hidden aria-live="polite"><div class="panel-head"><div><span class="eyebrow">SELECTED MAP AREA</span><h2 id="city-area-profile-title">Area profile</h2><p id="city-area-profile-meta"></p></div><button type="button" class="quiet-btn" id="city-area-profile-close">Close profile</button></div><p id="city-area-profile-description"></p><div id="city-area-profile-related" class="city-area-profile-related"></div></section>'+
  '<section class="map-shell">'+mapPanel()+'</section>'+
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
@@ -919,8 +919,8 @@ function setupMap(){
   selection.hidden=false;
  }
  function attach(){
-  const svg=map.contentDocument&&map.contentDocument.documentElement;
-  if(!svg||attached)return;
+  const doc=map.contentDocument,svg=doc&&doc.documentElement;
+  if(!svg||svg.localName!=="svg"||attached)return;
   attached=true;
   state.textContent="CONNECTED MAP LOADED · 685 SEGMENTS";
   state.classList.add("loaded");
@@ -1168,7 +1168,11 @@ function setupCityExplorerIndex(){
   if(atlas){
    let attempts=0;
    const attachAreaProfiles=()=>{
-    if(atlas.contentDocument){setupCityAreaProfiles(index);return}
+    const doc=atlas.contentDocument;
+    if(doc&&doc.documentElement&&doc.documentElement.localName==="svg"){
+     try{setupCityAreaProfiles(index)}catch(error){console.warn("City area profile attachment unavailable:",error)}
+     return;
+    }
     if(attempts++<600)window.setTimeout(attachAreaProfiles,100);
    };
    attachAreaProfiles();
@@ -1177,7 +1181,7 @@ function setupCityExplorerIndex(){
    if(!Array.isArray((data.categories||{})[key])||(data.counts||{})[key]!==data.categories[key].length)throw new Error("Invalid "+key+" collection in canonical index");
   }
   render();
- }).catch(error=>{status.textContent="Canonical City Explorer index is unavailable: "+error.message+". Universal Location Search and the atlas remain available.";});
+ }).catch(error=>{status.textContent="City Explorer index is unavailable: "+error.message+". Universal Location Search and the atlas remain available.";});
 }
 function setupMapSearch(){
  const map=$("map-image"),form=$("map-search-form"),input=$("map-search-query"),status=$("map-search-status"),results=$("map-search-results"),viewport=$("map-viewport");
