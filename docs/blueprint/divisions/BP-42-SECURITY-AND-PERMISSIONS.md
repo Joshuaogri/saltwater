@@ -686,3 +686,10 @@ Regression coverage proves a permitted minimal view and denial without an export
 BP24 now provides `prepare_forensic_output` for examination projections. It requires a BP42 examination-level read/export decision and independent source-read permission for the linked case, submitted exhibits, requested method, authority, assigned examiner and accepted method where present. Each disclosed field must pass a separate `forensic.read_field` grant. Export is distinct from read.
 
 Regression coverage proves a permitted question-only projection and export denial without separate export authority. The BP24 suite is included in focused BP42 verification, which passed on commit `287b6d73908f20380ebe2392cd09feb39657e02d` in [run 48678539027](https://github.com/Joshuaogri/saltwater/actions/runs/48678539027). This is a disclosure adapter, not a complete guard on forensic examination mutations, report issuance, search or every forensic derivative. No production Neon operation was performed.
+
+
+## 55. BP25 arrest, warrant and search disclosure authorization integration
+
+BP25 now exposes `prepare_action_output` for arrest, warrant and search records. It derives the protected resource and linked references from the canonical record type, then uses the shared BP42 projection gate for record-level read/export, independent source checks and per-field permissions. The adapter covers the three BP25 record types without duplicating their lifecycle logic.
+
+Regression coverage proves an arrest-record projection and denial of export without a distinct export grant. The BP25 suite is included in focused BP42 verification. Warrant/search mutation, execution, seizure and other derivative outputs remain separate owning-service integration work. No production Neon operation was performed.
