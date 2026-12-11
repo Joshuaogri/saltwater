@@ -1619,7 +1619,10 @@ class PlayerCommandInterface:
                 self._bp42_require("list", "finance:register", "bp34_finance:list")
                 lines = []
                 for item in self._finance_budgets.values():
-                    if self._bp42_allowed("read", f"budget:{item.budget_ref}", "bp34_finance:list:budget"):
+                    if (
+                        self._bp42_allowed("read", f"budget:{item.budget_ref}", "bp34_finance:list:budget")
+                        and self._bp42_allowed("read", f"authority:{item.authority_ref}", "bp34_finance:list:authority")
+                    ):
                         lines.append(
                             f"BUDGET {item.budget_ref} | {item.currency} {item.approved_minor} | authority {item.authority_ref}"
                         )
