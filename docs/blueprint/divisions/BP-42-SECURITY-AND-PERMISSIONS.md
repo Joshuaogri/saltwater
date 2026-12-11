@@ -566,10 +566,10 @@ The BP17–BP44 streamlined catalogue is the formal acceptance denominator. The 
 | BP42-AT-07 Temporary/delegated authority | In-memory and durable issuer-bound, scoped, time-bounded delegation and revocation tests. | PARTIAL | Complete policy governance, subdelegation rules and all-consumer expiry/revocation checks. |
 | BP42-AT-08 NPC/player separation | Canonical player/NPC Director actors; trusted host adapter rejects forged identities and credentials. | PARTIAL | Prove restricted NPC knowledge and player-private material across all NPC/domain paths. |
 | BP42-AT-09 Hidden-truth firewall | Central exact player-only `bingo` gate and command/actor tests. | PARTIAL | Adversarial coverage of every search, summary, AI, error, export and indirect inference path. |
-| BP42-AT-10 Output enforcement | BP04/BP09/BP10/BP11/BP12 field redaction; BP04 player search/inspection now has entity-scoped grants and omits sensitive physical-security and employee-level details; BP15/BP17/BP18/BP19/BP20/BP21/BP22/BP23/BP24/BP25/BP26/BP27/BP28/BP29/BP31/BP32/BP33/BP34 guarded output/delivery adapters; and BP41 notification/report/mailbox gates plus guarded report-export snapshot. | PARTIAL | Complete generated dialogue, errors, media, maps, caches, clipboard/print and all remaining outputs. |
+| BP42-AT-10 Output enforcement | BP04/BP09/BP10/BP11/BP12 field redaction; BP04 player search/inspection entity-scoped grants and sensitive-field reduction; BP15 case-scoped player read/assignment; BP19/BP20 persisted player output source/field checks; BP15/BP17/BP18/BP19/BP20/BP21/BP22/BP23/BP24/BP25/BP26/BP27/BP28/BP29/BP31/BP32/BP33/BP34 guarded output/delivery adapters; and BP41 notification/report/mailbox gates plus guarded report-export snapshot. | PARTIAL | Complete generated dialogue, errors, media, maps, caches, clipboard/print and all remaining outputs. |
 | BP42-AT-11 Sensitive data handling | Field allowlists and recipient-specific gates now cover BP09/BP10/BP11/BP12/BP15/BP17/BP18/BP19/BP20/BP21/BP22/BP23/BP24/BP25/BP26/BP27/BP28/BP29/BP31/BP32/BP33/BP34/BP41; default-deny sensitive person resources also tested. | PARTIAL | Domain-specific classification and masking matrix for all protected record categories. |
-| BP42-AT-12 Audit and review | Durable PostgreSQL audit continuity, owner-level update/delete rejection, process-local hash chain and outage-denial audit. | PARTIAL | Independent audit review, retention, monitoring and recovery evidence. |
-| BP42-AT-13 Integration enforcement | BP04 officer lookup and player command/output boundaries; BP15 case-scoped player read/assignment; BP09, BP10, BP11, BP12, BP16, BP17, BP18, BP19, BP20, BP21, BP22, BP23, BP24, BP25, BP26, BP27, BP28, BP29, BP30, BP31, BP32, BP33, BP34, BP36, BP41 and Simulation Director integration evidence. | PARTIAL | Complete consumer inventory and prove no local bypass or stale cached grant in remaining domains. |
+| BP42-AT-12 Audit and review | Durable PostgreSQL audit continuity, owner-level update/delete rejection, separately authorized/audited bounded metadata review, process-local hash chain and outage-denial audit. | PARTIAL | Approved retention/archival lifecycle, scheduled monitoring/alerts, recovery and operational review evidence. |
+| BP42-AT-13 Integration enforcement | BP04 officer lookup and player command/output boundaries; BP15 case-scoped player read/assignment; BP19/BP20 persisted player reads with record/source/field gates; BP09, BP10, BP11, BP12, BP16, BP17, BP18, BP19, BP20, BP21, BP22, BP23, BP24, BP25, BP26, BP27, BP28, BP29, BP30, BP31, BP32, BP33, BP34, BP36, BP41 and Simulation Director integration evidence. | PARTIAL | Complete consumer inventory and prove no local bypass or stale cached grant in remaining domains. |
 | BP42-AT-14 Adversarial evidence | Default deny, explicit deny, provider outage, actor mismatch, source/field denial, export denial, delegation expiry/revocation, hidden-truth output rejection and audit tampering tests across the expanded focused suite. | PARTIAL | Full cross-role, cross-case, concurrency, expiry, export and recovery matrix under BP43. |
 
 **No criterion is marked fully verified by this ledger.** The implementation is materially stronger, but the formal completion gate remains unmet. The next implementation priority is a bounded consumer-integration audit for BP42-AT-13 and BP42-AT-10, followed by only the concrete missing gates found there. No production Neon operation was performed.
@@ -810,13 +810,13 @@ The expected principal must be the authenticated player. A denial prevents the c
 
 The two case-gateway tests have been added to the BP42 focused workflow. Verification passed in the BP42 focused workflow [run 48741582312](https://github.com/Joshuaogri/saltwater/actions/runs/48741582312), including both case-gateway tests. No Neon access, migration, upload, database write, credential change or deployment was performed.
 
-## 67. Separately authorized audit review adapter — 2026-12-11
+## 69. Separately authorized audit review adapter — 2026-12-11
 
 Added `PostgresAuditReader` in `runtime/postgres_security.py` as a narrow audit-review interface. It requires an explicit authorization callback for `audit.read` on `security-audit` with purpose `security_audit_review`; authorization-provider errors and denials fail closed. Queries are newest-first, parameterized, limited to 1–500 rows, and can be bounded by a timezone-aware start time and allow/deny outcome. Returned fields are audit metadata only; the adapter does not expose credentials or protected record payloads. A PostgreSQL integration test covers denied review, authorized filtered review, and the hard result limit.
 
 **Not closed by this implementation:** there is still no approved retention/archival schedule, no scheduled integrity/volume monitoring or alert delivery, and no independently evidenced audit-review workflow/operator assignment. The database remains append-only; no cleanup or retention deletion has been introduced. Production Neon has not been accessed or changed. AT12 remains partial pending those operational controls and verification.
 
-## 69. BP42-AT-12 — independently authorized and audited review access — 2026-12-11
+## 70. BP42-AT-12 — independently authorized and audited review access — 2026-12-11
 
 The audit review adapter now requires both a separate authorization decision (`audit.read` / `security-audit` / `security_audit_review`) and a durable review-access recorder. It fails closed if either policy evaluation or the audit-of-audit callback is unavailable; the review event must be recorded before audit rows are queried. The query remains parameterized, newest-first, metadata-only and capped at 500 rows. Tests cover denied review, policy-provider outage, audit-recorder outage, bounded/time/outcome filtering and metadata-only results.
 
@@ -843,3 +843,21 @@ A focused source trace found three personnel/command-related boundaries that mus
 | BP08 unit roster reader | `db/migrations/0075_bp08_bp42_protected_unit_roster_reader.sql` | The SQL reader applies `read_unit_roster` for `unit/<id>`, explicit-deny precedence, current world tick, active NPC personnel and post ownership. However, the BP42 disposable workflow does not apply migration 0075 or exercise this function end-to-end. | Add disposable acceptance against the actual BP08 schema proving allow, deny, deny-overrides-allow, wrong-unit, player-bound exclusion, stale tick and SQL execution ACLs. |
 
 These findings extend the AT13 inventory; they do not imply a production deployment. BP06 remains proposal-only and BP08's reader remains unverified by the BP42 disposable suite. No production Neon access, migration or write was performed.
+
+
+## 71. BP19/BP20 persisted player output source and field enforcement (2026-12-11)
+
+The production player application connects BP19 interview and BP20 surveillance reads to BP38-backed stores. The player command interface previously read those stores directly and rendered full dialogue, observations, source references and derivatives without invoking the owning blueprints' BP42 projection adapters.
+
+The authenticated command gateway now supplies a trusted, per-dispatch BP42 decision callback to the player interface and clears it immediately after the command. Persisted BP19/BP20 read paths fail closed if that callback is missing:
+- Interview list requires a register-level list grant and filters each record through its own read grant.
+- Interview show requires the interview read grant, then independent source-read grants for its case, participants and linked turn sources. Metadata, dialogue turns, roles, derivatives and events are returned only when their individual interview.read_field grants are present.
+- Surveillance list requires a register-level list grant and filters each operation through its own read grant.
+- Surveillance show requires the operation read grant, independent source-read grants for its case, investigation, authority, registered sources and external source references, and field-level surveillance.read_field grants for each returned section.
+- Surveillance coverage requires a separate coverage action and the observation-field grant. A record read grant alone does not expose coverage.
+
+The in-memory fallback used by unit tests remains test-only; the production composition injects BP38-backed interview and surveillance stores. Regression tests prove missing authorization denies persisted reads, denied dialogue/observation fields are omitted, coverage is separately gated, and the existing BP38 restoration paths continue to work.
+
+**Verification:** the expanded BP42 focused workflow passed all 44 steps in [run 48742437313](https://github.com/Joshuaogri/saltwater/actions/runs/48742437313), including the new BP19/BP20 persisted-output tests and the existing BP19/BP20 owning-service disclosure suites.
+
+**Remaining limitation:** this closes the identified persisted BP19/BP20 player-output bypasses, not every BP19/BP20 mutation, search, derivative, export or notification path. The full AT10/AT13 consumer inventory remains open. No Neon access, migration, upload, database write, credential change or deployment was performed.
