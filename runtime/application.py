@@ -17,6 +17,7 @@ from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.player_activation import PostgresPlayerActivationService
 from runtime.security import AuthorizationService, PrincipalKind
 from runtime.player_commands import parse_player_command
+from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
@@ -699,6 +700,7 @@ def create_postgres_player_application(
             npc_source_authorizer = lambda _npc_ref, _source_ref, _tick: False
 
     command_options = {
+        "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
         "npc_source_authorizer": npc_source_authorizer,
         "interview_store": PostgresInterviewStore(
             bp38_records, actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
