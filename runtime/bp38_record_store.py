@@ -308,9 +308,14 @@ class PostgresRecordStore:
             return actor_ref
         raise RecordStoreError("a canonical BP42 actor reference is required")
 
+    @staticmethod
+    def _record_resource(record: CanonicalRecord) -> str:
+        return f"record:{record.owner_domain}:{record.record_type}:{record.record_id}"
+
     def _require_read(self, actor_ref: str, record: CanonicalRecord) -> CanonicalRecord:
         actor = self._policy_actor(actor_ref)
-        if self._authorize(actor, "read", f"record:{record.record_id}",
+        resource = self._record_resource(record)
+        if self._authorize(actor, "read", resource,
                            "canonical_record_read") is not True:
             raise RecordStoreError("record access denied")
         if self._authorize(actor, "read", (record.source_ref if record.source_ref.startswith("source:") else f"source:{record.source_ref}"),
@@ -325,7 +330,7 @@ class PostgresRecordStore:
                     or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", field_name) is None):
                 raise RecordStoreError("record contains a non-canonical field")
             if self._authorize(actor, "read_field",
-                               f"record:{record.record_id}/field/{field_name}",
+                               f"{resource}/field/{field_name}",
                                "canonical_record_field") is True:
                 visible[field_name] = value
         visible_refs = tuple(
@@ -472,9 +477,7 @@ class PostgresRecordStore:
         tick = InMemoryRecordStore._tick(recorded_tick)
         why = InMemoryRecordStore._text(reason, "reason", maximum=500)
         refs = InMemoryRecordStore._refs(references) if references is not None else ()
-        auth_actor = self._require_write(authorization_actor_ref, "correct",
-                                         f"record:{record_id}", "canonical_record_correct",
-                                         source, refs)
+        auth_actor = self._policy_actor(authorization_actor_ref)
         key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
         new_id, event_id = uuid4(), uuid4()
         conn = self._connect()
@@ -490,7 +493,18 @@ class PostgresRecordStore:
                     base = cur.fetchone()
                     if base is None:
                         raise RecordStoreError("record does not exist")
-                    if self._authorize(auth_actor, "read", f"record:{base[0]}",
+                    base_record = CanonicalRecord(
+                        base[0], base[1], base[2], base[3], base[4],
+                        json.dumps(base[5] if not isinstance(base[5], str) else json.loads(base[5]),
+                                   ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+                        tuple(base[6] if not isinstance(base[6], str) else json.loads(base[6])),
+                        base[7], base[8], base[9], base[10], base[11],
+                    )
+                    scoped_resource = self._record_resource(base_record)
+                    if self._authorize(auth_actor, "correct", scoped_resource,
+                                       "canonical_record_correct") is not True:
+                        raise RecordStoreError("record write access denied")
+                    if self._authorize(auth_actor, "read", scoped_resource,
                                        "canonical_record_read") is not True:
                         raise RecordStoreError("record access denied")
                     prior_source = base[7]
@@ -738,12 +752,16 @@ class PostgresRecordStore:
                 for row in rows:
                     payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
                     refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
-                    records.append(CanonicalRecord(
+                    record = CanonicalRecord(
                         row[0],row[1],row[2],row[3],row[4],
                         json.dumps(payload,ensure_ascii=False,sort_keys=True,
                                    separators=(",",":"),allow_nan=False),
                         tuple(refs),row[7],row[8],row[9],row[10],row[11],
-                    ))
+                    )
+                    try:
+                        records.append(self._require_read(actor, record))
+                    except RecordStoreError:
+                        continue
                 return tuple(records)
         finally:
             conn.close()
