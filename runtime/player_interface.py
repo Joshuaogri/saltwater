@@ -630,9 +630,22 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
+                if self.surveillance_store is not None:
+                    self._bp42_require(
+                        "bp20.surveillance.list", "surveillance:register",
+                        "surveillance_list",
+                    )
                 records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
+                if self.surveillance_store is not None:
+                    records = tuple(
+                        item for item in records
+                        if self._bp42_allowed(
+                            "read", f"surveillance:{item.operation_id}",
+                            "surveillance_list",
+                        )
+                    )
                 if not records:
-                    return CommandResult(True, "No surveillance operations have been created.")
+                    return CommandResult(True, "No accessible surveillance operations have been recorded.")
                 return CommandResult(True, "\n".join(
                     f"{item.operation_id} | case {item.case_id} | {item.status} | {item.purpose}"
                     for item in records
@@ -652,10 +665,64 @@ class PlayerCommandInterface:
                 self._save_surveillance(operation)
                 return CommandResult(True, f"Surveillance operation {operation_id} created. State: PLANNED.")
             operation_id = arguments[1]
+            if self.surveillance_store is not None and action in {"show", "coverage"}:
+                self._bp42_require(
+                    "read", f"surveillance:{operation_id}", "surveillance_view"
+                )
             operation = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
             if operation is None:
                 return CommandResult(False, "Surveillance operation not found.")
             if action == "show":
+                if self.surveillance_store is not None:
+                    self._bp42_sources(
+                        (operation.case_id, operation.investigation_id, operation.authority_ref)
+                        + tuple(item.source_id for item in operation.sources)
+                        + tuple(operation.external_source_refs),
+                        "surveillance_view",
+                    )
+                    visible = self._bp42_filter_fields(
+                        asdict(operation), action="surveillance.read_field",
+                        resource=f"surveillance:{operation_id}",
+                        purpose="surveillance_view",
+                    )
+                    for required in ("operation_id", "case_id", "status"):
+                        if required not in visible:
+                            raise PermissionError("BP42 surveillance fields are restricted.")
+                    lines = [
+                        f"Operation: {visible['operation_id']}",
+                        f"Case: {visible['case_id']}",
+                        f"State: {visible['status']}",
+                    ]
+                    if "investigation_id" in visible:
+                        lines.append(f"Investigation: {visible['investigation_id']}")
+                    if "purpose" in visible:
+                        lines.append(f"Purpose: {visible['purpose']}")
+                    if "authority_ref" in visible:
+                        lines.append(f"Authority: {visible['authority_ref']}")
+                    if "scope" in visible:
+                        lines.append(f"Scope: {visible['scope']}")
+                    if "sources" in visible:
+                        lines.append(f"Sources: {len(visible['sources'])}")
+                        lines.extend(
+                            f"Source {item.source_id} | {item.source_type} | owner {item.owner_ref} | {item.status} | {item.limitations}"
+                            for item in visible["sources"]
+                        )
+                    if "observations" in visible:
+                        lines.append(f"Observations: {len(visible['observations'])}")
+                        lines.extend(
+                            f"Observation {item.observation_id} | {item.tick} | {item.description} | certainty {item.certainty} | limit {item.limitation}"
+                            for item in visible["observations"]
+                        )
+                    if "derivatives" in visible:
+                        lines.append(f"Summaries: {len(visible['derivatives'])}")
+                        lines.extend(
+                            f"Summary {item.derivative_id} | sources {','.join(item.source_observation_ids)} | {item.content}"
+                            for item in visible["derivatives"]
+                        )
+                    if "external_source_refs" in visible:
+                        lines.append(f"External source references: {', '.join(visible['external_source_refs']) or 'None'}")
+                    return CommandResult(True, "\n".join(lines))
+
                 lines = [
                     f"Operation: {operation.operation_id}",
                     f"Case / investigation: {operation.case_id} / {operation.investigation_id}",
@@ -680,6 +747,22 @@ class PlayerCommandInterface:
                 )
                 return CommandResult(True, "\n".join(lines))
             if action == "coverage":
+                if self.surveillance_store is not None:
+                    self._bp42_sources(
+                        (operation.case_id, operation.investigation_id, operation.authority_ref)
+                        + tuple(item.source_id for item in operation.sources)
+                        + tuple(operation.external_source_refs),
+                        "surveillance_coverage",
+                    )
+                    self._bp42_require(
+                        "bp20.surveillance.coverage", f"surveillance:{operation_id}",
+                        "surveillance_coverage",
+                    )
+                    self._bp42_require(
+                        "surveillance.read_field",
+                        f"surveillance:{operation_id}/field/observations",
+                        "surveillance_coverage",
+                    )
                 coverage = assess_coverage(operation)
                 return CommandResult(True, f"{coverage.coverage_state} | observations {coverage.observation_count} | {coverage.conclusion}")
             tick = self._advance_surveillance_tick()
