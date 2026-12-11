@@ -53,6 +53,8 @@ def player_investigation_access_policy() -> GameAccessPolicy:
         GameGrant(GameActorKind.PLAYER, "read", "source:INV-*",
             "investigation_output_source:search"),
         GameGrant(GameActorKind.PLAYER, "read", "source:BP*",
+            "investigation_output_source:report"),
+        GameGrant(GameActorKind.PLAYER, "read", "source:BP*",
             "investigation_output_source:dialogue"),
         GameGrant(GameActorKind.PLAYER, "read", "source:*",
             "specialist_owner_record_read"),
