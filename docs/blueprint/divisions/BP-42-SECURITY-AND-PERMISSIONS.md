@@ -1589,3 +1589,10 @@ SEC-AT-067 and SEC-AT-068 now have PARTIAL_EVIDENCE. The inspected player/API su
 SEC-AT-094 now has PARTIAL_EVIDENCE. The authorized audit monitor computes metadata-only alerts for an empty, stale or future-dated audit stream and for a denial count above an explicitly supplied threshold. The notifier receives only alert codes and aggregate counts/timestamps, not audit rows, credentials or protected payloads. Tests cover threshold validation, alert generation, healthy no-alert behavior and delivery failure. BP42 focused verification #48784771382 passed the audit review/monitoring suite.
 
 **Limitations:** there is no verified production scheduler or alert destination, and the current taxonomy does not distinguish confirmed compromise, suspicious activity and routine operational failure. SEC-AT-094 remains PARTIAL_EVIDENCE.
+
+
+## 152. BP42-AT-12 — security incident response lifecycle reference — 2026-12-11
+
+SEC-AT-095 now has PARTIAL_EVIDENCE. A metadata-only incident lifecycle model records discovery, containment, recovery and independent review. Each phase requires an attributable actor, monotonic tick, unique event ID, reason and evidence reference; invalid phase order, duplicate events, backdating and self-review fail closed. BP42 focused verification #48786976331 completed SUCCESS after correcting the initial event tick guard.
+
+**Limitations:** the lifecycle is in-memory and is not yet persisted to PostgreSQL, connected to the audit-alert ingestion pipeline, or scheduled as a production response workflow. SEC-AT-095 remains PARTIAL_EVIDENCE.
