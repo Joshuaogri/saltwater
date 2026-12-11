@@ -78,10 +78,10 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 
 ## Current evidence position
 
-- 87 historical criteria have verified PASS evidence.
-- 24 remain PARTIAL against the simplified scope and must not be described as complete.
-- The active 30-criterion catalogue now stands at 20 PASS and 10 PARTIAL; BP16 is not release-complete.
-- Newly closed active groups include decision source-version pinning (S08), BP19 interview version display (S12), BP24 forensic owner provenance (S14), and pause-safe scheduling (S19). NPC assignment now rejects deceased, separated and unavailable personnel; task-specific resource readiness remains open.
+- 91 historical criteria have verified PASS evidence.
+- 20 remain PARTIAL against the simplified scope and must not be described as complete.
+- The active 30-criterion catalogue now stands at 22 PASS and 8 PARTIAL; BP16 is not release-complete.
+- Newly closed active groups include decision source-version pinning (S08), BP19 interview version display (S12), BP24 forensic owner provenance (S14), pause-safe scheduling (S19), restricted-source/reviewer access (S22), and task retry idempotency (S25). NPC assignment rejects deceased, separated and unavailable personnel; task-specific resource readiness remains open.
 - BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
