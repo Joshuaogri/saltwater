@@ -169,3 +169,32 @@ def resolve_transfer(record: CustodyRecord, *, accepted: bool,
                      tick=tick, reason=f"{reason}; authority: {authority}")
     return replace(record, status=status, facility_ref=facility,
                    cell_ref=cell, events=events)
+
+
+
+class BP26AccessError(PermissionError):
+    """Custody and detention information disclosure was denied."""
+
+
+def prepare_custody_output(policy, *, actor, record: CustodyRecord,
+                           action: str, purpose: str,
+                           fields: tuple[str, ...]) -> dict:
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if not isinstance(record, CustodyRecord):
+        raise BP26AccessError("a canonical BP26 custody record is required")
+    sources = tuple(dict.fromkeys(
+        (record.case_ref, record.arrest_ref, record.person_ref,
+         record.facility_ref, record.cell_ref, record.receiving_npc_ref)
+        + tuple(record.contact_refs)
+    ))
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action, resource=f"custody:{record.custody_id}",
+            purpose=purpose, source_refs=sources, payload=asdict(record),
+            fields=fields, field_action="custody.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP26AccessError("BP42 denied custody disclosure") from exc
