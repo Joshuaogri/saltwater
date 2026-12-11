@@ -185,3 +185,14 @@ A legacy-ID-to-parent mapping and BP43 evidence reconciliation are still require
 BP40 now has a separately enumerated ten-criterion denominator in its original specification and a criterion-to-evidence mapping in BP40-05. All ten are recorded PASS within the exposed single-player interface scope. Focused verification [48650211153](https://github.com/Joshuaogri/saltwater/actions/runs/48650211153) passed 27 browser tests, 115 Python tests (including BP41/BP42 owner-boundary tests), 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded.
 
 The BP41 report/notification service itself is not composed into the player runtime. BP40 satisfies the interface boundary by showing this capability as unavailable and not fabricating reports or notifications. No production Neon write, migration, seed/import, Vercel operation or production configuration change was performed.
+
+
+## 2026-12-11 BP02 text-first completion reaffirmation
+
+**BP02 remains COMPLETE / VERIFIED — 37/37 criteria (100%).** The accepted BP02 boundary is authoritative fictional geography plus text-first location navigation for the Saltwater police simulation. No driving simulator, live traffic, movement physics or calibrated travel-time engine is required. Road Navigation provides exact BP02 junction choices and a read-only text route preview; it does not advance simulation time.
+
+The existing BP02 acceptance audit [45889071983](https://github.com/Joshuaogri/saltwater/actions/runs/45889071983) passed. The latest Chromium smoke test [48881414295](https://github.com/Joshuaogri/saltwater/actions/runs/48881414295) passed the browser checks for district/neighbourhood profiles, canonical location search, road-to-junction lookup, text route preview and BP04 parcel/address hand-off. The browser test uses a disposable mocked player session; it verifies interface and command-routing behaviour, not a live production player session.
+
+Police operational geography remains with its owning consumers: BP08's geographic assignments/deployment validation and BP10's patrol scheduling/travel policy use the BP02 road graph and geometry version. No duplicate geography or patrol system is created in BP02.
+
+The organic-road visual redesign is a non-blocking presentation enhancement, not a BP02 completion criterion. The accepted geography remains unchanged. See [BP02 text-first completion reconciliation](../implementation/BP02-text-first-completion-reconciliation-2026-12-11.md). No production Neon write, migration, import or upload was performed.
