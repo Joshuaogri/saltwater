@@ -6,6 +6,35 @@ const GROUPS=["Foundations","Geography","Population","Built world","Police servi
 const byId=Object.fromEntries(BP.map(x=>[x[0],x]));
 const S={page:"home",filter:"",mapZoom:1,playerIdentity:null,bp41Prefill:null};
 const $=id=>document.getElementById(id);
+const PLAYER_RESUME_STORAGE_KEY="saltwater.player.resume.v1";
+function readPlayerResumePoint(){
+ try{
+  const point=JSON.parse(localStorage.getItem(PLAYER_RESUME_STORAGE_KEY)||"null");
+  return point&&point.version===1&&typeof point.route==="string"&&validRoute(point.route)&&point.route!=="console"?point:null;
+ }catch(_error){return null}
+}
+function savePlayerResumePoint(){
+ if(!playerCredential||!S.page||S.page==="console"||!validRoute(S.page))return;
+ try{
+  const viewport=$("map-viewport");
+  localStorage.setItem(PLAYER_RESUME_STORAGE_KEY,JSON.stringify({
+   version:1,route:S.page,scrollX:Math.max(0,window.scrollX||0),scrollY:Math.max(0,window.scrollY||0),
+   mapZoom:S.mapZoom,mapScrollLeft:viewport?viewport.scrollLeft:0,mapScrollTop:viewport?viewport.scrollTop:0,
+   savedAt:new Date().toISOString()
+  }));
+ }catch(_error){}
+}
+function resumePlayerAtSavedPoint(){
+ const point=readPlayerResumePoint();
+ if(point&&typeof point.mapZoom==="number")S.mapZoom=Math.max(.65,Math.min(2.4,point.mapZoom));
+ go(point?point.route:"player-home");
+ if(point){
+  window.scrollTo(point.scrollX||0,point.scrollY||0);
+  const viewport=$("map-viewport");
+  if(viewport){viewport.scrollLeft=point.mapScrollLeft||0;viewport.scrollTop=point.mapScrollTop||0}
+  savePlayerResumePoint();
+ }
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function statusName(s){return ({verified:"Verified baseline",partial:"Partial / bounded", "not-measured":"Not yet measurable","not-run":"Acceptance not yet evidenced"})[s]||"Not yet reconciled"}
 function statusClass(s){return "state-"+s}
@@ -32,7 +61,7 @@ function nav(){
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(activeBlueprintId()===x[0]?"active":"")+'"'+(activeBlueprintId()===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
-function go(page){if(!playerCredential&&page!=="console")page="console";S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0);$("view").focus({preventScroll:true})}
+function go(page){if(!playerCredential&&page!=="console")page="console";S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0);savePlayerResumePoint();$("view").focus({preventScroll:true})}
 function eyebrow(t){return '<div class="eyebrow">'+esc(t)+'</div>'}
 function pageHead(k,t,d,tag){return eyebrow(k)+'<div class="page-heading"><div><h1>'+esc(t)+'</h1><p>'+esc(d)+'</p></div>'+(tag?'<span class="heading-tag">'+esc(tag)+'</span>':"")+'</div>'}
 function note(title,body,kind){return '<div class="notice '+(kind||"")+'"><span class="notice-mark">i</span><div><b>'+esc(title)+'</b><p>'+esc(body)+'</p></div></div>'}
@@ -598,7 +627,7 @@ async function signInPlayer(event){
   status.textContent="Signed in as "+(data.player||"player")+". Session expires "+data.expires_at+".";
   if(output)output.textContent="saltwater > session\n"+(data.player||"Player")+" · session active.\nVerifying personnel record…";
   S.playerIdentity={kind:"checking",label:"Checking personnel record",player:data.player||"Player"};
-  go("player-home");
+  resumePlayerAtSavedPoint();
   await loadPlayerIdentity();
  }catch(error){
   playerCredential=null;
@@ -611,6 +640,7 @@ async function signInPlayer(event){
 async function signOutPlayer(){
  const button=$("player-signout-button"),status=$("player-signin-status"),output=$("player-command-output");
  if(!playerCredential||!button)return;
+ savePlayerResumePoint();
  button.disabled=true;
  let response;
  try{
@@ -817,9 +847,10 @@ function setupMap(){
 $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
 $("sidebar-scrim").onclick=()=>$("sidebar").classList.remove("open");
-function validRoute(id){return id==="home"||id==="player-home"||id==="map"||id==="records"||id==="reports-notifications"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
-function syncRoute(){const id=location.hash.slice(1);if(!playerCredential){S.page="console";if(location.hash!=="#console")history.replaceState(null,"","#console");render();return}if(validRoute(id)){S.page=id;render();nav()}}
+function validRoute(id){return id==="home"||id==="player-home"||id==="map"||id==="records"||id==="reports-notifications"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||["operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","system-status","investigations","evidence","forensics"].includes(id)||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
+function syncRoute(){const id=location.hash.slice(1);if(!playerCredential){S.page="console";if(location.hash!=="#console")history.replaceState(null,"","#console");render();return}if(validRoute(id)){S.page=id;render();nav();savePlayerResumePoint()}}
 window.addEventListener("popstate",syncRoute);
 window.addEventListener("hashchange",syncRoute);
+window.addEventListener("pagehide",savePlayerResumePoint);
 const initialRoute=location.hash.slice(1);if(playerCredential&&validRoute(initialRoute))S.page=initialRoute;else S.page="console";
 nav();render();
