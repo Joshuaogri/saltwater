@@ -63,13 +63,13 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                 "dist", "build", "tests",
             } for part in path.parts):
                 continue
-                try:
-                    source = path.read_text(encoding="utf-8")
-                except (UnicodeDecodeError, OSError):
-                    continue
-                for label, pattern in patterns:
-                    if pattern.search(source):
-                        findings.append(f"{path.relative_to(ROOT)}: {label}")
+            try:
+                source = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            for label, pattern in patterns:
+                if pattern.search(source):
+                    findings.append(f"{path.relative_to(ROOT)}: {label}")
         self.assertEqual(findings, [], "Potential committed secrets detected: " + ", ".join(findings))
 
     def test_focused_bp42_workflow_does_not_apply_database_migrations(self):
