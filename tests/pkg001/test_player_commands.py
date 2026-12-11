@@ -351,7 +351,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertIn("find <type> <query>", help_text)
         self.assertIn("inspect <type> <id>", help_text)
         self.assertIn('navigate road "<atlas-road-name>"', help_text)
-        self.assertIn("navigate <car|walk>", help_text)
+        self.assertIn('| <car|walk>', help_text)
 
     def test_tool_boundary_can_require_exact_canonical_surface(self):
         self.assertTrue(parse_player_command(
