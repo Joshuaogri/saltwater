@@ -193,3 +193,14 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 @media(max-width:560px){.road-navigation-form{grid-template-columns:1fr}.road-navigation-form label,.road-navigation-form input,.road-navigation-form select,.road-navigation-actions{grid-column:1}}
 
 .road-location-lookup{margin:12px 0 18px}.road-location-lookup>div:first-of-type{display:flex;gap:8px}.road-location-lookup input{flex:1;min-width:0;padding:10px;border:1px solid #35515d;border-radius:5px;background:#071720;color:#edf3f4}.road-location-choices{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.road-location-choices:empty{display:none}.road-location-choices .map-search-result{font-size:11px}
+
+
+/* Universal city-wide location search */
+.universal-location-panel{margin:0 0 18px}
+.universal-location-input-row{display:flex;gap:10px;align-items:center}
+.universal-location-input-row input{flex:1;min-width:0}
+.universal-location-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px}
+.universal-location-result{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;border:1px solid var(--border,#334155);border-radius:9px;background:var(--panel,#111827);color:inherit;cursor:pointer}
+.universal-location-result:hover,.universal-location-result:focus-visible{border-color:var(--accent,#60a5fa);outline:none}
+.universal-location-result span{font-size:.78rem;opacity:.75}
+@media(max-width:640px){.universal-location-input-row{flex-direction:column;align-items:stretch}.universal-location-input-row button{width:100%}}
