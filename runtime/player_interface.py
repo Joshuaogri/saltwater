@@ -1169,14 +1169,22 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._scenes:
-                    return CommandResult(True, "No crime scenes have been created.")
-                return CommandResult(True, "\n".join(
-                    f"{scene.scene_id} | {scene.status} | {scene.scene_type} | {scene.location_ref}"
-                    for scene in self._scenes.values()
-                ))
+                self._bp42_require("list", "scene:register", "bp22_scene:list")
+                visible = []
+                for item in self._scenes.values():
+                    if (
+                        self._bp42_allowed("read", f"scene:{item.scene_id}", "bp22_scene:list:record")
+                        and self._bp42_allowed("read", f"location:{item.location_ref}", "bp22_scene:list:location")
+                    ):
+                        visible.append(
+                            f"{item.scene_id} | {item.status} | {item.scene_type} | {item.location_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible crime scenes.")
             if action == "create":
+                self._bp42_require("bp22.scene.create", "scene:register", "bp22_scene:create")
                 scene_id, scene_type, location_ref, authority_ref, purpose = arguments[1:]
+                self._bp42_require("read", f"location:{location_ref}", "bp22_scene:create:location")
+                self._bp42_require("read", f"authority:{authority_ref}", "bp22_scene:create:authority")
                 if scene_id in self._scenes:
                     return CommandResult(False, "That scene ID already exists.")
                 tick = self._advance_interview_tick()
@@ -1189,9 +1197,31 @@ class PlayerCommandInterface:
                 self._scenes[scene_id] = scene
                 return CommandResult(True, f"Scene {scene_id} created. State: PROPOSED.")
             scene_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"scene:{scene_id}", "bp22_scene:show")
+            elif action in {"state", "access", "area", "area-status", "note", "recovery"}:
+                self._bp42_require(
+                    f"bp22.scene.{action}", f"scene:{scene_id}",
+                    f"bp22_scene:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported scene action.")
             scene = self._scenes.get(scene_id)
             if scene is None:
                 return CommandResult(False, "Crime scene not found.")
+            self._bp42_require("read", f"location:{scene.location_ref}", f"bp22_scene:{action}:location")
+            self._bp42_require("read", f"authority:{scene.authority_ref}", f"bp22_scene:{action}:authority")
+            for case_ref in scene.case_refs:
+                self._bp42_require("read", f"case:{case_ref}", f"bp22_scene:{action}:case")
+            for incident_ref in scene.incident_refs:
+                self._bp42_require("read", f"incident:{incident_ref}", f"bp22_scene:{action}:incident")
+            for access_entry in scene.access_log:
+                self._bp42_require("read", f"person:{access_entry.person_ref}", f"bp22_scene:{action}:access_person")
+            for note in scene.notes:
+                if note.source_ref:
+                    self._bp42_sources((note.source_ref,), f"bp22_scene:{action}:note")
+            for recovery_ref in scene.recovery_refs:
+                self._bp42_exhibits((recovery_ref,), f"bp22_scene:{action}:recovery")
             if action == "show":
                 lines = [
                     f"Scene: {scene.scene_id} | {scene.status}",
@@ -1230,6 +1260,8 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Scene {scene_id} is now {state}.")
             if action == "access":
                 _, _, access_id, person_ref, role, access_action, purpose, zone_ref, uncertainty = arguments
+                self._bp42_require("read", f"person:{person_ref}", "bp22_scene:access:person")
+                self._bp42_require("read", f"zone:{zone_ref}", "bp22_scene:access:zone")
                 updated = record_access(
                     scene, access_id=access_id, person_ref=person_ref, role=role,
                     action=access_action, purpose=purpose, zone_ref=zone_ref,
@@ -1258,6 +1290,8 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Search area {area_id} is now {state}.")
             if action == "note":
                 _, _, note_id, description, source_ref, certainty, limitation = arguments
+                if source_ref != "-":
+                    self._bp42_sources((source_ref,), "bp22_scene:note")
                 updated = add_scene_note(
                     scene, note_id=note_id, description=description,
                     source_ref=None if source_ref == "-" else source_ref,
@@ -1269,6 +1303,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Scene note {note_id} recorded.")
             if action == "recovery":
                 _, _, recovery_ref, reason = arguments
+                self._bp42_exhibits((recovery_ref,), "bp22_scene:recovery")
                 updated = link_recovery_request(
                     scene, recovery_ref=recovery_ref, actor_ref="player",
                     tick=tick, event_id=f"{scene_id}:recovery:{tick}", reason=reason,
