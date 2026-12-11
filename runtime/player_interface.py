@@ -2626,15 +2626,10 @@ class PlayerCommandInterface:
             if matter is None:
                 return CommandResult(False, "Professional-standards matter not found.")
             if action == "show":
-                self._bp42_require(
-                    "read", f"person:{matter.subject_refs[0]}", "bp31_standards:show:subject"
-                ) if matter.subject_refs else None
-                if len(matter.subject_refs) > 1:
-                    self._bp42_sources((), "bp31_standards:show")
-                    for subject in matter.subject_refs[1:]:
-                        self._bp42_require(
-                            "read", f"person:{subject}", "bp31_standards:show:subject"
-                        )
+                for subject in matter.subject_refs:
+                    self._bp42_require(
+                        "read", f"person:{subject}", "bp31_standards:show:subject"
+                    )
                 self._bp42_sources(matter.source_refs, "bp31_standards:show")
                 lines = [
                     f"Matter: {matter.matter_id} | {matter.matter_type} | {matter.status}",
