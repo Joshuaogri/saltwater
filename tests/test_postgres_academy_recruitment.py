@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
 from runtime.academy_recruitment import (
     ACADEMY_HR_QUEUE_REFERENCE,
@@ -13,6 +14,7 @@ from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.postgres_academy_recruitment import (
     AcademyPersonnelFileError,
     PostgresAcademyRecruitmentRepository,
+    PostgresAcademyRecruitAppointment,
 )
 
 
@@ -137,6 +139,101 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
                 self.application_id, npc_ref="npc:academy:academy-registrar",
                 decision=HeadDecision("accept", "Not authorised."),
                 recorded_at=self.due,
+            )
+
+    def test_appointment_uses_bp42_audit_identity_and_existing_supervisor_guard(self):
+        self.repository.enqueue_for_hr(
+            self.application_id, due_at=self.due,
+            idempotency_key=f"academy-hr-intake:{self.application_id}",
+        )
+        self.repository.record_hr_recommendation(
+            self.application_id, npc_ref="npc:academy:academy-registrar",
+            recommendation=HRRecommendation("recommend_accept", "Reviewed."),
+            recorded_at=self.due,
+        )
+        self.repository.record_head_decision(
+            self.application_id, npc_ref="npc:academy:academy-commandant",
+            decision=HeadDecision("accept", "Approved."),
+            recorded_at=self.due,
+        )
+        intake_id, career_id = uuid4(), uuid4()
+        statements = []
+
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def execute(self, sql, params):
+                statements.append((sql, params))
+
+            def fetchone(self):
+                if "SELECT intake_id" in statements[-1][0]:
+                    return (intake_id,)
+                return (career_id,)
+
+        class Connection:
+            def __init__(self):
+                self.closed = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                self.closed = True
+
+        connection = Connection()
+        authorised = []
+        adapter = PostgresAcademyRecruitAppointment(
+            lambda: connection,
+            self.repository,
+            supervisor_person_id_for_application=lambda _application: 17,
+            authorize_appointment=lambda application_id, key: (
+                authorised.append((application_id, key)) or True
+            ),
+        )
+        result = adapter.appoint_after_academy_approval(
+            self.application_id,
+            academy_head_ref="npc:academy:academy-commandant",
+            idempotency_key=f"academy-approved-appointment:{self.application_id}",
+        )
+        self.assertEqual(result, career_id)
+        self.assertEqual(
+            authorised,
+            [(self.application_id, f"academy-approved-appointment:{self.application_id}")],
+        )
+        self.assertEqual(statements[0][1], (self.application_id,))
+        self.assertEqual(
+            statements[1][1],
+            (
+                intake_id, 17, "academy:commandant-approval",
+                f"academy-approved-appointment:{self.application_id}",
+                __import__("runtime.bp42_game_access", fromlist=["NPC_DIRECTOR_AUDIT_PRINCIPAL_ID"]).NPC_DIRECTOR_AUDIT_PRINCIPAL_ID,
+            ),
+        )
+        self.assertTrue(connection.closed)
+
+    def test_appointment_requires_a_bp42_authorisation_callback(self):
+        with self.assertRaises(AcademyPersonnelFileError):
+            # The application is not approved yet, so this fails closed before
+            # opening a database connection or attempting the appointment.
+            adapter = PostgresAcademyRecruitAppointment(
+                lambda: self.fail("database must not be opened"),
+                self.repository,
+                supervisor_person_id_for_application=lambda _application: 17,
+            )
+            adapter.appoint_after_academy_approval(
+                self.application_id,
+                academy_head_ref="npc:academy:academy-commandant",
+                idempotency_key=f"academy-approved-appointment:{self.application_id}",
             )
 
     def test_application_reference_must_resolve_to_one_personnel_file(self):
