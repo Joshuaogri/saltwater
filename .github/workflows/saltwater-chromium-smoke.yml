@@ -150,7 +150,24 @@ jobs:
             await page.getByRole("button", { name: /Compose message/ }).click();
             await page.locator("#bp41-body").waitFor({ state: "visible" });
             await page.locator("#bp41-subject").waitFor({ state: "visible" });
-            console.log("PASS: Messages is pinned beside the player dashboard and opens a working message composer.");
+            await page.evaluate(() => window.scrollTo(0, 120));
+            await page.waitForTimeout(100);
+            const savedPoint = await page.evaluate(() => JSON.parse(localStorage.getItem("saltwater.player.resume.v1") || "null"));
+            if (!savedPoint || savedPoint.route !== "reports-notifications") {
+              throw new Error("Last player workspace was not saved");
+            }
+            if (JSON.stringify(savedPoint).includes("chromium-disposable-session")) {
+              throw new Error("Resume point must never contain the session credential");
+            }
+            await page.reload({ waitUntil: "domcontentloaded" });
+            await page.locator("#player-access-key").waitFor({ state: "visible" });
+            await page.locator("#player-access-key").fill("disposable-chromium-test-key-12345");
+            await page.locator("#player-signin-form button[type=submit]").click();
+            await page.locator("#bp41-refresh").waitFor({ state: "visible", timeout: 10000 });
+            if (await page.evaluate(() => location.hash) !== "#reports-notifications") {
+              throw new Error("Signing in after refresh did not restore the last workspace");
+            }
+            console.log("PASS: Browser exit/reload saved the last workspace and restored it after sign-in without storing credentials.");
 
             if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
