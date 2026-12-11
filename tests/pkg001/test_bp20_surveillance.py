@@ -4,7 +4,8 @@ from runtime.bp20_surveillance import (
     SurveillanceError, create_operation, register_source, set_operation_state,
     record_observation, set_source_status, link_source_record, assess_coverage,
     record_derivative, PostgresSurveillanceStore,
-    prepare_surveillance_output, BP20AccessError\n)
+    prepare_surveillance_output, BP20AccessError
+)
 from runtime.bp38_record_store import InMemoryRecordStore
 
 
