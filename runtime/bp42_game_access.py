@@ -144,6 +144,11 @@ def _is_hidden_truth_resource(resource: str) -> bool:
     )
 
 
+def is_hidden_truth_resource(resource: str) -> bool:
+    """Public central predicate for hidden-truth resource namespaces."""
+    return _is_hidden_truth_resource(resource)
+
+
 class GameAccessPolicy:
     """Explicit allow-list, deny precedence and immutable decision history."""
 
