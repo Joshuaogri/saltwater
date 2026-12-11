@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 from runtime.bp36_social_context import (
     PostgresBP03PersonKnowledgeReader,
+    create_bp03_npc_source_authorizer,
     SocialContextError,
 )
 
@@ -66,6 +67,50 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
                       "event:100", "npc_knowledge_projection:source"), decisions)
         self.assertIn(("npc_director", "npc-director:service-1", "read",
                       "person:7", "npc_knowledge_projection:source_person"), decisions)
+
+    def test_npc_source_authorizer_uses_canonical_person_knowledge_projection(self):
+        resolutions = []
+        decisions = []
+
+        def resolve_person(npc_ref):
+            resolutions.append(npc_ref)
+            return 42 if npc_ref == "npc:person-1" else None
+
+        def authorize(actor_kind, actor_ref, action, resource, purpose):
+            decisions.append((actor_kind, actor_ref, action, resource, purpose))
+            return True
+
+        can_cite = create_bp03_npc_source_authorizer(
+            self.connect, authorize, resolve_person,
+            director_actor_ref="npc-director:service-1",
+        )
+        self.assertTrue(can_cite("npc:person-1", "SW-INFO:PUBLIC-01", 50))
+        self.assertTrue(can_cite("npc:person-1", "source:BP03:SOURCE:1", 50))
+        self.assertFalse(can_cite("npc:person-1", "BP14:HIDDEN-TRUTH", 50))
+        self.assertFalse(can_cite("npc:unknown", "SW-INFO:PUBLIC-01", 50))
+        self.assertEqual(resolutions, [
+            "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
+        ])
+        self.assertTrue(any(
+            item[0] == "npc_director"
+            and item[1] == "npc-director:service-1"
+            and item[3] == "person:42"
+            for item in decisions
+        ))
+
+    def test_npc_source_authorizer_fails_closed_on_bad_mapping_or_policy_error(self):
+        def broken_authorize(*args):
+            raise RuntimeError("policy provider unavailable")
+
+        denied_mapping = create_bp03_npc_source_authorizer(
+            self.connect, lambda *args: True, lambda npc_ref: "42",
+        )
+        self.assertFalse(denied_mapping("npc:person-1", "SW-INFO:PUBLIC-01", 50))
+
+        denied_policy = create_bp03_npc_source_authorizer(
+            self.connect, broken_authorize, lambda npc_ref: 42,
+        )
+        self.assertFalse(denied_policy("npc:person-1", "SW-INFO:PUBLIC-01", 50))
 
     def test_policy_provider_failure_fails_closed_without_returning_knowledge(self):
         def authorize(actor_kind, actor_ref, action, resource, purpose):
