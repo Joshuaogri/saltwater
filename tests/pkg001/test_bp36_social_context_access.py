@@ -87,6 +87,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         self.assertTrue(can_cite("npc:person-1", "SW-INFO:PUBLIC-01", 50))
         self.assertTrue(can_cite("npc:person-1", "source:BP03:SOURCE:1", 50))
         self.assertFalse(can_cite("npc:person-1", "BP14:HIDDEN-TRUTH", 50))
+        self.assertFalse(can_cite("npc:person-1", "BP03:SOURCE:2", 50))
         self.assertFalse(can_cite("npc:unknown", "SW-INFO:PUBLIC-01", 50))
         self.assertEqual(resolutions, [
             "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
@@ -97,6 +98,13 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
             and item[3] == "person:42"
             for item in decisions
         ))
+
+    def test_npc_source_authorizer_requires_canonical_director_service_identity(self):
+        with self.assertRaises(TypeError):
+            create_bp03_npc_source_authorizer(
+                self.connect, lambda *args: True, lambda npc_ref: 42,
+                director_actor_ref="npc-director:service-1",
+            )
 
     def test_npc_source_authorizer_fails_closed_on_bad_mapping_or_policy_error(self):
         def broken_authorize(*args):
