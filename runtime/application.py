@@ -24,6 +24,7 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.bp42_game_access import PostgresGameAccessAuditSink, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
@@ -749,6 +750,9 @@ def create_postgres_player_application(
         incident_supervisor=incident_supervisor,
         investigation_supervisor=npc_investigation_supervisor,
         bp41_mailbox=bp41_mailbox,
+        game_access_audit=PostgresGameAccessAuditSink(
+            connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
+        ),
     )
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
         simulation_director.game_access_policy.require(
