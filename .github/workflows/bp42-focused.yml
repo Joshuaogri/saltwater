@@ -30,6 +30,7 @@ on:
       - "runtime/crime_occurrence.py"
       - "runtime/bp14_crime_generation.py"
       - "runtime/bp32_training.py"
+      - "tests/pkg001/test_bp32_player_interface.py"
       - "runtime/bp19_interviews.py"
       - "runtime/bp20_surveillance.py"
       - "runtime/bp24_forensic_examination.py"
@@ -255,6 +256,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp19_interviews -v
       - name: Run BP32 academy learner disclosure tests
         run: python -m unittest tests.pkg001.test_bp32_training -v
+      - name: Run BP32 player Academy action and learner-scope authorization tests
+        run: python -m unittest tests.pkg001.test_bp32_player_interface.BP32TrainingPlayerTests.test_academy_fitness_write_requires_action_and_person_read_grants tests.pkg001.test_bp32_player_interface.BP32TrainingPlayerTests.test_academy_sensitive_actions_fail_closed_without_bp42_authorizer tests.pkg001.test_bp32_player_interface.BP32TrainingPlayerTests.test_player_recruit_enrolment_and_progress_survive_new_command_interfaces -v
       - name: Run BP36 durable authorization adapter tests
         run: python -m unittest tests.pkg001.test_bp36_postgres_authorization -v
       - name: Run BP36 durable social-context reader and writer tests
