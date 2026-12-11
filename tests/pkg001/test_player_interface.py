@@ -110,6 +110,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("ITEM_WITHDRAWN", shown.message)
 
     def test_bp23_evidence_player_commands_cover_custody_and_forensic_return(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         registered = self.interface.execute(
             'evidence register EX-PLAY PHYSICAL BP22:REC-1 BP22:SC-PLAY CASE-1 "Metal fragment"'
@@ -173,6 +174,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("TRANSFER_REJECTED", rejected_show.message)
 
     def test_bp22_scene_player_commands_cover_lifecycle_access_search_notes_and_bp23_link(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         created = self.interface.execute(
             'scene create SC-PLAY ROOM BP04:PREM-1 AUTH-1 "Examine reported location"'
@@ -788,7 +790,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             'interview npc-turn INT-NPC3 npc:person-3 ANSWER "What happened?"'
         )
         self.assertFalse(denied.ok)
-        self.assertIn("unknown source", denied.message)
+        self.assertEqual(denied.message, "NPC response source knowledge could not be verified.")
 
     def test_bp19_npc_turn_rejects_central_hidden_truth_namespace_even_if_listed_as_known(self):
         def responder(*args):
@@ -941,6 +943,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertEqual(self.kernel.status().lifecycle, Lifecycle.PAUSED)
 
     def test_bp24_forensic_player_commands_request_examine_review_and_issue_report(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         requested = self.interface.execute(
             'forensics request FX-PLAY CASE-1 EX-PLAY "Trace comparison" "Can these submitted samples be compared?" TRACE METHOD-1 AUTH-1'
