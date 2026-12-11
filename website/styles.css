@@ -248,3 +248,9 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .road-segment:focus{outline:none}
 @media(max-width:900px){.map-toolbar{align-items:flex-start}.map-actions{justify-content:flex-start}.map-viewport{height:70vh;min-height:420px}.map-selection-panel{align-items:flex-start;flex-direction:column}.map-selection-actions{justify-content:flex-start}}
 @media(max-width:560px){.map-layer-toolbar{gap:9px 12px}.map-layer-toolbar>b{width:100%}.map-viewport{height:62vh;min-height:340px}.map-actions a{font-size:9px}}
+
+.map-actions #map-view-toggle[aria-pressed="true"]{background:#c3e6df;color:#12333b;border-color:#8bd9ce;box-shadow:0 0 0 1px #8bd9ce66,0 5px 18px #0004}
+.map-viewport.isometric-mode{background:radial-gradient(ellipse at 50% 38%,#506c70 0,#263f49 62%,#142b35 100%);padding:22px 18px;perspective:1400px}
+.map-viewport.isometric-mode .map-image{filter:drop-shadow(0 24px 22px #06151b99);max-width:none}
+.map-viewport.isometric-mode .map-object{overflow:visible}
+@media(max-width:900px){.map-viewport.isometric-mode{padding:14px 8px}}
