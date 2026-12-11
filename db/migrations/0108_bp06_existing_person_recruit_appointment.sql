@@ -79,7 +79,18 @@ BEGIN
   WHERE record_id=v_intake.personnel_file_record_id
     AND owner_domain='police_personnel'
     AND record_type='personnel.file'
-    AND payload_json->>'file_type'='police_personnel';
+    AND payload_json->>'file_type'='police_personnel'
+    AND payload_json->>'status'='applicant';
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(v_file.payload_json->'applications') application
+    WHERE application->>'decision_status'='pending'
+      AND (application->>'recruitment_year')::integer
+          = (v_file.payload_json->>'latest_application_year')::integer
+  ) THEN
+    RAISE EXCEPTION 'Personnel File has no pending application for its latest recruitment year';
+  END IF;
 
   v_person_id := (v_file.payload_json->>'person_id')::integer;
   IF v_person_id IS NULL
