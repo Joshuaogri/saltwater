@@ -304,6 +304,18 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         self.assertFalse(course.ok)
         self.assertNotIn(("COURSE-DENIED", "1"), self.interface._training_courses)
 
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self._course()
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp32.training.enrol"
+        )
+        denied = self.interface.execute(
+            'training enrol TR-ENROL-DENIED PERSON-ENROL-DENIED COURSE-32 1 "No person read grant"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertNotIn("TR-ENROL-DENIED", self.interface._training_records)
+
     def test_academy_my_training_command_grammar(self):
         self.assertTrue(parse_player_command("academy my-training").ok)
 
