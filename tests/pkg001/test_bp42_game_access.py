@@ -294,6 +294,58 @@ class BP42GameAccessTests(unittest.TestCase):
         ).allowed)
         self.assertEqual(self.audit.records[-1].reason, "default_deny")
 
+    def test_subdelegation_requires_explicit_delegate_authority(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        issuer = GameActor("player:primary-delegator", GameActorKind.PLAYER)
+        delegate = GameActor("npc-director:delegated-investigator", GameActorKind.NPC_DIRECTOR)
+        final_recipient = GameActor("player:final-recipient", GameActorKind.PLAYER)
+
+        restricted = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.PLAYER, "case.read",
+                      "case/12", "investigation"),
+        ), InMemoryGameAccessAudit())
+        restricted.delegate_authority(
+            issuer, delegate, authority_id="DEL-SUBDENY-001",
+            action="case.read", resource_pattern="case/12",
+            purpose="investigation", starts_at=now,
+            expires_at=now + timedelta(hours=1),
+        )
+        with self.assertRaises(GameAccessError):
+            restricted.delegate_authority(
+                delegate, final_recipient, authority_id="DEL-SUBDENY-002",
+                action="case.read", resource_pattern="case/12",
+                purpose="investigation", starts_at=now,
+                expires_at=now + timedelta(minutes=30),
+            )
+
+        explicitly_authorised = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.PLAYER, "case.read",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+        ), InMemoryGameAccessAudit())
+        explicitly_authorised.delegate_authority(
+            issuer, delegate, authority_id="DEL-SUBALLOW-001",
+            action="case.read", resource_pattern="case/12",
+            purpose="investigation", starts_at=now,
+            expires_at=now + timedelta(hours=1),
+        )
+        explicitly_authorised.delegate_authority(
+            delegate, final_recipient, authority_id="DEL-SUBALLOW-002",
+            action="case.read", resource_pattern="case/12",
+            purpose="investigation", starts_at=now,
+            expires_at=now + timedelta(minutes=30),
+        )
+        self.assertTrue(explicitly_authorised.decide(
+            final_recipient, action="case.read", resource="case/12",
+            purpose="investigation", now=now + timedelta(minutes=1),
+        ).allowed)
+
     def test_delegation_is_scoped_time_bounded_and_audited(self):
         from datetime import datetime, timedelta, timezone
         now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
