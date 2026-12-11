@@ -1,0 +1,87 @@
+import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+
+
+class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def test_exhibit_registration_requires_source_scene_and_case_grants(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp23.evidence.register"
+        )
+        denied = self.interface.execute(
+            'evidence register EX-DENIED BIOLOGICAL SRC-1 SCENE-1 CASE-1 "Protected exhibit"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertNotIn("EX-DENIED", self.interface._exhibits)
+
+    def test_exhibit_show_requires_record_source_scene_case_and_custodian_grants(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute(
+            'evidence register EX-SECURE BIOLOGICAL SRC-1 SCENE-1 CASE-1 "Protected exhibit"'
+        )
+        self.assertTrue(created.ok, created.message)
+        self.assertTrue(self.interface.execute(
+            "evidence custody EX-SECURE CUSTODIAN-1 LOCATION-1"
+        ).ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "exhibit:EX-SECURE"
+            )
+        )
+        denied_source = self.interface.execute("evidence show EX-SECURE")
+        self.assertFalse(denied_source.ok)
+        self.assertIn("BP42 access denied", denied_source.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "exhibit:EX-SECURE", "source:SRC-1", "scene:SCENE-1",
+                    "case:CASE-1", "custodian:CUSTODIAN-1", "location:LOCATION-1"
+                }
+            )
+        )
+        shown = self.interface.execute("evidence show EX-SECURE")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("EX-SECURE", shown.message)
+
+    def test_evidence_transfer_requires_action_and_recipient_grants(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(self.interface.execute(
+            'evidence register EX-TRANSFER BIOLOGICAL SRC-2 - CASE-2 "Transfer test"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            "evidence custody EX-TRANSFER CUSTODIAN-1 LOCATION-1"
+        ).ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp23.evidence.transfer"
+                or (action == "read" and resource in {
+                    "exhibit:EX-TRANSFER", "source:SRC-2", "case:CASE-2",
+                    "custodian:CUSTODIAN-1", "location:LOCATION-1"
+                })
+            )
+        )
+        denied = self.interface.execute(
+            'evidence transfer EX-TRANSFER TR-1 CUSTODIAN-2 "Move to secure store"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertEqual(self.interface._exhibits["EX-TRANSFER"].custody[-1].kind, "INITIAL_CUSTODY")
+
+
+if __name__ == "__main__":
+    unittest.main()
