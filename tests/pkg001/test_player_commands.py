@@ -101,9 +101,11 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(parse_player_command('find business "Harbour Bank"').command.arguments,
                          ("business", "Harbour Bank"))
         self.assertTrue(parse_player_command("inspect property SWPROP-001").ok)
+        self.assertTrue(parse_player_command('navigate road "Crown Street"').ok)
         self.assertTrue(parse_player_command("navigate car NODE-A NODE-B").ok)
         self.assertTrue(parse_player_command("navigate walk ACCESS-A ACCESS-B").ok)
         self.assertFalse(parse_player_command("navigate bicycle NODE-A NODE-B").ok)
+        self.assertFalse(parse_player_command('navigate road "').ok)
         self.assertFalse(parse_player_command("navigate car NODE-A").ok)
         self.assertTrue(parse_player_command("dispatch").ok)
         self.assertTrue(parse_player_command("investigation list").ok)
@@ -348,6 +350,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertIn("workspace <id>", help_text)
         self.assertIn("find <type> <query>", help_text)
         self.assertIn("inspect <type> <id>", help_text)
+        self.assertIn('navigate road "<atlas-road-name>"', help_text)
         self.assertIn("navigate <car|walk>", help_text)
 
     def test_tool_boundary_can_require_exact_canonical_surface(self):
