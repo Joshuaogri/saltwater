@@ -55,17 +55,17 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
 
         reader = PostgresBP03PersonKnowledgeReader(self.connect, authorize)
         visible = reader.read_for_person(
-            42, actor_kind="npc_director", actor_ref="npc-director:service-1",
+            42, actor_kind="npc_director", actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
             as_of_tick=50,
         )
         self.assertEqual([item.knowledge_id for item in visible], [1, 4])
         self.assertNotIn("hidden_truth/checkpoint", [item.information_ref for item in visible])
         self.assertNotIn("BP03:SOURCE:3", [item.source_ref for item in visible])
-        self.assertIn(("npc_director", "npc-director:service-1", "read",
+        self.assertIn(("npc_director", "npc-director:00000000-0000-0000-0000-000000000001", "read",
                       "source:BP03:SOURCE:1", "npc_knowledge_projection:source"), decisions)
-        self.assertIn(("npc_director", "npc-director:service-1", "read",
+        self.assertIn(("npc_director", "npc-director:00000000-0000-0000-0000-000000000001", "read",
                       "event:100", "npc_knowledge_projection:source"), decisions)
-        self.assertIn(("npc_director", "npc-director:service-1", "read",
+        self.assertIn(("npc_director", "npc-director:00000000-0000-0000-0000-000000000001", "read",
                       "person:7", "npc_knowledge_projection:source_person"), decisions)
 
     def test_npc_source_authorizer_uses_canonical_person_knowledge_projection(self):
@@ -82,7 +82,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
 
         can_cite = create_bp03_npc_source_authorizer(
             self.connect, authorize, resolve_person,
-            director_actor_ref="npc-director:service-1",
+            director_actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
         )
         self.assertTrue(can_cite("npc:person-1", "SW-INFO:PUBLIC-01", 50))
         self.assertTrue(can_cite("npc:person-1", "source:BP03:SOURCE:1", 50))
@@ -93,7 +93,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         ])
         self.assertTrue(any(
             item[0] == "npc_director"
-            and item[1] == "npc-director:service-1"
+            and item[1] == "npc-director:00000000-0000-0000-0000-000000000001"
             and item[3] == "person:42"
             for item in decisions
         ))
@@ -121,7 +121,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         reader = PostgresBP03PersonKnowledgeReader(self.connect, authorize)
         with self.assertRaises(SocialContextError):
             reader.read_for_person(
-                42, actor_kind="npc_director", actor_ref="npc-director:service-1",
+                42, actor_kind="npc_director", actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
                 as_of_tick=50,
             )
 
@@ -131,7 +131,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         )
         with self.assertRaises(SocialContextError):
             reader.read_for_person(
-                42, actor_kind="npc_director", actor_ref="npc-director:service-1",
+                42, actor_kind="npc_director", actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
                 as_of_tick=50,
             )
         self.assertEqual(self.cursor.calls, [])
