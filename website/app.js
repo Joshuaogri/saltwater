@@ -450,6 +450,39 @@ async function loadPlayerIdentity(){
  }
  render();
 }
+
+function recruitApplicationPanel(p){
+ const roles=["Patrol Officer","Detective","Traffic Officer","Community Policing","Crime Scene Investigator","Dispatch","Cybercrime","Specialist Units"];
+ const closed=new Date().getUTCMonth()!==0;
+ const area=(label,name,hint,rows=3,required=true)=>'<label>'+label+'<textarea name="'+name+'" rows="'+rows+'" placeholder="'+hint+'" '+(required?'required':'')+'></textarea></label>';
+ return '<section class="recruit-application-shell"><div class="recruit-application-hero"><div><div class="eyebrow">SALTWATER POLICE · RECRUITMENT</div><h2>Your application starts here.</h2><p>Complete your details, paste your CV and complete the initial candidate assessment. Everything is saved together in your Police Personnel File.</p></div><div class="recruit-open-window"><span>RECRUITMENT WINDOW</span><b>'+(closed?'CLOSED':'OPEN')+'</b><small>'+(closed?'Reopens January 1':'Closes January 31')+'</small></div></div>'+
+ '<div class="recruit-steps"><span class="active">01 <b>Application</b></span><i></i><span>02 <b>Assessment</b></span><i></i><span>03 <b>Submit</b></span></div>'+
+ (closed?'<div class="recruit-closed-note"><b>Applications are closed.</b><span>Recruit applications are accepted during January only. Submission opens again on January 1.</span></div>':'')+
+ '<form id="recruit-application-form" class="recruit-form">'+
+ '<section class="recruit-form-section"><div class="recruit-section-head"><span>01</span><div><h3>Applicant information</h3><p>Use your legal name and current US contact details. Your date of birth is verified on submission.</p></div></div><div class="recruit-form-grid">'+
+ '<label>First / given name<input name="given_name" required autocomplete="given-name"></label><label>Middle name (optional)<input name="middle_name" autocomplete="additional-name"></label><label>Last / family name<input name="family_name" required autocomplete="family-name"></label><label>Date of birth<input name="date_of_birth" type="date" required max="'+new Date().toISOString().slice(0,10)+'"><small>Applicants must be 35 or younger.</small></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Phone<input name="phone" type="tel" required autocomplete="tel"></label><label class="span-2">Street address<input name="address_line_1" required autocomplete="address-line1"></label><label class="span-2">Apartment / unit (optional)<input name="address_line_2" autocomplete="address-line2"></label><label>City<input name="city" required autocomplete="address-level2"></label><label>State<input name="state" required autocomplete="address-level1"></label><label>ZIP code<input name="postal_code" required autocomplete="postal-code"></label></div></section>'+
+ '<section class="recruit-form-section"><div class="recruit-section-head"><span>02</span><div><h3>Education and experience</h3><p>List qualifications, employment and relevant experience.</p></div></div>'+area("Education and qualifications","education","Schools, qualifications, dates and relevant study…",3)+area("Employment and volunteer experience","employment_history","Employers, roles, dates and responsibilities…",4)+'<div class="recruit-form-grid">'+area("Certifications (optional)","certifications","Relevant certificates, licences and training…",3,false)+area("Professional references (optional)","references","Names, relationship and contact details…",3,false)+'</div></section>'+
+ '<section class="recruit-form-section"><div class="recruit-section-head"><span>03</span><div><h3>CV</h3><p>Paste your CV, extract common details and review the fields before submitting.</p></div></div><label>Paste CV<textarea id="recruit-cv-text" name="cv_text" rows="8" maxlength="14000" placeholder="Paste your CV text here…"></textarea></label><div class="recruit-cv-actions"><button type="button" class="quiet-btn" id="recruit-cv-extract">Extract CV details</button><span id="recruit-cv-extract-status">The original CV text will be retained in your Personnel File.</span></div></section>'+
+ '<section class="recruit-form-section"><div class="recruit-section-head"><span>04</span><div><h3>Initial candidate assessment</h3><p>Job-related self-reflection—not a psychological diagnosis or automatic hiring score.</p></div></div>'+area("Why do you want to serve?","motivation","What attracts you to public service and police work?",3)+
+ '<div class="recruit-form-grid">'+area("Communication approach","communication_style","How do you communicate with upset or worried people?",3)+area("Teamwork","teamwork","How do you contribute to a team and handle disagreement?",3)+area("Learning preferences","learning_style","How do you learn and retain new procedures?",3)+area("Response to feedback","response_to_feedback","How do you respond to correction or constructive feedback?",3)+'</div>'+
+ area("Responsibility example","responsibility_example","Describe a time you took responsibility for a difficult decision or mistake.",3)+
+ '<div class="recruit-role-block"><h4>Police roles that interest you</h4><p>Preferences only; this does not assign a role.</p><div class="recruit-role-grid">'+roles.map(r=>'<label class="recruit-role-option"><input type="checkbox" name="role_interests" value="'+r+'"><span>'+r+'</span></label>').join("")+'</div></div>'+
+ area("Situational judgement","judgement_scenario","You arrive at a heated public disagreement. Both parties want to speak and a crowd is gathering, but there is no immediate sign of violence. What would you do first, and why?",4)+
+ area("Ethical decision-making","ethics_scenario","A colleague asks you to omit a relevant detail from a report to protect the team. How would you respond?",4)+
+ area("Written communication sample","written_communication","Write a concise, factual account of an event you observed. Separate what you saw from what someone told you.",4)+
+ '</section><section class="recruit-form-section recruit-declaration-section"><div class="recruit-section-head"><span>05</span><div><h3>Declaration and submission</h3><p>Check your details carefully before submitting.</p></div></div><label class="recruit-declaration"><input type="checkbox" name="declaration_confirmed" required><span>I confirm the information is accurate to the best of my knowledge. I understand that submission is not an appointment and that assessment answers support structured human review.</span></label><div class="recruit-submit-bar"><div><b>Decision deadline: 24 hours</b><small>Your application is timestamped with a 24-hour review deadline.</small></div><button class="primary-btn" type="submit" '+(closed?'disabled':'')+'>Submit application →</button></div><div id="recruit-application-status" class="record-search-status" role="status" aria-live="polite">Your application has not been submitted.</div></section></form></section>';
+}
+function extractRecruitCv(){
+ const cv=$("recruit-cv-text"),status=$("recruit-cv-extract-status");
+ if(!cv||!cv.value.trim()){if(status)status.textContent="Paste your CV first.";return}
+ const text=cv.value,email=text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i),phone=text.match(/(?:\+?1[ .-]?)?(?:\(?\d{3}\)?[ .-]?)\d{3}[ .-]?\d{4}/);
+ const set=(name,value)=>{const el=document.querySelector('[name="'+name+'"]');if(el&&value&&!el.value.trim())el.value=value};
+ set("email",email?.[0]||"");set("phone",phone?.[0]||"");
+ const section=labels=>{const re=new RegExp("(?:^|\\n)\\s*(?:"+labels+")[^\\n]*\\n([\\s\\S]*?)(?=\\n\\s*[A-Z][A-Za-z /&-]{2,35}\\s*\\n|$)","i");const m=text.match(re);return m?m[1].trim():""};
+ set("education",section("education|qualifications|academic background"));set("employment_history",section("employment|professional experience|work experience|experience"));set("certifications",section("certifications|licenses|licences|training"));
+ if(status)status.textContent="Common details extracted where recognised. Review and correct them; your original CV remains in the file.";
+}
+
 function playerHomePage(){
  if(!playerCredential)return pageHead("SALTWATER · PLAYER ENTRY","Sign in required","Your personnel dashboard is available after an authenticated player session.","NO ACTIVE SESSION")+'<section class="panel"><h2>Player session required</h2><p>Sign in first. Saltwater will then read your profile and career records and select the appropriate interface.</p><button type="button" class="primary-btn" data-go="console">Open player sign-in</button></section>';
  const p=S.playerIdentity||{kind:"checking",label:"Checking personnel record",player:"Player"};
@@ -462,8 +495,7 @@ function playerHomePage(){
  '<section class="division-summary"><div><span class="eyebrow">AUTHENTICATED PLAYER</span><h2>'+esc(p.player||"Player")+'</h2><p>'+esc(p.label||"Checking personnel status")+'. '+(p.kind==="recruit"?"Recruit School is your starting workspace.":p.kind==="officer"?"Your serving-officer workspace is ready.":p.kind==="chief"?"Your command workspace is ready.":"Saltwater will not guess your rank or grant a role while personnel status is unverified.")+'</p></div><button type="button" class="quiet-btn" id="player-signout-button">Sign out</button></section>'+
  '<div class="metric-grid">'+fields.map(x=>metric(x[0],x[1],"Authoritative player record")).join("")+'</div>'+
  (p.kind==="checking"?'<section class="panel"><h2>Verifying personnel status</h2><p>Reading your profile and career records from the authenticated Saltwater runtime. No role is assigned by this screen.</p></section>':"")+
- (p.kind==="applicant"?'<section class="panel"><div class="eyebrow">RECRUITMENT · NEW APPLICATION</div><h2>Join Saltwater Police</h2><p>No recruit or serving-personnel record is linked to this player account. Complete this application confirmation to request entry as a recruit.</p><form id="recruit-application-form" class="record-search-form"><label for="recruit-applicant-name">Applicant name on player account</label><input id="recruit-applicant-name" value="'+esc(p.player||"Player")+'" readonly><label class="application-declaration"><input id="recruit-application-confirm" type="checkbox" required> I confirm that I want to apply to join Saltwater Police as a recruit. I understand this submits an application only and does not appoint me as a recruit.</label><button class="primary-btn" type="submit">Submit recruit application</button><div id="recruit-application-status" class="record-search-status" role="status">Your application will be recorded as pending review. No personnel record or police authority is created by submission.</div></form></section>':"")+
- (p.kind==="applicant-pending"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION RECEIVED</div><h2>Application pending review</h2><p>Your recruit intake request has been recorded. You are not yet an appointed recruit. The recruitment authority must review and decide the application.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
+ (p.kind==="applicant"?recruitApplicationPanel(p):"")+(p.kind==="applicant-pending"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION RECEIVED</div><h2>Application pending review</h2><p>Your recruit intake request has been recorded. You are not yet an appointed recruit. The recruitment authority must review and decide the application.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
  (p.kind==="applicant-rejected"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION OUTCOME</div><h2>Application not accepted</h2><p>The current recruitment record shows a rejected application. This screen cannot reverse an outcome.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
  (actions.length?'<div class="section-title-row"><div><div class="eyebrow">YOUR WORKSPACES</div><h2>'+(p.kind==="recruit"?"Recruit training and progression":p.kind==="chief"?"Command and operational workspaces":"Serving officer workspaces")+'</h2></div><span class="muted">Access remains permission-controlled</span></div><div class="feature-grid">'+actions.map(x=>'<button class="feature-card" data-go="'+x[0]+'"><span class="feature-overline">PERSONNEL WORKSPACE</span><b>'+x[1]+'</b><small>'+x[2]+'</small><span class="feature-link">Open workspace ↗</span></button>').join("")+'</div>':"")+
  (p.kind==="unconfirmed"?'<section class="panel"><h2>Personnel verification required</h2><p>The profile/career response did not contain a clear recruit or serving appointment status. Your account remains signed in, but Saltwater has not guessed your personnel category. Use the command console to inspect the returned records or resolve the missing personnel data.</p><pre class="terminal-output">'+esc((p.profile||"")+"\\n\\n"+(p.career||""))+'</pre><button type="button" class="primary-btn" data-go="console">Open player command console</button></section>':"")+
@@ -682,23 +714,30 @@ function render(){
   if(["inbox","sent","archive","notifications"].includes(S.bp41View||"inbox"))loadBp41Folder();
  }
  if(p==="console"){const signin=$("player-signin-form");if(signin)signin.onsubmit=signInPlayer;const command=$("player-command-form");if(command)command.onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
- if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;const application=$("recruit-application-form");if(application)application.onsubmit=submitRecruitApplication;}
+ if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;const application=$("recruit-application-form");if(application)application.onsubmit=submitRecruitApplication;const extract=$("recruit-cv-extract");if(extract)extract.onclick=extractRecruitCv;}
 }
 async function submitRecruitApplication(event){
  event.preventDefault();
- const confirmation=$("recruit-application-confirm"),status=$("recruit-application-status"),button=event.submitter;
- if(!playerCredential){status.textContent="Your session has expired. Sign in again before submitting.";return}
- if(!confirmation||!confirmation.checked){status.textContent="Confirm that you want to apply before submitting.";return}
- if(button){button.disabled=true;button.textContent="Submitting application…"}
- status.textContent="Submitting your recruit intake request to the Saltwater recruitment service…";
+ const form=$("recruit-application-form"),status=$("recruit-application-status"),button=event.submitter;
+ if(!playerCredential){status.textContent="Your session has expired. Sign in again.";return}
+ if(!form.checkValidity()){form.reportValidity();return}
+ const values=Object.fromEntries(new FormData(form).entries());
+ values.role_interests=Array.from(form.querySelectorAll('input[name="role_interests"]:checked')).map(x=>x.value);
+ values.declaration_confirmed=form.querySelector('input[name="declaration_confirmed"]').checked;
+ if(!values.role_interests.length){status.textContent="Select at least one police role interest.";return}
+ const birth=new Date(values.date_of_birth+"T00:00:00Z"),today=new Date();let age=today.getUTCFullYear()-birth.getUTCFullYear();
+ if(today.getUTCMonth()<birth.getUTCMonth()||(today.getUTCMonth()===birth.getUTCMonth()&&today.getUTCDate()<birth.getUTCDate()))age--;
+ if(age>35){status.textContent="Applicants must be 35 or younger. Your application has not been sent.";return}
+ if(today.getUTCMonth()!==0){status.textContent="Recruitment is closed. Applications reopen January 1.";return}
+ if(button){button.disabled=true;button.textContent="Saving application…"}
+ status.textContent="Saving your application and initial assessment to your Personnel File…";
  try{
-  const result=await playerCommandData("recruit");
-  status.textContent=result+" Your application is pending review; no recruit appointment has been created.";
-  await loadPlayerIdentity();
- }catch(error){
-  status.textContent=error.message||"Application submission failed. No application outcome is being assumed.";
-  if(/active play|player present/i.test(status.textContent))status.textContent+=" Start active play from the Player command console, then return and submit again.";
- }finally{if(button){button.disabled=false;button.textContent="Submit recruit application"}}
+  const response=await fetch(PLAYER_API+"/api/player/recruit-application",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify(values)});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.detail||"Recruit application could not be saved.");
+  status.textContent=data.message+" Decision deadline: "+new Date(data.decision_due_at).toLocaleString()+".";
+  S.playerIdentity={...S.playerIdentity,kind:"applicant-pending",label:"Application pending review",application:data};render();
+ }catch(error){status.textContent=error.message||"Application submission failed. No appointment was created."}
+ finally{if(button){button.disabled=false;button.textContent="Submit application →"}}
 }
 function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
