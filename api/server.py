@@ -109,7 +109,7 @@ player_sign_in_limiter = InProcessAttemptLimiter()
 
 
 class SignInRequest(BaseModel):
-    access_key: str = Field(min_length=32, max_length=256)
+    access_key: str = Field(min_length=13, max_length=256)
 
 
 class PlayerCommandRequest(BaseModel):
@@ -207,7 +207,7 @@ def bootstrap(payload: SignInRequest, request: Request, response: Response):
         expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
     except RuntimeError:
         raise HTTPException(status_code=503, detail="Player session unavailable.")
-    if len(expected) < 32:
+    if len(expected) < 13:
         raise HTTPException(status_code=503, detail="Player session unavailable.")
     if not hmac.compare_digest(payload.access_key, expected):
         player_sign_in_limiter.record_failure(client_key)
