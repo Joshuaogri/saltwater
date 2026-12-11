@@ -37,6 +37,7 @@ class BP15PlayerCaseCommandTests(unittest.TestCase):
             self.kernel, PlayerProfile("player-15", "Saltwater Player"),
             case_port=self.port,
         )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
 
     def test_case_show_reads_the_existing_case_ledger(self):
         result = self.interface.execute("case show SW-CASE-15")
@@ -44,6 +45,28 @@ class BP15PlayerCaseCommandTests(unittest.TestCase):
         self.assertIn("Terminal theft", result.message)
         self.assertIn("npc-director:owner-1", result.message)
         self.assertEqual(self.port.calls, [("show", "SW-CASE-15")])
+
+    def test_case_show_filters_each_detail_field_through_bp42(self):
+        decisions = []
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                decisions.append((action, resource, purpose)) is None
+                and resource != "case:SW-CASE-15/field/owner_ref"
+            )
+        )
+        result = self.interface.execute("case show SW-CASE-15")
+        self.assertTrue(result.ok, result.message)
+        self.assertIn("Terminal theft", result.message)
+        self.assertNotIn("npc-director:owner-1", result.message)
+        self.assertTrue(any(item[1].endswith("/field/title") for item in decisions))
+        self.assertTrue(any(item[1].endswith("/field/owner_ref") for item in decisions))
+
+    def test_case_show_fails_closed_when_bp42_field_authorizer_is_missing(self):
+        self.interface.set_bp42_authorizer(None)
+        result = self.interface.execute("case show SW-CASE-15")
+        self.assertTrue(result.ok)
+        self.assertNotIn("Terminal theft", result.message)
+        self.assertNotIn("npc-director:owner-1", result.message)
 
     def test_owner_assignment_uses_player_actor_current_tick_and_expected_owner(self):
         result = self.interface.execute(
