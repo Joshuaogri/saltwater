@@ -213,7 +213,9 @@ jobs:
                     ? "BP02 ROAD LOCATION CHOICES\nRoad: Crown Street\nRoad graph version: SW-GEO-V1\n1. NODE-A | Crown Street junction\n2. NODE-B | Crown Street junction\nThese are exact BP02 graph nodes."
                     : payload.command_text === "navigate car NODE-A NODE-B"
                       ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
-                      : null;
+                      : payload.command_text === "find address Unknown Avenue"
+                        ? "No matching address records."
+                        : null;
               if (!message) {
                 await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected property test command" }) });
                 return;
@@ -253,6 +255,34 @@ jobs:
             if (routeCommands.join("|") !== 'navigate road "Crown Street"|navigate car NODE-A NODE-B') {
               throw new Error("Road Navigation did not submit the exact read-only route command: " + routeCommands.join(", "));
             }
+            // Selecting a road from Universal Location Search must invoke exact BP02 junction lookup.
+            await page.locator("#universal-location-query").fill("Crown Street");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByRole("button", { name: /Crown Street/ }).first().click();
+            await page.locator("#road-location-status").getByText(/2 exact BP02 junction nodes found/).waitFor({ timeout: 10000 });
+            if (routeCommands.at(-1) !== 'navigate road "Crown Street"') {
+              throw new Error("Universal Location Search did not hand a selected road to BP02 junction lookup.");
+            }
+
+            // Selecting a parcel code must open the existing read-only BP04 Property Explorer.
+            await page.locator("#universal-location-query").fill("P001");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByRole("button", { name: /P001/ }).first().click();
+            await page.locator("#property-explorer-results").getByText(/Matches: 1/).waitFor({ timeout: 10000 });
+            if (propertyCommands.at(-1) !== "find property P001") {
+              throw new Error("Universal Location Search did not open the BP04 parcel lookup.");
+            }
+
+            // A non-atlas address must fall back to BP04, without inventing a map location.
+            await page.evaluate(() => { location.hash = "#map"; });
+            await page.locator("#universal-location-query").fill("Unknown Avenue");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText(/No matching address records/).waitFor({ timeout: 10000 });
+            if (propertyCommands.at(-1) !== "find address Unknown Avenue") {
+              throw new Error("Universal Location Search did not fall back to the read-only BP04 address lookup.");
+            }
+            console.log("PASS: Universal Location Search hands selected roads to BP02 and parcel codes to BP04.");
+            console.log("PASS: Universal Location Search falls back to BP04 for non-atlas address queries without fabricating map geometry.");
             console.log("PASS: City Explorer searches and focuses accepted atlas labels.");
             console.log("PASS: Property Explorer searches and inspects through the read-only BP04 lookup.");
             console.log("PASS: City Explorer road labels resolve to exact BP02 junction choices.");
