@@ -1000,7 +1000,8 @@ function setupMap(){
 function setupUniversalLocationSearch(){
  const form=$("universal-location-form"),input=$("universal-location-query"),status=$("universal-location-status"),results=$("universal-location-results");
  const map=$("map-image");
- let labels=[],svg=null,isReady=false;
+ let labels=[],svg=null,isReady=false,canonicalIndex=null;
+ const indexReady=fetch("./assets/city-explorer-index.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("City Explorer index HTTP "+r.status);return r.json()}).then(data=>{canonicalIndex=data;isReady=false;return true}).catch(()=>false);
  function classify(label){
   const key=label.trim().toLocaleLowerCase();
   const districts=new Set(["westgate","northbank","civic core","east harbour","greenfields","southworks","central market","old quays"]);
@@ -1041,6 +1042,17 @@ function setupUniversalLocationSearch(){
    svg=map.contentDocument&&map.contentDocument.documentElement;
    if(!svg)return false;
    const found=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
+   if(canonicalIndex&&canonicalIndex.categories){
+    const seen=new Set(found.map(x=>x.label.toLocaleLowerCase()));
+    for(const [key,kind] of [["districts","District"],["neighbourhoods","Neighbourhood"],["roads","Road / junction"],["landmarks","Place / landmark"]]){
+     for(const item of canonicalIndex.categories[key]||[]){
+      const name=(item.name||item.id||"").trim(),id=(item.id||"").trim();
+      if(!name||!id)continue;
+      const node=found.find(x=>x.label.toLocaleLowerCase()===name.toLocaleLowerCase()||x.label.toLocaleLowerCase().includes(name.toLocaleLowerCase())||x.label.toLocaleLowerCase().includes(id.toLocaleLowerCase()));
+      if(node&&!seen.has((name+" · "+id).toLocaleLowerCase())){found.push({node:node.node,label:name+" · "+id,kind});seen.add((name+" · "+id).toLocaleLowerCase());}
+     }
+    }
+   }
    if(!found.length){isReady=false;return false}
    labels=found;isReady=true;return true;
   }catch(_error){isReady=false;status.textContent="Atlas labels are still loading. You can also search a property or address through BP04.";return false}
@@ -1054,7 +1066,8 @@ function setupUniversalLocationSearch(){
   if(event)event.preventDefault();
   const q=input.value.trim();results.innerHTML="";
   if(q.length<2){status.textContent="Enter at least two characters.";return}
-  loadLabels();
+  await indexReady;
+  isReady=false;loadLabels();
   const matches=labels.filter(x=>x.label.toLocaleLowerCase().includes(q.toLocaleLowerCase())).slice(0,30);
   if(matches.length){
    status.textContent=matches.length+" atlas match(es) found. Select a result to focus the map or open its linked explorer.";
