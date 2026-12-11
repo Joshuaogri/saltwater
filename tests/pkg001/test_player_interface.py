@@ -400,6 +400,69 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(coverage.ok)
         self.assertEqual(coverage.message, "Access denied.")
 
+    def test_bp19_persisted_interview_mutations_require_action_scoped_bp42_grants(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            interview_store=PostgresInterviewStore(records),
+        )
+        denied_create = interface.execute(
+            'interview create INT-WRITE CASE-1 PERSON-1 "Protected interview"'
+        )
+        self.assertFalse(denied_create.ok)
+        self.assertEqual(denied_create.message, "Access denied.")
+        self.assertEqual(records.list(), ())
+
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action in {
+                "bp19.interview.create", "bp19.interview.update_state"
+            }
+        )
+        self.assertTrue(interface.execute(
+            'interview create INT-WRITE CASE-1 PERSON-1 "Protected interview"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-WRITE").ok)
+        denied_turn = interface.execute(
+            'interview turn INT-WRITE PERSON-1 ANSWER "Restricted turn"'
+        )
+        self.assertFalse(denied_turn.ok)
+        self.assertEqual(denied_turn.message, "Access denied.")
+        self.assertEqual(records.get("interview", "INT-WRITE").turns, ())
+
+    def test_bp20_persisted_surveillance_mutations_require_action_scoped_bp42_grants(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        denied_create = interface.execute(
+            'surveillance create OP-WRITE CASE-1 INV-1 AUTH-1 AREA-1 "Protected operation"'
+        )
+        self.assertFalse(denied_create.ok)
+        self.assertEqual(denied_create.message, "Access denied.")
+        self.assertEqual(records.list(), ())
+
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action in {
+                "bp20.surveillance.create",
+                "bp20.surveillance.add_source",
+                "bp20.surveillance.update_state",
+            }
+        )
+        self.assertTrue(interface.execute(
+            'surveillance create OP-WRITE CASE-1 INV-1 AUTH-1 AREA-1 "Protected operation"'
+        ).ok)
+        self.assertTrue(interface.execute(
+            'surveillance source OP-WRITE SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Narrow view"'
+        ).ok)
+        self.assertTrue(interface.execute("surveillance start OP-WRITE").ok)
+        denied_observation = interface.execute(
+            'surveillance observe OP-WRITE OBS-1 SRC-1 uncertain "Restricted observation" "Partial view"'
+        )
+        self.assertFalse(denied_observation.ok)
+        self.assertEqual(denied_observation.message, "Access denied.")
+        self.assertEqual(records.get("surveillance", "OP-WRITE").observations, ())
+
     def test_bp19_player_commands_cover_roles_notices_pause_derivatives_and_disputes(self):
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
