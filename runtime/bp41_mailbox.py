@@ -200,17 +200,42 @@ class BP41MailboxService:
             data.get("read_tick"), bool(data.get("archived", False)),
         )
 
-    def list_recipients(self, query: str = "") -> tuple[dict, ...]:
+    def list_recipients(self, query: str = "", *, actor_ref: str) -> tuple[dict, ...]:
+        self._require_access(
+            actor_ref, "mailbox.directory.read", "personnel:directory",
+            "mailbox_recipient_lookup",
+        )
         if self._recipient_lister is None:
             raise MailboxError("authoritative personnel directory is not connected")
-        return self._recipient_lister(query)
+        rows = self._recipient_lister(query)
+        visible = []
+        for row in rows:
+            recipient_ref = row.get("person_ref") if isinstance(row, dict) else None
+            if not isinstance(recipient_ref, str) or not _REF.fullmatch(recipient_ref):
+                continue
+            try:
+                self._require_access(
+                    actor_ref, "mailbox.recipient.read", recipient_ref,
+                    "mailbox_recipient_lookup",
+                )
+            except MailboxError:
+                continue
+            visible.append(row)
+        return tuple(visible)
 
-    def send(self, recipient_ref: str, subject: str, body: str) -> MailMessage:
+    def send(self, recipient_ref: str, subject: str, body: str, *, actor_ref: str) -> MailMessage:
+        self._require_access(
+            actor_ref, "mailbox.send", "mailbox:outbound", "mailbox_send",
+        )
         recipient_ref = self._text(recipient_ref, "recipient reference", 160)
         if not _REF.fullmatch(recipient_ref) or recipient_ref == self._player_ref:
             raise MailboxError("select an existing department recipient")
         if self._recipient_exists(recipient_ref) is not True:
             raise MailboxError("recipient is not present in the authoritative personnel directory")
+        self._require_access(
+            actor_ref, "mailbox.recipient.read", recipient_ref,
+            "mailbox_send",
+        )
         subject = self._text(subject, "subject", 200)
         body = self._text(body, "message", 8000)
         tick = self._now()
@@ -295,6 +320,16 @@ class BP41MailboxService:
         )
         return self._decode(record)
 
+    def _require_message_sources(self, data: dict, actor_ref: str) -> None:
+        source_ref = data.get("source_ref")
+        if source_ref is None:
+            return
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            raise MailboxError("mail source reference is invalid")
+        self._require_access(
+            actor_ref, "read", f"source:{source_ref}", "mailbox_source_read",
+        )
+
     def _require_access(self, actor_ref: str, action: str, resource: str, purpose: str) -> None:
         if actor_ref != self._player_ref:
             raise MailboxError("mailbox access is restricted to the active player actor")
@@ -331,6 +366,7 @@ class BP41MailboxService:
             if not isinstance(message_id, str):
                 raise MailboxError("mail record has an invalid message identifier")
             self._require_access(actor_ref, "mailbox.read", f"message:{message_id}", "mailbox_access")
+            self._require_message_sources(data, actor_ref)
             items.append(self._decode(row))
         return tuple(sorted(items, key=lambda m: (m.created_tick, str(m.message_id)), reverse=True))
 
@@ -346,6 +382,7 @@ class BP41MailboxService:
         if self._player_ref not in {data.get("sender_ref"), data.get("recipient_ref")}:
             raise MailboxError("message is not addressed to this player")
         self._require_access(actor_ref, "mailbox.read", f"message:{message_id}", "mailbox_access")
+        self._require_message_sources(data, actor_ref)
         if data.get("recipient_ref") == self._player_ref:
             return self.mark_read(message_id, actor_ref=actor_ref)
         return self._decode(record)
