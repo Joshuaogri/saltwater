@@ -55,6 +55,15 @@ class AcademyNpcDecisionTests(unittest.TestCase):
         )
         self.assertEqual(recommendation.outcome, "refer")
 
+    def test_registrar_refers_age_discrepancy_for_verification(self):
+        application = complete_application()
+        application["age_at_application"] = 36
+        recommendation = self.hr.review(
+            application, npc_ref="npc:academy:academy-registrar",
+        )
+        self.assertEqual(recommendation.outcome, "refer")
+        self.assertIn("not an automatic", recommendation.rationale)
+
     def test_commandant_alone_records_final_acceptance(self):
         application = complete_application()
         recommendation = self.hr.review(
