@@ -113,7 +113,7 @@ def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
         not isinstance(ref, str) or not ref.strip() for ref in source_refs
     ) or len(source_refs) != len(set(source_refs)):
         raise BP16AccessError("output source references must be unique non-empty strings")
-    source_required_channels = {"search", "count", "cache", "media", "report",
+    source_required_channels = {"dialogue", "search", "count", "cache", "media", "report",
                                 "notification", "export", "visualization"}
     if channel in source_required_channels and not source_refs:
         raise BP16AccessError("this output channel requires explicit source references")
