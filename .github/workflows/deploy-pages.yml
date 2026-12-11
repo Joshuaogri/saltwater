@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "data/geography/saltwater-geography-v1.json"
+      - "scripts/build_city_explorer_index.py"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -26,6 +28,11 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Build canonical City Explorer index
+        run: |
+          python scripts/build_city_explorer_index.py
+          python -m unittest tests/pkg001/test_city_explorer_index.py
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
