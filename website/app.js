@@ -416,9 +416,9 @@ async function loadInvestigations(){
 function consolePage(){
  return pageHead("BP40 · PLAYER INTERFACE","Player command console","Sign in with your private player access key, then send commands to the existing Saltwater game runtime.","RENDER PLAYER API")+
  note("Single-player sign-in","Enter the private access key you configured in Render. The key is sent only to the player API over HTTPS; the returned short-lived session credential stays in this page's memory and is not saved in browser storage. Refreshing the page requires signing in again.")+
- '<form id="player-signin-form" class="record-search-form"><label for="player-access-key">Player access key</label><div class="record-search-controls"><input id="player-access-key" type="password" minlength="12" maxlength="256" autocomplete="current-password" placeholder="Enter your private access key" required><button class="primary-btn" type="submit">Sign in</button></div><div id="player-signin-status" class="record-search-status" role="status">'+(playerCredential?"Player session is active in this page.":"Not signed in.")+'</div></form>'+
+ '<form id="player-signin-form" class="record-search-form"><label for="player-access-key">Player access key</label><div class="record-search-controls"><input id="player-access-key" type="password" minlength="32" maxlength="256" autocomplete="current-password" placeholder="Enter your private access key" required><button class="primary-btn" type="submit">Sign in</button></div><div id="player-signin-status" class="record-search-status" role="status">'+(playerCredential?"Player session is active in this page.":"Not signed in.")+'</div></form>'+
  '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP host","RENDER","Standalone player API")+metric("Session","IN MEMORY","Short-lived bearer credential")+'</div>'+
- '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/command</span><b>AUTHENTICATED GAME SESSION</b></div><div class="terminal-content"><pre tabindex="0" id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; session\n'+(playerCredential?"Player session active. Type help to begin.":"Sign in above to start your player session.")+'\nLocal screen navigation remains available.</pre><div id="player-command-output-pagination" class="result-pagination" aria-live="polite" aria-label="Command output pages"></div><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="256" autocomplete="off" placeholder="help, status, profile, recruit, dispatch…" aria-label="Player command"><button type="submit">Run</button></form></div></div>'+
+ '<div class="terminal"><div class="terminal-top"><span><i></i> saltwater://player/command</span><b>AUTHENTICATED GAME SESSION</b><button type="button" id="player-signout-button" class="terminal-signout" ${playerCredential?"":"disabled"}>Sign out</button></div><div class="terminal-content"><pre tabindex="0" id="player-command-output" class="terminal-output" role="status" aria-live="polite">saltwater &gt; session\n'+(playerCredential?"Player session active. Type help to begin.":"Sign in above to start your player session.")+'\nLocal screen navigation remains available.</pre><div id="player-command-output-pagination" class="result-pagination" aria-live="polite" aria-label="Command output pages"></div><form id="player-command-form" class="terminal-input"><label for="player-command-input">saltwater &gt;</label><input id="player-command-input" maxlength="256" autocomplete="off" placeholder="help, status, profile, recruit, dispatch…" aria-label="Player command"><button type="submit">Run</button></form></div></div>'+
  '<div class="two-col">'+panel("Local navigation","These open existing website screens without changing game state",list([["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open existing specialist screens"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
  panel("Supported backend commands","The existing command parser and PKG-005 authorization remain authoritative",list([["help · status · profile · career","Read player and runtime state"],["recruit · start · pause · resume · quit","Existing lifecycle and recruitment commands"],["dispatch · investigation · evidence","Existing domain commands; runtime permissions apply"],["find · inspect","Existing property and record lookups"],["workspace · workspaces · where","Player workspace navigation"]]))+'</div>';
 }
@@ -438,14 +438,38 @@ async function signInPlayer(event){
   const data=await response.json();
   if(!response.ok||!data.ok||!data.credential)throw new Error(data.detail||data.message||"Player sign-in failed.");
   playerCredential=data.credential;
+  const signout=$("player-signout-button");if(signout)signout.disabled=false;
   field.value="";
   status.textContent="Signed in as "+(data.player||"player")+". Session expires "+data.expires_at+".";
   if(output)output.textContent="saltwater > session\n"+(data.player||"Player")+" · session active.\nType help to begin.";
  }catch(error){
   playerCredential=null;
-  status.textContent=error.message||"Player sign-in failed. Check the key and try again.";
+  const signout=$("player-signout-button");if(signout)signout.disabled=true;
+  status.textContent="Player sign-in failed. Check the key and try again.";
  }finally{
   field.disabled=false;if(button)button.disabled=false;
+ }
+}
+async function signOutPlayer(){
+ const button=$("player-signout-button"),status=$("player-signin-status"),output=$("player-command-output");
+ if(!playerCredential||!button)return;
+ button.disabled=true;
+ let response;
+ try{
+  response=await fetch(PLAYER_API+"/api/player/logout",{
+   method:"POST",headers:{"Accept":"application/json","Authorization":"Bearer "+playerCredential}
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error("Sign-out could not be confirmed.");
+  playerCredential=null;
+  if(status)status.textContent="Signed out. The server session has been revoked.";
+  if(output)output.textContent="saltwater > session\nSigned out. Sign in again to continue.";
+ }catch(error){
+  if(response&&response.status===401)playerCredential=null;
+  if(status)status.textContent="Sign-out could not be confirmed. The session may remain active until expiry.";
+  if(output)output.textContent="saltwater > session\nSign-out could not be confirmed.";
+ }finally{
+  button.disabled=!playerCredential;
  }
 }
 function requiresGameplayConfirmation(raw){
@@ -497,7 +521,7 @@ async function runConsoleNavigation(event){
   });
   const data=await response.json();
   renderPagedText(output,null,"saltwater > "+raw+"\nSource command: "+raw+" | Retrieved "+new Date().toISOString()+" UTC\n"+(data.message||"Command unavailable."));
-  if(!response.ok){output.textContent+="\nRequest status: "+response.status;if(response.status===401){playerCredential=null;output.textContent+="\nSession expired. Sign in again above."}}
+  if(!response.ok){output.textContent+="\nRequest status: "+response.status;if(response.status===401){playerCredential=null;const signout=$("player-signout-button");if(signout)signout.disabled=true;output.textContent+="\nSession expired. Sign in again above."}}
  }catch(error){
   renderPagedText(output,null,"saltwater > "+raw+"\n"+(error.message||"Player API unavailable. No game command was executed."));
  }finally{
