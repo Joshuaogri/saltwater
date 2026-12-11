@@ -64,6 +64,18 @@ def _existing_event(cur, *, idempotency_key: str, event_kind: str,
     return str(row[1])
 
 
+def _source_resource(value: str) -> str:
+    source = _required(value, "source reference")
+    return source if source.startswith("source:") else f"source:{source}"
+
+
+def _require_linked_read(authorize: Callable, *, actor_kind: str, actor_ref: str,
+                         resource: str, purpose: str) -> None:
+    require_social_context_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        action="read", resource=resource, purpose=purpose,
+    )
+
 class BP36PostgresWriter:
     """Append-only BP36 writer gated by the real BP42 policy adapter.
 
@@ -113,6 +125,15 @@ class BP36PostgresWriter:
             resource="social_context:relationships",
             purpose="social_context_recording",
         )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=_source_resource(source_ref), purpose="social_context_relationship_source",
+        )
+        for person_id in person_ids:
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=f"person:{person_id}", purpose="social_context_relationship_party",
+            )
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
@@ -220,6 +241,10 @@ class BP36PostgresWriter:
             resource=f"relationship:{relationship_id}",
             purpose="social_context_recording",
         )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=_source_resource(source_ref), purpose="social_context_relationship_source",
+        )
         event_kind = f"RELATIONSHIP_{status}"
         payload = {"relationship_id": relationship_id, "status": status,
                    "verification": verification, "reason": reason}
@@ -319,6 +344,14 @@ class BP36PostgresWriter:
             resource=f"household:{household_id}",
             purpose="social_context_recording",
         )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=f"person:{person_id}", purpose="social_context_membership_source",
+        )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=_source_resource(source_ref), purpose="social_context_membership_source",
+        )
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
@@ -417,6 +450,10 @@ class BP36PostgresWriter:
             action="social_context.membership.end",
             resource=f"membership:{membership_id}",
             purpose="social_context_recording",
+        )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=_source_resource(source_ref), purpose="social_context_membership_source",
         )
         try:
             with self._connect() as conn:
@@ -674,6 +711,16 @@ class BP36PostgresWriter:
             resource="social_context:households",
             purpose="social_context_recording",
         )
+        _require_linked_read(
+            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            resource=_source_resource(source_ref), purpose="social_context_household_source",
+        )
+        if premises_ref is not None:
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=premises_ref if ":" in premises_ref else f"premises:{premises_ref}",
+                purpose="social_context_household_source",
+            )
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
