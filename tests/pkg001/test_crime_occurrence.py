@@ -1,6 +1,10 @@
 """BP09 deterministic crime-occurrence and hidden-truth boundary tests."""
 import unittest
 
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+)
+
 from runtime.crime_occurrence import (
     WorldLocation,
     WorldPerson,
@@ -85,14 +89,42 @@ class CrimeOccurrenceTests(unittest.TestCase):
     def test_same_seed_and_inputs_are_reproducible(self):
         self.assertEqual(self.generate(), self.generate())
 
-    def test_exact_bingo_is_required_for_hidden_truth_reveal(self):
+    def test_hidden_truth_reveal_requires_bp42_player_and_exact_bingo_grant(self):
         occurrence = self.generate()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.PLAYER, "reveal_hidden_truth", "hidden_truth",
+                "exact_bingo_reveal",
+            ),
+        ), InMemoryGameAccessAudit(), policy_version="bp42-crime-occurrence-reveal")
+        player = GameActor("player:1", GameActorKind.PLAYER)
         with self.assertRaises(PermissionError):
-            reveal_hidden_truth(occurrence, "who did it?")
+            reveal_hidden_truth(occurrence, "who did it?", actor=player, policy=policy)
+        with self.assertRaises(PermissionError):
+            reveal_hidden_truth(occurrence, "Bingo", actor=player, policy=policy)
         self.assertEqual(
-            reveal_hidden_truth(occurrence, "bingo")["perpetrator_person_id"],
+            reveal_hidden_truth(occurrence, "bingo", actor=player, policy=policy)["perpetrator_person_id"],
             occurrence.hidden_truth.perpetrator_person_id,
         )
+
+    def test_hidden_truth_reveal_denies_npc_director(self):
+        occurrence = self.generate()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "hidden_truth",
+                      "exact_bingo_reveal"),
+        ), InMemoryGameAccessAudit())
+        npc = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        with self.assertRaises(PermissionError):
+            reveal_hidden_truth(occurrence, "bingo", actor=npc, policy=policy)
+
+    def test_hidden_truth_reveal_denies_player_without_explicit_grant(self):
+        occurrence = self.generate()
+        player = GameActor("player:1", GameActorKind.PLAYER)
+        with self.assertRaises(PermissionError):
+            reveal_hidden_truth(
+                occurrence, "bingo", actor=player,
+                policy=GameAccessPolicy((), InMemoryGameAccessAudit()),
+            )
 
     def test_rejects_duplicate_or_insufficient_canonical_people(self):
         with self.assertRaises(ValueError):
