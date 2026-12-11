@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "48894116960": {
+        "commit": "2798ac79f0f2e6ff59a8ff9e3fafb8d108f57c5f",
+        "environment": "BP42-focused",
+        "executed_at": datetime(2026, 12, 11, 23, 1, 18, tzinfo=timezone.utc),
+    },
     "48892969385": {
         "commit": "d8ea907d7ce8d142407c2ce210b814236c7bff1d",
         "environment": "fast-investigation-job",
@@ -229,8 +234,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 88)
-        self.assertEqual(summary.partial, 23)
+        self.assertEqual(summary.passed, 91)
+        self.assertEqual(summary.partial, 20)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -240,7 +245,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 88)
+        self.assertEqual(len(passed), 91)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -292,7 +297,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 23)
+        self.assertEqual(len(partial), 20)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
