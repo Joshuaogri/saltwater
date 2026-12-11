@@ -24,7 +24,10 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
-from runtime.bp42_game_access import PostgresGameAccessAuditSink, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
+from runtime.bp42_game_access import (
+    PostgresGameAccessAuditSink, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID,
+    create_bp42_game_access_record_authorizer,
+)
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
@@ -564,17 +567,37 @@ def create_postgres_player_application(
     recruitment = PostgresRecruitmentService(connect)
     sessions = PostgresSessionLifecycle(connect)
     activation = PostgresPlayerActivationService(connect, sessions)
-    # BP38 is always composed with the central BP42 authorizer. When the
-    # trusted host has not supplied a player credential resolver, retain a
-    # fail-closed callback rather than leaving the durable application unable
-    # to start or silently bypassing record authorization.
-    if bp36_credential_for_player is None:
-        def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
-            return False
-    else:
-        authorize_bp38_record = create_bp36_postgres_authorizer(
+    # BP38 keeps player records on BP36. The shared in-game Director uses
+    # its credential-free, narrowly scoped BP42 policy only for Academy
+    # queue records; all other Director record access remains on the existing
+    # BP36 path or fails closed.
+    bp36_record_authorizer = (
+        create_bp36_postgres_authorizer(
             connect, bp36_credential_for_player, bp36_credential_for_npc_director,
         )
+        if bp36_credential_for_player is not None else None
+    )
+    simulation_director_holder = {"director": None}
+
+    def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+        if actor_ref == "npc-director:main":
+            director = simulation_director_holder["director"]
+            if director is None:
+                return False
+            try:
+                authorize_director = create_bp42_game_access_record_authorizer(
+                    director.game_access_policy, director.director_actor,
+                )
+                return authorize_director(actor_ref, action, resource, purpose)
+            except (TypeError, ValueError, RuntimeError):
+                return False
+        if bp36_record_authorizer is None:
+            return False
+        actor_kind = "player" if actor_ref.startswith("player:") else "npc-director"
+        return bp36_record_authorizer(
+            actor_kind, actor_ref, action, resource, purpose,
+        )
+
     bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
     # Reuse the same trusted BP36/BP42 player credential path for mailbox
     # actions when the host has not supplied a narrower mailbox callback.
@@ -816,6 +839,8 @@ def create_postgres_player_application(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
         ),
     )
+    simulation_director_holder["director"] = simulation_director
+
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
         simulation_director.game_access_policy.require(
             simulation_director.director_actor,
