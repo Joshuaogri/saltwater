@@ -43,7 +43,7 @@ The left navigation contains exactly BP01–BP15, each with its consolidated own
 
 Specialist views are nested under the correct active owner, not presented as additional blueprint divisions:
 
-- **BP02 — Connected city map:** one continuous city-wide map built from the canonical BP02 coordinates, road graph, district/neighbourhood boundaries, parcels and landmarks. It has light/dark themes, selectable layers, zoom/full-screen controls, an optional isometric 3D-style view, clickable roads and parcels, district/neighbourhood profiles and landmark selection. The detailed Master City Atlas v2 remains linked for its 1,474 building footprints and full property/building registers. Players are not sent to the source repository.
+- **BP02 — Connected city map:** one continuous city-wide map built from the canonical BP02 coordinates, road graph, district/neighbourhood boundaries, parcels and landmarks. It has light/dark themes, selectable layers, zoom/full-screen controls, gently curved road presentation, an optional isometric 3D-style view, clickable roads and parcels, district/neighbourhood profiles and landmark selection. The detailed Master City Atlas v2 remains linked for its 1,474 building footprints and full property/building registers. Players are not sent to the source repository.
 - **BP04 — Property & premises:** property/building/premises inventory and links to canonical map context.
 - **BP04 — Business directory:** business identities, sector catalogue, establishments, operating sites and canon minimum.
 - **BP04 — Organisations:** public bodies, healthcare, education, transport, logistics, utilities and civic institutions.
