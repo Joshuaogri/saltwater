@@ -1603,3 +1603,8 @@ SEC-AT-095 now has PARTIAL_EVIDENCE. A metadata-only incident lifecycle model re
 SEC-AT-106 now has PARTIAL_EVIDENCE. The BP39 checkpoint/recovery tables and capture/validation functions are revoked from PUBLIC, and the disposable PostgreSQL acceptance proves ordinary game roles cannot read the artifact tables or execute the functions. The same test deliberately corrupts a checkpoint manifest digest and confirms the manifest-identity integrity gate fails. PKG-001 disposable PostgreSQL validation #48787470452 step 30 completed SUCCESS.
 
 **Limitations:** the manifest currently uses MD5, there is no separately verified least-privileged backup operator role, and actual backup object storage, encryption and provider-level artifact ACLs are not verified. SEC-AT-106 remains PARTIAL_EVIDENCE.
+
+
+## 154. BP42 ledger count update — 2026-12-11
+
+The latest 142-row acceptance ledger records **2 VERIFIED**, **124 PARTIAL_EVIDENCE** and **16 OPEN_GAP**. SEC-AT-095 now has a tested incident lifecycle reference model, and SEC-AT-106 has a passing checkpoint-artifact ACL/tamper-detection acceptance step. Both remain partial because durable incident persistence and production backup artifact controls are not complete.
