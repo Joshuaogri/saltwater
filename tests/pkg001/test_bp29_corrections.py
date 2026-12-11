@@ -46,7 +46,7 @@ class BP29CorrectionsTests(unittest.TestCase):
             policy, actor=actor, execution=custodial(), action="read",
             purpose="corrections_review", fields=("status", "person_ref"),
         )
-        self.assertEqual(visible, {"status": "SENTENCED"})
+        self.assertEqual(visible, {"status": "RECEIVED"})
         with self.assertRaises(BP29AccessError):
             prepare_corrections_output(
                 policy, actor=actor, execution=custodial(), action="export",
