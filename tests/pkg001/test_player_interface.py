@@ -322,6 +322,25 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("I arrived before noon.", restored.message)
         self.assertIn("ACTIVE", restored.message)
 
+    def test_bp19_interview_create_requires_case_and_participant_source_reads(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            interview_store=PostgresInterviewStore(records),
+        )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "read" and resource == "source:CASE-RESTRICTED"
+            )
+        )
+        self.assertTrue(interface.execute("start").ok)
+        result = interface.execute(
+            'interview create INT-CASE-DENIED CASE-RESTRICTED PERSON-1 "Protected account"'
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(interface.interview_store.list(), ())
+        self.assertNotIn("INT-CASE-DENIED", result.message)
+
     def test_bp19_interview_list_hides_case_when_case_source_read_is_denied(self):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
