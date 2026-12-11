@@ -121,6 +121,7 @@ from runtime.npc_deployment_progression_scheduler import register_npc_deployment
 from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
 from runtime.bp36_postgres import BP36PostgresWriter
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
+from runtime.bp36_social_context import create_bp03_npc_source_authorizer
 
 
 def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
@@ -441,6 +442,7 @@ def create_postgres_player_application(
     npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
     bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
+    bp03_person_id_for_npc: Callable[[str], int | None] | None = None,
     training_record_store=None,
     mailbox_recipient_exists: Callable[[str], bool] | None = None,
     mailbox_npc_exists: Callable[[str], bool] | None = None,
@@ -479,6 +481,10 @@ def create_postgres_player_application(
         raise TypeError("bp36_credential_for_player must be a trusted callable")
     if bp36_credential_for_npc_director is not None and not callable(bp36_credential_for_npc_director):
         raise TypeError("bp36_credential_for_npc_director must be a trusted callable")
+    if bp03_person_id_for_npc is not None and not callable(bp03_person_id_for_npc):
+        raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
+    if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
+        raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
     if npc_investigation_task_action_provider is not None:
         if not callable(npc_investigation_task_action_provider):
             raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
@@ -579,7 +585,29 @@ def create_postgres_player_application(
         recipient_lister=mailbox_recipient_lister,
         authorize=mailbox_authorize,
     )
+    # NPC interview citations are checked against the NPC's canonical BP03
+    # knowledge projection through the same BP42 service credential path.
+    # The host owns the NPC-to-person identity mapping and opaque credential.
+    if npc_source_authorizer is None:
+        if bp03_person_id_for_npc is not None and bp36_credential_for_npc_director is not None:
+            authorize_bp03_npc_knowledge = create_bp36_postgres_authorizer(
+                connect,
+                bp36_credential_for_player or (lambda _actor_ref: None),
+                bp36_credential_for_npc_director,
+            )
+            npc_source_authorizer = create_bp03_npc_source_authorizer(
+                connect,
+                authorize_bp03_npc_knowledge,
+                bp03_person_id_for_npc,
+                director_actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
+            )
+        else:
+            # Never trust the NPC responder's self-declared known-source list
+            # when the trusted identity/credential composition is unavailable.
+            npc_source_authorizer = lambda _npc_ref, _source_ref, _tick: False
+
     command_options = {
+        "npc_source_authorizer": npc_source_authorizer,
         "interview_store": PostgresInterviewStore(
             bp38_records, actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
         ),
