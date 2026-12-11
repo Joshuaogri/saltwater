@@ -28,7 +28,7 @@ from runtime.postgres_security import (
     PostgresSessionVerifier,
 )
 from runtime.postgres_sessions import PostgresSessionLifecycle
-from runtime.security import AuthorizationService
+from runtime.security import AuthorizationService, SecurityAuditRecord
 
 
 def _connect():
@@ -138,6 +138,42 @@ def bootstrap(payload: SignInRequest, response: Response):
             "expires_at": session.expires_at.isoformat(),
             "player": "Winnersroadmap",
         }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Player session unavailable.")
+
+
+@app.post("/api/player/logout")
+def player_logout(authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Player session unavailable.")
+    credential = authorization[7:].strip()
+    if not credential or len(credential) > 512:
+        raise HTTPException(status_code=401, detail="Player session unavailable.")
+    connect = _connect
+    try:
+        verified = PostgresSessionVerifier(connect).verify(credential)
+        if verified is None or verified.principal_id != UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID")):
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+        now = datetime.now(timezone.utc)
+        revoked = PostgresSessionLifecycle(connect).revoke(
+            verified.session_id, principal_id=verified.principal_id, now=now
+        )
+        if not revoked:
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+        PostgresAuditSink(connect).append(SecurityAuditRecord(
+            principal_id=verified.principal_id,
+            session_id=verified.session_id,
+            action="session.logout",
+            resource=f"session:{verified.session_id}",
+            purpose="player_logout",
+            allowed=True,
+            reason="player_session_revoked",
+            policy_version=verified.policy_version,
+            decided_at=now,
+        ))
+        return {"ok": True}
     except HTTPException:
         raise
     except Exception:
