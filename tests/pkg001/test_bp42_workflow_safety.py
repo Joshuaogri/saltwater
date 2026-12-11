@@ -51,18 +51,18 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                 re.IGNORECASE,
             )),
         )
-        roots = (ROOT / "api", ROOT / "runtime", ROOT / "website")
         findings = []
-        for base in roots:
-            if not base.exists():
+        for path in ROOT.rglob("*"):
+            if not path.is_file() or path.suffix.lower() not in {
+                ".py", ".js", ".ts", ".tsx", ".json", ".sql", ".yml", ".yaml",
+                ".toml", ".sh", ".md", ".txt", ".env",
+            }:
                 continue
-            for path in base.rglob("*"):
-                if not path.is_file() or path.suffix.lower() not in {
-                    ".py", ".js", ".ts", ".tsx", ".json", ".sql", ".yml", ".yaml", ".toml",
-                }:
-                    continue
-                if "node_modules" in path.parts or "__pycache__" in path.parts or "tests" in path.parts:
-                    continue
+            if any(part in {
+                ".git", ".venv", "node_modules", "__pycache__", ".pytest_cache",
+                "dist", "build", "tests",
+            } for part in path.parts):
+                continue
                 try:
                     source = path.read_text(encoding="utf-8")
                 except (UnicodeDecodeError, OSError):
