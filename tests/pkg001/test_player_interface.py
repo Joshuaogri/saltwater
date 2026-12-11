@@ -541,10 +541,11 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         shown = interface.execute("interview show INT-NPC")
         self.assertIn("I saw the delivery van outside.", shown.message)
         self.assertIn("npc:person-1 | ANSWER | I saw the delivery van outside. | source: BP22:SCENE-1", shown.message)
-        self.assertEqual(calls[0][:4], (
-            "INT-NPC", "npc:person-1", "ANSWER", "What did you see?"
-        ))
         prompt = calls[0][0]
+        self.assertEqual(
+            (prompt.interview_id, calls[0][1], calls[0][2], calls[0][3]),
+            ("INT-NPC", "npc:person-1", "ANSWER", "What did you see?"),
+        )
         self.assertEqual(prompt.interview_id, "INT-NPC")
         self.assertEqual(prompt.state, "ACTIVE")
         self.assertFalse(hasattr(prompt, "turns"))
