@@ -278,9 +278,14 @@ class PostgresBP16PlayerService:
                 for turn in interview.turns
             ],
         }
+        interview_sources = tuple(dict.fromkeys(
+            (interview.interview_id,)
+            + tuple(turn.source_ref for turn in interview.turns if turn.source_ref)
+        ))
         safe = prepare_investigation_output(
             self._policy, actor_ref="player", investigation_id=investigation_id,
             channel="dialogue", purpose="view_investigation", payload=payload,
+            source_refs=interview_sources,
         )
         lines = [
             f"Interview {safe['interview_id']} | Case {safe['case_id']} | State {safe['state']}",
