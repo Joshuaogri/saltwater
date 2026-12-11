@@ -251,7 +251,8 @@ class BP41MailboxService:
             owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
             schema_version=1, payload=payload,
             references=(self._player_ref, recipient_ref),
-            source_ref=source_ref, actor_ref="player", recorded_tick=tick,
+            source_ref=source_ref, actor_ref=self._player_ref, recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
             idempotency_key=f"bp41-message:{message_id}",
         )
         return self._decode(record)
@@ -345,7 +346,7 @@ class BP41MailboxService:
     def list_folder(self, folder: str = "inbox", *, actor_ref: str) -> tuple[MailMessage, ...]:
         if folder not in {"inbox", "sent", "archive", "notifications"}:
             raise MailboxError("folder must be inbox, sent, archive or notifications")
-        records = self._store.list_records(self.OWNER, self.RECORD_TYPE)
+        records = self._store.list_records(self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref)
         items: list[MailMessage] = []
         for row in records:
             data = row.payload()
@@ -374,7 +375,7 @@ class BP41MailboxService:
         """Open a message for either participant; only recipient opens change read state."""
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
-        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref)
                        if row.payload().get("message_id") == str(message_id)), None)
         if record is None:
             raise MailboxError("message not found")
@@ -390,7 +391,7 @@ class BP41MailboxService:
     def mark_read(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
-        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref)
                        if row.payload().get("message_id") == str(message_id)), None)
         if record is None:
             raise MailboxError("message not found")
@@ -404,7 +405,8 @@ class BP41MailboxService:
         data["read_tick"] = tick
         corrected = self._store.correct_record(
             record.record_id, payload=data, source_ref=record.source_ref,
-            actor_ref="player", recorded_tick=tick,
+            actor_ref=self._player_ref, recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
             reason="recipient marked message as read",
             idempotency_key=f"bp41-read:{message_id}:{tick}",
         )
@@ -413,7 +415,7 @@ class BP41MailboxService:
     def archive(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
         if not isinstance(message_id, UUID):
             raise MailboxError("message ID must be a UUID")
-        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref)
                        if row.payload().get("message_id") == str(message_id)), None)
         if record is None:
             raise MailboxError("message not found")
@@ -427,7 +429,8 @@ class BP41MailboxService:
         data["archived"] = True
         corrected = self._store.correct_record(
             record.record_id, payload=data, source_ref=record.source_ref,
-            actor_ref="player", recorded_tick=tick,
+            actor_ref=self._player_ref, recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
             reason="recipient archived message",
             idempotency_key=f"bp41-archive:{message_id}:{tick}",
         )
