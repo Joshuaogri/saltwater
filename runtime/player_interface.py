@@ -304,76 +304,12 @@ class PlayerCommandInterface:
                         row.get("trading_name") or row.get("registered_name") or row["business_id"]
                         for row in detail["businesses"]
                     ) or "none linked"),
-                    f"Occupancies: {len(detail.get('occupancies', []))}",
-                    f"Access points / doors / locks: {len(detail.get('access_points', []))} / {len(detail.get('security_doors', []))} / {len(detail.get('security_locks', []))}",
-                    f"Access zones / groups: {len(detail.get('access_zones', []))} / {len(detail.get('access_groups', []))}",
-                    f"Utility connections / building systems: {len(detail.get('utility_connections', []))} / {len(detail.get('building_systems', []))}",
-                    f"Facilities contracts / service schedules: {len(detail.get('facility_contracts', []))} / {len(detail.get('service_schedules', []))}",
                     f"Geography: {detail['geography_binding']}",
                     f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
                     f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
                     f"Recorded / effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}",
                     f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
-                for occupancy in detail.get("occupancies", [])[:10]:
-                    lines.append(
-                        f"Occupancy {occupancy.get('occupancy_id')} | unit {occupancy.get('unit_id')} | "
-                        f"{occupancy.get('occupant_business_id') or occupancy.get('occupant_type')} | "
-                        f"{occupancy.get('occupancy_status')}"
-                    )
-                for access_point in detail.get("access_points", [])[:8]:
-                    lines.append(
-                        f"Access {access_point.get('access_point_id')} | {access_point.get('access_type')} | "
-                        f"{', '.join(access_point.get('access_modes') or [])}"
-                    )
-                for connection in detail.get("utility_connections", [])[:8]:
-                    lines.append(
-                        f"Utility {connection.get('utility_type')} | {connection.get('connection_state')} | "
-                        f"provider {connection.get('provider_organisation_id')}"
-                    )
-                for system in detail.get("building_systems", [])[:8]:
-                    lines.append(
-                        f"System {system.get('building_system_id')} | {system.get('system_type')} | "
-                        f"{system.get('system_status')} | {system.get('condition')}"
-                    )
-                for contract in detail.get("facility_contracts", [])[:8]:
-                    lines.append(
-                        f"Service {contract.get('service_type')} | {contract.get('contract_state')} | "
-                        f"provider {contract.get('service_provider_organisation_id')}"
-                    )
-                for schedule in detail.get("service_schedules", [])[:8]:
-                    lines.append(
-                        f"Service schedule {schedule.get('service_schedule_id')} | "
-                        f"{schedule.get('service_type')} | {schedule.get('schedule_state')}"
-                    )
-                impact_reader = getattr(lookup, "facility_dependency_impacts", None)
-                if callable(impact_reader):
-                    impact_detail = impact_reader(identifier)
-                    lines.append(
-                        f"Provider disruption impacts: {len(impact_detail.get('impacts', []))} | "
-                        f"source: {impact_detail.get('source_status')}"
-                    )
-                    for impact in impact_detail.get("impacts", [])[:10]:
-                        lines.append(
-                            f"Dependency {impact.get('dependency_type')} | "
-                            f"{impact.get('dependency_impact_status')} | "
-                            f"provider {impact.get('provider_organisation_id')} | "
-                            f"event {impact.get('provider_event_id') or 'no observed event'} | "
-                            f"source {impact.get('provider_event_source_ref') or impact.get('impact_evidence_source')}"
-                        )
-                staff_reader = getattr(lookup, "business_staff_detail", None)
-                if callable(staff_reader):
-                    for business in detail["businesses"][:10]:
-                        staff_detail = staff_reader(business["business_id"])
-                        lines.append(
-                            f"Staff at {business.get('trading_name') or business.get('registered_name') or business['business_id']}: "
-                            f"{len(staff_detail.get('staff', []))} | {staff_detail.get('source_status')}"
-                        )
-                        for staff in staff_detail.get("staff", [])[:10]:
-                            lines.append(
-                                f"  {staff.get('person_name') or staff.get('person_id')} | "
-                                f"{staff.get('role_title')} | {staff.get('employment_status')}"
-                            )
                 return CommandResult(True, "\n".join(lines))
             if entity_type == "address":
                 detail = lookup.address_detail(identifier)
@@ -396,10 +332,6 @@ class PlayerCommandInterface:
                     return CommandResult(True, "Business not found.")
                 business = detail["business"]
                 provenance = business.get("provenance", {})
-                staff_reader = getattr(lookup, "business_staff_detail", None)
-                staff_detail = staff_reader(identifier) if callable(staff_reader) else {
-                    "source_status": "BP33_LOOKUP_NOT_CONNECTED", "staff": []
-                }
                 lines = [
                     f"Business: {business['business_id']}",
                     f"Name: {business.get('trading_name') or business.get('registered_name')}",
@@ -407,26 +339,11 @@ class PlayerCommandInterface:
                     f"Status: {business.get('status')}",
                     f"Establishments: {len(detail['establishments'])}",
                     f"Staffing band: {business.get('employee_band') or 'not recorded'}",
-                    f"Staff records: {len(staff_detail.get('staff', []))} | source: {staff_detail.get('source_status')}",
-                    f"Occupancies: {len(detail.get('occupancies', []))}",
-                    f"Access groups: {len(detail.get('access_groups', []))}",
-                    f"Utility responsibilities: {len(detail.get('utility_responsibilities', []))}",
                     f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
                     f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
                     f"Recorded / effective time: {provenance.get('recorded_at') or provenance.get('effective_from') or 'not recorded'}",
                     f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
-                for staff in staff_detail.get("staff", [])[:20]:
-                    lines.append(
-                        f"Staff {staff.get('person_id')} | {staff.get('person_name') or 'name unavailable'} | "
-                        f"{staff.get('role_title')} | {staff.get('employment_status')} | "
-                        f"{staff.get('establishment_id') or 'organisation-level'}"
-                    )
-                for occupancy in detail.get("occupancies", [])[:10]:
-                    lines.append(
-                        f"Occupancy {occupancy.get('occupancy_id')} | unit {occupancy.get('unit_id')} | "
-                        f"{occupancy.get('occupancy_status')}"
-                    )
                 for row in detail["establishments"][:20]:
                     address = row.get("address") or {}
                     lines.append(
@@ -439,11 +356,12 @@ class PlayerCommandInterface:
             record = lookup.get(entity_type, identifier)
             if record is None:
                 return CommandResult(True, f"{entity_type.replace('_', ' ').title()} not found.")
+            # Access modes, door/floor locators and other physical-security
+            # details are not part of the ordinary player-facing lookup view.
             fields = (
                 "property_id", "building_id", "premises_id", "unit_id",
-                "access_point_id", "business_id", "establishment_id", "address_id",
-                "building_use", "primary_function", "unit_locator", "access_type",
-                "access_modes", "floor_name", "primary_use",
+                "business_id", "establishment_id", "address_id",
+                "building_use", "primary_function", "primary_use",
             )
             lines = [f"{entity_type.replace('_', ' ').title()}: {identifier}"]
             for field in fields:
