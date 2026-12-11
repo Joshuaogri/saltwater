@@ -236,6 +236,39 @@ class BP38RecordStoreTests(unittest.TestCase):
                        f"record:{record.record_id}/field/secret",
                        "canonical_record_field"), calls)
 
+    def test_postgres_create_requires_action_source_and_reference_grants_before_connecting(self):
+        calls = []
+        store = PostgresRecordStore(
+            lambda: calls.append("connected"),
+            authorize=lambda actor, action, resource, purpose: action != "create",
+        )
+        with self.assertRaisesRegex(RecordStoreError, "write access denied"):
+            store.create_record(
+                owner_domain="investigations", record_type="suspect.role",
+                schema_version=1, payload={"role": "witness"},
+                references=["case:CASE-1"], source_ref="source:bp18-1",
+                actor_ref="npc-director:investigations",
+                authorization_actor_ref="player:1", recorded_tick=1,
+                idempotency_key="bp38:denied:create",
+            )
+        self.assertEqual(calls, [])
+
+    def test_postgres_create_denies_unreadable_linked_reference_before_connecting(self):
+        calls = []
+        def authorize(actor, action, resource, purpose):
+            return resource != "case:CASE-1"
+        store = PostgresRecordStore(lambda: calls.append("connected"), authorize=authorize)
+        with self.assertRaisesRegex(RecordStoreError, "reference access denied"):
+            store.create_record(
+                owner_domain="investigations", record_type="suspect.role",
+                schema_version=1, payload={"role": "witness"},
+                references=["case:CASE-1"], source_ref="source:bp18-1",
+                actor_ref="npc-director:investigations",
+                authorization_actor_ref="player:1", recorded_tick=1,
+                idempotency_key="bp38:denied:reference",
+            )
+        self.assertEqual(calls, [])
+
     def test_postgres_read_fails_when_source_permission_is_revoked(self):
         from uuid import uuid4
         def authorize(actor, action, resource, purpose):
@@ -267,7 +300,7 @@ class BP38RecordStoreTests(unittest.TestCase):
                 owner_domain="investigations", record_type="suspect.role",
                 schema_version=1, payload={"role_id": "sr-1"},
                 references=["case:CASE-1"], source_ref="source:bp18-1",
-                actor_ref="invalid-actor", recorded_tick=1,
+                actor_ref="invalid-actor", authorization_actor_ref="player:1", recorded_tick=1,
                 idempotency_key="bp18:create:1",
             )
         self.assertEqual(calls, [])
@@ -279,7 +312,7 @@ class BP38RecordStoreTests(unittest.TestCase):
         with self.assertRaises(RecordStoreError):
             store.correct_record(
                 "not-a-uuid", payload={"text": "corrected"},
-                source_ref="source:correction", actor_ref="player",
+                source_ref="source:correction", actor_ref="player", authorization_actor_ref="player:1",
                 recorded_tick=11, reason="correction",
                 idempotency_key="bp18:correction:1",
             )
@@ -291,7 +324,7 @@ class BP38RecordStoreTests(unittest.TestCase):
         with self.assertRaises(RecordStoreError):
             store.correct_record(
                 __import__("uuid").uuid4(), payload={"text": "corrected"},
-                source_ref="source:correction", actor_ref="officer:7",
+                source_ref="source:correction", actor_ref="officer:7", authorization_actor_ref="player:1",
                 recorded_tick=11, reason="correction",
                 idempotency_key="bp18:correction:2",
             )
