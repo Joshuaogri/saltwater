@@ -75,6 +75,8 @@ on:
       - "tests/pkg001/test_bp10_field_activity_read.py"
       - "tests/pkg001/test_bp09_resource_service.py"
       - "tests/pkg001/test_bp41_mailbox.py"
+      - "website/tests/bp42-output-routes.test.js"
+      - "website/tests/bp42-browser-output.test.js"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
   workflow_dispatch:
