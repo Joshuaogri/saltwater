@@ -137,7 +137,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         )
         self.audit.append(record)
 
-        denied = PostgresAuditReader(connect, lambda actor, action, resource, purpose: False)
+        denied = PostgresAuditReader(connect, lambda actor, action, resource, purpose: False, lambda *args: None)
         with self.assertRaises(PermissionError):
             denied.recent(actor_ref="player:unprivileged", limit=10)
 
@@ -146,7 +146,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
             calls.append((actor, action, resource, purpose))
             return True
 
-        reader = PostgresAuditReader(connect, authorize)
+        recorded = []\n        reader = PostgresAuditReader(connect, authorize, lambda *args: recorded.append(args))
         rows = reader.recent(
             actor_ref="operator:audit-reviewer",
             limit=10,
@@ -156,7 +156,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(row["allowed"] is False for row in rows))
         self.assertTrue(any(row["action"] == "bp42.audit.review_fixture" for row in rows))
-        self.assertEqual(calls, [(
+        self.assertEqual(recorded, [calls[0]])\n        self.assertEqual(calls, [(
             "operator:audit-reviewer", "audit.read",
             "security-audit", "security_audit_review",
         )])
