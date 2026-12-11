@@ -34,6 +34,7 @@ class Repository:
     def record_head_decision(self, application_id, *, npc_ref, decision, recorded_at):
         self.head_records.append((application_id, npc_ref, decision, recorded_at))
         self.application["academy_head_decision"] = decision
+        self.application["academy_head_npc_ref"] = npc_ref
         self.application["academy_workflow_status"] = (
             "accepted" if decision.outcome == "accept" else "rejected"
         )
@@ -71,11 +72,15 @@ class Head:
 
 
 class Appointment:
-    def __init__(self):
+    def __init__(self, fail_once=False):
         self.calls = []
+        self.fail_once = fail_once
 
     def appoint_after_academy_approval(self, application_id, *, academy_head_ref, idempotency_key):
         self.calls.append((application_id, academy_head_ref, idempotency_key))
+        if self.fail_once:
+            self.fail_once = False
+            raise RuntimeError("temporary appointment service failure")
 
 
 class AcademyRecruitmentWorkflowTests(unittest.TestCase):
@@ -127,6 +132,30 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.assertEqual(self.workflow.process_application("application-4"), "awaiting_hr_follow_up")
         self.assertEqual(self.head.calls, [])
         self.assertEqual(self.appointment.calls, [])
+
+    def test_missing_head_does_not_repeat_completed_hr_review(self):
+        workflow = AcademyRecruitmentWorkflow(
+            self.repo, Staff({"academy_hr_officer": "person:101"}),
+            self.hr, self.head, self.appointment,
+        )
+        self.assertEqual(workflow.process_application("application-6"), "awaiting_academy_head")
+        self.assertEqual(len(self.hr.calls), 1)
+        self.assertEqual(workflow.process_application("application-6"), "awaiting_academy_head")
+        self.assertEqual(len(self.hr.calls), 1)
+
+    def test_appointment_retry_does_not_repeat_either_npc_decision(self):
+        appointment = Appointment(fail_once=True)
+        workflow = AcademyRecruitmentWorkflow(
+            self.repo, Staff(), self.hr, self.head, appointment,
+        )
+        with self.assertRaises(RuntimeError):
+            workflow.process_application("application-7")
+        self.assertEqual(self.repo.application["academy_workflow_status"], "accepted")
+        self.assertEqual(workflow.process_application("application-7"), "appointed")
+        self.assertEqual(len(self.hr.calls), 1)
+        self.assertEqual(len(self.head.calls), 1)
+        self.assertEqual(len(appointment.calls), 2)
+        self.assertEqual(appointment.calls[0][2], appointment.calls[1][2])
 
     def test_naive_timestamps_are_rejected(self):
         with self.assertRaises(ValueError):
