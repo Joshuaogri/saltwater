@@ -3,7 +3,7 @@ import unittest
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
 )
-from runtime.bp16_access import BP16AccessError, require_investigation_access, prepare_investigation_output
+from runtime.bp16_access import BP16AccessError, require_investigation_access, require_source_read, prepare_investigation_output
 
 
 class BP16AccessTests(unittest.TestCase):
@@ -15,6 +15,29 @@ class BP16AccessTests(unittest.TestCase):
                 action="read", investigation_id="INV-1", purpose="assigned_casework")
         self.assertEqual(len(audit.records), 1)
         self.assertFalse(audit.records[0].allowed)
+
+    def test_reviewer_case_access_does_not_grant_restricted_source_or_reveal_person_role(self):
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                "investigation:INV-REVIEW", "view_investigation", True),
+        ), audit, policy_version="bp42-reviewer-source-boundary")
+        # A reviewer with case-level access still needs an independent BP42
+        # source-read grant; assignment or case access is not source clearance.
+        require_investigation_access(
+            policy, actor_ref="npc-director:reviewer-1", action="read",
+            investigation_id="INV-REVIEW", purpose="view_investigation",
+        )
+        with self.assertRaises(BP16AccessError) as denied:
+            require_source_read(
+                policy, actor_ref="npc-director:reviewer-1",
+                source_ref="BP18:PERSON-RESTRICTED-SUSPECT",
+                purpose="specialist_owner_record_read",
+            )
+        self.assertNotIn("PERSON-RESTRICTED-SUSPECT", str(denied.exception))
+        self.assertNotIn("SUSPECT", str(denied.exception))
+        self.assertFalse(audit.records[-1].allowed)
+        self.assertEqual(audit.records[-1].actor_ref, "npc-director:reviewer-1")
 
     def test_explicit_grant_allows_only_scoped_action_resource_and_purpose(self):
         audit = InMemoryGameAccessAudit()
