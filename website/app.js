@@ -1058,9 +1058,12 @@ function setupCityAreaProfiles(index){
   }
   let point;
   try{point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;point=point.matrixTransform(svg.getScreenCTM().inverse())}catch(_){return}
+  const rect=districtRects.find(x=>{const b=x.getBBox();return point.x>=b.x&&point.x<=b.x+b.width&&point.y>=b.y&&point.y<=b.y+b.height});
+  if(rect){const b=rect.getBBox(),edge=Math.min(Math.abs(point.x-b.x),Math.abs(point.x-(b.x+b.width)),Math.abs(point.y-b.y),Math.abs(point.y-(b.y+b.height)));
+   if(edge<=18){const item=districtById.get(rect.dataset.cityAreaId);if(item){showArea("District",item,rect);return}}
+  }
   const areaPath=boundaryPaths.find(path=>{try{return path.isPointInFill(point)}catch(_){return false}});
   if(areaPath){const item=neighbourhoods.find(x=>x.id===areaPath.dataset.cityAreaId);if(item){showArea("Neighbourhood",item,areaPath);return}}
-  const rect=districtRects.find(x=>{const b=x.getBBox();return point.x>=b.x&&point.x<=b.x+b.width&&point.y>=b.y&&point.y<=b.y+b.height});
   if(rect){const item=districtById.get(rect.dataset.cityAreaId);if(item)showArea("District",item,rect)}
  },true);
  close.onclick=()=>{profile.hidden=true;highlight(null)};
