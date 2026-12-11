@@ -12,6 +12,7 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         self.interface = PlayerCommandInterface(
             self.kernel, PlayerProfile("player-1", "Saltwater Player")
         )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
         self.assertTrue(self.interface.execute("start").ok)
@@ -241,6 +242,67 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         self.assertFalse(denied.ok)
         self.assertIn("BP42 access denied", denied.message)
         self.assertEqual(interface._academy_instructor_conversations, {})
+
+    def test_training_list_filters_learner_records_by_record_and_person_grants(self):
+        self._course()
+        self.assertTrue(self.interface.execute(
+            'training enrol TR-LIST PERSON-LIST COURSE-32 1 "Enrol learner"'
+        ).ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "list" and resource == "training:register"
+            )
+        )
+        hidden = self.interface.execute("training list")
+        self.assertTrue(hidden.ok, hidden.message)
+        self.assertNotIn("TR-LIST", hidden.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                (action == "list" and resource == "training:register")
+                or (action == "read" and resource in {
+                    "training-record:TR-LIST", "person:PERSON-LIST"
+                })
+            )
+        )
+        visible = self.interface.execute("training list")
+        self.assertIn("TR-LIST", visible.message)
+
+    def test_training_show_and_mutations_require_record_and_person_scope(self):
+        self._course()
+        self.assertTrue(self.interface.execute(
+            'training enrol TR-SCOPE PERSON-SCOPE COURSE-32 1 "Enrol learner"'
+        ).ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "training-record:TR-SCOPE"
+            )
+        )
+        hidden = self.interface.execute("training show TR-SCOPE")
+        self.assertFalse(hidden.ok)
+        self.assertIn("BP42 access denied", hidden.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "person:PERSON-SCOPE"
+            )
+        )
+        denied = self.interface.execute(
+            'training attendance TR-SCOPE SESSION-1 ATTENDED "Attended class"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertEqual(self.interface._training_records["TR-SCOPE"].attendance, ())
+
+    def test_training_course_registration_and_enrolment_fail_closed_without_action_grants(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: False)
+        course = self.interface.execute(
+            'training course COURSE-DENIED 1 "Denied course" AUTH-1 - - "Test denial"'
+        )
+        self.assertFalse(course.ok)
+        self.assertNotIn(("COURSE-DENIED", "1"), self.interface._training_courses)
 
     def test_academy_my_training_command_grammar(self):
         self.assertTrue(parse_player_command("academy my-training").ok)
