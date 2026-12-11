@@ -71,7 +71,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - [x] Add `navigate car|walk <origin-id> <destination-id>` as a read-only player command and add a route-preview panel to City Explorer.
 - [x] Return ordered road legs, canonical node IDs, source road labels where recorded, total fictional distance, BP02 release and graph version.
 - [x] Keep endpoint resolution exact. A direct canonical road-node ID is accepted; an access-point ID must resolve through the existing approved connector function. Candidate proximity is never treated as a usable entrance.
-- [ ] Complete the new backend unit tests and Chromium route-preview test in GitHub Actions before treating this slice as verified.
+- [x] Backend route-preview unit tests and Python compilation passed in [fast-feedback run 48852871953](https://github.com/Joshuaogri/saltwater/actions/runs/48852871953); the `fast-patrol-operations` group passed. The live City Explorer, Property Explorer and Road Navigation Chromium checks passed in [run 48852439190, attempt 2](https://github.com/Joshuaogri/saltwater/actions/runs/48852439190). The overall fast-feedback workflow still has an unrelated BP12 incident-command bounded-expiry test failure.
 - [ ] Improve user-friendly origin/destination selection from map labels/property records after an authoritative ID resolver is available; do not fuzzy-match or infer access nodes.
 
 ### Slice 3 — Actual player movement (separate approval gate)
@@ -104,7 +104,7 @@ The current input requires exact canonical IDs. Natural-language place lookup an
 - The website already has a Master City Atlas workspace with zoom controls.
 - The atlas is a static SVG visualisation (SW-GEO-V1 / SW-PROPERTY-WORLD-V1), approximately 1.44 MB, showing map labels and parcel/building references.
 - The website already has a read-only find property / find address / inspect property / inspect address path through the authenticated player API and BP04 lookup.
-- The current property workspace is primarily an overview; it is not yet a complete search-and-inspection explorer.
-- The current atlas is not an interactive route planner.
-- The existing deterministic route planner is used by patrol-routing services. Its use for player travel requires an explicit service and movement integration; it must not be assumed to provide an already working player-driving feature.
+- The Property Explorer now provides read-only search and exact-ID inspection through the existing BP04 lookup.
+- The City Explorer now searches and focuses atlas labels. Road Navigation provides a text-first route preview; it does not yet draw a route overlay on the atlas.
+- The player route-preview service is separate from patrol execution and reuses the deterministic graph algorithm. Actual driving remains unimplemented and requires BP35/BP37 movement integration.
 - No implementation or live data change is implied by this scope document.
