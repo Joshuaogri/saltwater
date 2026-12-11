@@ -62,6 +62,18 @@ class PostgresTextRecords:
         self._port = records_port
         self._operator_capacity = operator_capacity
 
+    @staticmethod
+    def _source_resource(source_ref: str) -> str:
+        source = PostgresTextRecords._text(source_ref, "source_ref", 200)
+        return source if source.startswith("source:") else f"source:{source}"
+
+    def _require_source_access(self, credential: str, record: dict) -> None:
+        if not isinstance(record, dict):
+            raise TextRecordError("text-record source metadata is unavailable")
+        self._require(credential, "read", self._source_resource(record.get("source_ref")))
+        speaker_ref = record.get("speaker_ref")
+        if speaker_ref:
+            self._require(credential, "read", self._text(speaker_ref, "speaker_ref", 200))
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
             raise TextRecordError("an authenticated operator credential is required")
@@ -141,7 +153,7 @@ class PostgresTextRecords:
             "content_mode": "text_only",
             "audio_payload": None,
         }
-        decision = self._require(credential, "bp11.text_record.create", f"source:{payload['source_ref']}")
+        decision = self._require(credential, "bp11.text_record.create", self._source_resource(payload["source_ref"]))
         payload["actor_ref"] = self._actor_ref(payload["actor_ref"], decision)
         assert_operator_action_available(
             self._operator_capacity, actor_ref=payload["actor_ref"],
@@ -183,7 +195,7 @@ class PostgresTextRecords:
             "effective_tick": tick, "idempotency_key": self._key(idempotency_key),
         }
         decision = self._require(
-            credential, "bp11.text_record.gap.record", f"source:{payload['source_ref']}"
+            credential, "bp11.text_record.gap.record", self._source_resource(payload["source_ref"])
         )
         payload["actor_ref"] = self._actor_ref(payload["actor_ref"], decision)
         assert_operator_action_available(
@@ -255,6 +267,7 @@ class PostgresTextRecords:
         )
         if not isinstance(result, dict):
             raise TextRecordError("text-record reader returned an invalid result")
+        self._require_source_access(credential, result)
         return self._redact(result, credential=credential, record_id=record_id)
 
     def export(
@@ -278,6 +291,17 @@ class PostgresTextRecords:
             self._operator_capacity, actor_ref=payload["actor_ref"],
             action_code="text_record.export", effective_tick=payload["effective_tick"],
         )
+        # Resolve the canonical source before invoking an exporter: a stored
+        # text-record grant must not preserve access after source revocation.
+        source_read = self._require(
+            credential, "bp11.text_record.read", f"text-record:{record_id}"
+        )
+        source_record = self._port.read_text_record(
+            record_id, actor_ref=self._decision_actor(source_read),
+            purpose="police_workflow", effective_tick=payload["effective_tick"],
+            idempotency_key=payload["idempotency_key"] + ":source-check",
+        )
+        self._require_source_access(credential, source_record)
         result = self._port.export_text_record(record_id, **payload)
         if not isinstance(result, dict):
             raise TextRecordError("text-record exporter returned an invalid result")
