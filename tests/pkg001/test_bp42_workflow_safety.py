@@ -92,7 +92,7 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
             "/api/player/bootstrap", "/api/player/logout", "/api/player/command",
         }.issubset(route_paths))
         self.assertFalse(any(
-            any(token in path.casefold() for token in ("download", "export", "media"))
+            any(token in path.casefold() for token in ("upload", "download", "export", "media", "attachment", "thumbnail", "ocr", "transcript", "caption"))
             for path in route_paths
         ))
 
