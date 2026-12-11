@@ -310,7 +310,13 @@ class PostgresRecordStore:
 
     @staticmethod
     def _record_resource(record: CanonicalRecord) -> str:
-        return f"record:{record.owner_domain}:{record.record_type}:{record.record_id}"
+        base = f"record:{record.owner_domain}:{record.record_type}:{record.record_id}"
+        # Academy Director authority is limited to Personnel Files that carry
+        # the durable pending-review marker. A guessed record UUID without
+        # that marker does not match the Director's BP42 grant.
+        if "academy-hr-queue:pending" in record.references:
+            return f"{base}/academy-queue/pending"
+        return base
 
     def _require_read(self, actor_ref: str, record: CanonicalRecord) -> CanonicalRecord:
         actor = self._policy_actor(actor_ref)
