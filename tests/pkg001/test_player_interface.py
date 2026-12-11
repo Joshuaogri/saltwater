@@ -800,6 +800,50 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertNotIn("secret-host", result.message)
         self.assertNotIn("token=", result.message)
 
+    def test_chief_shortlist_requires_candidate_read_for_every_disclosed_personnel_record(self):
+        class FakeCycle:
+            def __init__(self):
+                self.opened = False
+                self.rendered = False
+
+            def open_for_current_outgoing_term(self):
+                self.opened = True
+
+            def current_cycle(self):
+                return (
+                    uuid4(),
+                    (
+                        {"personnel_id": "PERSONNEL-1"},
+                        {"personnel_id": "PERSONNEL-2"},
+                    ),
+                    "service_year_interview",
+                )
+
+            def render_current_cycle(self):
+                self.rendered = True
+                return "Confidential Chief shortlist"
+
+        cycle = FakeCycle()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, chief_selection_cycle=cycle,
+        )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp05.chief.selection.read"
+                or (
+                    action == "bp05.chief.selection.candidate.read"
+                    and resource == "personnel:PERSONNEL-1"
+                )
+            )
+        )
+
+        result = interface.execute("chief selection")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertTrue(cycle.opened)
+        self.assertFalse(cycle.rendered)
+
     def test_backend_exception_details_are_not_exposed_by_chief(self):
         class BrokenRenewal:
             def pending_offer(self):
