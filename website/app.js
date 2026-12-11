@@ -1113,8 +1113,14 @@ function setupCityExplorerIndex(){
  fetch("./assets/city-explorer-index.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Index HTTP "+r.status);return r.json()}).then(data=>{
   index=data;
   const atlas=$("map-image");
-  if(atlas&&atlas.contentDocument)setupCityAreaProfiles(index);
-  else if(atlas)atlas.addEventListener("load",()=>setupCityAreaProfiles(index),{once:true});
+  if(atlas){
+   let attempts=0;
+   const attachAreaProfiles=()=>{
+    if(atlas.contentDocument){setupCityAreaProfiles(index);return}
+    if(attempts++<40)window.setTimeout(attachAreaProfiles,100);
+   };
+   attachAreaProfiles();
+  }
   for(const key of ["districts","neighbourhoods","roads","landmarks"]){
    if(!Array.isArray((data.categories||{})[key])||(data.counts||{})[key]!==data.categories[key].length)throw new Error("Invalid "+key+" collection in canonical index");
   }
