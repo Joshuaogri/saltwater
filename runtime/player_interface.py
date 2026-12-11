@@ -1616,21 +1616,35 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                lines = [
-                    f"BUDGET {b.budget_ref} | {b.currency} {b.approved_minor} | authority {b.authority_ref}"
-                    for b in self._finance_budgets.values()
-                ]
-                lines.extend(
-                    f"COMMITMENT {c.commitment_ref} | {c.amount_minor} | {c.status} | budget {c.budget_ref}"
-                    for c in self._finance_commitments.values()
-                )
-                lines.extend(
-                    f"JOURNAL {j.journal_ref} | {j.currency} | source {j.source_ref}"
-                    for j in self._finance_journals.values()
-                )
-                return CommandResult(True, "\n".join(lines) if lines else "No finance budgets, commitments or journals.")
+                self._bp42_require("list", "finance:register", "bp34_finance:list")
+                lines = []
+                for item in self._finance_budgets.values():
+                    if self._bp42_allowed("read", f"budget:{item.budget_ref}", "bp34_finance:list:budget"):
+                        lines.append(
+                            f"BUDGET {item.budget_ref} | {item.currency} {item.approved_minor} | authority {item.authority_ref}"
+                        )
+                for item in self._finance_commitments.values():
+                    if (
+                        self._bp42_allowed("read", f"commitment:{item.commitment_ref}", "bp34_finance:list:commitment")
+                        and self._bp42_allowed("read", f"budget:{item.budget_ref}", "bp34_finance:list:budget")
+                        and self._bp42_allowed("read", f"source:{item.source_ref}", "bp34_finance:list:source")
+                    ):
+                        lines.append(
+                            f"COMMITMENT {item.commitment_ref} | {item.amount_minor} | {item.status} | budget {item.budget_ref}"
+                        )
+                for item in self._finance_journals.values():
+                    if (
+                        self._bp42_allowed("read", f"journal:{item.journal_ref}", "bp34_finance:list:journal")
+                        and self._bp42_allowed("read", f"source:{item.source_ref}", "bp34_finance:list:source")
+                    ):
+                        lines.append(
+                            f"JOURNAL {item.journal_ref} | {item.currency} | source {item.source_ref}"
+                        )
+                return CommandResult(True, "\n".join(lines) if lines else "No accessible finance budgets, commitments or journals.")
             if action == "budget":
+                self._bp42_require("bp34.finance.budget.create", "finance:register", "bp34_finance:budget")
                 budget_ref, currency, amount, authority, start, end = arguments[1:]
+                self._bp42_require("read", f"authority:{authority}", "bp34_finance:budget:authority")
                 if budget_ref in self._finance_budgets:
                     return CommandResult(False, "That budget reference already exists.")
                 self._advance_interview_tick()
@@ -1643,9 +1657,12 @@ class PlayerCommandInterface:
                 self._finance_budgets[budget_ref] = budget
                 return CommandResult(True, f"Budget {budget_ref} registered: {budget.currency} {budget.approved_minor} minor units.")
             if action == "budget-show":
-                budget = self._finance_budgets.get(arguments[1])
+                budget_ref = arguments[1]
+                self._bp42_require("read", f"budget:{budget_ref}", "bp34_finance:budget-show")
+                budget = self._finance_budgets.get(budget_ref)
                 if budget is None:
                     return CommandResult(False, "Budget not found.")
+                self._bp42_require("read", f"authority:{budget.authority_ref}", "bp34_finance:budget-show:authority")
                 tick = self.kernel.status().world_tick
                 active = tick >= budget.effective_from_tick and (
                     budget.effective_to_tick is None or tick < budget.effective_to_tick
@@ -1660,6 +1677,10 @@ class PlayerCommandInterface:
                     f"Committed/spent: {committed} | available: {budget.approved_minor - committed}")
             if action == "commit":
                 commitment_ref, budget_ref, amount, currency, source, authority = arguments[1:]
+                self._bp42_require("bp34.finance.commit.create", f"budget:{budget_ref}", "bp34_finance:commit")
+                self._bp42_require("read", f"budget:{budget_ref}", "bp34_finance:commit:budget")
+                self._bp42_sources((source,), "bp34_finance:commit")
+                self._bp42_require("read", f"authority:{authority}", "bp34_finance:commit:authority")
                 if commitment_ref in self._finance_commitments:
                     return CommandResult(False, "That commitment reference already exists.")
                 budget = self._finance_budgets.get(budget_ref)
@@ -1680,18 +1701,26 @@ class PlayerCommandInterface:
                 self._finance_commitments[commitment_ref] = commitment
                 return CommandResult(True, f"Commitment {commitment_ref} opened for {commitment.amount_minor} minor units.")
             if action == "commit-show":
-                commitment = self._finance_commitments.get(arguments[1])
+                commitment_ref = arguments[1]
+                self._bp42_require("read", f"commitment:{commitment_ref}", "bp34_finance:commit-show")
+                commitment = self._finance_commitments.get(commitment_ref)
                 if commitment is None:
                     return CommandResult(False, "Commitment not found.")
+                self._bp42_require("read", f"budget:{commitment.budget_ref}", "bp34_finance:commit-show:budget")
+                self._bp42_sources((commitment.source_ref,), "bp34_finance:commit-show")
+                self._bp42_require("read", f"authority:{commitment.authority_ref}", "bp34_finance:commit-show:authority")
                 return CommandResult(True,
                     f"Commitment: {commitment.commitment_ref} | {commitment.status}\n"
                     f"Budget / amount: {commitment.budget_ref} / {commitment.amount_minor}\n"
                     f"Source / authority: {commitment.source_ref} / {commitment.authority_ref}")
             if action == "close":
                 commitment_ref, outcome, authority = arguments[1:]
+                self._bp42_require("bp34.finance.commit.close", f"commitment:{commitment_ref}", "bp34_finance:close")
                 commitment = self._finance_commitments.get(commitment_ref)
                 if commitment is None:
                     return CommandResult(False, "Commitment not found.")
+                self._bp42_require("read", f"budget:{commitment.budget_ref}", "bp34_finance:close:budget")
+                self._bp42_require("read", f"authority:{authority}", "bp34_finance:close:authority")
                 self._advance_interview_tick()
                 updated = close_commitment(
                     commitment, outcome=outcome, authority_ref=authority,
@@ -1700,12 +1729,16 @@ class PlayerCommandInterface:
                 self._finance_commitments[commitment_ref] = updated
                 return CommandResult(True, f"Commitment {commitment_ref} closed as {outcome}.")
             if action == "journal":
+                self._bp42_require("bp34.finance.journal.post", "finance:journal", "bp34_finance:journal")
                 journal_ref, currency, source, authority, encoded_lines, reason = arguments[1:]
+                self._bp42_sources((source,), "bp34_finance:journal")
+                self._bp42_require("read", f"authority:{authority}", "bp34_finance:journal:authority")
                 if journal_ref in self._finance_journals:
                     return CommandResult(False, "That journal reference already exists.")
                 lines = []
                 for entry in encoded_lines.split(","):
                     account, debit, credit = entry.split(":")
+                    self._bp42_require("read", f"account:{account}", "bp34_finance:journal:account")
                     lines.append(JournalLine(account, int(debit), int(credit)))
                 tick = self._advance_interview_tick()
                 journal = post_journal(
@@ -1716,9 +1749,15 @@ class PlayerCommandInterface:
                 self._finance_journals[journal_ref] = journal
                 return CommandResult(True, f"Balanced journal {journal_ref} posted.")
             if action == "journal-show":
-                journal = self._finance_journals.get(arguments[1])
+                journal_ref = arguments[1]
+                self._bp42_require("read", f"journal:{journal_ref}", "bp34_finance:journal-show")
+                journal = self._finance_journals.get(journal_ref)
                 if journal is None:
                     return CommandResult(False, "Journal not found.")
+                self._bp42_sources((journal.source_ref,), "bp34_finance:journal-show")
+                self._bp42_require("read", f"authority:{journal.authority_ref}", "bp34_finance:journal-show:authority")
+                for entry in journal.lines:
+                    self._bp42_require("read", f"account:{entry.account_ref}", "bp34_finance:journal-show:account")
                 lines = [
                     f"Journal: {journal.journal_ref} | {journal.currency}",
                     f"Source / authority: {journal.source_ref} / {journal.authority_ref}",
