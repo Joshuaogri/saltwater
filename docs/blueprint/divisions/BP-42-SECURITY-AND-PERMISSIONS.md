@@ -1121,3 +1121,12 @@ Added player-command tests for request denial before record creation, case/exhib
 **Verification:** BP42 focused workflow [#48762003753](https://github.com/Joshuaogri/saltwater/actions/runs/48762003753) completed SUCCESS (all focused steps passed), including the new BP24 forensic player authorization suite.
 
 **Scope:** this closes the inspected player-facing BP24 command path; the independent BP24 domain/output adapter and BP23 custody interfaces remain separately governed. AT10/AT13/AT14 remain open for the wider consumer inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+## 99. BP42-AT-10/13/14 — BP23 evidence exhibit and custody command boundary — 2026-12-11
+
+Added BP42 decisions to the player-facing BP23 evidence adapter. Register listing now requires a register-list grant and filters exhibits by exhibit, source, scene, case and custodian reads. Registration requires a distinct action grant and source/scene/case reads. Show requires exhibit and linked source, scene, case, forensic, custodian, location, package, seal and assessor permissions. Custody, transfer, acceptance/rejection, condition, packaging, forensic submission/return and quarantine each require their own exhibit-scoped action grant; new custodian, location, assessor and lab references are checked before mutation.
+
+Evidence exhibit checks require both `exhibit:<ref>` and `source:<ref>` access. This preserves BP23 as the owner of the exhibit/custody record while preventing BP22 or BP24 links from becoming an alternate route to the underlying evidence.
+
+**Verification:** BP42 focused workflow [#48762466592](https://github.com/Joshuaogri/saltwater/actions/runs/48762466592) completed SUCCESS, including the BP23 domain disclosure suite and new player evidence authorization tests.
+
+**Scope:** this closes the inspected player-facing BP23 exhibit command path. External evidence export, lab/provider interfaces and other BP23 consumers remain in the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
