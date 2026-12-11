@@ -733,3 +733,8 @@ The focused BP42 workflow now runs BP30 authority-gate and governance acceptance
 The BP42 disclosure adapters for BP17, BP19, BP22 and BP23 now include their additional ownership references in the source gate: participant case/person/role and safeguarding/referral references; interview case and participant references; scene location and authority references; and exhibit case/scene, custodian, location, package, seal and forensic references. A caller cannot obtain an otherwise-permitted record projection while lacking read permission for these linked records.
 
 The expanded focused BP42 workflow passed on commit `fe70d6f1ab193bd0003f383526d81776e843fbdb` in [run 48680153026](https://github.com/Joshuaogri/saltwater/actions/runs/48680153026). No production Neon operation was performed.
+
+
+## 62. BP04 officer-authorised property lookup regression
+
+The focused BP42 workflow now runs the existing BP04 police-access adapter suite. BP04 lookup searches and inspections require a verified officer principal, entity-specific action/resource grants and a fixed police-workflow purpose; every lookup is audited, and denied or unavailable authorization fails closed. The incident-location resolver separately authorizes incident and address reads before preparing a candidate. This supplements the BP09–BP12 location-history and redaction tests. No production Neon operation was performed.
