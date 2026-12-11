@@ -113,7 +113,10 @@ jobs:
             tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_entity_scoped_bp04_inspection_permission \
             tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp04_lookup_without_scoped_permission_before_dispatch \
             tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_case_scoped_permission_for_show_and_assign \
-            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_case_read_before_case_port_dispatch -v
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_case_read_before_case_port_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_separate_bp05_permissions_for_renewal_and_succession \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp05_chief_succession_before_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp05_candidate_without_candidate_read_permission -v
       - name: Run BP04 player output redaction tests
         run: |
           python -m unittest \
