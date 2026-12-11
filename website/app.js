@@ -953,13 +953,19 @@ function setupUniversalLocationSearch(){
   }
  }
  function loadLabels(){
-  if(isReady)return;
+  if(isReady&&labels.length)return true;
   try{
    svg=map.contentDocument&&map.contentDocument.documentElement;
-   if(!svg)throw new Error("Atlas not available");
-   labels=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
-   isReady=true;
-  }catch(_error){status.textContent="Atlas labels are unavailable. You can still search a property or address through BP04."}
+   if(!svg)return false;
+   const found=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
+   if(!found.length){isReady=false;return false}
+   labels=found;isReady=true;return true;
+  }catch(_error){isReady=false;status.textContent="Atlas labels are still loading. You can also search a property or address through BP04.";return false}
+ }
+ let labelLoadAttempts=0;
+ function ensureLabels(){
+  if(loadLabels())return;
+  if(labelLoadAttempts++<200)window.setTimeout(ensureLabels,100);
  }
  async function search(event){
   if(event)event.preventDefault();
@@ -989,8 +995,8 @@ function setupUniversalLocationSearch(){
   }catch(error){status.textContent=error.message||"Universal location search is unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
  }
  form.onsubmit=search;
- map.addEventListener("load",loadLabels,{once:true});
- if(map.contentDocument&&map.contentDocument.documentElement)loadLabels();
+ map.addEventListener("load",ensureLabels,{once:true});
+ ensureLabels();
 }
 function setupCityAreaProfiles(index){
  const map=$("map-image"),profile=$("city-area-profile"),title=$("city-area-profile-title"),meta=$("city-area-profile-meta"),description=$("city-area-profile-description"),related=$("city-area-profile-related"),close=$("city-area-profile-close");
