@@ -1112,3 +1112,12 @@ Added player-interface tests for denial before arrest/warrant/search/custody sta
 **Verification:** BP42 focused workflow [#48761723658](https://github.com/Joshuaogri/saltwater/actions/runs/48761723658) completed SUCCESS, including BP25 and BP26 player authorization suites.
 
 **Scope:** this closes the inspected player-facing BP25/BP26 command paths. It does not certify all NPC Director decision services, warrant/custody external interfaces or downstream BP23 exhibit consumers. AT10/AT13/AT14 remain open for the wider inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+## 98. BP42-AT-10/13/14 — BP24 forensic examination command boundary — 2026-12-11
+
+Added BP42 controls to the player-facing forensic examination adapter. The register list requires a list grant and filters each examination by record, case and every linked exhibit/source. New examination requests require a distinct request grant plus case and exhibit/source reads. Show requires the examination record, case and exhibit/source grants. Status, finding, report and addendum mutations each require their own action grant and continued case/exhibit/source access.
+
+Added player-command tests for request denial before record creation, case/exhibit denial before output and action denial before status mutation. Exhibit checks require both the BP23 exhibit resource and its source resource, preserving BP23 custody ownership while preventing a forensic record from becoming a disclosure shortcut.
+
+**Verification:** BP42 focused workflow [#48762003753](https://github.com/Joshuaogri/saltwater/actions/runs/48762003753) completed SUCCESS (all focused steps passed), including the new BP24 forensic player authorization suite.
+
+**Scope:** this closes the inspected player-facing BP24 command path; the independent BP24 domain/output adapter and BP23 custody interfaces remain separately governed. AT10/AT13/AT14 remain open for the wider consumer inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
