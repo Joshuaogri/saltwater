@@ -287,6 +287,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
             recovered_kernel, PlayerProfile("player-1", "Saltwater Player"),
             training_record_store=store,
         )
+        recovered.set_bp42_authorizer(lambda action, resource, purpose: True)
         recovered_kernel.transition(Lifecycle.READY)
         recovered_kernel.close_bootstrap()
         self.assertTrue(recovered.execute("start").ok)
