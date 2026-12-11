@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 
 class AcademyWorkflowError(RuntimeError):
@@ -40,97 +40,6 @@ class AcademyStaffDirectory(Protocol):
     def resolve_active_npc(self, role: str) -> str | None: ...
 
 
-class PostgresAcademyStaffDirectory:
-    """Resolve Academy HR/Head from effective BP05/BP08 authorised posts.
-
-    Position codes and the Academy component ID are supplied by trusted
-    deployment configuration after they have been verified against the
-    authoritative organisation register. No NPC or post is created here.
-    """
-
-    def __init__(self, connect, *, academy_component_id: str,
-                 role_position_codes: Mapping[str, str]):
-        if not callable(connect):
-            raise TypeError("connect must be a trusted PostgreSQL connection factory")
-        if not isinstance(academy_component_id, str) or not academy_component_id.strip():
-            raise ValueError("the authoritative Academy component ID is required")
-        expected = {AcademyRecruitmentWorkflow.HR_ROLE, AcademyRecruitmentWorkflow.HEAD_ROLE}
-        if set(role_position_codes) != expected:
-            raise ValueError("configure exactly the Academy HR and Academy Head position codes")
-        codes = {}
-        for role, code in role_position_codes.items():
-            if not isinstance(code, str) or not code.strip() or len(code) > 80:
-                raise ValueError(f"a verified position code is required for {role}")
-            codes[role] = code.strip()
-        if len(set(codes.values())) != len(codes):
-            raise ValueError("Academy HR and Academy Head must resolve to distinct authorised position codes")
-        self._connect = connect
-        self._academy_component_id = academy_component_id.strip()
-        self._role_position_codes = codes
-
-    def resolve_active_npc(self, role: str) -> str | None:
-        position_code = self._role_position_codes.get(role)
-        if position_code is None:
-            return None
-        conn = self._connect()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    WITH current_tick AS (
-                      SELECT world_tick FROM sw_runtime.state WHERE singleton=1
-                    )
-                    SELECT DISTINCT person.person_id
-                    FROM sw_police.position_definition position
-                    JOIN sw_police.authorised_post post
-                      ON post.position_id=position.position_id
-                    JOIN sw_police.career_post_appointment appointment
-                      ON appointment.post_id=post.post_id
-                     AND appointment.appointment_type='substantive'
-                    JOIN sw_police.career_episode career
-                      ON career.career_id=appointment.career_id
-                     AND career.personnel_id=appointment.personnel_id
-                     AND career.player_id IS NULL
-                     AND career.career_status='active'
-                    JOIN sw_police.personnel_service_engagement service
-                      ON service.personnel_id=appointment.personnel_id
-                     AND service.is_primary
-                     AND service.service_state='active'
-                    JOIN sw_police.personnel personnel
-                      ON personnel.personnel_id=appointment.personnel_id
-                    JOIN sw_people.person person
-                      ON person.person_id=personnel.person_id
-                    CROSS JOIN current_tick tick
-                    WHERE position.position_code=%s
-                      AND sw_police.authorised_post_component_owner_at(
-                            post.post_id,tick.world_tick
-                          )=%s
-                      AND appointment.effective_from_tick<=tick.world_tick
-                      AND (appointment.effective_to_tick IS NULL
-                           OR appointment.effective_to_tick>=tick.world_tick)
-                      AND service.effective_from_tick<=tick.world_tick
-                      AND (service.effective_to_tick IS NULL
-                           OR service.effective_to_tick>=tick.world_tick)
-                      AND NOT EXISTS (
-                        SELECT 1 FROM sw_player.identity_binding binding
-                        WHERE binding.person_id=person.person_id
-                      )
-                    ORDER BY person.person_id
-                    """,
-                    (position_code, self._academy_component_id),
-                )
-                rows = cur.fetchall()
-            # Ambiguous staffing is treated as vacant; never choose arbitrarily.
-            if len(rows) != 1:
-                return None
-            person_id = rows[0][0]
-            if type(person_id) is not int or person_id < 1:
-                return None
-            return f"person:{person_id}"
-        finally:
-            conn.close()
-
-
 class AcademyHRNPC(Protocol):
     def review(self, application: dict, *, npc_ref: str) -> HRRecommendation: ...
 
@@ -146,8 +55,10 @@ class RecruitAppointment(Protocol):
 class AcademyRecruitmentWorkflow:
     """Coordinate one submitted application through HR and Academy Head NPCs."""
 
-    HR_ROLE = "academy_hr_officer"
-    HEAD_ROLE = "academy_head"
+    # BP32 institutional roles: Academic Registrar handles admissions review;
+    # Academy Commandant is the Academy Head and makes the final decision.
+    HR_ROLE = "academic_registrar"
+    HEAD_ROLE = "academy_commandant"
     DECISIONS = frozenset({"accept", "reject"})
     RECOMMENDATIONS = frozenset({"recommend_accept", "recommend_reject", "refer"})
 
