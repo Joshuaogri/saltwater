@@ -210,19 +210,19 @@ class SimulationDirector:
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "read",
-                    "record:police_personnel:personnel.file:*",
+                    "record:police_personnel:personnel.file:*/academy-queue/pending*",
                     "canonical_record_read",
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "read_field",
-                    "record:police_personnel:personnel.file:*",
+                    "record:police_personnel:personnel.file:*/academy-queue/pending*",
                     "canonical_record_field",
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "correct",
-                    "record:police_personnel:personnel.file:*",
+                    "record:police_personnel:personnel.file:*/academy-queue/pending*",
                     "canonical_record_correct",
                 ),
                 GameGrant(
