@@ -1596,3 +1596,10 @@ SEC-AT-094 now has PARTIAL_EVIDENCE. The authorized audit monitor computes metad
 SEC-AT-095 now has PARTIAL_EVIDENCE. A metadata-only incident lifecycle model records discovery, containment, recovery and independent review. Each phase requires an attributable actor, monotonic tick, unique event ID, reason and evidence reference; invalid phase order, duplicate events, backdating and self-review fail closed. BP42 focused verification #48786976331 completed SUCCESS after correcting the initial event tick guard.
 
 **Limitations:** the lifecycle is in-memory and is not yet persisted to PostgreSQL, connected to the audit-alert ingestion pipeline, or scheduled as a production response workflow. SEC-AT-095 remains PARTIAL_EVIDENCE.
+
+
+## 153. BP42-AT-12/13 — checkpoint artifact access and integrity tests — 2026-12-11
+
+SEC-AT-106 now has PARTIAL_EVIDENCE. The BP39 checkpoint/recovery tables and capture/validation functions are revoked from PUBLIC, and the disposable PostgreSQL acceptance proves ordinary game roles cannot read the artifact tables or execute the functions. The same test deliberately corrupts a checkpoint manifest digest and confirms the manifest-identity integrity gate fails. PKG-001 disposable PostgreSQL validation #48787470452 step 30 completed SUCCESS.
+
+**Limitations:** the manifest currently uses MD5, there is no separately verified least-privileged backup operator role, and actual backup object storage, encryption and provider-level artifact ACLs are not verified. SEC-AT-106 remains PARTIAL_EVIDENCE.
