@@ -1670,6 +1670,39 @@ class PlayerCommandInterface:
         """BP32 Academy catalogue, recruit programme and practical game actions."""
         action = arguments[0] if arguments else "overview"
         try:
+            # Academy catalogue material is reference data; learner records,
+            # assessments, qualifications, conversations and progression are not.
+            protected_actions = {
+                "instructor", "graduation-summary", "my-training", "fitness-session",
+                "enrol", "eligibility", "pathway", "npc-cycle", "calendar",
+                "obligations", "obligation-show", "obligation-book", "obligation-result",
+                "qualification-action", "handoff-show", "remedial", "appeal",
+                "appeal-decision", "credit", "transcript", "notifications",
+                "honours-refer", "honours-show", "honours-assess", "honours-issue",
+                "exercise", "recruit-start", "recruit-show", "recruit-month",
+                "recruit-practical", "recruit-graduate",
+            }
+            if action in protected_actions:
+                self._bp42_require(
+                    f"bp32.academy.{action}", f"academy:{action}",
+                    f"bp32_academy:{action}",
+                )
+                person_ref = None
+                if action in {"instructor", "fitness-session", "eligibility",
+                              "pathway", "obligations", "obligation-book",
+                              "obligation-result", "transcript", "notifications"}:
+                    person_ref = arguments[1]
+                elif action == "enrol":
+                    person_ref = arguments[2]
+                elif action == "recruit-start":
+                    person_ref = arguments[2]
+                elif action == "my-training" and self.profile.officer_person_id is not None:
+                    person_ref = str(self.profile.officer_person_id)
+                if person_ref is not None:
+                    self._bp42_require(
+                        "read", f"person:{person_ref}",
+                        f"bp32_academy:{action}:person",
+                    )
             if action == "instructor":
                 person_ref, activity, student_message = arguments[1:]
                 profile = build_student_profile(
