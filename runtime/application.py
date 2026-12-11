@@ -619,11 +619,27 @@ def create_postgres_player_application(
             bp38_records,
             tick_reader=lambda: kernel.status().world_tick,
         )
+        def authorize_academy_appointment(application_id: str) -> bool:
+            director = simulation_director_holder["director"]
+            if director is None:
+                return False
+            try:
+                decision = director.game_access_policy.require(
+                    director.director_actor,
+                    action="academy.recruit.appoint",
+                    resource=f"academy-application:{application_id}",
+                    purpose="academy_appointment",
+                )
+                return decision.allowed is True
+            except Exception:
+                return False
+
         academy_appointment = PostgresAcademyRecruitAppointment(
             connect,
             academy_repository,
             supervisor_person_id_for_application=academy_supervisor_person_id_for_application,
             approver_principal_id_for_application=academy_approver_principal_id_for_application,
+            authorize_appointment=authorize_academy_appointment,
         )
         academy_recruitment_supervisor = AcademyRecruitmentWorkflow(
             academy_repository,
