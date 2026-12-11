@@ -443,13 +443,14 @@ function identifyPlayer(profile,career,player){
  const position=playerField(combined,["Position","Appointment","Post"]);
  const division=playerField(combined,["Division","Unit","Posting"]);
  const serviceNumber=playerField(combined,["Service number","Personnel number","Officer number"]);
+ const careerStage=playerField(profile,["Career"]).toLowerCase().split("/")[0].trim();
  const evidence=(status+" "+rank).toLowerCase();
  let kind="unconfirmed",label="Personnel status not confirmed";
  const careerText=String(career||"");
- if(/\b(recruit|cadet|trainee)\b/.test(evidence)||/Intake:\s*accepted/i.test(careerText)||/Career:\s*recruit/i.test(careerText)){kind="recruit";label="Police recruit"}
+ if(careerStage==="recruit"||/\b(recruit|cadet|trainee)\b/.test(evidence)||/Intake:\s*accepted/i.test(careerText)||/Career:\s*recruit/i.test(careerText)){kind="recruit";label="Police recruit"}
  else if(/chief/.test(rank.toLowerCase())){kind="chief";label="Police Chief"}
- else if(/\b(serving|appointed|active|employed)\b/.test(status.toLowerCase())&&rank){kind="officer";label="Serving police officer"}
- else if(/No recruit intake or police career has been recorded/i.test(careerText)){kind="applicant";label="Eligible to apply · no personnel record"}
+ else if(careerStage==="serving"||(/\b(serving|appointed|active|employed)\b/.test(status.toLowerCase())&&rank)){kind="officer";label="Serving police officer"}
+ else if(careerStage==="not_started"&&/No recruit intake or police career has been recorded/i.test(careerText)){kind="applicant";label="Eligible to apply · no personnel record"}
  else if(/Intake:\s*pending/i.test(careerText)){kind="applicant-pending";label="Recruit application pending review"}
  else if(/Intake:\s*rejected/i.test(careerText)){kind="applicant-rejected";label="Recruit application not accepted"}
  return {kind,label,player:player||"Player",status:status||"Not returned",rank:rank||"Not returned",position:position||"Not returned",division:division||"Not returned",serviceNumber:serviceNumber||"Not returned",profile:profile||"No profile text returned",career:career||"No career text returned"};
