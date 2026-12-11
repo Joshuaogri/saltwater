@@ -284,12 +284,17 @@ async function loadBp41Directory(){
   if(!rows.length)status.textContent="No active NPC personnel were returned.";
   const prefill=S.bp41Prefill;
   if(prefill){
-   const registrar=Array.from(select.options).find(option=>/registrar|rachel morgan/i.test(option.textContent));
-   if(registrar)select.value=registrar.value;
-   const subject=$("bp41-subject"),body=$("bp41-body");
+   const subject=$("bp41-subject"),body=$("bp41-body"),send=$("bp41-compose-form")?.querySelector('button[type="submit"]');
    if(subject&&!subject.value)subject.value=prefill.subject;
    if(body&&!body.value)body.value=prefill.body;
-   status.textContent+=(registrar?" Academy Registrar selected.":" Select the Academy Registrar if listed; otherwise choose an available recipient.")+" Application reference included in the message.";
+   if(prefill.academyFollowUp){
+    // Academy staff are Academy-only NPCs, not active police personnel.
+    // Never route an applicant's confidential follow-up by a name-only match.
+    select.value="";
+    select.disabled=true;
+    if(send)send.disabled=true;
+    status.textContent="Your reply is prepared, but the Academy Registrar is not yet a verified BP41 recipient. No message has been sent or routed to another officer.";
+   }
   }
  }catch(error){status.textContent=error.message}
 }
@@ -337,6 +342,7 @@ async function sendBp41Message(event){
  event.preventDefault();
  const recipient=$("bp41-recipient")?.value,subject=$("bp41-subject")?.value,body=$("bp41-body")?.value;
  const status=$("bp41-directory-status");
+ if(S.bp41Prefill?.academyFollowUp){if(status)status.textContent="This Academy follow-up cannot be sent until the Registrar has a verified mailbox recipient. No message was sent.";return}
  if(!recipient||!subject?.trim()||!body?.trim()){if(status)status.textContent="Choose a recipient and complete the subject and message.";return}
  const button=event.submitter;if(button){button.disabled=true;button.textContent="Sending…"}
  try{
@@ -746,7 +752,8 @@ function render(){
    const app=S.playerIdentity?.application||{};
    S.bp41Prefill={
     subject:"Recruit application follow-up · "+(app.academy_application_id||app.recruitment_year||"Application"),
-    body:"To the Academy Registrar,\\n\\nI am responding to the request for additional information on my recruit application.\\n\\nApplication reference: "+(app.academy_application_id||"Not returned")+"\\n\\nMy additional information:\\n\\n\\nThank you."
+    body:"To the Academy Registrar,\\n\\nI am responding to the request for additional information on my recruit application.\\n\\nApplication reference: "+(app.academy_application_id||"Not returned")+"\\n\\nMy additional information:\\n\\n\\nThank you.",
+    academyFollowUp:true
    };
    S.bp41View="compose";go("reports-notifications");
   };
