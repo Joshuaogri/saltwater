@@ -210,6 +210,24 @@ class PlayerCommandInterface:
             if self._bp42_allowed(action, f"{resource}/field/{name}", purpose)
         }
 
+    def _bp05_require_shortlist_access(self) -> None:
+        """Require a distinct read grant for every candidate disclosed in the shortlist."""
+        if self.chief_selection_cycle is None:
+            return
+        current = self.chief_selection_cycle.current_cycle()
+        if current is None:
+            return
+        _cycle_id, shortlist, _selection_route = current
+        self._bp42_require(
+            "bp05.chief.selection.read", "chief-selection:current", "chief_succession"
+        )
+        for row in shortlist:
+            self._bp42_require(
+                "bp05.chief.selection.candidate.read",
+                f"personnel:{row['personnel_id']}",
+                "chief_succession",
+            )
+
     def execute(self, line: str) -> CommandResult:
         parsed = parse_player_command(line)
         if not parsed.ok:
@@ -563,12 +581,14 @@ class PlayerCommandInterface:
                 return CommandResult(False, "Chief succession service is not connected.")
             if action == "selection":
                 self.chief_selection_cycle.open_for_current_outgoing_term()
+                self._bp05_require_shortlist_access()
                 return CommandResult(True, self.chief_selection_cycle.render_current_cycle())
             if action == "interview":
                 from uuid import UUID
                 personnel_id = UUID(arguments[1])
                 scores = tuple(int(value) for value in arguments[2:])
                 assessment_id = self.chief_selection_cycle.record_interview(personnel_id, scores)
+                self._bp05_require_shortlist_access()
                 return CommandResult(True, f"Interview assessment {assessment_id} recorded.\n{self.chief_selection_cycle.render_current_cycle()}")
             if action == "appoint":
                 if self.chief_appointment is None:
@@ -579,6 +599,8 @@ class PlayerCommandInterface:
                 result = self.chief_appointment.appoint(current[0])
                 return CommandResult(True, f"Chief appointed: {result.selection.selected_service_number}. Effective tick {result.effective_tick}.")
             return CommandResult(False, "Unsupported Chief command.")
+        except PermissionError:
+            return CommandResult(False, "Access denied.")
         except Exception:
             return CommandResult(False, "Chief command unavailable. Check the current succession record before retrying.")
 
