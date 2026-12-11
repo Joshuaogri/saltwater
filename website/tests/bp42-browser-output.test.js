@@ -7,7 +7,6 @@ const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 
 test("player-facing browser code does not persist protected output or expose unguarded export surfaces", () => {
   for (const pattern of [
-    /localStorage/,
     /sessionStorage/,
     /navigator\.clipboard/,
     /window\.print\s*\(/,
@@ -17,6 +16,9 @@ test("player-facing browser code does not persist protected output or expose ung
   ]) {
     assert.doesNotMatch(app, pattern);
   }
+  assert.match(app, /PLAYER_RESUME_STORAGE_KEY="saltwater\.player\.resume\.v1"/);
+  assert.match(app, /localStorage\.setItem\(PLAYER_RESUME_STORAGE_KEY/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^,]+,\s*playerCredential/);
   assert.doesNotMatch(app, /download\s*=/i);
 });
 
