@@ -873,6 +873,21 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertNotIn("secret-host", result.message)
         self.assertNotIn("token=", result.message)
 
+    def test_bp42_authorizer_binding_restores_nested_request_context(self):
+        interface = PlayerCommandInterface(self.kernel, self.profile)
+        outer = interface.bind_bp42_authorizer(
+            lambda action, resource, purpose: True
+        )
+        self.assertTrue(interface._bp42_allowed("read", "case:1", "test"))
+        inner = interface.bind_bp42_authorizer(
+            lambda action, resource, purpose: False
+        )
+        self.assertFalse(interface._bp42_allowed("read", "case:1", "test"))
+        interface.reset_bp42_authorizer(inner)
+        self.assertTrue(interface._bp42_allowed("read", "case:1", "test"))
+        interface.reset_bp42_authorizer(outer)
+        self.assertFalse(interface._bp42_allowed("read", "case:1", "test"))
+
     def test_chief_shortlist_requires_candidate_read_for_every_disclosed_personnel_record(self):
         class FakeCycle:
             def __init__(self):
