@@ -220,9 +220,14 @@ jobs:
             await page.locator("#map-search-form button[type=submit]").click();
             await page.locator("#map-search-results").getByRole("button", { name: "Crown Street", exact: true }).click();
             await page.locator("#road-location-status").getByText(/2 exact BP02 junction nodes found/).waitFor({ timeout: 10000 });
-            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).waitFor({ timeout: 10000 });
-            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).click();
-            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-B/ }).click();
+            const originChoices = page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ });
+            const destinationChoices = page.locator("#road-location-choices").getByRole("button", { name: /NODE-B/ });
+            if (await originChoices.count() !== 1 || await destinationChoices.count() !== 1) {
+              throw new Error("City Explorer displayed duplicate canonical junction choices.");
+            }
+            await originChoices.waitFor({ timeout: 10000 });
+            await originChoices.click();
+            await destinationChoices.click();
             if ((await page.locator("#road-navigation-origin").inputValue()) !== "NODE-A" ||
                 (await page.locator("#road-navigation-destination").inputValue()) !== "NODE-B") {
               throw new Error("Road Navigation did not place selected BP02 junctions into the route endpoints.");
