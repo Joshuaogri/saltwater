@@ -1244,3 +1244,12 @@ Reviewed the existing BP41 output service as a report/notification source rather
 Existing regressions cover notification source revocation, recipient scoping, report export denial, source denial after export permission, source checks before redaction and report-history source revocation. These are included in the passing BP42 focused verification **#48772957508**.
 
 **Scope:** the BP41 service boundary is covered for these report and notification paths. This does not certify an external file-delivery adapter or future public download route; any such route must independently authorize the report and every source and apply no-store response controls. AT10/AT13 remain PARTIAL for the wider inventory.
+
+
+## 110. BP42-AT-12 — schedulable audit-health runner and safe alert callback — 2026-12-11
+
+Added `run_audit_health_check` as the small host-schedulable wrapper around the existing authorized `PostgresAuditReader.health_summary` and `evaluate_audit_health`. A trusted host scheduler supplies the cadence, monitor credential, review window, approved silence/denial thresholds and notifier. The runner sends only coded alert names and aggregate counts/timestamps to the notifier; it never sends audit rows, protected payloads or the monitor credential. Healthy results do not generate alerts. Invalid configuration is rejected before the audit query, and alert-delivery failures are surfaced as a bounded error rather than silently reported as success.
+
+Regression tests cover stale/denied alert delivery, healthy no-alert behaviour, safe metadata-only notification, invalid thresholds before database access and notifier failure. BP42 focused workflow **#48773479695** and disposable PostgreSQL acceptance **#48773479722** both completed SUCCESS on commit `143f5996f3bd58bd56481a9629f643592f9ae078`.
+
+**Scope limitation:** the reusable runner and alert contract are implemented and tested, but the authoritative host has not yet supplied its real schedule/cadence, monitor credential, approved threshold values or delivery destination. The independent review rota and operational recovery exercise also remain to be recorded. No production Neon access, migration, upload, database write, credential change or deployment was performed. BP42-AT-12 remains PARTIAL pending those host-operational facts.
