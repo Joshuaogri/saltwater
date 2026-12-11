@@ -661,7 +661,7 @@ def academy_staff_organization_chart() -> str:
     def render(staff_ref: str, depth: int = 0) -> None:
         person = ACADEMY_PERSONNEL_BY_POST[staff_ref]
         indent = "  " * depth
-        lines.append(f"{indent}{person.display_name} — {person.title} [{person.npc_ref}]")
+        lines.append(f"{indent}{person.display_name} — {person.title} [{person.staff_ref} | {person.npc_ref}]")
         lines.append(f"{indent}  Remit: {person.remit}")
         lines.append(f"{indent}  Scope: {', '.join(person.decision_scope)}")
         for child in sorted(children.get(staff_ref, ()), key=lambda row: row.staff_ref):
