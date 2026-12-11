@@ -72,14 +72,14 @@ class RuleBasedAcademyHRNPC:
         age = application.get("age_at_application")
         if type(age) is not int or age < 0 or age > 35:
             return HRRecommendation(
-                "refer",
-                "Age eligibility requires verification against the applicant's date of birth. The age rule is an eligibility check, not an automatic admissions decision.",
+                "recommend_reject",
+                "Registrar recommendation: reject. The submitted date-of-birth evidence does not establish recruit eligibility (maximum age 35). The Academy Commandant must record the final decision.",
             )
         gaps = _application_gaps(application)
         if gaps:
             return HRRecommendation(
-                "refer",
-                "The application requires clarification or missing evidence: " + ", ".join(gaps) + ".",
+                "recommend_reject",
+                "Registrar recommendation: reject. Required application or assessment evidence is missing: " + ", ".join(gaps) + ". The Academy Commandant must record the final decision.",
             )
         assessment = application["candidate_assessment"]
         short_answers = [
@@ -92,8 +92,8 @@ class RuleBasedAcademyHRNPC:
         ]
         if short_answers:
             return HRRecommendation(
-                "refer",
-                "Please provide more detail in: " + ", ".join(short_answers) + ".",
+                "recommend_reject",
+                "Registrar recommendation: reject. Required job-related assessment responses do not meet the minimum detail standard: " + ", ".join(short_answers) + ". The Academy Commandant must record the final decision.",
             )
         application_id = application.get("academy_application_id")
         evidence_refs = (
