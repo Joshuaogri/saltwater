@@ -221,3 +221,42 @@ def record_seizure(record: SearchRecord, *, exhibit_ref: str,
         actor_ref=actor_ref, tick=tick, reason=f"{reason}; BP23 exhibit reference: {ref}")
     return replace(record, seized_exhibit_refs=record.seized_exhibit_refs + (ref,),
                    events=events)
+
+
+
+class BP25AccessError(PermissionError):
+    """Arrest, warrant or search disclosure was denied."""
+
+
+def prepare_action_output(policy, *, actor, record,
+                          action: str, purpose: str,
+                          fields: tuple[str, ...]) -> dict:
+    """Project BP25 arrest/warrant/search records through the shared BP42 gate."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if isinstance(record, ArrestRecord):
+        record_type, record_id = "arrest", record.arrest_id
+        sources = ((record.case_ref, record.person_ref, record.authority_ref)
+                   + tuple(record.grounds_refs)
+                   + ((record.decision_ref,) if record.decision_ref else ()))
+    elif isinstance(record, WarrantRecord):
+        record_type, record_id = "warrant", record.warrant_id
+        sources = (record.case_ref, record.target_ref, record.authority_ref, record.expiry_ref)
+    elif isinstance(record, SearchRecord):
+        record_type, record_id = "search", record.search_id
+        sources = ((record.case_ref, record.target_ref, record.authority_ref)
+                   + tuple(record.seized_exhibit_refs))
+    else:
+        raise BP25AccessError("a canonical BP25 arrest, warrant or search record is required")
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action,
+            resource=f"{record_type}:{record_id}", purpose=purpose,
+            source_refs=tuple(dict.fromkeys(source for source in sources if source)),
+            payload=asdict(record), fields=fields,
+            field_action=f"{record_type}.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP25AccessError("BP42 denied BP25 action-record disclosure") from exc
