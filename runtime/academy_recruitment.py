@@ -78,7 +78,7 @@ class PostgresAcademyStaffDirectory:
                 cur.execute(
                     """
                     WITH current_tick AS (
-                      SELECT world_tick FROM sw_runtime.state WHERE singleton=true
+                      SELECT world_tick FROM sw_runtime.state WHERE singleton=1
                     )
                     SELECT DISTINCT person.person_id
                     FROM sw_police.position_definition position
