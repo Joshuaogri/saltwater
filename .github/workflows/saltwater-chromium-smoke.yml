@@ -169,7 +169,49 @@ jobs:
             }
             console.log("PASS: Browser exit/reload saved the last workspace and restored it after sign-in without storing credentials.");
 
-            if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
+            // Verify the City Explorer searches and focuses labels in the accepted SVG atlas.
+            await page.evaluate(() => go("map"));
+            await page.waitForFunction(() => {
+              const atlas = document.querySelector("#map-image");
+              return Boolean(atlas && atlas.contentDocument && atlas.contentDocument.querySelectorAll("text").length > 0);
+            }, { timeout: 15000 });
+            await page.locator("#map-search-query").fill("Westgate");
+            await page.locator("#map-search-form button[type=submit]").click();
+            await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().waitFor({ state: "visible" });
+            await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().click();
+            if (!(await page.locator("#map-search-status").innerText()).includes("Focused atlas label")) {
+              throw new Error("City Explorer did not focus the selected atlas label");
+            }
+
+            // Verify the Property Explorer uses only the existing read-only BP04 lookup.
+            await page.unroute("**/api/player/command");
+            const propertyCommands = [];
+            await page.route("**/api/player/command", async route => {
+              const payload = route.request().postDataJSON();
+              propertyCommands.push(payload.command_text);
+              const message = payload.command_text === "find property P001"
+                ? "Matches: 1 (maximum 10)\\nP001 | Westgate Gardens | SW-D01 / SW-D01-N1"
+                : payload.command_text === "inspect property P001"
+                  ? "Property: P001\\nAddress: not recorded\\nUse: residential\\nDistrict / neighbourhood: SW-D01 / SW-D01-N1"
+                  : null;
+              if (!message) {
+                await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected property test command" }) });
+                return;
+              }
+              await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, message }) });
+            });
+            await page.evaluate(() => go("property"));
+            await page.locator("#property-explorer-query").fill("P001");
+            await page.locator("#property-explorer-form button[type=submit]").click();
+            await page.locator("#property-explorer-results").getByText(/Matches: 1/).waitFor({ timeout: 10000 });
+            await page.locator("#property-explorer-inspect").click();
+            await page.locator("#property-explorer-results").getByText(/Property: P001/).waitFor({ timeout: 10000 });
+            if (propertyCommands.join("|") !== "find property P001|inspect property P001") {
+              throw new Error("Property Explorer did not use the expected read-only BP04 commands: " + propertyCommands.join(", "));
+            }
+            console.log("PASS: City Explorer searches and focuses accepted atlas labels.");
+            console.log("PASS: Property Explorer searches and inspects through the read-only BP04 lookup.");
+                        if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
             console.log('PASS: Chromium loaded the live Saltwater website.');
             console.log('PASS: Player API health endpoint responded successfully.');
