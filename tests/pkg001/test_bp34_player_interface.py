@@ -11,6 +11,7 @@ class BP34FinancePlayerTests(unittest.TestCase):
         self.interface = PlayerCommandInterface(
             self.kernel, PlayerProfile("player-1", "Saltwater Player")
         )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
         self.assertTrue(self.interface.execute("start").ok)
@@ -89,6 +90,45 @@ class BP34FinancePlayerTests(unittest.TestCase):
         )
         self.assertFalse(inactive.ok)
         self.assertIn("not effective", inactive.message)
+
+    def test_finance_budget_commitment_and_journal_require_record_source_and_authority_grants(self):
+        self._budget()
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "budget:BUDGET-34"
+            )
+        )
+        denied_budget = self.interface.execute("finance budget-show BUDGET-34")
+        self.assertFalse(denied_budget.ok)
+        self.assertIn("BP42 access denied", denied_budget.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp34.finance.commit.create"
+                or (action == "read" and resource == "budget:BUDGET-34")
+            )
+        )
+        denied_commit = self.interface.execute(
+            "finance commit COMMIT-DENIED BUDGET-34 1000 SWC REQ-1 AUTH-1"
+        )
+        self.assertFalse(denied_commit.ok)
+        self.assertIn("BP42 access denied", denied_commit.message)
+        self.assertNotIn("COMMIT-DENIED", self.interface._finance_commitments)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp34.finance.journal.post"
+                or (action == "read" and resource in {
+                    "source:SRC-2", "authority:AUTH-2"
+                })
+            )
+        )
+        denied_account = self.interface.execute(
+            'finance journal JOURNAL-ACCOUNT-DENIED SWC SRC-2 AUTH-2 EXPENSE:100:0,PAYABLE:0:100 "No account grants"'
+        )
+        self.assertFalse(denied_account.ok)
+        self.assertIn("BP42 access denied", denied_account.message)
+        self.assertNotIn("JOURNAL-ACCOUNT-DENIED", self.interface._finance_journals)
 
     def test_finance_command_grammar(self):
         commands = (
