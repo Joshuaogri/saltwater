@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp24_forensic_examination import (
     ForensicError, request_examination, set_status, add_finding,
-    issue_report, add_report_addendum,
+    issue_report, add_report_addendum, prepare_forensic_output, BP24AccessError,
 )
 
 
@@ -20,6 +20,35 @@ class BP24ForensicTests(unittest.TestCase):
             event_id="EV-2", reason="NPC Director assigns available examiner")
         return set_status(exam, new_status="IN_PROGRESS", actor_ref="npc-director:examiner-1",
             tick=3, event_id="EV-3", reason="Examination started")
+
+    def test_forensic_output_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "forensic:FX-1", "forensic_review"),
+            GameGrant(GameActorKind.PLAYER, "forensic.read_field",
+                      "forensic:FX-1/field/question", "forensic_review"),
+        ]
+        for source in ("CASE-1", "METHOD-1:v1", "AUTH-1", "EX-1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "forensic_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp24-output-test")
+        visible = prepare_forensic_output(
+            policy, actor=actor, examination=self.exam, action="read",
+            purpose="forensic_review", fields=("question", "discipline"),
+        )
+        self.assertEqual(visible, {"question": "What can be established from this item?"})
+        with self.assertRaises(BP24AccessError):
+            prepare_forensic_output(
+                policy, actor=actor, examination=self.exam, action="export",
+                purpose="forensic_review", fields=("question",),
+            )
 
     def test_links_case_and_bp23_exhibit_without_copying(self):
         self.assertEqual(self.exam.exhibit_refs, ("EX-1",))
