@@ -125,3 +125,9 @@ A compact City Explorer directory is generated at Pages build time from `data/ge
 The map workspace provides category filtering and text filtering across those four groups. Selecting an entry focuses and briefly highlights its matching SVG atlas text label. If no atlas label exists, the directory reports that the source record has no matching label and does not invent a coordinate. The directory is read-only and does not change BP02 completion, property records, simulation time or player state.
 
 Focused Python index-builder tests and Chromium category/filter/focus checks are included in the Pages/smoke workflows. Verification remains pending until both workflows pass on the deployed commit.
+
+## Clickable district and neighbourhood area profiles
+
+The City Explorer now uses the existing atlas area geometry as read-only hit targets. Selecting a district heading or an unoccupied point inside its district map panel opens that district's profile. Selecting a neighbourhood label or its dashed neighbourhood polygon opens the neighbourhood profile. Profiles show canonical IDs, the district description, and the district's neighbourhood list or the neighbourhood's parent district. The selected boundary is highlighted in the atlas.
+
+Area profiles use the existing canonical geography index and SVG geometry; they do not create coordinates, alter source geometry, or write to BP02/BP04 records. This is a presentation and navigation enhancement only. Chromium verification is pending for the full click/profile flow and the earlier Universal Location Search browser assertion.
