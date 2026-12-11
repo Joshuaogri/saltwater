@@ -38,9 +38,22 @@ INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','Reviewed BP02 access point linked to a canonical road node')
 ON CONFLICT(event_code) DO NOTHING;
 
+-- Keep this connector's audit protection self-contained. Do not require the
+-- wider BP10 field-activity subsystem merely to make this table append-only.
+CREATE FUNCTION sw_police.reject_patrol_access_node_connector_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $connector_immutable$
+BEGIN
+  RAISE EXCEPTION 'patrol_access_node_connector is append-only; register a superseding connector instead';
+END
+$connector_immutable$;
+
 CREATE TRIGGER patrol_access_node_connector_immutable
 BEFORE UPDATE OR DELETE ON sw_police.patrol_access_node_connector
-FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_history_mutation();
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_patrol_access_node_connector_mutation();
 
 CREATE FUNCTION sw_police.register_patrol_access_node_connector(
   p_connector_id uuid,p_access_point_source_id text,p_road_node_source_id text,
