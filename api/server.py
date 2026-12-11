@@ -157,12 +157,7 @@ def player_logout(authorization: str | None = Header(default=None)):
         if verified is None or verified.principal_id != UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID")):
             raise HTTPException(status_code=401, detail="Player session unavailable.")
         now = datetime.now(timezone.utc)
-        revoked = PostgresSessionLifecycle(connect).revoke(
-            verified.session_id, principal_id=verified.principal_id, now=now
-        )
-        if not revoked:
-            raise HTTPException(status_code=401, detail="Player session unavailable.")
-        PostgresAuditSink(connect).append(SecurityAuditRecord(
+        record = SecurityAuditRecord(
             principal_id=verified.principal_id,
             session_id=verified.session_id,
             action="session.logout",
@@ -172,7 +167,18 @@ def player_logout(authorization: str | None = Header(default=None)):
             reason="player_session_revoked",
             policy_version=verified.policy_version,
             decided_at=now,
-        ))
+        )
+        # Revocation and its audit event commit together; an audit failure
+        # rolls back the logout rather than creating an unaudited state change.
+        with connect() as conn:
+            with conn.cursor() as cur:
+                revoked = PostgresSessionLifecycle.revoke_in_transaction(
+                    cur, verified.session_id,
+                    principal_id=verified.principal_id, now=now,
+                )
+                if not revoked:
+                    raise HTTPException(status_code=401, detail="Player session unavailable.")
+                PostgresAuditSink.append_in_transaction(cur, record)
         return {"ok": True}
     except HTTPException:
         raise
