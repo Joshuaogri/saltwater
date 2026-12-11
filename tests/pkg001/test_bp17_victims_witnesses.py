@@ -28,6 +28,10 @@ class BP17ParticipantTests(unittest.TestCase):
                       "participant_record_access"),
             GameGrant(GameActorKind.PLAYER, "read", "source:REPORT-1",
                       "participant_record_access:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:CASE-1",
+                      "participant_record_access:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:PERSON-1",
+                      "participant_record_access:source"),
             GameGrant(GameActorKind.PLAYER, "participant.read_field",
                       resource + "/field/roles", "participant_record_access"),
         ), InMemoryGameAccessAudit(), "bp17-view-test")
