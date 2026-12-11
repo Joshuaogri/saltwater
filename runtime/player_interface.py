@@ -1777,17 +1777,32 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                lines = [
-                    f"LEAVE {r.leave_ref} | {r.employment_ref} | {r.category} | {r.status}"
-                    for r in self._hr_leave_records.values()
-                ]
-                lines.extend(
-                    f"ATTENDANCE {r.attendance_ref} | {r.employment_ref} | {r.shift_ref} | {r.status} | {r.verification}"
-                    for r in self._hr_attendance_records.values()
-                )
-                return CommandResult(True, "\n".join(lines) if lines else "No HR leave or attendance records.")
+                self._bp42_require("list", "hr:register", "bp33_hr:list")
+                lines = []
+                for item in self._hr_leave_records.values():
+                    if (
+                        self._bp42_allowed("read", f"leave:{item.leave_ref}", "bp33_hr:list:leave")
+                        and self._bp42_allowed("read", f"employment:{item.employment_ref}", "bp33_hr:list:employment")
+                    ):
+                        lines.append(
+                            f"LEAVE {item.leave_ref} | {item.employment_ref} | {item.category} | {item.status}"
+                        )
+                for item in self._hr_attendance_records.values():
+                    if (
+                        self._bp42_allowed("read", f"attendance:{item.attendance_ref}", "bp33_hr:list:attendance")
+                        and self._bp42_allowed("read", f"employment:{item.employment_ref}", "bp33_hr:list:employment")
+                        and self._bp42_allowed("read", f"shift:{item.shift_ref}", "bp33_hr:list:shift")
+                    ):
+                        lines.append(
+                            f"ATTENDANCE {item.attendance_ref} | {item.employment_ref} | {item.shift_ref} | {item.status} | {item.verification}"
+                        )
+                return CommandResult(True, "\n".join(lines) if lines else "No accessible HR leave or attendance records.")
             if action == "leave":
                 leave_ref, employment_ref, category, decision, start, end, authority, policy, reason = arguments[1:]
+                self._bp42_require("bp33.hr.leave.decide", f"employment:{employment_ref}", "bp33_hr:leave")
+                self._bp42_require("read", f"employment:{employment_ref}", "bp33_hr:leave:employment")
+                self._bp42_require("read", f"authority:{authority}", "bp33_hr:leave:authority")
+                self._bp42_require("read", f"policy:{policy}", "bp33_hr:leave:policy")
                 if leave_ref in self._hr_leave_records:
                     return CommandResult(False, "That leave reference already exists.")
                 tick = self._advance_interview_tick()
@@ -1802,9 +1817,14 @@ class PlayerCommandInterface:
                 self._hr_leave_records[leave_ref] = record
                 return CommandResult(True, f"Leave {leave_ref} recorded as {decision}.")
             if action == "leave-show":
-                record = self._hr_leave_records.get(arguments[1])
+                leave_ref = arguments[1]
+                self._bp42_require("read", f"leave:{leave_ref}", "bp33_hr:leave-show")
+                record = self._hr_leave_records.get(leave_ref)
                 if record is None:
                     return CommandResult(False, "Leave record not found.")
+                self._bp42_require("read", f"employment:{record.employment_ref}", "bp33_hr:leave-show:employment")
+                self._bp42_require("read", f"authority:{record.authority_ref}", "bp33_hr:leave-show:authority")
+                self._bp42_require("read", f"policy:{record.policy_ref}", "bp33_hr:leave-show:policy")
                 tick = self.kernel.status().world_tick
                 active = leave_is_active(record, tick=tick)
                 lines = [
@@ -1820,9 +1840,12 @@ class PlayerCommandInterface:
                 return CommandResult(True, "\n".join(lines))
             if action == "cancel-leave":
                 leave_ref, authority, reason = arguments[1:]
+                self._bp42_require("bp33.hr.leave.cancel", f"leave:{leave_ref}", "bp33_hr:cancel-leave")
                 record = self._hr_leave_records.get(leave_ref)
                 if record is None:
                     return CommandResult(False, "Leave record not found.")
+                self._bp42_require("read", f"employment:{record.employment_ref}", "bp33_hr:cancel-leave:employment")
+                self._bp42_require("read", f"authority:{authority}", "bp33_hr:cancel-leave:authority")
                 tick = self._advance_interview_tick()
                 updated = cancel_leave(
                     record, authority_ref=authority, actor_ref="npc-director:hr",
@@ -1832,6 +1855,9 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Leave {leave_ref} cancellation recorded.")
             if action == "attendance":
                 attendance_ref, employment_ref, shift_ref, status, verification, start, end, reason = arguments[1:]
+                self._bp42_require("bp33.hr.attendance.record", f"employment:{employment_ref}", "bp33_hr:attendance")
+                self._bp42_require("read", f"employment:{employment_ref}", "bp33_hr:attendance:employment")
+                self._bp42_require("read", f"shift:{shift_ref}", "bp33_hr:attendance:shift")
                 if attendance_ref in self._hr_attendance_records:
                     return CommandResult(False, "That attendance reference already exists.")
                 tick = self._advance_interview_tick()
@@ -1847,9 +1873,13 @@ class PlayerCommandInterface:
                 self._hr_attendance_records[attendance_ref] = record
                 return CommandResult(True, f"Attendance {attendance_ref} recorded as {status}/{verification}.")
             if action == "attendance-show":
-                record = self._hr_attendance_records.get(arguments[1])
+                attendance_ref = arguments[1]
+                self._bp42_require("read", f"attendance:{attendance_ref}", "bp33_hr:attendance-show")
+                record = self._hr_attendance_records.get(attendance_ref)
                 if record is None:
                     return CommandResult(False, "Attendance record not found.")
+                self._bp42_require("read", f"employment:{record.employment_ref}", "bp33_hr:attendance-show:employment")
+                self._bp42_require("read", f"shift:{record.shift_ref}", "bp33_hr:attendance-show:shift")
                 lines = [
                     f"Attendance: {record.attendance_ref} | {record.status} | {record.verification}",
                     f"Employment / shift: {record.employment_ref} / {record.shift_ref}",
@@ -1862,9 +1892,13 @@ class PlayerCommandInterface:
                 )
                 return CommandResult(True, "\n".join(lines))
             if action == "payroll-check":
-                record = self._hr_attendance_records.get(arguments[1])
+                attendance_ref = arguments[1]
+                self._bp42_require("bp33.hr.payroll-check", f"attendance:{attendance_ref}", "bp33_hr:payroll-check")
+                record = self._hr_attendance_records.get(attendance_ref)
                 if record is None:
                     return CommandResult(False, "Attendance record not found.")
+                self._bp42_require("read", f"employment:{record.employment_ref}", "bp33_hr:payroll-check:employment")
+                self._bp42_require("read", f"shift:{record.shift_ref}", "bp33_hr:payroll-check:shift")
                 eligible = attendance_available_for_payroll(record)
                 return CommandResult(True, f"{record.attendance_ref}: {'VERIFIED INPUT AVAILABLE' if eligible else 'NOT AVAILABLE — attendance is not verified'}. BP33 does not calculate or post pay.")
             return CommandResult(False, "Unsupported HR action.")
