@@ -135,6 +135,15 @@ def _matches(pattern: str, resource: str) -> bool:
     return pattern == resource or (pattern.endswith("*") and resource.startswith(pattern[:-1]))
 
 
+def _is_hidden_truth_resource(resource: str) -> bool:
+    value = resource.strip().casefold()
+    return (
+        value == "hidden_truth" or value.startswith("hidden_truth/")
+        or value.startswith("hidden_truth:") or value == "hidden-truth"
+        or value.startswith("hidden-truth/") or value.startswith("hidden-truth:")
+    )
+
+
 class GameAccessPolicy:
     """Explicit allow-list, deny precedence and immutable decision history."""
 
@@ -239,7 +248,9 @@ class GameAccessPolicy:
                          if d.recipient_ref == actor.ref and d.action == action
                          and d.purpose == purpose and _matches(d.resource_pattern, resource)
                          and d.revoked_at is None and d.starts_at <= at < d.expires_at]
-        if action == "reveal_hidden_truth":
+        if _is_hidden_truth_resource(resource) and action != "reveal_hidden_truth":
+            allowed, reason = False, "hidden_truth_requires_exact_player_trigger"
+        elif action == "reveal_hidden_truth":
             from runtime.bp01_foundations import is_exact_hidden_truth_reveal_trigger
             if actor.kind != GameActorKind.PLAYER or not is_exact_hidden_truth_reveal_trigger(reveal_trigger):
                 allowed, reason = False, "hidden_truth_requires_exact_player_trigger"
