@@ -279,6 +279,14 @@ class BP36SocialContextTests(unittest.TestCase):
                 "person:42",
                 "npc_knowledge_projection",
             ),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "SW-INFO:STATEMENT-17",
+                      "npc_knowledge_projection:information"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "source:BP03-KNOWLEDGE:17",
+                      "npc_knowledge_projection:source"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "event:901",
+                      "npc_knowledge_projection:source"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "person:12",
+                      "npc_knowledge_projection:source_person"),
         ), audit, policy_version="bp42-bp03-knowledge-1")
         reader = PostgresBP03PersonKnowledgeReader(
             lambda: Connection(cursor), bp42_social_context_authorizer(policy),
@@ -294,8 +302,8 @@ class BP36SocialContextTests(unittest.TestCase):
         self.assertIn("acquired_tick<=%s", cursor.query)
         self.assertIn("recorded_tick<=%s", cursor.query)
         self.assertIn("FROM sw_people.person_knowledge_item", cursor.query)
-        self.assertEqual(len(audit.records), 1)
-        self.assertTrue(audit.records[0].allowed)
+        self.assertEqual(len(audit.records), 5)
+        self.assertTrue(all(item.allowed for item in audit.records))
 
     def test_bp36_denied_knowledge_read_does_not_open_database(self):
         from runtime.bp42_game_access import GameAccessPolicy, InMemoryGameAccessAudit
