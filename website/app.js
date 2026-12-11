@@ -261,7 +261,7 @@ async function findRoadJunctions(query){
   for(const line of lines){const match=line.match(/^\d+\.\s+([A-Z0-9-]+)\s+\|\s+(.+)$/);if(match)nodes.push({id:match[1],label:match[2]})}
   if(!nodes.length)throw new Error("No canonical junction choices were returned for that road.");
   nodes.forEach(node=>{const option=document.createElement("option");option.value=node.id;option.label=node.label;list.appendChild(option)});
-  nodes.forEach(node=>{const b=document.createElement("button");b.type="button";b.className="map-search-result";b.textContent=node.id+" · "+node.label;b.onclick=()=>{const target=!$("road-navigation-origin").value?"road-navigation-origin":"road-navigation-destination";$(target).value=node.id;};choices.appendChild(b)});
+  nodes.forEach(node=>{if([...choices.querySelectorAll("button")].some(existing=>existing.dataset.nodeId===node.id))return;const b=document.createElement("button");b.type="button";b.className="map-search-result";b.dataset.nodeId=node.id;b.textContent=node.id+" · "+node.label;b.onclick=()=>{const target=!$("road-navigation-origin").value?"road-navigation-origin":"road-navigation-destination";$(target).value=node.id;};choices.appendChild(b)});
   status.textContent=nodes.length+" exact BP02 junction nodes found for "+query.trim()+". Select any two as route endpoints.";
  }catch(error){status.textContent=error.message||"Road junction lookup unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
 }
