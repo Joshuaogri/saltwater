@@ -249,6 +249,15 @@ class PostgresDispatcherApplication:
         resolver, route_feasibility, reader, executor = _compose_authoritative_npc_patrol_services(
             self.connect, self.patrol_access_node_resolver
         )
+        if self.simulation_director is None:
+            raise RuntimeError("BP42 Simulation Director authority is required for NPC patrol.")
+        def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
+            self.simulation_director.game_access_policy.require(
+                self.simulation_director.director_actor,
+                action=action, resource=resource, purpose=purpose,
+            )
+            return True
+        reader.bind_bp42(authorize_npc_patrol)
         schedule_id, handler = self.register_npc_patrol_schedule(
             scheduler, reader, executor, interval_ticks=interval_ticks
         )
@@ -741,6 +750,13 @@ def create_postgres_player_application(
         investigation_supervisor=npc_investigation_supervisor,
         bp41_mailbox=bp41_mailbox,
     )
+    def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
+        simulation_director.game_access_policy.require(
+            simulation_director.director_actor,
+            action=action, resource=resource, purpose=purpose,
+        )
+        return True
+    npc_patrol_input_reader.bind_bp42(authorize_npc_patrol)
     if event_engine is not None:
         event_engine.register_completion_listener(
             simulation_director.deliver_completed_event_notification
