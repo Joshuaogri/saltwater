@@ -125,7 +125,8 @@ class PostgresAuditReader:
     archival governance.
     """
 
-    def __init__(self, connect: Callable, authorize: Callable[[str, str, str, str], bool],\n                 record_access: Callable[[str, str, str, str], None]):
+    def __init__(self, connect: Callable, authorize: Callable[[str, str, str, str], bool],
+                 record_access: Callable[[str, str, str, str], None]):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         if not callable(authorize):
