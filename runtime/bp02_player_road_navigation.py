@@ -59,16 +59,21 @@ class BP02PlayerRoadNavigation:
             raise PlayerRoadNavigationUnavailable("Enter a road name from the accepted city atlas.")
         try:
             graph = self._graphs.read()
-            segments = graph.geography_payload.get("network", {}).get("segments", [])
             roads = {}
-            for segment in segments:
-                name = segment.get("road_name")
-                if not isinstance(name, str) or not name.strip():
-                    continue
-                roads.setdefault(name.strip(), set()).update((
-                    str(segment.get("from_node_id", "")),
-                    str(segment.get("to_node_id", "")),
-                ))
+            if callable(getattr(self._graphs, "read_road_name_index", None)):
+                rows = self._graphs.read_road_name_index()
+                for name, start, end in rows:
+                    roads.setdefault(name.strip(), set()).update((str(start), str(end)))
+            else:
+                segments = graph.geography_payload.get("network", {}).get("segments", [])
+                for segment in segments:
+                    name = segment.get("road_name")
+                    if not isinstance(name, str) or not name.strip():
+                        continue
+                    roads.setdefault(name.strip(), set()).update((
+                        str(segment.get("from_node_id", "")),
+                        str(segment.get("to_node_id", "")),
+                    ))
             q = query.strip().casefold()
             exact = [name for name in roads if name.casefold() == q]
             matches = exact or [name for name in roads if q in name.casefold()]
