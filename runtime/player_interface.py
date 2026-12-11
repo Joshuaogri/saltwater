@@ -3107,14 +3107,40 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                rows = (
-                    [f"Arrest {x.arrest_id} | {x.status} | person {x.person_ref}" for x in self._arrests.values()]
-                    + [f"Warrant {x.warrant_id} | {x.status} | target {x.target_ref}" for x in self._warrants.values()]
-                    + [f"Search {x.search_id} | {x.status} | target {x.target_ref}" for x in self._searches.values()]
-                )
-                return CommandResult(True, "\n".join(rows) if rows else "No arrest, warrant or search records.")
+                self._bp42_require("list", "arrest:register", "bp25_arrest:list")
+                rows = []
+                for item in self._arrests.values():
+                    if (
+                        self._bp42_allowed("read", f"arrest:{item.arrest_id}", "bp25_arrest:list:record")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
+                        and self._bp42_allowed("read", f"person:{item.person_ref}", "bp25_arrest:list:person")
+                        and all(self._bp42_allowed("read", f"ground:{g}", "bp25_arrest:list:ground") for g in item.grounds_refs)
+                    ):
+                        rows.append(f"Arrest {item.arrest_id} | {item.status} | person {item.person_ref}")
+                for item in self._warrants.values():
+                    if (
+                        self._bp42_allowed("read", f"warrant:{item.warrant_id}", "bp25_arrest:list:warrant")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
+                        and self._bp42_allowed("read", f"target:{item.target_kind.lower()}:{item.target_ref}", "bp25_arrest:list:target")
+                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
+                    ):
+                        rows.append(f"Warrant {item.warrant_id} | {item.status} | target {item.target_ref}")
+                for item in self._searches.values():
+                    if (
+                        self._bp42_allowed("read", f"search:{item.search_id}", "bp25_arrest:list:search")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
+                        and self._bp42_allowed("read", f"target:{item.target_kind.lower()}:{item.target_ref}", "bp25_arrest:list:target")
+                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
+                    ):
+                        rows.append(f"Search {item.search_id} | {item.status} | target {item.target_ref}")
+                return CommandResult(True, "\n".join(rows) if rows else "No accessible arrest, warrant or search records.")
             if action == "consider":
+                self._bp42_require("bp25.arrest.consider", "arrest:register", "bp25_arrest:consider")
                 arrest_id, case_ref, person_ref, grounds, authority, purpose = arguments[1:]
+                self._bp42_require("read", f"case:{case_ref}", "bp25_arrest:consider:case")
+                self._bp42_require("read", f"person:{person_ref}", "bp25_arrest:consider:person")
+                for ground in grounds.split(","):
+                    self._bp42_require("read", f"ground:{ground}", "bp25_arrest:consider:ground")
                 if arrest_id in self._arrests:
                     return CommandResult(False, "That arrest ID already exists.")
                 tick = self._advance_interview_tick()
@@ -3128,9 +3154,20 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Arrest {arrest_id} considered. NPC Director can record the decision.")
             if action in {"show", "decide", "execute"}:
                 arrest_id = arguments[1]
+                if action == "show":
+                    self._bp42_require("read", f"arrest:{arrest_id}", "bp25_arrest:show")
+                else:
+                    self._bp42_require(
+                        f"bp25.arrest.{action}", f"arrest:{arrest_id}",
+                        f"bp25_arrest:{action}",
+                    )
                 record = self._arrests.get(arrest_id)
                 if record is None:
                     return CommandResult(False, "Arrest record not found.")
+                self._bp42_require("read", f"case:{record.case_ref}", f"bp25_arrest:{action}:case")
+                self._bp42_require("read", f"person:{record.person_ref}", f"bp25_arrest:{action}:person")
+                for ground in record.grounds_refs:
+                    self._bp42_require("read", f"ground:{ground}", f"bp25_arrest:{action}:ground")
                 if action == "show":
                     lines = [
                         f"Arrest: {record.arrest_id} | {record.status}",
@@ -3155,7 +3192,12 @@ class PlayerCommandInterface:
                 self._arrests[arrest_id] = updated
                 return CommandResult(True, f"Arrest {arrest_id} is now {updated.status}.")
             if action == "warrant":
+                self._bp42_require("bp25.warrant.create", "warrant:register", "bp25_warrant:create")
                 warrant_id, case_ref, target_ref, target_kind, scope, authority, expiry = arguments[1:]
+                self._bp42_require("read", f"case:{case_ref}", "bp25_warrant:create:case")
+                self._bp42_target(target_kind, target_ref, "bp25_warrant:create")
+                for scope_ref in scope.split(","):
+                    self._bp42_require("read", f"scope:{scope_ref}", "bp25_warrant:create:scope")
                 if warrant_id in self._warrants:
                     return CommandResult(False, "That warrant ID already exists.")
                 tick = self._advance_interview_tick()
@@ -3168,9 +3210,20 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Warrant {warrant_id} drafted; it is not yet issued.")
             if action in {"warrant-show", "warrant-decide", "warrant-update"}:
                 warrant_id = arguments[1]
+                if action == "warrant-show":
+                    self._bp42_require("read", f"warrant:{warrant_id}", "bp25_warrant:show")
+                else:
+                    self._bp42_require(
+                        f"bp25.warrant.{action.split('-')[1]}", f"warrant:{warrant_id}",
+                        f"bp25_warrant:{action}",
+                    )
                 record = self._warrants.get(warrant_id)
                 if record is None:
                     return CommandResult(False, "Warrant not found.")
+                self._bp42_require("read", f"case:{record.case_ref}", f"bp25_warrant:{action}:case")
+                self._bp42_target(record.target_kind, record.target_ref, f"bp25_warrant:{action}")
+                for scope_ref in record.scope:
+                    self._bp42_require("read", f"scope:{scope_ref}", f"bp25_warrant:{action}:scope")
                 if action == "warrant-show":
                     lines = [f"Warrant: {record.warrant_id} | {record.status} | v{record.version}",
                         f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
@@ -3193,7 +3246,12 @@ class PlayerCommandInterface:
                 self._warrants[warrant_id] = updated
                 return CommandResult(True, f"Warrant {warrant_id} is now {updated.status} (v{updated.version}).")
             if action == "search":
+                self._bp42_require("bp25.search.create", "search:register", "bp25_search:create")
                 search_id, case_ref, target_ref, target_kind, authority, scope = arguments[1:]
+                self._bp42_require("read", f"case:{case_ref}", "bp25_search:create:case")
+                self._bp42_target(target_kind, target_ref, "bp25_search:create")
+                for scope_ref in scope.split(","):
+                    self._bp42_require("read", f"scope:{scope_ref}", "bp25_search:create:scope")
                 if search_id in self._searches:
                     return CommandResult(False, "That search ID already exists.")
                 tick = self._advance_interview_tick()
@@ -3205,9 +3263,19 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Search {search_id} planned; it is not yet authorised.")
             if action in {"search-show", "search-state", "seizure"}:
                 search_id = arguments[1]
+                if action == "search-show":
+                    self._bp42_require("read", f"search:{search_id}", "bp25_search:show")
+                else:
+                    permission = "bp25.search.state" if action == "search-state" else "bp25.search.seizure"
+                    self._bp42_require(permission, f"search:{search_id}", f"bp25_search:{action}")
                 record = self._searches.get(search_id)
                 if record is None:
                     return CommandResult(False, "Search record not found.")
+                self._bp42_require("read", f"case:{record.case_ref}", f"bp25_search:{action}:case")
+                self._bp42_target(record.target_kind, record.target_ref, f"bp25_search:{action}")
+                for scope_ref in record.scope:
+                    self._bp42_require("read", f"scope:{scope_ref}", f"bp25_search:{action}:scope")
+                self._bp42_sources(record.seized_exhibit_refs, f"bp25_search:{action}")
                 if action == "search-show":
                     lines = [f"Search: {record.search_id} | {record.status}",
                         f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
@@ -3223,6 +3291,7 @@ class PlayerCommandInterface:
                         tick=tick, event_id=f"{search_id}:{new_status.lower()}:{tick}", reason=reason)
                 else:
                     _, _, exhibit_ref, authority, reason = arguments
+                    self._bp42_sources((exhibit_ref,), "bp25_search:seizure")
                     updated = record_seizure(record, exhibit_ref=exhibit_ref,
                         authority_ref=authority, actor_ref="npc-director:search-officer",
                         tick=tick, event_id=f"{search_id}:seizure:{tick}", reason=reason)
