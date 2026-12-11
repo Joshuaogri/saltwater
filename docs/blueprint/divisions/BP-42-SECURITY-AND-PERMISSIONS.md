@@ -973,3 +973,12 @@ The BP42 workflow now includes the full BP36 social-context acceptance module. T
 **Verification:** BP42 focused workflow [#48750915542](https://github.com/Joshuaogri/saltwater/actions/runs/48750915542) completed SUCCESS. The new BP36 relationship/household/knowledge suite passed, along with the existing durable authorization adapter, NPC knowledge/hidden-truth and browser output tests.
 
 **Scope:** this closes the inspected BP36 social-context read adapters and adds their tests to BP42's focused gate. It does not certify every BP36 write path, every social-context consumer outside these adapters, or all other domain disclosure routes. AT10/AT13 remain open. No production Neon access, migration, upload, database write or credential change was performed.
+## 84. BP42-AT-10/13 — BP11 text-record source revocation before read and export — 2026-12-11
+
+BP11 text-record reads previously relied on the text-record permission and field redaction without rechecking the original source permission. Exports likewise could invoke the exporter before confirming the current source grant. The service now resolves the canonical record before export, requires the separate record-read grant and rechecks the source grant before invoking the export port. Normal reads recheck source permission before returning any record projection. A linked speaker reference, when present, also requires its own read grant. Source references are normalized without double-prefixing an existing `source:` namespace.
+
+Regression tests verify a source denial prevents text-record read disclosure and prevents the export port from being invoked. The BP42 focused workflow already includes the BP11 text-record test module.
+
+**Verification:** BP42 focused workflow [#48751398395](https://github.com/Joshuaogri/saltwater/actions/runs/48751398395) completed SUCCESS, including BP11 text-record redaction/source tests and the BP36 source/classification tests.
+
+**Scope:** this closes the inspected BP11 text-record read/export source-revocation path. The underlying export provider's external transport, retention handling and every other BP11 output/consumer remain subject to the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write or credential change was performed.
