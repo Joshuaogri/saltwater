@@ -59,6 +59,7 @@ on:
       - "api/player/command.py"
       - "api/server.py"
       - ".github/workflows/bp42-focused.yml"
+      - ".github/workflows/bp42-disposable-postgres.yml"
       - "runtime/player_interface.py"
       - "tests/pkg001/test_bp42_game_access.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
