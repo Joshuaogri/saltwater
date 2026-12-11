@@ -139,7 +139,23 @@ class InMemoryGameAccessAudit:
 
 
 def _matches(pattern: str, resource: str) -> bool:
-    return pattern == resource or (pattern.endswith("*") and resource.startswith(pattern[:-1]))
+    if pattern == resource:
+        return True
+    if "*" not in pattern:
+        return False
+    # BP42 grants support ordered wildcard segments so a permission can be
+    # constrained by both a resource prefix and a required scope suffix.
+    parts = pattern.split("*")
+    if not resource.startswith(parts[0]):
+        return False
+    position = len(parts[0])
+    for segment in parts[1:-1]:
+        found = resource.find(segment, position)
+        if found < 0:
+            return False
+        position = found + len(segment)
+    suffix = parts[-1]
+    return resource.endswith(suffix) and len(resource) - len(suffix) >= position
 
 
 def _is_hidden_truth_resource(resource: str) -> bool:
