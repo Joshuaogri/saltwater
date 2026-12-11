@@ -137,7 +137,12 @@ class PostgresAcademyRecruitmentRepository:
                 application_id = application.get("academy_application_id")
                 if not isinstance(application_id, str) or not application_id:
                     continue
-                if application.get("academy_workflow_status") in {"rejected", "appointed"}:
+                # Only actionable workflow states belong in the Director queue.
+                # A referral waits for applicant follow-up; repeatedly reviewing it
+                # every game tick would create noise and could not resolve the gap.
+                if application.get("academy_workflow_status", "awaiting_hr") not in {
+                    "awaiting_hr", "awaiting_academy_head", "accepted",
+                }:
                     continue
                 raw_due = application.get("academy_review_due_at")
                 if not isinstance(raw_due, str):
