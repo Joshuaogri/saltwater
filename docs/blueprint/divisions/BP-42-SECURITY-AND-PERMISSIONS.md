@@ -707,3 +707,10 @@ Regression coverage proves a permitted status-only projection and denial of expo
 BP27 now provides `prepare_legal_process_output` for legal-referral and charge-process projections. It requires a BP42 legal-process-level read/export decision and source-read permission for the linked case, person, offence, evidential sources, disclosure references and any decision, charge or court references present. Every requested field is filtered under a separate `legal_process.read_field` grant.
 
 Regression coverage proves a permitted referral-status view and export denial without a distinct export grant. The BP27 suite is included in focused BP42 verification. Referral submission, charge decisions, disclosure creation, court filing, search and derivative outputs remain separate authorised-route work. No production Neon operation was performed.
+
+
+## 58. BP28 court proceeding disclosure authorization integration
+
+BP28 now provides `prepare_court_output` for court-proceeding projections. It requires a BP42 proceeding-level read/export decision and independent read permission for the linked court, BP27 filing, charge, case, person, hearing, material, ruling, sentence and order references present. Each disclosed field is individually filtered.
+
+Regression coverage proves a permitted proceeding-status view and export denial without separate export authority. The BP28 suite is included in focused BP42 verification. Filing, hearing, verdict, sentencing, order creation and court search remain separate authorised-route work. No production Neon operation was performed.
