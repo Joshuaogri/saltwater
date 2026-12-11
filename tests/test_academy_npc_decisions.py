@@ -47,22 +47,32 @@ class AcademyNpcDecisionTests(unittest.TestCase):
             ("academy-application:recruit-application:42:2027",),
         )
 
-    def test_registrar_refers_incomplete_assessment_instead_of_auto_accepting(self):
+    def test_registrar_recommends_rejection_for_incomplete_assessment(self):
         application = complete_application()
         application["candidate_assessment"]["ethical_decision_making"] = ""
         recommendation = self.hr.review(
             application, npc_ref="npc:academy:academy-registrar",
         )
-        self.assertEqual(recommendation.outcome, "refer")
+        self.assertEqual(recommendation.outcome, "recommend_reject")
+        decision = self.head.decide(
+            application, recommendation,
+            npc_ref="npc:academy:academy-commandant",
+        )
+        self.assertEqual(decision.outcome, "reject")
 
-    def test_registrar_refers_age_discrepancy_for_verification(self):
+    def test_registrar_recommends_rejection_when_age_is_ineligible(self):
         application = complete_application()
         application["age_at_application"] = 36
         recommendation = self.hr.review(
             application, npc_ref="npc:academy:academy-registrar",
         )
-        self.assertEqual(recommendation.outcome, "refer")
-        self.assertIn("not an automatic", recommendation.rationale)
+        self.assertEqual(recommendation.outcome, "recommend_reject")
+        decision = self.head.decide(
+            application, recommendation,
+            npc_ref="npc:academy:academy-commandant",
+        )
+        self.assertEqual(decision.outcome, "reject")
+        self.assertIn("age", decision.rationale.lower())
 
     def test_commandant_alone_records_final_acceptance(self):
         application = complete_application()
@@ -82,8 +92,12 @@ class AcademyNpcDecisionTests(unittest.TestCase):
         recommendation = self.hr.review(
             application, npc_ref="npc:academy:academy-registrar",
         )
-        self.assertEqual(recommendation.outcome, "refer")
-        self.assertNotEqual(recommendation.outcome, "recommend_accept")
+        self.assertEqual(recommendation.outcome, "recommend_reject")
+        decision = self.head.decide(
+            application, recommendation,
+            npc_ref="npc:academy:academy-commandant",
+        )
+        self.assertEqual(decision.outcome, "reject")
 
     def test_wrong_academy_npc_cannot_act_in_another_post(self):
         with self.assertRaises(ValueError):
