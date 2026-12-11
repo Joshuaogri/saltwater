@@ -75,7 +75,8 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
     def test_focused_bp42_workflow_does_not_apply_database_migrations(self):
         content = self._workflow("bp42-focused.yml").casefold()
         self.assertNotIn("psql ", content)
-        self.assertNotIn("db/migrations/", content)
+        # A migration filename in the push path filter only triggers CI; it does not apply SQL.
+        self.assertNotIn("psql -f db/migrations/", content)
         self.assertNotIn("neon_database_url", content)
         self.assertNotIn("neon_api_key", content)
         self.assertNotIn("neonctl", content)
