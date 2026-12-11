@@ -24,6 +24,49 @@ class BP27PlayerCommandTests(unittest.TestCase):
             f'legal submit {referral_id} "Submit for NPC legal review"'
         ).ok)
 
+    def test_legal_record_requires_case_person_and_source_permissions(self):
+        denied = self.interface.execute(
+            'legal create LR-DENIED CASE-DENIED PERSON-DENIED OFFENCE-DENIED SRC-DENIED "Denied"'
+        )
+        # The fixture normally allows access; revoke all grants for this attempt.
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: action == "bp27.legal.create")
+        denied = self.interface.execute(
+            'legal create LR-DENIED CASE-DENIED PERSON-DENIED OFFENCE-DENIED SRC-DENIED "Denied"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertNotIn("LR-DENIED", self.interface._legal_processes)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute(
+            'legal create LR-SECURE CASE-SECURE PERSON-SECURE OFFENCE-SECURE SRC-SECURE "Create protected referral"'
+        )
+        self.assertTrue(created.ok, created.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "legal:LR-SECURE"
+            )
+        )
+        denied_case = self.interface.execute("legal show LR-SECURE")
+        self.assertFalse(denied_case.ok)
+        self.assertIn("BP42 access denied", denied_case.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "legal:LR-SECURE", "case:CASE-SECURE", "person:PERSON-SECURE"
+                }
+            )
+        )
+        denied_source = self.interface.execute("legal show LR-SECURE")
+        self.assertFalse(denied_source.ok)
+        self.assertIn("BP42 access denied", denied_source.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        shown = self.interface.execute("legal show LR-SECURE")
+        self.assertTrue(shown.ok, shown.message)
+
     def test_charge_decision_disclosure_and_bp28_filing(self):
         self._referral()
         decision = self.interface.execute(
