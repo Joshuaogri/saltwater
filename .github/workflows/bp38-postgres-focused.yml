@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - "runtime/bp38_record_store.py"
+      - "runtime/bp19_interviews.py"
       - "tests/pkg001/test_bp38_postgres_integration.py"
+      - "tests/pkg001/test_bp19_interviews.py"
       - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
       - "db/migrations/0001_foundation.sql"
       - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
