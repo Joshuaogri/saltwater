@@ -60,11 +60,42 @@ jobs:
             const health = await api.json();
             if (health.ok !== true) throw new Error('Player API health response was not ok');
 
+            await page.evaluate(() => go("console"));
+            await page.locator("#player-access-key").waitFor({ state: "visible" });
+
+            await page.route("**/api/player/bootstrap", route => route.fulfill({
+              status: 401,
+              contentType: "application/json",
+              body: JSON.stringify({ detail: "Player sign-in failed." })
+            }));
+            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret");
+            await page.locator("#player-signin-form button[type=submit]").click();
+            await page.locator("#player-signin-status").getByText(/Sign-in rejected/).waitFor({ timeout: 10000 });
+            const rejected = await page.locator("#player-signin-status").innerText();
+            if (!rejected.includes("HTTP 401") || !rejected.includes("Player sign-in failed.")) {
+              throw new Error("401 sign-in error was not displayed clearly: " + rejected);
+            }
+
+            await page.unroute("**/api/player/bootstrap");
+            await page.route("**/api/player/bootstrap", route => route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: JSON.stringify({ detail: "Player session unavailable." })
+            }));
+            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret");
+            await page.locator("#player-signin-form button[type=submit]").click();
+            await page.locator("#player-signin-status").getByText(/HTTP 503/).waitFor({ timeout: 10000 });
+            const unavailable = await page.locator("#player-signin-status").innerText();
+            if (!unavailable.includes("Player session unavailable.")) {
+              throw new Error("503 sign-in error was not displayed clearly: " + unavailable);
+            }
+
             if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
             console.log('PASS: Chromium loaded the live Saltwater website.');
             console.log('PASS: Player API health endpoint responded successfully.');
-            console.log('PASS: No uncaught page JavaScript errors detected.');
+            console.log('PASS: Sign-in UI displayed actionable HTTP 401 and 503 errors using mocked responses.');
+            console.log('PASS: No uncaught browser JavaScript errors detected.');
           } finally {
             await browser.close();
           }
