@@ -678,7 +678,7 @@ Regression coverage proves a permitted turn projection and export denial without
 
 BP20 now provides `prepare_surveillance_output` for surveillance-operation projections. It requires a BP42 operation-level read/export decision, source-read permission for the linked case, investigation, authority, each registered surveillance source and each external source reference, plus independent field-level grants. Export remains separate from read.
 
-Regression coverage proves a permitted minimal view and denial without an export grant. The BP20 suite is included in focused BP42 verification. This protects the disclosure adapter only; observation creation, source management, derivatives, coverage assessments, search and other output routes remain separate integration work. No production Neon operation was performed.
+Regression coverage proves a permitted minimal view and denial without an export grant. The BP20 suite is included in focused BP42 verification, which passed on commit `e089142797f28a270955a197d66a3528102a5346` in [run 48678187177](https://github.com/Joshuaogri/saltwater/actions/runs/48678187177). This protects the disclosure adapter only; observation creation, source management, derivatives, coverage assessments, search and other output routes remain separate integration work. No production Neon operation was performed.
 
 
 ## 54. BP24 forensic examination disclosure authorization integration
