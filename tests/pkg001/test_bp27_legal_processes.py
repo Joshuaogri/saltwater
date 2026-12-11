@@ -2,6 +2,7 @@ import unittest
 from runtime.bp27_legal_processes import (
     LegalProcessError, create_referral, submit_referral, decide_referral,
     add_disclosure_reference, file_with_court,
+    prepare_legal_process_output, BP27AccessError,
 )
 
 
@@ -12,6 +13,35 @@ def referral():
 
 
 class BP27LegalProcessTests(unittest.TestCase):
+    def test_legal_process_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "legal-process:LR1", "legal_review"),
+            GameGrant(GameActorKind.PLAYER, "legal_process.read_field",
+                      "legal-process:LR1/field/status", "legal_review"),
+        ]
+        for source in ("CASE1", "PERSON1", "OFFENCE1", "SRC1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "legal_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp27-output-test")
+        visible = prepare_legal_process_output(
+            policy, actor=actor, process=referral(), action="read",
+            purpose="legal_review", fields=("status", "person_ref"),
+        )
+        self.assertEqual(visible, {"status": "REFERRED"})
+        with self.assertRaises(BP27AccessError):
+            prepare_legal_process_output(
+                policy, actor=actor, process=referral(), action="export",
+                purpose="legal_review", fields=("status",),
+            )
+
     def test_referral_requires_source(self):
         with self.assertRaises(LegalProcessError):
             create_referral(referral_id="R", case_ref="C", person_ref="P",
