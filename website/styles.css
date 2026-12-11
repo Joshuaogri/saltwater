@@ -191,3 +191,5 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .road-navigation-actions{grid-column:2;display:flex;gap:8px}
 .road-navigation-panel .terminal-output{margin-top:10px}
 @media(max-width:560px){.road-navigation-form{grid-template-columns:1fr}.road-navigation-form label,.road-navigation-form input,.road-navigation-form select,.road-navigation-actions{grid-column:1}}
+
+.road-location-lookup{margin:12px 0 18px}.road-location-lookup>div:first-of-type{display:flex;gap:8px}.road-location-lookup input{flex:1;min-width:0;padding:10px;border:1px solid #35515d;border-radius:5px;background:#071720;color:#edf3f4}.road-location-choices{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.road-location-choices:empty{display:none}.road-location-choices .map-search-result{font-size:11px}
