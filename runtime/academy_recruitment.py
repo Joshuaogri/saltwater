@@ -127,7 +127,7 @@ def initial_academy_review_fields(application_id: str, submitted_at: datetime) -
     return {
         "academy_application_id": application_id,
         "academy_workflow_status": "awaiting_hr",
-        "academy_dispatch_status": "pending",
+        "academy_dispatch_status": "queued",
         "academy_hr_role": "academy_registrar",
         "academy_head_role": "academy_commandant",
         "academy_review_due_at": due.isoformat(),
