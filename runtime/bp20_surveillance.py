@@ -391,3 +391,49 @@ def assess_coverage(op: SurveillanceOperation) -> CoverageAssessment:
         conclusion = "Only the recorded observations within the stated source limits are supported."
     return CoverageAssessment(op.operation_id, state, available,
                               len(op.observations), limitations, conclusion)
+
+
+
+class BP20AccessError(PermissionError):
+    """Surveillance information disclosure was denied."""
+
+
+def prepare_surveillance_output(policy, *, actor, operation: SurveillanceOperation,
+                                action: str, purpose: str,
+                                fields: tuple[str, ...]) -> dict:
+    """Project surveillance records only after BP42 operation/source/field checks."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP20AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(operation, SurveillanceOperation):
+        raise BP20AccessError("a canonical surveillance operation is required")
+    if action not in {"read", "export"}:
+        raise BP20AccessError("unsupported surveillance output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP20AccessError("a declared surveillance access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP20AccessError("an explicit unique field projection is required")
+    payload = asdict(operation)
+    if any(name not in payload for name in fields):
+        raise BP20AccessError("requested surveillance field is not part of the operation")
+    sources = tuple(dict.fromkeys(
+        (operation.case_id, operation.investigation_id, operation.authority_ref)
+        + tuple(item.source_id for item in operation.sources)
+        + tuple(operation.external_source_refs)
+    ))
+    try:
+        policy.require(actor, action=action,
+                       resource=f"surveillance:{operation.operation_id}", purpose=purpose)
+        policy.require_sources(
+            actor, sources, action="read", purpose=f"{purpose}:source",
+        )
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="surveillance.read_field",
+            resource=f"surveillance:{operation.operation_id}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP20AccessError("BP42 denied surveillance disclosure") from exc
