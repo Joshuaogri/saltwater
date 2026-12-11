@@ -15,6 +15,13 @@ on:
       - "runtime/bp42_game_access.py"
       - "runtime/simulation_director.py"
       - "runtime/application.py"
+      - "runtime/simulation_director.py"
+      - "runtime/bp08_roster_scheduler.py"
+      - "runtime/bp10_npc_patrol_postgres.py"
+      - "tests/pkg001/test_bp08_roster_scheduler.py"
+      - "tests/pkg001/test_bp10_npc_patrol_postgres.py"
+      - "tests/pkg001/test_simulation_director.py"
+      - "tests/pkg001/test_player_application.py"
       - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql"
       - "tests/pkg001/bp42_delegated_authority_acceptance.sql"
@@ -97,3 +104,4 @@ jobs:
         run: |
           python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_audit_survives_new_connection_and_rejects_update_delete tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer tests.pkg001.test_authorization tests.pkg001.test_bp16_access tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp41_notifications_reporting tests.pkg001.test_postgres_security_review -v
           python -m unittest tests.pkg001.test_bp42_game_access_postgres -v
+          python -m unittest tests.pkg001.test_bp08_roster_scheduler tests.pkg001.test_bp10_npc_patrol_postgres tests.pkg001.test_simulation_director tests.pkg001.test_player_application -v
