@@ -665,3 +665,10 @@ The focused BP42 workflow now reruns existing integration suites for BP09 resour
 ## 51. BP11 operational authorization regression expansion
 
 The focused BP42 workflow now includes existing BP11 dispatch-board authorization, operator-console access, text-record field-redaction and emergency-override permission tests. This adds regression coverage for the operational command/dispatch interface, restricted text and the joint BP30 approval plus BP42 permission gate. These tests supplement the BP41 mailbox/report coverage; the expanded focused suite passed on commit `bed1d95b8c2643f722909654b5be746f9ecdb3f9` in [run 48677534660](https://github.com/Joshuaogri/saltwater/actions/runs/48677534660). They do not imply that every BP11 CAD, contact, radio or dispatch route has completed a full security audit. No production Neon operation was performed.
+
+
+## 52. BP19 interview record disclosure authorization integration
+
+BP19 now provides `prepare_interview_output` for case-scoped interview projections. It requires a BP42 interview-level read/export decision, independent read permission for each participant and every linked turn source, and field-level permission for each disclosed field. Interview dialogue is therefore not returned merely because a caller knows an interview ID or belongs to the case.
+
+Regression coverage proves a permitted turn projection and export denial without a distinct export grant. The BP19 suite is included in focused BP42 verification. This protects the disclosure adapter; interview creation, turn mutation, corrections, derivative generation, search and all other read routes still require authorised owning-service integration. No production Neon operation was performed.
