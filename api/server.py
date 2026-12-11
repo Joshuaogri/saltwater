@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hmac
 import os
-from collections import deque
+from collections import OrderedDict, deque
 from datetime import datetime, timedelta, timezone
 from threading import Lock
 from time import monotonic
@@ -59,15 +59,26 @@ class InProcessAttemptLimiter:
             raise ValueError("window_seconds must be a positive integer")
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
-        self._attempts: dict[str, deque[float]] = {}
+        self._attempts: OrderedDict[str, deque[float]] = OrderedDict()
         self._lock = Lock()
+
+    def _bucket(self, key: str) -> deque[float]:
+        bucket = self._attempts.get(key)
+        if bucket is None:
+            if len(self._attempts) >= 4096:
+                self._attempts.popitem(last=False)
+            bucket = deque()
+            self._attempts[key] = bucket
+        else:
+            self._attempts.move_to_end(key)
+        return bucket
 
     def check(self, key: str, *, now: float | None = None) -> tuple[bool, int]:
         if not isinstance(key, str) or not key.strip() or len(key) > 128:
             raise ValueError("a bounded client key is required")
         at = monotonic() if now is None else now
         with self._lock:
-            attempts = self._attempts.setdefault(key, deque())
+            attempts = self._bucket(key)
             cutoff = at - self.window_seconds
             while attempts and attempts[0] <= cutoff:
                 attempts.popleft()
