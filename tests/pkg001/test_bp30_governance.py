@@ -185,17 +185,20 @@ class BP07ReviewNotificationTests(unittest.TestCase):
         )
 
     def test_review_notice_is_delivered_and_recipient_acknowledges_separately(self):
-        notice = issue_promotion_review_notice(
+        delivery = issue_promotion_review_notice(
             self.notifications, review_id="REV-NOTICE-001",
             promotion_decision_ref="PROMOTION-DECISION-001",
             candidate_ref="npc:officer:001", filing_deadline_tick=30,
             notice_tick=10, actor_ref="npc-director:director",
         )
-        self.assertEqual(notice.delivery_state, DeliveryState.DELIVERED)
-        self.assertEqual(notice.interaction_state, InteractionState.UNREAD)
+        self.assertEqual(delivery.delivery_state, DeliveryState.DELIVERED)
+        self.assertEqual(delivery.interaction_state, InteractionState.UNREAD)
+        notice = self.notifications.get_notification(
+            delivery.notification_id, actor_ref="npc-director:director",
+        )
         self.assertIn("tick 30", notice.body)
         ack = self.notifications.interact(
-            notice.notification_id, "npc:officer:001", InteractionState.ACKNOWLEDGED,
+            delivery.notification_id, "npc:officer:001", InteractionState.ACKNOWLEDGED,
             actor_ref="npc-director:director",
         )
         self.assertEqual(ack.interaction_state, InteractionState.ACKNOWLEDGED)
@@ -205,17 +208,23 @@ class BP07ReviewNotificationTests(unittest.TestCase):
             candidate_ref="npc:officer:001", filing_deadline_tick=30,
             notice_tick=10, actor_ref="npc-director:director",
         )
-        self.assertEqual(replay.notification_id, notice.notification_id)
+        self.assertEqual(replay.notification_id, delivery.notification_id)
         self.assertEqual(replay.delivery_state, DeliveryState.DELIVERED)
 
     def test_review_handover_notifications_cover_only_affected_blueprint_owners(self):
-        notices = issue_promotion_review_handover_notifications(
+        deliveries = issue_promotion_review_handover_notifications(
             self.notifications, review_id="REV-HANDOVER-001", outcome="remitted",
             owners=("BP05", "BP06", "BP08", "BP42"), notice_tick=20,
             actor_ref="npc-director:director",
         )
-        self.assertEqual(len(notices), 4)
-        self.assertTrue(all(n.delivery_state == DeliveryState.DELIVERED for n in notices))
+        self.assertEqual(len(deliveries), 4)
+        self.assertTrue(all(n.delivery_state == DeliveryState.DELIVERED for n in deliveries))
+        notices = tuple(
+            self.notifications.get_notification(
+                item.notification_id, actor_ref="npc-director:director",
+            )
+            for item in deliveries
+        )
         self.assertEqual(
             tuple(n.recipient_ref for n in notices),
             ("npc:owner:BP05", "npc:owner:BP06", "npc:owner:BP08", "npc:owner:BP42"),
@@ -226,7 +235,7 @@ class BP07ReviewNotificationTests(unittest.TestCase):
             actor_ref="npc-director:director",
         )
         self.assertEqual(tuple(n.notification_id for n in replay),
-                         tuple(n.notification_id for n in notices))
+                         tuple(n.notification_id for n in deliveries))
 
     def test_review_notice_fails_closed_when_bp42_denies_delivery(self):
         notifications = NotificationReportService(
@@ -283,15 +292,18 @@ class BP07ReviewNotificationTests(unittest.TestCase):
             authority_ref="BP30:REVIEW-AUTH", event_id="REV-HANDOVER-NOTICE-DET",
             reason="Remit to a newly constituted Board", remedy_ref="BP07:NEW-BOARD",
         )
-        notices = issue_promotion_review_handover_notifications(
+        deliveries = issue_promotion_review_handover_notifications(
             self.notifications, review_id=case.review_id, outcome="remitted",
             owners=case.required_handover_owners, notice_tick=14,
             actor_ref="npc-director:director",
         )
-        for i, notice in enumerate(notices, start=1):
+        for i, delivery in enumerate(deliveries, start=1):
+            notice = self.notifications.get_notification(
+                delivery.notification_id, actor_ref="npc-director:director",
+            )
             owner = notice.recipient_ref.rsplit(":", 1)[1]
             case, ack = acknowledge_review_handover_with_notice(
-                self.notifications, case, notification_id=notice.notification_id,
+                self.notifications, case, notification_id=delivery.notification_id,
                 owner=owner, recipient_ref=notice.recipient_ref,
                 actor_ref="npc-director:director", tick=14,
                 event_id=f"REV-HANDOVER-NOTICE-ACK-{i}",
