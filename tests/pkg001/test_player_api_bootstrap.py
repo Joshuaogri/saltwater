@@ -132,5 +132,23 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         self.assertEqual(server.player_sign_in_limiter.check("198.51.100.10"), (True, 0))
 
 
+    def test_limiter_expires_old_attempts_and_isolates_clients(self):
+        limiter = server.InProcessAttemptLimiter(max_attempts=2, window_seconds=60)
+        limiter.record_failure("client-a", now=10)
+        limiter.record_failure("client-a", now=20)
+        self.assertEqual(limiter.check("client-a", now=20), (False, 50))
+        self.assertEqual(limiter.check("client-b", now=20), (True, 0))
+        self.assertEqual(limiter.check("client-a", now=70), (True, 0))
+
+    def test_limiter_rejects_invalid_configuration_and_client_keys(self):
+        with self.assertRaises(ValueError):
+            server.InProcessAttemptLimiter(max_attempts=0)
+        with self.assertRaises(ValueError):
+            server.InProcessAttemptLimiter(window_seconds=0)
+        limiter = server.InProcessAttemptLimiter()
+        with self.assertRaises(ValueError):
+            limiter.check("")
+
+
 if __name__ == "__main__":
     unittest.main()
