@@ -400,7 +400,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ) as commands_type, patch("runtime.application.PostgresSessionLifecycle"), patch(
             "runtime.application.PostgresPlayerActivationService"
         ):
-            create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer,\n                                            npc_source_authorizer=source_authorizer)
+            create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer,
+                                            npc_source_authorizer=source_authorizer)
         self.assertIs(commands_type.call_args.kwargs["hidden_truth_revealer"], revealer)
         self.assertIs(commands_type.call_args.kwargs["npc_source_authorizer"], source_authorizer)
 
