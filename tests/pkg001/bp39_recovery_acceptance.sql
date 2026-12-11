@@ -207,6 +207,32 @@ BEGIN
      OR COALESCE((report->>'valid')::boolean,true) THEN
     RAISE EXCEPTION 'mismatched restored tick was not rejected: %',report;
   END IF;
+
+  -- Checkpoint artifacts and recovery functions are not directly readable or
+  -- executable by ordinary game roles.
+  IF has_table_privilege('sw_game_readonly','sw_runtime.checkpoint_manifest','SELECT')
+     OR has_table_privilege('sw_game_command','sw_runtime.checkpoint_manifest','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_runtime.event_claim_recovery','SELECT')
+     OR has_table_privilege('sw_game_command','sw_runtime.event_claim_recovery','SELECT')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_runtime.capture_checkpoint_manifest(text,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('sw_game_command',
+       'sw_runtime.capture_checkpoint_manifest(text,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE')
+     OR has_function_privilege('sw_game_command',
+       'sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'ordinary game roles can access protected recovery artifacts or functions';
+  END IF;
+
+  -- Deliberate digest corruption must be visible in the manifest integrity gate.
+  UPDATE sw_runtime.checkpoint_manifest
+    SET manifest_digest=repeat('0',32)
+    WHERE checkpoint_id=v_checkpoint_id;
+  report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
+  IF report->'gates'->'manifest_identity'->>'status'<>'fail' THEN
+    RAISE EXCEPTION 'tampered recovery manifest digest was not detected: %',report;
+  END IF;
 END
 $bp39$;
 
