@@ -1631,6 +1631,7 @@ class PlayerCommandInterface:
                         self._bp42_allowed("read", f"commitment:{item.commitment_ref}", "bp34_finance:list:commitment")
                         and self._bp42_allowed("read", f"budget:{item.budget_ref}", "bp34_finance:list:budget")
                         and self._bp42_allowed("read", f"source:{item.source_ref}", "bp34_finance:list:source")
+                        and self._bp42_allowed("read", f"authority:{item.authority_ref}", "bp34_finance:list:authority")
                     ):
                         lines.append(
                             f"COMMITMENT {item.commitment_ref} | {item.amount_minor} | {item.status} | budget {item.budget_ref}"
