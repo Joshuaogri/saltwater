@@ -3,7 +3,9 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
-from runtime.postgres_security import PostgresAuditReader, evaluate_audit_health
+from runtime.postgres_security import (
+    PostgresAuditReader, evaluate_audit_health, run_audit_health_check,
+)
 
 
 class PostgresAuditReaderTests(unittest.TestCase):
@@ -166,6 +168,80 @@ class PostgresAuditReaderTests(unittest.TestCase):
             evaluate_audit_health(base, checked_at=self.now, max_silence=timedelta(minutes=5), max_denied_events=-1)
         with self.assertRaises(ValueError):
             evaluate_audit_health({**base, "denied_count": 2}, checked_at=self.now, max_silence=timedelta(minutes=5), max_denied_events=0)
+
+
+    def test_health_check_runner_notifies_only_with_aggregate_metadata(self):
+        summary = {
+            "event_count": 8,
+            "denied_count": 4,
+            "first_event_at": self.now - timedelta(hours=1),
+            "last_event_at": self.now - timedelta(minutes=20),
+            "protected_payload": "must never reach notifier",
+        }
+        reader = MagicMock()
+        reader.health_summary.return_value = summary
+        notifications = []
+        result = run_audit_health_check(
+            reader,
+            credential="trusted-monitor-credential",
+            since=self.now - timedelta(hours=2),
+            checked_at=self.now,
+            max_silence=timedelta(minutes=5),
+            max_denied_events=2,
+            notify=lambda codes, metadata: notifications.append((codes, metadata)),
+        )
+        self.assertEqual(
+            result["alerts"],
+            ("audit_stream_stale", "denied_event_threshold_exceeded"),
+        )
+        self.assertEqual(len(notifications), 1)
+        codes, metadata = notifications[0]
+        self.assertEqual(codes, result["alerts"])
+        self.assertNotIn("protected_payload", metadata)
+        self.assertNotIn("credential", metadata)
+        reader.health_summary.assert_called_once_with(
+            credential="trusted-monitor-credential",
+            since=self.now - timedelta(hours=2),
+        )
+
+    def test_health_check_runner_does_not_notify_when_healthy(self):
+        reader = MagicMock()
+        reader.health_summary.return_value = {
+            "event_count": 3,
+            "denied_count": 1,
+            "first_event_at": self.now - timedelta(minutes=4),
+            "last_event_at": self.now - timedelta(minutes=1),
+        }
+        notify = MagicMock()
+        result = run_audit_health_check(
+            reader,
+            credential="trusted-monitor-credential",
+            since=self.now - timedelta(minutes=10),
+            checked_at=self.now,
+            max_silence=timedelta(minutes=5),
+            max_denied_events=1,
+            notify=notify,
+        )
+        self.assertEqual(result["alerts"], ())
+        notify.assert_not_called()
+
+    def test_health_check_runner_fails_if_alert_delivery_fails(self):
+        reader = MagicMock()
+        reader.health_summary.return_value = {
+            "event_count": 0, "denied_count": 0, "last_event_at": None,
+        }
+        def broken_notifier(*_args):
+            raise RuntimeError("private notifier details")
+        with self.assertRaisesRegex(RuntimeError, "alert delivery failed"):
+            run_audit_health_check(
+                reader,
+                credential="trusted-monitor-credential",
+                since=self.now - timedelta(minutes=10),
+                checked_at=self.now,
+                max_silence=timedelta(minutes=5),
+                max_denied_events=1,
+                notify=broken_notifier,
+            )
 
     def test_rejects_invalid_bounds_before_database_access(self):
         reader = PostgresAuditReader(self.connect, lambda *args: True, lambda *args: None)
