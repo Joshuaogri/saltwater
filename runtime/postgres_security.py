@@ -282,6 +282,48 @@ def evaluate_audit_health(summary: dict, *, checked_at, max_silence, max_denied_
     return tuple(alerts)
 
 
+def run_audit_health_check(
+    reader, *, credential: str, since, checked_at, max_silence,
+    max_denied_events: int, notify,
+) -> dict:
+    """Run one authorized metadata-only audit check and send coded alerts.
+
+    A trusted host scheduler calls this function at its approved cadence. The
+    notifier receives only alert codes and aggregate timestamps/counts; it
+    never receives audit rows, protected payloads or the monitor credential.
+    """
+    from datetime import datetime
+
+    if not callable(getattr(reader, "health_summary", None)):
+        raise TypeError("an authorized audit health reader is required")
+    if not callable(notify):
+        raise TypeError("a trusted audit alert notifier is required")
+    if not isinstance(credential, str) or not credential.strip() or len(credential) > 200:
+        raise ValueError("a bounded audit monitor credential is required")
+    if not isinstance(since, datetime) or since.tzinfo is None:
+        raise ValueError("audit monitoring start time must be timezone-aware")
+
+    summary = reader.health_summary(credential=credential, since=since)
+    alerts = evaluate_audit_health(
+        summary, checked_at=checked_at, max_silence=max_silence,
+        max_denied_events=max_denied_events,
+    )
+    metadata = {
+        "checked_at": checked_at,
+        "since": since,
+        "event_count": summary["event_count"],
+        "denied_count": summary["denied_count"],
+        "first_event_at": summary.get("first_event_at"),
+        "last_event_at": summary.get("last_event_at"),
+    }
+    if alerts:
+        try:
+            notify(alerts, metadata)
+        except Exception as exc:
+            raise RuntimeError("audit health alert delivery failed") from exc
+    return {"alerts": alerts, **metadata}
+
+
 class PostgresGrantProvider:
     """Fetch only grants matching a verified session and one requested read/action.
 
