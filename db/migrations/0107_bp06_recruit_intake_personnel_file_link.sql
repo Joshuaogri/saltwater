@@ -39,12 +39,13 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
 
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_player.identity_binding binding
-    WHERE binding.player_id = p_player_id
-      AND binding.person_id = p_person_id
-  ) THEN
-    RAISE EXCEPTION 'player is not bound to the supplied canonical person';
+  PERFORM 1 FROM sw_people.person WHERE person_id=p_person_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'applicant canonical person does not exist';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM sw_police.personnel WHERE person_id=p_person_id) THEN
+    RAISE EXCEPTION 'person already has a police personnel appointment';
   END IF;
 
   SELECT * INTO STRICT v_file
