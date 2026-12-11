@@ -603,10 +603,10 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(denied.ok)
         self.assertIn("hidden occurrence truth", denied.message)
 
-    def test_bp19_empty_interview_list_reports_no_records(self):
+    def test_bp19_empty_interview_list_uses_non_disclosing_empty_state(self):
         result = self.interface.execute("interview list")
         self.assertTrue(result.ok)
-        self.assertIn("No interviews have been created", result.message)
+        self.assertEqual(result.message, "No accessible interviews have been recorded.")
 
     def test_help_and_unknown_commands(self):
         self.assertIn("status", self.interface.execute("help").message)
