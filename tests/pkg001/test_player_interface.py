@@ -528,6 +528,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             }
         interface = PlayerCommandInterface(
             self.kernel, self.profile, npc_interview_responder=responder,
+            npc_source_authorizer=lambda npc_ref, source_ref, tick: True,
         )
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
@@ -553,6 +554,30 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(hasattr(prompt, "participants"))
         self.assertFalse(hasattr(prompt, "derivatives"))
 
+    def test_bp19_npc_turn_requires_independent_npc_source_authorizer(self):
+        called = []
+        def responder(*args):
+            called.append(True)
+            return {
+                "content": "I saw something.",
+                "source_ref": "BP22:SCENE-1",
+                "known_source_refs": ("BP22:SCENE-1",),
+            }
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, npc_interview_responder=responder,
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create INT-NPC-AUTH CASE-1 npc:person-auth "Purpose"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-NPC-AUTH").ok)
+        result = interface.execute(
+            'interview npc-turn INT-NPC-AUTH npc:person-auth ANSWER "What happened?"'
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("source authorization is not connected", result.message)
+        self.assertEqual(called, [])
+
     def test_bp19_npc_turn_fails_closed_without_director_or_known_source(self):
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
@@ -577,6 +602,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         guarded_kernel.close_bootstrap()
         guarded = PlayerCommandInterface(
             guarded_kernel, self.profile, npc_interview_responder=ungrounded,
+            npc_source_authorizer=lambda npc_ref, source_ref, tick: True,
         )
         self.assertTrue(guarded.execute("start").ok)
         self.assertTrue(guarded.execute(
