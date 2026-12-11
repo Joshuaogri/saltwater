@@ -8,9 +8,82 @@ class BP25PlayerCommandTests(unittest.TestCase):
     def setUp(self):
         self.kernel = RuntimeKernel(InMemoryRuntimeStore())
         self.interface = PlayerCommandInterface(self.kernel, PlayerProfile("player-1", "Saltwater Player"))
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
         self.assertTrue(self.interface.execute("start").ok)
+
+    def test_arrest_record_requires_case_person_and_ground_permissions(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp25.arrest.consider"
+        )
+        denied = self.interface.execute(
+            'arrest consider AR-DENIED CASE-DENIED PERSON-DENIED GROUND-1 AUTH-1 "Test denial"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertNotIn("AR-DENIED", self.interface._arrests)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute(
+            'arrest consider AR-SECURE CASE-SECURE PERSON-SECURE GROUND-1 AUTH-1 "Protected grounds"'
+        )
+        self.assertTrue(created.ok, created.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "arrest:AR-SECURE"
+            )
+        )
+        denied_case = self.interface.execute("arrest show AR-SECURE")
+        self.assertFalse(denied_case.ok)
+        self.assertIn("BP42 access denied", denied_case.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "arrest:AR-SECURE", "case:CASE-SECURE", "person:PERSON-SECURE"
+                }
+            )
+        )
+        denied_ground = self.interface.execute("arrest show AR-SECURE")
+        self.assertFalse(denied_ground.ok)
+        self.assertIn("BP42 access denied", denied_ground.message)
+
+    def test_warrant_and_search_creation_require_target_and_scope_permissions(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp25.warrant.create" or
+                (action == "read" and resource == "case:CASE-1")
+            )
+        )
+        denied_warrant = self.interface.execute(
+            "arrest warrant WR-DENIED CASE-1 PERSON-1 PERSON ROOM-A AUTH-1 EXP-1"
+        )
+        self.assertFalse(denied_warrant.ok)
+        self.assertIn("BP42 access denied", denied_warrant.message)
+        self.assertNotIn("WR-DENIED", self.interface._warrants)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        warrant = self.interface.execute(
+            "arrest warrant WR-SECURE CASE-1 PERSON-1 PERSON ROOM-A AUTH-1 EXP-1"
+        )
+        self.assertTrue(warrant.ok, warrant.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp25.search.create" or
+                (action == "read" and resource in {
+                    "case:CASE-1", "person:PERSON-1"
+                })
+            )
+        )
+        denied_search = self.interface.execute(
+            "arrest search SR-DENIED CASE-1 PERSON-1 PERSON AUTH-1 ROOM-A"
+        )
+        self.assertFalse(denied_search.ok)
+        self.assertIn("BP42 access denied", denied_search.message)
+        self.assertNotIn("SR-DENIED", self.interface._searches)
 
     def test_arrest_warrant_search_and_seizure_player_flow(self):
         r = self.interface.execute('arrest consider AR-1 CASE-1 PERSON-1 SRC-1,SRC-2 AUTH-1 "Fictional grounds"')
