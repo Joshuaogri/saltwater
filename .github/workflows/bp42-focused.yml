@@ -26,6 +26,7 @@ on:
       - "runtime/bp18_suspects_offenders.py"
       - "runtime/bp16_access.py"
       - "runtime/bp16_player_service.py"
+      - "runtime/bp16_player_service.py"
       - "runtime/bp34_finance.py"
       - "runtime/bp33_human_resources.py"
       - "runtime/bp31_professional_standards.py"
