@@ -580,7 +580,9 @@ def create_postgres_player_application(
         authorize=mailbox_authorize,
     )
     command_options = {
-        "interview_store": PostgresInterviewStore(bp38_records),
+        "interview_store": PostgresInterviewStore(
+            bp38_records, actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
+        ),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
     command_options["case_port"] = PostgresCasePort(connect)
