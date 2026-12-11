@@ -494,13 +494,31 @@ class PlayerCommandInterface:
                 record = self.case_port.get_case(arguments[1])
                 if record is None:
                     return CommandResult(True, "Case not found.")
-                return CommandResult(True, "\n".join((
-                    f"Case: {record['case_id']}",
-                    f"Title: {record.get('title') or 'not recorded'}",
-                    f"State: {record.get('case_state') or 'not recorded'}",
-                    f"Owner: {record.get('owner_ref') or 'unassigned'}",
-                    f"Last event tick: {record.get('last_event_tick')}",
-                )))
+                visible = self._bp42_filter_fields(
+                    {
+                        "title": record.get("title"),
+                        "case_state": record.get("case_state"),
+                        "owner_ref": record.get("owner_ref"),
+                        "last_event_tick": record.get("last_event_tick"),
+                    },
+                    action="bp15.case.read_field",
+                    resource=f"case:{arguments[1]}",
+                    purpose="case_view",
+                )
+                if not visible:
+                    return CommandResult(True, f"Case {arguments[1]} has no fields available to this session.")
+                labels = {
+                    "title": "Title",
+                    "case_state": "State",
+                    "owner_ref": "Owner",
+                    "last_event_tick": "Last event tick",
+                }
+                lines = [f"Case: {record['case_id']}"]
+                lines.extend(
+                    f"{labels[name]}: {value if value is not None else 'not recorded'}"
+                    for name, value in visible.items()
+                )
+                return CommandResult(True, "\n".join(lines))
             if action == "assign":
                 case_id, expected_ref, new_ref, reason, source_ref, idempotency_key = arguments[1:]
                 result = self.case_port.assign_case_owner(
