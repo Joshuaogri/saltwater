@@ -256,7 +256,7 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(decision.action, "npc.act")
         self.assertEqual(decision.resource, "npc/simulation/activity")
         self.assertEqual(decision.purpose, "simulation_cycle")
-        self.assertEqual(decision.policy_version, "bp42-director-baseline-4")
+        self.assertEqual(decision.policy_version, "bp42-director-baseline-5")
         review = self.director.game_access_policy.require(
             self.director.director_actor,
             action="bp11.emergency_override.review",
