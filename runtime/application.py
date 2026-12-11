@@ -380,24 +380,31 @@ class AuthorizedPlayerCommandGateway:
         # The domain command adapter may need additional record/source/field
         # decisions after it has resolved a canonical record. Bind only for this
         # dispatch and clear the credential-capturing callback immediately after.
-        set_authorizer = getattr(self.commands, "set_bp42_authorizer", None)
-        if callable(set_authorizer):
-            def bp42_authorize(action: str, resource: str, purpose: str) -> bool:
-                scoped = self.authorization.decide(
-                    credential,
-                    action=action,
-                    resource=resource,
-                    purpose=purpose,
-                    expected_principal_id=self.principal_id,
-                    expected_principal_kind=PrincipalKind.PLAYER,
-                )
-                return scoped.allowed
-            set_authorizer(bp42_authorize)
+        bind_authorizer = getattr(type(self.commands), "bind_bp42_authorizer", None)
+        reset_authorizer = getattr(type(self.commands), "reset_bp42_authorizer", None)
+        set_authorizer = getattr(type(self.commands), "set_bp42_authorizer", None)
+        authorizer_token = None
+        def bp42_authorize(action: str, resource: str, purpose: str) -> bool:
+            scoped = self.authorization.decide(
+                credential,
+                action=action,
+                resource=resource,
+                purpose=purpose,
+                expected_principal_id=self.principal_id,
+                expected_principal_kind=PrincipalKind.PLAYER,
+            )
+            return scoped.allowed
+        if callable(bind_authorizer) and callable(reset_authorizer):
+            authorizer_token = bind_authorizer(self.commands, bp42_authorize)
+        elif callable(set_authorizer):
+            set_authorizer(self.commands, bp42_authorize)
         try:
             return self.commands.execute(line)
         finally:
-            if callable(set_authorizer):
-                set_authorizer(None)
+            if authorizer_token is not None and callable(reset_authorizer):
+                reset_authorizer(self.commands, authorizer_token)
+            elif callable(set_authorizer):
+                set_authorizer(self.commands, None)
 
 
 def create_postgres_player_application(
