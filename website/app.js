@@ -580,7 +580,17 @@ async function signInPlayer(event){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok||!data.credential){
    const detail=data.detail||data.message||"The API returned an unexpected response.";
-   throw new Error("Sign-in rejected (HTTP "+response.status+"): "+detail);
+   const detailText=Array.isArray(detail)
+    ?detail.map(item=>{
+      if(item&&typeof item==="object"){
+       const location=Array.isArray(item.loc)?item.loc.join("."):"";
+       const message=typeof item.msg==="string"?item.msg:JSON.stringify(item);
+       return (location?location+": ":"")+message;
+      }
+      return String(item);
+     }).join("; ")
+    :typeof detail==="string"?detail:JSON.stringify(detail);
+   throw new Error("Sign-in rejected (HTTP "+response.status+"): "+detailText);
   }
   playerCredential=data.credential;
   const signout=$("player-signout-button");if(signout)signout.disabled=false;
