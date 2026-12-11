@@ -1,6 +1,6 @@
 # BP02 Gameplay Enhancement — City Explorer, Road Navigation and Property Explorer
 
-**Status:** City Explorer and Property Explorer implemented; read-only Road Navigation preview implemented; full browser/backend verification pending  
+**Status:** City Explorer, Property Explorer and read-only Road Navigation preview implemented; focused backend and Chromium checks passed; live production route-query verification remains outstanding  
 **Target:** Extend the existing Saltwater map and player interface without reopening BP02's verified completion  
 **Branch:** main  
 **Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. No new geography identities, duplicate property register, production Neon writes, migrations, or live game-state changes are authorised by this scope.
@@ -73,7 +73,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - [x] Keep endpoint resolution exact. A direct canonical road-node ID is accepted; an access-point ID must resolve through the existing approved connector function. Candidate proximity is never treated as a usable entrance.
 - [x] Backend route-preview unit tests and Python compilation passed in [fast-feedback run 48852871953](https://github.com/Joshuaogri/saltwater/actions/runs/48852871953); the `fast-patrol-operations` group passed. The live City Explorer, Property Explorer and Road Navigation Chromium checks passed in [run 48852439190, attempt 2](https://github.com/Joshuaogri/saltwater/actions/runs/48852439190). The overall fast-feedback workflow still has an unrelated BP12 incident-command bounded-expiry test failure.
 - [x] Add exact atlas-road-name lookup against the accepted BP02 road graph. Selecting a road label returns its canonical junction node IDs for use as route endpoints; unknown or ambiguous road names fail closed.
-- [ ] Complete the new road-label lookup unit tests and Chromium selection test in GitHub Actions before treating this addition as verified.
+- [x] Test the isolated accepted-release road-name index reader, exact road-label-to-node resolution, ambiguous/unknown fail-closed behaviour and command grammar in the `fast-patrol-operations` group; passed in [fast-feedback run 48856217508](https://github.com/Joshuaogri/saltwater/actions/runs/48856217508).
 - [ ] Property-to-road selection remains gated on a verified BP10 connector. BP04 property/access-point locators alone are not assumed to be physical/legal entrances.
 
 ### Slice 3 — Actual player movement (separate approval gate)
@@ -99,7 +99,7 @@ The player-facing route preview is now wired through the authenticated command r
 
 The operational geography package is already recorded as deployed in the BP02 production release history. This enhancement performs no production write. The graph reader checks the accepted release manifest and verifies that the segment count and graph version are consistent before planning. The access-point resolver continues to require the existing approved connector function; the 2,948 gameplay access-point locators are not treated as verified physical entrances merely because they exist.
 
-The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
+The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. The road-name reader has its own accepted-release guard and does not change the existing BP10 patrol graph-reader contract. Focused tests cover the SQL lookup contract, canonical endpoint aggregation and fail-closed release state. Chromium coverage verifies atlas-label selection, unique junction choices, endpoint selection and route-preview submission. These checks use fixtures/mocked browser API responses; a live authenticated route lookup against the production Neon graph has not been exercised. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
 ## 7. Current verified starting point
 
@@ -107,6 +107,6 @@ The route form now supports selecting a named road from the atlas and resolving 
 - The atlas is a static SVG visualisation (SW-GEO-V1 / SW-PROPERTY-WORLD-V1), approximately 1.44 MB, showing map labels and parcel/building references.
 - The website already has a read-only find property / find address / inspect property / inspect address path through the authenticated player API and BP04 lookup.
 - The Property Explorer now provides read-only search and exact-ID inspection through the existing BP04 lookup.
-- The City Explorer now searches and focuses atlas labels. Road Navigation provides a text-first route preview; it does not yet draw a route overlay on the atlas.
+- The City Explorer now searches and focuses atlas labels; selecting a named road also loads exact junction choices for route endpoints. Road Navigation provides a text-first route preview; it does not yet draw a route overlay on the atlas.
 - The player route-preview service is separate from patrol execution and reuses the deterministic graph algorithm. Actual driving remains unimplemented and requires BP35/BP37 movement integration.
 - No implementation or live data change is implied by this scope document.
