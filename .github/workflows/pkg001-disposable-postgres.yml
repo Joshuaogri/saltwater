@@ -41,7 +41,7 @@ on:
       - "runtime/bp16_specialist_bridge.py"
       - "runtime/bp16_player_service.py"
       - "runtime/postgres_security.py"
-      - "db/migrations/0073_bp42_delegated_authority_lifecycle.sql"
+      - "db/migrations/0112_bp42_delegated_authority_lifecycle.sql"
       - "tests/pkg001/test_postgres_security.py"
       - "tests/pkg001/bp42_delegated_authority_acceptance.sql"
       - "runtime/application.py"
@@ -348,7 +348,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_recovery_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp42_delegated_authority_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0112_bp42_delegated_authority_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
           before=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
