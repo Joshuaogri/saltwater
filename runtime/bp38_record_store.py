@@ -457,7 +457,7 @@ class PostgresRecordStore:
         self, record_id: UUID, *, payload: dict[str, Any],
         references: tuple[str, ...] | list[str] | None = None,
         source_ref: str, actor_ref: str, recorded_tick: int,
-        reason: str, idempotency_key: str,
+        reason: str, idempotency_key: str, authorization_actor_ref: str | None = None,
     ) -> CanonicalRecord:
         """Append a durable correction; never update an existing record row."""
         if not isinstance(record_id, UUID):
