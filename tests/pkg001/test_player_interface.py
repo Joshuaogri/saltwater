@@ -292,7 +292,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
     def test_bp19_interview_commands_restore_from_bp38_store_in_a_new_interface(self):
         records = InMemoryRecordStore()
-        durable = PostgresInterviewStore(records)
+        durable = PostgresInterviewStore(records, actor_ref="player:integration")
         first = PlayerCommandInterface(
             self.kernel, self.profile, interview_store=durable,
         )
@@ -311,7 +311,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         new_kernel.close_bootstrap()
         second = PlayerCommandInterface(
             new_kernel, self.profile,
-            interview_store=PostgresInterviewStore(records),
+            interview_store=PostgresInterviewStore(records, actor_ref="player:integration"),
         )
         second.set_bp42_authorizer(lambda action, resource, purpose: True)
         listing = second.execute("interview list")
@@ -326,7 +326,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
             self.kernel, self.profile,
-            interview_store=PostgresInterviewStore(records),
+            interview_store=PostgresInterviewStore(records, actor_ref="player:integration"),
         )
         interface.set_bp42_authorizer(
             lambda action, resource, purpose: not (
@@ -345,7 +345,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
             self.kernel, self.profile,
-            interview_store=PostgresInterviewStore(records),
+            interview_store=PostgresInterviewStore(records, actor_ref="player:integration"),
         )
         interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(interface.execute("start").ok)
@@ -365,7 +365,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
             self.kernel, self.profile,
-            interview_store=PostgresInterviewStore(records),
+            interview_store=PostgresInterviewStore(records, actor_ref="player:integration"),
         )
         interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(interface.execute("start").ok)
@@ -569,7 +569,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
     def test_bp19_persisted_interview_mutations_require_action_scoped_bp42_grants(self):
         records = InMemoryRecordStore()
-        interview_store = PostgresInterviewStore(records)
+        interview_store = PostgresInterviewStore(records, actor_ref="player:integration")
         interface = PlayerCommandInterface(
             self.kernel, self.profile,
             interview_store=interview_store,
