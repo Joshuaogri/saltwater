@@ -38,7 +38,7 @@ class RecordsPort:
 
     def read_text_record(self, record_id, **payload):
         self.reads.append((record_id, payload))
-        return {"text_record_id": str(record_id), "content_text": "original source text", "access_class": "sensitive", "secret_internal": "must not leak"}
+        return {"text_record_id": str(record_id), "source_ref": "contact:1", "speaker_ref": None, "content_text": "original source text", "access_class": "sensitive", "secret_internal": "must not leak"}
 
     def export_text_record(self, record_id, **payload):
         self.exports.append((record_id, payload))
@@ -200,6 +200,20 @@ class BP11TextRecordsTests(unittest.TestCase):
         self.assertEqual(self.port.reads[0][0], record_id)
         self.assertEqual(self.port.reads[0][1]["actor_ref"], "officer-person:42")
 
+    def test_read_rechecks_source_access_after_record_read(self):
+        class SourceDeniedAuthorization(Authorization):
+            def decide(self, credential, **kwargs):
+                self.calls.append((credential, kwargs))
+                denied = kwargs.get("resource") == "source:contact:1"
+                return SimpleNamespace(allowed=not denied, active_person_id=42)
+        auth = SourceDeniedAuthorization()
+        port = RecordsPort()
+        service = PostgresTextRecords(auth, uuid4(), port, operator_capacity=OperatorCapacity())
+        with self.assertRaises(PermissionError):
+            service.read("token", uuid4(), effective_tick=13, idempotency_key="text-read:source-denied")
+        self.assertEqual(len(port.reads), 1)
+        self.assertTrue(any(call[1]["resource"] == "source:contact:1" for call in auth.calls))
+
     def test_read_denied_does_not_query_port(self):
         self.auth.allowed = False
         with self.assertRaises(PermissionError):
@@ -214,6 +228,24 @@ class BP11TextRecordsTests(unittest.TestCase):
             effective_tick=12, idempotency_key="text-export:1",
         )
         self.assertEqual(self.port.exports[0][1]["recipient_ref"], "case:5")
+
+    def test_export_checks_canonical_source_before_invoking_exporter(self):
+        class SourceDeniedAuthorization(Authorization):
+            def decide(self, credential, **kwargs):
+                self.calls.append((credential, kwargs))
+                denied = kwargs.get("resource") == "source:contact:1"
+                return SimpleNamespace(allowed=not denied, active_person_id=42)
+        auth = SourceDeniedAuthorization()
+        port = RecordsPort()
+        service = PostgresTextRecords(auth, uuid4(), port, operator_capacity=OperatorCapacity())
+        with self.assertRaises(PermissionError):
+            service.export(
+                "token", uuid4(), purpose="authorised case referral",
+                recipient_ref="case:5", export_format="json",
+                effective_tick=12, idempotency_key="text-export:source-denied",
+            )
+        self.assertEqual(len(port.reads), 1)
+        self.assertEqual(port.exports, [])
 
     def test_unsupported_export_format_rejected(self):
         with self.assertRaises(TextRecordError):
