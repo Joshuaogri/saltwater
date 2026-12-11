@@ -1379,3 +1379,10 @@ The BP42 disposable PostgreSQL suite was expanded to execute live adapter tests 
 The legacy register now has 80 `PARTIAL_EVIDENCE` rows and 62 `MAPPED_NOT_RECONCILED` rows. The expanded disposable PostgreSQL suite **#48778228490** passed additional session lifecycle checks: credential hashing, session issue and verification, revocation, inactive-principal denial, and validation of session lifetime. It also passed PostgreSQL grant filtering by verified principal, action, purpose and resource scope, plus composed command authorization and no-grant denial.
 
 These results support partial evidence for session metadata/lifecycle, action-level authorization, principal-kind and scope separation, and credential revocation. They do not establish the complete officer attribute matrix, credential rotation/recovery, or every domain-specific permission action.
+
+
+## 124. BP42-AT-14 — intelligence, side-channel and restore evidence mapped — 2026-12-11
+
+The legacy ledger now has 89 `PARTIAL_EVIDENCE` rows and 53 `MAPPED_NOT_RECONCILED` rows. This pass maps BP21 intelligence dissemination source/recipient checks, version-preserving supersession/withdrawal, separate audit-review authority, selected search/browser side-channel controls, BP39 physical backup/restore integration and BP03 canonical-person identity references.
+
+The limitations remain explicit: intelligence source identity handling is not exhaustively covered; search timing, autocomplete, pagination and cache side channels remain open; and restore evidence does not yet prove the complete permissions/provenance/audit continuity matrix. The 53 unmapped rows still need individual reconciliation.
