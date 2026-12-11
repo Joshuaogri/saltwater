@@ -43,7 +43,7 @@ The left navigation contains exactly BP01–BP15, each with its consolidated own
 
 Specialist views are nested under the correct active owner, not presented as additional blueprint divisions:
 
-- **BP02 — Master city map:** embedded Saltwater Master City Atlas v2, zoom controls and an in-website map legend. Players are not sent to the source repository.
+- **BP02 — Connected city map:** one continuous city-wide map built from the canonical BP02 coordinates, road graph, district/neighbourhood boundaries, parcels and landmarks. It has light/dark themes, selectable layers, zoom/full-screen controls, clickable roads and parcels, district/neighbourhood profiles and landmark selection. The detailed Master City Atlas v2 remains linked for its 1,474 building footprints and full property/building registers. Players are not sent to the source repository.
 - **BP04 — Property & premises:** property/building/premises inventory and links to canonical map context.
 - **BP04 — Business directory:** business identities, sector catalogue, establishments, operating sites and canon minimum.
 - **BP04 — Organisations:** public bodies, healthcare, education, transport, logistics, utilities and civic institutions.
@@ -82,7 +82,7 @@ The 2026-12-01 [website record-search domain audit](../docs/implementation/websi
 
 ## Master map asset delivery
 
-The full 1.44 MB `saltwater-master-map-v2-atlas.svg` is stored at `website/assets/saltwater-master-map-v2-atlas.svg` and served from the same Vercel site as the workstation. The BP02 map viewer loads this local static asset (not a cross-origin GitHub raw URL), displays an explicit loading/loaded/error state, and provides zoom and reset controls. The map remains a read-only visualisation of the authoritative BP02/BP04 source datasets.
+The connected BP02 map is stored at `website/assets/saltwater-connected-city-map-v1.svg`; the detailed 1.44 MB district atlas remains at `website/assets/saltwater-master-map-v2-atlas.svg`. Both are served as local static assets. The default map provides zoom, reset, theme and layer controls, full-screen viewing and read-only selection links to existing BP02/BP04 workspaces. The map remains a read-only visualisation of authoritative source datasets.
 
 
 ## Website record-search requirement
