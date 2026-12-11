@@ -85,6 +85,7 @@ function home(){
 function mapPanel(){return '<div class="map-toolbar"><div><b>Saltwater City Explorer</b><small>SW-LOCAL-01 · fictional metres · accepted BP02 atlas · read-only</small></div><div class="map-actions"><span id="map-load-state" class="map-load-state" role="status">Loading atlas…</span><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset</button><a href="'+MAP+'" target="_blank" rel="noopener">Open original SVG ↗</a></div></div><form id="map-search-form" class="map-explorer-search"><label for="map-search-query">Explore districts, neighbourhoods, roads, landmarks or map codes</label><div><input id="map-search-query" type="search" minlength="2" maxlength="100" placeholder="Try Westgate, a road name or P001" autocomplete="off"><button class="primary-btn" type="submit">Find on map</button></div><div id="map-search-status" role="status">Searches labels already present in the accepted atlas. It does not create or change geography.</div><div id="map-search-results" class="map-search-results" aria-live="polite"></div></form><div class="map-viewport" id="map-viewport"><object id="map-image" class="map-image map-object" type="image/svg+xml" data="'+MAP+'" aria-label="Saltwater Master City Atlas. Select a search result to focus the map."><p>The atlas could not be displayed. Use the original SVG link above or search records through Property Explorer.</p></object></div>'}
 function mapPage(){
  return pageHead("BP02 · SOVEREIGN CITY-STATE","Explore Saltwater","Explore the accepted fictional city atlas by district, neighbourhood, road, landmark and displayed map reference. Search and map focus are read-only.","BP02 VERIFIED · ATLAS EXPLORER")+
+ '<section class="panel universal-location-panel"><div class="panel-head"><div><h2>Universal Location Search</h2><p>One search across districts, neighbourhoods, streets, junction labels, landmarks, map codes, properties and addresses.</p></div><span class="eyebrow">CITY-WIDE · READ-ONLY</span></div><form id="universal-location-form"><label for="universal-location-query">Where in Saltwater?</label><div class="universal-location-input-row"><input id="universal-location-query" type="search" minlength="2" maxlength="120" placeholder="Try Westgate, Crown Street, a landmark, P001 or an address" autocomplete="off" required><button class="primary-btn" type="submit">Search all locations</button></div><div id="universal-location-status" class="record-search-status" role="status">Searches accepted atlas labels first. If no map label matches, it checks the existing read-only BP04 address/property lookup.</div><div id="universal-location-results" class="universal-location-results" aria-live="polite"></div></form></section>'+
  '<div class="map-stat-grid">'+metric("Districts","8","Accepted administrative areas")+metric("Neighbourhoods","24","Named localities")+metric("Named roads","42","Atlas inventory")+metric("Road segments","685","Connected road and bridge segments")+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+'</div>'+
  '<section class="map-shell">'+mapPanel()+'</section>'+
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
@@ -847,7 +848,7 @@ function render(){
  else out=home();
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- if(p==="map"){setupMap();setupMapSearch();}
+ if(p==="map"){setupMap();setupMapSearch();setupUniversalLocationSearch();}
   if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
   if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;const find=$("road-location-find");if(find)find.onclick=()=>findRoadJunctions($("road-location-query").value);const query=$("road-location-query");if(query)query.onchange=()=>findRoadJunctions(query.value);}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
@@ -910,6 +911,72 @@ function setupMap(){
  $("zoom-out").onclick=()=>setZoom(S.mapZoom-.15);
  $("zoom-reset").onclick=()=>{setZoom(1);viewport.scrollTo({left:0,top:0,behavior:"smooth"})};
  setZoom(S.mapZoom);
+}
+function setupUniversalLocationSearch(){
+ const form=$("universal-location-form"),input=$("universal-location-query"),status=$("universal-location-status"),results=$("universal-location-results");
+ const map=$("map-image");
+ let labels=[],svg=null,ready=false;
+ function classify(label){
+  if(/\\b(road|street|avenue|drive|boulevard|lane|way|crescent|close|court|terrace|place|highway)\\b/i.test(label))return "Road";
+  if(/^P\\d{3,}$/i.test(label))return "Property parcel";
+  if(/^B\\d{3,}$/i.test(label))return "Building reference";
+  if(/^SW-[A-Z0-9-]+$/i.test(label))return "Canonical geography ID";
+  return "Place / landmark";
+ }
+ function focusLabel(item){
+  if(!item||!svg)return;
+  const box=item.node.getBBox(),view=svg.viewBox.baseVal,rect=map.getBoundingClientRect(),viewport=$("map-viewport");
+  viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
+  item.node.style.paintOrder="stroke";item.node.style.stroke="#fff";item.node.style.strokeWidth="7px";item.node.style.fontWeight="bold";
+  window.setTimeout(()=>{item.node.style.stroke="";item.node.style.strokeWidth="";item.node.style.fontWeight="";},1600);
+  const kind=classify(item.label);
+  status.textContent="Selected "+kind+": "+item.label+".";
+  if(kind==="Road"){
+   const road=$("road-location-query");if(road){road.value=item.label;findRoadJunctions(item.label);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"});}
+  }
+  if(kind==="Property parcel"||kind==="Building reference"){
+   go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");
+  }
+ }
+ function ready(){
+  if(ready)return;
+  try{
+   svg=map.contentDocument&&map.contentDocument.documentElement;
+   if(!svg)throw new Error("Atlas not available");
+   labels=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
+   ready=true;
+  }catch(_error){status.textContent="Atlas labels are unavailable. You can still search a property or address through BP04."}
+ }
+ async function search(event){
+  if(event)event.preventDefault();
+  const q=input.value.trim();results.innerHTML="";
+  if(q.length<2){status.textContent="Enter at least two characters.";return}
+  ready();
+  const matches=labels.filter(x=>x.label.toLocaleLowerCase().includes(q.toLocaleLowerCase())).slice(0,30);
+  if(matches.length){
+   status.textContent=matches.length+" atlas match(es) found. Select a result to focus the map or open its linked explorer.";
+   matches.forEach(item=>{
+    const b=document.createElement("button");b.type="button";b.className="universal-location-result";
+    const name=document.createElement("strong"),kind=document.createElement("span");
+    name.textContent=item.label;kind.textContent=classify(item.label);
+    b.append(name,kind);b.onclick=()=>focusLabel(item);results.appendChild(b);
+   });
+   return;
+  }
+  if(!playerCredential){status.textContent="No atlas label matched. Sign in through the Player console to search BP04 addresses and properties.";return}
+  status.textContent="No atlas label matched. Checking the existing BP04 address/property register…";
+  try{
+   const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:"find address "+q})});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw new Error(data.message||"No matching address or property was found.");
+   const pre=document.createElement("pre");pre.className="terminal-output";pre.textContent=data.message||"BP04 returned no matching records.";results.appendChild(pre);
+   status.textContent="BP04 address search complete · read-only. Use Property Explorer to inspect an exact record.";
+   const open=document.createElement("button");open.type="button";open.className="quiet-btn";open.textContent="Open Property Explorer";open.onclick=()=>{go("property");$("property-explorer-type").value="address";$("property-explorer-query").value=q;runPropertyExplorerLookup("find")};results.appendChild(open);
+  }catch(error){status.textContent=error.message||"Universal location search is unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
+ }
+ form.onsubmit=search;
+ map.addEventListener("load",ready,{once:true});
+ if(map.contentDocument&&map.contentDocument.documentElement)ready();
 }
 function setupMapSearch(){
  const map=$("map-image"),form=$("map-search-form"),input=$("map-search-query"),status=$("map-search-status"),results=$("map-search-results"),viewport=$("map-viewport");
