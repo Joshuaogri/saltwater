@@ -1356,3 +1356,10 @@ The evidence is deliberately partial. In particular, the absence of a current br
 The legacy register now has 65 `PARTIAL_EVIDENCE` rows and 77 `MAPPED_NOT_RECONCILED` rows. This pass added focused evidence for time-bounded delegation and issuer revocation, session revocation, NPC knowledge limits, BP41 source-by-source report checks, policy-version restrictions, disposable test-database/environment boundaries, default-deny test identities, audit integrity, paused Director security, canonical-clock invariance, downstream authorization outages and attributable audit decisions.
 
 These rows remain partial where the original criterion extends beyond the cited tests—for example personnel lifecycle recalculation, credential rotation, complete policy administration, all downstream outage paths and all operational monitoring. No criterion has been marked VERIFIED solely from this mapping.
+
+
+## 121. BP42-AT-14 — domain and field authorization evidence mapped — 2026-12-11
+
+The per-ID ledger now contains 76 `PARTIAL_EVIDENCE` rows and 66 `MAPPED_NOT_RECONCILED` rows. This pass adds focused references for authenticated-but-not-authorized command denial, service-boundary rechecks on BP23 evidence and BP24 forensic records, backend enforcement independent of interface visibility, record/source/field/purpose/time scope checks, sensitive health/care default-deny and omission of denied fields.
+
+These references demonstrate selected integrated domain boundaries only. They do not prove the complete 44-division authorization matrix, every role/assignment/location combination, all protected categories or every metadata/side-channel path. The 66 remaining rows have not been individually reconciled.
