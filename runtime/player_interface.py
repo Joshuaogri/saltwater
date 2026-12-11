@@ -793,11 +793,6 @@ class PlayerCommandInterface:
                                 f"surveillance:{operation_id}/field/observations",
                                 "surveillance_derivative",
                             )
-                            self._bp42_sources(
-                                tuple(item.source_id for item in operation.sources)
-                                + tuple(operation.external_source_refs),
-                                "surveillance_derivative",
-                            )
                         elif action == "source-status":
                             self._bp42_sources(
                                 (arguments[2],), "surveillance_source_status"
@@ -809,6 +804,12 @@ class PlayerCommandInterface:
             operation = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
             if operation is None:
                 return CommandResult(False, "Surveillance operation not found.")
+            if action == "summary" and self.surveillance_store is not None:
+                self._bp42_sources(
+                    tuple(item.source_id for item in operation.sources)
+                    + tuple(operation.external_source_refs),
+                    "surveillance_derivative",
+                )
             if action == "show":
                 if self.surveillance_store is not None:
                     self._bp42_sources(
