@@ -260,8 +260,11 @@ class PostgresAcademyRecruitmentRepository:
             application["academy_workflow_status"] = (
                 "accepted" if decision.outcome == "accept" else "rejected"
             )
+            # BP06's guarded accept_recruit_intake routine requires the
+            # linked application to remain pending until the actual appointment
+            # transaction succeeds. A Head approval is recorded separately.
             application["decision_status"] = (
-                "accepted" if decision.outcome == "accept" else "rejected"
+                "pending" if decision.outcome == "accept" else "rejected"
             )
 
         self._correct_application(
