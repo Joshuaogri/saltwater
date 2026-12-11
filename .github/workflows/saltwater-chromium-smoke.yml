@@ -252,10 +252,10 @@ jobs:
             await page.locator("#universal-location-results").getByText("Road / junction", { exact: true }).first().waitFor({ state: "visible" });
             await page.locator("#universal-location-query").fill("P001");
             await page.locator("#universal-location-form button[type=submit]").click();
-            await page.locator("#universal-location-results").getByText("Property parcel", { exact: true }).waitFor({ state: "visible" });
+            await page.locator("#universal-location-results").getByText("Property parcel", { exact: true }).first().waitFor({ state: "visible" });
             await page.locator("#universal-location-query").fill("15 Crown Street");
             await page.locator("#universal-location-form button[type=submit]").click();
-            await page.locator("#universal-location-results").getByText("Address", { exact: true }).waitFor({ state: "visible" });
+            await page.locator("#universal-location-results").getByText("Address", { exact: true }).first().waitFor({ state: "visible" });
             console.log("PASS: Universal Location Search classifies districts, roads, property parcel codes and street addresses.");
 
             // Verify the Property Explorer uses only the existing read-only BP04 lookup.
