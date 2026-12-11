@@ -475,3 +475,24 @@ def prepare_authorized_projection(policy: GameAccessPolicy, actor: GameActor, *,
         actor, {name: payload[name] for name in fields},
         action=field_action, resource=resource, purpose=purpose,
     )
+
+
+
+def create_bp42_game_access_record_authorizer(
+    policy: GameAccessPolicy, director_actor: GameActor,
+):
+    """Adapt existing in-game Director authority to BP38 without credentials."""
+    if not isinstance(policy, GameAccessPolicy):
+        raise TypeError("a BP42 GameAccessPolicy is required")
+    if not isinstance(director_actor, GameActor):
+        raise TypeError("a typed BP42 Director actor is required")
+    if director_actor.kind != GameActorKind.NPC_DIRECTOR:
+        raise GameAccessError("canonical record access requires the NPC Director")
+
+    def authorize(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+        if actor_ref != director_actor.ref:
+            return False
+        policy.require(director_actor, action=action, resource=resource, purpose=purpose)
+        return True
+
+    return authorize
