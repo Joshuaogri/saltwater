@@ -90,7 +90,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         self.assertFalse(can_cite("npc:person-1", "BP03:SOURCE:2", 50))
         self.assertFalse(can_cite("npc:unknown", "SW-INFO:PUBLIC-01", 50))
         self.assertEqual(resolutions, [
-            "npc:person-1", "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
+            "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
         ])
         self.assertTrue(any(
             item[0] == "npc_director"
