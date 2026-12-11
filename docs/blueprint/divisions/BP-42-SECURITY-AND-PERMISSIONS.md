@@ -700,3 +700,10 @@ Regression coverage proves an arrest-record projection and denial of export with
 BP26 now exposes `prepare_custody_output` for custody-record projections. It requires a BP42 custody-level read/export decision, independent read permission for the linked case, arrest, person, facility, cell, receiving custodian and each contact reference, plus per-field grants. This keeps welfare-check and detention details behind the custody record boundary.
 
 Regression coverage proves a permitted status-only projection and denial of export without separate export authority. The BP26 suite is included in focused BP42 verification, which passed on commit `3590107f8f62ddc6cc1541246d75d27797abdd0e` in [run 48678861742](https://github.com/Joshuaogri/saltwater/actions/runs/48678861742). Custody intake, welfare-check mutation, contact, transfer, release and any external custody interface remain separate authorised-route work. No production Neon operation was performed.
+
+
+## 57. BP27 legal-process disclosure authorization integration
+
+BP27 now provides `prepare_legal_process_output` for legal-referral and charge-process projections. It requires a BP42 legal-process-level read/export decision and source-read permission for the linked case, person, offence, evidential sources, disclosure references and any decision, charge or court references present. Every requested field is filtered under a separate `legal_process.read_field` grant.
+
+Regression coverage proves a permitted referral-status view and export denial without a distinct export grant. The BP27 suite is included in focused BP42 verification. Referral submission, charge decisions, disclosure creation, court filing, search and derivative outputs remain separate authorised-route work. No production Neon operation was performed.
