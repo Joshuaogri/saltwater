@@ -122,3 +122,36 @@ def record_release(s: SentenceExecution, *, release_ref: str,
     events = _append(s, event_id=event_id, kind="RELEASE_EXECUTED",
         actor_ref=actor_ref, tick=tick, reason=f"{reason}; court order: {order}")
     return replace(s, status="RELEASED", release_ref=release, events=events)
+
+
+
+class BP29AccessError(PermissionError):
+    """Corrections and sentence-execution disclosure was denied."""
+
+
+def prepare_corrections_output(policy, *, actor, execution: SentenceExecution,
+                               action: str, purpose: str,
+                               fields: tuple[str, ...]) -> dict:
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if not isinstance(execution, SentenceExecution):
+        raise BP29AccessError("a canonical BP29 sentence execution is required")
+    sources = tuple(dict.fromkeys(
+        (execution.person_ref, execution.proceeding_ref,
+         execution.court_sentence_ref)
+        + tuple(ref for ref in (
+            execution.institution_ref, execution.admission_ref,
+            execution.supervision_ref, execution.release_ref,
+        ) if ref)
+    ))
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action,
+            resource=f"sentence-execution:{execution.execution_id}",
+            purpose=purpose, source_refs=sources, payload=asdict(execution),
+            fields=fields, field_action="corrections.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP29AccessError("BP42 denied corrections disclosure") from exc
