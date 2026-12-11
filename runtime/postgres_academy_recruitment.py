@@ -104,6 +104,7 @@ class PostgresAcademyRecruitmentRepository:
             raise
         _payload, application = self._application(record, application_id)
         result = dict(application)
+        result["_person_id"] = record.payload().get("person_id")
         result["_personnel_file_record_id"] = str(record.record_id)
         result["_personnel_file_version"] = record.version
         return result
@@ -324,6 +325,7 @@ class PostgresAcademyRecruitAppointment:
         *,
         supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
         approver_principal_id_for_application: Callable[[dict], object] | None = None,
+        authorize_appointment: Callable[[str], bool] | None = None,
     ) -> None:
         if not callable(connect):
             raise TypeError("a trusted PostgreSQL connection factory is required")
@@ -335,10 +337,13 @@ class PostgresAcademyRecruitAppointment:
         if (approver_principal_id_for_application is not None
                 and not callable(approver_principal_id_for_application)):
             raise TypeError("recruitment approver resolver must be callable")
+        if authorize_appointment is not None and not callable(authorize_appointment):
+            raise TypeError("BP42 appointment authorizer must be callable")
         self.connect = connect
         self.repository = repository
         self.supervisor_person_id_for_application = supervisor_person_id_for_application
         self.approver_principal_id_for_application = approver_principal_id_for_application
+        self.authorize_appointment = authorize_appointment
 
     def appoint_after_academy_approval(
         self, application_id: str, *, academy_head_ref: str, idempotency_key: str,
@@ -355,23 +360,60 @@ class PostgresAcademyRecruitAppointment:
             )
         if idempotency_key != f"academy-approved-appointment:{application_id}":
             raise ValueError("Academy appointment idempotency key is not canonical")
-        if (self.supervisor_person_id_for_application is None
-                or self.approver_principal_id_for_application is None):
-            raise AcademyPersonnelFileError(
-                "an authorised recruit supervisor and recruitment approver must be configured"
-            )
-        supervisor_id = self.supervisor_person_id_for_application(application)
-        approver_id = self.approver_principal_id_for_application(application)
+        if self.supervisor_person_id_for_application is not None:
+            supervisor_id = self.supervisor_person_id_for_application(application)
+        else:
+            applicant_person_id = application.get("_person_id")
+            conn = self.connect()
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT p.person_id
+                            FROM sw_police.personnel p
+                            JOIN sw_police.recruit_supervisor_authorisation a
+                              ON a.person_id=p.person_id
+                            WHERE p.service_status='active'
+                              AND p.service_standing='established'
+                              AND p.person_id<>%s
+                            ORDER BY p.person_id
+                            LIMIT 1
+                            """,
+                            (applicant_person_id,),
+                        )
+                        supervisor_row = cur.fetchone()
+                supervisor_id = supervisor_row[0] if supervisor_row else None
+            except Exception as exc:
+                raise AcademyPersonnelFileError(
+                    "authorised recruit supervisor lookup is unavailable"
+                ) from exc
+            finally:
+                conn.close()
         if type(supervisor_id) is not int or supervisor_id <= 0:
             raise AcademyPersonnelFileError(
                 "no active established recruit supervisor is authorised"
             )
-        try:
-            approver_uuid = approver_id if isinstance(approver_id, UUID) else UUID(str(approver_id))
-        except (TypeError, ValueError, AttributeError) as exc:
+
+        if self.approver_principal_id_for_application is not None:
+            approver_id = self.approver_principal_id_for_application(application)
+            try:
+                approver_uuid = approver_id if isinstance(approver_id, UUID) else UUID(str(approver_id))
+            except (TypeError, ValueError, AttributeError) as exc:
+                raise AcademyPersonnelFileError(
+                    "no valid recruitment-approver principal is configured"
+                ) from exc
+        else:
+            # The pre-existing BP42 Director principal is audit-only: it has
+            # no login credential or session. The database appointment guard
+            # accepts it only when the matching BP42 approval audit exists.
+            from runtime.bp42_game_access import NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
+            approver_uuid = NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
+
+        if self.authorize_appointment is None or self.authorize_appointment(application_id) is not True:
             raise AcademyPersonnelFileError(
-                "no valid recruitment-approver principal is configured"
-            ) from exc
+                "BP42 did not authorise the Academy-approved Recruit appointment"
+            )
 
         conn = self.connect()
         try:
