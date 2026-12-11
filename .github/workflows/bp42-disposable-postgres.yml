@@ -11,6 +11,11 @@ on:
       - "db/proposals/0003_actor_session_authorization.sql"
       - "db/migrations/0072_bp42_decision_scoped_permission_reader.sql"
       - "db/migrations/0073_bp42_delegated_authority_lifecycle.sql"
+      - "db/migrations/0103_bp42_npc_director_audit_principal.sql"
+      - "runtime/bp42_game_access.py"
+      - "runtime/simulation_director.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql"
       - "tests/pkg001/bp42_delegated_authority_acceptance.sql"
       - "runtime/bp42_game_access.py"
@@ -76,6 +81,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp42_delegated_authority_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0103_bp42_npc_director_audit_principal.sql
           psql -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
       - name: Verify session scope, deny precedence, role revocation, grant expiry and revocation, and database ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
@@ -89,3 +95,4 @@ jobs:
       - name: Run BP42 and protected-output regression suites
         run: |
           python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_audit_survives_new_connection_and_rejects_update_delete tests.pkg001.test_postgres_security.PostgresSecurityAdapterTests.test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer tests.pkg001.test_authorization tests.pkg001.test_bp16_access tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp41_notifications_reporting tests.pkg001.test_postgres_security_review -v
+          python -m unittest tests.pkg001.test_bp42_game_access_postgres -v
