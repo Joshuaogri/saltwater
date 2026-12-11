@@ -14,6 +14,7 @@ on:
       - "db/migrations/0001_foundation.sql"
       - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
       - "db/migrations/0101_bp38_schema_contracts_and_read_models.sql"
+      - "db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql"
       - ".github/workflows/bp38-postgres-focused.yml"
   workflow_dispatch:
 
@@ -56,6 +57,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0001_foundation.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0099_bp38_canonical_domain_record_store.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0101_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql
       - name: Test durable BP38 create, correction, idempotency and read paths
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
