@@ -3343,14 +3343,23 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._forensic_examinations:
-                    return CommandResult(True, "No forensic examinations have been requested.")
-                return CommandResult(True, "\n".join(
-                    f"{exam.examination_id} | {exam.status} | {exam.discipline} | case {exam.case_ref}"
-                    for exam in self._forensic_examinations.values()
-                ))
+                self._bp42_require("list", "forensics:register", "bp24_forensics:list")
+                visible = []
+                for item in self._forensic_examinations.values():
+                    if (
+                        self._bp42_allowed("read", f"forensic:{item.examination_id}", "bp24_forensics:list:record")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp24_forensics:list:case")
+                        and all(self._bp42_allowed("read", f"exhibit:{ref}", "bp24_forensics:list:exhibit") for ref in item.exhibit_refs)
+                    ):
+                        visible.append(
+                            f"{item.examination_id} | {item.status} | {item.discipline} | case {item.case_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible forensic examinations.")
             if action == "request":
+                self._bp42_require("bp24.forensics.request", "forensics:register", "bp24_forensics:request")
                 examination_id, case_ref, exhibit_refs, purpose, question, discipline, method_ref, authority_ref = arguments[1:]
+                self._bp42_require("read", f"case:{case_ref}", "bp24_forensics:request:case")
+                self._bp42_exhibits(tuple(exhibit_refs.split(",")), "bp24_forensics:request")
                 if examination_id in self._forensic_examinations:
                     return CommandResult(False, "That examination ID already exists.")
                 tick = self._advance_interview_tick()
@@ -3365,9 +3374,20 @@ class PlayerCommandInterface:
                 self._forensic_examinations[examination_id] = exam
                 return CommandResult(True, f"Forensic examination {examination_id} requested. NPC Director can assign an examiner.")
             examination_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"forensic:{examination_id}", "bp24_forensics:show")
+            elif action in {"status", "finding", "report", "addendum"}:
+                self._bp42_require(
+                    f"bp24.forensics.{action}", f"forensic:{examination_id}",
+                    f"bp24_forensics:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported forensic action.")
             exam = self._forensic_examinations.get(examination_id)
             if exam is None:
                 return CommandResult(False, "Forensic examination not found.")
+            self._bp42_require("read", f"case:{exam.case_ref}", f"bp24_forensics:{action}:case")
+            self._bp42_exhibits(exam.exhibit_refs, f"bp24_forensics:{action}")
             if action == "show":
                 lines = [
                     f"Examination: {exam.examination_id} | {exam.status}",
