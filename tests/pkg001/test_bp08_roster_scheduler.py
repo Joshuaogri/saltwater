@@ -60,6 +60,10 @@ class _Connection:
 
 
 class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
+    def bind(self, handler, authorize=None):
+        handler.bind_bp42(authorize or (lambda action, resource, purpose: True))
+        return handler
+
     def test_progresses_roster_using_effective_npc_command_and_database_workflow(self):
         plan_id = uuid4()
         actor_id = uuid4()
@@ -67,7 +71,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             [(plan_id, "unit-1")],
             [(actor_id, "appointment-1"), (plan_id,)],
         )
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -87,7 +91,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
     def test_waits_without_effective_npc_command_holder(self):
         plan_id = uuid4()
         cursor = _Cursor([(plan_id, "unit-1")], [None])
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -191,6 +195,25 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.last_repaired_assignments, ())
         self.assertEqual(len(cursor.executed), 3)
+
+    def test_roster_planner_fails_closed_without_bp42_binding(self):
+        factory = Mock()
+        handler = BP08RosterPlanScheduleHandler(factory)
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+        with self.assertRaisesRegex(PermissionError, "BP42"):
+            handler(schedule, world_tick=12)
+        factory.assert_not_called()
+
+    def test_roster_planner_fails_closed_when_director_action_is_denied(self):
+        factory = Mock()
+        handler = self.bind(
+            BP08RosterPlanScheduleHandler(factory),
+            authorize=lambda action, resource, purpose: resource != "npc/simulation/roster_plan",
+        )
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+        with self.assertRaisesRegex(PermissionError, "BP42"):
+            handler(schedule, world_tick=12)
+        factory.assert_not_called()
 
     def test_rejects_wrong_schedule_subject(self):
         handler = BP08RosterPlanScheduleHandler(lambda: None)
