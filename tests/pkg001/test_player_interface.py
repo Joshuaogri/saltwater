@@ -454,9 +454,12 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertEqual(interview_store.list(), ())
 
         interface.set_bp42_authorizer(
-            lambda action, resource, purpose: action in {
-                "bp19.interview.create", "bp19.interview.update_state"
-            }
+            lambda action, resource, purpose: (
+                action in {"bp19.interview.create", "bp19.interview.update_state"}
+                or (action == "read" and resource in {
+                    "source:CASE-1", "source:PERSON-1"
+                })
+            )
         )
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
