@@ -1130,3 +1130,16 @@ Evidence exhibit checks require both `exhibit:<ref>` and `source:<ref>` access. 
 **Verification:** BP42 focused workflow [#48762466592](https://github.com/Joshuaogri/saltwater/actions/runs/48762466592) completed SUCCESS, including the BP23 domain disclosure suite and new player evidence authorization tests.
 
 **Scope:** this closes the inspected player-facing BP23 exhibit command path. External evidence export, lab/provider interfaces and other BP23 consumers remain in the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+
+
+## 100. BP42-AT-10/13 — BP38 durable canonical-record read and write authorization — 2026-12-11
+
+A cross-division review found that `PostgresRecordStore` could list, find and return canonical records without a BP42 actor, and its create/correction methods accepted provenance actor metadata without independently checking the current caller's authority. The durable adapter now requires an injected BP42 authorizer and a canonical `authorization_actor_ref` for every create and correction. Writes require the appropriate create/correct action, current source read access and read access to every linked typed reference; corrections additionally recheck access to the existing record, its source and its existing linked references before appending a new version.
+
+Durable reads now require an authenticated BP42 actor and separate record/list/reference decisions. Each returned record rechecks its source permission, projects payload fields independently through `read_field` decisions, and filters linked references whose read permission is absent. Unauthorized records in multi-record lookup/list results are omitted. The BP19 PostgreSQL interview adapter now propagates its actor context through list, lookup, read, create and correction calls. The in-memory BP38 adapter remains a test/preview fixture and accepts the interface arguments without representing production authorization.
+
+Regression tests cover missing-authorizer rejection, denied list/create operations before database access, unreadable linked-reference denial, source revocation, per-field payload filtering and reference filtering. The disposable PostgreSQL integration suite exercises create, correction, idempotency, read/list/reference lookup and BP19 interview persistence with an explicit test-only allow policy.
+
+**Verification:** BP38 focused workflow [#48764858829](https://github.com/Joshuaogri/saltwater/actions/runs/48764858829) completed SUCCESS. Disposable PostgreSQL integration workflow [#48764858865](https://github.com/Joshuaogri/saltwater/actions/runs/48764858865) completed SUCCESS. The current BP42 focused workflow passed its BP38 durable-record and BP19 consumer test step; its wider acceptance run remains in progress at the time of this record.
+
+**Scope:** this closes the inspected BP38 PostgreSQL adapter boundary and its BP19 interview consumer. It does not prove that every non-BP19 BP38 caller supplies a production actor/provider, nor does it close the remaining cross-division export, notification, report, media, NPC and hidden-truth inventory. AT10/AT13/AT14 remain open. No production Neon access, migration, upload, database write, credential change or deployment was performed.
