@@ -1088,3 +1088,16 @@ Regression tests cover exact per-person knowledge matches, source-prefix normali
 **Verification:** BP42 focused workflow [#48759335021](https://github.com/Joshuaogri/saltwater/actions/runs/48759335021) completed SUCCESS (65/65 steps), including the expanded BP36 NPC knowledge and hidden-truth suite.
 
 **Remaining production integration:** the active player API does not currently provide the trusted NPC-to-BP03 person resolver or the NPC Director service credential to this adapter. Therefore the existing BP19 command remains fail-closed in that composition; no NPC answer is accepted merely because a responder claims a source. AT08/AT10/AT13/AT14 remain PARTIAL for generated dialogue until those trusted dependencies are supplied and verified. No production Neon access, migration, upload, database write or credential change was performed.
+## 96. BP42-AT-10/13/14 — BP27 legal, BP28 court and BP29 corrections command boundaries — 2026-12-11
+
+Found that the player command adapters for legal referrals, court proceedings and correctional sentence execution returned sensitive records and performed state changes without their own BP42 decisions, despite the domain-level disclosure helpers. Added action-specific gates across the three command families.
+
+- **BP27 legal:** register listing is filtered by referral, case, person and source grants; creation requires a distinct create grant plus case/person/source access; show requires referral, case, person and linked-source access; submit, decide, disclose and file require action-specific grants. New disclosure references are checked before linking.
+- **BP28 court:** list is filtered by proceeding, case, person and evidence-source grants; receipt requires permission on the court register and read access to the linked legal referral, case, person and sources; show requires proceeding/case/person/material access; hearing, hearing outcome, material admission, verdict and order actions require separate grants. New material sources are checked before admission.
+- **BP29 corrections:** list is filtered by execution record, person and court proceeding; sentence receipt requires an action grant plus linked court/person reads; show requires execution/person/court reads; admission, supervision, completion and release require distinct action grants and continued access to the person and court record.
+
+Added player-interface regressions proving that missing case/person/source grants deny legal disclosure, missing case/person/source grants deny court output and evidence admission, and missing court/person/action grants deny corrections operations before state mutation. Existing domain suites continue to run with explicit test-only BP42 grants.
+
+**Verification:** BP42 focused workflow [#48761045818](https://github.com/Joshuaogri/saltwater/actions/runs/48761045818) completed SUCCESS (70/70 steps), including the new BP27, BP28 and BP29 player authorization tests.
+
+**Scope:** this closes the inspected player command paths for BP27–BP29. It does not certify every court, legal or correctional NPC Director service/worker, external export or downstream consumer. AT10/AT13/AT14 remain open for the wider consumer inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
