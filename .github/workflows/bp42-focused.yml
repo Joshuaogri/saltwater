@@ -95,6 +95,7 @@ on:
       - "tests/pkg001/test_bp34_finance.py"
       - "tests/pkg001/test_bp34_player_interface.py"
       - "tests/pkg001/test_bp33_human_resources.py"
+      - "tests/pkg001/test_bp33_player_interface.py"
       - "tests/pkg001/test_bp31_professional_standards.py"
       - "tests/pkg001/test_bp31_player_interface.py"
       - "tests/pkg001/test_bp36_postgres_authorization.py"
@@ -304,6 +305,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp31_player_interface -v
       - name: Run BP33 HR disclosure authorization tests
         run: python -m unittest tests.pkg001.test_bp33_human_resources -v
+      - name: Run BP33 HR player authorization tests
+        run: python -m unittest tests.pkg001.test_bp33_player_interface -v
       - name: Run BP34 finance disclosure authorization tests
         run: python -m unittest tests.pkg001.test_bp34_finance -v
       - name: Run BP34 finance player authorization tests
