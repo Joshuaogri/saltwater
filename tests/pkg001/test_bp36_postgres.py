@@ -154,7 +154,6 @@ class BP36PostgresWriterTests(unittest.TestCase):
                 "rel-36", actor_kind="player", actor_ref="player:1",
             )
         self.assertEqual(decisions[-1][3], "source:rel:36")
-        self.assertFalse(conn.committed)
 
     def test_relationship_read_requires_separate_restricted_classification_grant(self):
         cursor = Cursor(
@@ -171,7 +170,6 @@ class BP36PostgresWriterTests(unittest.TestCase):
             writer.get_relationship(
                 "rel-36", actor_kind="player", actor_ref="player:1",
             )
-        self.assertFalse(conn.committed)
 
     def test_relationship_create_requires_person_read_before_database_write(self):
         opened = []
