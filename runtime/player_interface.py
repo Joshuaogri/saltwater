@@ -98,7 +98,8 @@ class PlayerCommandInterface:
                  surveillance_store: Any | None = None,
                  training_record_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
-                 case_port: Any | None = None):
+                 case_port: Any | None = None,
+                 road_navigation: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -117,6 +118,7 @@ class PlayerCommandInterface:
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
+        self.road_navigation = road_navigation
         self._bp42_authorize_context: ContextVar[
             Callable[[str, str, str], bool] | None
         ] = ContextVar("player_interface_bp42_authorizer", default=None)
@@ -281,6 +283,8 @@ class PlayerCommandInterface:
         command = parsed.command
         if command.token in {"find", "inspect"}:
             return self._property_lookup(command.token, command.arguments)
+        if command.token == "navigate":
+            return self._navigate(command.arguments)
         if command.token == "dispatch":
             return self._dispatch(command.arguments)
         if command.token == "chief":
@@ -336,6 +340,25 @@ class PlayerCommandInterface:
         except KernelError as exc:
             return CommandResult(False, str(exc))
 
+
+    def _navigate(self, arguments: tuple[str, ...]) -> CommandResult:
+        if self.road_navigation is None:
+            return CommandResult(False, "BP02 player road navigation is not connected.")
+        try:
+            mode, origin_ref, destination_ref = arguments
+            current_tick = self.kernel.status().world_tick
+            preview = self.road_navigation.preview(
+                mode=mode,
+                origin_ref=origin_ref,
+                destination_ref=destination_ref,
+                effective_tick=current_tick,
+            )
+            return CommandResult(True, preview)
+        except Exception as exc:
+            message = str(exc).strip()
+            if message and len(message) <= 300 and "\n" not in message:
+                return CommandResult(False, message)
+            return CommandResult(False, "Road route preview unavailable. No route was guessed and no game time advanced.")
 
     def _property_lookup(self, operation: str, arguments: tuple[str, ...]) -> CommandResult:
         if self.bp04_lookup is None:
