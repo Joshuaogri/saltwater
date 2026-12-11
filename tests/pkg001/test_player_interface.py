@@ -400,6 +400,34 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertNotIn("Sensitive witness account", shown.message)
         self.assertNotIn("Turns:", shown.message)
 
+    def test_bp20_surveillance_show_requires_source_owner_person_read(self):
+        from runtime.bp20_surveillance import create_operation, register_source
+        records = InMemoryRecordStore()
+        store = PostgresSurveillanceStore(records)
+        operation = create_operation(
+            operation_id="OP-OWNER", case_id="CASE-1", investigation_id="INV-1",
+            authority_ref="AUTH-1", scope="AREA-1", purpose="Purpose",
+            actor_ref="player", tick=1, event_id="OP-OWNER:created",
+        )
+        operation = register_source(
+            operation, source_id="SRC-1", source_type="FIXED_SOURCE",
+            description="Fixed source", location_ref="AREA-1",
+            limitations="Narrow view", actor_ref="player", tick=2,
+            event_id="OP-OWNER:source", owner_ref="person:99",
+        )
+        store.save(operation)
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, surveillance_store=store,
+        )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: resource != "person:99"
+        )
+        self.assertTrue(interface.execute("start").ok)
+        result = interface.execute("surveillance show OP-OWNER")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertNotIn("person:99", result.message)
+
     def test_bp20_surveillance_observation_requires_source_read(self):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
