@@ -19,6 +19,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
             'investigation list',
             'investigation create INV-1 CASE-1 "Main enquiry"',
             'investigation show INV-1',
+            'investigation report INV-1 REPORT-1',
             'investigation lead INV-1 LEAD-1 "Unverified account" "Player observation"',
             'investigation task INV-1 TASK-1 "Review supplied record"',
         )
@@ -43,6 +44,80 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertIn("INV-1", result.message)
         service.list_investigations.assert_called_once_with()
+        service.show_report.return_value = "Report REPORT-1 | INTERNAL | Derived assessment"
+        report = interface.execute("investigation report INV-1 REPORT-1")
+        self.assertTrue(report.ok)
+        self.assertIn("REPORT-1", report.message)
+        service.show_report.assert_called_once_with("INV-1", "REPORT-1")
+
+    def test_show_report_uses_bp42_report_output_and_keeps_sources_versioned(self):
+        from runtime.bp16_investigation import create_investigation_report
+        inv = create_investigation(
+            investigation_id="INV-REPORT", case_id="CASE-REPORT",
+            title="Report output test", actor_ref="player", tick=1)
+        inv = create_investigation_report(
+            inv, report_id="REPORT-1", as_of_tick=1, author_ref="player",
+            scope="Internal assessment", summary="The available accounts conflict.",
+            source_versions={"BP19:STATEMENT-REPORT":"BP19:INTERVIEW-1:owner-v3"},
+            limitations=("The account has not been independently verified.",),
+            classification="INTERNAL", actor_ref="player", tick=2,
+            reason="Create derived internal report")
+
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id):
+                return (inv, inv.version) if investigation_id == "INV-REPORT" else None
+
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-REPORT", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:STATEMENT-REPORT", "investigation_output_source:report", True),
+        ), InMemoryGameAccessAudit(), "bp16-report-output")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy)
+            rendered = service.show_report("INV-REPORT", "REPORT-1")
+        self.assertIn("Report REPORT-1", rendered)
+        self.assertIn("Author: player | As of tick: 1", rendered)
+        self.assertIn("BP19:STATEMENT-REPORT @ BP19:INTERVIEW-1:owner-v3", rendered)
+        self.assertIn("not been independently verified", rendered)
+        self.assertIn("not a finding of truth or guilt", rendered)
+        self.assertNotIn("raw_statement_content", rendered)
+
+    def test_investigation_search_does_not_reveal_inaccessible_record_existence(self):
+        get_calls = []
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, *args): self.query = query
+            def fetchall(self): return [("INV-ALLOWED",), ("INV-SECRET",)]
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        class FakePort:
+            def __init__(self, connect): pass
+            def get(self, investigation_id):
+                get_calls.append(investigation_id)
+                return create_investigation(
+                    investigation_id=investigation_id, case_id="CASE-1",
+                    title="Visible enquiry", actor_ref="player", tick=1)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-ALLOWED", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:register", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:INV-ALLOWED", "investigation_output_source:search", True),
+        ), InMemoryGameAccessAudit(), "bp16-search-non-disclosure")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(
+                lambda: Connection(), Mock(), "P-1", access_policy=policy)
+            rendered = service.list_investigations()
+        self.assertIn("INV-ALLOWED", rendered)
+        self.assertNotIn("INV-SECRET", rendered)
+        self.assertEqual(get_calls, ["INV-ALLOWED"])
 
     def test_player_policy_allows_scoped_player_work_and_denies_npc_without_grant(self):
         from runtime.bp16_access import require_investigation_access, BP16AccessError
