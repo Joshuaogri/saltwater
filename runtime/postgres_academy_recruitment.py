@@ -137,11 +137,13 @@ class PostgresAcademyRecruitmentRepository:
                 application_id = application.get("academy_application_id")
                 if not isinstance(application_id, str) or not application_id:
                     continue
-                # Only actionable workflow states belong in the Director queue.
-                # A referral waits for applicant follow-up; repeatedly reviewing it
-                # every game tick would create noise and could not resolve the gap.
+                # New reviews now produce a terminal HR recommendation rather
+                # than an open-ended referral. Include legacy referrals once so
+                # the Registrar can reassess them under the final accept/reject
+                # policy and the Commandant can record the final decision.
                 if application.get("academy_workflow_status", "awaiting_hr") not in {
-                    "awaiting_hr", "awaiting_academy_head", "accepted",
+                    "awaiting_hr", "awaiting_hr_follow_up",
+                    "awaiting_academy_head", "accepted",
                 }:
                     continue
                 raw_due = application.get("academy_review_due_at")
