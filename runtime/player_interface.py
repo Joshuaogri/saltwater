@@ -346,6 +346,8 @@ class PlayerCommandInterface:
         if self.road_navigation is None:
             return CommandResult(False, "BP02 player road navigation is not connected.")
         try:
+            if len(arguments) == 2 and arguments[0] == "road":
+                return CommandResult(True, self.road_navigation.find_road_nodes(arguments[1]))
             mode, origin_ref, destination_ref = arguments
             current_tick = self.kernel.status().world_tick
             preview = self.road_navigation.preview(
