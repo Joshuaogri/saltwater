@@ -1498,3 +1498,14 @@ The existing BP30 governance decision service provides attributable decision eve
 The BP11 emergency override now supplies partial evidence for SEC-AT-101 through its required justification, bounded BP30 approval, expiry check, BP42 permission and independent post-event review. It remains an operational override, not a durable emergency policy-change workflow, and downstream mutation expiry revalidation is still outstanding.
 
 BP42 focused verification #48783977147 and #48784187453 completed SUCCESS for the referenced governance and emergency-override test groups. SEC-AT-098 and SEC-AT-101 remain PARTIAL_EVIDENCE.
+
+
+## 139. BP42 current closure position — 2026-12-11
+
+The 142-row acceptance ledger currently records **2 VERIFIED**, **109 PARTIAL_EVIDENCE** and **31 OPEN_GAP** criteria. This is a criterion-level evidence count, not a percentage of completed implementation. The two verified criteria are SEC-AT-020 (record-specific permissions) and SEC-AT-133 (account/role creation cannot bypass the 10,000-person cap).
+
+New partial evidence has been recorded for sign-in throttling (SEC-AT-039), emergency override lifecycle and hidden-truth/audit preservation (SEC-AT-027/028), configured strong-auth enforcement (SEC-AT-042), environment secret handling and disposable test isolation (SEC-AT-044/047/105), and BP30 governance/emergency change traceability (SEC-AT-098/101). Each remains partial where durable provider controls, production configuration, complete domain coverage or downstream enforcement are missing.
+
+BP42 focused verification #48784771382 completed SUCCESS. BP42 focused disposable PostgreSQL acceptance #48784572483 completed SUCCESS. The broader PKG-001 workflow #48783813640 passed its BP06 population-cap step but later failed in a separate BP10 NPC patrol authorization integration test; it is not recorded as a successful full run.
+
+**Release decision:** BP42 remains PARTIAL / NOT VERIFIED. No production Neon migration, data write, credential change or production deployment was performed as part of these BP42 changes. The remaining 31 open gaps and 109 partial criteria must be implemented or fully evidenced and tested before production release or VERIFIED status.
