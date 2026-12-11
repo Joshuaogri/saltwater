@@ -177,6 +177,32 @@ jobs:
               return Boolean(atlas && atlas.contentDocument && atlas.contentDocument.querySelectorAll("text").length > 0);
             }, { timeout: 15000 });
 
+            // Verify the optional isometric 3D-style view and its reversible geometry projection.
+            await page.locator("#map-view-toggle").click();
+            if (await page.locator("#map-view-toggle").getAttribute("aria-pressed") !== "true") {
+              throw new Error("Isometric 3D map view did not activate");
+            }
+            const isoState = await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const geometry = doc?.querySelector("#city-geometry");
+              const label = doc?.querySelector('text[data-city-area-id="SW-D03"]');
+              return {
+                active: doc?.documentElement.classList.contains("view-3d"),
+                projection: geometry?.getAttribute("transform"),
+                uprightLabel: label?.getAttribute("transform"),
+                foundation: Boolean(doc?.querySelector(".city-3d-foundation"))
+              };
+            });
+            if (!isoState.active || !isoState.projection?.startsWith("matrix(0.07") ||
+                !isoState.uprightLabel?.includes("matrix(0.857143") || !isoState.foundation) {
+              throw new Error("Isometric view projection, upright labels or city foundation is missing");
+            }
+            await page.locator("#map-view-toggle").click();
+            if (await page.locator("#map-view-toggle").getAttribute("aria-pressed") !== "false") {
+              throw new Error("Isometric 3D map view did not return to 2D");
+            }
+            console.log("PASS: Isometric 3D-style view activates, keeps map labels upright, and returns to 2D.");
+
             // Canonical City Explorer category filters are generated from BP02 source geography.
             await page.locator("#city-explorer-index-status").getByText(/canonical location/).waitFor({ timeout: 15000 });
             await page.locator("#city-explorer-category").selectOption("districts");
