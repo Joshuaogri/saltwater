@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 from runtime.academy_recruitment import (
     AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory, HRRecommendation, HeadDecision,
-    initial_academy_review_fields,
+    ACADEMY_HR_QUEUE_REFERENCE, academy_application_reference,
+    academy_application_record_references, initial_academy_review_fields,
 )
 from runtime.bp32_academy_programmes import (
     ACADEMY_PERSONNEL, ACADEMY_STAFF, ACADEMY_PERSONNEL_BY_POST,
@@ -108,6 +109,25 @@ class AcademyReviewIntakeMetadataTests(unittest.TestCase):
             fields["academy_queue_idempotency_key"],
             "academy-hr-intake:recruit-application:player:2027",
         )
+
+    def test_application_and_pending_queue_refs_are_stored_on_same_personnel_file(self):
+        refs = academy_application_record_references(
+            "person:42", "recruit-application:42:2027",
+            ("person:42", "case:CASE-1"),
+        )
+        self.assertEqual(refs, (
+            "person:42", "case:CASE-1",
+            "academy-application:recruit-application:42:2027",
+            ACADEMY_HR_QUEUE_REFERENCE,
+        ))
+        self.assertEqual(
+            academy_application_reference("recruit-application:42:2027"),
+            "academy-application:recruit-application:42:2027",
+        )
+
+    def test_application_reference_rejects_invalid_identifier(self):
+        with self.assertRaises(ValueError):
+            academy_application_reference("")
 
     def test_intake_metadata_rejects_naive_submission_time(self):
         with self.assertRaises(ValueError):
