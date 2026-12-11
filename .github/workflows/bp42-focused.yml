@@ -195,6 +195,12 @@ jobs:
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_commands_restore_from_bp38_store \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_persisted_interview_mutations_require_action_scoped_bp42_grants \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_persisted_surveillance_mutations_require_action_scoped_bp42_grants -v
+      - name: Run BP19 NPC interview knowledge and input minimisation tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_uses_director_response_and_known_source_check \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_rejects_hidden_truth_even_if_listed_as_known \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_rejects_central_hidden_truth_namespace_even_if_listed_as_known -v
       - name: Run BP05 Chief shortlist and request-context authorization tests
         run: |
           python -m unittest \
