@@ -432,10 +432,19 @@ def expanded_player_occurrence_view(
 
 
 def expanded_hidden_context_for_authorised_reveal(
-    expanded: ExpandedCrimeOccurrence, command: str
+    expanded: ExpandedCrimeOccurrence, command: str, *, actor, policy
 ) -> dict[str, Any]:
-    """Keep the established exact bingo boundary for all hidden context."""
-    if command != "bingo":
+    """Return hidden truth only after the central BP42 player-only bingo decision."""
+    from runtime.bp42_game_access import GameAccessPolicy, GameActor, GameActorKind
+    if not isinstance(expanded, ExpandedCrimeOccurrence):
+        raise TypeError("a trusted expanded BP14 occurrence is required")
+    if not isinstance(actor, GameActor) or not isinstance(policy, GameAccessPolicy):
+        raise PermissionError("hidden occurrence context is concealed")
+    decision = policy.decide(
+        actor, action="reveal_hidden_truth", resource="hidden_truth",
+        purpose="exact_bingo_reveal", reveal_trigger=command,
+    )
+    if actor.kind != GameActorKind.PLAYER or not decision.allowed:
         raise PermissionError("hidden occurrence context is concealed")
     return {
         "crime_truth": asdict(expanded.occurrence.hidden_truth),
