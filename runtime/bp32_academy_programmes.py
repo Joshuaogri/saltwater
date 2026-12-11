@@ -507,6 +507,10 @@ class AcademyStaffNPC:
     title: str
     department: str
     remit: str
+    reports_to: str | None = None
+    responsibility_tags: tuple[str, ...] = ()
+    decision_scope: tuple[str, ...] = ()
+    authority_limits: tuple[str, ...] = ()
     player_controlled: bool = False
     active: bool = True
 
@@ -554,6 +558,58 @@ _ACADEMY_STAFF_DETAILS = (
 )
 
 
+# Academy-only reporting lines; these are institutional posts, not police ranks.
+_ACADEMY_REPORTING_LINES = {
+    "NPC-ACADEMY-COMMANDANT": None,
+    "NPC-ACADEMY-DEPUTY": "NPC-ACADEMY-COMMANDANT",
+    "NPC-RECRUIT-DIRECTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-CPD-DIRECTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-SPECIALIST-DIRECTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-COMMAND-DIRECTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-ASSESSMENT-DIRECTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-ACADEMY-REGISTRAR": "NPC-ACADEMY-DEPUTY",
+    "NPC-CHIEF-INSTRUCTOR": "NPC-ACADEMY-DEPUTY",
+    "NPC-HONOURS-DIRECTOR": "NPC-ACADEMY-COMMANDANT",
+}
+for _staff_ref, _title in ACADEMY_STAFF:
+    if _staff_ref.startswith(("NPC-INSTRUCTOR-", "NPC-FLIGHT-INSTRUCTOR-", "NPC-DRONE-INSTRUCTOR-")):
+        _ACADEMY_REPORTING_LINES[_staff_ref] = "NPC-CHIEF-INSTRUCTOR"
+    elif _staff_ref.startswith("NPC-ASSESSOR-"):
+        _ACADEMY_REPORTING_LINES[_staff_ref] = "NPC-ASSESSMENT-DIRECTOR"
+
+
+def _academy_authority(staff_ref: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    if staff_ref == "NPC-ACADEMY-COMMANDANT":
+        return (("academy_governance", "final_academy_admissions_decision", "academy_staff_direction", "academic_board_chair"),
+                ("No police appointment, promotion, operational command or legal decision authority.",))
+    if staff_ref == "NPC-ACADEMY-DEPUTY":
+        return (("academy_daily_management", "staff_coordination", "continuity_of_academy_command"),
+                ("Cannot replace the Commandant's reserved final admissions decision.",))
+    if staff_ref == "NPC-ACADEMY-REGISTRAR":
+        return (("application_completeness_review", "eligibility_evidence_check", "hr_recommendation", "enrolment_records", "attendance_records", "transcripts"),
+                ("May recommend or refer; cannot make the final admissions decision or appoint a police recruit.",))
+    if staff_ref == "NPC-RECRUIT-DIRECTOR":
+        return (("recruit_curriculum_delivery", "cohort_management", "progress_review", "graduation_recommendation"),
+                ("Cannot appoint, promote or independently confer operational authority.",))
+    if staff_ref == "NPC-ASSESSMENT-DIRECTOR":
+        return (("assessment_policy", "examiner_allocation", "moderation", "quality_assurance"),
+                ("Cannot make admissions decisions or confer police appointment or rank.",))
+    if staff_ref.startswith("NPC-ASSESSOR-"):
+        return (("assessment_delivery", "evidence_scoring", "learner_feedback"),
+                ("Cannot independently moderate own disputed result or confer police appointment or rank.",))
+    if staff_ref == "NPC-CHIEF-INSTRUCTOR":
+        return (("instructor_allocation", "teaching_quality", "instructor_development", "delivery_standards"),
+                ("Cannot change moderated assessment outcomes or make admissions and appointment decisions.",))
+    if staff_ref == "NPC-HONOURS-DIRECTOR":
+        return (("honours_referral_administration", "citation_preparation", "honours_panel_support"),
+                ("Cannot grant decorations or replace the independent honours decision process.",))
+    if staff_ref.startswith(("NPC-INSTRUCTOR-", "NPC-FLIGHT-INSTRUCTOR-", "NPC-DRONE-INSTRUCTOR-")):
+        return (("assigned_course_teaching", "learner_feedback", "attendance_reporting", "learning_support"),
+                ("Cannot independently award qualifications or change moderated assessment results.",))
+    return (("school_programme_management", "course_delivery_planning", "learner_progress_review"),
+            ("Cannot appoint, promote or grant operational police authority.",))
+
+
 def _build_academy_personnel() -> tuple[AcademyStaffNPC, ...]:
     role_titles = dict(ACADEMY_STAFF)
     people = []
@@ -568,6 +624,10 @@ def _build_academy_personnel() -> tuple[AcademyStaffNPC, ...]:
             title=role_titles[staff_ref],
             department=department,
             remit=remit,
+            reports_to=_ACADEMY_REPORTING_LINES.get(staff_ref),
+            responsibility_tags=(staff_ref.removeprefix("NPC-").lower().replace("-", "_"),),
+            decision_scope=_academy_authority(staff_ref)[0],
+            authority_limits=_academy_authority(staff_ref)[1],
         ))
     if len(people) != len(role_titles) or {p.staff_ref for p in people} != set(role_titles):
         raise ValueError("Every Academy staff post must have exactly one named NPC.")
@@ -588,6 +648,28 @@ def academy_staff_directory() -> tuple[AcademyStaffNPC, ...]:
 def academy_staff_member(staff_ref: str) -> AcademyStaffNPC | None:
     """Resolve a named Academy NPC by the existing BP32 post reference."""
     return ACADEMY_PERSONNEL_BY_POST.get(staff_ref)
+
+
+def academy_staff_organization_chart() -> str:
+    """Return the Academy-only reporting hierarchy and delegated responsibilities."""
+    lines = ["SALTWATER POLICE ACADEMY | NPC STAFF ORGANISATION"]
+    children: dict[str, list[AcademyStaffNPC]] = {}
+    for person in ACADEMY_PERSONNEL:
+        if person.reports_to:
+            children.setdefault(person.reports_to, []).append(person)
+
+    def render(staff_ref: str, depth: int = 0) -> None:
+        person = ACADEMY_PERSONNEL_BY_POST[staff_ref]
+        indent = "  " * depth
+        lines.append(f"{indent}{person.display_name} — {person.title} [{person.npc_ref}]")
+        lines.append(f"{indent}  Remit: {person.remit}")
+        lines.append(f"{indent}  Scope: {', '.join(person.decision_scope)}")
+        for child in sorted(children.get(staff_ref, ()), key=lambda row: row.staff_ref):
+            render(child.staff_ref, depth + 1)
+
+    render("NPC-ACADEMY-COMMANDANT")
+    lines.append("Boundary: Academy NPCs administer and decide Academy matters only; no police powers, appointment or promotion authority.")
+    return "\n".join(lines)
 
 
 def academy_timetable(school_ref: str) -> str:
