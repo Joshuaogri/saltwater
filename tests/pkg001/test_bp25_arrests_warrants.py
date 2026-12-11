@@ -2,11 +2,43 @@ import unittest
 from runtime.bp25_arrests_warrants import (
     ActionError, consider_arrest, decide_arrest, record_arrest_execution,
     create_warrant, decide_warrant, update_warrant, create_search,
-    update_search, record_seizure,
+    update_search, record_seizure, prepare_action_output, BP25AccessError,
 )
 
 
 class BP25ActionTests(unittest.TestCase):
+    def test_arrest_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        record = consider_arrest(arrest_id="A1", case_ref="C1", person_ref="P1",
+            grounds_refs=("SOURCE-1",), authority_ref="RULE-1", purpose="Fictional grounds",
+            actor_ref="player", tick=1, event_id="E1")
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "arrest:A1", "arrest_review"),
+            GameGrant(GameActorKind.PLAYER, "arrest.read_field",
+                      "arrest:A1/field/status", "arrest_review"),
+        ]
+        for source in ("C1", "P1", "RULE-1", "SOURCE-1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "arrest_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp25-output-test")
+        visible = prepare_action_output(
+            policy, actor=actor, record=record, action="read",
+            purpose="arrest_review", fields=("status",),
+        )
+        self.assertEqual(visible, {"status": "CONSIDERED"})
+        with self.assertRaises(BP25AccessError):
+            prepare_action_output(
+                policy, actor=actor, record=record, action="export",
+                purpose="arrest_review", fields=("status",),
+            )
+
     def test_arrest_requires_grounds_and_explicit_authority(self):
         with self.assertRaises(ActionError):
             consider_arrest(arrest_id="A", case_ref="C", person_ref="P",
