@@ -355,16 +355,36 @@ class PostgresBP03PersonKnowledgeReader:
                         (person_id, as_of_tick, as_of_tick),
                     )
                     rows = cur.fetchall()
-            return tuple(
-                PersonKnowledgeProjection(
+            visible = []
+            for row in rows:
+                information_ref = _ref(row[3], "knowledge information reference")
+                source_ref = _ref(row[8], "knowledge source reference")
+                checks = (
+                    ("read", information_ref, "npc_knowledge_projection:information"),
+                    ("read", f"source:{source_ref}", "npc_knowledge_projection:source"),
+                    ("read", f"event:{row[4]}", "npc_knowledge_projection:source"),
+                )
+                if row[5] is not None:
+                    checks += (("read", f"person:{row[5]}", "npc_knowledge_projection:source_person"),)
+                try:
+                    permitted = all(
+                        self._authorize(actor_kind, actor_ref, action, resource, purpose) is True
+                        for action, resource, purpose in checks
+                    )
+                except Exception as exc:
+                    raise SocialContextError("BP03 person knowledge could not be read") from exc
+                if not permitted:
+                    # Inaccessible source items are omitted without revealing
+                    # their existence, count, information reference or source.
+                    continue
+                visible.append(PersonKnowledgeProjection(
                     knowledge_id=row[0], person_id=row[1],
-                    knowledge_kind=row[2], information_ref=row[3],
+                    knowledge_kind=row[2], information_ref=information_ref,
                     source_event_id=row[4], source_person_id=row[5],
                     acquired_tick=row[6], confidence=float(row[7]),
-                    source_ref=row[8],
-                )
-                for row in rows
-            )
+                    source_ref=source_ref,
+                ))
+            return tuple(visible)
         except SocialContextError:
             raise
         except Exception as exc:
