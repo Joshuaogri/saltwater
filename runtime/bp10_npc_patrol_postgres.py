@@ -124,10 +124,10 @@ class PostgresNPCPatrolInputReader:
             raise TypeError("a trusted BP42 NPC Director authorizer is required")
         self._authorize_bp42 = authorize
 
-    def _require_bp42(self, action: str, resource: str) -> None:
+    def _require_bp42(self, action: str, resource: str, purpose: str = "simulation_cycle") -> None:
         if self._authorize_bp42 is None:
             raise NPCPatrolPersistenceError("BP42 NPC Director authorization is not connected.")
-        if self._authorize_bp42(action, resource, "simulation_cycle") is not True:
+        if self._authorize_bp42(action, resource, purpose) is not True:
             raise NPCPatrolPersistenceError("BP42 NPC Director authorization denied.")
 
     @staticmethod
@@ -159,9 +159,9 @@ class PostgresNPCPatrolInputReader:
                         ("authority", authority_ref),
                     ):
                         if value is not None:
-                            self._require_bp42("read", self._resource(kind, value))
+                            self._require_bp42("read", self._resource(kind, value), "npc_patrol_input")
                     for capability in capability_codes or ():
-                        self._require_bp42("read", self._resource("capability", capability))
+                        self._require_bp42("read", self._resource("capability", capability), "npc_patrol_input")
                     if not location_ref:
                         return {
                             "opportunities": [], "officer_present": True,
@@ -171,8 +171,8 @@ class PostgresNPCPatrolInputReader:
                     cur.execute(self._BEATS_SQL, (deployment_id, world_tick, world_tick, world_tick, world_tick))
                     beat_rows = cur.fetchall()
             for plan_id, beat_id, *_ in beat_rows:
-                self._require_bp42("read", self._resource("coverage-plan", plan_id))
-                self._require_bp42("read", self._resource("beat", beat_id))
+                self._require_bp42("read", self._resource("coverage-plan", plan_id), "npc_patrol_input")
+                self._require_bp42("read", self._resource("beat", beat_id), "npc_patrol_input")
             opportunities = []
             patrol_capability = {
                 "general_patrol": "patrol",
@@ -287,7 +287,7 @@ class PostgresNPCPatrolActivityExecutor:
                     ):
                         if value is not None:
                             self._reader._require_bp42(
-                                "read", self._reader._resource(kind, value)
+                                "read", self._reader._resource(kind, value), "npc_patrol_input"
                             )
                     cur.execute(
                         """SELECT field_activity_id,status,event_id
