@@ -130,6 +130,26 @@ class BP34FinancePlayerTests(unittest.TestCase):
         self.assertIn("BP42 access denied", denied_account.message)
         self.assertNotIn("JOURNAL-ACCOUNT-DENIED", self.interface._finance_journals)
 
+    def test_finance_register_hides_commitments_without_authority_read(self):
+        self._budget()
+        self.assertTrue(self.interface.execute(
+            "finance commit COMMIT-LIST BUDGET-34 100 SWC REQ-LIST AUTH-LIST"
+        ).ok)
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                (action == "list" and resource == "finance:register")
+                or (action == "read" and resource in {
+                    "commitment:COMMIT-LIST", "budget:BUDGET-34", "source:REQ-LIST"
+                })
+            )
+        )
+        hidden = self.interface.execute("finance list")
+        self.assertNotIn("COMMITMENT COMMIT-LIST", hidden.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        visible = self.interface.execute("finance list")
+        self.assertIn("COMMITMENT COMMIT-LIST", visible.message)
+
     def test_finance_command_grammar(self):
         commands = (
             "finance list",
