@@ -130,7 +130,7 @@ jobs:
             tests: "tests.pkg001.test_bp41_notifications_reporting"
           - name: player-interface
             # BP40 player command parser, workspace navigation and text-first interface contracts.
-            tests: "tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface"
+            tests: "tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface tests.test_recruitment"
           - name: recovery-and-checkpoints
             # BP39 checkpoint provenance, recovery gates and explicit event-claim reconciliation contracts.
             tests: "tests.pkg001.test_recovery"
