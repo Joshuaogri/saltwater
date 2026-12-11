@@ -364,8 +364,38 @@ def submit_recruit_application(
         if personnel_file:
             prior_payload = personnel_file.payload()
             prior_applications = list(prior_payload.get("applications", []))
-            if any(item.get("recruitment_year") == application_year for item in prior_applications):
-                raise HTTPException(status_code=409, detail="An application for this January recruitment period is already on your Personnel File.")
+            prior_application = next(
+                (item for item in prior_applications
+                 if item.get("recruitment_year") == application_year),
+                None,
+            )
+            if prior_application is not None:
+                # A retry after a partial API failure must finish the intake link,
+                # not create a second application or a second Personnel File.
+                retry_key = f"recruit-application:{player_id}:{application_year}"
+                with _connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT sw_police.link_recruit_application_to_intake(%s,%s,%s,%s,%s)",
+                            (
+                                player_id, person_id,
+                                f"{payload.given_name.strip()} {payload.family_name.strip()}",
+                                personnel_file.record_id, retry_key,
+                            ),
+                        )
+                        intake_row = cur.fetchone()
+                if intake_row is None or intake_row[0] is None:
+                    raise RuntimeError("recruit intake link was not returned")
+                return {
+                    "ok": True,
+                    "personnel_file_id": str(personnel_file.record_id),
+                    "intake_id": str(intake_row[0]),
+                    "application_status": prior_application.get("decision_status", "pending"),
+                    "submitted_at": prior_application.get("submitted_at"),
+                    "decision_due_at": prior_application.get("decision_due_at"),
+                    "decision_window_hours": 24,
+                    "message": "Your existing application remains on your Police Personnel File. Its recruit intake link has been confirmed; no duplicate application was created.",
+                }
         else:
             prior_payload = {
                 "person_id": person_id,
@@ -461,9 +491,23 @@ def submit_recruit_application(
                 recorded_tick=tick,
                 idempotency_key=idempotency_key,
             )
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT sw_police.link_recruit_application_to_intake(%s,%s,%s,%s,%s)",
+                    (
+                        player_id, person_id,
+                        f"{payload.given_name.strip()} {payload.family_name.strip()}",
+                        saved.record_id, idempotency_key,
+                    ),
+                )
+                intake_row = cur.fetchone()
+        if intake_row is None or intake_row[0] is None:
+            raise RuntimeError("recruit intake link was not returned")
         return {
             "ok": True,
             "personnel_file_id": str(saved.record_id),
+            "intake_id": str(intake_row[0]),
             "application_status": "pending",
             "submitted_at": submitted_at.isoformat(),
             "decision_due_at": decision_due.isoformat(),
