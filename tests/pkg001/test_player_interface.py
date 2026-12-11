@@ -400,6 +400,65 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertNotIn("Sensitive witness account", shown.message)
         self.assertNotIn("Turns:", shown.message)
 
+    def test_bp20_surveillance_observation_requires_source_read(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'surveillance create OP-SOURCE-OBS CASE-1 INV-1 AUTH-1 AREA-1 "Purpose"'
+        ).ok)
+        self.assertTrue(interface.execute(
+            'surveillance source OP-SOURCE-OBS SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Narrow view"'
+        ).ok)
+        self.assertTrue(interface.execute("surveillance start OP-SOURCE-OBS").ok)
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "read" and resource == "source:SRC-1"
+            )
+        )
+        result = interface.execute(
+            'surveillance observe OP-SOURCE-OBS OBS-1 SRC-1 uncertain "Observation" "Partial view"'
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(
+            interface.surveillance_store.get("OP-SOURCE-OBS").observations, ()
+        )
+
+    def test_bp20_surveillance_summary_requires_source_read(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'surveillance create OP-SOURCE-SUM CASE-1 INV-1 AUTH-1 AREA-1 "Purpose"'
+        ).ok)
+        self.assertTrue(interface.execute(
+            'surveillance source OP-SOURCE-SUM SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Narrow view"'
+        ).ok)
+        self.assertTrue(interface.execute("surveillance start OP-SOURCE-SUM").ok)
+        self.assertTrue(interface.execute(
+            'surveillance observe OP-SOURCE-SUM OBS-1 SRC-1 uncertain "Observation" "Partial view"'
+        ).ok)
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "read" and resource == "source:SRC-1"
+            )
+        )
+        result = interface.execute(
+            'surveillance summary OP-SOURCE-SUM SUM-1 OBS-1 "Summary content"'
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(
+            interface.surveillance_store.get("OP-SOURCE-SUM").derivatives, ()
+        )
+
     def test_bp20_surveillance_list_hides_operation_when_linked_case_is_inaccessible(self):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
