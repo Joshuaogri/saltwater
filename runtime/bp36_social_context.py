@@ -227,6 +227,23 @@ def require_social_context_access(*, authorize, actor_kind: str, actor_ref: str,
         raise SocialContextError("social-context access denied")
 
 
+def _require_source_and_link_access(*, authorize, actor_kind: str,
+                                    actor_ref: str, source_ref: str,
+                                    linked_refs: tuple[str, ...],
+                                    purpose: str) -> None:
+    """Recheck source and linked-identity grants before returning a projection."""
+    source_resource = source_ref if source_ref.startswith("source:") else f"source:{source_ref}"
+    require_social_context_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        action="read", resource=source_resource, purpose=purpose,
+    )
+    for linked_ref in linked_refs:
+        require_social_context_access(
+            authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="read", resource=linked_ref, purpose=purpose,
+        )
+
+
 def read_relationship(record: Relationship, *, actor_kind: str, actor_ref: str,
                       authorize) -> Relationship:
     """Return a relationship only after a BP42 decision for this exact record."""
@@ -238,6 +255,24 @@ def read_relationship(record: Relationship, *, actor_kind: str, actor_ref: str,
         resource=f"relationship:{record.relationship_id}",
         purpose="social_context_access",
     )
+    _require_source_and_link_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        source_ref=record.source_ref, linked_refs=record.party_refs,
+        purpose="social_context_relationship_source",
+    )
+    if record.visibility != "PUBLIC":
+        require_social_context_access(
+            authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.relationship.read_classified",
+            resource=f"relationship:{record.relationship_id}/visibility:{record.visibility.lower()}",
+            purpose="social_context_classified_access",
+        )
+    for event in record.events:
+        _require_source_and_link_access(
+            authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            source_ref=event.source_ref, linked_refs=(),
+            purpose="social_context_relationship_history",
+        )
     return record
 
 
@@ -252,6 +287,18 @@ def read_household(household: Household, *, actor_kind: str, actor_ref: str,
         resource=f"household:{household.household_id}",
         purpose="social_context_access",
     )
+    linked = (household.premises_ref,) if household.premises_ref else ()
+    _require_source_and_link_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        source_ref=household.source_ref, linked_refs=linked,
+        purpose="social_context_household_source",
+    )
+    for event in household.events:
+        _require_source_and_link_access(
+            authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            source_ref=event.source_ref, linked_refs=(),
+            purpose="social_context_household_history",
+        )
     return household
 
 
@@ -266,6 +313,18 @@ def read_household_membership(membership: HouseholdMembership, *, actor_kind: st
         resource=f"membership:{membership.membership_id}",
         purpose="social_context_access",
     )
+    _require_source_and_link_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        source_ref=membership.source_ref,
+        linked_refs=(membership.person_ref, f"household:{membership.household_id}"),
+        purpose="social_context_membership_source",
+    )
+    for event in membership.events:
+        _require_source_and_link_access(
+            authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            source_ref=event.source_ref, linked_refs=(),
+            purpose="social_context_membership_history",
+        )
     return membership
 
 
