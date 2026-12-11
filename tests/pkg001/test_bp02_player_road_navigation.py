@@ -1,6 +1,7 @@
 import unittest
 from types import SimpleNamespace
 
+from runtime.bp10_patrol_route_policy import PostgresBP02RoadGraphReader, PatrolRoadGraphUnavailable
 from runtime.bp02_player_road_navigation import (
     BP02PlayerRoadNavigation,
     PlayerRoadNavigationUnavailable,
@@ -30,6 +31,62 @@ class FakeAccessResolver:
             raise LookupError("unapproved or unknown endpoint")
         return self.refs[ref]
 
+
+
+class FakeRoadIndexCursor:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.statements = []
+
+    def execute(self, statement, params=None):
+        self.statements.append((statement, params))
+
+    def fetchall(self):
+        return next(self.responses)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class FakeRoadIndexConnection:
+    def __init__(self, responses):
+        self.fake_cursor = FakeRoadIndexCursor(responses)
+
+    def cursor(self):
+        return self.fake_cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class BP02RoadNameIndexReaderTests(unittest.TestCase):
+    def test_reads_road_names_joined_to_canonical_segment_endpoints(self):
+        connection = FakeRoadIndexConnection([
+            [("SW-BP02-OPERATIONAL-GEOGRAPHY-V1", True)],
+            [("Crown Street", "NODE-A", "NODE-B"), ("Crown Street", "NODE-B", "NODE-C")],
+        ])
+        reader = PostgresBP02RoadGraphReader(lambda: connection)
+        rows = reader.read_road_name_index()
+        self.assertEqual(rows, (
+            ("Crown Street", "NODE-A", "NODE-B"),
+            ("Crown Street", "NODE-B", "NODE-C"),
+        ))
+        self.assertIn("JOIN sw_geo.bp02_road", connection.fake_cursor.statements[1][0])
+        self.assertIn("s.road_source_id", connection.fake_cursor.statements[1][0])
+
+    def test_refuses_road_name_index_when_release_is_not_accepted(self):
+        connection = FakeRoadIndexConnection([
+            [("SW-BP02-OPERATIONAL-GEOGRAPHY-V1", False)],
+        ])
+        reader = PostgresBP02RoadGraphReader(lambda: connection)
+        with self.assertRaises(PatrolRoadGraphUnavailable):
+            reader.read_road_name_index()
 
 class BP02PlayerRoadNavigationTests(unittest.TestCase):
     def setUp(self):
