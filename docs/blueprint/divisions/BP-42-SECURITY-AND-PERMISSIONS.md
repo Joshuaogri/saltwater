@@ -891,3 +891,12 @@ Added regression tests that create a notification while source access is allowed
 **Verification:** BP42 focused workflow [#48743886522](https://github.com/Joshuaogri/saltwater/actions/runs/48743886522) completed SUCCESS, including the new BP41 notification revocation tests. BP41 focused verification also passed.
 
 **Scope:** this closes the source-revocation bypass for the BP41 notification service. It does not prove every notification producer/consumer, external delivery provider, report output adapter or cache path. AT10/AT13 remain open for the wider output matrix. No production Neon access, migration, upload or write was performed.
+## 77. BP42-AT-10/13 — provider delivery result minimisation — 2026-12-11
+
+The BP41 provider delivery mutation previously returned the full notification object to a service actor that only needed to record delivery outcome. It now returns a metadata-only `DeliveryResult` containing notification ID, delivery state, interaction state and receipt reference; notification title, body and source reference are not returned. Idempotent delivery replay returns the same minimal shape.
+
+Regression tests verify the provider result has no body or source fields and that idempotent replay is stable. BP41 notification reads and recipient interactions separately recheck source access after creation.
+
+**Verification:** BP41 focused workflow [#48744099551](https://github.com/Joshuaogri/saltwater/actions/runs/48744099551) completed SUCCESS, including notification/report tests.
+
+**Scope:** this narrows the provider delivery response; external delivery transport, queue persistence, provider logs and every notification consumer still require end-to-end output review. No production Neon access, migration, upload or write was performed.
