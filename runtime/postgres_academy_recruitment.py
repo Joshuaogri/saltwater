@@ -63,9 +63,13 @@ class PostgresAcademyRecruitmentRepository:
             if item.owner_domain == self.OWNER_DOMAIN
             and item.record_type == self.RECORD_TYPE
         )
+        if not matches:
+            raise AcademyPersonnelFileError(
+                "application does not resolve to an existing Police Personnel File"
+            )
         if len(matches) != 1:
             raise AcademyPersonnelFileError(
-                "application must resolve to exactly one existing Police Personnel File"
+                "application resolves to duplicate Police Personnel Files"
             )
         return matches[0]
 
@@ -87,7 +91,7 @@ class PostgresAcademyRecruitmentRepository:
         try:
             record = self._record_for_application(application_id)
         except AcademyPersonnelFileError as exc:
-            if "exactly one" in str(exc):
+            if "does not resolve" in str(exc):
                 return None
             raise
         _payload, application = self._application(record, application_id)
