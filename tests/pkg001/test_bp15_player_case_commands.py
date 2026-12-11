@@ -68,6 +68,16 @@ class BP15PlayerCaseCommandTests(unittest.TestCase):
         self.assertNotIn("Terminal theft", result.message)
         self.assertNotIn("npc-director:owner-1", result.message)
 
+    def test_case_backend_errors_do_not_disclose_internal_details(self):
+        def broken(case_id):
+            raise ValueError("restricted case title and database detail")
+        self.port.get_case = broken
+        result = self.interface.execute("case show SW-CASE-15")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Case action unavailable.")
+        self.assertNotIn("restricted case title", result.message)
+        self.assertNotIn("database detail", result.message)
+
     def test_owner_assignment_uses_player_actor_current_tick_and_expected_owner(self):
         result = self.interface.execute(
             'case assign SW-CASE-15 npc-director:owner-1 npc-director:owner-2 "Reallocate workload" BP15:PLAYER-REQUEST case:owner:15'
