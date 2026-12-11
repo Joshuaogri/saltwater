@@ -922,9 +922,9 @@ function setupUniversalLocationSearch(){
   const neighbourhoods=new Set(["westgate gardens","foundry quarter","garden ward","northbank west","northbank east","university quarter","assembly quarter","civic terrace","museum gardens","port quarter","customs ward","marina point","parkside","reservoir ward","south gardens","industrial park","rail yards","canal end","grand market","exchange ward","theatre quarter","old harbour","ropewalk","dockside"]);
   if(districts.has(key))return "District";
   if(neighbourhoods.has(key))return "Neighbourhood";
-  if(/\\b(road|street|avenue|drive|boulevard|lane|way|crescent|close|court|terrace|place|highway)\\b/i.test(label)||["civic spine","market cross","harbour bridge","customs bridge"].includes(key))return "Road / junction";
-  if(/^P\\d{3,}$/i.test(label))return "Property parcel";
-  if(/^B\\d{3,}$/i.test(label))return "Building reference";
+  if(/\b(road|street|avenue|drive|boulevard|lane|way|crescent|close|court|terrace|place|highway)\b/i.test(label)||["civic spine","market cross","harbour bridge","customs bridge"].includes(key))return "Road / junction";
+  if(/^P\d{3,}$/i.test(label))return "Property parcel";
+  if(/^B\d{3,}$/i.test(label))return "Building reference";
   if(/^SW-[A-Z0-9-]+$/i.test(label))return "Canonical geography ID";
   return "Place / landmark";
  }
