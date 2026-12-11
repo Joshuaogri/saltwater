@@ -195,7 +195,10 @@ jobs:
             await page.locator("#universal-location-query").fill("P001");
             await page.locator("#universal-location-form button[type=submit]").click();
             await page.locator("#universal-location-results").getByText("Property parcel", { exact: true }).waitFor({ state: "visible" });
-            console.log("PASS: Universal Location Search classifies named roads and property parcel codes.");
+            await page.locator("#universal-location-query").fill("15 Crown Street");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText("Address", { exact: true }).waitFor({ state: "visible" });
+            console.log("PASS: Universal Location Search classifies districts, roads, property parcel codes and street addresses.");
 
             // Verify the Property Explorer uses only the existing read-only BP04 lookup.
             await page.unroute("**/api/player/command");
@@ -213,9 +216,11 @@ jobs:
                     ? "BP02 ROAD LOCATION CHOICES\nRoad: Crown Street\nRoad graph version: SW-GEO-V1\n1. NODE-A | Crown Street junction\n2. NODE-B | Crown Street junction\nThese are exact BP02 graph nodes."
                     : payload.command_text === "navigate car NODE-A NODE-B"
                       ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
-                      : payload.command_text === "find address Unknown Avenue"
-                        ? "No matching address records."
-                        : null;
+                      : payload.command_text.startsWith("find address 15 Crown Street")
+                        ? "Matches: 1 address record."
+                        : payload.command_text === "find address Unknown Avenue"
+                          ? "No matching address records."
+                          : null;
               if (!message) {
                 await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected property test command" }) });
                 return;
@@ -271,6 +276,17 @@ jobs:
             await page.locator("#property-explorer-results").getByText(/Matches: 1/).waitFor({ timeout: 10000 });
             if (propertyCommands.at(-1) !== "find property P001") {
               throw new Error("Universal Location Search did not open the BP04 parcel lookup.");
+            }
+
+            // Selecting a displayed street address must use the BP04 address lookup, not road routing.
+            await page.evaluate(() => { location.hash = "#map"; });
+            await page.locator("#universal-location-query").fill("15 Crown Street");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText("Address", { exact: true }).waitFor({ state: "visible" });
+            await page.locator("#universal-location-results").getByRole("button", { name: /15 Crown Street/ }).first().click();
+            await page.locator("#property-explorer-results").getByText(/Matches: 1 address record/).waitFor({ timeout: 10000 });
+            if (!propertyCommands.at(-1).startsWith("find address 15 Crown Street")) {
+              throw new Error("Universal Location Search did not route a street address to BP04 address lookup.");
             }
 
             // A non-atlas address must fall back to BP04, without inventing a map location.
