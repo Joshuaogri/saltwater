@@ -23,6 +23,7 @@ on:
       - "runtime/bp33_human_resources.py"
       - "runtime/bp31_professional_standards.py"
       - "runtime/bp36_postgres_authorization.py"
+      - "runtime/bp36_social_context.py"
       - "runtime/bp32_training.py"
       - "runtime/bp19_interviews.py"
       - "runtime/bp20_surveillance.py"
@@ -86,6 +87,7 @@ on:
       - "tests/pkg001/test_bp33_human_resources.py"
       - "tests/pkg001/test_bp31_professional_standards.py"
       - "tests/pkg001/test_bp36_postgres_authorization.py"
+      - "tests/pkg001/test_bp36_social_context_access.py"
       - "tests/pkg001/test_bp32_training.py"
       - "tests/pkg001/test_bp19_interviews.py"
       - "tests/pkg001/test_bp20_surveillance.py"
@@ -234,6 +236,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp32_training -v
       - name: Run BP36 durable authorization adapter tests
         run: python -m unittest tests.pkg001.test_bp36_postgres_authorization -v
+      - name: Run BP36 NPC knowledge source and hidden-truth tests
+        run: python -m unittest tests.pkg001.test_bp36_social_context_access -v
       - name: Run BP31 professional-standards disclosure tests
         run: python -m unittest tests.pkg001.test_bp31_professional_standards -v
       - name: Run BP33 HR disclosure authorization tests
