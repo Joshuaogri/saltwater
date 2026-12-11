@@ -176,6 +176,24 @@ jobs:
               const atlas = document.querySelector("#map-image");
               return Boolean(atlas && atlas.contentDocument && atlas.contentDocument.querySelectorAll("text").length > 0);
             }, { timeout: 15000 });
+
+            // Canonical City Explorer category filters are generated from BP02 source geography.
+            await page.locator("#city-explorer-index-status").getByText(/canonical location/).waitFor({ timeout: 15000 });
+            await page.locator("#city-explorer-category").selectOption("districts");
+            await page.locator("#city-explorer-index-status").getByText(/^8 canonical location/).waitFor();
+            await page.locator("#city-explorer-index-results").getByRole("button", { name: /Westgate.*SW-D01/ }).click();
+            await page.locator("#city-explorer-index-status").getByText(/Focused District: Westgate \(SW-D01\)/).waitFor();
+            await page.locator("#city-explorer-category").selectOption("neighbourhoods");
+            await page.locator("#city-explorer-filter").fill("Civic Terrace");
+            await page.locator("#city-explorer-index-results").getByRole("button", { name: /Civic Terrace.*SW-D03-N2/ }).waitFor();
+            await page.locator("#city-explorer-category").selectOption("roads");
+            await page.locator("#city-explorer-filter").fill("Crown Street");
+            await page.locator("#city-explorer-index-results").getByRole("button", { name: /Crown Street.*SWR-V03/ }).waitFor();
+            await page.locator("#city-explorer-category").selectOption("landmarks");
+            await page.locator("#city-explorer-filter").fill("Assembly Hall");
+            await page.locator("#city-explorer-index-results").getByRole("button", { name: /Saltwater Assembly Hall.*SW-POI-001/ }).waitFor();
+            console.log("PASS: City Explorer category index filters canonical districts, neighbourhoods, roads and landmarks and focuses a district label.");
+
             await page.locator("#map-search-query").fill("Westgate");
             await page.locator("#map-search-form button[type=submit]").click();
             await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().waitFor({ state: "visible" });
