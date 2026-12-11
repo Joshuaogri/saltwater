@@ -33,6 +33,7 @@ class EmergencyOverrideRecord:
     authority_decision_ref: str
     authority_ref: str
     effective_tick: int
+    expires_tick: int
     access_policy_version: str
     review: EmergencyOverrideReview | None = None
 
@@ -68,6 +69,8 @@ def authorise_emergency_override(
         raise EmergencyOverrideError("BP30 decision is not an emergency-override approval")
     if authority.scope_ref != scope_ref.strip():
         raise EmergencyOverrideError("BP30 approval does not cover this exact override scope")
+    if authority.expires_tick is None:
+        raise EmergencyOverrideError("BP30 emergency-override approval must have a bounded expiry")
     if not decision_is_active(authority, tick=tick):
         raise EmergencyOverrideError("BP30 emergency-override approval is not active")
     access = access_policy.require(
@@ -85,6 +88,7 @@ def authorise_emergency_override(
         authority_decision_ref=authority.decision_id,
         authority_ref=authority.authority_ref,
         effective_tick=tick,
+        expires_tick=authority.expires_tick,
         access_policy_version=access.policy_version,
     )
 
