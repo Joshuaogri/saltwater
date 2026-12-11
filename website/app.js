@@ -90,7 +90,10 @@ function mapPage(){
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
  note("Map authority and limitations","This is a read-only visualisation of accepted fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
- '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">Road navigation is being connected to the authoritative road graph; no route is fabricated from the illustration.</span></div>';
+ '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Preview a route over accepted BP02 roads. Use exact road-node IDs or approved access-point IDs from the geography records.</p></div><span class="eyebrow">READ-ONLY · NO MOVEMENT</span></div>'+
+  '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin node / approved access-point ID</label><input id="road-navigation-origin" minlength="2" maxlength="160" placeholder="Exact BP02 source ID" required><label for="road-navigation-destination">Destination node / approved access-point ID</label><input id="road-navigation-destination" minlength="2" maxlength="160" placeholder="Exact BP02 source ID" required><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
+  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted operational BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
+  '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">A route preview is not driving. Actual movement will be a separate simulation feature.</span></div>'';
 }
 function propertyPage(){
  return pageHead("BP04 · BUILT WORLD","Property Explorer","Search and inspect existing property and address records. Results are read-only and come from the authorised BP04 lookup; map parcel codes are locators, not proof of occupancy or ownership.","BP04 · READ-ONLY LOOKUP")+
@@ -242,6 +245,28 @@ async function runPropertyExplorerLookup(action){
  }catch(error){
   status.textContent=error.message||"The property lookup could not be completed.";
   renderPagedText(results,status,"No data was changed. Check your player session and try again.");
+  if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
+ }
+}
+async function runRoadNavigation(event){
+ if(event)event.preventDefault();
+ const mode=$("road-navigation-mode").value,origin=$("road-navigation-origin").value.trim(),destination=$("road-navigation-destination").value.trim();
+ const status=$("road-navigation-status"),results=$("road-navigation-results");
+ if(origin.length<2||destination.length<2){status.textContent="Enter both exact BP02 endpoint IDs.";return}
+ if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent="Checking the accepted BP02 graph and resolving both endpoints…";results.textContent="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{
+   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},
+   body:JSON.stringify({command_text:"navigate "+mode+" "+origin+" "+destination})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Road route preview unavailable.");
+  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";
+  renderPagedText(results,status,data.message||"No route details were returned.");
+ }catch(error){
+  status.textContent=error.message||"Road route preview unavailable.";
+  renderPagedText(results,status,"No journey was started and no game time advanced.");
   if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
  }
 }
@@ -807,6 +832,7 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map"){setupMap();setupMapSearch();}
   if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
+  if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
  if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
