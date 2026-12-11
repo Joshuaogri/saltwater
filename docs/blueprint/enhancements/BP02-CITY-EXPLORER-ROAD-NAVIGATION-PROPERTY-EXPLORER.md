@@ -91,7 +91,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 
 
 
-## 7. Road Navigation preview implementation (current)
+## 6. Road Navigation preview implementation (current)
 
 The player-facing route preview is now wired through the authenticated command runtime. It reads the existing accepted BP02 operational graph, resolves exact road-node IDs or approved access-point IDs, and uses the existing deterministic route algorithm to produce ordered road legs and fictional distance. Car and walking modes are supported. It is a route preview only: no player position, vehicle, simulation tick, patrol state or persistent record is changed.
 
@@ -99,7 +99,7 @@ The operational geography package is already recorded as deployed in the BP02 pr
 
 The current input requires exact canonical IDs. Natural-language place lookup and selection from property search results are not yet connected. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
-## 6. Current verified starting point
+## 7. Current verified starting point
 
 - The website already has a Master City Atlas workspace with zoom controls.
 - The atlas is a static SVG visualisation (SW-GEO-V1 / SW-PROPERTY-WORLD-V1), approximately 1.44 MB, showing map labels and parcel/building references.
