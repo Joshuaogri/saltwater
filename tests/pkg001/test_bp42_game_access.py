@@ -2,7 +2,7 @@ import unittest
 
 from runtime.bp42_game_access import (
     GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
-    InMemoryGameAccessAudit,
+    InMemoryGameAccessAudit, prepare_authorized_projection,
 )
 
 
@@ -30,6 +30,26 @@ class BP42GameAccessTests(unittest.TestCase):
                 GameActor(malformed, kind)
         with self.assertRaises(GameAccessError):
             GameActor("player:primary", "unregistered")
+
+    def test_common_projection_requires_record_source_and_field_grants(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "record:R1", "review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:S1", "review:source"),
+            GameGrant(GameActorKind.PLAYER, "read_field", "record:R1/field/title", "review"),
+        ), InMemoryGameAccessAudit())
+        view = prepare_authorized_projection(
+            policy, self.player, action="read", resource="record:R1",
+            purpose="review", source_refs=("S1",),
+            payload={"title": "Restricted record", "secret": "not requested"},
+            fields=("title",),
+        )
+        self.assertEqual(view, {"title": "Restricted record"})
+        with self.assertRaises(GameAccessError):
+            prepare_authorized_projection(
+                policy, self.player, action="export", resource="record:R1",
+                purpose="review", source_refs=("S1",),
+                payload={"title": "Restricted record"}, fields=("title",),
+            )
 
     def test_explicit_player_and_director_grants(self):
         self.assertTrue(self.policy.decide(self.player, action="case.inspect",
