@@ -201,10 +201,21 @@ class AcademyRecruitmentWorkflow:
             raise AcademyWorkflowError("durable Academy queue returned invalid application identifiers")
         results = []
         for application_id in due_ids:
-            results.append({
-                "application_id": application_id,
-                "status": self.process_application(application_id, now=instant),
-            })
+            try:
+                status = self.process_application(application_id, now=instant)
+                results.append({
+                    "application_id": application_id,
+                    "status": status,
+                })
+            except AcademyWorkflowError as exc:
+                # A missing authorised appointment provider or a transient
+                # Personnel File failure must not stop other Director work.
+                # The durable queue reference remains for a later retry.
+                results.append({
+                    "application_id": application_id,
+                    "status": "retry_required",
+                    "reason": str(exc),
+                })
         return {
             "status": "PROCESSED" if results else "IDLE",
             "world_tick": world_tick,
