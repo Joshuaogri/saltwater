@@ -79,6 +79,45 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
         self.assertEqual(due_ids, (self.application_id,))
         self.assertEqual(len(self.store.list_records("police_personnel", "personnel.file")), 1)
 
+    def test_referred_application_waits_for_follow_up_instead_of_repeating_review(self):
+        self.repository.enqueue_for_hr(
+            self.application_id, due_at=self.due,
+            idempotency_key=f"academy-hr-intake:{self.application_id}",
+        )
+        self.repository.record_hr_recommendation(
+            self.application_id,
+            npc_ref="npc:academy:academy-registrar",
+            recommendation=HRRecommendation("refer", "Please add more detail."),
+            recorded_at=self.due,
+        )
+        self.assertEqual(
+            self.repository.list_due_application_ids(now=self.due, limit=10), ()
+        )
+
+    def test_academy_head_and_appointment_retries_remain_queued(self):
+        self.repository.enqueue_for_hr(
+            self.application_id, due_at=self.due,
+            idempotency_key=f"academy-hr-intake:{self.application_id}",
+        )
+        self.repository.record_hr_recommendation(
+            self.application_id, npc_ref="npc:academy:academy-registrar",
+            recommendation=HRRecommendation("recommend_accept", "Reviewed."),
+            recorded_at=self.due,
+        )
+        self.assertEqual(
+            self.repository.list_due_application_ids(now=self.due, limit=10),
+            (self.application_id,),
+        )
+        self.repository.record_head_decision(
+            self.application_id, npc_ref="npc:academy:academy-commandant",
+            decision=HeadDecision("accept", "Approved."),
+            recorded_at=self.due,
+        )
+        self.assertEqual(
+            self.repository.list_due_application_ids(now=self.due, limit=10),
+            (self.application_id,),
+        )
+
     def test_hr_and_head_decisions_append_to_same_personnel_file(self):
         self.repository.enqueue_for_hr(
             self.application_id, due_at=self.due,
