@@ -936,7 +936,7 @@ function setupUniversalLocationSearch(){
   window.setTimeout(()=>{item.node.style.stroke="";item.node.style.strokeWidth="";item.node.style.fontWeight="";},1600);
   const kind=classify(item.label);
   status.textContent="Selected "+kind+": "+item.label+".";
-  if(kind==="Road"){
+  if(kind==="Road / junction"){
    const road=$("road-location-query");if(road){road.value=item.label;findRoadJunctions(item.label);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"});}
   }
   if(kind==="Property parcel"||kind==="Building reference"){
