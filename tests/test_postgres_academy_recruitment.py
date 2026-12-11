@@ -222,6 +222,20 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
         self.assertTrue(connection.closed)
 
     def test_appointment_requires_a_bp42_authorisation_callback(self):
+        self.repository.enqueue_for_hr(
+            self.application_id, due_at=self.due,
+            idempotency_key=f"academy-hr-intake:{self.application_id}",
+        )
+        self.repository.record_hr_recommendation(
+            self.application_id, npc_ref="npc:academy:academy-registrar",
+            recommendation=HRRecommendation("recommend_accept", "Reviewed."),
+            recorded_at=self.due,
+        )
+        self.repository.record_head_decision(
+            self.application_id, npc_ref="npc:academy:academy-commandant",
+            decision=HeadDecision("accept", "Approved."),
+            recorded_at=self.due,
+        )
         with self.assertRaises(AcademyPersonnelFileError):
             # The application is not approved yet, so this fails closed before
             # opening a database connection or attempting the appointment.
