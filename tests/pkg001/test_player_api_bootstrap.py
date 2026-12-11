@@ -76,7 +76,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
                 )
 
         with patch.object(server, "_required", side_effect=self._settings), \
-             patch.object(server, "_connect", return_value=connect), \
+             patch.object(server, "_connect", connect), \
              patch.object(server, "PostgresPlayerActivationService", Activation):
             result = server.bootstrap(server.SignInRequest(access_key=self.access_key), Response())
 
