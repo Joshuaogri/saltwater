@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_authority, require_governance_authority
-from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
+from runtime.bp16_investigation import (create_investigation, submit_specialist_request, record_specialist_response, record_decision, InvestigationError)
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatch, SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request as _dispatch_specialist_request, retrieve_specialist_record,
     progress_bp17_participant, progress_bp18_suspect_role, progress_bp22_scene, progress_bp26_custody,
@@ -174,6 +174,74 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 payload={"interview_id":"INT-AUTH-1","participants":["PERSON-1"],"purpose":"Clarify"},
                 actor_ref="player", tick=4, event_id="DISPATCH-AUTH",
                 access_policy=self.access_policy, authority_register=denied)
+
+    def test_decision_source_version_reader_resolves_typed_bp17_bp27_owner_versions(self):
+        from runtime.postgres_bp16_specialist_workflow_service import (
+            PostgresBP16SpecialistWorkflowService,
+        )
+        registry = SpecialistRegistry((
+            SpecialistDispatch("REQ19", "BP19", "INT-1", "a" * 64,
+                "player", 2, object()),
+            SpecialistDispatch("REQ21", "BP21", "ITEM-1", "b" * 64,
+                "player", 3, object()),
+        ))
+        versions = {"REQ19": 4, "REQ21": 2}
+
+        class InvestigationPort:
+            def get_versioned(self, investigation_id): return None
+            def save_in_transaction(self, *args, **kwargs):
+                raise AssertionError("decision version lookup must not write BP16")
+        class OwnerPort:
+            def load_registry(self, investigation_id, **kwargs):
+                return registry, dict(versions)
+            def save_dispatch_in_transaction(self, *args, **kwargs):
+                raise AssertionError("decision version lookup must not write owner records")
+        class Authority:
+            def require_authority(self, **kwargs):
+                raise AssertionError("player decision does not require NPC authority")
+
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-BRIDGE", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:INT-1", "specialist_owner_record_read", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP21:ITEM-1", "specialist_owner_record_read", True),
+        ), InMemoryGameAccessAudit(), "bp16-decision-owner-version")
+        workflow = PostgresBP16SpecialistWorkflowService(
+            lambda: None, InvestigationPort(), OwnerPort(), policy, Authority())
+        reader = workflow.make_decision_source_version_reader("INV-BRIDGE")
+        refs = ("BP19:INT-1", "BP21:ITEM-1")
+        pinned = {ref: reader(ref) for ref in refs}
+        self.assertEqual(pinned, {
+            "BP19:INT-1": "BP19:INT-1:owner-v4",
+            "BP21:ITEM-1": "BP21:ITEM-1:owner-v2",
+        })
+        decision = record_decision(
+            self.inv, decision_id="DEC-OWNER-VERSIONS",
+            question="Whether to retain the linked material",
+            rationale="Both source owner versions were checked",
+            decision="Retain for review", actor_ref="player", tick=4,
+            reason="Pin exact specialist owner versions",
+            source_refs=refs, source_versions=pinned,
+            source_version_reader=reader,
+        )
+        stored = next(item for item in decision.items
+                      if item.record_id == "DEC-OWNER-VERSIONS")
+        self.assertEqual(dict(dict(stored.attributes)["source_versions"]), pinned)
+        versions["REQ19"] = 5
+        with self.assertRaisesRegex(InvestigationError, "does not match"):
+            record_decision(
+                self.inv, decision_id="DEC-STALE-OWNER-VERSION",
+                question="Whether to retain the linked material",
+                rationale="Attempt to reuse a stale owner version",
+                decision="Retain for review", actor_ref="player", tick=4,
+                reason="Reject stale owner version",
+                source_refs=("BP19:INT-1",),
+                source_versions={"BP19:INT-1": pinned["BP19:INT-1"]},
+                source_version_reader=reader,
+            )
+        self.assertIsNone(reader("BP18:UNKNOWN"))
 
     def test_bp17_bp18_bp22_bp26_owner_lifecycle_adapters_enforce_bp42_and_update_typed_records(self):
         from runtime import bp17_victims_witnesses as bp17
