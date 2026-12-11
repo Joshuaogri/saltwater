@@ -95,6 +95,7 @@ BEGIN
     attributes, idempotency_key
   ) VALUES (
     v_event_type, clock_timestamp(), v_tick, 'player', p_player_id::text,
+    'bp06:personnel-file-application',
     jsonb_build_object(
       'intake_id', v_intake_id,
       'status', 'pending',
