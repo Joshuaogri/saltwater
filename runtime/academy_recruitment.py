@@ -31,6 +31,7 @@ class HeadDecision:
 
 class AcademyRecruitmentRepository(Protocol):
     def get_submitted_application(self, application_id: str) -> dict | None: ...
+    def list_due_application_ids(self, *, now: datetime, limit: int) -> tuple[str, ...]: ...
     def enqueue_for_hr(self, application_id: str, *, due_at: datetime, idempotency_key: str) -> None: ...
     def record_hr_recommendation(self, application_id: str, *, npc_ref: str, recommendation: HRRecommendation, recorded_at: datetime) -> None: ...
     def record_head_decision(self, application_id: str, *, npc_ref: str, decision: HeadDecision, recorded_at: datetime) -> None: ...
@@ -137,6 +138,39 @@ class AcademyRecruitmentWorkflow:
             idempotency_key=f"academy-hr-intake:{application_id}",
         )
         return due_at
+
+    def run_cycle(self, *, world_tick: int, now: datetime | None = None,
+                  max_applications: int = 1) -> dict[str, Any]:
+        """Process a bounded batch from the repository's durable Academy queue.
+
+        The Director supplies the committed game tick for traceability; the
+        24-hour deadline is wall-clock UTC and is therefore evaluated using
+        an aware timestamp, not by assuming game ticks equal real time.
+        """
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        if type(max_applications) is not int or not 1 <= max_applications <= 10:
+            raise ValueError("max_applications must be between 1 and 10")
+        instant = self._now(now)
+        due_ids = self.repository.list_due_application_ids(
+            now=instant, limit=max_applications,
+        )
+        if not isinstance(due_ids, (tuple, list)) or any(
+            not isinstance(item, str) or not item.strip() for item in due_ids
+        ):
+            raise AcademyWorkflowError("durable Academy queue returned invalid application identifiers")
+        results = []
+        for application_id in due_ids:
+            results.append({
+                "application_id": application_id,
+                "status": self.process_application(application_id, now=instant),
+            })
+        return {
+            "status": "PROCESSED" if results else "IDLE",
+            "world_tick": world_tick,
+            "processed_count": len(results),
+            "applications": tuple(results),
+        }
 
     def process_application(self, application_id: str, *, now: datetime | None = None) -> str:
         """Run HR review, Head decision, and guarded appointment in that order.
