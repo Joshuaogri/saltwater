@@ -882,3 +882,12 @@ Added `website/tests/bp42-browser-output.test.js` to lock these observed boundar
 **Verification:** BP42 focused workflow [#48743466385](https://github.com/Joshuaogri/saltwater/actions/runs/48743466385) completed SUCCESS, including browser output/storage and direct-search route tests, BP15 field-level output tests and the other focused BP42 suites.
 
 **Scope:** this is a current website-code inventory, not a browser automation proof against every future extension or external browser/plugin. It does not close generated NPC dialogue, server-side logs/telemetry, map derivative provenance, report/export adapters outside the website, or all non-player consumers. AT10 remains PARTIAL pending the complete cross-domain output matrix. No production Neon access, migration, upload or write was performed.
+## 76. BP42-AT-10/13 — notification source revocation on read and interaction — 2026-12-11
+
+Found and closed a BP41 disclosure gap: notification creation checked the source grant, but later notification reads and recipient interactions returned the stored notification without rechecking that source permission. Both `get_notification` and `interact` now re-evaluate the BP42 `read` grant on the original `source:<ref>` before returning notification content. A recipient interaction grant is not treated as a permanent copy of the original source authority.
+
+Added regression tests that create a notification while source access is allowed, revoke that source permission, and verify both read and interaction fail closed. Existing report reads/history/export and mailbox source checks remain in place.
+
+**Verification:** BP42 focused workflow [#48743886522](https://github.com/Joshuaogri/saltwater/actions/runs/48743886522) completed SUCCESS, including the new BP41 notification revocation tests. BP41 focused verification also passed.
+
+**Scope:** this closes the source-revocation bypass for the BP41 notification service. It does not prove every notification producer/consumer, external delivery provider, report output adapter or cache path. AT10/AT13 remain open for the wider output matrix. No production Neon access, migration, upload or write was performed.
