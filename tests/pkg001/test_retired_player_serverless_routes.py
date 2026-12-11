@@ -19,7 +19,6 @@ class RetiredPlayerServerlessRouteTests(unittest.TestCase):
         instance = self._invoke(bootstrap)
         instance.send_response.assert_called_once_with(410)
         self.assertIn(b"Legacy player bootstrap is disabled", instance.wfile.getvalue())
-        headers = dict(instance.send_header.call_args_list)
         self.assertIn("Cache-Control", [call.args[0] for call in instance.send_header.call_args_list])
         self.assertIn("no-store", [call.args[1] for call in instance.send_header.call_args_list])
 
