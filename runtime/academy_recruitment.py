@@ -75,6 +75,25 @@ class RecruitAppointment(Protocol):
     def appoint_after_academy_approval(self, application_id: str, *, academy_head_ref: str, idempotency_key: str) -> Any: ...
 
 
+def initial_academy_review_fields(application_id: str, submitted_at: datetime) -> dict[str, str]:
+    """Fields embedded in the submitted application on its existing Personnel File."""
+    if not isinstance(application_id, str) or not application_id.strip():
+        raise ValueError("application_id is required")
+    if submitted_at.tzinfo is None or submitted_at.utcoffset() is None:
+        raise ValueError("submission time must be timezone-aware")
+    submitted = submitted_at.astimezone(timezone.utc)
+    due = submitted + timedelta(hours=24)
+    return {
+        "academy_application_id": application_id,
+        "academy_workflow_status": "awaiting_hr",
+        "academy_dispatch_status": "pending",
+        "academy_hr_role": "academy_registrar",
+        "academy_head_role": "academy_commandant",
+        "academy_review_due_at": due.isoformat(),
+        "academy_queue_idempotency_key": f"academy-hr-intake:{application_id}",
+    }
+
+
 class AcademyRecruitmentWorkflow:
     """Coordinate one submitted application through HR and Academy Head NPCs."""
 
