@@ -188,7 +188,8 @@ class NotificationReportService:
             item = self._get_notification(notification_id)
             if item.delivery_state != DeliveryState.QUEUED:
                 if (item.delivery_state, item.delivery_receipt_ref) == (state, receipt_ref):
-                    return item
+                    return DeliveryResult(item.notification_id, item.delivery_state,
+                                          item.interaction_state, item.delivery_receipt_ref)
                 raise BP41Error("delivery outcome is already recorded; reconcile before retry")
             updated = Notification(**{**item.__dict__, "delivery_state": state,
                                       "delivery_receipt_ref": receipt_ref}) if hasattr(item, "__dict__") else None
@@ -196,7 +197,8 @@ class NotificationReportService:
                 from dataclasses import replace
                 updated = replace(item, delivery_state=state, delivery_receipt_ref=receipt_ref)
             self._notifications[notification_id] = updated
-            return DeliveryResult(updated.notification_id, updated.delivery_state,\n                                  updated.interaction_state, updated.delivery_receipt_ref)
+            return DeliveryResult(updated.notification_id, updated.delivery_state,
+                                  updated.interaction_state, updated.delivery_receipt_ref)
 
     def interact(self, notification_id: UUID, recipient_ref: str,
                  state: InteractionState, *, actor_ref: str) -> Notification:
