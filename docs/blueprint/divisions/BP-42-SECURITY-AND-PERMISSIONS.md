@@ -1554,3 +1554,10 @@ The 142-criterion ledger now records **2 VERIFIED**, **113 PARTIAL_EVIDENCE** an
 The current player API route inventory exposes no upload, download, export, attachment, media, thumbnail, OCR, transcript or caption routes. Browser-output tests also block unapproved browser persistence/export surfaces such as object URLs, downloads, print, clipboard and sharing. The route and browser boundary tests passed in BP42 focused verification #48784771382.
 
 SEC-AT-071, SEC-AT-084 and SEC-AT-085 are recorded as PARTIAL_EVIDENCE, not VERIFIED. The absence of these features avoids an unprotected current player route, but does not implement media/upload/download handling. External storage, CDN, signed URL and generated-output paths still require a complete inventory before any such feature is enabled.
+
+
+## 147. BP42-AT-02/07/13 — session and role revocation rechecks — 2026-12-11
+
+SEC-AT-031 now has PARTIAL_EVIDENCE. The PostgreSQL session/grant adapters recheck principal status, policy status and current role assignments during authorization; tests prove role revocation and inactive policy affect an existing session, and inactive principals cannot receive new sessions. BP42 focused disposable PostgreSQL acceptance #48785701318 completed SUCCESS.
+
+**Limitations:** there is still no integrated personnel lifecycle event bridge that recalculates BP42 principal roles and revokes sessions for every transfer, suspension, leave, separation and retirement transition. This criterion remains PARTIAL_EVIDENCE.
