@@ -10,14 +10,13 @@ from datetime import datetime, timezone
 from typing import Callable
 
 from runtime.academy_recruitment import (
-    ACADEMY_HR_QUEUE_REFERENCE,
-    HRRecommendation,
-    HeadDecision,
+    AcademyWorkflowError, ACADEMY_HR_QUEUE_REFERENCE,
+    HRRecommendation, HeadDecision,
 )
 from runtime.bp38_record_store import CanonicalRecord, RecordStoreError
 
 
-class AcademyPersonnelFileError(RuntimeError):
+class AcademyPersonnelFileError(AcademyWorkflowError):
     """An Academy operation cannot be safely applied to a Personnel File."""
 
 
@@ -146,7 +145,10 @@ class PostgresAcademyRecruitmentRepository:
                     due_at = datetime.fromisoformat(raw_due.replace("Z", "+00:00"))
                 except ValueError:
                     continue
-                if due_at.tzinfo is not None and due_at.astimezone(timezone.utc) <= instant:
+                if due_at.tzinfo is not None:
+                    # The 24-hour value is the decision deadline, not a delay
+                    # before work may begin. Process immediately and order the
+                    # queue by its recorded deadline.
                     due.append((due_at.astimezone(timezone.utc), application_id))
         due.sort(key=lambda item: (item[0], item[1]))
         return tuple(application_id for _due, application_id in due[:limit])
@@ -159,10 +161,13 @@ class PostgresAcademyRecruitmentRepository:
         reason: str,
         idempotency_suffix: str,
         keep_queue_reference: bool = True,
+        record_mutator: Callable[[dict], None] | None = None,
     ) -> None:
         record = self._record_for_application(application_id)
         payload, application = self._application(record, application_id)
         mutate(application)
+        if record_mutator is not None:
+            record_mutator(payload)
         references = list(record.references)
         if keep_queue_reference:
             if ACADEMY_HR_QUEUE_REFERENCE not in references:
@@ -293,9 +298,13 @@ class PostgresAcademyRecruitmentRepository:
             application["academy_workflow_status"] = "appointed"
             application["decision_status"] = "accepted"
 
+        def mark_file_active(payload: dict) -> None:
+            payload["status"] = "active"
+
         self._correct_application(
             application_id, mutate=mutate,
             reason="Recorded completion of the authorised Recruit appointment in the Police Personnel File.",
             idempotency_suffix="appointment-complete",
             keep_queue_reference=False,
+            record_mutator=mark_file_active,
         )
