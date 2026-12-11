@@ -63,8 +63,7 @@ def _append(
     evidence_ref = _required(evidence_ref, "evidence reference")
     if type(tick) is not int or tick < 0:
         raise SecurityIncidentError("incident tick must be a non-negative integer")
-    last_tick = incident.events[-1].tick
-    if tick < last_tick:
+    if incident.events and tick < incident.events[-1].tick:
         raise SecurityIncidentError("incident event ticks must be monotonic")
     if any(event.event_id == event_id for event in incident.events):
         raise SecurityIncidentError("incident event IDs must be unique")
