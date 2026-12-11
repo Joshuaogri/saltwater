@@ -14,6 +14,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         self.access_key = "a" * 64
         self.player_id = "909927e3-5688-4782-9c61-230d9f68dbd5"
         self.principal_id = "1d3c100a-385e-4dd8-9341-706551f5a43e"
+        server.player_sign_in_limiter.reset("198.51.100.10")
 
     def _settings(self, name):
         return {
@@ -30,7 +31,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         with patch.object(server, "_required", side_effect=self._settings), \
              patch.object(server, "_connect") as connect:
             with self.assertRaises(HTTPException) as caught:
-                server.bootstrap(server.SignInRequest(access_key="b" * 64), Response())
+                server.bootstrap(server.SignInRequest(access_key="b" * 64), SimpleNamespace(client=SimpleNamespace(host="198.51.100.10")), Response())
         self.assertEqual(caught.exception.status_code, 401)
         connect.assert_not_called()
 
@@ -43,7 +44,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         with patch.object(server, "_required", side_effect=missing), \
              patch.object(server, "_connect") as connect:
             with self.assertRaises(HTTPException) as caught:
-                server.bootstrap(server.SignInRequest(access_key=self.access_key), Response())
+                server.bootstrap(server.SignInRequest(access_key=self.access_key), SimpleNamespace(client=SimpleNamespace(host="198.51.100.10")), Response())
         self.assertEqual(caught.exception.status_code, 503)
         connect.assert_not_called()
 
@@ -55,7 +56,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         with patch.object(server, "_required", side_effect=weak), \
              patch.object(server, "_connect") as connect:
             with self.assertRaises(HTTPException) as caught:
-                server.bootstrap(server.SignInRequest(access_key=self.access_key), Response())
+                server.bootstrap(server.SignInRequest(access_key=self.access_key), SimpleNamespace(client=SimpleNamespace(host="198.51.100.10")), Response())
         self.assertEqual(caught.exception.status_code, 503)
         connect.assert_not_called()
 
@@ -83,12 +84,52 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         with patch.object(server, "_required", side_effect=self._settings), \
              patch.object(server, "_connect", connect), \
              patch.object(server, "PostgresPlayerActivationService", Activation):
-            result = server.bootstrap(server.SignInRequest(access_key=self.access_key), Response())
+            result = server.bootstrap(server.SignInRequest(access_key=self.access_key), SimpleNamespace(client=SimpleNamespace(host="198.51.100.10")), Response())
 
         self.assertTrue(result["ok"])
         self.assertEqual(result["credential"], "opaque-session-token")
         self.assertEqual(result["expires_at"], expires.isoformat())
         connect.assert_called_once()
+
+
+    def test_failed_sign_in_attempts_are_rate_limited_per_client(self):
+        request = SimpleNamespace(client=SimpleNamespace(host="198.51.100.10"))
+        with patch.object(server, "_required", side_effect=self._settings), \
+             patch.object(server, "_connect") as connect:
+            for _ in range(5):
+                with self.assertRaises(HTTPException) as caught:
+                    server.bootstrap(server.SignInRequest(access_key="b" * 64), request, Response())
+                self.assertEqual(caught.exception.status_code, 401)
+            with self.assertRaises(HTTPException) as limited:
+                server.bootstrap(server.SignInRequest(access_key="b" * 64), request, Response())
+        self.assertEqual(limited.exception.status_code, 429)
+        self.assertGreaterEqual(int(limited.exception.headers["Retry-After"]), 1)
+        connect.assert_not_called()
+
+    def test_successful_sign_in_resets_failed_attempt_window(self):
+        request = SimpleNamespace(client=SimpleNamespace(host="198.51.100.10"))
+        for _ in range(4):
+            server.player_sign_in_limiter.record_failure("198.51.100.10")
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchone.return_value = None
+        connection.cursor.return_value = cursor
+        expires = datetime.now(timezone.utc) + timedelta(hours=12)
+
+        class Activation:
+            def __init__(self, supplied_connect):
+                self.connect = supplied_connect
+            def activate(self, principal_id, player_id):
+                return SimpleNamespace(session=SimpleNamespace(credential="opaque-session-token", expires_at=expires))
+
+        with patch.object(server, "_required", side_effect=self._settings), \
+             patch.object(server, "_connect", MagicMock(return_value=connection)), \
+             patch.object(server, "PostgresPlayerActivationService", Activation):
+            result = server.bootstrap(server.SignInRequest(access_key=self.access_key), request, Response())
+        self.assertTrue(result["ok"])
+        self.assertEqual(server.player_sign_in_limiter.check("198.51.100.10"), (True, 0))
 
 
 if __name__ == "__main__":
