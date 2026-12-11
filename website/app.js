@@ -1032,7 +1032,7 @@ function setupCityAreaProfiles(index){
   const label=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase()===item.name.toLocaleLowerCase());
   if(!label)return;
   const box=label.getBBox(),point=svg.createSVGPoint();point.x=box.x+box.width/2;point.y=box.y+box.height/2;
-  const shape=boundaryPaths.find(path=>{try{return path.isPointInFill(point)}catch(_){return false}});
+  const shape=boundaryPaths.find(path=>{const b=path.getBBox();return point.x>=b.x&&point.x<=b.x+b.width&&point.y>=b.y&&point.y<=b.y+b.height});
   if(!shape)return;
   shape.dataset.cityAreaType="neighbourhood";shape.dataset.cityAreaId=item.id;shape.style.cursor="pointer";
   shape.setAttribute("aria-label",item.name+" neighbourhood boundary");
