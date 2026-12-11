@@ -1400,3 +1400,12 @@ This is partial evidence only. It does not establish a complete clock model acro
 The legacy register now has 93 `PARTIAL_EVIDENCE` rows and 49 `MAPPED_NOT_RECONCILED` rows. Added partial evidence for physical backup/restore validating the hidden-truth permission gate and audit continuity, checkpoint integrity rejecting post-checkpoint changes, version-preserving domain history, and denial of hidden-truth reveal to non-player actors.
 
 This does not establish full backup artifact access protection, secret restoration controls, all domain integrity checks, or a complete operator-dashboard inventory. Those remain explicit open requirements.
+
+
+## 127. BP42-AT-07/14 — delegation cannot amplify issuer authority — 2026-12-11
+
+Fixed a concrete mismatch in the in-memory BP42 game-access policy. It previously required permission to delegate but did not also require the issuer to hold the requested action/resource/purpose. The policy now checks both permissions before creating a delegation. The PostgreSQL `issue_delegated_authority` function already enforced both checks; the in-memory policy now matches it.
+
+Added regressions proving that an issuer with only `delegate_authority` cannot delegate `case.read`, and that subdelegation is denied unless the delegate separately holds `delegate_authority`. Explicitly authorized subdelegation remains possible. BP42 focused verification **#48779681746** and disposable PostgreSQL acceptance **#48779681513** completed SUCCESS on commit `86d749f7931efb106fdf1c6722a8815df28b7c3f`.
+
+The legacy ledger now has 95 `PARTIAL_EVIDENCE` rows and 47 `MAPPED_NOT_RECONCILED` rows. Delegation is evidenced but remains partial pending the full grant/role/resource/purpose matrix and operational review governance.
