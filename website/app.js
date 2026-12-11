@@ -82,23 +82,25 @@ function home(){
  '<div class="section-title-row"><div><div class="eyebrow">BINDING CANON</div><h2>Rules that shape the world</h2></div></div><div class="canon-grid"><article><b>One sovereign city-state</b><p>Saltwater is one city and one playable geography. No second city or world expansion.</p></article><article><b>10,000 people maximum</b><p>The total living population includes police and every NPC role. Housing capacity is not population.</p></article><article><b>10,000+ businesses</b><p>A canon minimum, not a claim that the current registry has been populated.</p></article><article><b>One human player</b><p>The player controls one officer. Every other person is an NPC with bounded knowledge.</p></article><article><b>One simulation clock</b><p>No world time advances while the player is absent or the simulation is paused.</p></article><article><b>Hidden case truth</b><p>Solutions remain concealed until the authoritative investigation rules permit disclosure.</p></article></div>'+
  '<div class="footnote-band"><b>Implementation honesty</b><span>Visible screens are not proof of live services. No browser action writes to production Neon or advances the simulation clock.</span></div>';
 }
-function mapPanel(){return '<div class="map-toolbar"><div><b>Saltwater Master City Atlas v2</b><small>SW-LOCAL-01 · fictional metres · X east / Y north · 12 × 9 km extent</small></div><div class="map-actions"><span id="map-load-state" class="map-load-state" role="status">Loading atlas…</span><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset</button><a href="'+MAP+'" target="_blank" rel="noopener">Open original SVG ↗</a></div></div><div class="map-viewport" id="map-viewport"><img id="map-image" class="map-image" src="'+MAP+'" alt="Saltwater Master City Atlas v2 showing the eight districts, neighbourhoods, roads, property parcels, building footprints and landmarks" loading="eager" decoding="async"></div>'}
+function mapPanel(){return '<div class="map-toolbar"><div><b>Saltwater City Explorer</b><small>SW-LOCAL-01 · fictional metres · accepted BP02 atlas · read-only</small></div><div class="map-actions"><span id="map-load-state" class="map-load-state" role="status">Loading atlas…</span><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset</button><a href="'+MAP+'" target="_blank" rel="noopener">Open original SVG ↗</a></div></div><form id="map-search-form" class="map-explorer-search"><label for="map-search-query">Explore districts, neighbourhoods, roads, landmarks or map codes</label><div><input id="map-search-query" type="search" minlength="2" maxlength="100" placeholder="Try Westgate, a road name or P001" autocomplete="off"><button class="primary-btn" type="submit">Find on map</button></div><div id="map-search-status" role="status">Searches labels already present in the accepted atlas. It does not create or change geography.</div><div id="map-search-results" class="map-search-results" aria-live="polite"></div></form><div class="map-viewport" id="map-viewport"><object id="map-image" class="map-image map-object" type="image/svg+xml" data="'+MAP+'" aria-label="Saltwater Master City Atlas. Select a search result to focus the map."><p>The atlas could not be displayed. Use the original SVG link above or search records through Property Explorer.</p></object></div>'}
 function mapPage(){
- return pageHead("BP02 · SOVEREIGN CITY-STATE","Saltwater master city map","A proper city atlas built from the accepted BP02 geography and BP04 property-world data. The map shows the road network, district boundaries, neighbourhoods, property parcels, building footprints and named landmarks.","READ-ONLY ATLAS")+
- '<div class="map-stat-grid">'+metric("Districts","8","Administrative districts")+metric("Neighbourhoods","24","Named neighbourhoods")+metric("Named roads","42","Road register")+metric("Road segments","685","Connected roads and bridges")+metric("Properties","420","Canonical property/address records")+metric("Buildings","1,474","Named building footprints")+'</div>'+
+ return pageHead("BP02 · SOVEREIGN CITY-STATE","Explore Saltwater","Explore the accepted fictional city atlas by district, neighbourhood, road, landmark and displayed map reference. Search and map focus are read-only.","BP02 VERIFIED · ATLAS EXPLORER")+
+ '<div class="map-stat-grid">'+metric("Districts","8","Accepted administrative areas")+metric("Neighbourhoods","24","Named localities")+metric("Named roads","42","Atlas inventory")+metric("Road segments","685","Connected road and bridge segments")+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+'</div>'+
  '<section class="map-shell">'+mapPanel()+'</section>'+
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
- note("Map authority and limitations","This is a read-only visualisation of generated fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
- '<div class="map-download-row"><a class="primary-btn" href="'+MAP+'" target="_blank" rel="noopener">Open full atlas ↗</a><span class="muted">Map guide and legend are included in this workspace.</span></div>';
+ note("Map authority and limitations","This is a read-only visualisation of accepted fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
+ '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">Road navigation is being connected to the authoritative road graph; no route is fabricated from the illustration.</span></div>';
 }
 function propertyPage(){
- return pageHead("BP04 · BUILT WORLD","Property & premises","A city asset register for places that matter to the simulation: property identities, buildings, premises, units and physical access.","48 / 48 CRITERIA PASSED")+
- '<div class="metric-grid">'+metric("Properties","420","Canonical property assets")+metric("Buildings","1,474","Named building footprints")+metric("Premises","27,730","Source summary")+metric("Units","180,733","Source summary")+metric("Room records","110,920","Source inventory")+metric("Access points","2,984","Constructed access routes")+metric("Components","19,162","Building components")+metric("Dwelling capacity","55,558","Capacity only; not residents")+'</div>'+
- '<div class="two-col">'+panel("Property and building views","BP04-owned records",list([["Property register","Stable property ID, address and parcel"],["Building register","Footprints, use and building identity"],["Premises and units","Occupancy-relevant spaces"],["Ownership and tenure","Interests and agreement references"],["Access and entrances","Canonical access points"],["Condition and maintenance","Only gameplay-relevant state"],["Security and access control","Entry points and restrictions"],["Property lifecycle","Opening, alteration, transfer and closure"]]))+
- panel("Linked city records","Separate owners; linked identities",list([["Roads and addresses","BP02"],["People and residence","BP03"],["Businesses and organisations","BP04"],["Police location use","BP08 / BP10"],["Population allocation","Not assigned by this source summary"],["Production seeding","Not authorised"]]))+'</div>'+
- '<div class="map-preview"><div><span class="eyebrow">SPATIAL CONTEXT</span><h3>Find this property in the city</h3><p>Use the canonical parcel and building references in the city atlas. The map is read-only and does not imply occupancy.</p><button class="primary-btn" data-go="map">Open master city map ↗</button></div><div class="map-mini"><img src="'+MAP+'" alt="Saltwater city atlas preview" loading="lazy"></div></div>'+
- note("Important population distinction","The property source reports dwelling capacity of 55,558, while the binding city population ceiling is 10,000 living people in total. The source summary records no resident allocation. Dwelling capacity must never be presented as the number of residents.");
+ return pageHead("BP04 · BUILT WORLD","Property Explorer","Search and inspect existing property and address records. Results are read-only and come from the authorised BP04 lookup; map parcel codes are locators, not proof of occupancy or ownership.","BP04 · READ-ONLY LOOKUP")+
+ '<div class="metric-grid">'+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+metric("Premises","27,730","Source summary")+metric("Units","180,733","Source summary")+metric("Access points","2,984","Constructed access routes; verification varies")+'</div>'+
+ '<section class="panel property-explorer-panel"><div class="panel-head"><div><h2>Find a property or address</h2><p>Search by canonical ID, parcel code, address or supported location text.</p></div></div>'+
+ '<form id="property-explorer-form" class="property-explorer-form"><label for="property-explorer-type">Record type</label><select id="property-explorer-type"><option value="property">Property</option><option value="address">Address</option></select><label for="property-explorer-query">Search term or exact ID</label><input id="property-explorer-query" type="search" minlength="2" maxlength="120" placeholder="Enter a property code, address or ID" required><div class="property-explorer-actions"><button class="primary-btn" type="submit">Search</button><button class="quiet-btn" type="button" id="property-explorer-inspect">Inspect exact ID</button></div></form>'+
+ '<div id="property-explorer-status" class="record-search-status" role="status">Sign in to the player console first. Search and inspection do not change game state.</div><pre tabindex="0" id="property-explorer-results" class="terminal-output" aria-live="polite"></pre><div id="property-explorer-results-pagination" class="result-pagination" aria-live="polite"></div></section>'+
+ '<div class="map-preview"><div><span class="eyebrow">SPATIAL CONTEXT</span><h3>Find this property in the city</h3><p>Use the accepted atlas for spatial context. A displayed parcel marker does not establish occupancy, ownership or a verified physical entrance.</p><button class="primary-btn" data-go="map">Open City Explorer ↗</button></div><div class="map-mini"><img src="'+MAP+'" alt="Saltwater city atlas preview" loading="lazy"></div></div>'+
+ note("Ownership boundary","BP02 owns canonical parcel/address geography. BP04 owns property, building, premises, units and occupancy records. This explorer reads existing BP04 records and does not create a second property register.")+
+ note("Data integrity","Missing addresses, access verification, occupancy or provenance remain missing or uncertain; the interface does not infer them.");
 }
 function businessPage(){
  return pageHead("BP04 · BUILT WORLD","Business directory","The commercial world of Saltwater: stable business identities, sectors, trading names, establishments and operating premises.","CANON MINIMUM · 10,000+")+
@@ -221,6 +223,27 @@ function recordsPage(){
  note("Connected coverage","This screen uses the existing BP04 property lookup command for property, address and business searches. It does not search people, police personnel, cases, evidence or justice records. Those registers are not represented as connected here.")+
  note("Provenance","Search rows show available source and status fields; inspection shows recorded time and uncertainty where supplied. Missing metadata is identified rather than inferred.")+
  note("Session","The player session credential stays in page memory. If you refresh the site, sign in again through the player console before searching.");
+}
+async function runPropertyExplorerLookup(action){
+ const q=$("property-explorer-query").value.trim(),type=$("property-explorer-type").value;
+ const status=$("property-explorer-status"),results=$("property-explorer-results");
+ if(q.length<2){status.textContent="Enter at least two characters.";return}
+ if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent=action==="inspect"?"Inspecting the exact BP04 record…":"Searching the existing BP04 lookup…";results.textContent="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{
+   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},
+   body:JSON.stringify({command_text:action+" "+type+" "+q})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Property lookup unavailable.");
+  status.textContent=(action==="inspect"?"Record inspection":"Search")+" complete · BP04 · read only · Retrieved "+new Date().toISOString()+" UTC.";
+  renderPagedText(results,status,data.message||"No matching records.");
+ }catch(error){
+  status.textContent=error.message||"The property lookup could not be completed.";
+  renderPagedText(results,status,"No data was changed. Check your player session and try again.");
+  if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
+ }
 }
 async function runRecordSearch(event){
  if(event)event.preventDefault();
@@ -782,7 +805,8 @@ function render(){
  else out=home();
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- if(p==="map")setupMap();
+ if(p==="map"){setupMap();setupMapSearch();}
+  if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
  if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
@@ -843,6 +867,40 @@ function setupMap(){
  $("zoom-out").onclick=()=>setZoom(S.mapZoom-.15);
  $("zoom-reset").onclick=()=>{setZoom(1);viewport.scrollTo({left:0,top:0,behavior:"smooth"})};
  setZoom(S.mapZoom);
+}
+function setupMapSearch(){
+ const map=$("map-image"),form=$("map-search-form"),input=$("map-search-query"),status=$("map-search-status"),results=$("map-search-results"),viewport=$("map-viewport");
+ let labels=[],svg=null;
+ function focus(item){
+  if(!item||!svg)return;
+  const box=item.node.getBBox(),view=svg.viewBox.baseVal,rect=map.getBoundingClientRect();
+  viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
+  item.node.style.paintOrder="stroke";item.node.style.stroke="#fff";item.node.style.strokeWidth="7px";item.node.style.fontWeight="bold";
+  window.setTimeout(()=>{item.node.style.stroke="";item.node.style.strokeWidth="";item.node.style.fontWeight="";},1600);
+  status.textContent="Focused atlas label: "+item.label;
+ }
+ function search(event){
+  if(event)event.preventDefault();
+  const q=input.value.trim().toLocaleLowerCase();results.innerHTML="";
+  if(q.length<2){status.textContent="Enter at least two characters.";return}
+  const matches=labels.filter(x=>x.label.toLocaleLowerCase().includes(q)).slice(0,20);
+  if(!matches.length){status.textContent="No matching label appears in the atlas. Try a district, road, landmark or displayed map code.";return}
+  status.textContent=matches.length+" matching atlas label(s) · select one to focus the map.";
+  matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="map-search-result";b.textContent=item.label;b.onclick=()=>focus(item);results.appendChild(b)});
+  if(matches.length===1)focus(matches[0]);
+ }
+ function ready(){
+  try{
+   svg=map.contentDocument&&map.contentDocument.documentElement;
+   if(!svg)throw new Error("SVG unavailable");
+   labels=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
+   status.textContent="Search "+labels.length.toLocaleString()+" labels in the accepted atlas. Select a result to focus the map.";
+   form.onsubmit=search;
+   svg.querySelectorAll("text").forEach(node=>{node.style.cursor="pointer";node.addEventListener("click",()=>{const item=labels.find(x=>x.node===node);if(item)focus(item)})});
+  }catch(_error){status.textContent="Atlas label search is unavailable. Open the original SVG or use Property Explorer."}
+ }
+ map.addEventListener("load",ready,{once:true});
+ if(map.contentDocument&&map.contentDocument.documentElement)ready();
 }
 $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
