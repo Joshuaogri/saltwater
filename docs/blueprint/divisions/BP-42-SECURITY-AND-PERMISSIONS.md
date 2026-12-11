@@ -861,7 +861,7 @@ The authenticated command gateway now supplies a trusted, per-dispatch BP42 deci
 
 The in-memory fallback used by unit tests remains test-only; the production composition injects BP38-backed interview and surveillance stores. Regression tests prove missing authorization denies persisted reads, denied dialogue/observation fields are omitted, coverage is separately gated, and the existing BP38 restoration paths continue to work.
 
-**Verification:** the expanded BP42 focused workflow passed all 52 steps in [run 48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123), including BP19/BP20 persisted read and mutation checks, BP05 shortlist checks, safe host logging and the owning-service disclosure suites.
+**Verification:** the expanded BP42 focused workflow passed all 55 steps in [run 48746551325](https://github.com/Joshuaogri/saltwater/actions/runs/48746551325), including BP19/BP20 persisted read and mutation checks, BP05 shortlist checks, safe host logging and the owning-service disclosure suites.
 
 **Remaining limitation:** this closes the identified persisted BP19/BP20 player-output bypasses, not every BP19/BP20 mutation, search, derivative, export or notification path. The full AT10/AT13 consumer inventory remains open. No Neon access, migration, upload, database write, credential change or deployment was performed.
 ## 74. BP42-AT-10/13 — BP15 player case detail field enforcement — 2026-12-11
@@ -879,7 +879,7 @@ A static audit of the player website found no browser-side `localStorage`/`sessi
 
 Added `website/tests/bp42-browser-output.test.js` to lock these observed boundaries, alongside the existing direct-search route tests. The retired BP04 search handler no longer imports an unused Neon driver at module load; its legacy HTTP endpoint remains fail-closed and does not query the archive.
 
-**Verification:** BP42 focused workflow [#48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123) completed SUCCESS, including browser output/storage, direct-search route, BP15 field-level output, BP19/BP20 persisted output and host-log redaction tests.
+**Verification:** BP42 focused workflow [#48746551325](https://github.com/Joshuaogri/saltwater/actions/runs/48746551325) completed SUCCESS, including browser output/storage, direct-search route, BP15 field-level output, BP19/BP20 persisted output and host-log redaction tests.
 
 **Scope:** this is a current website-code inventory, not a browser automation proof against every future extension or external browser/plugin. It does not close generated NPC dialogue, server-side logs/telemetry, map derivative provenance, report/export adapters outside the website, or all non-player consumers. AT10 remains PARTIAL pending the complete cross-domain output matrix. No production Neon access, migration, upload or write was performed.
 ## 76. BP42-AT-10/13 — notification source revocation on read and interaction — 2026-12-11
@@ -908,7 +908,7 @@ The player-facing Chief commands previously relied on the generic player.command
 
 Before the shortlist is rendered, the player interface independently requires the succession-read grant and a candidate-read grant for every shortlisted personnel record. If any candidate is not readable, the shortlist is not rendered. The per-command authorization callback is supplied by the authenticated gateway and is now held in a ContextVar with token-based reset, avoiding cross-request credential leakage if the shared player interface is used concurrently.
 
-Regression tests cover the action/resource/purpose mapping, denial before command dispatch, candidate-specific denial and suppression of the entire shortlist when one candidate lacks read permission. The BP42 focused workflow passed all 52 steps in [run 48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123).
+Regression tests cover the action/resource/purpose mapping, denial before command dispatch, candidate-specific denial and suppression of the entire shortlist when one candidate lacks read permission. The BP42 focused workflow passed all 55 steps in [run 48746551325](https://github.com/Joshuaogri/saltwater/actions/runs/48746551325).
 
 **Scope:** this closes the player command/shortlist disclosure boundary, not every BP05 database writer, board record, personnel file, or NPC Director call path. BP05 consumer reconciliation remains part of AT13. No production Neon access, migration, upload or write was performed.
 
@@ -919,7 +919,7 @@ The persisted BP19 interview and BP20 surveillance command paths now require act
 
 The authenticated command gateway binds the decision callback using a per-request ContextVar token and restores the prior context in a finally block. This replaces shared mutable callback state and is safe across concurrent request contexts. Tests verify that denied create/turn/observation operations do not mutate the persisted stores, that permitted operations proceed, and that nested request contexts restore the prior authorizer.
 
-**Verification:** the BP42 focused workflow passed all 52 steps in [run 48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123), including BP19/BP20 persisted read and mutation tests, BP05 shortlist tests, BP30 notification-delivery result tests, BP15 field-level output tests, browser output/storage checks and secret-safe host logging.
+**Verification:** the BP42 focused workflow passed all 55 steps in [run 48746551325](https://github.com/Joshuaogri/saltwater/actions/runs/48746551325), including BP19/BP20 persisted read and mutation tests, BP05 shortlist tests, BP30 notification-delivery result tests, BP15 field-level output tests, browser output/storage checks and secret-safe host logging.
 
 **Remaining limitation:** the action names are policy decisions evaluated by the central BP42 authorization service; this work does not create broad default grants. Until a principal has the matching approved grant, the operation remains default-deny. Other BP19/BP20 NPC Director, export, derivative and external-consumer paths still require reconciliation. No production Neon access, migration, upload or write was performed.
 
@@ -928,11 +928,11 @@ The authenticated command gateway binds the decision callback using a per-reques
 
 The authenticated player command runtime previously used logger.exception for backend failures. That emitted exception text and a traceback into ordinary host logs; provider/database exception messages can contain protected values or connection details. It now logs only the exception class name and a fixed message, without exception text or traceback, while the player receives the fixed response Command unavailable. A regression test injects a fake connection string/password into an exception and verifies neither appears in captured logs.
 
-The BP42 focused workflow now installs the declared runtime dependencies, compiles the player command runtime, runs its secret-safe logging tests, and watches each source/test path individually. The previous malformed space-separated path entry was split into distinct workflow paths; website/app.js and player_command_runtime.py are now explicit triggers. This prevents relevant changes from silently missing the focused suite.
+The BP42 focused workflow now installs the declared runtime dependencies, compiles the player command runtime, runs its secret-safe logging tests, and watches each source/test path individually. The previous malformed space-separated path entry was split into distinct workflow paths; website/app.js and player_command_runtime.py are explicit triggers. A repository text-source scan now checks common GitHub/AWS/Neon credential and private-key formats without printing matched values. A separate CI guard verifies the BP42/PKG-001 database workflows use disposable PostgreSQL services and that the focused workflow cannot apply migrations or reference production Neon credentials.
 
-**Verification:** BP42 focused workflow [#48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123) completed SUCCESS with all 52 steps, including the new player runtime log-safety test and API bootstrap tests.
+**Verification:** BP42 focused workflow [#48746551325](https://github.com/Joshuaogri/saltwater/actions/runs/48746551325) completed SUCCESS with all 55 steps, including the new player runtime log-safety test and API bootstrap tests.
 
-**Remaining limitation:** this closes the authenticated player command runtime's exception-log disclosure path. It is not a complete audit of every worker, database driver, third-party provider, web server, telemetry sink or infrastructure log. AT10 remains PARTIAL until those log and output destinations are inventoried and tested. No production Neon access, migration, upload or write was performed.
+**Remaining limitation:** the regex-based repository scan covers common credential formats, not every possible secret or binary/history artifact. The log fix covers the authenticated player command runtime, not every worker, database driver, third-party provider, web server, telemetry sink or infrastructure log. AT10 remains PARTIAL until those destinations are inventoried and tested. No production Neon access, migration, upload or write was performed.
 ## 80. BP42-AT-01/02/03/39/43/86 — player authentication hardening and explicit logout — 2026-12-11
 
 The active player API is the Render FastAPI host in `api/server.py`. Bootstrap now requires a configured access key of at least 32 characters, validates the request key with constant-time comparison, and fails closed if the configured secret is missing or weak. The key is supplied through the Render environment (`SALTWATER_PLAYER_ACCESS_KEY`, `sync: false`); it is not committed to the repository. The browser requires a 32-character minimum and keeps the returned bearer session in memory only.
