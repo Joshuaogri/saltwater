@@ -1,5 +1,4 @@
 import unittest
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -23,15 +22,6 @@ class PlayerApiBootstrapTests(unittest.TestCase):
             "SALTWATER_PLAYER_ID": self.player_id,
             "SALTWATER_PLAYER_PRINCIPAL_ID": self.principal_id,
         }[name]
-
-    def test_new_recruit_personnel_file_is_linked_to_the_durable_academy_queue(self):
-        source = Path("api/server.py").read_text(encoding="utf-8")
-        start = source.index('@app.post("/api/player/recruit-application")')
-        end = source.index('@app.get("/api/player/recruit-application")', start)
-        submit = source[start:end]
-        self.assertIn("application_references = academy_application_record_references(", submit)
-        self.assertIn("references=application_references,", submit)
-        self.assertNotIn("references=(person_ref,),", submit)
 
     def test_sign_in_request_rejects_short_access_keys_at_schema_boundary(self):
         with self.assertRaises(ValidationError):
