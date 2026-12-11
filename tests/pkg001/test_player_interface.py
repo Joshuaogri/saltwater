@@ -415,7 +415,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             limitations="Narrow view", actor_ref="player", tick=2,
             event_id="OP-OWNER:source", owner_ref="person:99",
         )
-        store.save(operation)
+        store.save(operation, actor_ref="player:primary")
         interface = PlayerCommandInterface(
             self.kernel, self.profile, surveillance_store=store,
         )
@@ -453,7 +453,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertFalse(result.ok)
         self.assertEqual(
-            interface.surveillance_store.get("OP-SOURCE-OBS").observations, ()
+            interface.surveillance_store.get("OP-SOURCE-OBS", actor_ref="player:primary").observations, ()
         )
 
     def test_bp20_surveillance_summary_requires_source_read(self):
@@ -484,7 +484,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertFalse(result.ok)
         self.assertEqual(
-            interface.surveillance_store.get("OP-SOURCE-SUM").derivatives, ()
+            interface.surveillance_store.get("OP-SOURCE-SUM", actor_ref="player:primary").derivatives, ()
         )
 
     def test_bp20_surveillance_list_hides_operation_when_linked_case_is_inaccessible(self):
@@ -525,7 +525,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             'surveillance create OP-CASE-DENIED CASE-RESTRICTED INV-1 AUTH-1 AREA-1 "Purpose"'
         )
         self.assertFalse(result.ok)
-        self.assertEqual(interface.surveillance_store.list(), ())
+        self.assertEqual(interface.surveillance_store.list(actor_ref="player:primary"), ())
         self.assertNotIn("OP-CASE-DENIED", result.message)
 
     def test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields(self):
@@ -613,7 +613,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertFalse(denied_create.ok)
         self.assertEqual(denied_create.message, "Access denied.")
-        self.assertEqual(surveillance_store.list(), ())
+        self.assertEqual(surveillance_store.list(actor_ref="player:primary"), ())
 
         interface.set_bp42_authorizer(
             lambda action, resource, purpose: (
@@ -640,7 +640,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertFalse(denied_observation.ok)
         self.assertEqual(denied_observation.message, "Access denied.")
-        self.assertEqual(surveillance_store.get("OP-WRITE").observations, ())
+        self.assertEqual(surveillance_store.get("OP-WRITE", actor_ref="player:primary").observations, ())
 
     def test_bp19_player_commands_cover_roles_notices_pause_derivatives_and_disputes(self):
         self.assertTrue(self.interface.execute("start").ok)
