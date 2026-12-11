@@ -16,6 +16,7 @@ class BP32FormalAcceptanceTests(unittest.TestCase):
     def setUp(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         self.ui = PlayerCommandInterface(kernel, PlayerProfile("player-1", "Saltwater Player"))
+        self.ui.set_bp42_authorizer(lambda action, resource, purpose: True)
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         self.assertTrue(self.ui.execute("start").ok)
