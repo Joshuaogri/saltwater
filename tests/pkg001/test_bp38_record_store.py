@@ -1,7 +1,7 @@
 """BP38 compact canonical-record contract tests; no database required."""
 import unittest
 
-from runtime.bp38_record_store import InMemoryRecordStore, PostgresRecordStore, RecordStoreError
+from runtime.bp38_record_store import CanonicalRecord, InMemoryRecordStore, PostgresRecordStore, RecordStoreError
 
 
 class BP38RecordStoreTests(unittest.TestCase):
@@ -207,6 +207,47 @@ class BP38RecordStoreTests(unittest.TestCase):
     def test_postgres_adapter_requires_trusted_bp42_authorizer(self):
         with self.assertRaisesRegex(RecordStoreError, "BP42 authorizer"):
             PostgresRecordStore(lambda: None, authorize=None)
+
+    def test_postgres_read_rechecks_record_source_and_projects_fields_and_references(self):
+        from uuid import uuid4
+        calls = []
+
+        def authorize(actor, action, resource, purpose):
+            calls.append((actor, action, resource, purpose))
+            if resource.endswith("/field/secret"):
+                return False
+            if resource == "reference:person:private":
+                return False
+            return True
+
+        store = PostgresRecordStore(lambda: None, authorize=authorize)
+        record = CanonicalRecord(
+            uuid4(), "investigations", "suspect.role", 1, 1,
+            '{"name":"Witness A","secret":"protected"}',
+            ("case:CASE-1", "person:private"), "source:bp18-1",
+            "npc-director:investigations", 10, "record:test",
+        )
+        visible = store._require_read("player:1", record)
+        self.assertEqual(visible.payload(), {"name": "Witness A"})
+        self.assertEqual(visible.references, ("case:CASE-1",))
+        self.assertIn(("player:1", "read", "source:bp18-1",
+                       "canonical_record_source"), calls)
+        self.assertIn(("player:1", "read_field",
+                       f"record:{record.record_id}/field/secret",
+                       "canonical_record_field"), calls)
+
+    def test_postgres_read_fails_when_source_permission_is_revoked(self):
+        from uuid import uuid4
+        def authorize(actor, action, resource, purpose):
+            return resource != "source:bp18-2"
+        store = PostgresRecordStore(lambda: None, authorize=authorize)
+        record = CanonicalRecord(
+            uuid4(), "investigations", "suspect.role", 1, 1,
+            '{"name":"Witness B"}', (), "source:bp18-2",
+            "npc-director:investigations", 10, "record:test-2",
+        )
+        with self.assertRaisesRegex(RecordStoreError, "source access denied"):
+            store._require_read("player:1", record)
 
     def test_postgres_list_denial_happens_before_database_access(self):
         calls = []
