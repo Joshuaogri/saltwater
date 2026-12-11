@@ -1,9 +1,22 @@
 # Saltwater master map atlas — SW-GEO-V1 / SW-PROPERTY-WORLD-V1
 
-**Current map:** [Saltwater Master City Atlas v2](saltwater-master-map-v2-atlas.svg)  
+**Current interactive map:** [Saltwater Connected City Map v1](../../website/assets/saltwater-connected-city-map-v1.svg)  
+**Detailed district atlas:** [Saltwater Master City Atlas v2](saltwater-master-map-v2-atlas.svg)  
 **Build:** [GitHub Actions run 46671142596](https://github.com/Joshuaogri/saltwater/actions/runs/46671142596) — passed  
 **Published commit:** generated map commit `99d4d0b` on `main`  
 **Coordinate system:** `SW-LOCAL-01`, fictional metres, X east / Y north, extent 12,000 × 9,000 m.
+
+## Connected city map v1
+
+The BP02 map workspace now defaults to one continuous city-wide view generated from the canonical BP02 production geography records. It uses the shared SW-LOCAL-01 coordinates directly rather than displaying eight isolated district sheets. The 685 road segments connect all 367 road nodes in one graph component; the visual map therefore preserves the existing road topology and does not draw invented connectors.
+
+The connected view includes 8 district boundaries, 24 neighbourhood boundaries, 685 road/bridge segments, 367 junction nodes, 420 canonical BP02 parcels, 18 named landmarks, the recorded harbour/canal water features and the central-western ridge. It provides light/dark map themes, selectable map layers, zoom, full-screen viewing, clickable roads and parcels, district/neighbourhood profiles and landmark selection. Road selection loads exact BP02 junction choices; parcel selection opens the existing BP04 property lookup using the BP02 parcel ID.
+
+The connected SVG is a read-only presentation asset generated from the canonical BP02 records. Its geometry is not written back to Neon. The road graph was checked from the current read-only source records: 367 nodes, 685 segments, one connected component, and no missing segment endpoints.
+
+## Detailed district atlas v2
+
+The 1.44 MB SVG remains available as a detailed eight-sheet reference. It includes the 42 named roads, 685 connected road/bridge segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district sheet has detailed property/building registers. This detailed atlas remains useful for building-footprint and full property-name lookup; it is no longer the default city-wide map view.
 
 ## What the atlas contains
 
@@ -59,4 +72,4 @@ Use the district panels for detailed site lookup. The property and building regi
 
 ## Website map presentation
 
-The private workstation serves the 1.44 MB SVG atlas from `website/assets/saltwater-master-map-v2-atlas.svg` on the same Vercel origin, avoiding a cross-origin raw-GitHub image dependency. The dedicated BP02 map workspace displays the atlas at large size with zoom/reset controls and a visible load state, cartographic legend, coordinate reference, inventory counts and direct source links. The property workspace links back to this atlas for spatial context. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.
+The private workstation serves `website/assets/saltwater-connected-city-map-v1.svg` as its default BP02 map, with `website/assets/saltwater-master-map-v2-atlas.svg` retained as the detailed district atlas. The map workspace provides zoom/reset, light/dark themes, selectable layers, full-screen view, clickable road segments/parcels/landmarks and direct links into the existing BP02/BP04 lookup interfaces. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.
