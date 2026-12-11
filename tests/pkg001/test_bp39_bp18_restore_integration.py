@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import unittest
+from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
@@ -18,6 +19,8 @@ from runtime.bp18_suspects_offenders import (
     link_bp27_legal_process, link_bp28_court_outcome,
 )
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.postgres_security import PostgresAuditSink
+from runtime.security import SecurityAuditRecord
 from runtime import bp27_legal_processes as bp27
 from runtime import bp28_courts_outcomes as bp28
 from runtime.bp42_game_access import (
@@ -179,6 +182,15 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
     def test_bp18_checkpoint_survives_physical_postgres_backup_and_restore(self):
         self.assertTrue(shutil.which("docker"), "Docker is required for PostgreSQL 16 backup/restore")
         self.create_bp18_record("physical-restore")
+        audit_action = f"bp42.audit.restore.{self.prefix}"
+        PostgresAuditSink(self.connect).append(SecurityAuditRecord(
+            principal_id=None, session_id=None, action=audit_action,
+            resource="security-audit:restore-fixture",
+            purpose="bp42_audit_restore_verification", allowed=True,
+            reason="disposable physical restore continuity fixture",
+            policy_version="bp42-audit-restore-test",
+            decided_at=datetime.now(timezone.utc),
+        ))
         checkpoint_id = self.recovery.capture_checkpoint(CheckpointSource(
             "disposable-ci", "saltwater", "main", "saltwater_test",
             "test:bp18-physical-restore", f"approval:bp18:physical:{self.prefix}",
@@ -251,6 +263,13 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
                     (f"bp18:restore:{self.prefix}:%",),
                 ).fetchone()[0]
             self.assertEqual(count, 1)
+            with restored_connect() as conn:
+                audit_count = conn.execute(
+                    "SELECT count(*) FROM sw_auth.audit WHERE action=%s "
+                    "AND resource='security-audit:restore-fixture'",
+                    (audit_action,),
+                ).fetchone()[0]
+            self.assertEqual(audit_count, 1, "BP42 audit continuity must survive physical backup and restore")
         finally:
             if created:
                 drop_db = in_pg16(
