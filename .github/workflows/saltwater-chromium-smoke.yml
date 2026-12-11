@@ -199,7 +199,7 @@ jobs:
               const doc = object.contentDocument;
               const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
               if (!label) throw new Error("Civic Terrace atlas label is missing");
-              label.click();
+              label.dispatchEvent(new MouseEvent("click", { bubbles: true, view: doc.defaultView }));
             });
             await page.locator("#city-area-profile-title").getByText("Civic Terrace", { exact: true }).waitFor();
             await page.locator("#city-area-profile-meta").getByText(/Neighbourhood · SW-D03-N2/).waitFor();
@@ -208,11 +208,25 @@ jobs:
               const doc = object.contentDocument;
               const district = [...doc.querySelectorAll("text")].find(node => node.textContent.trim().startsWith("SW-D03"));
               if (!district) throw new Error("Civic Core district label is missing");
-              district.click();
+              district.dispatchEvent(new MouseEvent("click", { bubbles: true, view: doc.defaultView }));
             });
             await page.locator("#city-area-profile-title").getByText("Civic Core", { exact: true }).waitFor();
             await page.locator("#city-area-profile-related").getByText(/Museum Gardens/).waitFor();
-            console.log("PASS: Clicking atlas neighbourhood and district labels opens profiles with canonical parent/child relationships.");
+            await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const boundary = doc.querySelector('path[data-city-area-id="SW-D03-N2"]');
+              if (!boundary) throw new Error("Civic Terrace boundary hit target was not registered");
+              boundary.dispatchEvent(new MouseEvent("click", { bubbles: true, view: doc.defaultView }));
+            });
+            await page.locator("#city-area-profile-title").getByText("Civic Terrace", { exact: true }).waitFor();
+            await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const boundary = doc.querySelector('rect[data-city-area-id="SW-D03"]');
+              if (!boundary) throw new Error("Civic Core district boundary hit target was not registered");
+              boundary.dispatchEvent(new MouseEvent("click", { bubbles: true, view: doc.defaultView }));
+            });
+            await page.locator("#city-area-profile-title").getByText("Civic Core", { exact: true }).waitFor();
+            console.log("PASS: Clicking atlas district and neighbourhood labels and boundary shapes opens canonical area profiles.");
 
             await page.locator("#map-search-query").fill("Westgate");
             await page.locator("#map-search-form button[type=submit]").click();
