@@ -21,7 +21,7 @@ on:
       - "runtime/bp33_human_resources.py"
       - "runtime/bp31_professional_standards.py"
       - "runtime/bp36_postgres_authorization.py"
-      - "runtime/bp32_training.py runtime/bp19_interviews.py runtime/bp20_surveillance.py runtime/bp11_dispatch_board.py runtime/bp11_operator_console.py runtime/bp11_text_records.py runtime/bp11_emergency_override.py runtime/bp09_resource_service.py runtime/bp10_field_activity_read.py runtime/bp12_incident_service.py runtime/bp12_incident_location_history.py runtime/bp12_incident_operational_events.py"
+      - "runtime/bp32_training.py runtime/bp19_interviews.py runtime/bp20_surveillance.py runtime/bp24_forensic_examination.py runtime/bp11_dispatch_board.py runtime/bp11_operator_console.py runtime/bp11_text_records.py runtime/bp11_emergency_override.py runtime/bp09_resource_service.py runtime/bp10_field_activity_read.py runtime/bp12_incident_service.py runtime/bp12_incident_location_history.py runtime/bp12_incident_operational_events.py"
       - "runtime/bp41_mailbox.py"
       - "runtime/bp12_incident_operational_events.py"
       - "runtime/bp12_incident_location_history.py"
@@ -52,6 +52,7 @@ on:
       - "tests/pkg001/test_bp32_training.py"
       - "tests/pkg001/test_bp19_interviews.py"
       - "tests/pkg001/test_bp20_surveillance.py"
+      - "tests/pkg001/test_bp24_forensic_examination.py"
       - "tests/pkg001/test_bp12_authorised_operational_timeline.py"
       - "tests/pkg001/test_bp11_emergency_override.py"
       - "tests/pkg001/test_bp11_text_records.py"
@@ -112,6 +113,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp12_authorised_location_history -v
       - name: Run BP12 authorised operational timeline tests
         run: python -m unittest tests.pkg001.test_bp12_authorised_operational_timeline -v
+      - name: Run BP24 forensic disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp24_forensic_examination -v
       - name: Run BP20 surveillance disclosure authorization tests
         run: python -m unittest tests.pkg001.test_bp20_surveillance -v
       - name: Run BP19 interview disclosure authorization tests
