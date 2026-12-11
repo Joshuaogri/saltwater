@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "runtime/bp42_game_access.py"
+      - "db/migrations/0103_bp42_npc_director_audit_principal.sql"
+      - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "runtime/bp38_record_store.py"
       - "runtime/bp19_interviews.py"
       - "tests/pkg001/test_bp38_record_store.py"
@@ -79,6 +81,7 @@ on:
       - ".github/workflows/bp42-disposable-postgres.yml"
       - "runtime/player_interface.py"
       - "tests/pkg001/test_bp42_game_access.py"
+      - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_redaction.py"
       - "tests/pkg001/test_authorization.py"
@@ -176,6 +179,8 @@ jobs:
         run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp08_roster_scheduler.py runtime/simulation_director.py runtime/bp10_npc_patrol_postgres.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp16_player_service.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
+      - name: Run BP42 durable NPC Director audit sink regression
+        run: python -m unittest tests.pkg001.test_bp42_game_access_postgres -v
       - name: Run BP38 durable record authorization and BP19 consumer tests
         run: python -m unittest tests.pkg001.test_bp38_record_store tests.pkg001.test_bp19_interviews -v
       - name: Run BP32 player Academy action and learner-scope authorization tests
