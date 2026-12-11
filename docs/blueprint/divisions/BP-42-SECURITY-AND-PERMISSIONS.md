@@ -1235,3 +1235,12 @@ Added a regression that exercises the actual player API response middleware and 
 **Verification:** BP42 focused workflow **#48772957508** completed SUCCESS, including the new player API no-store/download-surface regression and the BP42 browser-output/storage suite.
 
 **Scope:** this inventory covers the routes present in the current repository, not external hosting, proxy/CDN configuration, manually generated files or future routes. No evidence was found of an active direct download/export/media HTTP endpoint in the current player API. AT10/AT13 remain PARTIAL until every report, generated output, external consumer and downstream disclosure route is reconciled. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+
+
+## 109. BP42-AT-10/13 — BP41 report and notification output boundary — 2026-12-11
+
+Reviewed the existing BP41 output service as a report/notification source rather than adding another export system. Notification reads require notification, recipient and current source permission; delivery metadata is separate from message content. Report generation checks each source before redaction or persistence. Report reads and history recheck each source, and `export_report` requires a distinct `report.export` decision before rechecking the same sources. The export method returns an authorized report snapshot to its trusted caller; it does not create a public download URL.
+
+Existing regressions cover notification source revocation, recipient scoping, report export denial, source denial after export permission, source checks before redaction and report-history source revocation. These are included in the passing BP42 focused verification **#48772957508**.
+
+**Scope:** the BP41 service boundary is covered for these report and notification paths. This does not certify an external file-delivery adapter or future public download route; any such route must independently authorize the report and every source and apply no-store response controls. AT10/AT13 remain PARTIAL for the wider inventory.
