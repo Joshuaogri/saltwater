@@ -392,6 +392,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         revealer = lambda player_id: "Truth for " + player_id
+        source_authorizer = lambda npc_ref, source_ref, tick: True
         with patch("runtime.application.PostgresRuntimeStore"), patch(
             "runtime.application.PostgresRecruitmentService"
         ), patch("runtime.application.RuntimeKernel"), patch(
@@ -399,8 +400,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ) as commands_type, patch("runtime.application.PostgresSessionLifecycle"), patch(
             "runtime.application.PostgresPlayerActivationService"
         ):
-            create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer)
+            create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer,\n                                            npc_source_authorizer=source_authorizer)
         self.assertIs(commands_type.call_args.kwargs["hidden_truth_revealer"], revealer)
+        self.assertIs(commands_type.call_args.kwargs["npc_source_authorizer"], source_authorizer)
 
     def test_factory_can_inject_trusted_durable_dispatch_console(self):
         connect = lambda: None
