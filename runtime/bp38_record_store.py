@@ -468,9 +468,9 @@ class PostgresRecordStore:
         tick = InMemoryRecordStore._tick(recorded_tick)
         why = InMemoryRecordStore._text(reason, "reason", maximum=500)
         refs = InMemoryRecordStore._refs(references) if references is not None else ()
-        self._require_write(authorization_actor_ref, "correct",
-                            f"record:{record_id}", "canonical_record_correct",
-                            source, refs)
+        auth_actor = self._require_write(authorization_actor_ref, "correct",
+                                         f"record:{record_id}", "canonical_record_correct",
+                                         source, refs)
         key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
         new_id, event_id = uuid4(), uuid4()
         conn = self._connect()
@@ -486,6 +486,20 @@ class PostgresRecordStore:
                     base = cur.fetchone()
                     if base is None:
                         raise RecordStoreError("record does not exist")
+                    if self._authorize(auth_actor, "read", f"record:{base[0]}",
+                                       "canonical_record_read") is not True:
+                        raise RecordStoreError("record access denied")
+                    prior_source = base[7]
+                    prior_source_resource = (prior_source if prior_source.startswith("source:")
+                                             else f"source:{prior_source}")
+                    if self._authorize(auth_actor, "read", prior_source_resource,
+                                       "canonical_record_source") is not True:
+                        raise RecordStoreError("record source access denied")
+                    prior_refs = base[6] if not isinstance(base[6], str) else json.loads(base[6])
+                    for prior_ref in prior_refs:
+                        if self._authorize(auth_actor, "read", prior_ref,
+                                           "canonical_record_reference") is not True:
+                            raise RecordStoreError("record reference access denied")
                     # Resolve the root, then lock it to serialize all corrections in this chain.
                     root_id = record_id
                     while True:
