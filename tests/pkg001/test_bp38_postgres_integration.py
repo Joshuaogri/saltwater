@@ -16,7 +16,10 @@ from runtime.bp19_interviews import PostgresInterviewStore, create_interview, ch
 @unittest.skipUnless(os.getenv("DATABASE_URL") and psycopg, "disposable PostgreSQL is required")
 class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
     def setUp(self):
-        self.store = PostgresRecordStore(\n            lambda: psycopg.connect(os.environ["DATABASE_URL"]),\n            authorize=lambda actor, action, resource, purpose: True,\n        )
+        self.store = PostgresRecordStore(
+            lambda: psycopg.connect(os.environ["DATABASE_URL"]),
+            authorize=lambda actor, action, resource, purpose: True,
+        )
         self.key = f"bp38:create:{uuid4().hex}"
         self.source = f"source:bp18-{uuid4().hex}"
         self.case_ref = f"case:CASE-{uuid4().hex[:12].upper()}"
