@@ -40,6 +40,29 @@ class AcademyStaffDirectory(Protocol):
     def resolve_active_npc(self, role: str) -> str | None: ...
 
 
+class Bp32AcademyStaffDirectory:
+    """Read the established BP32 Academy NPC staff register.
+
+    This resolves only the two already-registered institutional roles used by
+    recruit admissions. It does not create people, police appointments or posts.
+    """
+    HR_ROLE_REF = "NPC-ACADEMY-REGISTRAR"
+    HEAD_ROLE_REF = "NPC-ACADEMY-COMMANDANT"
+
+    def __init__(self):
+        from runtime.bp32_academy_programmes import ACADEMY_STAFF
+        self._staff = {ref: title for ref, title in ACADEMY_STAFF}
+
+    def resolve_active_npc(self, role: str) -> str | None:
+        expected = {
+            AcademyRecruitmentWorkflow.HR_ROLE: self.HR_ROLE_REF,
+            AcademyRecruitmentWorkflow.HEAD_ROLE: self.HEAD_ROLE_REF,
+        }.get(role)
+        if expected is None or expected not in self._staff:
+            return None
+        return expected
+
+
 class AcademyHRNPC(Protocol):
     def review(self, application: dict, *, npc_ref: str) -> HRRecommendation: ...
 
@@ -57,7 +80,7 @@ class AcademyRecruitmentWorkflow:
 
     # BP32 institutional roles: Academic Registrar handles admissions review;
     # Academy Commandant is the Academy Head and makes the final decision.
-    HR_ROLE = "academic_registrar"
+    HR_ROLE = "academy_registrar"
     HEAD_ROLE = "academy_commandant"
     DECISIONS = frozenset({"accept", "reject"})
     RECOMMENDATIONS = frozenset({"recommend_accept", "recommend_reject", "refer"})
