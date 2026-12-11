@@ -1177,3 +1177,12 @@ Regression coverage includes BP20 player commands, persistence restoration, acto
 **Verification:** BP38 disposable PostgreSQL workflow [#48767006719](https://github.com/Joshuaogri/saltwater/actions/runs/48767006719) completed SUCCESS, including the new BP20 durable-store integration test. BP42 focused workflow [#48767137508](https://github.com/Joshuaogri/saltwater/actions/runs/48767137508) completed SUCCESS (79/79 steps), including BP20 player command/persistence tests, BP38 durable-record authorization, BP10 source-revocation and BP11 linked-record checks.
 
 **Scope:** this closes the inspected BP20 direct BP38 consumer and registers its durable schema contract. It does not close every BP20 external export/provider or all NPC Director surveillance consumers. AT10/AT13 remain open for the wider inventory. No production Neon access, migration application, upload, database write, credential change or deployment was performed.
+
+
+## 104. BP42-AT-12 — configurable audit-health threshold evaluation — 2026-12-11
+
+Added a pure evaluate_audit_health policy evaluator for the existing metadata-only PostgresAuditReader.health_summary. It accepts caller-approved maximum silence and denied-event thresholds; it does not embed arbitrary operational thresholds, read audit payloads, or send alerts. It identifies an empty audit stream, a stale stream, a future-dated audit timestamp and a denied-event threshold breach. Invalid timestamps, counts and thresholds fail validation.
+
+Regression tests cover healthy results, stale and elevated-denial results, empty streams, future timestamps and invalid inputs. The disposable BP42 PostgreSQL workflow already includes both the runtime module and this test module, so the new cases are part of its verification gate.
+
+**Scope limitation:** this is the threshold-evaluation component only. A production schedule, approved threshold values, alert destination/delivery and independent review rota remain operational decisions and are not claimed as implemented. No production Neon access, migration, upload or database write was performed. Verification is pending.
