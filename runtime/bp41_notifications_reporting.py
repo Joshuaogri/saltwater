@@ -206,6 +206,11 @@ class NotificationReportService:
             item = self._get_notification(notification_id)
             if item.recipient_ref != recipient_ref:
                 raise BP41Error("notification recipient changed during interaction")
+        self._require_access(actor_ref, "read", f"source:{item.source_ref}", "notification_source")
+        with self._lock:
+            item = self._get_notification(notification_id)
+            if item.recipient_ref != recipient_ref:
+                raise BP41Error("notification recipient changed during interaction")
             from dataclasses import replace
             updated = replace(item, interaction_state=state)
             self._notifications[notification_id] = updated
