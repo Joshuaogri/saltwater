@@ -146,6 +146,62 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
 
+    def test_factory_composes_bp19_npc_source_gate_from_bp03_and_bp42(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        connect = lambda: None
+        resolve_person = lambda npc_ref: 42 if npc_ref == "npc:person-42" else None
+        bp42_authorize = Mock(name="bp42_authorize")
+        source_authorizer = Mock(name="bp03_source_authorizer", return_value=True)
+
+        with patch(
+            "runtime.application.create_bp36_postgres_authorizer",
+            return_value=bp42_authorize,
+        ) as bp36_factory, patch(
+            "runtime.application.create_bp03_npc_source_authorizer",
+            return_value=source_authorizer,
+        ) as bp03_factory, patch(
+            "runtime.application.PlayerCommandInterface"
+        ) as commands_type:
+            create_postgres_player_application(
+                connect,
+                profile,
+                bp36_credential_for_npc_director=lambda actor_ref: "opaque-director-credential",
+                bp03_person_id_for_npc=resolve_person,
+            )
+
+        bp36_factory.assert_called_once()
+        self.assertIs(bp36_factory.call_args.args[0], connect)
+        self.assertTrue(callable(bp36_factory.call_args.args[1]))
+        self.assertIs(
+            bp36_factory.call_args.args[1]("player:00000000-0000-4000-8000-000000000001"),
+            None,
+        )
+        self.assertEqual(
+            bp36_factory.call_args.args[2]("npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731"),
+            "opaque-director-credential",
+        )
+        bp03_factory.assert_called_once_with(
+            connect,
+            bp42_authorize,
+            resolve_person,
+            director_actor_ref="npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731",
+        )
+        self.assertIs(
+            commands_type.call_args.kwargs["npc_source_authorizer"],
+            source_authorizer,
+        )
+
+    def test_factory_defaults_bp19_npc_source_gate_to_deny(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        with patch("runtime.application.PlayerCommandInterface") as commands_type:
+            create_postgres_player_application(lambda: None, profile)
+        gate = commands_type.call_args.kwargs["npc_source_authorizer"]
+        self.assertIs(gate("npc:person-42", "SW-INFO:PUBLIC-01", 1), False)
+
     def test_factory_composes_bp16_npc_assignment_start_and_result_lifecycle(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         connect = lambda: None
