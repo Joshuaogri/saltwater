@@ -26,7 +26,7 @@ function quickWorkspaceActive(route){
         route==="console"&&owner==="BP40" || route==="tests"&&owner==="BP43";
 }
 function nav(){
- const quick=[["home","⌂","Command desk"],["operations","◈","Operations"],["cases","⌕","Cases and investigations"],["people","♙","People and career"],["evidence-scenes","▣","Evidence and scenes"],["department","▤","Department"],["legal-custody","§","Legal and custody"],["resources-finance","▦","Resources and finance"],["reports-notifications","✉","Messages & reports"],["system-status","⌁","System status"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["academy","✦","Police Academy"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
+ const quick=[["home","⌂","Command desk"],["player-home","♙","My personnel dashboard"],["operations","◈","Operations"],["cases","⌕","Cases and investigations"],["people","♙","People and career"],["evidence-scenes","▣","Evidence and scenes"],["department","▤","Department"],["legal-custody","§","Legal and custody"],["resources-finance","▦","Resources and finance"],["reports-notifications","✉","Messages & reports"],["system-status","⌁","System status"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["academy","✦","Police Academy"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
  $("quick-nav").innerHTML='<div class="nav-caption">PINNED WORKSPACES</div>'+quick.map(x=>'<button class="nav-link '+(quickWorkspaceActive(x[0])?"active":"")+'"'+(quickWorkspaceActive(x[0])?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="nav-symbol">'+x[1]+'</span><span>'+x[2]+'</span></button>').join("");
  const q=S.filter.trim().toLowerCase();
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(activeBlueprintId()===x[0]?"active":"")+'"'+(activeBlueprintId()===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
@@ -423,7 +423,7 @@ function playerField(text,labels){
 }
 function identifyPlayer(profile,career,player){
  const combined=String(profile||"")+"\n"+String(career||"");
- const status=playerField(combined,["Personnel status","Service status","Employment status","Appointment status","Career status","Recruitment status"]);
+ const status=playerField(combined,["Personnel status","Service status","Employment status","Appointment status","Career status","Recruitment status","Service state","Personnel state","Career state"])||playerField(combined,["Status"]);
  const rank=playerField(combined,["Substantive rank","Current rank","Rank"]);
  const position=playerField(combined,["Position","Appointment","Post"]);
  const division=playerField(combined,["Division","Unit","Posting"]);
@@ -447,6 +447,7 @@ async function loadPlayerIdentity(){
  render();
 }
 function playerHomePage(){
+ if(!playerCredential)return pageHead("SALTWATER · PLAYER ENTRY","Sign in required","Your personnel dashboard is available after an authenticated player session.","NO ACTIVE SESSION")+'<section class="panel"><h2>Player session required</h2><p>Sign in first. Saltwater will then read your profile and career records and select the appropriate interface.</p><button type="button" class="primary-btn" data-go="console">Open player sign-in</button></section>';
  const p=S.playerIdentity||{kind:"checking",label:"Checking personnel record",player:"Player"};
  const fields=[["PERSONNEL STATUS",p.status||"Checking…"],["SUBSTANTIVE RANK",p.rank||"Checking…"],["POSITION",p.position||"—"],["DIVISION / UNIT",p.division||"—"],["SERVICE NUMBER",p.serviceNumber||"—"]];
  let actions=[];
