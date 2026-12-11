@@ -70,7 +70,7 @@ def expanded_player_occurrence_view(occurrence, *, current_tick: int):
     return project(occurrence, current_tick=current_tick)
 
 
-def expanded_hidden_context_for_authorised_reveal(occurrence, command: str):
-    """Apply the exact existing bingo token to all expanded hidden context."""
+def expanded_hidden_context_for_authorised_reveal(occurrence, command: str, *, actor, policy):
+    """Apply the central BP42 player-only exact bingo decision to all hidden context."""
     from runtime.bp14_occurrence_expansion import expanded_hidden_context_for_authorised_reveal as reveal
-    return reveal(occurrence, command)
+    return reveal(occurrence, command, actor=actor, policy=policy)
