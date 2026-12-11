@@ -34,6 +34,13 @@ test("BP41 message fields are escaped before insertion into the inbox markup", (
   assert.match(app, /esc\(subject\)/);
 });
 
+test("player sign-out revokes the in-memory bearer session through the authenticated API", () => {
+  assert.match(app, /player-signout-button/);
+  assert.match(app, /PLAYER_API\+"\/api\/player\/logout"/);
+  assert.match(app, /"Authorization":"Bearer "\+playerCredential/);
+  assert.match(app, /minlength="32"/);
+});
+
 test("browser history stores workspace routes only, not command or record payloads", () => {
   assert.match(app, /history\.pushState\(null,\s*["']["'],\s*["']#["']\s*\+\s*page\)/);
   assert.doesNotMatch(app, /history\.pushState\([^\n]*(?:data\.message|record\.payload|playerCredential)/);
