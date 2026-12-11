@@ -430,9 +430,13 @@ function identifyPlayer(profile,career,player){
  const serviceNumber=playerField(combined,["Service number","Personnel number","Officer number"]);
  const evidence=(status+" "+rank).toLowerCase();
  let kind="unconfirmed",label="Personnel status not confirmed";
- if(/\b(recruit|cadet|trainee)\b/.test(evidence)){kind="recruit";label="Police recruit"}
+ const careerText=String(career||"");
+ if(/\b(recruit|cadet|trainee)\b/.test(evidence)||/Intake:\s*accepted/i.test(careerText)||/Career:\s*recruit/i.test(careerText)){kind="recruit";label="Police recruit"}
  else if(/chief/.test(rank.toLowerCase())){kind="chief";label="Police Chief"}
  else if(/\b(serving|appointed|active|employed)\b/.test(status.toLowerCase())&&rank){kind="officer";label="Serving police officer"}
+ else if(/No recruit intake or police career has been recorded/i.test(careerText)){kind="applicant";label="Eligible to apply · no personnel record"}
+ else if(/Intake:\s*pending/i.test(careerText)){kind="applicant-pending";label="Recruit application pending review"}
+ else if(/Intake:\s*rejected/i.test(careerText)){kind="applicant-rejected";label="Recruit application not accepted"}
  return {kind,label,player:player||"Player",status:status||"Not returned",rank:rank||"Not returned",position:position||"Not returned",division:division||"Not returned",serviceNumber:serviceNumber||"Not returned",profile:profile||"No profile text returned",career:career||"No career text returned"};
 }
 async function loadPlayerIdentity(){
@@ -458,6 +462,9 @@ function playerHomePage(){
  '<section class="division-summary"><div><span class="eyebrow">AUTHENTICATED PLAYER</span><h2>'+esc(p.player||"Player")+'</h2><p>'+esc(p.label||"Checking personnel status")+'. '+(p.kind==="recruit"?"Recruit School is your starting workspace.":p.kind==="officer"?"Your serving-officer workspace is ready.":p.kind==="chief"?"Your command workspace is ready.":"Saltwater will not guess your rank or grant a role while personnel status is unverified.")+'</p></div><button type="button" class="quiet-btn" id="player-signout-button">Sign out</button></section>'+
  '<div class="metric-grid">'+fields.map(x=>metric(x[0],x[1],"Authoritative player record")).join("")+'</div>'+
  (p.kind==="checking"?'<section class="panel"><h2>Verifying personnel status</h2><p>Reading your profile and career records from the authenticated Saltwater runtime. No role is assigned by this screen.</p></section>':"")+
+ (p.kind==="applicant"?'<section class="panel"><div class="eyebrow">RECRUITMENT · NEW APPLICATION</div><h2>Join Saltwater Police</h2><p>No recruit or serving-personnel record is linked to this player account. Complete this application confirmation to request entry as a recruit.</p><form id="recruit-application-form" class="record-search-form"><label for="recruit-applicant-name">Applicant name on player account</label><input id="recruit-applicant-name" value="'+esc(p.player||"Player")+'" readonly><label class="application-declaration"><input id="recruit-application-confirm" type="checkbox" required> I confirm that I want to apply to join Saltwater Police as a recruit. I understand this submits an application only and does not appoint me as a recruit.</label><button class="primary-btn" type="submit">Submit recruit application</button><div id="recruit-application-status" class="record-search-status" role="status">Your application will be recorded as pending review. No personnel record or police authority is created by submission.</div></form></section>':"")+
+ (p.kind==="applicant-pending"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION RECEIVED</div><h2>Application pending review</h2><p>Your recruit intake request has been recorded. You are not yet an appointed recruit. The recruitment authority must review and decide the application.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
+ (p.kind==="applicant-rejected"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION OUTCOME</div><h2>Application not accepted</h2><p>The current recruitment record shows a rejected application. This screen cannot reverse an outcome.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
  (actions.length?'<div class="section-title-row"><div><div class="eyebrow">YOUR WORKSPACES</div><h2>'+(p.kind==="recruit"?"Recruit training and progression":p.kind==="chief"?"Command and operational workspaces":"Serving officer workspaces")+'</h2></div><span class="muted">Access remains permission-controlled</span></div><div class="feature-grid">'+actions.map(x=>'<button class="feature-card" data-go="'+x[0]+'"><span class="feature-overline">PERSONNEL WORKSPACE</span><b>'+x[1]+'</b><small>'+x[2]+'</small><span class="feature-link">Open workspace ↗</span></button>').join("")+'</div>':"")+
  (p.kind==="unconfirmed"?'<section class="panel"><h2>Personnel verification required</h2><p>The profile/career response did not contain a clear recruit or serving appointment status. Your account remains signed in, but Saltwater has not guessed your personnel category. Use the command console to inspect the returned records or resolve the missing personnel data.</p><pre class="terminal-output">'+esc((p.profile||"")+"\\n\\n"+(p.career||""))+'</pre><button type="button" class="primary-btn" data-go="console">Open player command console</button></section>':"")+
  note("Personnel authority","This screen only presents the status returned by BP06/BP07. It cannot create an appointment, graduate a recruit, change rank, or grant permissions. If the record is incomplete or ambiguous, access is not widened.")+
@@ -659,7 +666,23 @@ function render(){
   if(["inbox","sent","archive","notifications"].includes(S.bp41View||"inbox"))loadBp41Folder();
  }
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
- if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
+ if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;const application=$("recruit-application-form");if(application)application.onsubmit=submitRecruitApplication;}
+}
+async function submitRecruitApplication(event){
+ event.preventDefault();
+ const confirmation=$("recruit-application-confirm"),status=$("recruit-application-status"),button=event.submitter;
+ if(!playerCredential){status.textContent="Your session has expired. Sign in again before submitting.";return}
+ if(!confirmation||!confirmation.checked){status.textContent="Confirm that you want to apply before submitting.";return}
+ if(button){button.disabled=true;button.textContent="Submitting application…"}
+ status.textContent="Submitting your recruit intake request to the Saltwater recruitment service…";
+ try{
+  const result=await playerCommandData("recruit");
+  status.textContent=result+" Your application is pending review; no recruit appointment has been created.";
+  await loadPlayerIdentity();
+ }catch(error){
+  status.textContent=error.message||"Application submission failed. No application outcome is being assumed.";
+  if(/active play|player present/i.test(status.textContent))status.textContent+=" Start active play from the Player command console, then return and submit again.";
+ }finally{if(button){button.disabled=false;button.textContent="Submit recruit application"}}
 }
 function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
