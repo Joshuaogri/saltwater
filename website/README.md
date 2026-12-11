@@ -24,6 +24,13 @@ Authoritative scope: [Saltwater Master Blueprint BP01–BP44](../docs/blueprint/
 
 ## Interface structure
 
+
+### First-time recruit application
+
+After player sign-in, the personnel dashboard reads the authenticated profile and career status. If the runtime confirms that the player has no recruit intake or police career, the dashboard presents a recruit application confirmation form. The applicant confirms their intention and submits through the existing `recruit` player command and PKG-003 recruitment service. The returned intake remains pending until an authorised recruitment decision; submission does not create an appointment, personnel record, rank or police authority.
+
+The current PKG-003 request contract persists the player account display name and pending intake reference only. It does not yet capture a separate legal name, contact details, qualifications or free-text application statement. The interface therefore does not display fields that the current backend would silently discard. The recruit application path requires the existing runtime's active-play/player-present gate. No Neon production migration or write is included.
+
 ### Authenticated player entry
 
 After player sign-in, the workstation reads the existing BP06 personnel profile and BP07 career record through the authenticated player command API. It presents a Recruit School entry for an explicitly identified recruit, a serving-officer workstation for an explicitly appointed/serving officer, and the department command workspace for a Police Chief. It displays rank, personnel status, position, posting and service number only when returned by the source records. If the source response is missing or ambiguous, the interface does not guess a category or widen access; it leaves the player in a verification state with access to the command console. This is a presentation layer over existing records, not a new appointment, graduation or permission mechanism.
