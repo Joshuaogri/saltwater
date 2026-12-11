@@ -249,7 +249,7 @@ async function runPropertyExplorerLookup(action){
   if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
  }
 }
-async async function findRoadJunctions(query){
+async function findRoadJunctions(query){
  const status=$("road-location-status"),choices=$("road-location-choices"),list=$("road-navigation-node-list");
  if(!query||query.trim().length<2){status.textContent="Enter at least two characters from a named atlas road.";return}
  if(!playerCredential){status.textContent="Sign in through the player console first.";return}
@@ -265,7 +265,7 @@ async async function findRoadJunctions(query){
   status.textContent=nodes.length+" exact BP02 junction nodes found for "+query.trim()+". Select any two as route endpoints.";
  }catch(error){status.textContent=error.message||"Road junction lookup unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
 }
-function runRoadNavigation(event){
+async function runRoadNavigation(event){
  if(event)event.preventDefault();
  const mode=$("road-navigation-mode").value,origin=$("road-navigation-origin").value.trim(),destination=$("road-navigation-destination").value.trim();
  const status=$("road-navigation-status"),results=$("road-navigation-results");
