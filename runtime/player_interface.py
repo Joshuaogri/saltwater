@@ -707,13 +707,22 @@ class PlayerCommandInterface:
                     )
                 records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
                 if self.surveillance_store is not None:
-                    records = tuple(
-                        item for item in records
-                        if self._bp42_allowed(
+                    visible_records = []
+                    for item in records:
+                        if not self._bp42_allowed(
                             "read", f"surveillance:{item.operation_id}",
                             "surveillance_list",
-                        )
-                    )
+                        ):
+                            continue
+                        try:
+                            self._bp42_sources(
+                                (item.case_id, item.investigation_id, item.authority_ref),
+                                "surveillance_list",
+                            )
+                        except PermissionError:
+                            continue
+                        visible_records.append(item)
+                    records = tuple(visible_records)
                 if not records:
                     return CommandResult(True, "No accessible surveillance operations have been recorded.")
                 return CommandResult(True, "\n".join(
@@ -725,6 +734,10 @@ class PlayerCommandInterface:
                 if self.surveillance_store is not None:
                     self._bp42_require(
                         "bp20.surveillance.create", "surveillance:register",
+                        "surveillance_create",
+                    )
+                    self._bp42_sources(
+                        (case_id, investigation_id, authority_ref),
                         "surveillance_create",
                     )
                 existing = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
