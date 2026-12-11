@@ -1342,3 +1342,10 @@ The first evidenced set covers principal/actor shape, default-deny and explicit-
 Expanded the individual ledger from 20 to 38 `PARTIAL_EVIDENCE` rows. The added rows map focused tests for authentication/authorization separation, expired and revoked sessions, fail-closed verifier/provider outages, principal-kind separation, decision metadata, action-level deny precedence, field-level authorization, BP36 player/Director service identity checks, non-disclosing host errors, sensitive-resource default deny, redaction, bounded metadata-only audit queries and temporary delegation/revocation.
 
 All cited tests are in the passing BP42 focused verification **#48775753096** on commit `1a462776704bd611f5da38101531934019731320`. The evidence remains partial: each row states the test path and implementation file, but the complete domain/operational extent of each legacy requirement is not established by a focused test. The remaining 104 rows remain `MAPPED_NOT_RECONCILED`.
+
+
+## 119. BP42-AT-14 — output, notification and browser evidence mapped — 2026-12-11
+
+The legacy ledger now contains 51 `PARTIAL_EVIDENCE` rows. This pass added references for BP41 report authorization/redaction/export and notification source revocation; the two retired direct-search endpoints; browser history, logout, text rendering and escaped inbox output; command-host input validation; session logout; backend authorization before command dispatch; and selected public-release and bulk-report controls.
+
+The evidence is deliberately partial. In particular, the absence of a current browser download/share primitive does not prove the absence of every external file/media transport, and BP41's protected report snapshot is not a general bulk-export framework. The remaining 91 legacy rows remain `MAPPED_NOT_RECONCILED`.
