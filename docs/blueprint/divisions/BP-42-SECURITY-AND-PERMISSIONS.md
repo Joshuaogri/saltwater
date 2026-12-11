@@ -1363,3 +1363,12 @@ These rows remain partial where the original criterion extends beyond the cited 
 The per-ID ledger now contains 76 `PARTIAL_EVIDENCE` rows and 66 `MAPPED_NOT_RECONCILED` rows. This pass adds focused references for authenticated-but-not-authorized command denial, service-boundary rechecks on BP23 evidence and BP24 forensic records, backend enforcement independent of interface visibility, record/source/field/purpose/time scope checks, sensitive health/care default-deny and omission of denied fields.
 
 These references demonstrate selected integrated domain boundaries only. They do not prove the complete 44-division authorization matrix, every role/assignment/location combination, all protected categories or every metadata/side-channel path. The 66 remaining rows have not been individually reconciled.
+
+
+## 122. BP42-AT-13/14 — shared BP38 consumer composition and live revocation evidence — 2026-12-11
+
+The application-composition regression now asserts that BP19 interviews, BP20 surveillance and BP41 mailbox use the same single BP38 PostgreSQL record-store instance. When the trusted player credential resolver is absent, the shared BP38 authorization callback denies record access. BP41's stricter actor propagation and mailbox authorization composition are separately covered in sections 114–115. The full Saltwater fast-feedback workflow **#48778038723** passed, including the complete player-application composition test module.
+
+The BP42 disposable PostgreSQL suite was expanded to execute live adapter tests for inactive policy restriction, session-without-command-grant denial, immediate permission-grant revocation and role-revocation rechecks. The expanded disposable suite **#48778038742** completed SUCCESS. These results support the 79 `PARTIAL_EVIDENCE` rows now present in the legacy ledger; 63 legacy requirements remain `MAPPED_NOT_RECONCILED`.
+
+**Scope:** the shared-store inventory closes the direct BP38 adapters composed by the current player application (BP19, BP20 and BP41). It does not claim that every one of the 44 divisions or every NPC Director/external consumer has been exhaustively inspected.
