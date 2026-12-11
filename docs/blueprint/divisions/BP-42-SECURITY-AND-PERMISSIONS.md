@@ -1393,3 +1393,10 @@ The limitations remain explicit: intelligence source identity handling is not ex
 The legacy ledger now has 91 `PARTIAL_EVIDENCE` rows and 51 `MAPPED_NOT_RECONCILED` rows. Additional tests cover expiry/revocation using timezone-aware security timestamps, rejection of naive lifecycle timestamps, and restriction of existing sessions when a policy version becomes inactive.
 
 This is partial evidence only. It does not establish a complete clock model across every subsystem or the full policy authoring, approval, pre-activation test, rollback and review workflow.
+
+
+## 126. BP42-AT-14 — restore integrity and operator hidden-truth evidence mapped — 2026-12-11
+
+The legacy register now has 93 `PARTIAL_EVIDENCE` rows and 49 `MAPPED_NOT_RECONCILED` rows. Added partial evidence for physical backup/restore validating the hidden-truth permission gate and audit continuity, checkpoint integrity rejecting post-checkpoint changes, version-preserving domain history, and denial of hidden-truth reveal to non-player actors.
+
+This does not establish full backup artifact access protection, secret restoration controls, all domain integrity checks, or a complete operator-dashboard inventory. Those remain explicit open requirements.
