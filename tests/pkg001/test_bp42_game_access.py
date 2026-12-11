@@ -272,6 +272,28 @@ class BP42GameAccessTests(unittest.TestCase):
             )
 
 
+    def test_delegator_cannot_grant_an_action_they_do_not_hold(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        issuer = GameActor("npc-director:limited-supervisor", GameActorKind.NPC_DIRECTOR)
+        recipient = GameActor("npc-director:investigator", GameActorKind.NPC_DIRECTOR)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+        ), self.audit)
+        with self.assertRaises(GameAccessError):
+            policy.delegate_authority(
+                issuer, recipient, authority_id="DEL-NO-POWER-001",
+                action="case.read", resource_pattern="case/12",
+                purpose="investigation", starts_at=now,
+                expires_at=now + timedelta(hours=1),
+            )
+        self.assertFalse(policy.decide(
+            issuer, action="case.read", resource="case/12",
+            purpose="investigation", now=now,
+        ).allowed)
+        self.assertEqual(self.audit.records[-1].reason, "default_deny")
+
     def test_delegation_is_scoped_time_bounded_and_audited(self):
         from datetime import datetime, timedelta, timezone
         now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
@@ -279,6 +301,8 @@ class BP42GameAccessTests(unittest.TestCase):
         assignee = GameActor("npc-director:investigator", GameActorKind.NPC_DIRECTOR)
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "case.read",
                       "case/12", "investigation"),
             GameGrant(GameActorKind.NPC_DIRECTOR, "revoke_authority",
                       "delegation:*", "delegation_administration"),
@@ -308,6 +332,8 @@ class BP42GameAccessTests(unittest.TestCase):
         now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "case.read",
                       "case/12", "investigation"),
             GameGrant(GameActorKind.NPC_DIRECTOR, "revoke_authority",
                       "delegation:*", "delegation_administration"),
