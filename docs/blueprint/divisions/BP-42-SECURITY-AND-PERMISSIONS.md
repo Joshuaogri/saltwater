@@ -1047,3 +1047,12 @@ Added regressions for case-denied list filtering and create denial with no persi
 **Verification:** BP42 focused workflow [#48756509970](https://github.com/Joshuaogri/saltwater/actions/runs/48756509970) completed SUCCESS, including BP19 interview list/create linked-source tests, BP19 NPC interview source authorization and BP16 interview dialogue source tests.
 
 **Scope:** this closes the inspected BP19 list/create linked-record paths; derivative, notice, role, dispute and every external interview export/provider path remain in the broader AT10/13 consumer inventory. No production Neon access, migration, upload, database write or credential change was performed.
+## 91. BP42-AT-10/13 — BP32 Academy learner action and person-scope gates — 2026-12-11
+
+The player-facing BP32 Academy command path previously allowed learner-sensitive actions to proceed under only the broad player command grant. The Academy command handler now requires a distinct BP42 action/resource/purpose decision for each protected action, including instructor conversations, fitness records, enrolment, eligibility, learner obligations, transcripts, notifications, honours and recruit progression. Actions that identify a learner also require a separate `read` grant for that canonical person resource before the learner record is accessed or changed. Public course/school catalogue browsing remains available as reference material.
+
+Regression tests verify that a fitness write is denied when the action grant exists but the target-person read grant is missing, that denial occurs before any fitness state is mutated, that sensitive instructor interaction fails closed without a BP42 authorizer, and that the existing recruit progress flow works when the required decisions are allowed. The new tests are included in the BP42 focused workflow.
+
+**Verification:** BP42 focused workflow [#48757152847](https://github.com/Joshuaogri/saltwater/actions/runs/48757152847) completed SUCCESS (66/66 steps), including the new BP32 Academy player authorization tests and the existing BP32 learner disclosure suite.
+
+**Scope:** this closes the player-facing Academy command action and the explicitly mapped person-reference gates. Record-ID-based operations still require a complete record-to-person reconciliation and independent field-level review; NPC Director academy-cycle operations and any external Academy consumers remain in the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
