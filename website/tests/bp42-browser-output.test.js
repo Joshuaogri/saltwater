@@ -1,0 +1,38 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+
+test("player-facing browser code does not persist protected output or expose unguarded export surfaces", () => {
+  for (const pattern of [
+    /localStorage/,
+    /sessionStorage/,
+    /navigator\.clipboard/,
+    /window\.print\s*\(/,
+    /URL\.createObjectURL/,
+    /new\s+Blob\s*\(/,
+    /navigator\.share/,
+  ]) {
+    assert.doesNotMatch(app, pattern);
+  }
+  assert.doesNotMatch(app, /download\s*=/i);
+});
+
+test("runtime command output is rendered as text rather than executable markup", () => {
+  assert.match(app, /output\.textContent\s*=\s*data\.message/);
+  assert.match(app, /renderPagedText\(output,\s*status,\s*data\.message/);
+});
+
+test("BP41 message fields are escaped before insertion into the inbox markup", () => {
+  assert.match(app, /esc\(item\.subject\)/);
+  assert.match(app, /esc\(item\.peer\)/);
+  assert.match(app, /esc\(body\)/);
+  assert.match(app, /esc\(subject\)/);
+});
+
+test("browser history stores workspace routes only, not command or record payloads", () => {
+  assert.match(app, /history\.pushState\(null,\s*["']["'],\s*["']#["']\s*\+\s*page\)/);
+  assert.doesNotMatch(app, /history\.pushState\([^\n]*(?:data\.message|record\.payload|playerCredential)/);
+});
