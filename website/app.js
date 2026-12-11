@@ -444,7 +444,7 @@ async function loadPlayerIdentity(){
  try{
   const [profile,career]=await Promise.all([playerCommandData("profile"),playerCommandData("career")]);
   S.playerIdentity=identifyPlayer(profile,career,S.playerIdentity?.player||"Player");
-  if(S.playerIdentity.kind==="applicant"){
+  if(["applicant","applicant-pending","applicant-rejected"].includes(S.playerIdentity.kind)){
    try{
     const applicationResponse=await fetch(PLAYER_API+"/api/player/recruit-application",{headers:{"Accept":"application/json","Authorization":"Bearer "+playerCredential}});
     if(applicationResponse.ok){
