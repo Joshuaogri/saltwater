@@ -544,6 +544,13 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertEqual(calls[0][:4], (
             "INT-NPC", "npc:person-1", "ANSWER", "What did you see?"
         ))
+        prompt = calls[0][0]
+        self.assertEqual(prompt.interview_id, "INT-NPC")
+        self.assertEqual(prompt.state, "ACTIVE")
+        self.assertFalse(hasattr(prompt, "turns"))
+        self.assertFalse(hasattr(prompt, "case_id"))
+        self.assertFalse(hasattr(prompt, "participants"))
+        self.assertFalse(hasattr(prompt, "derivatives"))
 
     def test_bp19_npc_turn_fails_closed_without_director_or_known_source(self):
         self.assertTrue(self.interface.execute("start").ok)
@@ -580,6 +587,27 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertFalse(denied.ok)
         self.assertIn("unknown source", denied.message)
+
+    def test_bp19_npc_turn_rejects_central_hidden_truth_namespace_even_if_listed_as_known(self):
+        def responder(*args):
+            return {
+                "content": "I know the hidden answer.",
+                "source_ref": "source:hidden_truth:case-1",
+                "known_source_refs": ("source:hidden_truth:case-1",),
+            }
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, npc_interview_responder=responder,
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create INT-NPC-HIDDEN2 CASE-1 npc:person-hidden "Test knowledge boundary"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-NPC-HIDDEN2").ok)
+        denied = interface.execute(
+            'interview npc-turn INT-NPC-HIDDEN2 npc:person-hidden ANSWER "What happened?"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("hidden occurrence truth", denied.message)
 
     def test_bp19_npc_turn_rejects_hidden_truth_even_if_listed_as_known(self):
         def responder(*args):
