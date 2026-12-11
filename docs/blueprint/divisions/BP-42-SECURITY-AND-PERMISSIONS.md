@@ -1568,3 +1568,10 @@ SEC-AT-031 now has PARTIAL_EVIDENCE. The PostgreSQL session/grant adapters reche
 SEC-AT-065 now has PARTIAL_EVIDENCE. The legacy geography search endpoint is retired and returns 503; the BP04 direct property/address/access-point search route also returns 503 until a trusted BP42 session and authorization adapter is connected. Both apply private/no-store response headers. The route/output regressions passed in BP42 focused verification #48784771382.
 
 **Limitations:** this demonstrates fail-closed blocking of direct unauthenticated search, not complete field-level protection for every authenticated map/spatial consumer or every address/location representation. SEC-AT-065 remains PARTIAL_EVIDENCE.
+
+
+## 149. BP42-AT-04/10/13 — relationship graph authorization adapter — 2026-12-11
+
+SEC-AT-064 now has PARTIAL_EVIDENCE. The BP36 PostgreSQL authorization adapter binds player and NPC Director actor references to verified BP42 principals and passes the requested resource/action/purpose to the central grant provider. BP42 also supports field-level authorization for labels/fields. BP42 focused verification #48784771382 passed the BP36 authorization and field-projection tests.
+
+**Limitations:** no end-to-end relationship graph consumer test currently proves that every node, edge and label is filtered independently across a complete graph. SEC-AT-064 remains PARTIAL_EVIDENCE.
