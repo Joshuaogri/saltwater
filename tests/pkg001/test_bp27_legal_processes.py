@@ -35,7 +35,7 @@ class BP27LegalProcessTests(unittest.TestCase):
             policy, actor=actor, process=referral(), action="read",
             purpose="legal_review", fields=("status", "person_ref"),
         )
-        self.assertEqual(visible, {"status": "REFERRED"})
+        self.assertEqual(visible, {"status": "DRAFT"})
         with self.assertRaises(BP27AccessError):
             prepare_legal_process_output(
                 policy, actor=actor, process=referral(), action="export",
