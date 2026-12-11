@@ -1439,3 +1439,12 @@ The original 142-row SEC-AT acceptance ledger has now been reconciled row by row
 The 42 open gaps include emergency/break-glass access; personnel lifecycle recalculation and grant review; authentication rate limiting, account recovery and step-up; secret provenance and monitoring; information classification and sensitive-domain matrices; relationship/map/cache/media output controls; upload/download validation and retrieval authorization; prompt/untrusted-input boundaries; incident response and policy governance; configuration drift; backup/key controls; bulk grant/revocation atomicity; complete access-path test coverage; population-cap bypass tests; rollback audit preservation; and delivery-channel fixture isolation.
 
 **Closure decision:** BP42 remains **PARTIAL / NOT VERIFIED**. The focused BP42 workflow passing does not satisfy the 42 open gaps or upgrade the 100 partial-evidence criteria. No production Neon database, credentials, host configuration, deployment or external delivery service was changed. The next implementation pass must close the open gaps with actual code and positive/negative/boundary tests, then reconcile every partial-evidence row before any VERIFIED decision.
+
+
+## 132. BP42-AT-01 — player sign-in attempt throttling implemented and tested — 2026-12-11
+
+The player bootstrap endpoint now applies a bounded failed-attempt window per connecting client address: five failed attempts are permitted in a ten-minute window, subsequent attempts receive HTTP 429 with a Retry-After value, and a successful sign-in clears that client's failure window. The limiter uses a lock for concurrent requests and bounds its in-memory client buckets to 4,096 entries. It does not trust an application-supplied client identifier or store the submitted access key.
+
+Tests cover threshold enforcement, no database access after rejected attempts, successful sign-in reset, window expiry, client isolation, invalid configuration and invalid client keys. BP42 focused verification #48783296925 completed SUCCESS on commit 9a1fd99feb5e5eed451726f536a65c9e4c34f69d.
+
+**Limitations:** the limiter is process-local and is not shared across multiple API workers/instances or an upstream edge. Therefore SEC-AT-039 is recorded as PARTIAL_EVIDENCE, not VERIFIED. Production-wide abuse protection still requires a shared, trusted enforcement point and operational threshold/alert governance. No production Neon or hosting configuration was changed.
