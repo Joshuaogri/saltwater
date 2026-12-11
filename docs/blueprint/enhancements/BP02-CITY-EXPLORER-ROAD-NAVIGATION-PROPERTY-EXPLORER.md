@@ -117,3 +117,11 @@ This is a unified interface over existing sources, not a new location database. 
 - The City Explorer now searches and focuses atlas labels; selecting a named road also loads exact junction choices for route endpoints. Road Navigation provides a text-first route preview; it does not yet draw a route overlay on the atlas.
 - The player route-preview service is separate from patrol execution and reuses the deterministic graph algorithm. Actual driving remains unimplemented and requires BP35/BP37 movement integration.
 - No implementation or live data change is implied by this scope document.
+
+## City Explorer category index
+
+A compact City Explorer directory is generated at Pages build time from `data/geography/saltwater-geography-v1.json`. It exposes the canonical 8 districts, 24 neighbourhoods, 42 named roads and 18 named landmarks, retaining stable IDs and useful source relationships (neighbourhood-to-district and road class). The generated JSON is a deployment artifact, not a second editable geography register; it is rebuilt whenever the canonical source changes.
+
+The map workspace provides category filtering and text filtering across those four groups. Selecting an entry focuses and briefly highlights its matching SVG atlas text label. If no atlas label exists, the directory reports that the source record has no matching label and does not invent a coordinate. The directory is read-only and does not change BP02 completion, property records, simulation time or player state.
+
+Focused Python index-builder tests and Chromium category/filter/focus checks are included in the Pages/smoke workflows. Verification remains pending until both workflows pass on the deployed commit.
