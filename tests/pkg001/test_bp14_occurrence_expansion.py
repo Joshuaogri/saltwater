@@ -12,6 +12,9 @@ from runtime.bp14_occurrence_expansion import (
     impact_profile_codes_for_family,
 )
 from runtime.crime_occurrence import WorldLocation, WorldPerson
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+)
 
 PEOPLE = (
     WorldPerson("SW-PER-A", "Ari Vale"),
@@ -193,15 +196,49 @@ class BP14ExpansionTests(unittest.TestCase):
         self.assertNotIn("motive", view)
         self.assertNotIn("crime_truth", view)
 
-    def test_relationship_context_is_revealed_only_by_exact_bingo(self):
+    def test_relationship_context_is_revealed_only_by_bp42_authorised_exact_bingo(self):
         result = self.generate()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.PLAYER, "reveal_hidden_truth", "hidden_truth",
+                "exact_bingo_reveal",
+            ),
+        ), InMemoryGameAccessAudit(), policy_version="bp42-bp14-reveal")
+        player = GameActor("player:1", GameActorKind.PLAYER)
         with self.assertRaises(PermissionError):
-            expanded_hidden_context_for_authorised_reveal(result, "Bingo")
+            expanded_hidden_context_for_authorised_reveal(
+                result, "Bingo", actor=player, policy=policy,
+            )
         with self.assertRaises(PermissionError):
-            expanded_hidden_context_for_authorised_reveal(result, "who did it?")
-        revealed = expanded_hidden_context_for_authorised_reveal(result, "bingo")
+            expanded_hidden_context_for_authorised_reveal(
+                result, "who did it?", actor=player, policy=policy,
+            )
+        revealed = expanded_hidden_context_for_authorised_reveal(
+            result, "bingo", actor=player, policy=policy,
+        )
         self.assertIn("perpetrator_person_id", revealed["crime_truth"])
         self.assertIn("code", revealed["relationship_context"])
+
+    def test_hidden_truth_reveal_rejects_npc_even_with_player_grant(self):
+        result = self.generate()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "hidden_truth",
+                      "exact_bingo_reveal"),
+        ), InMemoryGameAccessAudit())
+        npc_director = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        with self.assertRaises(PermissionError):
+            expanded_hidden_context_for_authorised_reveal(
+                result, "bingo", actor=npc_director, policy=policy,
+            )
+
+    def test_hidden_truth_reveal_requires_explicit_bp42_reveal_grant(self):
+        result = self.generate()
+        policy = GameAccessPolicy((), InMemoryGameAccessAudit())
+        player = GameActor("player:1", GameActorKind.PLAYER)
+        with self.assertRaises(PermissionError):
+            expanded_hidden_context_for_authorised_reveal(
+                result, "bingo", actor=player, policy=policy,
+            )
 
     def test_reporting_and_witness_context_are_tick_gated(self):
         result = self.generate()
