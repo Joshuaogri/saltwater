@@ -275,7 +275,7 @@ class BP38RecordStoreTests(unittest.TestCase):
 
     def test_postgres_correction_rejects_invalid_record_id_before_connecting(self):
         calls = []
-        store = PostgresRecordStore(lambda: calls.append("connected"))
+        store = PostgresRecordStore(lambda: calls.append("connected"), authorize=lambda *args: True)
         with self.assertRaises(RecordStoreError):
             store.correct_record(
                 "not-a-uuid", payload={"text": "corrected"},
