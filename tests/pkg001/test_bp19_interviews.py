@@ -351,7 +351,7 @@ class BP19InterviewTests(unittest.TestCase):
 
     def test_bp38_store_round_trips_interview_across_store_instances(self):
         records = InMemoryRecordStore()
-        first_session = PostgresInterviewStore(records)
+        first_session = PostgresInterviewStore(records, actor_ref="player:integration")
         interview = create_interview(
             interview_id="persist-1", case_id="case-7",
             participants=("person-1",), purpose="Record witness account",
@@ -359,14 +359,14 @@ class BP19InterviewTests(unittest.TestCase):
         )
         first_session.save(interview)
 
-        second_session = PostgresInterviewStore(records)
+        second_session = PostgresInterviewStore(records, actor_ref="player:integration")
         restored = second_session.get("persist-1")
         self.assertEqual(restored, interview)
         self.assertEqual(second_session.list(), (interview,))
 
     def test_bp38_store_appends_interview_updates_without_losing_history(self):
         records = InMemoryRecordStore()
-        store = PostgresInterviewStore(records)
+        store = PostgresInterviewStore(records, actor_ref="player:integration")
         interview = create_interview(
             interview_id="persist-2", case_id="case-8",
             participants=("person-2",), purpose="Record account",
@@ -383,7 +383,7 @@ class BP19InterviewTests(unittest.TestCase):
                           tick=3)
         store.save(active)
 
-        restored = PostgresInterviewStore(records).get("persist-2")
+        restored = PostgresInterviewStore(records, actor_ref="player:integration").get("persist-2")
         self.assertEqual(restored, active)
         canonical = records.find_by_reference(reference)[0]
         self.assertEqual(canonical.version, 3)
