@@ -313,5 +313,74 @@ class BP07ReviewNotificationTests(unittest.TestCase):
         self.assertEqual(case.status, "complete")
 
 
+class BP30PlayerGovernanceAuthorizationTests(unittest.TestCase):
+    def setUp(self):
+        from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+        from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def test_governance_record_requires_action_and_scope_permissions(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp30.governance.record"
+        )
+        denied_scope = self.interface.execute(
+            'governance record GOV-1 POLICY POLICE_SERVICE APPROVED AUTH-1 "Policy decision"'
+        )
+        self.assertFalse(denied_scope.ok)
+        self.assertIn("BP42 access denied", denied_scope.message)
+        self.assertNotIn("GOV-1", self.interface._governance_decisions)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute(
+            'governance record GOV-1 POLICY POLICE_SERVICE APPROVED AUTH-1 "Policy decision"'
+        )
+        self.assertTrue(created.ok, created.message)
+
+    def test_governance_show_list_and_status_are_independently_scoped(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(self.interface.execute(
+            'governance record GOV-2 ORDER UNIT-7 APPROVED AUTH-2 "Unit order"'
+        ).ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "governance:GOV-2"
+            )
+        )
+        denied_scope = self.interface.execute("governance show GOV-2")
+        self.assertFalse(denied_scope.ok)
+        self.assertIn("BP42 access denied", denied_scope.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "list" and resource == "governance:register"
+        )
+        hidden = self.interface.execute("governance list")
+        self.assertNotIn("GOV-2", hidden.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {"governance:GOV-2", "scope:UNIT-7"}
+            )
+        )
+        denied_status = self.interface.execute(
+            'governance status GOV-2 SUSPENDED AUTH-3 "Review pending"'
+        )
+        self.assertFalse(denied_status.ok)
+        self.assertEqual(self.interface._governance_decisions["GOV-2"].status, "APPROVED")
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        shown = self.interface.execute("governance show GOV-2")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("UNIT-7", shown.message)
+        self.assertIn("GOV-2", self.interface.execute("governance list").message)
+
+
 if __name__ == "__main__":
     unittest.main()
