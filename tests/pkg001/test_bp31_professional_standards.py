@@ -4,6 +4,8 @@ from runtime.bp31_professional_standards import (
     set_status, record_finding, record_outcome,
     prepare_standards_output, BP31AccessError,
 )
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
 def matter():
@@ -127,6 +129,88 @@ class BP31ProfessionalStandardsTests(unittest.TestCase):
             create_matter(matter_id="PS2", matter_type="INTERNAL",
                 subject_refs=(), actor_ref="unregistered", tick=1,
                 event_id="E1", reason="Bad actor")
+
+
+class BP31PlayerCommandAuthorizationTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-1", "Saltwater Player")
+        )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute(
+            'standards create PS-PLAYER COMPLAINT OFFICER-1 "Player complaint intake"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'standards source PS-PLAYER INCIDENT-1 "Link source record"'
+        ).ok)
+
+    def test_standards_show_requires_matter_subject_and_source_grants(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "standards:PS-PLAYER"
+            )
+        )
+        denied_subject = self.interface.execute("standards show PS-PLAYER")
+        self.assertFalse(denied_subject.ok)
+        self.assertIn("BP42 access denied", denied_subject.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "standards:PS-PLAYER", "person:OFFICER-1"
+                }
+            )
+        )
+        denied_source = self.interface.execute("standards show PS-PLAYER")
+        self.assertFalse(denied_source.ok)
+        self.assertIn("BP42 access denied", denied_source.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        visible = self.interface.execute("standards show PS-PLAYER")
+        self.assertTrue(visible.ok, visible.message)
+        self.assertIn("INCIDENT-1", visible.message)
+
+    def test_standards_list_filters_matter_without_record_and_subject_grants(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "list" and resource == "standards:register"
+            )
+        )
+        hidden = self.interface.execute("standards list")
+        self.assertTrue(hidden.ok, hidden.message)
+        self.assertNotIn("PS-PLAYER", hidden.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        visible = self.interface.execute("standards list")
+        self.assertIn("PS-PLAYER", visible.message)
+
+    def test_standards_create_and_mutations_require_action_grants(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: False)
+        denied_create = self.interface.execute(
+            'standards create PS-DENIED COMPLAINT OFFICER-2 "Denied intake"'
+        )
+        self.assertFalse(denied_create.ok)
+        self.assertNotIn("PS-DENIED", self.interface._standards_matters)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        denied_allegation = self.interface.execute(
+            'standards allegation PS-PLAYER ALG-1 "Denied allegation"'
+        )
+        self.assertTrue(denied_allegation.ok)
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "standards:PS-PLAYER"
+            )
+        )
+        denied_source = self.interface.execute(
+            'standards source PS-PLAYER INCIDENT-2 "Denied source link"'
+        )
+        self.assertFalse(denied_source.ok)
+        self.assertNotIn("INCIDENT-2", self.interface._standards_matters["PS-PLAYER"].source_refs)
 
 
 if __name__ == "__main__":
