@@ -109,18 +109,12 @@ class AcademyReviewIntakeMetadataTests(unittest.TestCase):
 
 
 class Bp32AcademyStaffDirectoryTests(unittest.TestCase):
-    def test_resolves_only_registered_academy_registrar_and_commandant(self):
+    def test_role_catalogue_does_not_masquerade_as_personnel_assignment(self):
         directory = Bp32AcademyStaffDirectory()
-        self.assertEqual(
-            directory.resolve_active_npc("academy_registrar"),
-            "NPC-ACADEMY-REGISTRAR",
-        )
-        self.assertEqual(
-            directory.resolve_active_npc("academy_commandant"),
-            "NPC-ACADEMY-COMMANDANT",
-        )
+        self.assertIsNone(directory.resolve_active_npc("academy_registrar"))
+        self.assertIsNone(directory.resolve_active_npc("academy_commandant"))
 
-    def test_does_not_invent_or_resolve_unregistered_roles(self):
+    def test_unrecognised_roles_are_not_resolved(self):
         directory = Bp32AcademyStaffDirectory()
         self.assertIsNone(directory.resolve_active_npc("academy_hr_officer"))
         self.assertIsNone(directory.resolve_active_npc("ordinary_officer"))
@@ -145,7 +139,7 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.assertEqual(self.repo.enqueued[0][0], "application-1")
         self.assertEqual(self.repo.enqueued[0][2], "academy-hr-intake:application-1")
 
-    def test_live_bp32_staff_register_routes_to_existing_academy_npcs(self):
+    def test_unassigned_bp32_academy_posts_keep_application_waiting(self):
         workflow = AcademyRecruitmentWorkflow(
             self.repo, Bp32AcademyStaffDirectory(), self.hr, self.head,
             self.appointment,
@@ -154,12 +148,10 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
             "application-bp32-staff",
             now=datetime(2027, 1, 4, 10, tzinfo=timezone.utc),
         )
-        self.assertEqual(result, "appointed")
-        self.assertEqual(self.hr.calls[0][1], "NPC-ACADEMY-REGISTRAR")
-        self.assertEqual(self.head.calls[0][2], "NPC-ACADEMY-COMMANDANT")
-        self.assertEqual(
-            self.appointment.calls[0][1], "NPC-ACADEMY-COMMANDANT"
-        )
+        self.assertEqual(result, "awaiting_hr_staff")
+        self.assertEqual(self.hr.calls, [])
+        self.assertEqual(self.head.calls, [])
+        self.assertEqual(self.appointment.calls, [])
 
     def test_head_makes_final_decision_before_guarded_appointment(self):
         result = self.workflow.process_application(
