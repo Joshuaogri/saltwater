@@ -100,6 +100,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertEqual(result.npc_patrol_schedule_id, 62)
         self.assertIsNotNone(result.npc_patrol_schedule_handler)
         self.assertIsNotNone(result.npc_patrol_input_reader)
+        self.assertTrue(callable(result.npc_patrol_input_reader._authorize_bp42))
         self.assertIsNotNone(result.npc_patrol_activity_executor)
         self.assertIsNotNone(result.npc_patrol_route_feasibility)
         self.npc_patrol_registration.assert_called_once()
