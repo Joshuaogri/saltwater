@@ -13,7 +13,7 @@ class BP41Tests(unittest.TestCase):
         )
 
     def notification(self, **overrides):
-        values = dict(source_ref="incident:12", rule_id="rule:incident-update",
+        values = dict(source_ref="source:incident:12", rule_id="rule:incident-update",
                       recipient_ref="npc:officer:7", priority=Priority.WARNING,
                       title="Incident update", body="A source-referenced update.",
                       channel="in_game", actor_ref="npc-director:main",
