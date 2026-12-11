@@ -56,6 +56,7 @@ class SimulationDirector:
         max_events_per_cycle: int = 1,
         game_access_policy: GameAccessPolicy | None = None,
         director_actor: GameActor | None = None,
+        game_access_audit: InMemoryGameAccessAudit | None = None,
         incident_supervisor: object | None = None,
         investigation_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
@@ -98,7 +99,7 @@ class SimulationDirector:
             )
         if director_actor is not None and director_actor.kind != GameActorKind.NPC_DIRECTOR:
             raise SimulationDirectorError("the shared Simulation Director requires an NPC Director actor")
-        self.game_access_audit = InMemoryGameAccessAudit()
+        self.game_access_audit = game_access_audit or InMemoryGameAccessAudit()
         self.director_actor = director_actor or GameActor(
             "npc-director:main", GameActorKind.NPC_DIRECTOR
         )
