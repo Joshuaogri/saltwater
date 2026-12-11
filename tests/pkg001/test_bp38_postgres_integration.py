@@ -355,7 +355,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
 
 
     def test_bp19_interview_survives_a_new_command_store_instance(self):
-        store = PostgresInterviewStore(self.store)
+        store = PostgresInterviewStore(self.store, actor_ref="player:integration")
         interview = create_interview(
             interview_id=f"int-{uuid4().hex[:12]}",
             case_id="CASE-INTEGRATION",
@@ -375,10 +375,10 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         )
         store.save(active)
 
-        restored = PostgresInterviewStore(self.store).get(interview.interview_id)
+        restored = PostgresInterviewStore(self.store, actor_ref="player:integration").get(interview.interview_id)
         self.assertEqual(restored, active)
         self.assertIn(interview.interview_id, [
-            item.interview_id for item in PostgresInterviewStore(self.store).list()
+            item.interview_id for item in PostgresInterviewStore(self.store, actor_ref="player:integration").list()
         ])
 
 
