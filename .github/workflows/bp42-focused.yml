@@ -85,6 +85,7 @@ on:
       - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_redaction.py"
+      - "tests/pkg001/test_postgres_security_review.py"
       - "tests/pkg001/test_authorization.py"
       - "tests/pkg001/test_player_host_adapter.py"
       - "tests/pkg001/test_retired_player_serverless_routes.py"
@@ -253,6 +254,8 @@ jobs:
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp42_authorizer_binding_restores_nested_request_context -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP42 audit review and health-threshold policy tests
+        run: python -m unittest tests.pkg001.test_postgres_security_review -v
       - name: Run BP11 dispatch-board authorization tests
         run: python -m unittest tests.pkg001.test_bp11_dispatch_board -v
       - name: Run BP11 operator-console authorization tests
