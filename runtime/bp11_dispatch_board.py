@@ -152,6 +152,9 @@ class PostgresDispatchBoard:
             output = []
             for record in records:
                 linked = [f"incident:{record['incident_id']}"]
+                incident_ref = self._present_resource("incident", record.get("incident_ref"))
+                if incident_ref:
+                    linked.append(incident_ref)
                 unit_ref = self._present_resource("unit", record.get("lead_unit_id"))
                 if unit_ref:
                     linked.append(unit_ref)
