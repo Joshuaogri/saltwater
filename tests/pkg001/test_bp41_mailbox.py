@@ -238,6 +238,68 @@ class BP41MailboxTests(unittest.TestCase):
         with self.assertRaises(MailboxError):
             denied_source.open_message(item.message_id, actor_ref=self.player)
 
+    def test_bp38_record_adapter_always_receives_canonical_authorization_actor(self):
+        delegate = InMemoryRecordStore()
+        calls = {"create": [], "list": [], "correct": []}
+
+        class StrictRecordStore:
+            def create_record(self, *, authorization_actor_ref, **kwargs):
+                calls["create"].append(authorization_actor_ref)
+                return delegate.create_record(
+                    authorization_actor_ref=authorization_actor_ref, **kwargs
+                )
+
+            def list_records(self, owner_domain, record_type, *, actor_ref):
+                calls["list"].append(actor_ref)
+                return delegate.list_records(
+                    owner_domain, record_type, actor_ref=actor_ref
+                )
+
+            def correct_record(self, record_id, *, authorization_actor_ref, **kwargs):
+                calls["correct"].append(authorization_actor_ref)
+                return delegate.correct_record(
+                    record_id, authorization_actor_ref=authorization_actor_ref,
+                    **kwargs,
+                )
+
+        strict_store = StrictRecordStore()
+        mailbox = BP41MailboxService(
+            strict_store, self.player, lambda: self.tick[0],
+            lambda ref: ref == "person:1001", lambda ref: ref == "person:1001",
+            authorize=lambda actor, action, resource, purpose: True,
+        )
+        direct = mailbox.send(
+            "person:1001", "Shift update", "Please review.", actor_ref=self.player
+        )
+        npc = mailbox.receive_from_npc(
+            "person:1001", "Case update", "New source received.",
+            actor_ref="npc-director:main",
+        )
+        notification = mailbox.notify_completed_event(
+            type("Work", (), {
+                "event_id": 901, "event_code": "UNIT_DEPLOYMENT_ISSUED",
+                "source_ref": "deployment:901", "due_tick": self.tick[0],
+            })(),
+            self.tick[0], actor_ref="npc-director:main",
+        )
+
+        mailbox.list_folder("sent", actor_ref=self.player)
+        mailbox.list_folder("inbox", actor_ref=self.player)
+        mailbox.list_folder("notifications", actor_ref=self.player)
+        mailbox.mark_read(npc.message_id, actor_ref=self.player)
+        mailbox.archive(npc.message_id, actor_ref=self.player)
+
+        self.assertEqual(
+            calls["create"],
+            [self.player, "npc-director:main", "npc-director:main"],
+        )
+        self.assertTrue(calls["list"])
+        self.assertTrue(all(actor == self.player for actor in calls["list"]))
+        self.assertEqual(calls["correct"], [self.player, self.player])
+        self.assertEqual(direct.sender_ref, self.player)
+        self.assertEqual(npc.recipient_ref, self.player)
+        self.assertEqual(notification.recipient_ref, self.player)
+
     def test_mailbox_directory_and_send_reject_wrong_actor(self):
         with self.assertRaises(MailboxError):
             self.mailbox.list_recipients(actor_ref="npc-director:main")
