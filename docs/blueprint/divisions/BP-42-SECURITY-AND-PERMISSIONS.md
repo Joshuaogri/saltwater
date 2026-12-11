@@ -1521,3 +1521,10 @@ A confirmation UI and a complete approved production action list are still absen
 ## 141. BP42 ledger count update — 2026-12-11
 
 Following the sensitive-action step-up evidence, the 142-row ledger now records **2 VERIFIED**, **110 PARTIAL_EVIDENCE** and **30 OPEN_GAP**. SEC-AT-087 is now partial alongside SEC-AT-042; the step-up authorization gate is implemented and tested, but no end-user challenge route or production action list exists. BP42 remains PARTIAL / NOT VERIFIED.
+
+
+## 142. BP42-AT-08/13/14 — external-delivery fixture isolation regression — 2026-12-11
+
+A BP41 in-memory notification fixture test now blocks socket connection methods while exercising delivery-state recording. This verifies that the tested fixture records a provider receipt/status without opening an outbound network connection. BP41 focused verification #48785429221 completed SUCCESS on commit 2dadb3dac609647607b3aac107b4086634ac1881.
+
+**Limitations:** this is one fixture path only. It does not establish isolation for every test fixture, browser/player-facing surface or separately deployed external delivery adapter. SEC-AT-138 remains PARTIAL_EVIDENCE.
