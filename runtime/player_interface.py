@@ -62,6 +62,14 @@ class PlayerProfile:
 
 
 @dataclass(frozen=True, slots=True)
+class NPCInterviewPrompt:
+    """Minimum interview routing context; excludes player-held turns and source records."""
+    interview_id: str
+    state: str
+    current_tick: int
+
+
+@dataclass(frozen=True, slots=True)
 class CommandResult:
     ok: bool
     message: str
@@ -3314,8 +3322,13 @@ class PlayerCommandInterface:
                     return CommandResult(False, "NPC speaker must use an npc: reference.")
                 tick = self._advance_interview_tick()
                 try:
+                    prompt = NPCInterviewPrompt(
+                        interview_id=record.interview_id,
+                        state=record.state,
+                        current_tick=tick,
+                    )
                     response = self.npc_interview_responder(
-                        record, npc_ref, kind, question, tick
+                        prompt, npc_ref, kind, question, tick
                     )
                     if not isinstance(response, dict):
                         return CommandResult(False, "NPC Director returned no usable interview response.")
