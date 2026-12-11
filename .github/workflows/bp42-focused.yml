@@ -19,6 +19,7 @@ on:
       - "runtime/bp17_victims_witnesses.py"
       - "runtime/bp18_suspects_offenders.py"
       - "runtime/bp16_access.py"
+      - "runtime/bp16_player_service.py"
       - "runtime/bp34_finance.py"
       - "runtime/bp33_human_resources.py"
       - "runtime/bp31_professional_standards.py"
@@ -87,6 +88,7 @@ on:
       - "tests/pkg001/test_bp17_victims_witnesses.py"
       - "tests/pkg001/test_bp18_suspects_offenders.py"
       - "tests/pkg001/test_bp16_access.py"
+      - "tests/pkg001/test_bp16_player_commands.py"
       - "tests/pkg001/test_bp34_finance.py"
       - "tests/pkg001/test_bp33_human_resources.py"
       - "tests/pkg001/test_bp31_professional_standards.py"
@@ -146,7 +148,7 @@ jobs:
       - name: Install focused API/runtime dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp16_player_service.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
@@ -269,6 +271,12 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp34_finance -v
       - name: Run BP16 investigative output and hidden-truth tests
         run: python -m unittest tests.pkg001.test_bp16_access -v
+      - name: Run BP16 interview dialogue source authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_displays_bp19_owned_turns_without_copying_them_into_bp16 \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_composes_bp42_owner_read_with_player_facing_bp19_output \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_denies_turn_when_source_read_is_missing -v
       - name: Run BP18 suspect/offender authorization tests
         run: python -m unittest tests.pkg001.test_bp18_suspects_offenders -v
       - name: Run BP17 participant output authorization tests
