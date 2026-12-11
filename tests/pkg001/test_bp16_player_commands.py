@@ -71,6 +71,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read",
                 "investigation:INV-REPORT", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "export",
+                "investigation:INV-REPORT", "prepare_investigation_output", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "source:BP19:STATEMENT-REPORT", "investigation_output_source:report", True),
         ), InMemoryGameAccessAudit(), "bp16-report-output")
