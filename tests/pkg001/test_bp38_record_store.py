@@ -269,6 +269,20 @@ class BP38RecordStoreTests(unittest.TestCase):
             )
         self.assertEqual(calls, [])
 
+    def test_postgres_correction_denies_unreadable_existing_reference_before_connecting(self):
+        calls = []
+        def authorize(actor, action, resource, purpose):
+            return resource != "reference:case:CASE-1"
+        store = PostgresRecordStore(lambda: calls.append("connected"), authorize=authorize)
+        with self.assertRaisesRegex(RecordStoreError, "reference access denied"):
+            store.correct_record(
+                uuid4(), payload={"role": "updated"},
+                references=["case:CASE-1"], source_ref="source:bp18-2",
+                actor_ref="player", authorization_actor_ref="player:1",
+                recorded_tick=2, reason="correct", idempotency_key="bp38:deny:correct",
+            )
+        self.assertEqual(calls, [])
+
     def test_postgres_read_fails_when_source_permission_is_revoked(self):
         from uuid import uuid4
         def authorize(actor, action, resource, purpose):
