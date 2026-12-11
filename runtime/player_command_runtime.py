@@ -184,8 +184,11 @@ class PostgresPlayerCommandRuntime:
             return gateway.execute(credential, command_text)
         except PlayerContextError:
             return CommandResult(False, "Access denied.")
-        except Exception:
-            # Keep diagnostics in the private host logs; never expose SQL errors,
-            # credentials, or internal security details to the player.
-            logger.exception("Authenticated player command execution failed")
+        except Exception as exc:
+            # Do not place exception text or traceback locals in ordinary logs:
+            # database/provider errors can contain secrets or protected values.
+            logger.error(
+                "Authenticated player command execution failed (type=%s)",
+                type(exc).__name__,
+            )
             return CommandResult(False, "Command unavailable.")
