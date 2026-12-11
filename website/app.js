@@ -1027,7 +1027,6 @@ function setupUniversalLocationSearch(){
   viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
   item.node.style.paintOrder="stroke";item.node.style.stroke="#fff";item.node.style.strokeWidth="7px";item.node.style.fontWeight="bold";
   window.setTimeout(()=>{item.node.style.stroke="";item.node.style.strokeWidth="";item.node.style.fontWeight="";},1600);
-  const kind=item.kind||classify(item.label);
   status.textContent="Selected "+kind+": "+item.label+".";
   if(kind==="Road / junction"){
    const road=$("road-location-query");if(road){road.value=item.label;findRoadJunctions(item.label);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"});}
