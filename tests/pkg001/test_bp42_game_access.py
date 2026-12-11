@@ -74,6 +74,30 @@ class BP42GameAccessTests(unittest.TestCase):
                 payload={"title": "Restricted record"}, fields=("title",),
             )
 
+    def test_academy_director_record_grant_requires_pending_queue_scope(self):
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR, "read",
+                "record:police_personnel:personnel.file:*/academy-queue/pending*",
+                "canonical_record_read",
+            ),
+        ), InMemoryGameAccessAudit())
+        queued = "record:police_personnel:personnel.file:7a9f/academy-queue/pending"
+        self.assertTrue(policy.decide(
+            self.director, action="read", resource=queued,
+            purpose="canonical_record_read",
+        ).allowed)
+        self.assertTrue(policy.decide(
+            self.director, action="read",
+            resource=queued + "/field/applications",
+            purpose="canonical_record_read",
+        ).allowed)
+        self.assertFalse(policy.decide(
+            self.director, action="read",
+            resource="record:police_personnel:personnel.file:7a9f",
+            purpose="canonical_record_read",
+        ).allowed)
+
     def test_explicit_player_and_director_grants(self):
         self.assertTrue(self.policy.decide(self.player, action="case.inspect",
                                            resource="case/12", purpose="active_play").allowed)
