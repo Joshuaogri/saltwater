@@ -239,7 +239,9 @@ class PlayerCommandInterface:
     def _bp42_exhibits(self, exhibit_refs: tuple[str, ...], purpose: str) -> None:
         for exhibit_ref in dict.fromkeys(exhibit_refs):
             if isinstance(exhibit_ref, str) and exhibit_ref.strip():
-                self._bp42_require("read", f"exhibit:{exhibit_ref.strip()}", f"{purpose}:exhibit")
+                ref = exhibit_ref.strip()
+                self._bp42_require("read", f"exhibit:{ref}", f"{purpose}:exhibit")
+                self._bp42_require("read", f"source:{ref}", f"{purpose}:source")
 
     def _bp42_filter_fields(
         self, values: dict[str, Any], *, action: str, resource: str, purpose: str
