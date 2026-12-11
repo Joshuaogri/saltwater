@@ -786,11 +786,20 @@ Disposable PostgreSQL run [47660113216](https://github.com/Joshuaogri/saltwater/
 
 Proposal 0193 and runtime module runtime/bp10_access_node_connector.py add an explicit BP10 resolver from a BP02 access-point source identity to a BP02 road-node source identity. The database function accepts a mapping only when its geography release is the canonical operational release, the access point and road node both exist in BP02, the mapping is approved, physical access is verified, legal access is authorised, and the mapping is effective at the requested simulation tick. Missing, ambiguous, stale, rejected, unverified or conflicting mappings fail closed. The resolver is composed into the dispatcher application and has focused runtime and disposable-SQL acceptance tests.
 
-This does not convert BP04 geometric candidates into access rights. Proposal 0017 candidates remain unreviewed and cannot populate the approved connector table automatically. Approved connector records must be created only from explicit reviewed evidence. Proposal 0193 is applied only by the disposable PostgreSQL validation workflow; production Neon remains untouched.
+This does not convert BP04 geometric candidates into access rights. Proposal 0017 candidates remain unreviewed and cannot populate the approved connector table automatically. Approved connector records must be created only from explicit reviewed evidence. Proposal 0193 is applied by the disposable PostgreSQL validation workflow and, after isolated validation, to the separate Neon game-runtime branch. The Neon default production branch remains untouched.
 
 The complete PAT-001–PAT-090 scenario ownership register and evidence mapping now lives in BP-10-PAT-TRACEABILITY.md. It separates BP10-owned patrol behaviour from BP01–BP09/BP11–BP44 interface ownership and records the consolidated acceptance gate. It is a reconciliation register, not a pass declaration.
 
 **Disposition:** the BP02 graph/travel-policy provider is composed into NPC route feasibility; access-point mapping registration is evidence-gated and correctly has no rows where no approved source evidence exists; stateful shift handover, coverage variance and field-report/review acceptance are exercised by the disposable PostgreSQL workflow. Final division status is governed by the successful consolidated SQL and corrected fast-feedback gates, not by the existence of unsupported access mappings.
+
+
+### Neon game-runtime connector installation (2026-12-12)
+
+The game-runtime branch `br-small-frog-bdu9xqr9` now has the scheduler/event-dispatch prerequisites (0045/0046), the BP30 authority-record contract (0067), and the BP10 access-node connector (0193). The connector's immutable trigger is self-contained, so it does not require installing the wider BP10 field-activity subsystem solely for that trigger. The focused SQL acceptance passed on the game-runtime branch. A disposable branch also passed a positive registration, event-work creation and exact resolver lookup using clearly labelled test-only BP30 fixtures.
+
+The runtime branch contains 2,948 BP02 access-point records and 367 canonical road nodes. All 2,948 access-point records are still explicitly marked as unreviewed building-boundary or relocated-boundary candidates, with `UNREVIEWED_PROXIMITY_ONLY_NOT_A_CONFIRMED_ROUTE`; the connector table therefore correctly contains zero approved rows. A live resolver request for one such access point fails closed. No mapping, physical-entry verification, legal-access approval or evidence was fabricated. Direct canonical BP02 road-node navigation remains available; access-point endpoints become routable only after genuine reviewed evidence and BP30 authority are recorded.
+
+The Neon default production branch `br-still-cloud-bdvaw8u4` was not modified. No BP02 data was re-uploaded. The existing `sw_ops.schema_migration` ledger on the runtime branch remains a sparse historical ledger (versions 1, 2, 40–44 and 102); its pre-existing gaps and the 0102 naming discrepancy were not silently rewritten as part of this connector installation.
 
 
 ## 29. Concrete NPC patrol runtime integration (2026-12-06)
@@ -801,7 +810,7 @@ The reader also checks the selected officer's own current, verified qualificatio
 
 Focused database-free tests cover eligibility inputs, route rejection, no-candidate behaviour, durable writer identity/idempotency and changed-readiness rejection. Fast-feedback run 47637991605 passed all seven jobs; the follow-on canonical-node resolver regression run 47638048412 also passed all seven jobs. Disposable SQL acceptance for proposal 0193 passed its connector install and fail-closed test steps in run 47637924035; that overall run later failed in the separate persisted officer-session integration step, so no whole-workflow pass is claimed.
 
-The route-feasibility boundary still requires the trusted host to supply the current BP02 graph snapshot and approved travel-policy inputs. No candidate connector mapping is inferred from BP04 geometric proximity. No production Neon change was made.
+The route-feasibility boundary still requires the trusted host to supply the current BP02 graph snapshot and approved travel-policy inputs. No candidate connector mapping is inferred from BP04 geometric proximity. The game-runtime Neon branch now has the 0045 scheduler, 0046 event-dispatch, 0067 BP30 authority-record dependencies and the self-contained 0193 connector. Its live SQL acceptance passed; a positive registration/resolution cycle passed on an isolated branch. The default production branch was not modified.
 
 
 ## 30. Authoritative NPC routing, reports and PAT acceptance gate (2026-12-06)
@@ -861,5 +870,5 @@ BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcom
 - The stateful BP10 activity acceptance exercises Director-managed handover between distinct active outgoing/incoming deployments and separate NPC crew members, including accepted and declined outcomes; the outgoing deployment retains responsibility on decline.
 - The final PAT matrix test confirms 90/90 unique source scenarios, exact source wording, valid owner/interface semantics and existing evidence paths: 34 BP10-owned passes and 56 BP10-side interface passes.
 
-**BP10 IMPLEMENTATION COMPLETE.** The 56 interface passes certify BP10's own boundary only; they do not claim that receiving divisions' downstream work is complete. No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints correctly remain fail-closed. Direct canonical BP02 road-node routes remain usable. Production Neon remains untouched; no production migration, seed, import or other write was performed.
+**BP10 IMPLEMENTATION COMPLETE.** The 56 interface passes certify BP10's own boundary only; they do not claim that receiving divisions' downstream work is complete. No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints correctly remain fail-closed. Direct canonical BP02 road-node routes remain usable. The Neon default production branch remains untouched; the separate game-runtime branch now has the BP10 connector mechanism, but no unreviewed access-point mapping has been approved or inserted.
 
