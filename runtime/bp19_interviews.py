@@ -280,12 +280,16 @@ class PostgresInterviewStore:
     OWNER_DOMAIN = "investigations"
     RECORD_TYPE = "interview.session"
 
-    def __init__(self, record_store):
+    def __init__(self, record_store, *, actor_ref: str):
         if not callable(getattr(record_store, "create_record", None)) or not callable(
             getattr(record_store, "correct_record", None)
         ) or not callable(getattr(record_store, "find_by_reference", None)):
             raise InterviewError("BP38 record store does not support interview persistence")
+        if (not isinstance(actor_ref, str)
+                or not (actor_ref.startswith("player:") or actor_ref.startswith("npc-director:"))):
+            raise InterviewError("a canonical BP42 actor reference is required")
         self._records = record_store
+        self._actor_ref = actor_ref
 
     @staticmethod
     def _reference(interview_id):
@@ -319,15 +323,15 @@ class PostgresInterviewStore:
             raise InterviewError("BP38 record store does not support interview listing")
         return tuple(
             self._decode(item.payload())
-            for item in list_records(self.OWNER_DOMAIN, self.RECORD_TYPE)
+            for item in list_records(self.OWNER_DOMAIN, self.RECORD_TYPE, actor_ref=self._actor_ref)
         )
 
     def get(self, interview_id):
         reference = self._reference(interview_id)
-        matches = self._records.find_by_reference(reference)
+        matches = self._records.find_by_reference(reference, actor_ref=self._actor_ref)
         if not matches:
             return None
-        record = self._records.get_record(matches[-1].record_id)
+        record = self._records.get_record(matches[-1].record_id, actor_ref=self._actor_ref)
         interview = self._decode(record.payload())
         if interview.interview_id != interview_id:
             raise InterviewError("stored interview reference does not match its ID")
