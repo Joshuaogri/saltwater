@@ -209,6 +209,12 @@ class SimulationDirector:
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
+                    "academy.recruit.appoint",
+                    "academy-application:*",
+                    "academy_appointment",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
                     "read",
                     "record:police_personnel:personnel.file:*/academy-queue/pending*",
                     "canonical_record_read",
@@ -269,7 +275,7 @@ class SimulationDirector:
                 ),
             ),
             self.game_access_audit,
-            policy_version="bp42-director-baseline-4",
+            policy_version="bp42-director-baseline-5",
         )
 
     def deliver_player_message(self, sender_person_ref: str, subject: str, body: str):
