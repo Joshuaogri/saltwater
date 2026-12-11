@@ -1,0 +1,33 @@
+name: Academy recruitment focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/academy_recruitment.py"
+      - "api/server.py"
+      - "tests/test_academy_recruitment.py"
+      - ".github/workflows/academy-recruitment-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: academy-recruitment-focused-main
+  cancel-in-progress: false
+
+jobs:
+  academy-recruitment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Academy recruitment and API host
+        run: python -m compileall -q runtime/academy_recruitment.py api/server.py
+      - name: Run Academy NPC recruitment workflow tests
+        run: python -m unittest tests.test_academy_recruitment -v
