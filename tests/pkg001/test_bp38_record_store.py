@@ -256,7 +256,7 @@ class BP38RecordStoreTests(unittest.TestCase):
     def test_postgres_create_denies_unreadable_linked_reference_before_connecting(self):
         calls = []
         def authorize(actor, action, resource, purpose):
-            return resource != "case:CASE-1"
+            return resource != "reference:case:CASE-1"
         store = PostgresRecordStore(lambda: calls.append("connected"), authorize=authorize)
         with self.assertRaisesRegex(RecordStoreError, "reference access denied"):
             store.create_record(
