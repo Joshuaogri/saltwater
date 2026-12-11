@@ -21,7 +21,25 @@ on:
       - "runtime/bp33_human_resources.py"
       - "runtime/bp31_professional_standards.py"
       - "runtime/bp36_postgres_authorization.py"
-      - "runtime/bp32_training.py runtime/bp19_interviews.py runtime/bp20_surveillance.py runtime/bp24_forensic_examination.py runtime/bp25_arrests_warrants.py runtime/bp26_custody_detention.py runtime/bp27_legal_processes.py runtime/bp28_courts_outcomes.py runtime/bp29_corrections.py runtime/bp04_police_access.py runtime/bp11_dispatch_board.py runtime/bp11_operator_console.py runtime/bp11_text_records.py runtime/bp11_emergency_override.py runtime/bp09_resource_service.py runtime/bp10_field_activity_read.py runtime/bp12_incident_service.py runtime/bp12_incident_location_history.py runtime/bp12_incident_operational_events.py"
+      - "runtime/bp32_training.py"
+      - "runtime/bp19_interviews.py"
+      - "runtime/bp20_surveillance.py"
+      - "runtime/bp24_forensic_examination.py"
+      - "runtime/bp25_arrests_warrants.py"
+      - "runtime/bp26_custody_detention.py"
+      - "runtime/bp27_legal_processes.py"
+      - "runtime/bp28_courts_outcomes.py"
+      - "runtime/bp29_corrections.py"
+      - "runtime/bp04_police_access.py"
+      - "runtime/bp11_dispatch_board.py"
+      - "runtime/bp11_operator_console.py"
+      - "runtime/bp11_text_records.py"
+      - "runtime/bp11_emergency_override.py"
+      - "runtime/bp09_resource_service.py"
+      - "runtime/bp10_field_activity_read.py"
+      - "runtime/bp12_incident_service.py"
+      - "runtime/bp12_incident_location_history.py"
+      - "runtime/bp12_incident_operational_events.py"
       - "runtime/bp41_mailbox.py"
       - "runtime/bp12_incident_operational_events.py"
       - "runtime/bp12_incident_location_history.py"
@@ -33,6 +51,7 @@ on:
       - "runtime/bp11_operator_console.py"
       - "runtime/bp11_dispatch_board.py"
       - "runtime/application.py"
+      - "runtime/player_command_runtime.py"
       - "api/player/bootstrap.py"
       - "api/player/command.py"
       - "api/server.py"
@@ -47,6 +66,7 @@ on:
       - "tests/pkg001/test_player_api_bootstrap.py"
       - "tests/pkg001/test_player_application.py"
       - "tests/pkg001/test_player_interface.py"
+      - "tests/pkg001/test_player_command_runtime.py"
       - "tests/pkg001/test_bp23_evidence_management.py"
       - "tests/pkg001/test_bp21_intelligence.py"
       - "tests/pkg001/test_bp22_crime_scenes.py"
@@ -85,6 +105,7 @@ on:
       - "website/api/bp04-search.js"
       - "website/tests/bp42-output-routes.test.js"
       - "website/tests/bp42-browser-output.test.js"
+      - "website/app.js"
       - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
       - ".github/workflows/bp42-focused.yml"
   workflow_dispatch:
@@ -106,13 +127,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp32_training.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp32_training.py runtime/player_command_runtime.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run authenticated session authorization tests
         run: python -m unittest tests.pkg001.test_authorization -v
+      - name: Run authenticated player command runtime and secret-safe logging tests
+        run: python -m unittest tests.pkg001.test_player_command_runtime -v
       - name: Run trusted player host-boundary tests
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run retired legacy player serverless route tests
