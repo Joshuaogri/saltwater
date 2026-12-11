@@ -176,6 +176,7 @@ class PostgresPlayerApplication:
     specialist_workflow: PostgresBP16SpecialistWorkflowService | None = None
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
+    academy_recruitment_supervisor: Any | None = None
     social_context: BP36PostgresWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
 
@@ -438,6 +439,7 @@ def create_postgres_player_application(
     npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
+    academy_recruitment_supervisor: Any | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
     npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
@@ -485,6 +487,10 @@ def create_postgres_player_application(
         raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
     if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
         raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
+    if academy_recruitment_supervisor is not None and not callable(
+        getattr(academy_recruitment_supervisor, "run_cycle", None)
+    ):
+        raise TypeError("academy_recruitment_supervisor must provide run_cycle(world_tick=...)")
     if npc_investigation_task_action_provider is not None:
         if not callable(npc_investigation_task_action_provider):
             raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
@@ -804,6 +810,7 @@ def create_postgres_player_application(
         max_schedules_per_cycle=100,
         incident_supervisor=incident_supervisor,
         investigation_supervisor=npc_investigation_supervisor,
+        academy_recruitment_supervisor=academy_recruitment_supervisor,
         bp41_mailbox=bp41_mailbox,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
@@ -846,6 +853,7 @@ def create_postgres_player_application(
         specialist_workflow=specialist_workflow,
         npc_investigation_supervisor=npc_investigation_supervisor,
         npc_investigation_task_service=npc_investigation_task_service,
+        academy_recruitment_supervisor=academy_recruitment_supervisor,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
