@@ -1,0 +1,71 @@
+name: Saltwater Chromium smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/saltwater-chromium-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Test live Saltwater website and player API
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage();
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+
+          try {
+            const response = await page.goto('https://joshuaogri.github.io/saltwater/', {
+              waitUntil: 'domcontentloaded',
+              timeout: 45000
+            });
+            if (!response || !response.ok()) {
+              throw new Error(`Website returned HTTP ${response?.status() ?? 'no response'}`);
+            }
+
+            await page.waitForTimeout(3000);
+            const body = await page.locator('body').innerText();
+            if (!body.trim()) throw new Error('Website rendered an empty page');
+
+            const api = await page.request.get('https://saltwater-player-api.onrender.com/health', {
+              timeout: 30000
+            });
+            if (!api.ok()) throw new Error(`Player API health returned HTTP ${api.status()}`);
+            const health = await api.json();
+            if (health.ok !== true) throw new Error('Player API health response was not ok');
+
+            if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
+
+            console.log('PASS: Chromium loaded the live Saltwater website.');
+            console.log('PASS: Player API health endpoint responded successfully.');
+            console.log('PASS: No uncaught page JavaScript errors detected.');
+          } finally {
+            await browser.close();
+          }
+          NODE
