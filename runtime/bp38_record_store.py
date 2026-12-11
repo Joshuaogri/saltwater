@@ -292,10 +292,29 @@ class PostgresRecordStore:
     called. The caller supplies the authorised database connection.
     """
 
-    def __init__(self, connect):
+    def __init__(self, connect, authorize):
         if not callable(connect):
             raise RecordStoreError("a PostgreSQL connection factory is required")
+        if not callable(authorize):
+            raise RecordStoreError("a trusted BP42 authorizer is required")
         self._connect = connect
+        self._authorize = authorize
+
+    def _require_read(self, actor_ref: str, record: CanonicalRecord) -> None:
+        actor = InMemoryRecordStore._actor(actor_ref)
+        if self._authorize(actor, "read", f"record:{record.record_id}",
+                           "canonical_record_read") is not True:
+            raise RecordStoreError("record access denied")
+        if self._authorize(actor, "read", f"source:{record.source_ref}",
+                           "canonical_record_source") is not True:
+            raise RecordStoreError("record source access denied")
+
+    def _require_list(self, actor_ref: str, action: str, resource: str,
+                      purpose: str) -> str:
+        actor = InMemoryRecordStore._actor(actor_ref)
+        if self._authorize(actor, action, resource, purpose) is not True:
+            raise RecordStoreError("record access denied")
+        return actor
 
     def create_record(
         self, *, owner_domain, record_type, schema_version, payload,
@@ -525,7 +544,7 @@ class PostgresRecordStore:
             conn.close()
 
 
-    def get_record(self, record_id: UUID) -> CanonicalRecord:
+    def get_record(self, record_id: UUID, *, actor_ref: str) -> CanonicalRecord:
         """Read the latest version in an append-only record history."""
         if not isinstance(record_id, UUID):
             raise RecordStoreError("record_id must be a UUID")
@@ -558,18 +577,22 @@ class PostgresRecordStore:
                     raise RecordStoreError("record does not exist")
                 payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
                 refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
-                return CanonicalRecord(
+                record = CanonicalRecord(
                     row[0],row[1],row[2],row[3],row[4],
                     json.dumps(payload,ensure_ascii=False,sort_keys=True,
                                separators=(",",":"),allow_nan=False),
                     tuple(refs),row[7],row[8],row[9],row[10],row[11],
                 )
+                self._require_read(actor_ref, record)
+                return record
         finally:
             conn.close()
 
-    def find_by_reference(self, typed_ref: str) -> tuple[CanonicalRecord, ...]:
+    def find_by_reference(self, typed_ref: str, *, actor_ref: str) -> tuple[CanonicalRecord, ...]:
         """List latest canonical records carrying one exact typed reference."""
         ref = InMemoryRecordStore._text(typed_ref, "typed_ref", _REF, 160)
+        actor = self._require_list(actor_ref, "find", f"reference:{ref}",
+                                   "canonical_record_lookup")
         conn = self._connect()
         try:
             with conn.cursor() as cur:
@@ -592,21 +615,29 @@ class PostgresRecordStore:
                 for row in rows:
                     payload = row[5] if not isinstance(row[5], str) else json.loads(row[5])
                     refs = row[6] if not isinstance(row[6], str) else json.loads(row[6])
-                    records.append(CanonicalRecord(
+                    record = CanonicalRecord(
                         row[0],row[1],row[2],row[3],row[4],
                         json.dumps(payload,ensure_ascii=False,sort_keys=True,
                                    separators=(",",":"),allow_nan=False),
                         tuple(refs),row[7],row[8],row[9],row[10],row[11],
-                    ))
+                    )
+                    try:
+                        self._require_read(actor, record)
+                    except RecordStoreError:
+                        continue
+                    records.append(record)
                 return tuple(records)
         finally:
             conn.close()
 
 
-    def list_records(self, owner_domain: str, record_type: str) -> tuple[CanonicalRecord, ...]:
+    def list_records(self, owner_domain: str, record_type: str, *, actor_ref: str) -> tuple[CanonicalRecord, ...]:
         """List latest records for one owner/type without exposing historical duplicates."""
         owner = InMemoryRecordStore._text(owner_domain, "owner_domain", _DOMAIN, 48)
         kind = InMemoryRecordStore._text(record_type, "record_type", _TYPE, 64)
+        actor = self._require_list(actor_ref, "list",
+                                   f"record-set:{owner}:{kind}",
+                                   "canonical_record_list")
         conn = self._connect()
         try:
             with conn.cursor() as cur:
