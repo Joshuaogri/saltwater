@@ -160,8 +160,11 @@ jobs:
             if (JSON.stringify(savedPoint).includes("chromium-disposable-session")) {
               throw new Error("Resume point must never contain the session credential");
             }
+            // Start the fresh unauthenticated page at the sign-in route while
+            // retaining the separately saved last-workspace resume point.
+            await page.evaluate(() => history.replaceState(null, "", "#console"));
             await page.reload({ waitUntil: "domcontentloaded" });
-            await page.locator("#player-access-key").waitFor({ state: "visible" });
+            await page.locator("#player-access-key").waitFor({ state: "visible", timeout: 15000 });
             await page.locator("#player-access-key").fill("disposable-chromium-test-key-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.locator("#bp41-refresh").waitFor({ state: "visible", timeout: 10000 });
