@@ -27,6 +27,40 @@ class BP28PlayerCommandTests(unittest.TestCase):
             result = self.interface.execute(command)
             self.assertTrue(result.ok, result.message)
 
+    def test_court_show_and_material_require_record_person_and_source_permissions(self):
+        self._file_charge()
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(self.interface.execute("court receive CP-SECURE LR-1 FILING-1").ok)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "court:CP-SECURE"
+            )
+        )
+        denied_case = self.interface.execute("court show CP-SECURE")
+        self.assertFalse(denied_case.ok)
+        self.assertIn("BP42 access denied", denied_case.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "court:CP-SECURE", "case:CASE-1", "person:PERSON-1"
+                }
+            )
+        )
+        shown = self.interface.execute("court show CP-SECURE")
+        self.assertTrue(shown.ok, shown.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp28.court.material"
+        )
+        denied_material = self.interface.execute(
+            'court material CP-SECURE EVIDENCE-SECURE ADMITTED "Admit evidence"'
+        )
+        self.assertFalse(denied_material.ok)
+        self.assertIn("BP42 access denied", denied_material.message)
+        self.assertEqual(self.interface._court_proceedings["CP-SECURE"].material_refs, ())
+
     def test_court_command_grammar(self):
         for command in (
             "court list",
