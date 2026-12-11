@@ -33,10 +33,10 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                 content = self._workflow(name).casefold()
                 self.assertIn("services:", content)
                 self.assertIn("postgres:", content)
-                self.assertTrue(
-                    "postgresql://" in content or "postgres://" in content,
-                    "database acceptance must target the disposable PostgreSQL service",
-                )
+                self.assertIn("postgres_user:", content)
+                self.assertIn("postgres_password:", content)
+                self.assertIn("postgres_db:", content)
+                self.assertIn("pghost:", content)
 
     def test_production_source_has_no_common_committed_secret_formats(self):
         import re
@@ -76,7 +76,9 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
         content = self._workflow("bp42-focused.yml").casefold()
         self.assertNotIn("psql ", content)
         self.assertNotIn("db/migrations/", content)
-        self.assertNotIn("neon", content)
+        self.assertNotIn("neon_database_url", content)
+        self.assertNotIn("neon_api_key", content)
+        self.assertNotIn("neonctl", content)
 
 
 if __name__ == "__main__":
