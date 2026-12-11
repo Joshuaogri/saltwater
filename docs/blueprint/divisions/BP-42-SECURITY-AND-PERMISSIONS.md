@@ -1575,3 +1575,10 @@ SEC-AT-065 now has PARTIAL_EVIDENCE. The legacy geography search endpoint is ret
 SEC-AT-064 now has PARTIAL_EVIDENCE. The BP36 PostgreSQL authorization adapter binds player and NPC Director actor references to verified BP42 principals and passes the requested resource/action/purpose to the central grant provider. BP42 also supports field-level authorization for labels/fields. BP42 focused verification #48784771382 passed the BP36 authorization and field-projection tests.
 
 **Limitations:** no end-to-end relationship graph consumer test currently proves that every node, edge and label is filtered independently across a complete graph. SEC-AT-064 remains PARTIAL_EVIDENCE.
+
+
+## 150. BP42-AT-10/13 — no-store player output and immediate grant rechecks — 2026-12-11
+
+SEC-AT-067 and SEC-AT-068 now have PARTIAL_EVIDENCE. The inspected player/API surfaces apply private/no-store headers, and browser-output tests reject persistent client output. The PostgreSQL authorization adapters re-read current principal, session, role and grant state for each decision; the disposable PostgreSQL test proves role revocation affects an existing session immediately. BP42 focused verification #48784771382 and BP42 focused disposable PostgreSQL acceptance #48785701318 passed.
+
+**Limitations:** this does not inventory or prove partitioning/invalidation for every external CDN, proxy, application or derived-data cache. Both criteria remain PARTIAL_EVIDENCE.
