@@ -255,6 +255,49 @@ class PostgresBP16PlayerService:
         except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
             raise BP16PlayerServiceError(str(exc)) from exc
 
+    def show_report(self, investigation_id: str, report_id: str) -> str:
+        """Render an authorised BP16 assessment draft without copying source content."""
+        inv = self._read(investigation_id)
+        report = next((item for item in inv.items
+            if item.record_id == report_id and item.kind == "CHRONOLOGY_NOTE"
+            and dict(item.attributes).get("record_type") == "INTERNAL_ASSESSMENT_DRAFT"), None)
+        if report is None:
+            raise BP16PlayerServiceError("Investigation report not found or not accessible.")
+        attributes = dict(report.attributes)
+        versions = attributes.get("source_versions")
+        if not isinstance(versions, Mapping) or not versions:
+            raise BP16PlayerServiceError("Investigation report has no verified source-version basis.")
+        payload = {
+            "report_id": report.record_id,
+            "author_ref": attributes.get("author_ref"),
+            "as_of_tick": attributes.get("as_of_tick"),
+            "scope": attributes.get("scope"),
+            "summary": attributes.get("summary"),
+            "source_versions": dict(versions),
+            "limitations": tuple(attributes.get("limitations", ())),
+            "classification": attributes.get("classification"),
+            "adjudicated_fact": False,
+            "derived_assessment": True,
+        }
+        safe = prepare_investigation_output(
+            self._policy, actor_ref="player", investigation_id=investigation_id,
+            channel="report", purpose="view_investigation", payload=payload,
+            source_refs=tuple(versions.keys()),
+        )
+        lines = [
+            f"Report {safe['report_id']} | {safe['classification']} | Derived assessment",
+            f"Author: {safe['author_ref']} | As of tick: {safe['as_of_tick']}",
+            f"Scope: {safe['scope']}",
+            f"Summary: {safe['summary']}",
+            "Source versions:",
+        ]
+        lines.extend(f"- {source_ref} @ {version}"
+                     for source_ref, version in sorted(safe["source_versions"].items()))
+        lines.append("Limitations:")
+        lines.extend(f"- {limitation}" for limitation in safe["limitations"])
+        lines.append("This is an internal assessment, not a finding of truth or guilt.")
+        return chr(10).join(lines)
+
     def show_interview(self, investigation_id: str, request_id: str) -> str:
         """Display BP19 interview turns and the exact owner snapshot version."""
         if self._specialist_workflow is None or not callable(
