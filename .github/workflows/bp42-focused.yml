@@ -104,6 +104,7 @@ on:
       - "tests/pkg001/test_bp19_interviews.py"
       - "tests/pkg001/test_bp20_surveillance.py"
       - "tests/pkg001/test_bp24_forensic_examination.py"
+      - "tests/pkg001/test_bp24_player_interface.py"
       - "tests/pkg001/test_bp25_arrests_warrants.py"
       - "tests/pkg001/test_bp25_player_interface.py"
       - "tests/pkg001/test_bp26_custody_detention.py"
@@ -274,6 +275,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp25_player_interface -v
       - name: Run BP24 forensic disclosure authorization tests
         run: python -m unittest tests.pkg001.test_bp24_forensic_examination -v
+      - name: Run BP24 forensic player authorization tests
+        run: python -m unittest tests.pkg001.test_bp24_player_interface -v
       - name: Run BP20 surveillance disclosure authorization tests
         run: python -m unittest tests.pkg001.test_bp20_surveillance -v
       - name: Run BP19 interview disclosure authorization tests
