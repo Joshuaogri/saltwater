@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -57,6 +58,15 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
         self.repository = PostgresAcademyRecruitmentRepository(
             self.store, tick_reader=lambda: 10,
         )
+
+    def test_api_submission_persists_the_queue_reference_on_new_personnel_files(self):
+        source = Path("api/server.py").read_text(encoding="utf-8")
+        start = source.index('@app.post("/api/player/recruit-application")')
+        end = source.index('@app.get("/api/player/recruit-application")', start)
+        submit = source[start:end]
+        self.assertIn("application_references = academy_application_record_references(", submit)
+        self.assertIn("references=application_references,", submit)
+        self.assertNotIn("references=(person_ref,),", submit)
 
     def test_hr_queue_is_discovered_from_personnel_file_reference(self):
         self.repository.enqueue_for_hr(
