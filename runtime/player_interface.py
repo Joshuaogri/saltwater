@@ -2416,16 +2416,28 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
+                self._bp42_require("list", "training:register", "bp32_training:list")
                 lines = [
                     f"COURSE {c.course_ref}@{c.version} | {c.title} | qualification {c.qualification_ref or 'none'}"
                     for c in self._training_courses.values()
                 ]
-                lines.extend(
-                    f"LEARNER {r.record_id} | {r.person_ref} | {r.course_ref}@{r.course_version} | {r.status}"
-                    for r in self._training_records.values()
-                )
+                for record in self._training_records.values():
+                    if (
+                        self._bp42_allowed("read", f"training-record:{record.record_id}",
+                                           "bp32_training:list:record")
+                        and self._bp42_allowed("read", f"person:{record.person_ref}",
+                                               "bp32_training:list:person")
+                    ):
+                        lines.append(
+                            f"LEARNER {record.record_id} | {record.person_ref} | "
+                            f"{record.course_ref}@{record.course_version} | {record.status}"
+                        )
                 return CommandResult(True, "\n".join(lines) if lines else "No training courses or learner records.")
             if action == "course":
+                self._bp42_require(
+                    "bp32.training.course.register", "training:catalogue",
+                    "bp32_training:course_registration",
+                )
                 course_ref, version, title, approval_ref, qualification_ref, qualification_version, reason = arguments[1:]
                 key = (course_ref, version)
                 if key in self._training_courses:
@@ -2444,6 +2456,12 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Course {course_ref} version {version} registered.")
             if action == "enrol":
                 record_id, person_ref, course_ref, version, reason = arguments[1:]
+                self._bp42_require(
+                    "bp32.training.enrol", f"person:{person_ref}", "bp32_training:enrol"
+                )
+                self._bp42_require(
+                    "read", f"person:{person_ref}", "bp32_training:enrol:person"
+                )
                 if record_id in self._training_records:
                     return CommandResult(False, "That learner record ID already exists.")
                 course = self._training_courses.get((course_ref, version))
@@ -2457,10 +2475,24 @@ class PlayerCommandInterface:
                 )
                 self._save_training_record(record)
                 return CommandResult(True, f"{person_ref} enrolled on {course_ref} version {version}.")
+            if action not in {"show", "attendance", "complete", "assess", "award", "withdraw"}:
+                return CommandResult(False, "Unsupported training action.")
             record_id = arguments[1]
+            if action == "show":
+                self._bp42_require(
+                    "read", f"training-record:{record_id}", "bp32_training:show"
+                )
+            else:
+                self._bp42_require(
+                    f"bp32.training.{action}", f"training-record:{record_id}",
+                    f"bp32_training:{action}",
+                )
             learner = self._training_records.get(record_id)
             if learner is None:
                 return CommandResult(False, "Training learner record not found.")
+            self._bp42_require(
+                "read", f"person:{learner.person_ref}", "bp32_training:learner"
+            )
             if action == "show":
                 course = self._training_courses[(learner.course_ref, learner.course_version)]
                 valid = qualification_is_valid(learner, tick=learner.events[-1].tick)
