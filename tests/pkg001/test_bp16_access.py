@@ -64,7 +64,7 @@ class BP16AccessTests(unittest.TestCase):
         grants.extend(
             GameGrant(GameActorKind.PLAYER, "read", "source:BP19:STMT-1",
                       f"investigation_output_source:{channel}", True)
-            for channel in channels if channel != "dialogue"
+            for channel in channels
         )
         policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
                                   policy_version="bp16-output-test")
@@ -73,7 +73,7 @@ class BP16AccessTests(unittest.TestCase):
                 result = prepare_investigation_output(policy, actor_ref="player",
                     investigation_id="INV-1", channel=channel, purpose=channel,
                     payload={"summary":"Unverified lead", "sources":["BP19:STMT-1"]},
-                    source_refs=("BP19:STMT-1",) if channel != "dialogue" else ())
+                    source_refs=("BP19:STMT-1",))
                 self.assertEqual(result["summary"], "Unverified lead")
         for payload in (
             {"hidden_truth":{"culprit":"PERSON-9"}},
@@ -85,6 +85,18 @@ class BP16AccessTests(unittest.TestCase):
                     prepare_investigation_output(policy, actor_ref="player",
                         investigation_id="INV-1", channel="report", purpose="report",
                         payload=payload)
+
+    def test_dialogue_output_cannot_skip_explicit_source_references(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "investigation:INV-1",
+                      "dialogue"),
+        ), InMemoryGameAccessAudit())
+        with self.assertRaises(BP16AccessError):
+            prepare_investigation_output(
+                policy, actor_ref="player", investigation_id="INV-1",
+                channel="dialogue", purpose="dialogue",
+                payload={"answer": "A source-backed answer"},
+            )
 
     def test_output_source_requires_its_own_bp42_read_grant(self):
         audit = InMemoryGameAccessAudit()
