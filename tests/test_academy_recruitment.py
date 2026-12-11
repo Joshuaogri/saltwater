@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from runtime.academy_recruitment import (
-    AcademyRecruitmentWorkflow, HRRecommendation, HeadDecision,
+    AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory, HRRecommendation, HeadDecision,
 )
 
 
@@ -43,7 +43,7 @@ class Repository:
 class Staff:
     def __init__(self, roles=None):
         self.roles = roles or {
-            "academic_registrar": "person:101",
+            "academy_registrar": "person:101",
             "academy_commandant": "person:102",
         }
 
@@ -82,6 +82,24 @@ class Appointment:
             self.fail_once = False
             raise RuntimeError("temporary appointment service failure")
 
+
+
+class Bp32AcademyStaffDirectoryTests(unittest.TestCase):
+    def test_resolves_only_registered_academy_registrar_and_commandant(self):
+        directory = Bp32AcademyStaffDirectory()
+        self.assertEqual(
+            directory.resolve_active_npc("academy_registrar"),
+            "NPC-ACADEMY-REGISTRAR",
+        )
+        self.assertEqual(
+            directory.resolve_active_npc("academy_commandant"),
+            "NPC-ACADEMY-COMMANDANT",
+        )
+
+    def test_does_not_invent_or_resolve_unregistered_roles(self):
+        directory = Bp32AcademyStaffDirectory()
+        self.assertIsNone(directory.resolve_active_npc("academy_hr_officer"))
+        self.assertIsNone(directory.resolve_active_npc("ordinary_officer"))
 
 
 class AcademyRecruitmentWorkflowTests(unittest.TestCase):
@@ -136,7 +154,7 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
 
     def test_missing_head_does_not_repeat_completed_hr_review(self):
         workflow = AcademyRecruitmentWorkflow(
-            self.repo, Staff({"academic_registrar": "person:101"}),
+            self.repo, Staff({"academy_registrar": "person:101"}),
             self.hr, self.head, self.appointment,
         )
         self.assertEqual(workflow.process_application("application-6"), "awaiting_academy_head")
