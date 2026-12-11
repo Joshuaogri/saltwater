@@ -170,7 +170,7 @@ jobs:
             console.log("PASS: Browser exit/reload saved the last workspace and restored it after sign-in without storing credentials.");
 
             // Verify the City Explorer searches and focuses labels in the accepted SVG atlas.
-            await page.evaluate(() => go("map"));
+            await page.evaluate(() => { location.hash = "#map"; });
             await page.waitForFunction(() => {
               const atlas = document.querySelector("#map-image");
               return Boolean(atlas && atlas.contentDocument && atlas.contentDocument.querySelectorAll("text").length > 0);
@@ -206,7 +206,7 @@ jobs:
               }
               await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, message }) });
             });
-            await page.evaluate(() => go("property"));
+            await page.evaluate(() => { location.hash = "#property"; });
             await page.locator("#property-explorer-query").fill("P001");
             await page.locator("#property-explorer-form button[type=submit]").click();
             await page.locator("#property-explorer-results").getByText(/Matches: 1/).waitFor({ timeout: 10000 });
@@ -215,7 +215,7 @@ jobs:
             if (propertyCommands.join("|") !== "find property P001|inspect property P001") {
               throw new Error("Property Explorer did not use the expected read-only BP04 commands: " + propertyCommands.join(", "));
             }
-            await page.evaluate(() => go("map"));
+            await page.evaluate(() => { location.hash = "#map"; });
             await page.locator("#road-location-query").fill("Crown Street");
             await page.locator("#road-location-find").click();
             await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).waitFor({ timeout: 10000 });
