@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
+            "back", "where", "find", "inspect", "navigate", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -27,7 +27,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         for item in COMMAND_CATALOGUE:
             self.assertTrue(item.command_id.startswith("player."))
             self.assertTrue(item.owner)
-            expected_action = "reveal_hidden_truth" if item.token == "bingo" else f"player.command.{item.token}"
+            expected_action = "reveal_hidden_truth" if item.token == "bingo" else "player.command.find" if item.token == "navigate" else f"player.command.{item.token}"
             self.assertEqual(item.permission_action, expected_action)
             self.assertTrue(item.argument_grammar)
             self.assertIsInstance(item.classification, CommandClass)
@@ -71,7 +71,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
-            CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
+            CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "navigate", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
             CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"},
         }
@@ -92,7 +92,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
+            if token in {"workspace", "find", "inspect", "navigate", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -101,6 +101,10 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(parse_player_command('find business "Harbour Bank"').command.arguments,
                          ("business", "Harbour Bank"))
         self.assertTrue(parse_player_command("inspect property SWPROP-001").ok)
+        self.assertTrue(parse_player_command("navigate car NODE-A NODE-B").ok)
+        self.assertTrue(parse_player_command("navigate walk ACCESS-A ACCESS-B").ok)
+        self.assertFalse(parse_player_command("navigate bicycle NODE-A NODE-B").ok)
+        self.assertFalse(parse_player_command("navigate car NODE-A").ok)
         self.assertTrue(parse_player_command("dispatch").ok)
         self.assertTrue(parse_player_command("investigation list").ok)
         self.assertTrue(parse_player_command("surveillance list").ok)
@@ -316,6 +320,8 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             ("find person Joshua", ParseErrorCode.INVALID_VALUE),
             ("inspect property", ParseErrorCode.INVALID_ARGUMENT_COUNT),
             ("inspect person P-1", ParseErrorCode.INVALID_VALUE),
+            ("navigate", ParseErrorCode.INVALID_ARGUMENT_COUNT),
+            ("navigate bike NODE-A NODE-B", ParseErrorCode.INVALID_VALUE),
         )
         for command, expected in cases:
             with self.subTest(command=command):
@@ -342,6 +348,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertIn("workspace <id>", help_text)
         self.assertIn("find <type> <query>", help_text)
         self.assertIn("inspect <type> <id>", help_text)
+        self.assertIn("navigate <car|walk>", help_text)
 
     def test_tool_boundary_can_require_exact_canonical_surface(self):
         self.assertTrue(parse_player_command(
