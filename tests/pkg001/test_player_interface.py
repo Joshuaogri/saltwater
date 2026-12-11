@@ -419,6 +419,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 "bp19.interview.create", "bp19.interview.update_state"
             }
         )
+        self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
             'interview create INT-WRITE CASE-1 PERSON-1 "Protected interview"'
         ).ok)
@@ -451,6 +452,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 "bp20.surveillance.update_state",
             }
         )
+        self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
             'surveillance create OP-WRITE CASE-1 INV-1 AUTH-1 AREA-1 "Protected operation"'
         ).ok)
