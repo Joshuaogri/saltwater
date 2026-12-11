@@ -1101,3 +1101,14 @@ Added player-interface regressions proving that missing case/person/source grant
 **Verification:** BP42 focused workflow [#48761045818](https://github.com/Joshuaogri/saltwater/actions/runs/48761045818) completed SUCCESS (70/70 steps), including the new BP27, BP28 and BP29 player authorization tests.
 
 **Scope:** this closes the inspected player command paths for BP27–BP29. It does not certify every court, legal or correctional NPC Director service/worker, external export or downstream consumer. AT10/AT13/AT14 remain open for the wider consumer inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+## 97. BP42-AT-10/13/14 — BP25 arrest, warrant, search and BP26 custody command boundaries — 2026-12-11
+
+Extended BP42 enforcement into the player command adapters for arrests, warrants, searches and custody. BP25 register listing is now filtered by record, case, person/target, grounds and scope grants. Arrest consideration requires an action grant plus case, person and grounds access; show/decision/execution require record and linked context access. Warrant and search creation require action grants plus case, target and scope access; show/decision/update/state/seizure require separate record/action grants. Seized BP23 exhibits require both exhibit and source reads.
+
+BP26 custody listing is filtered by custody record, case, person and originating arrest. Intake requires an action grant plus linked arrest, case, person, facility and cell reads. Show and custody actions require the custody record, person, case and arrest grants; contact, transfer and accepted transfer resolution also check the linked contact/facility/cell references.
+
+Added player-interface tests for denial before arrest/warrant/search/custody state changes and for independent case/person/ground/target/scope/exhibit/facility/cell decisions. Existing BP25 and BP26 player workflows run with explicit test-only BP42 allow policies.
+
+**Verification:** BP42 focused workflow [#48761723658](https://github.com/Joshuaogri/saltwater/actions/runs/48761723658) completed SUCCESS, including BP25 and BP26 player authorization suites.
+
+**Scope:** this closes the inspected player-facing BP25/BP26 command paths. It does not certify all NPC Director decision services, warrant/custody external interfaces or downstream BP23 exhibit consumers. AT10/AT13/AT14 remain open for the wider inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
