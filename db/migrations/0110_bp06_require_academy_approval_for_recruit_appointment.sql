@@ -18,6 +18,7 @@ DECLARE
   v_file sw_core.canonical_record%ROWTYPE;
   v_tick bigint;
   v_person_id integer;
+  v_application_id text;
   v_personnel_id uuid := gen_random_uuid();
   v_career_id uuid := gen_random_uuid();
   v_appointment_event bigint;
@@ -39,13 +40,29 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'recruit intake does not exist'; END IF;
 
   SELECT EXISTS (
-    SELECT 1 FROM sw_auth.principal p
-    JOIN sw_auth.principal_role r ON r.principal_id=p.principal_id
+    SELECT 1
+    FROM sw_auth.principal p
     WHERE p.principal_id=p_authorised_by_principal_id
-      AND p.status='active' AND p.principal_kind IN ('administrator','officer')
-      AND r.role_code='recruitment_approver' AND r.revoked_at IS NULL
+      AND p.status='active'
+      AND (
+        (
+          p.principal_kind IN ('administrator','officer')
+          AND EXISTS (
+            SELECT 1 FROM sw_auth.principal_role r
+            WHERE r.principal_id=p.principal_id
+              AND r.role_code='recruitment_approver'
+              AND r.revoked_at IS NULL
+          )
+        )
+        OR (
+          p.principal_id='2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731'::uuid
+          AND p.principal_kind='service'
+        )
+      )
   ) INTO v_actor_ok;
-  IF NOT v_actor_ok THEN RAISE EXCEPTION 'appointment requires an active authorised recruitment approver'; END IF;
+  IF NOT v_actor_ok THEN
+    RAISE EXCEPTION 'appointment requires an active recruitment approver or the audited BP42 NPC Director';
+  END IF;
 
   IF v_intake.status='accepted' THEN
     SELECT career_id INTO STRICT v_career_id
@@ -92,19 +109,32 @@ BEGIN
   ORDER BY version DESC
   LIMIT 1;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements(v_file.payload_json->'applications') application
-    WHERE application->>'decision_status'='pending'
-      AND application->>'academy_workflow_status'='accepted'
-      AND application->'academy_head_decision'->>'outcome'='accept'
-      AND application->>'academy_head_npc_ref'='npc:academy:academy-commandant'
-      AND application->>'academy_head_recorded_at' IS NOT NULL
-      AND (application->>'age_at_application')::integer BETWEEN 0 AND 35
-      AND (application->>'recruitment_year')::integer
-          = (v_file.payload_json->>'latest_application_year')::integer
-  ) THEN
+  SELECT application->>'academy_application_id'
+  INTO v_application_id
+  FROM jsonb_array_elements(v_file.payload_json->'applications') application
+  WHERE application->>'decision_status'='pending'
+    AND application->>'academy_workflow_status'='accepted'
+    AND application->'academy_head_decision'->>'outcome'='accept'
+    AND application->>'academy_head_npc_ref'='npc:academy:academy-commandant'
+    AND application->>'academy_head_recorded_at' IS NOT NULL
+    AND (application->>'age_at_application')::integer BETWEEN 0 AND 35
+    AND (application->>'recruitment_year')::integer
+        = (v_file.payload_json->>'latest_application_year')::integer
+  LIMIT 1;
+  IF v_application_id IS NULL THEN
     RAISE EXCEPTION 'Personnel File has no pending application with final Academy Commandant approval for its latest recruitment year';
+  END IF;
+
+  IF p_authorised_by_principal_id='2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731'::uuid
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_auth.audit a
+       WHERE a.principal_id=p_authorised_by_principal_id
+         AND a.action='academy.recruit.appoint'
+         AND a.resource='academy-application:'||v_application_id||'/appointment:'||p_idempotency_key
+         AND a.purpose='academy_appointment'
+         AND a.allowed=true
+     ) THEN
+    RAISE EXCEPTION 'BP42 Director appointment audit is missing or does not match this application and idempotency key';
   END IF;
 
   v_person_id := (v_file.payload_json->>'person_id')::integer;
@@ -185,6 +215,6 @@ $$;
 COMMENT ON FUNCTION sw_police.accept_recruit_intake(
   uuid,integer,text,text,uuid,text,text,text
 ) IS
-  'Authorised recruit appointment. Requires a linked BP06 Personnel File, a recorded final Academy Commandant approval and age eligibility; resolves the latest append-only file version and reuses its existing canonical person.';
+  'Authorised recruit appointment. Requires a linked BP06 Personnel File, final Academy Commandant approval, age eligibility and a matching BP42 Director audit when the credential-free Director principal acts; resolves the latest append-only file version and reuses its existing canonical person.'
 
 COMMIT;
