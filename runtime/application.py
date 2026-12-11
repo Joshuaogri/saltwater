@@ -428,6 +428,7 @@ def create_postgres_player_application(
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
+    npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
     bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
     training_record_store=None,
