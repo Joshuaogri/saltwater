@@ -121,7 +121,7 @@ class InMemoryRecordStore:
         self, *, owner_domain: str, record_type: str, schema_version: int,
         payload: dict[str, Any], references: tuple[str, ...] | list[str],
         source_ref: str, actor_ref: str, recorded_tick: int,
-        idempotency_key: str,
+        idempotency_key: str, authorization_actor_ref: str | None = None,
     ) -> CanonicalRecord:
         owner = self._text(owner_domain, "owner_domain", _DOMAIN, 48)
         kind = self._text(record_type, "record_type", _TYPE, 64)
@@ -160,8 +160,8 @@ class InMemoryRecordStore:
     def correct_record(
         self, record_id: UUID, *, payload: dict[str, Any],
         references: tuple[str, ...] | list[str] | None = None,
-        source_ref: str, actor_ref: str, authorization_actor_ref: str, recorded_tick: int,
-        reason: str, idempotency_key: str,
+        source_ref: str, actor_ref: str, recorded_tick: int,
+        reason: str, idempotency_key: str, authorization_actor_ref: str | None = None,
     ) -> CanonicalRecord:
         if not isinstance(record_id, UUID):
             raise RecordStoreError("record_id must be a UUID")
@@ -457,7 +457,7 @@ class PostgresRecordStore:
         self, record_id: UUID, *, payload: dict[str, Any],
         references: tuple[str, ...] | list[str] | None = None,
         source_ref: str, actor_ref: str, recorded_tick: int,
-        reason: str, idempotency_key: str, authorization_actor_ref: str | None = None,
+        reason: str, idempotency_key: str, authorization_actor_ref: str,
     ) -> CanonicalRecord:
         """Append a durable correction; never update an existing record row."""
         if not isinstance(record_id, UUID):
