@@ -202,11 +202,25 @@ class BP38RecordStoreTests(unittest.TestCase):
 
     def test_postgres_adapter_requires_explicit_connection_factory(self):
         with self.assertRaises(RecordStoreError):
-            PostgresRecordStore(None)
+            PostgresRecordStore(None, authorize=lambda *args: True)
+
+    def test_postgres_adapter_requires_trusted_bp42_authorizer(self):
+        with self.assertRaisesRegex(RecordStoreError, "BP42 authorizer"):
+            PostgresRecordStore(lambda: None, authorize=None)
+
+    def test_postgres_list_denial_happens_before_database_access(self):
+        calls = []
+        store = PostgresRecordStore(
+            lambda: calls.append("connected"),
+            authorize=lambda actor, action, resource, purpose: False,
+        )
+        with self.assertRaisesRegex(RecordStoreError, "access denied"):
+            store.list_records("investigations", "suspect.role", actor_ref="player:1")
+        self.assertEqual(calls, [])
 
     def test_postgres_adapter_rejects_invalid_input_before_connecting(self):
         calls = []
-        store = PostgresRecordStore(lambda: calls.append("connected"))
+        store = PostgresRecordStore(lambda: calls.append("connected"), authorize=lambda *args: True)
         with self.assertRaises(RecordStoreError):
             store.create_record(
                 owner_domain="investigations", record_type="suspect.role",
