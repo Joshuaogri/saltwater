@@ -173,6 +173,58 @@ class PostgresBP16SpecialistWorkflowService:
                 "BP16/BP15 specialist dispatch transaction failed; no partial dispatch was committed"
             ) from exc
 
+    def make_decision_source_version_reader(self, investigation_id: str, *,
+                                             actor_ref: str = "player"):
+        """Build a BP42-gated reader for immutable BP17-BP27 owner-record versions.
+
+        BP16 stores only the typed owner reference and owner snapshot version.
+        Unknown, ambiguous, inaccessible or unversioned sources return no version
+        so record_decision fails closed.
+        """
+        try:
+            require_investigation_access(
+                self._access, actor_ref=actor_ref, action="read",
+                investigation_id=investigation_id, purpose="view_investigation",
+            )
+        except PermissionError as exc:
+            raise SpecialistDispatchError(
+                "BP42 denied decision source-version access"
+            ) from exc
+
+        def read(source_ref: str) -> str | None:
+            if not isinstance(source_ref, str) or ":" not in source_ref:
+                return None
+            owner, suffix = source_ref.split(":", 1)
+            if owner not in {f"BP{number}" for number in range(17, 28)} or not suffix:
+                return None
+            try:
+                require_source_read(
+                    self._access, actor_ref=actor_ref, source_ref=source_ref,
+                    purpose="specialist_owner_record_read",
+                )
+                registry, versions = self._owners.load_registry(
+                    investigation_id, access_policy=self._access,
+                    actor_ref=actor_ref, purpose="specialist_owner_record_read",
+                )
+            except Exception as exc:
+                raise SpecialistDispatchError(
+                    "BP42 denied or specialist owner source version could not be read"
+                ) from exc
+            matches = [
+                item for item in registry.dispatches
+                if item.owner_division == owner
+                and (suffix == item.record_ref or suffix.endswith(f"-{item.record_ref}"))
+            ]
+            if len(matches) != 1:
+                return None
+            dispatch = matches[0]
+            version = versions.get(dispatch.request_id)
+            if type(version) is not int or version < 1:
+                return None
+            return f"{owner}:{dispatch.record_ref}:owner-v{version}"
+
+        return read
+
     def read_interview_versioned(self, investigation_id: str, request_id: str, *,
                                  actor_ref: str = "player"):
         """Return the BP19-owned interview and its exact persisted owner snapshot version."""
