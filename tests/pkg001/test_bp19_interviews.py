@@ -30,7 +30,7 @@ class BP19InterviewTests(unittest.TestCase):
             GameGrant(GameActorKind.PLAYER, "interview.read_field",
                       "interview:int-1/field/turns", "interview_review"),
         ]
-        for source in ("person-1", "officer-2", "note-1"):
+        for source in ("case-1", "person-1", "officer-2", "note-1"):
             grants.append(GameGrant(
                 GameActorKind.PLAYER, "read", f"source:{source}",
                 "interview_review:source",
