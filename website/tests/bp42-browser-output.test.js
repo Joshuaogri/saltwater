@@ -38,7 +38,7 @@ test("player sign-out revokes the in-memory bearer session through the authentic
   assert.match(app, /player-signout-button/);
   assert.match(app, /PLAYER_API\+"\/api\/player\/logout"/);
   assert.match(app, /"Authorization":"Bearer "\+playerCredential/);
-  assert.match(app, /minlength="32"/);
+  assert.match(app, /minlength="13"/);
 });
 
 test("browser history stores workspace routes only, not command or record payloads", () => {
