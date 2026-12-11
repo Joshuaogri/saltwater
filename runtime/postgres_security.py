@@ -125,13 +125,16 @@ class PostgresAuditReader:
     archival governance.
     """
 
-    def __init__(self, connect: Callable, authorize: Callable[[str, str, str, str], bool]):
+    def __init__(self, connect: Callable, authorize: Callable[[str, str, str, str], bool],\n                 record_access: Callable[[str, str, str, str], None]):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         if not callable(authorize):
             raise TypeError("audit review authorization provider is required")
+        if not callable(record_access):
+            raise TypeError("durable audit-review access recorder is required")
         self._connect = connect
         self._authorize = authorize
+        self._record_access = record_access
 
     def recent(self, *, actor_ref: str, limit: int = 100, since=None,
                allowed: bool | None = None) -> tuple[dict, ...]:
@@ -153,6 +156,14 @@ class PostgresAuditReader:
             raise PermissionError("security audit review authorization is unavailable") from exc
         if permitted is not True:
             raise PermissionError("security audit review denied")
+        try:
+            # Reviewing the audit trail is itself a privileged action and must
+            # leave a durable audit event before any audit rows are disclosed.
+            self._record_access(
+                actor_ref, "audit.read", "security-audit", "security_audit_review"
+            )
+        except Exception as exc:
+            raise PermissionError("security audit review could not be audited") from exc
 
         clauses, params = [], []
         if since is not None:
