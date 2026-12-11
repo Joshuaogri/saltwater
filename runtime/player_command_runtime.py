@@ -120,6 +120,7 @@ class PostgresPlayerCommandRuntime:
         npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
         npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
         npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
+        npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -131,6 +132,8 @@ class PostgresPlayerCommandRuntime:
             raise TypeError("hidden_truth_revealer must be a trusted callable")
         if npc_interview_responder is not None and not callable(npc_interview_responder):
             raise TypeError("npc_interview_responder must be a trusted callable")
+        if npc_source_authorizer is not None and not callable(npc_source_authorizer):
+            raise TypeError("npc_source_authorizer must be a trusted BP42 source validator")
         if (npc_investigation_proposal_provider is None) != (npc_investigation_context_provider is None):
             raise TypeError("NPC Director proposal and context providers must be supplied together")
         if npc_investigation_proposal_provider is not None and not callable(npc_investigation_proposal_provider):
@@ -145,6 +148,7 @@ class PostgresPlayerCommandRuntime:
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
         self._npc_interview_responder = npc_interview_responder
+        self._npc_source_authorizer = npc_source_authorizer
         # BP32 is intentionally process-local until durable BP38/Neon writes are approved.
         # Reuse one store because a fresh command application is composed per HTTP request.
         self._bp32_training_record_store = InMemoryRecordStore()
@@ -174,6 +178,7 @@ class PostgresPlayerCommandRuntime:
                 npc_investigation_proposal_provider=self._npc_investigation_proposal_provider,
                 npc_investigation_context_provider=self._npc_investigation_context_provider,
                 npc_interview_responder=self._npc_interview_responder,
+                npc_source_authorizer=self._npc_source_authorizer,
                 training_record_store=self._bp32_training_record_store,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
