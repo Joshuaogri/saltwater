@@ -1528,3 +1528,10 @@ Following the sensitive-action step-up evidence, the 142-row ledger now records 
 A BP41 in-memory notification fixture test now blocks socket connection methods while exercising delivery-state recording. This verifies that the tested fixture records a provider receipt/status without opening an outbound network connection. BP41 focused verification #48785429221 completed SUCCESS on commit 2dadb3dac609647607b3aac107b4086634ac1881.
 
 **Limitations:** this is one fixture path only. It does not establish isolation for every test fixture, browser/player-facing surface or separately deployed external delivery adapter. SEC-AT-138 remains PARTIAL_EVIDENCE.
+
+
+## 143. BP42-AT-14 — broad access-path regression coverage — 2026-12-11
+
+SEC-AT-120 now has PARTIAL_EVIDENCE from the 85-step BP42 focused suite. The suite exercises positive, negative and boundary cases across session validity, principal binding, role/grant revocation, explicit deny precedence, field-level redaction, hidden-truth protection, player output routes, browser storage/download surfaces, audit review and cross-division protected readers. BP42 focused verification #48784771382 completed SUCCESS.
+
+**Limitations:** this is not a complete inventory of every access path across all 44 divisions, nor does it map every path to its own positive, negative and boundary test. A complete route/consumer matrix and remaining domain tests are still required; SEC-AT-120 remains PARTIAL_EVIDENCE.
