@@ -494,9 +494,12 @@ class PlayerCommandInterface:
         if self.bp41_mailbox is None:
             return CommandResult(False, "BP41 mailbox is not connected to the authoritative personnel directory.")
         action = arguments[0] if arguments else "inbox"
+        actor_ref = f"player:{self.profile.player_id}"
         try:
             if action == "directory":
-                rows = self.bp41_mailbox.list_recipients(" ".join(arguments[1:]))
+                rows = self.bp41_mailbox.list_recipients(
+                    " ".join(arguments[1:]), actor_ref=actor_ref
+                )
                 if not rows:
                     return CommandResult(True, "No active NPC personnel matched the directory search.")
                 lines = ["ACTIVE POLICE PERSONNEL DIRECTORY"]
@@ -504,7 +507,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, "\n".join(lines))
             if action in {"inbox", "sent", "archived", "notifications"}:
                 folder = "archive" if action == "archived" else action
-                messages = self.bp41_mailbox.list_folder(folder)
+                messages = self.bp41_mailbox.list_folder(folder, actor_ref=actor_ref)
                 if not messages:
                     return CommandResult(True, f"{action.title()} is empty.")
                 lines = [f"{action.title()} · {len(messages)} message(s)"]
@@ -515,15 +518,15 @@ class PlayerCommandInterface:
                     lines.append(f"{item.message_id} | {state} | {peer} | tick {item.created_tick} | {item.subject}")
                 return CommandResult(True, "\n".join(lines))
             if action == "send" and len(arguments) == 4:
-                item = self.bp41_mailbox.send(arguments[1], arguments[2], arguments[3])
+                item = self.bp41_mailbox.send(arguments[1], arguments[2], arguments[3], actor_ref=actor_ref)
                 return CommandResult(True, f"Message {item.message_id} sent to {item.recipient_ref}.")
             if action in {"read", "open"} and len(arguments) == 2:
                 from uuid import UUID
-                item = self.bp41_mailbox.open_message(UUID(arguments[1]))
+                item = self.bp41_mailbox.open_message(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True, f"From: {item.sender_ref}\nSubject: {item.subject}\nTick: {item.created_tick}\n\n{item.body}")
             if action == "archive" and len(arguments) == 2:
                 from uuid import UUID
-                item = self.bp41_mailbox.archive(UUID(arguments[1]))
+                item = self.bp41_mailbox.archive(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True, f"Message {item.message_id} archived.")
             return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
