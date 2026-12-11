@@ -266,8 +266,21 @@ class PostgresBP16PlayerService:
         if report is None:
             raise BP16PlayerServiceError("Investigation report not found or not accessible.")
         attributes = dict(report.attributes)
-        versions = attributes.get("source_versions")
-        if not isinstance(versions, Mapping) or not versions:
+        raw_versions = attributes.get("source_versions")
+        if isinstance(raw_versions, Mapping):
+            versions = dict(raw_versions)
+        elif isinstance(raw_versions, tuple):
+            try:
+                versions = dict(raw_versions)
+            except (TypeError, ValueError) as exc:
+                raise BP16PlayerServiceError(
+                    "Investigation report has an invalid source-version basis."
+                ) from exc
+        else:
+            versions = {}
+        if not versions or any(not isinstance(k, str) or not isinstance(v, str)
+                               or not k.strip() or not v.strip()
+                               for k, v in versions.items()):
             raise BP16PlayerServiceError("Investigation report has no verified source-version basis.")
         payload = {
             "report_id": report.record_id,
