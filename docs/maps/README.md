@@ -73,3 +73,8 @@ Use the district panels for detailed site lookup. The property and building regi
 ## Website map presentation
 
 The private workstation serves `website/assets/saltwater-connected-city-map-v1.svg` as its default BP02 map, with `website/assets/saltwater-master-map-v2-atlas.svg` retained as the detailed district atlas. The map workspace provides zoom/reset, light/dark themes, selectable layers, full-screen view, clickable road segments/parcels/landmarks and direct links into the existing BP02/BP04 lookup interfaces. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.
+
+
+### Isometric 3D-style presentation
+
+The connected map workspace now includes an optional **Isometric 3D view** toggle. It projects the same canonical BP02 city geometry into an axonometric/isometric presentation, adds a visible city-base edge and stronger road, parcel, water and terrain depth styling, and keeps text labels and map markers upright and selectable. Switch back to 2D at any time. This is a 3D-style cartographic presentation, not a surveyed 3D terrain model or a verified building-height dataset: no building heights, elevation values or unrecorded structures are invented. The underlying 2D coordinates and stable BP02 IDs remain unchanged by the view toggle.
