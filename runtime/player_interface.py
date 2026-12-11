@@ -1722,6 +1722,23 @@ class PlayerCommandInterface:
                     person_ref = arguments[2]
                 elif action == "recruit-start":
                     person_ref = arguments[2]
+                elif action == "honours-refer":
+                    person_ref = arguments[3]
+                elif action in {"qualification-action", "handoff-show", "remedial",
+                                "appeal", "credit"}:
+                    learner = self._training_records.get(arguments[1])
+                    person_ref = getattr(learner, "person_ref", None)
+                elif action == "appeal-decision":
+                    appeal = self._academy_appeals.get(arguments[1])
+                    learner = self._training_records.get(appeal.get("record_id")) if appeal else None
+                    person_ref = getattr(learner, "person_ref", None)
+                elif action in {"honours-show", "honours-assess", "honours-issue"}:
+                    referral = self._academy_honours_referrals.get(arguments[1])
+                    person_ref = getattr(referral, "person_ref", None)
+                elif action in {"recruit-show", "recruit-month", "recruit-practical",
+                                 "recruit-graduate", "graduation-summary"}:
+                    cohort = self._recruit_cohorts.get(arguments[1])
+                    person_ref = getattr(cohort, "person_ref", None)
                 elif action == "my-training" and self.profile.officer_person_id is not None:
                     person_ref = str(self.profile.officer_person_id)
                 if person_ref is not None:
