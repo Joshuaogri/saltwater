@@ -400,6 +400,47 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertNotIn("Sensitive witness account", shown.message)
         self.assertNotIn("Turns:", shown.message)
 
+    def test_bp20_surveillance_list_hides_operation_when_linked_case_is_inaccessible(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'surveillance create OP-CASE-SCOPE CASE-RESTRICTED INV-1 AUTH-1 AREA-1 "Purpose"'
+        ).ok)
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: resource != "source:CASE-RESTRICTED"
+        )
+        result = interface.execute("surveillance list")
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(
+            result.message, "No accessible surveillance operations have been recorded."
+        )
+        self.assertNotIn("OP-CASE-SCOPE", result.message)
+        self.assertNotIn("CASE-RESTRICTED", result.message)
+
+    def test_bp20_surveillance_create_requires_case_investigation_and_authority_reads(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "read" and resource == "source:CASE-RESTRICTED"
+            )
+        )
+        self.assertTrue(interface.execute("start").ok)
+        result = interface.execute(
+            'surveillance create OP-CASE-DENIED CASE-RESTRICTED INV-1 AUTH-1 AREA-1 "Purpose"'
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(interface.surveillance_store.list(), ())
+        self.assertNotIn("OP-CASE-DENIED", result.message)
+
     def test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields(self):
         records = InMemoryRecordStore()
         interface = PlayerCommandInterface(
