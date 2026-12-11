@@ -922,6 +922,7 @@ function setupUniversalLocationSearch(){
   const neighbourhoods=new Set(["westgate gardens","foundry quarter","garden ward","northbank west","northbank east","university quarter","assembly quarter","civic terrace","museum gardens","port quarter","customs ward","marina point","parkside","reservoir ward","south gardens","industrial park","rail yards","canal end","grand market","exchange ward","theatre quarter","old harbour","ropewalk","dockside"]);
   if(/^SW-D\d{2}\s*[·|]/i.test(label)||districts.has(key))return "District";
   if(/^SW-D\d{2}-N\d+/i.test(label)||neighbourhoods.has(key))return "Neighbourhood";
+  if(/^\d+\s+.+,\s+.+/.test(label))return "Address";
   if(/\b(road|street|avenue|drive|boulevard|lane|way|crescent|close|court|terrace|place|highway)\b/i.test(label)||["civic spine","market cross","harbour bridge","customs bridge"].includes(key))return "Road / junction";
   if(/^P\d{3,}$/i.test(label))return "Property parcel";
   if(/^B\d{3,}$/i.test(label))return "Building reference";
@@ -939,8 +940,14 @@ function setupUniversalLocationSearch(){
   if(kind==="Road / junction"){
    const road=$("road-location-query");if(road){road.value=item.label;findRoadJunctions(item.label);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"});}
   }
-  if(kind==="Property parcel"||kind==="Building reference"){
+  if(kind==="Property parcel"){
    go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");
+  }
+  if(kind==="Address"){
+   go("property");$("property-explorer-type").value="address";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");
+  }
+  if(kind==="Building reference"){
+   status.textContent="Selected building reference: "+item.label+". The current BP04 player lookup supports addresses and properties, not direct building inspection.";
   }
  }
  function loadLabels(){
