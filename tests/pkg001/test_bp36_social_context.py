@@ -357,9 +357,14 @@ class BP36SocialContextTests(unittest.TestCase):
             actor_ref="npc-director:director", authorize=authorize,
         )
         self.assertIs(result, relationship)
-        self.assertEqual(len(audit.records), 1)
-        self.assertTrue(audit.records[0].allowed)
+        self.assertEqual(len(audit.records), 6)
+        self.assertTrue(all(item.allowed for item in audit.records))
         self.assertEqual(audit.records[0].resource, f"relationship:{relationship.relationship_id}")
+        self.assertEqual(audit.records[1].resource, "source:statement:1")
+        self.assertEqual(audit.records[2].resource, "person:1")
+        self.assertEqual(audit.records[3].resource, "person:2")
+        self.assertEqual(audit.records[4].resource,
+                         f"relationship:{relationship.relationship_id}/visibility:restricted")
 
     def test_bp36_real_bp42_policy_default_denies_player_without_grant(self):
         from runtime.bp42_game_access import GameAccessPolicy, InMemoryGameAccessAudit
