@@ -26,7 +26,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
             lambda *args: None,
         )
         with self.assertRaises(PermissionError):
-            reader.recent(actor_ref="player:one")
+            reader.recent(credential="test-credential-denied")
         self.connection.cursor.assert_not_called()
 
     def test_fails_closed_when_authorization_provider_errors(self):
@@ -35,7 +35,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
 
         reader = PostgresAuditReader(self.connect, broken, lambda *args: None)
         with self.assertRaisesRegex(PermissionError, "authorization is unavailable"):
-            reader.recent(actor_ref="operator:reviewer")
+            reader.recent(credential="test-credential-audit-review")
         self.connection.cursor.assert_not_called()
 
     def test_fails_closed_when_review_access_cannot_be_audited(self):
@@ -45,7 +45,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
             lambda *args: (_ for _ in ()).throw(RuntimeError("audit sink unavailable")),
         )
         with self.assertRaisesRegex(PermissionError, "could not be audited"):
-            reader.recent(actor_ref="operator:reviewer")
+            reader.recent(credential="test-credential-audit-review")
         self.connection.cursor.assert_not_called()
 
     def test_authorized_query_is_parameterized_bounded_and_metadata_only(self):
@@ -62,7 +62,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         recorded = []
         reader = PostgresAuditReader(self.connect, allow, lambda *args: recorded.append(args))
         rows = reader.recent(
-            actor_ref="operator:reviewer",
+            credential="test-credential-audit-review",
             limit=25,
             since=self.now - timedelta(hours=1),
             allowed=False,
@@ -72,7 +72,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertNotIn("credential", rows[0])
         self.assertEqual(recorded, [calls[0]])
         self.assertEqual(calls, [(
-            "operator:reviewer", "audit.read", "security-audit",
+            "test-credential-audit-review", "audit.read", "security-audit",
             "security_audit_review",
         )])
         sql, params = self.cursor.execute.call_args.args
@@ -93,13 +93,13 @@ class PostgresAuditReaderTests(unittest.TestCase):
             self.connect, authorize, lambda *args: recorded.append(args)
         )
         result = reader.health_summary(
-            actor_ref="operator:security-monitor",
+            credential="test-credential-audit-monitor",
             since=self.now - timedelta(hours=1),
         )
         self.assertEqual(result["event_count"], 12)
         self.assertEqual(result["denied_count"], 3)
         self.assertEqual(calls, [(
-            "operator:security-monitor", "audit.monitor",
+            "test-credential-audit-monitor", "audit.monitor",
             "security-audit", "security_audit_monitoring",
         )])
         self.assertEqual(recorded, calls)
@@ -113,7 +113,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         )
         with self.assertRaises(PermissionError):
             reader.health_summary(
-                actor_ref="player:one", since=self.now - timedelta(days=1)
+                credential="test-credential-denied", since=self.now - timedelta(days=1)
             )
         self.connection.cursor.assert_not_called()
 
@@ -121,9 +121,9 @@ class PostgresAuditReaderTests(unittest.TestCase):
         reader = PostgresAuditReader(self.connect, lambda *args: True, lambda *args: None)
         for limit in (0, 501, True, 1.5):
             with self.subTest(limit=limit), self.assertRaises(ValueError):
-                reader.recent(actor_ref="operator:reviewer", limit=limit)
+                reader.recent(credential="test-credential-audit-review", limit=limit)
         with self.assertRaises(ValueError):
-            reader.recent(actor_ref="operator:reviewer", since=datetime.now())
+            reader.recent(credential="test-credential-audit-review", since=datetime.now())
         self.connection.cursor.assert_not_called()
 
 
