@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - "runtime/bp38_record_store.py"
+      - "runtime/bp19_interviews.py"
       - "tests/pkg001/test_bp38_record_store.py"
+      - "tests/pkg001/test_bp19_interviews.py"
       - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
       - ".github/workflows/bp38-focused.yml"
   workflow_dispatch:
@@ -31,3 +33,5 @@ jobs:
         run: python -m compileall -q runtime/bp38_record_store.py
       - name: Run BP38 canonical record contract tests
         run: python -m unittest tests.pkg001.test_bp38_record_store -v
+      - name: Run BP19 interview persistence adapter tests
+        run: python -m unittest tests.pkg001.test_bp19_interviews -v
