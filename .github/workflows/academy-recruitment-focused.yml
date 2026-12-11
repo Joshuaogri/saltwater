@@ -6,8 +6,10 @@ on:
       - main
     paths:
       - "runtime/academy_recruitment.py"
+      - "runtime/postgres_academy_recruitment.py"
       - "api/server.py"
       - "tests/test_academy_recruitment.py"
+      - "tests/test_postgres_academy_recruitment.py"
       - ".github/workflows/academy-recruitment-focused.yml"
   workflow_dispatch:
 
@@ -28,6 +30,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Academy recruitment and API host
-        run: python -m compileall -q runtime/academy_recruitment.py api/server.py
+        run: python -m compileall -q runtime/academy_recruitment.py runtime/postgres_academy_recruitment.py api/server.py
       - name: Run Academy NPC recruitment workflow tests
-        run: python -m unittest tests.test_academy_recruitment -v
+        run: python -m unittest tests.test_academy_recruitment tests.test_postgres_academy_recruitment -v
