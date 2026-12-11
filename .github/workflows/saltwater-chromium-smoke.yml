@@ -194,6 +194,17 @@ jobs:
             await page.locator("#city-explorer-index-results").getByRole("button", { name: /Saltwater Assembly Hall.*SW-POI-001/ }).waitFor();
             console.log("PASS: City Explorer category index filters canonical districts, neighbourhoods, roads and landmarks and focuses a district label.");
 
+            // Wait until canonical atlas shapes have their area hit targets before clicking.
+            await page.waitForFunction(() => {
+              const object = document.querySelector("#map-image");
+              const doc = object && object.contentDocument;
+              if (!doc) return false;
+              const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
+              return label?.dataset?.cityAreaId === "SW-D03-N2" &&
+                Boolean(doc.querySelector('path[data-city-area-id="SW-D03-N2"]')) &&
+                Boolean(doc.querySelector('rect[data-city-area-id="SW-D03"]'));
+            }, { timeout: 20000 });
+
             // Clickable atlas areas open canonical district and neighbourhood profiles.
             await page.locator("#map-image").evaluate(object => {
               const doc = object.contentDocument;
