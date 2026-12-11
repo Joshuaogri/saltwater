@@ -150,6 +150,7 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         )
         first_kernel.transition(Lifecycle.READY)
         first_kernel.close_bootstrap()
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(first.execute("start").ok)
 
         enrolled = first.execute("academy my-training")
@@ -164,6 +165,7 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         )
         second_kernel.transition(Lifecycle.READY)
         second_kernel.close_bootstrap()
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(second.execute("start").ok)
 
         progress = second.execute("academy my-training")
@@ -180,11 +182,46 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         )
         third_kernel.transition(Lifecycle.READY)
         third_kernel.close_bootstrap()
+        third.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(third.execute("start").ok)
         shown = third.execute(f"training show {record_id}")
         self.assertTrue(shown.ok, shown.message)
         self.assertIn("IN_PROGRESS", shown.message)
         self.assertIn("SESSION-1:ATTENDED", shown.message)
+
+    def test_academy_fitness_write_requires_action_and_person_read_grants(self):
+        profile = PlayerProfile("player-1", "Saltwater Player", officer_person_id=3)
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        interface = PlayerCommandInterface(kernel, profile)
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertTrue(interface.execute("start").ok)
+
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp32.academy.fitness-session"
+        )
+        denied = interface.execute("academy fitness-session 3 FOUNDATION 80")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertEqual(interface._academy_fitness_records, {})
+
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        allowed = interface.execute("academy fitness-session 3 FOUNDATION 80")
+        self.assertTrue(allowed.ok, allowed.message)
+        self.assertIn("SESSION 1", allowed.message)
+
+    def test_academy_sensitive_actions_fail_closed_without_bp42_authorizer(self):
+        profile = PlayerProfile("player-1", "Saltwater Player", officer_person_id=3)
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        interface = PlayerCommandInterface(kernel, profile)
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertTrue(interface.execute("start").ok)
+
+        denied = interface.execute("academy instructor 3 foundation \"I need help\"")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertEqual(interface._academy_instructor_conversations, {})
 
     def test_academy_my_training_command_grammar(self):
         self.assertTrue(parse_player_command("academy my-training").ok)
