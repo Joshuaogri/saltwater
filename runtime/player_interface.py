@@ -784,11 +784,23 @@ class PlayerCommandInterface:
                                 f"surveillance:{operation_id}/field/sources",
                                 "surveillance_observation",
                             )
+                            self._bp42_sources(
+                                (arguments[3],), "surveillance_observation"
+                            )
                         elif action == "summary":
                             self._bp42_require(
                                 "surveillance.read_field",
                                 f"surveillance:{operation_id}/field/observations",
                                 "surveillance_derivative",
+                            )
+                            self._bp42_sources(
+                                tuple(item.source_id for item in operation.sources)
+                                + tuple(operation.external_source_refs),
+                                "surveillance_derivative",
+                            )
+                        elif action == "source-status":
+                            self._bp42_sources(
+                                (arguments[2],), "surveillance_source_status"
                             )
                         elif action == "link":
                             self._bp42_require(
