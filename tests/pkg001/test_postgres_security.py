@@ -139,7 +139,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
 
         denied = PostgresAuditReader(connect, lambda actor, action, resource, purpose: False, lambda *args: None)
         with self.assertRaises(PermissionError):
-            denied.recent(actor_ref="player:unprivileged", limit=10)
+            denied.recent(credential="player:unprivileged", limit=10)
 
         calls = []
         def authorize(actor, action, resource, purpose):
@@ -149,7 +149,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         recorded = []
         reader = PostgresAuditReader(connect, authorize, lambda *args: recorded.append(args))
         rows = reader.recent(
-            actor_ref="operator:audit-reviewer",
+            credential="test-credential-audit-review",
             limit=10,
             since=self.now - timedelta(minutes=1),
             allowed=False,
@@ -159,11 +159,11 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         self.assertTrue(any(row["action"] == "bp42.audit.review_fixture" for row in rows))
         self.assertEqual(recorded, [calls[0]])
         self.assertEqual(calls, [(
-            "operator:audit-reviewer", "audit.read",
+            "test-credential-audit-review", "audit.read",
             "security-audit", "security_audit_review",
         )])
         with self.assertRaises(ValueError):
-            reader.recent(actor_ref="operator:audit-reviewer", limit=501)
+            reader.recent(credential="test-credential-audit-review", limit=501)
 
     def test_verifier_and_durable_audit_work_end_to_end(self):
         session = self.verifier.verify(self.token)
