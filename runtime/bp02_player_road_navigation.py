@@ -53,6 +53,54 @@ class BP02PlayerRoadNavigation:
             PostgresPatrolAccessNodeResolver(connect),
         )
 
+    def find_road_nodes(self, query: str) -> str:
+        """Resolve an atlas road label to its exact canonical road junction IDs."""
+        if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 120:
+            raise PlayerRoadNavigationUnavailable("Enter a road name from the accepted city atlas.")
+        try:
+            graph = self._graphs.read()
+            segments = graph.geography_payload.get("network", {}).get("segments", [])
+            roads = {}
+            for segment in segments:
+                name = segment.get("road_name")
+                if not isinstance(name, str) or not name.strip():
+                    continue
+                roads.setdefault(name.strip(), set()).update((
+                    str(segment.get("from_node_id", "")),
+                    str(segment.get("to_node_id", "")),
+                ))
+            q = query.strip().casefold()
+            exact = [name for name in roads if name.casefold() == q]
+            matches = exact or [name for name in roads if q in name.casefold()]
+            if not matches:
+                raise PlayerRoadNavigationUnavailable(
+                    "No accepted BP02 road name matches that atlas label."
+                )
+            if len(matches) != 1:
+                names = sorted(matches)
+                raise PlayerRoadNavigationUnavailable(
+                    "That road label is ambiguous. Choose one exact name: " + "; ".join(names[:10])
+                )
+            name = matches[0]
+            nodes = sorted(node for node in roads[name] if node)
+            if not nodes:
+                raise PlayerRoadNavigationUnavailable("The selected road has no canonical junction nodes.")
+            lines = [
+                "BP02 ROAD LOCATION CHOICES",
+                f"Road: {name}",
+                f"Road graph version: {graph.graph_version}",
+                "Choose a canonical junction node for each route endpoint:",
+            ]
+            lines.extend(f"{index}. {node} | {name} junction" for index, node in enumerate(nodes, 1))
+            lines.append("These are exact BP02 graph nodes, not inferred property entrances.")
+            return "\n".join(lines)
+        except PlayerRoadNavigationUnavailable:
+            raise
+        except Exception as exc:
+            raise PlayerRoadNavigationUnavailable(
+                "The accepted BP02 road-name index is unavailable."
+            ) from exc
+
     def preview(
         self,
         *,
