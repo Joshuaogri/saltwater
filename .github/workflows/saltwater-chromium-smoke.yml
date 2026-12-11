@@ -205,8 +205,10 @@ jobs:
             // Verify Universal Location Search indexes canonical atlas labels and identifies their type.
             await page.locator("#universal-location-query").fill("SW-D01");
             await page.locator("#universal-location-form button[type=submit]").click();
-            await page.locator("#universal-location-results").getByText("District", { exact: true }).waitFor({ state: "visible" });
-            await page.locator("#universal-location-results").getByRole("button", { name: /SW-D01.*Westgate/ }).first().waitFor({ state: "visible" });
+            const districtSearchResult = page.locator("#universal-location-results").getByRole("button", { name: /SW-D01.*Westgate/ }).first();
+            await districtSearchResult.waitFor({ state: "visible" });
+            const districtSearchText = await districtSearchResult.innerText();
+            if (!districtSearchText.includes("District")) throw new Error("Universal Location Search misclassified SW-D01: " + districtSearchText);
             console.log("PASS: Universal Location Search finds atlas labels and classifies district results.");
             await page.locator("#universal-location-query").fill("Crown Street");
             await page.locator("#universal-location-form button[type=submit]").click();
