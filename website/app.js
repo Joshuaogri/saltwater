@@ -1022,6 +1022,7 @@ function setupUniversalLocationSearch(){
    go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");status.textContent="Selected Property parcel: "+item.label+". Opened the BP04 Property Explorer; no map position is implied.";return;
   }
   if(kind==="Building reference"){status.textContent="Selected Building reference: "+item.label+". Direct building inspection is not yet available in the BP04 player lookup.";return;}
+  if(kind==="Address"){go("property");$("property-explorer-type").value="address";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");return;}
   if(!svg||!item.node)return;
   const box=item.node.getBBox(),view=svg.viewBox.baseVal,rect=map.getBoundingClientRect(),viewport=$("map-viewport");
   viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
@@ -1085,7 +1086,7 @@ function setupUniversalLocationSearch(){
    return;
   }
   const directKind=classify(q);
-  if(directKind==="Property parcel"||directKind==="Building reference"){
+  if(directKind==="Property parcel"||directKind==="Building reference"||directKind==="Address"){
    const b=document.createElement("button");b.type="button";b.className="universal-location-result";
    const name=document.createElement("strong"),kind=document.createElement("span");name.textContent=q;kind.textContent=directKind;b.append(name,kind);
    b.onclick=()=>focusLabel({label:q,kind:directKind,node:null});results.appendChild(b);
