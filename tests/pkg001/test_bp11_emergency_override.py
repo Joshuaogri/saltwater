@@ -29,6 +29,7 @@ class BP11EmergencyOverrideTests(unittest.TestCase):
             status="APPROVED",
             authority_ref="BP30:DELEGATION:COMMS-SUPERVISOR",
             effective_tick=10,
+            expires_tick=20,
             actor_ref="npc-director:main",
             event_id="BP30:EVENT:OVERRIDE-01",
             reason="Explicitly delegated, incident-specific emergency priority override",
@@ -54,6 +55,7 @@ class BP11EmergencyOverrideTests(unittest.TestCase):
         self.assertEqual(record.authority_ref, self.approval.authority_ref)
         self.assertEqual(record.scope_ref, self.approval.scope_ref)
         self.assertEqual(record.effective_tick, 11)
+        self.assertEqual(record.expires_tick, 20)
         self.assertEqual(record.access_policy_version, "bp42-emergency-override-test-1")
         self.assertEqual(len(self.audit.records), 1)
         self.assertTrue(self.audit.records[0].allowed)
@@ -70,6 +72,19 @@ class BP11EmergencyOverrideTests(unittest.TestCase):
             self._invoke(scope_ref="incident/SWI-OTHER/priority")
         with self.assertRaisesRegex(EmergencyOverrideError, "not active"):
             self._invoke(tick=9)
+
+    def test_emergency_override_requires_bounded_unexpired_approval(self):
+        unbounded = record_decision(
+            decision_id="BP30:DECISION:UNBOUNDED", decision_type="BP11_EMERGENCY_OVERRIDE",
+            scope_ref="incident/SWI-0000012/priority", status="APPROVED",
+            authority_ref="BP30:AUTH", effective_tick=10,
+            actor_ref="npc-director:main", event_id="BP30:EVENT:UNBOUNDED",
+            reason="Test missing expiry",
+        )
+        with self.assertRaisesRegex(EmergencyOverrideError, "bounded expiry"):
+            self._invoke(authority=unbounded)
+        with self.assertRaisesRegex(EmergencyOverrideError, "not active"):
+            self._invoke(tick=20)
 
     def test_revoked_bp30_approval_fails_closed(self):
         revoked = change_decision_status(
