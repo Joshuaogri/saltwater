@@ -1217,3 +1217,10 @@ This register consolidates the player-facing consumer paths inspected in section
 **AT10 cross-cutting open surfaces:** generated reports and files, actual download handlers, browser/object caches, attachment/media delivery, notification previews and indirect disclosures must be checked at their real output routes. Existing browser-output/storage tests do not certify every external or generated-output path.
 
 **AT13 completion rule:** add each newly found consumer to this table with its owner, authorization boundary and test evidence; close only the inspected path. The table is a consolidated first-pass inventory, not a claim that all 44 divisions or all NPC Director and external consumers have been exhausted. AT10/AT13 remain PARTIAL until the remaining output routes and consumer inventory are reconciled.
+
+
+## 107. BP42-AT-08/14 — BP14 hidden-context test fixture uses central player authorization — 2026-12-11
+
+Updated the BP14 realism regression fixture to call `expanded_hidden_context_for_authorised_reveal` with a typed player actor and an explicit BP42 policy grant for the exact `bingo` reveal. The test no longer calls the protected helper without its required actor/policy context. This is a test-fixture alignment only; no reveal rule was weakened and no hidden truth is returned without the central BP42 decision.
+
+**Verification:** Saltwater fast-feedback workflow **#48772659478** completed SUCCESS, including the focused crime/hidden-truth regression group. BP42 focused and disposable PostgreSQL acceptance also passed on the preceding application-composition commit as recorded in section 105.
