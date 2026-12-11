@@ -335,9 +335,17 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
     try:
         policy.require(actor, action=action,
                        resource=f"exhibit:{exhibit.exhibit_id}", purpose=purpose)
+        linked_refs = tuple(dict.fromkeys(
+            tuple(exhibit.source_refs) + tuple(exhibit.scene_refs)
+            + tuple(exhibit.case_refs)
+            + tuple(ref for ref in (
+                exhibit.current_custodian_ref, exhibit.current_location_ref,
+                exhibit.package_ref, exhibit.seal_ref,
+            ) if ref)
+            + tuple(exhibit.forensic_refs)
+        ))
         policy.require_sources(
-            actor, tuple(exhibit.source_refs), action="read",
-            purpose=f"{purpose}:source",
+            actor, linked_refs, action="read", purpose=f"{purpose}:source",
         )
         record = asdict(exhibit)
         if any(name not in record for name in fields):
