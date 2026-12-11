@@ -107,7 +107,7 @@ jobs:
                 throw new Error("Player command did not carry the disposable session credential");
               }
               readCommands.push(payload.command_text);
-              const message = payload.command_text === "profile" ? profileText : payload.command_text === "career" ? careerText : null;
+              const message = payload.command_text === "profile" ? profileText : payload.command_text === "career" ? careerText : payload.command_text === "mail inbox" ? "Inbox is empty." : payload.command_text === "mail directory" ? "No active NPC personnel matched the directory search." : null;
               if (!message) {
                 await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected test command" }) });
                 return;
@@ -133,6 +133,16 @@ jobs:
             }
             await page.locator("#player-command-form").waitFor({ state: "visible" });
             await page.locator("#player-signout-button").waitFor({ state: "visible" });
+
+            // Verify the Messages workspace is easy to find and exposes the actual message box.
+            const messagesLink = page.locator('[data-go="reports-notifications"]');
+            if (await messagesLink.innerText() !== "Messages") throw new Error("Messages is not clearly labelled in pinned navigation");
+            await messagesLink.click();
+            await page.getByRole("button", { name: /Compose message/ }).waitFor({ state: "visible" });
+            await page.getByRole("button", { name: /Compose message/ }).click();
+            await page.locator("#bp41-body").waitFor({ state: "visible" });
+            await page.locator("#bp41-subject").waitFor({ state: "visible" });
+            console.log("PASS: Messages is pinned beside the player dashboard and opens a working message composer.");
 
             if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
