@@ -70,10 +70,10 @@ class RuleBasedAcademyHRNPC:
         if npc_ref != "npc:academy:academy-registrar":
             raise ValueError("only the named Academy Registrar may perform HR review")
         age = application.get("age_at_application")
-        if type(age) is int and age > 35:
+        if type(age) is not int or age < 0 or age > 35:
             return HRRecommendation(
-                "recommend_reject",
-                "The applicant exceeded the maximum recruit entry age at submission.",
+                "refer",
+                "Age eligibility requires verification against the applicant's date of birth. The age rule is an eligibility check, not an automatic admissions decision.",
             )
         gaps = _application_gaps(application)
         if gaps:
