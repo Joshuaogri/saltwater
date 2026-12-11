@@ -72,6 +72,30 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                     findings.append(f"{path.relative_to(ROOT)}: {label}")
         self.assertEqual(findings, [], "Potential committed secrets detected: " + ", ".join(findings))
 
+    def test_player_api_responses_are_no_store_and_no_download_route_is_exposed(self):
+        import asyncio
+        from types import SimpleNamespace
+        from api import server
+
+        async def call_next(_request):
+            return SimpleNamespace(headers={})
+
+        response = asyncio.run(server.no_store_headers(object(), call_next))
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+
+        route_paths = {
+            route.path for route in server.app.routes if hasattr(route, "path")
+        }
+        self.assertTrue({
+            "/api/player/bootstrap", "/api/player/logout", "/api/player/command",
+        }.issubset(route_paths))
+        self.assertFalse(any(
+            any(token in path.casefold() for token in ("download", "export", "media"))
+            for path in route_paths
+        ))
+
     def test_focused_bp42_workflow_does_not_apply_database_migrations(self):
         content = self._workflow("bp42-focused.yml").casefold()
         self.assertNotIn("psql ", content)
