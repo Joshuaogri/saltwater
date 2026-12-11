@@ -2,6 +2,7 @@ import unittest
 from runtime.bp26_custody_detention import (
     CustodyError, receive_handover, record_welfare_check, record_contact,
     release_person, begin_transfer, resolve_transfer,
+    prepare_custody_output, BP26AccessError,
 )
 
 
@@ -14,6 +15,37 @@ def held():
 
 
 class BP26CustodyTests(unittest.TestCase):
+    def test_custody_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        record = held()
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "custody:CU1", "custody_review"),
+            GameGrant(GameActorKind.PLAYER, "custody.read_field",
+                      "custody:CU1/field/status", "custody_review"),
+        ]
+        for source in ("CASE1", "AR1", "PERSON1", "FAC1", "CELL1",
+                       "npc-director:detention-officer-1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "custody_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp26-output-test")
+        visible = prepare_custody_output(
+            policy, actor=actor, record=record, action="read",
+            purpose="custody_review", fields=("status", "person_ref"),
+        )
+        self.assertEqual(visible, {"status": "HELD"})
+        with self.assertRaises(BP26AccessError):
+            prepare_custody_output(
+                policy, actor=actor, record=record, action="export",
+                purpose="custody_review", fields=("status",),
+            )
+
     def test_intake_requires_completed_arrest(self):
         with self.assertRaises(CustodyError):
             receive_handover(custody_id="CU1", case_ref="C1", arrest_ref="A1",
