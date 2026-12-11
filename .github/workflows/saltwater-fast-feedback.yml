@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compile runtime, tests and scripts
-        run: python -m compileall -q runtime tests/pkg001 scripts
+        run: python -m compileall -q api runtime tests scripts
 
   unit-tests:
     runs-on: ubuntu-latest
