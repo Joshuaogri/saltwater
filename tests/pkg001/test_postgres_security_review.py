@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
-from runtime.postgres_security import PostgresAuditReader
+from runtime.postgres_security import PostgresAuditReader, evaluate_audit_health
 
 
 class PostgresAuditReaderTests(unittest.TestCase):
@@ -116,6 +116,56 @@ class PostgresAuditReaderTests(unittest.TestCase):
                 credential="test-credential-denied", since=self.now - timedelta(days=1)
             )
         self.connection.cursor.assert_not_called()
+
+
+    def test_health_evaluator_uses_explicit_thresholds_without_audit_payloads(self):
+        summary = {
+            "event_count": 12,
+            "denied_count": 3,
+            "first_event_at": self.now - timedelta(minutes=10),
+            "last_event_at": self.now - timedelta(minutes=2),
+        }
+        self.assertEqual(
+            evaluate_audit_health(
+                summary, checked_at=self.now,
+                max_silence=timedelta(minutes=5), max_denied_events=3,
+            ),
+            (),
+        )
+        self.assertEqual(
+            evaluate_audit_health(
+                summary, checked_at=self.now,
+                max_silence=timedelta(minutes=1), max_denied_events=2,
+            ),
+            ("audit_stream_stale", "denied_event_threshold_exceeded"),
+        )
+
+    def test_health_evaluator_flags_empty_and_future_audit_streams(self):
+        empty = {"event_count": 0, "denied_count": 0, "last_event_at": None}
+        self.assertEqual(
+            evaluate_audit_health(
+                empty, checked_at=self.now,
+                max_silence=timedelta(minutes=5), max_denied_events=0,
+            ),
+            ("no_audit_events",),
+        )
+        future = {"event_count": 1, "denied_count": 0, "last_event_at": self.now + timedelta(seconds=1)}
+        self.assertEqual(
+            evaluate_audit_health(
+                future, checked_at=self.now,
+                max_silence=timedelta(minutes=5), max_denied_events=0,
+            ),
+            ("audit_timestamp_in_future",),
+        )
+
+    def test_health_evaluator_rejects_invalid_thresholds_and_counts(self):
+        base = {"event_count": 1, "denied_count": 0, "last_event_at": self.now}
+        with self.assertRaises(ValueError):
+            evaluate_audit_health(base, checked_at=self.now, max_silence=timedelta(0), max_denied_events=0)
+        with self.assertRaises(ValueError):
+            evaluate_audit_health(base, checked_at=self.now, max_silence=timedelta(minutes=5), max_denied_events=-1)
+        with self.assertRaises(ValueError):
+            evaluate_audit_health({**base, "denied_count": 2}, checked_at=self.now, max_silence=timedelta(minutes=5), max_denied_events=0)
 
     def test_rejects_invalid_bounds_before_database_access(self):
         reader = PostgresAuditReader(self.connect, lambda *args: True, lambda *args: None)
