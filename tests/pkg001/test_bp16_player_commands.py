@@ -9,6 +9,8 @@ from runtime.bp16_player_service import (
     PostgresBP16PlayerService, player_investigation_access_policy,
 )
 from runtime.bp16_investigation import create_investigation, add_lead, add_task
+from runtime.bp16_access import BP16AccessError
+from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
 
 class BP16PlayerCommandTests(unittest.TestCase):
@@ -189,9 +191,18 @@ class BP16PlayerCommandTests(unittest.TestCase):
             tick=3, source_ref="BP19:STATEMENT-1")
         workflow = Mock()
         workflow.read_interview_versioned.return_value = (interview, 1)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "investigation:INV-PLAYER-SHOW",
+                      "view_investigation"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:INT-PLAYER-SHOW",
+                      "investigation_output_source:dialogue"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP19:STATEMENT-1",
+                      "investigation_output_source:dialogue"),
+        ), InMemoryGameAccessAudit(), "bp42-bp16-interview-show")
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", Mock()):
             service = PostgresBP16PlayerService(
-                lambda: None, Mock(), "P-1", specialist_workflow=workflow)
+                lambda: None, Mock(), "P-1", access_policy=policy,
+                specialist_workflow=workflow)
             rendered = service.show_interview("INV-PLAYER-SHOW", "REQ-PLAYER-SHOW")
         workflow.read_interview_versioned.assert_called_once_with(
             "INV-PLAYER-SHOW", "REQ-PLAYER-SHOW", actor_ref="player")
@@ -233,6 +244,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 "investigation:INV-PLAYER-E2E", "view_investigation", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "source:INT-PLAYER-E2E", "specialist_owner_record_read", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:INT-PLAYER-E2E", "investigation_output_source:dialogue", True),
         ), InMemoryGameAccessAudit(), "bp19-player-view")
         dispatch = SpecialistDispatch(
             request_id="REQ-PLAYER-E2E", owner_division="BP19",
@@ -274,6 +287,39 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertEqual(interview.turns[1].turn_id, "TURN-E2E:correction:1")
         self.assertNotIn("hidden_truth", rendered)
 
+
+    def test_show_interview_denies_turn_when_source_read_is_missing(self):
+        from runtime.bp19_interviews import create_interview, change_state, add_turn
+        interview = create_interview(
+            interview_id="INT-PLAYER-DENIED", case_id="CASE-PLAYER-DENIED",
+            participants=("PERSON-DENIED",), purpose="Restricted interview",
+            actor="npc-director:interviewer", tick=1,
+            event_id="INT-PLAYER-DENIED:CREATED",
+        )
+        interview = change_state(
+            interview, state="ACTIVE", actor="npc-director:interviewer",
+            tick=2, event_id="INT-PLAYER-DENIED:ACTIVE",
+        )
+        interview = add_turn(
+            interview, turn_id="TURN-DENIED", speaker_ref="PERSON-DENIED",
+            kind="ANSWER", content="Protected statement.", tick=3,
+            source_ref="BP19:RESTRICTED-STATEMENT",
+        )
+        workflow = Mock()
+        workflow.read_interview_versioned.return_value = (interview, 1)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "investigation:INV-PLAYER-DENIED",
+                      "view_investigation"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:INT-PLAYER-DENIED",
+                      "investigation_output_source:dialogue"),
+        ), InMemoryGameAccessAudit(), "bp42-bp16-interview-denied")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", Mock()):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy,
+                specialist_workflow=workflow,
+            )
+            with self.assertRaises(BP16AccessError):
+                service.show_interview("INV-PLAYER-DENIED", "REQ-PLAYER-DENIED")
 
     def test_show_surfaces_source_correction_notice_and_preserves_original_lead_basis(self):
         from runtime.bp16_investigation import link_source, record_source_supersession
