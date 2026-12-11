@@ -272,10 +272,6 @@ class AcademyRecruitmentWorkflow:
             recommendation = self.hr_npc.review(application, npc_ref=hr_ref)
             if not isinstance(recommendation, HRRecommendation) or recommendation.outcome not in self.RECOMMENDATIONS:
                 raise AcademyWorkflowError("Academy HR NPC returned an invalid recommendation")
-            self.repository.record_hr_recommendation(
-                application_id, npc_ref=hr_ref, recommendation=recommendation,
-                recorded_at=instant,
-            )
             if recommendation.outcome == "refer":
                 # The player-facing recruitment workflow must end in the
                 # Commandant's accept/reject decision, not an indefinite
@@ -289,10 +285,10 @@ class AcademyRecruitmentWorkflow:
                     "the Registrar has not made the final decision.",
                     recommendation.evidence_refs,
                 )
-                self.repository.record_hr_recommendation(
-                    application_id, npc_ref=hr_ref, recommendation=recommendation,
-                    recorded_at=instant,
-                )
+            self.repository.record_hr_recommendation(
+                application_id, npc_ref=hr_ref, recommendation=recommendation,
+                recorded_at=instant,
+            )
 
         head_ref = self.staff.resolve_active_npc(self.HEAD_ROLE)
         if not head_ref:
