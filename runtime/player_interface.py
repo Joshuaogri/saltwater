@@ -1722,7 +1722,7 @@ class PlayerCommandInterface:
                 )
                 person_ref = None
                 if action in {"instructor", "fitness-session", "eligibility",
-                              "pathway", "obligations", "obligation-book",
+                              "pathway", "obligations", "obligation-show", "obligation-book",
                               "obligation-result", "transcript", "notifications"}:
                     person_ref = arguments[1]
                 elif action == "enrol":
