@@ -116,13 +116,31 @@ class PostgresNPCPatrolInputReader:
             raise TypeError("trusted connect and deterministic route_feasibility are required")
         self._connect = connect
         self._route_feasibility = route_feasibility
+        self._authorize_bp42: Callable[[str, str, str], bool] | None = None
         self.last_context: dict[str, dict] = {}
+
+    def bind_bp42(self, authorize: Callable[[str, str, str], bool]) -> None:
+        if not callable(authorize):
+            raise TypeError("a trusted BP42 NPC Director authorizer is required")
+        self._authorize_bp42 = authorize
+
+    def _require_bp42(self, action: str, resource: str) -> None:
+        if self._authorize_bp42 is None:
+            raise NPCPatrolPersistenceError("BP42 NPC Director authorization is not connected.")
+        if self._authorize_bp42(action, resource, "simulation_cycle") is not True:
+            raise NPCPatrolPersistenceError("BP42 NPC Director authorization denied.")
+
+    @staticmethod
+    def _resource(kind: str, value: Any) -> str:
+        text = str(value).strip()
+        return text if text.startswith(f"{kind}:") else f"{kind}:{text}"
 
     def __call__(self, world_tick: int) -> dict:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
         self.last_context = {}
         try:
+            self._require_bp42("npc.act", "npc/simulation/patrol_input")
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(self._ELIGIBLE_SQL, (world_tick,)*12)
@@ -134,6 +152,16 @@ class PostgresNPCPatrolInputReader:
                             "resources_ready": False, "known_information_refs": (),
                         }
                     deployment_id, unit_id, location_ref, authority_ref, personnel_id, person_id, qualified, resources_ready, unit_type_code, capability_codes = officer
+                    for kind, value in (
+                        ("deployment", deployment_id), ("unit", unit_id),
+                        ("unit-resource", unit_id), ("personnel", personnel_id),
+                        ("person", person_id), ("location", location_ref),
+                        ("authority", authority_ref),
+                    ):
+                        if value is not None:
+                            self._require_bp42("read", self._resource(kind, value))
+                    for capability in capability_codes or ():
+                        self._require_bp42("read", self._resource("capability", capability))
                     if not location_ref:
                         return {
                             "opportunities": [], "officer_present": True,
@@ -142,6 +170,9 @@ class PostgresNPCPatrolInputReader:
                         }
                     cur.execute(self._BEATS_SQL, (deployment_id, world_tick, world_tick, world_tick, world_tick))
                     beat_rows = cur.fetchall()
+            for plan_id, beat_id, *_ in beat_rows:
+                self._require_bp42("read", self._resource("coverage-plan", plan_id))
+                self._require_bp42("read", self._resource("beat", beat_id))
             opportunities = []
             patrol_capability = {
                 "general_patrol": "patrol",
@@ -195,6 +226,8 @@ class PostgresNPCPatrolInputReader:
                 "available_capabilities": (patrol_capability,),
                 "workload_limit": 1.0,
             }
+        except NPCPatrolPersistenceError:
+            raise
         except Exception as exc:
             if isinstance(exc, (TypeError, ValueError)):
                 raise
