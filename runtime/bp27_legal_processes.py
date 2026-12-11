@@ -127,3 +127,35 @@ def file_with_court(p: LegalProcess, *, court_ref: str, filing_ref: str,
     events = _event(p, event_id=event_id, kind="FILED_WITH_BP28",
                     actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(p, status="FILED", court_ref=court, events=events)
+
+
+
+class BP27AccessError(PermissionError):
+    """Legal-process disclosure was denied."""
+
+
+def prepare_legal_process_output(policy, *, actor, process: LegalProcess,
+                                 action: str, purpose: str,
+                                 fields: tuple[str, ...]) -> dict:
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if not isinstance(process, LegalProcess):
+        raise BP27AccessError("a canonical BP27 legal process is required")
+    sources = tuple(dict.fromkeys(
+        (process.case_ref, process.person_ref, process.offence_ref)
+        + tuple(process.source_refs) + tuple(process.disclosure_refs)
+        + tuple(ref for ref in (
+            process.decision_ref, process.charge_ref, process.court_ref
+        ) if ref)
+    ))
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action,
+            resource=f"legal-process:{process.referral_id}",
+            purpose=purpose, source_refs=sources, payload=asdict(process),
+            fields=fields, field_action="legal_process.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP27AccessError("BP42 denied legal-process disclosure") from exc
