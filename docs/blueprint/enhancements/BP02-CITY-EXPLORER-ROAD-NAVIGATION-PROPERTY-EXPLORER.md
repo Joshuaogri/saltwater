@@ -72,7 +72,9 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - [x] Return ordered road legs, canonical node IDs, source road labels where recorded, total fictional distance, BP02 release and graph version.
 - [x] Keep endpoint resolution exact. A direct canonical road-node ID is accepted; an access-point ID must resolve through the existing approved connector function. Candidate proximity is never treated as a usable entrance.
 - [x] Backend route-preview unit tests and Python compilation passed in [fast-feedback run 48852871953](https://github.com/Joshuaogri/saltwater/actions/runs/48852871953); the `fast-patrol-operations` group passed. The live City Explorer, Property Explorer and Road Navigation Chromium checks passed in [run 48852439190, attempt 2](https://github.com/Joshuaogri/saltwater/actions/runs/48852439190). The overall fast-feedback workflow still has an unrelated BP12 incident-command bounded-expiry test failure.
-- [ ] Improve user-friendly origin/destination selection from map labels/property records after an authoritative ID resolver is available; do not fuzzy-match or infer access nodes.
+- [x] Add exact atlas-road-name lookup against the accepted BP02 road graph. Selecting a road label returns its canonical junction node IDs for use as route endpoints; unknown or ambiguous road names fail closed.
+- [ ] Complete the new road-label lookup unit tests and Chromium selection test in GitHub Actions before treating this addition as verified.
+- [ ] Property-to-road selection remains gated on a verified BP10 connector. BP04 property/access-point locators alone are not assumed to be physical/legal entrances.
 
 ### Slice 3 — Actual player movement (separate approval gate)
 - Design a BP35/BP37-owned movement lifecycle: current position, selected route, next leg, movement ticks, interruption, rerouting, arrival and history.
@@ -97,7 +99,7 @@ The player-facing route preview is now wired through the authenticated command r
 
 The operational geography package is already recorded as deployed in the BP02 production release history. This enhancement performs no production write. The graph reader checks the accepted release manifest and verifies that the segment count and graph version are consistent before planning. The access-point resolver continues to require the existing approved connector function; the 2,948 gameplay access-point locators are not treated as verified physical entrances merely because they exist.
 
-The current input requires exact canonical IDs. Natural-language place lookup and selection from property search results are not yet connected. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
+The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
 ## 7. Current verified starting point
 
