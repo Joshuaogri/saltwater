@@ -933,3 +933,14 @@ The BP42 focused workflow now installs the declared runtime dependencies, compil
 **Verification:** BP42 focused workflow [#48745478123](https://github.com/Joshuaogri/saltwater/actions/runs/48745478123) completed SUCCESS with all 52 steps, including the new player runtime log-safety test and API bootstrap tests.
 
 **Remaining limitation:** this closes the authenticated player command runtime's exception-log disclosure path. It is not a complete audit of every worker, database driver, third-party provider, web server, telemetry sink or infrastructure log. AT10 remains PARTIAL until those log and output destinations are inventoried and tested. No production Neon access, migration, upload or write was performed.
+## 80. BP42-AT-01/02/03/39/43/86 — player authentication hardening and explicit logout — 2026-12-11
+
+The active player API is the Render FastAPI host in `api/server.py`. Bootstrap now requires a configured access key of at least 32 characters, validates the request key with constant-time comparison, and fails closed if the configured secret is missing or weak. The key is supplied through the Render environment (`SALTWATER_PLAYER_ACCESS_KEY`, `sync: false`); it is not committed to the repository. The browser requires a 32-character minimum and keeps the returned bearer session in memory only.
+
+Added `POST /api/player/logout`: it verifies the bearer session, restricts revocation to the configured single-player principal, revokes that session and appends a `session.logout` audit event. The console now exposes a Sign out control that calls this route and clears the in-memory credential after confirmed revocation. Session responses remain `no-store` through the API middleware.
+
+Two stale serverless adapters under `api/player/` previously had a different cookie/SSO trust model and could mint or consume sessions independently of the active Render API. Both legacy routes now return 410 Gone with no database access. This prevents accidental deployment of a second, weaker authentication boundary; the Render API remains the sole player host.
+
+**Verification:** BP42 focused workflow [#48745790125](https://github.com/Joshuaogri/saltwater/actions/runs/48745790125) completed SUCCESS, including high-entropy bootstrap, missing/weak-key denial, wrong-key denial, authenticated logout, wrong-principal denial and retired-route tests. Website regression [#48745790256](https://github.com/Joshuaogri/saltwater/actions/runs/48745790256) also completed SUCCESS.
+
+**Remaining authentication operations:** no access-key rotation/recovery workflow, distributed login rate limiter, external identity provider or independently verified production secret rotation is claimed. The configured long random access key is the current abuse-resistance control. No Render secret was read or changed, and no production Neon access or write was performed.
