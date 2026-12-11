@@ -873,3 +873,12 @@ Tests verify permitted fields, omission of a denied owner field, and fail-closed
 **Verification:** BP42 focused workflow [#48742960928](https://github.com/Joshuaogri/saltwater/actions/runs/48742960928) completed SUCCESS, including the new BP15 field-level output tests.
 
 **Scope:** this closes the narrow player `case show` field-disclosure path. It does not certify all BP15 reports, history, source-linked documents, exports, notifications or non-player consumers. AT10/AT13 remain open for those surfaces. No production Neon access, migration, upload or write was performed.
+## 75. BP42-AT-10 — browser output, persistence and export-surface audit — 2026-12-11
+
+A static audit of the player website found no browser-side `localStorage`/`sessionStorage` persistence, clipboard API, print action, share API, Blob/object-URL download path or download attribute. Browser history records workspace route hashes only. Runtime command responses are paged into `textContent`; BP41 message fields are escaped before HTML insertion. The map link is a static, read-only atlas asset and not a generated protected-record export.
+
+Added `website/tests/bp42-browser-output.test.js` to lock these observed boundaries, alongside the existing direct-search route tests. The retired BP04 search handler no longer imports an unused Neon driver at module load; its legacy HTTP endpoint remains fail-closed and does not query the archive.
+
+**Verification:** BP42 focused workflow [#48743466385](https://github.com/Joshuaogri/saltwater/actions/runs/48743466385) completed SUCCESS, including browser output/storage and direct-search route tests, BP15 field-level output tests and the other focused BP42 suites.
+
+**Scope:** this is a current website-code inventory, not a browser automation proof against every future extension or external browser/plugin. It does not close generated NPC dialogue, server-side logs/telemetry, map derivative provenance, report/export adapters outside the website, or all non-player consumers. AT10 remains PARTIAL pending the complete cross-domain output matrix. No production Neon access, migration, upload or write was performed.
