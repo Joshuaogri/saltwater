@@ -325,7 +325,7 @@ class PostgresAcademyRecruitAppointment:
         *,
         supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
         approver_principal_id_for_application: Callable[[dict], object] | None = None,
-        authorize_appointment: Callable[[str], bool] | None = None,
+        authorize_appointment: Callable[[str, str], bool] | None = None,
     ) -> None:
         if not callable(connect):
             raise TypeError("a trusted PostgreSQL connection factory is required")
@@ -410,7 +410,7 @@ class PostgresAcademyRecruitAppointment:
             from runtime.bp42_game_access import NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
             approver_uuid = NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
 
-        if self.authorize_appointment is None or self.authorize_appointment(application_id) is not True:
+        if self.authorize_appointment is None or self.authorize_appointment(application_id, idempotency_key) is not True:
             raise AcademyPersonnelFileError(
                 "BP42 did not authorise the Academy-approved Recruit appointment"
             )
