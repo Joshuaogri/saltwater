@@ -39,7 +39,7 @@ from runtime import bp32_academy_programmes as _bp32_academy_programmes
 COURSES = _bp32_academy_programmes.COURSES
 COURSE_BY_REF = _bp32_academy_programmes.COURSE_BY_REF
 from runtime.bp32_recruit_school import (RecruitCohort, REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
-from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, AcademyEligibility, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_PERSONNEL, ACADEMY_PERSONNEL_BY_POST, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, academy_staff_organization_chart, run_npc_academy_cycle, pathway_progress, AcademyEligibility, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -2132,7 +2132,26 @@ class PlayerCommandInterface:
             if action == "cadres":
                 return CommandResult(True, "\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
             if action == "staff":
-                return CommandResult(True, "\n".join(f"{ref} | {role}" for ref, role in ACADEMY_STAFF))
+                if len(arguments) == 1:
+                    return CommandResult(True, academy_staff_organization_chart())
+                staff_ref = arguments[1]
+                person = ACADEMY_PERSONNEL_BY_POST.get(staff_ref)
+                if person is None:
+                    person = next((row for row in ACADEMY_PERSONNEL if row.npc_ref == staff_ref), None)
+                if person is None:
+                    return CommandResult(False, "Academy staff member not found. Use an exact Academy staff post or NPC reference.")
+                return CommandResult(True, "\n".join((
+                    f"{person.display_name} — {person.title}",
+                    f"NPC reference: {person.npc_ref}",
+                    f"Staff post: {person.staff_ref}",
+                    f"Department: {person.department}",
+                    f"Reports to: {person.reports_to or 'Academy institutional head'}",
+                    f"Remit: {person.remit}",
+                    f"Responsibilities: {', '.join(person.responsibility_tags)}",
+                    f"Decision scope: {', '.join(person.decision_scope)}",
+                    f"Authority limits: {'; '.join(person.authority_limits)}",
+                    f"Active: {'yes' if person.active else 'no'} | Player controlled: {'yes' if person.player_controlled else 'no'}",
+                )))
             if action == "timetable":
                 return CommandResult(True, academy_timetable(arguments[1]))
             if action == "pathway":
