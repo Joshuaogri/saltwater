@@ -1416,19 +1416,32 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._custody_records:
-                    return CommandResult(True, "No custody records.")
-                return CommandResult(True, "\n".join(
-                    f"{x.custody_id} | {x.status} | person {x.person_ref} | {x.facility_ref}/{x.cell_ref}"
-                    for x in self._custody_records.values()
-                ))
+                self._bp42_require("list", "custody:register", "bp26_custody:list")
+                visible = []
+                for item in self._custody_records.values():
+                    if (
+                        self._bp42_allowed("read", f"custody:{item.custody_id}", "bp26_custody:list:record")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp26_custody:list:case")
+                        and self._bp42_allowed("read", f"person:{item.person_ref}", "bp26_custody:list:person")
+                        and self._bp42_allowed("read", f"arrest:{item.arrest_ref}", "bp26_custody:list:arrest")
+                    ):
+                        visible.append(
+                            f"{item.custody_id} | {item.status} | person {item.person_ref} | {item.facility_ref}/{item.cell_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible custody records.")
             if action == "intake":
+                self._bp42_require("bp26.custody.intake", "custody:register", "bp26_custody:intake")
                 custody_id, arrest_id, facility_ref, cell_ref = arguments[1:]
+                self._bp42_require("read", f"arrest:{arrest_id}", "bp26_custody:intake:arrest")
                 if custody_id in self._custody_records:
                     return CommandResult(False, "That custody ID already exists.")
                 arrest = self._arrests.get(arrest_id)
                 if arrest is None or arrest.status != "COMPLETED":
                     return CommandResult(False, "A completed BP25 arrest is required for custody intake.")
+                self._bp42_require("read", f"case:{arrest.case_ref}", "bp26_custody:intake:case")
+                self._bp42_require("read", f"person:{arrest.person_ref}", "bp26_custody:intake:person")
+                self._bp42_require("read", f"facility:{facility_ref}", "bp26_custody:intake:facility")
+                self._bp42_require("read", f"cell:{cell_ref}", "bp26_custody:intake:cell")
                 tick = self._advance_interview_tick()
                 record = receive_handover(
                     custody_id=custody_id, case_ref=arrest.case_ref,
@@ -1441,9 +1454,21 @@ class PlayerCommandInterface:
                 self._custody_records[custody_id] = record
                 return CommandResult(True, f"Arrest {arrest_id} accepted into custody as {custody_id}.")
             custody_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"custody:{custody_id}", "bp26_custody:show")
+            elif action in {"check", "contact", "release", "transfer", "resolve"}:
+                self._bp42_require(
+                    f"bp26.custody.{action}", f"custody:{custody_id}",
+                    f"bp26_custody:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported custody action.")
             record = self._custody_records.get(custody_id)
             if record is None:
                 return CommandResult(False, "Custody record not found.")
+            self._bp42_require("read", f"case:{record.case_ref}", f"bp26_custody:{action}:case")
+            self._bp42_require("person", f"person:{record.person_ref}", f"bp26_custody:{action}:person")
+            self._bp42_require("read", f"arrest:{record.arrest_ref}", f"bp26_custody:{action}:arrest")
             if action == "show":
                 lines = [
                     f"Custody: {record.custody_id} | {record.status}",
@@ -1462,6 +1487,7 @@ class PlayerCommandInterface:
                     event_id=f"{custody_id}:check:{tick}", note=note)
             elif action == "contact":
                 _, _, contact_ref, outcome = arguments
+                self._bp42_require("read", f"contact:{contact_ref}", "bp26_custody:contact:reference")
                 updated = record_contact(record, contact_ref=contact_ref,
                     actor_ref="npc-director:detention-officer", tick=tick,
                     event_id=f"{custody_id}:contact:{tick}", outcome=outcome)
@@ -1472,11 +1498,15 @@ class PlayerCommandInterface:
                     event_id=f"{custody_id}:release:{tick}", reason=reason)
             elif action == "transfer":
                 _, _, destination_ref, authority_ref, reason = arguments
+                self._bp42_require("read", f"facility:{destination_ref}", "bp26_custody:transfer:destination")
                 updated = begin_transfer(record, destination_ref=destination_ref,
                     authority_ref=authority_ref, actor_ref="npc-director:supervisor",
                     tick=tick, event_id=f"{custody_id}:transfer:{tick}", reason=reason)
             elif action == "resolve":
                 _, _, outcome, facility_ref, cell_ref, authority_ref, reason = arguments
+                if outcome == "ACCEPTED":
+                    self._bp42_require("read", f"facility:{facility_ref}", "bp26_custody:resolve:facility")
+                    self._bp42_require("read", f"cell:{cell_ref}", "bp26_custody:resolve:cell")
                 updated = resolve_custody_transfer(record, accepted=outcome == "ACCEPTED",
                     receiving_facility_ref=None if facility_ref == "-" else facility_ref,
                     receiving_cell_ref=None if cell_ref == "-" else cell_ref,
