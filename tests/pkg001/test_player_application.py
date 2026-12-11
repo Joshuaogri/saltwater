@@ -193,6 +193,33 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             source_authorizer,
         )
 
+    def test_factory_reuses_bp36_player_authorization_for_bp41_mailbox(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        player_ref = "player:00000000-0000-4000-8000-000000000001"
+        bp42_authorize = Mock(name="bp42_authorize", return_value=True)
+        credential_resolver = lambda actor_ref: "opaque-player-credential"
+
+        with patch(
+            "runtime.application.create_bp36_postgres_authorizer",
+            return_value=bp42_authorize,
+        ), patch("runtime.application.PlayerCommandInterface") as commands_type:
+            create_postgres_player_application(
+                lambda: None,
+                profile,
+                bp36_credential_for_player=credential_resolver,
+            )
+
+        mailbox = commands_type.call_args.kwargs["bp41_mailbox"]
+        self.assertTrue(callable(mailbox._authorize))
+        self.assertTrue(mailbox._authorize(
+            player_ref, "mailbox.read", "message:123", "mailbox_access"
+        ))
+        bp42_authorize.assert_any_call(
+            "player", player_ref, "mailbox.read", "message:123", "mailbox_access"
+        )
+
     def test_factory_defaults_bp19_npc_source_gate_to_deny(self):
         profile = PlayerProfile(
             "00000000-0000-4000-8000-000000000001", "Saltwater Player"
