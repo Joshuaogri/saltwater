@@ -117,6 +117,13 @@ jobs:
           python -m unittest \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_inspect_property_address_business_and_building \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_find_address_and_business_are_connected_to_lookup -v
+      - name: Run BP19/BP20 persisted output authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_persisted_interview_read_requires_bp42_and_filters_dialogue_fields \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_interview_commands_restore_from_bp38_store_in_a_new_interface \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_commands_restore_from_bp38_store -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
       - name: Run BP11 dispatch-board authorization tests
