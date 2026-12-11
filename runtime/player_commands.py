@@ -172,7 +172,7 @@ def render_command_help() -> str:
                   " [directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
                   " [show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>]" if item.token == "case" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|eligibility|enrol|qualification-action|handoff-show|remedial|appeal|appeal-decision|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|eligibility|enrol|qualification-action|handoff-show|remedial|appeal|appeal-decision|cadres|staff [post-or-npc-ref]|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1044,7 +1044,7 @@ def parse_player_command(
             "appeal-decision": (4, 4, 'academy appeal-decision <appeal-ref> <UPHOLD|REASSESS|OVERTURN> <authority-ref> "<reason>"'),
             "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
             "cadres": (0, 0, "academy cadres"),
-            "staff": (0, 0, "academy staff"),
+            "staff": (0, 1, "academy staff [<staff-post-or-npc-ref>]"),
             "timetable": (1, 1, "academy timetable <school-ref>"),
             "pathway": (2, 2, "academy pathway <person-ref> <school-ref>"),
             "npc-cycle": (1, 1, "academy npc-cycle <month>"),
