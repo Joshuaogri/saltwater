@@ -634,6 +634,11 @@ def get_recruit_application(authorization: str | None = Header(default=None)):
             "ok": True,
             "application": {
                 "status": effective_status,
+                "academy_workflow_status": latest.get("academy_workflow_status", "awaiting_hr"),
+                "hr_recommendation": latest.get("academy_hr_recommendation"),
+                "hr_recorded_at": latest.get("academy_hr_recorded_at"),
+                "head_decision": latest.get("academy_head_decision"),
+                "head_recorded_at": latest.get("academy_head_recorded_at"),
                 "recruitment_year": latest.get("recruitment_year"),
                 "submitted_at": latest.get("submitted_at"),
                 "decision_due_at": latest.get("decision_due_at"),
