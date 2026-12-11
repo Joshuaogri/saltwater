@@ -60,7 +60,7 @@ jobs:
             const health = await api.json();
             if (health.ok !== true) throw new Error('Player API health response was not ok');
 
-            await page.evaluate(() => go("console"));
+            await page.evaluate(() => { location.hash = "#console"; });
             await page.locator("#player-access-key").waitFor({ state: "visible" });
 
             await page.route("**/api/player/bootstrap", route => route.fulfill({
@@ -135,7 +135,7 @@ jobs:
             }
 
             // Returning to the console while authenticated must not show a second sign-in form.
-            await page.evaluate(() => go("console"));
+            await page.evaluate(() => { location.hash = "#console"; });
             if (await page.locator("#player-signin-form").count() !== 0) {
               throw new Error("Sign-in form remained visible after authentication when reopening the player console");
             }
