@@ -8,7 +8,7 @@ from __future__ import annotations
 import hmac
 import os
 from collections import OrderedDict, deque
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from threading import Lock
 from time import monotonic
 from uuid import UUID
@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from runtime.player_activation import PostgresPlayerActivationService
-from runtime.player_command_runtime import PostgresPlayerCommandRuntime
+from runtime.player_command_runtime import PostgresPlayerCommandRuntime, PostgresPlayerContextResolver
 from runtime.player_host_adapter import (
     HostCommandRequest,
     TrustedHostContext,
@@ -31,7 +31,9 @@ from runtime.postgres_security import (
     PostgresSessionVerifier,
 )
 from runtime.postgres_sessions import PostgresSessionLifecycle
-from runtime.security import AuthorizationService, SecurityAuditRecord
+from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind
+from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
+from runtime.bp38_record_store import PostgresRecordStore
 
 
 def _connect():
@@ -110,6 +112,38 @@ class SignInRequest(BaseModel):
 class PlayerCommandRequest(BaseModel):
     command_text: str = Field(min_length=1, max_length=256)
     request_reference: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+
+
+class RecruitApplicationRequest(BaseModel):
+    given_name: str = Field(min_length=1, max_length=80)
+    middle_name: str | None = Field(default=None, max_length=80)
+    family_name: str = Field(min_length=1, max_length=80)
+    date_of_birth: str = Field(min_length=10, max_length=10)
+    email: str = Field(min_length=3, max_length=254)
+    phone: str = Field(min_length=5, max_length=40)
+    address_line_1: str = Field(min_length=2, max_length=160)
+    address_line_2: str | None = Field(default=None, max_length=160)
+    city: str = Field(min_length=1, max_length=80)
+    state: str = Field(min_length=2, max_length=80)
+    postal_code: str = Field(min_length=3, max_length=20)
+    education: str = Field(min_length=2, max_length=3000)
+    employment_history: str = Field(min_length=2, max_length=5000)
+    certifications: str = Field(default="", max_length=2000)
+    references: str = Field(default="", max_length=2000)
+    cv_text: str = Field(default="", max_length=14000)
+    motivation: str = Field(min_length=20, max_length=1800)
+    communication_style: str = Field(min_length=10, max_length=1200)
+    teamwork: str = Field(min_length=10, max_length=1200)
+    learning_style: str = Field(min_length=10, max_length=1200)
+    response_to_feedback: str = Field(min_length=10, max_length=1200)
+    responsibility_example: str = Field(min_length=10, max_length=1500)
+    role_interests: list[str] = Field(min_length=1, max_length=8)
+    judgement_scenario: str = Field(min_length=20, max_length=1800)
+    ethics_scenario: str = Field(min_length=20, max_length=1800)
+    written_communication: str = Field(min_length=30, max_length=1800)
+    declaration_confirmed: bool
 
 
 class _BearerCredentialProvider:
@@ -255,6 +289,191 @@ def player_logout(authorization: str | None = Header(default=None)):
         raise
     except Exception:
         raise HTTPException(status_code=503, detail="Player session unavailable.")
+
+
+
+
+@app.post("/api/player/recruit-application")
+def submit_recruit_application(
+    payload: RecruitApplicationRequest,
+    authorization: str | None = Header(default=None),
+):
+    """Save the player's complete recruit application and candidate assessment
+    into their single BP06 Personnel File, using BP38 append-only storage.
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    credential = authorization[7:].strip()
+    if not credential or len(credential) > 512:
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    try:
+        session = PostgresSessionVerifier(_connect).verify(credential)
+        if session is None or session.principal_kind != PrincipalKind.PLAYER:
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+        context = PostgresPlayerContextResolver(_connect).resolve(
+            session.principal_id, session.active_person_id
+        )
+        if context.profile.career_stage != "not_started":
+            raise HTTPException(status_code=409, detail="A new recruit application is only available when no police career is active.")
+
+        submitted_at = datetime.now(timezone.utc)
+        if submitted_at.month != 1:
+            raise HTTPException(status_code=409, detail="Recruit applications are closed. Applications reopen on January 1.")
+        try:
+            birth_date = date.fromisoformat(payload.date_of_birth)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Enter a valid date of birth.")
+        if birth_date > submitted_at.date():
+            raise HTTPException(status_code=422, detail="Date of birth cannot be in the future.")
+        age = submitted_at.date().year - birth_date.year - (
+            (submitted_at.date().month, submitted_at.date().day) < (birth_date.month, birth_date.day)
+        )
+        if age > 35:
+            raise HTTPException(status_code=422, detail="Recruit applicants must be 35 or younger on the date of application.")
+        if payload.declaration_confirmed is not True:
+            raise HTTPException(status_code=422, detail="Confirm the applicant declaration before submitting.")
+        allowed_roles = {
+            "Patrol Officer", "Detective", "Traffic Officer", "Community Policing",
+            "Crime Scene Investigator", "Dispatch", "Cybercrime", "Specialist Units",
+        }
+        if not payload.role_interests or any(role not in allowed_roles for role in payload.role_interests):
+            raise HTTPException(status_code=422, detail="Select one or more recognised police role interests.")
+        if len(payload.role_interests) != len(set(payload.role_interests)):
+            raise HTTPException(status_code=422, detail="Duplicate role interests are not allowed.")
+
+        player_id = context.profile.player_id
+        person_id = context.person_id
+        actor_ref = f"player:{session.principal_id}"
+        def credential_for_player(ref: str):
+            return credential if ref == actor_ref else None
+        bp36_authorize = create_bp36_postgres_authorizer(_connect, credential_for_player)
+        records = PostgresRecordStore(
+            _connect,
+            lambda actor, action, resource, purpose: bp36_authorize(
+                "player", actor, action, resource, purpose
+            ),
+        )
+        person_ref = f"person:{person_id}"
+        existing = records.find_by_reference(person_ref, actor_ref=actor_ref)
+        personnel_file = next(
+            (item for item in existing
+             if item.owner_domain == "police_personnel" and item.record_type == "personnel.file"),
+            None,
+        )
+        application_year = submitted_at.year
+        if personnel_file:
+            prior_payload = personnel_file.payload()
+            prior_applications = list(prior_payload.get("applications", []))
+            if any(item.get("recruitment_year") == application_year for item in prior_applications):
+                raise HTTPException(status_code=409, detail="An application for this January recruitment period is already on your Personnel File.")
+        else:
+            prior_payload = {
+                "person_id": person_id,
+                "file_type": "police_personnel",
+                "status": "applicant",
+                "applications": [],
+            }
+            prior_applications = []
+
+        decision_due = submitted_at + timedelta(hours=24)
+        application = {
+            "application_type": "recruit",
+            "recruitment_year": application_year,
+            "submitted_at": submitted_at.isoformat(),
+            "decision_due_at": decision_due.isoformat(),
+            "decision_status": "pending",
+            "age_at_application": age,
+            "date_of_birth": birth_date.isoformat(),
+            "identity": {
+                "given_name": payload.given_name.strip(),
+                "middle_name": (payload.middle_name or "").strip() or None,
+                "family_name": payload.family_name.strip(),
+                "email": payload.email.strip(),
+                "phone": payload.phone.strip(),
+                "address": {
+                    "line_1": payload.address_line_1.strip(),
+                    "line_2": (payload.address_line_2 or "").strip() or None,
+                    "city": payload.city.strip(),
+                    "state": payload.state.strip(),
+                    "postal_code": payload.postal_code.strip(),
+                    "country": "United States",
+                },
+            },
+            "education": payload.education.strip(),
+            "employment_history": payload.employment_history.strip(),
+            "certifications": payload.certifications.strip(),
+            "references": payload.references.strip(),
+            "cv_original_text": payload.cv_text.strip(),
+            "candidate_assessment": {
+                "motivation": payload.motivation.strip(),
+                "communication_style": payload.communication_style.strip(),
+                "teamwork": payload.teamwork.strip(),
+                "learning_style": payload.learning_style.strip(),
+                "response_to_feedback": payload.response_to_feedback.strip(),
+                "responsibility_example": payload.responsibility_example.strip(),
+                "role_interests": payload.role_interests,
+                "situational_judgement": payload.judgement_scenario.strip(),
+                "ethical_decision_making": payload.ethics_scenario.strip(),
+                "written_communication_sample": payload.written_communication.strip(),
+                "assessment_note": "Descriptive, job-related candidate evidence only. Not a psychological diagnosis or an automatic hiring decision.",
+            },
+        }
+        prior_applications.append(application)
+        file_payload = {
+            **prior_payload,
+            "person_id": person_id,
+            "file_type": "police_personnel",
+            "status": "applicant",
+            "applications": prior_applications,
+            "latest_application_year": application_year,
+        }
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT world_tick FROM sw_runtime.state WHERE singleton=true")
+                tick_row = cur.fetchone()
+        if tick_row is None:
+            raise RuntimeError("simulation clock unavailable")
+        tick = int(tick_row[0])
+        source_ref = "source:recruitment-application"
+        idempotency_key = f"recruit-application:{player_id}:{application_year}"
+        if personnel_file:
+            saved = records.correct_record(
+                personnel_file.record_id,
+                payload=file_payload,
+                references=(person_ref,),
+                source_ref=source_ref,
+                actor_ref=actor_ref,
+                authorization_actor_ref=actor_ref,
+                recorded_tick=tick,
+                reason="Applicant submitted the complete recruit application and initial candidate assessment.",
+                idempotency_key=f"recruit-application-correction:{player_id}:{application_year}",
+            )
+        else:
+            saved = records.create_record(
+                owner_domain="police_personnel",
+                record_type="personnel.file",
+                schema_version=1,
+                payload=file_payload,
+                references=(person_ref,),
+                source_ref=source_ref,
+                actor_ref=actor_ref,
+                authorization_actor_ref=actor_ref,
+                recorded_tick=tick,
+                idempotency_key=idempotency_key,
+            )
+        return {
+            "ok": True,
+            "personnel_file_id": str(saved.record_id),
+            "application_status": "pending",
+            "submitted_at": submitted_at.isoformat(),
+            "decision_due_at": decision_due.isoformat(),
+            "decision_window_hours": 24,
+            "message": "Your recruit application and initial candidate assessment have been added to your Police Personnel File. The application is pending review; this is not an appointment.",
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Recruit application could not be saved. No appointment was created.")
 
 
 @app.post("/api/player/command")
