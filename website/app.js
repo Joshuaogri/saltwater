@@ -1118,7 +1118,7 @@ function setupCityExplorerIndex(){
    let attempts=0;
    const attachAreaProfiles=()=>{
     if(atlas.contentDocument){setupCityAreaProfiles(index);return}
-    if(attempts++<40)window.setTimeout(attachAreaProfiles,100);
+    if(attempts++<200)window.setTimeout(attachAreaProfiles,100);
    };
    attachAreaProfiles();
   }
