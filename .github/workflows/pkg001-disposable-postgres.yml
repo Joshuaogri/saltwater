@@ -527,7 +527,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0070_bp08_temporal_post_ownership_readers.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql
+          # Exercise the canonical BP08/BP42 migration, not only its proposal copy.
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0075_bp08_bp42_protected_unit_roster_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0123_bp08_unit_command_role_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0242_bp08_geographic_attachment_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0245_bp08_bp37_attachment_duration_guard.sql
