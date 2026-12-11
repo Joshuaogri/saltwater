@@ -929,7 +929,7 @@ function setupMap(){
   const view3d=$("map-view-toggle"),geometry=svg.querySelector("#city-geometry"),flatGeometryTransform=geometry&&geometry.getAttribute("transform");
   if(view3d&&geometry){
    const isoMatrix="matrix(0.07 0.035 -0.07 0.035 760 300)";
-   const counterMatrix="matrix(0.571429 -0.571429 1.142857 1.142857 0 0)";
+   const counterMatrix="matrix(0.857143 -0.857143 1.714286 1.714286 0 0)";
    const uprightNodes=[...geometry.querySelectorAll("text,circle")];
    uprightNodes.forEach(node=>{node._swFlatTransform=node.getAttribute("transform");});
    view3d.onclick=()=>{
