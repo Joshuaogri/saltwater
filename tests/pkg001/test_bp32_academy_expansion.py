@@ -88,6 +88,7 @@ class BP32AcademyExpansionTests(unittest.TestCase):
         self.assertIn(level_two, COURSE_BY_REF)
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         interface = PlayerCommandInterface(kernel, PlayerProfile("academy-player", "Player"))
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         self.assertTrue(interface.execute("start").ok)
