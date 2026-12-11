@@ -354,6 +354,7 @@ class PostgresInterviewStore:
                 references=(reference,),
                 source_ref=reference,
                 actor_ref=actor,
+                authorization_actor_ref=self._actor_ref,
                 recorded_tick=tick,
                 idempotency_key=f"bp19:create:{sha256(interview.interview_id.encode()).hexdigest()[:32]}",
             )
