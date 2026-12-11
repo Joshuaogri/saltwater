@@ -24,6 +24,10 @@ Authoritative scope: [Saltwater Master Blueprint BP01–BP44](../docs/blueprint/
 
 ## Interface structure
 
+### Authenticated player entry
+
+After player sign-in, the workstation reads the existing BP06 personnel profile and BP07 career record through the authenticated player command API. It presents a Recruit School entry for an explicitly identified recruit, a serving-officer workstation for an explicitly appointed/serving officer, and the department command workspace for a Police Chief. It displays rank, personnel status, position, posting and service number only when returned by the source records. If the source response is missing or ambiguous, the interface does not guess a category or widen access; it leaves the player in a verification state with access to the command console. This is a presentation layer over existing records, not a new appointment, graduation or permission mechanism.
+
 ### Active BP navigation
 
 The left navigation contains exactly BP01–BP15, each with its consolidated ownership and current evidence position.
