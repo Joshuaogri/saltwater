@@ -8,6 +8,7 @@ from runtime.academy_recruitment import (
     AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory, HRRecommendation, HeadDecision,
     initial_academy_review_fields,
 )
+from runtime.bp32_academy_programmes import ACADEMY_PERSONNEL, ACADEMY_STAFF
 
 
 class Repository:
@@ -109,10 +110,28 @@ class AcademyReviewIntakeMetadataTests(unittest.TestCase):
 
 
 class Bp32AcademyStaffDirectoryTests(unittest.TestCase):
-    def test_role_catalogue_does_not_masquerade_as_personnel_assignment(self):
+    def test_all_academy_posts_have_one_named_npc_and_unique_identity(self):
+        self.assertEqual(len(ACADEMY_PERSONNEL), len(ACADEMY_STAFF))
+        self.assertEqual(len({person.npc_ref for person in ACADEMY_PERSONNEL}), len(ACADEMY_PERSONNEL))
+        self.assertEqual(len({person.display_name for person in ACADEMY_PERSONNEL}), len(ACADEMY_PERSONNEL))
+        self.assertEqual(
+            {person.staff_ref for person in ACADEMY_PERSONNEL},
+            {staff_ref for staff_ref, _title in ACADEMY_STAFF},
+        )
+        self.assertTrue(all(person.npc_ref.startswith("npc:academy:") for person in ACADEMY_PERSONNEL))
+        self.assertTrue(all(person.active and not person.player_controlled for person in ACADEMY_PERSONNEL))
+        self.assertTrue(all(person.department and person.remit for person in ACADEMY_PERSONNEL))
+
+    def test_academy_hr_and_head_resolve_to_named_academy_npcs(self):
         directory = Bp32AcademyStaffDirectory()
-        self.assertIsNone(directory.resolve_active_npc("academy_registrar"))
-        self.assertIsNone(directory.resolve_active_npc("academy_commandant"))
+        self.assertEqual(
+            directory.resolve_active_npc("academy_registrar"),
+            "npc:academy:academy-registrar",
+        )
+        self.assertEqual(
+            directory.resolve_active_npc("academy_commandant"),
+            "npc:academy:academy-commandant",
+        )
 
     def test_unrecognised_roles_are_not_resolved(self):
         directory = Bp32AcademyStaffDirectory()
@@ -139,7 +158,7 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.assertEqual(self.repo.enqueued[0][0], "application-1")
         self.assertEqual(self.repo.enqueued[0][2], "academy-hr-intake:application-1")
 
-    def test_unassigned_bp32_academy_posts_keep_application_waiting(self):
+    def test_named_academy_staff_complete_hr_head_and_appointment_sequence(self):
         workflow = AcademyRecruitmentWorkflow(
             self.repo, Bp32AcademyStaffDirectory(), self.hr, self.head,
             self.appointment,
@@ -148,10 +167,10 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
             "application-bp32-staff",
             now=datetime(2027, 1, 4, 10, tzinfo=timezone.utc),
         )
-        self.assertEqual(result, "awaiting_hr_staff")
-        self.assertEqual(self.hr.calls, [])
-        self.assertEqual(self.head.calls, [])
-        self.assertEqual(self.appointment.calls, [])
+        self.assertEqual(result, "appointed")
+        self.assertEqual(self.hr.calls[0][1], "npc:academy:academy-registrar")
+        self.assertEqual(self.head.calls[0][2], "npc:academy:academy-commandant")
+        self.assertEqual(self.appointment.calls[0][1], "npc:academy:academy-commandant")
 
     def test_head_makes_final_decision_before_guarded_appointment(self):
         result = self.workflow.process_application(
