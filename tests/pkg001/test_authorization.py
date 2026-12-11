@@ -293,5 +293,47 @@ class AuthorizationTests(unittest.TestCase):
             )
 
 
+    def test_configured_sensitive_actions_require_strong_authentication(self):
+        from dataclasses import replace
+
+        grants = (
+            Grant(
+                "manage_security_policy", "security/policy", "policy_administration",
+                Effect.ALLOW, principal_id=self.player_id,
+            ),
+        )
+        auth = AuthorizationService(
+            FakeVerifier(self.session), self.audit, grants,
+            step_up_actions={"manage_security_policy"},
+        )
+        denied = auth.decide(
+            "opaque-valid-session", action="manage_security_policy",
+            resource="security/policy", purpose="policy_administration", now=self.now,
+        )
+        self.assertFalse(denied.allowed)
+        self.assertEqual(denied.reason, "step_up_authentication_required")
+        self.assertFalse(self.audit.records[-1].allowed)
+
+        strong_session = replace(self.session, authentication_strength="strong")
+        strong_auth = AuthorizationService(
+            FakeVerifier(strong_session), self.audit, grants,
+            step_up_actions=frozenset({"manage_security_policy"}),
+        )
+        allowed = strong_auth.decide(
+            "opaque-valid-session", action="manage_security_policy",
+            resource="security/policy", purpose="policy_administration", now=self.now,
+        )
+        self.assertTrue(allowed.allowed)
+        self.assertEqual(allowed.reason, "explicit_allow")
+
+    def test_step_up_configuration_rejects_invalid_action_sets(self):
+        for invalid in (["manage_security_policy"], {" "}, None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                AuthorizationService(
+                    FakeVerifier(self.session), self.audit, self.grants,
+                    step_up_actions=invalid,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
