@@ -1516,3 +1516,8 @@ BP42 focused verification #48784771382 completed SUCCESS. BP42 focused disposabl
 SEC-AT-087 now has PARTIAL_EVIDENCE from the configured step-up gate recorded in section 136. The same strong-session requirement protects any sensitive action explicitly placed in the step-up action set; a valid permission grant alone does not allow a standard-strength session to proceed. Positive/negative authorization and persisted PostgreSQL session-strength tests passed in BP42 focused verification #48784433307 and disposable PostgreSQL acceptance #48784572483.
 
 A confirmation UI and a complete approved production action list are still absent, so this criterion is not VERIFIED.
+
+
+## 141. BP42 ledger count update — 2026-12-11
+
+Following the sensitive-action step-up evidence, the 142-row ledger now records **2 VERIFIED**, **110 PARTIAL_EVIDENCE** and **30 OPEN_GAP**. SEC-AT-087 is now partial alongside SEC-AT-042; the step-up authorization gate is implemented and tested, but no end-user challenge route or production action list exists. BP42 remains PARTIAL / NOT VERIFIED.
