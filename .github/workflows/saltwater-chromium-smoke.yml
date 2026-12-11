@@ -126,6 +126,14 @@ jobs:
               throw new Error("Player home did not read exactly the profile and career records: " + readCommands.join(", "));
             }
 
+            // Returning to the console while authenticated must not show a second sign-in form.
+            await page.evaluate(() => go("console"));
+            if (await page.locator("#player-signin-form").count() !== 0) {
+              throw new Error("Sign-in form remained visible after authentication when reopening the player console");
+            }
+            await page.locator("#player-command-form").waitFor({ state: "visible" });
+            await page.locator("#player-signout-button").waitFor({ state: "visible" });
+
             if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
             console.log('PASS: Chromium loaded the live Saltwater website.');
