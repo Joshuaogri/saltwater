@@ -42,7 +42,7 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
                 "direction": "both",
                 "modes": ["motor_vehicle", "pedestrian"],
                 "access": "public",
-                "record": {"version": "SW-GEO-V1", "road_name": "Harbour Avenue"},
+                "road_name": "Harbour Avenue", "road_name": "Restricted Road", "record": {"version": "SW-GEO-V1"},
             },
             {
                 "id": "SEG-B",
@@ -52,7 +52,7 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
                 "direction": "forward",
                 "modes": ["motor_vehicle", "pedestrian"],
                 "access": "public",
-                "record": {"version": "SW-GEO-V1", "road_name": "Civic Road"},
+                "road_name": "Civic Road", "record": {"version": "SW-GEO-V1"},
             },
             {
                 "id": "SEG-RESTRICTED",
@@ -74,6 +74,17 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
         self.service = BP02PlayerRoadNavigation(
             FakeGraphReader(self.segments), self.resolver
         )
+
+    def test_atlas_road_label_resolves_to_exact_canonical_junction_ids(self):
+        result = self.service.find_road_nodes("Harbour Avenue")
+        self.assertIn("BP02 ROAD LOCATION CHOICES", result)
+        self.assertIn("Road: Harbour Avenue", result)
+        self.assertIn("NODE-A", result)
+        self.assertIn("NODE-B", result)
+
+    def test_ambiguous_or_unknown_road_labels_fail_closed(self):
+        with self.assertRaisesRegex(PlayerRoadNavigationUnavailable, "No accepted BP02 road name"):
+            self.service.find_road_nodes("Unknown Boulevard")
 
     def test_car_route_uses_canonical_graph_and_returns_named_ordered_legs(self):
         result = self.service.preview(
