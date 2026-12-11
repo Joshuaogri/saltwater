@@ -25,9 +25,6 @@ class BP27PlayerCommandTests(unittest.TestCase):
         ).ok)
 
     def test_legal_record_requires_case_person_and_source_permissions(self):
-        denied = self.interface.execute(
-            'legal create LR-DENIED CASE-DENIED PERSON-DENIED OFFENCE-DENIED SRC-DENIED "Denied"'
-        )
         # The fixture normally allows access; revoke all grants for this attempt.
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: action == "bp27.legal.create")
         denied = self.interface.execute(
