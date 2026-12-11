@@ -189,8 +189,8 @@ jobs:
             const routeCommands = [];
             await page.route("**/api/player/command", async route => {
               const payload = route.request().postDataJSON();
-              propertyCommands.push(payload.command_text);
               if (payload.command_text.startsWith("navigate ")) routeCommands.push(payload.command_text);
+              else propertyCommands.push(payload.command_text);
               const message = payload.command_text === "find property P001"
                 ? "Matches: 1 (maximum 10)\\nP001 | Westgate Gardens | SW-D01 / SW-D01-N1"
                 : payload.command_text === "inspect property P001"
