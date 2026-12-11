@@ -498,6 +498,97 @@ ACADEMY_STAFF = (
     *((f"NPC-DRONE-INSTRUCTOR-{i:02d}", "Drone Simulator Instructor") for i in range(1, 3)),
 )
 
+@dataclass(frozen=True, slots=True)
+class AcademyStaffNPC:
+    """One named, non-player Academy employee operated by the NPC Director."""
+    npc_ref: str
+    staff_ref: str
+    display_name: str
+    title: str
+    department: str
+    remit: str
+    player_controlled: bool = False
+    active: bool = True
+
+
+# The Academy's complete opening NPC staff complement. These are Academy-only
+# game characters; they are not serving police appointments or operational
+# command posts. Every existing BP32 staff reference is assigned exactly once.
+_ACADEMY_STAFF_DETAILS = (
+    ("NPC-ACADEMY-COMMANDANT", "Dr. Evelyn Hart", "Academy Command", "Institutional leadership, academic governance and final Academy decisions."),
+    ("NPC-ACADEMY-DEPUTY", "Marcus Reed", "Academy Command", "Daily administration, staff coordination and continuity of command."),
+    ("NPC-RECRUIT-DIRECTOR", "Olivia Bennett", "Recruit School", "Recruit curriculum, cohort delivery, progress reviews and graduation recommendations."),
+    ("NPC-CPD-DIRECTOR", "Daniel Brooks", "Continuing Professional Development", "Mandatory refresher learning, annual plans and remedial learning coordination."),
+    ("NPC-SPECIALIST-DIRECTOR", "Maya Patel", "Specialist Education", "Specialist schools, advanced pathways and cross-school programme coordination."),
+    ("NPC-COMMAND-DIRECTOR", "James Carter", "Leadership and Command College", "Supervisory and command education, leadership programmes and command-course standards."),
+    ("NPC-ASSESSMENT-DIRECTOR", "Naomi Ellis", "Assessment and Standards", "Assessment policy, examination moderation, assessor quality and academic standards."),
+    ("NPC-ACADEMY-REGISTRAR", "Rachel Morgan", "Academic Registry", "Admissions administration, course records, enrolments, attendance, credits and transcripts; HR review of recruit applications."),
+    ("NPC-CHIEF-INSTRUCTOR", "Caleb Foster", "Instruction", "Instructor allocation, teaching quality, instructor development and delivery standards."),
+    ("NPC-HONOURS-DIRECTOR", "Victoria Hayes", "Honours and Decorations", "Academy honours referrals, evidence collation, citation preparation and presentation administration."),
+    ("NPC-INSTRUCTOR-01", "Jordan Blake", "Recruit School", "Foundational recruit instruction, public service, ethics and professional conduct."),
+    ("NPC-INSTRUCTOR-02", "Avery Collins", "General Policing School", "General policing, community engagement, patrol foundations and incident management learning."),
+    ("NPC-INSTRUCTOR-03", "Priya Shah", "Continuing Professional Development", "Mandatory recurrent learning, policy updates and professional refreshers."),
+    ("NPC-INSTRUCTOR-04", "Ethan Walker", "Leadership and Supervision School", "Supervisory practice, coaching, welfare conversations and team leadership."),
+    ("NPC-INSTRUCTOR-05", "Sofia Ramirez", "Command College", "Senior leadership, strategic decision-making and command simulation teaching."),
+    ("NPC-INSTRUCTOR-06", "Noah Bennett", "Intelligence School", "Intelligence evaluation, analytical reasoning and decision-support education."),
+    ("NPC-INSTRUCTOR-07", "Amara Okafor", "Investigations School", "Investigative planning, interview preparation, case chronology and disclosure learning."),
+    ("NPC-INSTRUCTOR-08", "Lucas Chen", "Forensic Science School", "Forensic awareness, exhibit continuity and scientific report interpretation."),
+    ("NPC-INSTRUCTOR-09", "Mia Thompson", "Traffic School", "Road safety, collision awareness and traffic-management education."),
+    ("NPC-INSTRUCTOR-10", "Gabriel Torres", "Public Order School", "Crowd communication, event planning and public-safety coordination education."),
+    ("NPC-INSTRUCTOR-11", "Zoe Campbell", "Specialist Operations School", "Specialist role induction, planning, interoperability and specialist decision games."),
+    ("NPC-INSTRUCTOR-12", "Isaac Morgan", "Academic Excellence and Honours", "Academic writing, research, teaching practice and honours-study instruction."),
+    ("NPC-ASSESSOR-01", "Hannah Price", "Assessment and Standards", "Recruit knowledge examinations and written-work assessment."),
+    ("NPC-ASSESSOR-02", "Elijah Brooks", "Assessment and Standards", "Recruit practical exercises and scenario assessment."),
+    ("NPC-ASSESSOR-03", "Freya Wilson", "Assessment and Standards", "General policing and community-engagement assessments."),
+    ("NPC-ASSESSOR-04", "Darius Cole", "Assessment and Standards", "Investigations, intelligence and evidence-quality assessments."),
+    ("NPC-ASSESSOR-05", "Leah Foster", "Assessment and Standards", "Supervisory and leadership programme assessments."),
+    ("NPC-ASSESSOR-06", "Rafael James", "Assessment and Standards", "Traffic, public-order and specialist-school practical assessments."),
+    ("NPC-ASSESSOR-07", "Imogen Ward", "Assessment and Standards", "Portfolio review, written submissions and academic moderation."),
+    ("NPC-ASSESSOR-08", "Samuel Hayes", "Assessment and Standards", "Independent second marking, reassessment and quality assurance."),
+    ("NPC-FLIGHT-INSTRUCTOR-01", "Captain Rebecca Shaw", "Aviation School", "Flight theory, simulator instruction and initial aviation training."),
+    ("NPC-FLIGHT-INSTRUCTOR-02", "Captain Tobias Grant", "Aviation School", "Navigation, weather awareness and crew resource management instruction."),
+    ("NPC-FLIGHT-INSTRUCTOR-03", "Captain Jasmine Lewis", "Aviation School", "Advanced simulator practice and recurrent flight training."),
+    ("NPC-FLIGHT-INSTRUCTOR-04", "Captain Kieran Ellis", "Aviation School", "Flight assessment preparation, instructor mentoring and safety learning."),
+    ("NPC-DRONE-INSTRUCTOR-01", "Nia Roberts", "Drone Simulation School", "Drone simulator induction, safe virtual flight and mapping exercises."),
+    ("NPC-DRONE-INSTRUCTOR-02", "Felix Dawson", "Drone Simulation School", "Advanced drone simulator scenarios, assessment and recurrent practice."),
+)
+
+
+def _build_academy_personnel() -> tuple[AcademyStaffNPC, ...]:
+    role_titles = dict(ACADEMY_STAFF)
+    people = []
+    for staff_ref, name, department, remit in _ACADEMY_STAFF_DETAILS:
+        if staff_ref not in role_titles:
+            raise ValueError(f"Academy NPC references an unknown staff post: {staff_ref}")
+        slug = staff_ref.removeprefix("NPC-").lower().replace("_", "-")
+        people.append(AcademyStaffNPC(
+            npc_ref=f"npc:academy:{slug}",
+            staff_ref=staff_ref,
+            display_name=name,
+            title=role_titles[staff_ref],
+            department=department,
+            remit=remit,
+        ))
+    if len(people) != len(role_titles) or {p.staff_ref for p in people} != set(role_titles):
+        raise ValueError("Every Academy staff post must have exactly one named NPC.")
+    if len({p.npc_ref for p in people}) != len(people) or len({p.display_name for p in people}) != len(people):
+        raise ValueError("Academy NPC references and names must be unique.")
+    return tuple(people)
+
+
+ACADEMY_PERSONNEL = _build_academy_personnel()
+ACADEMY_PERSONNEL_BY_POST = {person.staff_ref: person for person in ACADEMY_PERSONNEL}
+
+
+def academy_staff_directory() -> tuple[AcademyStaffNPC, ...]:
+    """Return the complete Academy-only named NPC staff directory."""
+    return ACADEMY_PERSONNEL
+
+
+def academy_staff_member(staff_ref: str) -> AcademyStaffNPC | None:
+    """Resolve a named Academy NPC by the existing BP32 post reference."""
+    return ACADEMY_PERSONNEL_BY_POST.get(staff_ref)
+
 
 def academy_timetable(school_ref: str) -> str:
     school = school_ref.upper()
