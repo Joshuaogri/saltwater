@@ -1561,3 +1561,10 @@ SEC-AT-071, SEC-AT-084 and SEC-AT-085 are recorded as PARTIAL_EVIDENCE, not VERI
 SEC-AT-031 now has PARTIAL_EVIDENCE. The PostgreSQL session/grant adapters recheck principal status, policy status and current role assignments during authorization; tests prove role revocation and inactive policy affect an existing session, and inactive principals cannot receive new sessions. BP42 focused disposable PostgreSQL acceptance #48785701318 completed SUCCESS.
 
 **Limitations:** there is still no integrated personnel lifecycle event bridge that recalculates BP42 principal roles and revokes sessions for every transfer, suspension, leave, separation and retirement transition. This criterion remains PARTIAL_EVIDENCE.
+
+
+## 148. BP42-AT-04/10/13 — unauthenticated map/spatial search is disabled — 2026-12-11
+
+SEC-AT-065 now has PARTIAL_EVIDENCE. The legacy geography search endpoint is retired and returns 503; the BP04 direct property/address/access-point search route also returns 503 until a trusted BP42 session and authorization adapter is connected. Both apply private/no-store response headers. The route/output regressions passed in BP42 focused verification #48784771382.
+
+**Limitations:** this demonstrates fail-closed blocking of direct unauthenticated search, not complete field-level protection for every authenticated map/spatial consumer or every address/location representation. SEC-AT-065 remains PARTIAL_EVIDENCE.
