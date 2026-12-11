@@ -226,7 +226,7 @@ class BP20SurveillanceTests(unittest.TestCase):
             source_observation_ids=("persist-observation",), actor_ref="player",
             tick=5, event_id="e5", reason="Player summary")
         store.save(operation, actor_ref="player:primary")
-        restored = PostgresSurveillanceStore(records).get("surv-1")
+        restored = PostgresSurveillanceStore(records).get("surv-1", actor_ref="player:primary")
         self.assertEqual(restored, operation)
         self.assertEqual(restored.observations[0].description, "A vehicle passed")
         self.assertEqual(restored.derivatives[0].source_observation_ids,
