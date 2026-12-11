@@ -552,7 +552,18 @@ def create_postgres_player_application(
     recruitment = PostgresRecruitmentService(connect)
     sessions = PostgresSessionLifecycle(connect)
     activation = PostgresPlayerActivationService(connect, sessions)
-    bp38_records = PostgresRecordStore(connect)
+    # BP38 is always composed with the central BP42 authorizer. When the
+    # trusted host has not supplied a player credential resolver, retain a
+    # fail-closed callback rather than leaving the durable application unable
+    # to start or silently bypassing record authorization.
+    if bp36_credential_for_player is None:
+        def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+            return False
+    else:
+        authorize_bp38_record = create_bp36_postgres_authorizer(
+            connect, bp36_credential_for_player, bp36_credential_for_npc_director,
+        )
+    bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
     bp41_mailbox = None
     if mailbox_recipient_exists is None:
         mailbox_directory = PostgresBP41PersonnelDirectory(connect)
