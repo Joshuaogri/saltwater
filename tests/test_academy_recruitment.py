@@ -265,10 +265,16 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.assertEqual(self.hr.calls, [])
         self.assertEqual(self.appointment.calls, [])
 
-    def test_hr_referral_does_not_go_to_head_or_appoint(self):
+    def test_hr_referral_is_resolved_by_commandant_final_decision(self):
         self.hr.outcome = "refer"
-        self.assertEqual(self.workflow.process_application("application-4"), "awaiting_hr_follow_up")
-        self.assertEqual(self.head.calls, [])
+        self.head.outcome = "reject"
+        result = self.workflow.process_application("application-4")
+        self.assertEqual(result, "rejected")
+        self.assertEqual(len(self.repo.hr_records), 1)
+        self.assertEqual(self.repo.hr_records[0][2].outcome, "recommend_reject")
+        self.assertEqual(len(self.head.calls), 1)
+        self.assertEqual(self.head.calls[0][1].outcome, "recommend_reject")
+        self.assertEqual(self.repo.head_records[0][2].outcome, "reject")
         self.assertEqual(self.appointment.calls, [])
 
     def test_missing_head_does_not_repeat_completed_hr_review(self):
