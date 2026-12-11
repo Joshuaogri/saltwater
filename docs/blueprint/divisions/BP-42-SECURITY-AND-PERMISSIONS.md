@@ -721,3 +721,8 @@ Regression coverage proves a permitted proceeding-status view and export denial 
 BP29 now provides `prepare_corrections_output` for sentence-execution projections. It requires a BP42 execution-level read/export decision and independent source-read permission for the person, court proceeding, sentence and any institution, admission, supervision or release references present. Each disclosed field requires its own `corrections.read_field` grant.
 
 Regression coverage proves a permitted status-only view and export denial without a separate export grant. The BP29 suite is included in focused BP42 verification. Sentence admission, supervision, completion, release and external corrections interfaces remain separate authorised-route work. No production Neon operation was performed.
+
+
+## 60. BP30 delegated authority and separation-of-duties regression
+
+The focused BP42 workflow now runs BP30 authority-gate and governance acceptance suites. They cover holder/action/scope/time-bound grants, expiry, revocation, restricted specialist-owner routes and authority provenance. These tests supplement BP42's own player/NPC principal separation, explicit-deny precedence, provider outage and durable delegation checks. BP30 authority does not replace BP42 permission: the emergency-override tests separately prove that a BP30 approval without BP42 permission is denied. No production Neon operation was performed.
