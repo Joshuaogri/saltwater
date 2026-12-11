@@ -1,6 +1,14 @@
 name: Database migration validation
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/migrations/**"
+      - "scripts/migrate.py"
+      - "tests/database/**"
+      - ".github/workflows/database-validation.yml"
   pull_request:
     paths:
       - "db/migrations/**"
