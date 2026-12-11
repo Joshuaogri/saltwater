@@ -24,6 +24,13 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.academy_recruitment import AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory
+from runtime.postgres_academy_recruitment import (
+    PostgresAcademyRecruitmentRepository, PostgresAcademyRecruitAppointment,
+)
+from runtime.academy_npc_decisions import (
+    RuleBasedAcademyHRNPC, RuleBasedAcademyCommandantNPC,
+)
 from runtime.bp42_game_access import (
     PostgresGameAccessAuditSink, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID,
     create_bp42_game_access_record_authorizer,
@@ -443,6 +450,8 @@ def create_postgres_player_application(
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
     academy_recruitment_supervisor: Any | None = None,
+    academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
+    academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
     npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
@@ -494,6 +503,12 @@ def create_postgres_player_application(
         getattr(academy_recruitment_supervisor, "run_cycle", None)
     ):
         raise TypeError("academy_recruitment_supervisor must provide run_cycle(world_tick=...)")
+    if (academy_supervisor_person_id_for_application is not None
+            and not callable(academy_supervisor_person_id_for_application)):
+        raise TypeError("academy supervisor resolver must be a trusted callable")
+    if (academy_approver_principal_id_for_application is not None
+            and not callable(academy_approver_principal_id_for_application)):
+        raise TypeError("Academy recruitment approver resolver must be a trusted callable")
     if npc_investigation_task_action_provider is not None:
         if not callable(npc_investigation_task_action_provider):
             raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
@@ -599,6 +614,24 @@ def create_postgres_player_application(
         )
 
     bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
+    if academy_recruitment_supervisor is None:
+        academy_repository = PostgresAcademyRecruitmentRepository(
+            bp38_records,
+            tick_reader=lambda: kernel.status().world_tick,
+        )
+        academy_appointment = PostgresAcademyRecruitAppointment(
+            connect,
+            academy_repository,
+            supervisor_person_id_for_application=academy_supervisor_person_id_for_application,
+            approver_principal_id_for_application=academy_approver_principal_id_for_application,
+        )
+        academy_recruitment_supervisor = AcademyRecruitmentWorkflow(
+            academy_repository,
+            Bp32AcademyStaffDirectory(),
+            RuleBasedAcademyHRNPC(),
+            RuleBasedAcademyCommandantNPC(),
+            academy_appointment,
+        )
     # Reuse the same trusted BP36/BP42 player credential path for mailbox
     # actions when the host has not supplied a narrower mailbox callback.
     if mailbox_authorize is None and bp36_credential_for_player is not None:
