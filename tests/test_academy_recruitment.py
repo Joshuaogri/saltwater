@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from runtime.academy_recruitment import (
     AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory, HRRecommendation, HeadDecision,
+    initial_academy_review_fields,
 )
 
 
@@ -82,6 +83,29 @@ class Appointment:
             self.fail_once = False
             raise RuntimeError("temporary appointment service failure")
 
+
+
+class AcademyReviewIntakeMetadataTests(unittest.TestCase):
+    def test_submission_persists_idempotent_hr_queue_and_24_hour_deadline(self):
+        submitted = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)
+        fields = initial_academy_review_fields("recruit-application:player:2027", submitted)
+        self.assertEqual(fields["academy_workflow_status"], "awaiting_hr")
+        self.assertEqual(fields["academy_dispatch_status"], "pending")
+        self.assertEqual(fields["academy_hr_role"], "academy_registrar")
+        self.assertEqual(fields["academy_head_role"], "academy_commandant")
+        self.assertEqual(
+            fields["academy_review_due_at"], "2027-01-05T09:00:00+00:00"
+        )
+        self.assertEqual(
+            fields["academy_queue_idempotency_key"],
+            "academy-hr-intake:recruit-application:player:2027",
+        )
+
+    def test_intake_metadata_rejects_naive_submission_time(self):
+        with self.assertRaises(ValueError):
+            initial_academy_review_fields(
+                "recruit-application:player:2027", datetime(2027, 1, 4, 9)
+            )
 
 
 class Bp32AcademyStaffDirectoryTests(unittest.TestCase):
