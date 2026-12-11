@@ -533,7 +533,7 @@ def submit_recruit_application(
                 record_type="personnel.file",
                 schema_version=1,
                 payload=file_payload,
-                references=(person_ref,),
+                references=application_references,
                 source_ref=source_ref,
                 actor_ref=actor_ref,
                 authorization_actor_ref=actor_ref,
