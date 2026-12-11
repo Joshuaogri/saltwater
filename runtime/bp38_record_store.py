@@ -360,7 +360,11 @@ class PostgresRecordStore:
         if self._authorize(actor, "read", source, "canonical_record_source") is not True:
             raise RecordStoreError("record source access denied")
         for reference in references:
-            if self._authorize(actor, "read", reference,
+            reference_resource = (
+                reference if reference.startswith("reference:")
+                else f"reference:{reference}"
+            )
+            if self._authorize(actor, "read", reference_resource,
                                "canonical_record_reference") is not True:
                 raise RecordStoreError("record reference access denied")
         return actor
