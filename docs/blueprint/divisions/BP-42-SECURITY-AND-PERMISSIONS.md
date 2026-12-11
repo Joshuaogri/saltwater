@@ -1582,3 +1582,10 @@ SEC-AT-064 now has PARTIAL_EVIDENCE. The BP36 PostgreSQL authorization adapter b
 SEC-AT-067 and SEC-AT-068 now have PARTIAL_EVIDENCE. The inspected player/API surfaces apply private/no-store headers, and browser-output tests reject persistent client output. The PostgreSQL authorization adapters re-read current principal, session, role and grant state for each decision; the disposable PostgreSQL test proves role revocation affects an existing session immediately. BP42 focused verification #48784771382 and BP42 focused disposable PostgreSQL acceptance #48785701318 passed.
 
 **Limitations:** this does not inventory or prove partitioning/invalidation for every external CDN, proxy, application or derived-data cache. Both criteria remain PARTIAL_EVIDENCE.
+
+
+## 151. BP42-AT-12 — metadata-only audit health alerts — 2026-12-11
+
+SEC-AT-094 now has PARTIAL_EVIDENCE. The authorized audit monitor computes metadata-only alerts for an empty, stale or future-dated audit stream and for a denial count above an explicitly supplied threshold. The notifier receives only alert codes and aggregate counts/timestamps, not audit rows, credentials or protected payloads. Tests cover threshold validation, alert generation, healthy no-alert behavior and delivery failure. BP42 focused verification #48784771382 passed the audit review/monitoring suite.
+
+**Limitations:** there is no verified production scheduler or alert destination, and the current taxonomy does not distinguish confirmed compromise, suspicious activity and routine operational failure. SEC-AT-094 remains PARTIAL_EVIDENCE.
