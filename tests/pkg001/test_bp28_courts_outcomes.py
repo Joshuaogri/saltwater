@@ -36,7 +36,7 @@ class BP28CourtOutcomeTests(unittest.TestCase):
             policy, actor=actor, proceeding=proceeding(), action="read",
             purpose="court_review", fields=("status", "verdict"),
         )
-        self.assertEqual(visible, {"status": "FILED"})
+        self.assertEqual(visible, {"status": "REGISTERED"})
         with self.assertRaises(BP28AccessError):
             prepare_court_output(
                 policy, actor=actor, proceeding=proceeding(), action="export",
