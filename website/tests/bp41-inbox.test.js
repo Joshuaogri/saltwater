@@ -33,13 +33,15 @@ test("BP41 screen includes mailbox folders, metrics, search, message preview and
   assert.match(screen, /<select/);
 });
 
-test("BP41 never invents message or notification activity while its service is disconnected", () => {
+test("BP41 shows only live records returned by the authenticated player runtime", () => {
   const start = app.indexOf("function bp41InboxPage(){");
   const end = app.indexOf("function render(){", start);
   const screen = app.slice(start, end);
-  assert.match(screen, /SERVICE CONNECTION PENDING/);
+  assert.match(screen, /Live records only/);
+  assert.match(screen, /signed-in player runtime/);
   assert.match(screen, /No sample messages or fabricated activity are shown/);
-  assert.match(screen, /<button type="button" disabled>Send message/);
+  assert.match(app, /async function bp41Command\(command\)/);
+  assert.match(app, /mail directory/);
 });
 
 test("BP41 mailbox is responsive and has a distinct three-pane desktop layout", () => {
