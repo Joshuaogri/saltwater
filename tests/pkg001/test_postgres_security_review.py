@@ -23,6 +23,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         reader = PostgresAuditReader(
             self.connect,
             lambda actor, action, resource, purpose: False,
+            lambda *args: None,
         )
         with self.assertRaises(PermissionError):
             reader.recent(actor_ref="player:one")
@@ -32,7 +33,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         def broken(*args):
             raise RuntimeError("policy store unavailable")
 
-        reader = PostgresAuditReader(self.connect, broken)
+        reader = PostgresAuditReader(self.connect, broken, lambda *args: None)
         with self.assertRaisesRegex(PermissionError, "authorization is unavailable"):
             reader.recent(actor_ref="operator:reviewer")
         self.connection.cursor.assert_not_called()
@@ -48,7 +49,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
             calls.append(args)
             return True
 
-        reader = PostgresAuditReader(self.connect, allow)
+        recorded = []\n        reader = PostgresAuditReader(self.connect, allow, lambda *args: recorded.append(args))
         rows = reader.recent(
             actor_ref="operator:reviewer",
             limit=25,
@@ -58,7 +59,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["action"], "case.read")
         self.assertNotIn("credential", rows[0])
-        self.assertEqual(calls, [(
+        self.assertEqual(recorded, [calls[0]])\n        self.assertEqual(calls, [(
             "operator:reviewer", "audit.read", "security-audit",
             "security_audit_review",
         )])
@@ -69,7 +70,7 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertEqual(params, (self.now - timedelta(hours=1), False, 25))
 
     def test_rejects_invalid_bounds_before_database_access(self):
-        reader = PostgresAuditReader(self.connect, lambda *args: True)
+        reader = PostgresAuditReader(self.connect, lambda *args: True, lambda *args: None)
         for limit in (0, 501, True, 1.5):
             with self.subTest(limit=limit), self.assertRaises(ValueError):
                 reader.recent(actor_ref="operator:reviewer", limit=limit)
