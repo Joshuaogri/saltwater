@@ -319,7 +319,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
-        self.assertEqual(engine_type.return_value.register.call_count, 7)
+        self.assertEqual(engine_type.return_value.register.call_count, 5)
         self.assertEqual(
             engine_type.return_value.register.call_args_list[0].args[0].handler_key,
             "bp08:deployment:transition",
@@ -336,7 +336,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             engine_type.return_value.register.call_args_list[3].args[0].handler_key,
             "bp12:incident:created",
         )
-        self.assertEqual(result.event_handler_count, 7)
+        self.assertEqual(result.event_handler_count, 5)
 
     def test_factory_registers_blueprint_owned_event_handlers(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
@@ -387,7 +387,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         )
         self.assertEqual(
             engine_type.return_value.register.call_args_list[5].args[0].handler_key,
-            "bp05:chief-term:lifecycle",
+            "bp05:chief:term:lifecycle",
         )
         self.assertEqual(
             engine_type.return_value.register.call_args_list[6].args[0].handler_key,
