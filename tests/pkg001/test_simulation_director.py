@@ -265,7 +265,14 @@ class SimulationDirectorTests(unittest.TestCase):
         )
         self.assertTrue(review.allowed)
         self.assertEqual(review.reason, "explicit_allow")
-        self.assertEqual(len(self.director.game_access_audit.records), 2)
+        appointment = self.director.game_access_policy.require(
+            self.director.director_actor,
+            action="academy.recruit.appoint",
+            resource="academy-application:recruit-application:42:2027/appointment:academy-approved-appointment:recruit-application:42:2027",
+            purpose="academy_appointment",
+        )
+        self.assertTrue(appointment.allowed)
+        self.assertEqual(len(self.director.game_access_audit.records), 3)
 
     def test_bp42_denial_blocks_all_director_activity(self):
         self.start()
