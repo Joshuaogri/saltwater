@@ -456,6 +456,8 @@ def create_postgres_player_application(
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if npc_interview_responder is not None and not callable(npc_interview_responder):
         raise TypeError("npc_interview_responder must be a trusted callable")
+    if npc_source_authorizer is not None and not callable(npc_source_authorizer):
+        raise TypeError("npc_source_authorizer must be a trusted BP42 source validator")
     if (npc_investigation_proposal_provider is None) != (npc_investigation_context_provider is None):
         raise ValueError("NPC investigation proposal and context providers must be supplied together")
     if npc_investigation_proposal_provider is not None and not callable(npc_investigation_proposal_provider):
@@ -568,6 +570,8 @@ def create_postgres_player_application(
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     if npc_interview_responder is not None:
         command_options["npc_interview_responder"] = npc_interview_responder
+    if npc_source_authorizer is not None:
+        command_options["npc_source_authorizer"] = npc_source_authorizer
     investigations = PostgresBP16PlayerService(connect, kernel, profile.player_id)
     command_options["investigation_service"] = investigations
     specialist_workflow = PostgresBP16SpecialistWorkflowService(
