@@ -90,7 +90,7 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
         self.assertFalse(can_cite("npc:person-1", "BP03:SOURCE:2", 50))
         self.assertFalse(can_cite("npc:unknown", "SW-INFO:PUBLIC-01", 50))
         self.assertEqual(resolutions, [
-            "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
+            "npc:person-1", "npc:person-1", "npc:person-1", "npc:person-1", "npc:unknown",
         ])
         self.assertTrue(any(
             item[0] == "npc_director"
@@ -112,11 +112,13 @@ class BP36PersonKnowledgeAccessTests(unittest.TestCase):
 
         denied_mapping = create_bp03_npc_source_authorizer(
             self.connect, lambda *args: True, lambda npc_ref: "42",
+            director_actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
         )
         self.assertFalse(denied_mapping("npc:person-1", "SW-INFO:PUBLIC-01", 50))
 
         denied_policy = create_bp03_npc_source_authorizer(
             self.connect, broken_authorize, lambda npc_ref: 42,
+            director_actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
         )
         self.assertFalse(denied_policy("npc:person-1", "SW-INFO:PUBLIC-01", 50))
 
