@@ -68,7 +68,7 @@ jobs:
               contentType: "application/json",
               body: JSON.stringify({ detail: "Player sign-in failed." })
             }));
-            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret");
+            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.locator("#player-signin-status").getByText(/Sign-in rejected/).waitFor({ timeout: 10000 });
             const rejected = await page.locator("#player-signin-status").innerText();
@@ -82,7 +82,7 @@ jobs:
               contentType: "application/json",
               body: JSON.stringify({ detail: "Player session unavailable." })
             }));
-            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret");
+            await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.locator("#player-signin-status").getByText(/HTTP 503/).waitFor({ timeout: 10000 });
             const unavailable = await page.locator("#player-signin-status").innerText();
