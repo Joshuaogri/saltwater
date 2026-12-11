@@ -696,6 +696,11 @@ class PlayerCommandInterface:
                 ))
             if action == "create":
                 _, operation_id, case_id, investigation_id, authority_ref, scope, purpose = arguments
+                if self.surveillance_store is not None:
+                    self._bp42_require(
+                        "bp20.surveillance.create", "surveillance:register",
+                        "surveillance_create",
+                    )
                 existing = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
                 if existing is not None:
                     return CommandResult(False, "That surveillance operation ID already exists.")
@@ -709,10 +714,47 @@ class PlayerCommandInterface:
                 self._save_surveillance(operation)
                 return CommandResult(True, f"Surveillance operation {operation_id} created. State: PLANNED.")
             operation_id = arguments[1]
-            if self.surveillance_store is not None and action in {"show", "coverage"}:
-                self._bp42_require(
-                    "read", f"surveillance:{operation_id}", "surveillance_view"
-                )
+            if self.surveillance_store is not None:
+                if action in {"show", "coverage"}:
+                    self._bp42_require(
+                        "read", f"surveillance:{operation_id}", "surveillance_view"
+                    )
+                else:
+                    action_rules = {
+                        "authorize": ("bp20.surveillance.authorize", "surveillance_authorization"),
+                        "start": ("bp20.surveillance.update_state", "surveillance_lifecycle"),
+                        "pause": ("bp20.surveillance.update_state", "surveillance_lifecycle"),
+                        "resume": ("bp20.surveillance.update_state", "surveillance_lifecycle"),
+                        "complete": ("bp20.surveillance.update_state", "surveillance_lifecycle"),
+                        "cancel": ("bp20.surveillance.update_state", "surveillance_lifecycle"),
+                        "source": ("bp20.surveillance.add_source", "surveillance_source"),
+                        "source-status": ("bp20.surveillance.update_source", "surveillance_source_status"),
+                        "observe": ("bp20.surveillance.record_observation", "surveillance_observation"),
+                        "link": ("bp20.surveillance.link_source", "surveillance_link"),
+                        "summary": ("bp20.surveillance.create_derivative", "surveillance_derivative"),
+                    }
+                    if action in action_rules:
+                        bp_action, purpose = action_rules[action]
+                        resource = f"surveillance:{operation_id}"
+                        if action == "source-status":
+                            resource += f"/source:{arguments[2]}"
+                        self._bp42_require(bp_action, resource, purpose)
+                        if action == "observe":
+                            self._bp42_require(
+                                "surveillance.read_field",
+                                f"surveillance:{operation_id}/field/sources",
+                                "surveillance_observation",
+                            )
+                        elif action == "summary":
+                            self._bp42_require(
+                                "surveillance.read_field",
+                                f"surveillance:{operation_id}/field/observations",
+                                "surveillance_derivative",
+                            )
+                        elif action == "link":
+                            self._bp42_require(
+                                "read", f"source:{arguments[2]}", "surveillance_link:source"
+                            )
             operation = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
             if operation is None:
                 return CommandResult(False, "Surveillance operation not found.")
@@ -3036,6 +3078,10 @@ class PlayerCommandInterface:
 
             if action == "create":
                 interview_id, case_id, participant_ref, purpose = arguments[1:]
+                if self.interview_store is not None:
+                    self._bp42_require(
+                        "bp19.interview.create", "interviews:register", "interview_create"
+                    )
                 existing = (
                     self.interview_store.get(interview_id)
                     if self.interview_store is not None
@@ -3056,10 +3102,28 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Interview {interview_id} created for case {case_id}. State: PLANNED.")
 
             interview_id = arguments[1]
-            if self.interview_store is not None and action == "show":
-                self._bp42_require(
-                    "read", f"interview:{interview_id}", "interview_view"
-                )
+            if self.interview_store is not None:
+                if action == "show":
+                    self._bp42_require(
+                        "read", f"interview:{interview_id}", "interview_view"
+                    )
+                else:
+                    action_rules = {
+                        "start": ("bp19.interview.update_state", "interview_lifecycle"),
+                        "pause": ("bp19.interview.update_state", "interview_lifecycle"),
+                        "resume": ("bp19.interview.update_state", "interview_lifecycle"),
+                        "complete": ("bp19.interview.update_state", "interview_lifecycle"),
+                        "turn": ("bp19.interview.record_turn", "interview_recording"),
+                        "npc-turn": ("bp19.interview.record_turn", "interview_recording"),
+                        "role": ("bp19.interview.assign_role", "interview_roles"),
+                        "notice": ("bp19.interview.record_notice", "interview_notice"),
+                        "derivative": ("bp19.interview.create_derivative", "interview_derivative"),
+                        "translation": ("bp19.interview.create_derivative", "interview_derivative"),
+                        "dispute": ("bp19.interview.record_dispute", "interview_dispute"),
+                    }
+                    if action in action_rules:
+                        bp_action, purpose = action_rules[action]
+                        self._bp42_require(bp_action, f"interview:{interview_id}", purpose)
             record = (
                 self.interview_store.get(interview_id)
                 if self.interview_store is not None
