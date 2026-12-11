@@ -192,7 +192,7 @@ class SimulationDirectorTests(unittest.TestCase):
         )
         self.assertEqual(item.sender_ref, "person:1001")
         self.assertEqual(item.recipient_ref, player_ref)
-        self.assertEqual(mailbox.list_folder("inbox", actor_ref="player:primary"), (item,))
+        self.assertEqual(mailbox.list_folder("inbox", actor_ref=player_ref), (item,))
         decision = director.game_access_audit.records[-1]
         self.assertTrue(decision.allowed)
         self.assertEqual(decision.action, "bp41.message.deliver")
@@ -224,7 +224,7 @@ class SimulationDirectorTests(unittest.TestCase):
         result = self.events.dispatch_one()
 
         self.assertEqual(result.status, "completed")
-        notifications = mailbox.list_folder("notifications", actor_ref="player:primary")
+        notifications = mailbox.list_folder("notifications", actor_ref=player_ref)
         self.assertEqual(len(notifications), 1)
         self.assertIn("deployment:550", notifications[0].body)
         self.assertEqual(self.event_store.inspect(event_id)["status"], "completed")
