@@ -746,7 +746,7 @@ function render(){
    const app=S.playerIdentity?.application||{};
    S.bp41Prefill={
     subject:"Recruit application follow-up · "+(app.academy_application_id||app.recruitment_year||"Application"),
-    body:"To the Academy Registrar,\n\nI am responding to the request for additional information on my recruit application.\n\nApplication reference: "+(app.academy_application_id||"Not returned")+"\n\nMy additional information:\n\n\nThank you."
+    body:"To the Academy Registrar,\\n\\nI am responding to the request for additional information on my recruit application.\\n\\nApplication reference: "+(app.academy_application_id||"Not returned")+"\\n\\nMy additional information:\\n\\n\\nThank you."
    };
    S.bp41View="compose";go("reports-notifications");
   };
