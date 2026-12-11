@@ -3,8 +3,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp20_surveillance import (
     SurveillanceError, create_operation, register_source, set_operation_state,
     record_observation, set_source_status, link_source_record, assess_coverage,
-    record_derivative, PostgresSurveillanceStore
-)
+    record_derivative, PostgresSurveillanceStore,\n    prepare_surveillance_output, BP20AccessError\n)
 from runtime.bp38_record_store import InMemoryRecordStore
 
 
@@ -24,6 +23,37 @@ class BP20SurveillanceTests(unittest.TestCase):
     def active(self):
         return set_operation_state(self.with_source(), state="ACTIVE",
             actor_ref="player", tick=3, event_id="e3", reason="Begin game activity")
+
+    def test_surveillance_view_requires_bp42_operation_sources_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        operation = self.with_source()
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "surveillance:surv-1",
+                      "surveillance_review"),
+            GameGrant(GameActorKind.PLAYER, "surveillance.read_field",
+                      "surveillance:surv-1/field/status", "surveillance_review"),
+        ]
+        for source in ("case-1", "inv-1", "fictional-authority-1", "src-1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "surveillance_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp20-output-test")
+        visible = prepare_surveillance_output(
+            policy, actor=actor, operation=operation, action="read",
+            purpose="surveillance_review", fields=("status", "scope"),
+        )
+        self.assertEqual(visible, {"status": "PLANNED"})
+        with self.assertRaises(BP20AccessError):
+            prepare_surveillance_output(
+                policy, actor=actor, operation=operation, action="export",
+                purpose="surveillance_review", fields=("status",),
+            )
 
     def test_operation_links_existing_case_investigation_and_authority(self):
         op = self.planned()
