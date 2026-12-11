@@ -902,7 +902,7 @@ Regression tests verify the provider result has no body or source fields and tha
 **Scope:** this narrows the provider delivery response; external delivery transport, queue persistence, provider logs and every notification consumer still require end-to-end output review. No production Neon access, migration, upload or write was performed.
 
 
-## 76. BP05 Chief renewal and succession player boundary (2026-12-11)
+## 78. BP05 Chief renewal and succession player boundary (2026-12-11)
 
 The player-facing Chief commands previously relied on the generic player.command.chief grant. The gateway now requires separate BP42 actions for reading/responding to the player's renewal offer, opening the succession cycle, recording a candidate assessment and appointing the selected Chief. Candidate assessment also requires a candidate-specific personnel read grant.
 
@@ -913,7 +913,7 @@ Regression tests cover the action/resource/purpose mapping, denial before comman
 **Scope:** this closes the player command/shortlist disclosure boundary, not every BP05 database writer, board record, personnel file, or NPC Director call path. BP05 consumer reconciliation remains part of AT13. No production Neon access, migration, upload or write was performed.
 
 
-## 77. BP19/BP20 persisted mutation and request-context enforcement (2026-12-11)
+## 79. BP19/BP20 persisted mutation and request-context enforcement (2026-12-11)
 
 The persisted BP19 interview and BP20 surveillance command paths now require action-specific BP42 grants before reads or writes reach BP38-backed stores. Interview creation, lifecycle changes, turn recording, role assignment, notices, derivatives/translations and disputes are separately scoped. Surveillance creation, authority, lifecycle, source registration/status, observations, source linking and derivatives are separately scoped. Observation and derivative operations also require the relevant source/field permission; list and show retain their register, record, source and field gates.
 
