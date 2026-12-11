@@ -723,6 +723,118 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertEqual(authorization.decide.call_count, 2)
         commands.execute.assert_not_called()
 
+    def test_gateway_requires_separate_bp05_permissions_for_renewal_and_succession(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile("PLAYER-42", "Player")
+        commands.execute.return_value = CommandResult(True, "Chief action")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(allowed=True, principal_id=principal_id)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+        candidate_id = str(uuid4())
+
+        commands_to_run = (
+            "chief status",
+            "chief accept",
+            "chief selection",
+            f"chief interview {candidate_id} 10 20 30 40 50 60",
+            "chief appoint",
+        )
+        results = [gateway.execute("opaque-token", line) for line in commands_to_run]
+
+        self.assertTrue(all(result.ok for result in results))
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.renewal.read",
+            resource="chief-renewal:player:PLAYER-42",
+            purpose="chief_renewal_response",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.renewal.respond",
+            resource="chief-renewal:player:PLAYER-42",
+            purpose="chief_renewal_response",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.selection.open",
+            resource="chief-selection:current", purpose="chief_succession",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.selection.assess",
+            resource="chief-selection:current", purpose="chief_succession_assessment",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.selection.candidate.read",
+            resource=f"personnel:{candidate_id}", purpose="chief_succession_assessment",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp05.chief.selection.appoint",
+            resource="chief-selection:current", purpose="chief_succession_appointment",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        self.assertEqual(commands.execute.call_count, 5)
+
+    def test_gateway_denies_bp05_chief_succession_before_dispatch(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile("PLAYER-42", "Player")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.side_effect = [
+            SimpleNamespace(allowed=True, principal_id=principal_id),
+            SimpleNamespace(allowed=False, principal_id=principal_id, reason="default_deny"),
+        ]
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        result = gateway.execute("opaque-token", "chief appoint")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertEqual(authorization.decide.call_count, 2)
+        commands.execute.assert_not_called()
+
+    def test_gateway_denies_bp05_candidate_without_candidate_read_permission(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile("PLAYER-42", "Player")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.side_effect = [
+            SimpleNamespace(allowed=True, principal_id=principal_id),
+            SimpleNamespace(allowed=True, principal_id=principal_id),
+            SimpleNamespace(allowed=False, principal_id=principal_id, reason="default_deny"),
+        ]
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+        candidate_id = str(uuid4())
+
+        result = gateway.execute(
+            "opaque-token", f"chief interview {candidate_id} 10 20 30 40 50 60"
+        )
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertEqual(authorization.decide.call_count, 3)
+        commands.execute.assert_not_called()
+
     def test_gateway_denies_invalid_session_or_wrong_principal_without_dispatch(self):
         principal_id = uuid4()
         commands = Mock()
