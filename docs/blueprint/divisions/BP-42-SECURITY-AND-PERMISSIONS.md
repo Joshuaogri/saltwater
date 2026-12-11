@@ -1471,3 +1471,12 @@ The BP11 emergency override path now requires an attributable reason, exact scop
 A further integration regression proves that an emergency override does not disable the hidden-truth firewall: even when the NPC Director has an explicit broad hidden-truth grant, the BP42 central gate denies the read and records the denial while retaining the override's own audit decision. BP42 focused verification #48784187453 completed SUCCESS on commit 147036bdb2097ffdb5b0b5dd9ba966eda33a772e.
 
 **Limitations:** the BP11 override record and post-event review remain in-memory. The downstream domain mutation does not yet revalidate expiry against the authoritative clock at consumption, and the durable PostgreSQL emergency-access/review lifecycle is not implemented. SEC-AT-027 and SEC-AT-028 are therefore PARTIAL_EVIDENCE, not VERIFIED.
+
+
+## 136. BP42-AT-01 — configured step-up authorization gate implemented and tested — 2026-12-11
+
+The central session authorization service now accepts an explicit set of sensitive action identifiers requiring strong authentication. For a configured action, a valid standard-strength session is denied with an auditable step-up-required reason; a strong session may proceed only if the ordinary action/resource/purpose grant also allows it. Invalid step-up configuration is rejected. PostgreSQL session issuance already supports an authentication-strength field, and the verifier returns the persisted value; the disposable PostgreSQL regression now proves that a strong session is persisted and accepted while a standard session for the same principal is denied.
+
+BP42 focused verification #48784433307 and BP42 focused disposable PostgreSQL acceptance #48784572483 both completed SUCCESS.
+
+**Limitations:** this closes the authorization enforcement half only. A user-facing step-up challenge/verification route, trusted second-factor provider and approved production sensitive-action list are not yet configured. SEC-AT-042 remains PARTIAL_EVIDENCE, not VERIFIED.
