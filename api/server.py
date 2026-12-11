@@ -34,6 +34,7 @@ from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.academy_recruitment import initial_academy_review_fields
 
 
 def _connect():
@@ -448,6 +449,8 @@ def submit_recruit_application(
                 "assessment_note": "Descriptive, job-related candidate evidence only. Not a psychological diagnosis or an automatic hiring decision.",
             },
         }
+        application_id = f"recruit-application:{player_id}:{application_year}"
+        application.update(initial_academy_review_fields(application_id, submitted_at))
         prior_applications.append(application)
         file_payload = {
             **prior_payload,
