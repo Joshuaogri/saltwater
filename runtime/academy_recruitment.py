@@ -41,26 +41,29 @@ class AcademyStaffDirectory(Protocol):
 
 
 class Bp32AcademyStaffDirectory:
-    """Read the established BP32 Academy NPC staff register.
+    """Fail-closed adapter for BP32 Academy staffing.
 
-    This resolves only the two already-registered institutional roles used by
-    recruit admissions. It does not create people, police appointments or posts.
+    BP32 currently defines institutional role labels, not person-level NPC
+    assignments. A role label must never be returned as an actor identity.
+    Until an authoritative assignment source exists, both roles remain vacant.
     """
-    HR_ROLE_REF = "NPC-ACADEMY-REGISTRAR"
-    HEAD_ROLE_REF = "NPC-ACADEMY-COMMANDANT"
 
     def __init__(self):
         from runtime.bp32_academy_programmes import ACADEMY_STAFF
-        self._staff = {ref: title for ref, title in ACADEMY_STAFF}
+        self._registered_roles = {
+            ref: title for ref, title in ACADEMY_STAFF
+        }
 
     def resolve_active_npc(self, role: str) -> str | None:
         expected = {
-            AcademyRecruitmentWorkflow.HR_ROLE: self.HR_ROLE_REF,
-            AcademyRecruitmentWorkflow.HEAD_ROLE: self.HEAD_ROLE_REF,
+            AcademyRecruitmentWorkflow.HR_ROLE: "NPC-ACADEMY-REGISTRAR",
+            AcademyRecruitmentWorkflow.HEAD_ROLE: "NPC-ACADEMY-COMMANDANT",
         }.get(role)
-        if expected is None or expected not in self._staff:
+        if expected is None or expected not in self._registered_roles:
             return None
-        return expected
+        # The catalogue entry is a position reference only. It is not a
+        # person/NPC actor assignment and therefore cannot authorise a decision.
+        return None
 
 
 class AcademyHRNPC(Protocol):
