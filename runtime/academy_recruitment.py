@@ -41,18 +41,19 @@ def academy_application_record_references(
         raise ValueError("a canonical applicant person reference is required")
     if not isinstance(existing, (tuple, list)):
         raise ValueError("existing references must be a list or tuple")
-    values = tuple(existing) + (
+    if any(not isinstance(item, str) or not item.strip() for item in existing):
+        raise ValueError("record references must be non-empty text")
+    if len(existing) != len(set(existing)):
+        raise ValueError("duplicate Personnel File references are not accepted")
+    values = list(existing)
+    for item in (
         person_ref,
         academy_application_reference(application_id),
         ACADEMY_HR_QUEUE_REFERENCE,
-    )
-    if any(not isinstance(item, str) or not item.strip() for item in values):
-        raise ValueError("record references must be non-empty text")
-    if len(values) != len(set(values)):
-        # Existing duplicates indicate a corrupt caller projection; do not silently
-        # normalize provenance supplied by a record adapter.
-        raise ValueError("duplicate Personnel File references are not accepted")
-    return values
+    ):
+        if item not in values:
+            values.append(item)
+    return tuple(values)
 
 
 @dataclass(frozen=True, slots=True)
