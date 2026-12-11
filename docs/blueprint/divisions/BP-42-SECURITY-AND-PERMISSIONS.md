@@ -1186,3 +1186,34 @@ Added a pure evaluate_audit_health policy evaluator for the existing metadata-on
 Regression tests cover healthy results, stale and elevated-denial results, empty streams, future timestamps and invalid inputs. The disposable BP42 PostgreSQL workflow already includes both the runtime module and this test module, so the new cases are part of its verification gate.
 
 **Scope limitation:** this is the threshold-evaluation component only. A production schedule, approved threshold values, alert destination/delivery and independent review rota remain operational decisions and are not claimed as implemented. No production Neon access, migration, upload or database write was performed. Verification is pending.
+
+
+## 105. BP42-AT-10/13 — BP19/BP38 application actor composition — 2026-12-11
+
+The active PostgreSQL application factory now constructs the BP19 interview store with the canonical NPC Director service actor reference required by the BP38 durable record adapter. The BP38 store is always constructed with the central BP42 authorization callback. If the trusted BP36 credential resolver is not supplied, the callback returns deny; the actor label by itself is not treated as authentication or permission. When the trusted resolver is supplied, the existing BP36-to-BP42 adapter verifies the opaque credential, expected service principal and service-principal kind before the BP38 record/source/field checks.
+
+A regression test verifies the canonical actor binding and the default-deny behaviour. The BP42 disposable PostgreSQL acceptance workflow **#48772431172** completed SUCCESS, and BP42 focused verification **#48772431412** completed SUCCESS on commit `1f6dc5895dcef8c5a6b2fc10559ccd0fe04a1f36`.
+
+**Scope:** this closes the inspected BP19 application-composition gap and verifies that BP38 does not accept an actor label as authority. It does not supply deployment credentials or claim that the production host has configured the BP03 NPC resolver and BP36 Director credential. Missing credentials remain fail-closed. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+
+## 106. BP42-AT-10/13 — consolidated inspected-consumer inventory — 2026-12-11
+
+This register consolidates the player-facing consumer paths inspected in sections 90–105. “Covered” means the specific path listed has a central BP42 decision and regression evidence; it does not certify the whole division or every consumer of its records.
+
+| Consumer surface | Inspected boundary | Remaining boundary outside this check |
+|---|---|---|
+| BP16 investigative interview dialogue | Interview record and each turn source are checked before rendering. | Other generated dialogue and external provider/export paths. |
+| BP19 interviews | List/create/show linked case, participant and source checks; durable actor propagation. | Derivatives, notices, disputes, role-specific views, exports and production BP03/BP36 NPC credentials. |
+| BP32 Academy and training | Player command actions, learner/person resolution, training register and learner mutations. | NPC Director cycles, instructors, assessors, registrars and other external consumers. |
+| BP23 evidence | Player exhibit, source, scene, case, custodian and linked-record checks. | External exhibit export, lab/provider interfaces and downstream consumers. |
+| BP24 forensic examinations | Player register, request, show and mutation boundaries. | Independent domain/output adapters and external lab/provider paths. |
+| BP25 arrests/warrants/searches and BP26 custody | Player list, linked-record reads and action-specific mutation checks. | NPC Director decision services and external warrant/custody interfaces. |
+| BP27 legal, BP28 court and BP29 corrections | Player list, linked case/person/material reads and action-specific mutations. | NPC Director workers, external court/legal interfaces and downstream exports. |
+| BP10 movement and observations | Current source permission is rechecked before derivative history is returned. | Other patrol, map, report and telemetry derivatives. |
+| BP11 dispatch board | Incident, unit, deployment, route and location references checked before visible rows/counts. | CAD workers, dispatch exports and downstream reports/notifications. |
+| BP20 surveillance | Durable BP38 list/get/save calls carry the canonical player actor. | Other NPC Director surveillance consumers and external exports/providers. |
+| BP38 canonical records | Durable adapter enforces actor, record, source, field and linked-reference decisions; BP19/BP20 consumers inspected. | Any remaining direct BP38 caller not yet inventoried and supplied with a production actor/provider. |
+
+**AT10 cross-cutting open surfaces:** generated reports and files, actual download handlers, browser/object caches, attachment/media delivery, notification previews and indirect disclosures must be checked at their real output routes. Existing browser-output/storage tests do not certify every external or generated-output path.
+
+**AT13 completion rule:** add each newly found consumer to this table with its owner, authorization boundary and test evidence; close only the inspected path. The table is a consolidated first-pass inventory, not a claim that all 44 divisions or all NPC Director and external consumers have been exhausted. AT10/AT13 remain PARTIAL until the remaining output routes and consumer inventory are reconciled.
