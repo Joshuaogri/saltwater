@@ -1,8 +1,7 @@
 import unittest
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp19_interviews import (
-    InterviewError, PostgresInterviewStore, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute, add_npc_turn
-)
+    InterviewError, PostgresInterviewStore, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute, add_npc_turn,\n    prepare_interview_output, BP19AccessError\n)
 
 
 class BP19InterviewTests(unittest.TestCase):
@@ -14,6 +13,39 @@ class BP19InterviewTests(unittest.TestCase):
     def active(self):
         return change_state(self.planned(), state="ACTIVE", actor="player",
                             tick=2, event_id="evt-2")
+
+    def test_interview_view_requires_bp42_record_participant_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        interview = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+            kind="ANSWER", content="I arrived shortly after noon.",
+            tick=3, source_ref="note-1")
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "interview:int-1", "interview_review"),
+            GameGrant(GameActorKind.PLAYER, "interview.read_field",
+                      "interview:int-1/field/turns", "interview_review"),
+        ]
+        for source in ("person-1", "officer-2", "note-1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "interview_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp19-output-test")
+        visible = prepare_interview_output(
+            policy, actor=actor, interview=interview, action="read",
+            purpose="interview_review", fields=("turns",),
+        )
+        self.assertEqual(visible["turns"][0]["content"],
+                         "I arrived shortly after noon.")
+        with self.assertRaises(BP19AccessError):
+            prepare_interview_output(
+                policy, actor=actor, interview=interview, action="export",
+                purpose="interview_review", fields=("turns",),
+            )
 
     def test_interview_references_case_and_participants(self):
         r = self.planned()
