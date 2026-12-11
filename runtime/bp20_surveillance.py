@@ -309,30 +309,32 @@ class PostgresSurveillanceStore:
         values.extend(item.tick for item in operation.derivatives)
         return max(values)
 
-    def list(self):
+    def list(self, *, actor_ref: str):
         return tuple(
             self._decode(item.payload())
-            for item in self._records.list_records(self.OWNER_DOMAIN, self.RECORD_TYPE)
+            for item in self._records.list_records(
+                self.OWNER_DOMAIN, self.RECORD_TYPE, actor_ref=actor_ref
+            )
         )
 
-    def get(self, operation_id):
+    def get(self, operation_id, *, actor_ref: str):
         reference = self._reference(operation_id)
-        matches = self._records.find_by_reference(reference)
+        matches = self._records.find_by_reference(reference, actor_ref=actor_ref)
         if not matches:
             return None
-        record = self._records.get_record(matches[-1].record_id)
+        record = self._records.get_record(matches[-1].record_id, actor_ref=actor_ref)
         operation = self._decode(record.payload())
         if operation.operation_id != operation_id:
             raise SurveillanceError("stored surveillance reference does not match its ID")
         return operation
 
-    def save(self, operation):
+    def save(self, operation, *, actor_ref: str):
         if not isinstance(operation, SurveillanceOperation):
             raise SurveillanceError("a valid surveillance operation is required")
         reference = self._reference(operation.operation_id)
         payload = asdict(operation)
         tick = self._tick(operation)
-        matches = self._records.find_by_reference(reference)
+        matches = self._records.find_by_reference(reference, actor_ref=actor_ref)
         if not matches:
             self._records.create_record(
                 owner_domain=self.OWNER_DOMAIN,
@@ -342,17 +344,19 @@ class PostgresSurveillanceStore:
                 references=(reference,),
                 source_ref=reference,
                 actor_ref="player",
+                authorization_actor_ref=actor_ref,
                 recorded_tick=tick,
                 idempotency_key=f"bp20:create:{sha256(operation.operation_id.encode()).hexdigest()[:32]}",
             )
             return operation
-        latest = self._records.get_record(matches[-1].record_id)
+        latest = self._records.get_record(matches[-1].record_id, actor_ref=actor_ref)
         self._records.correct_record(
             latest.record_id,
             payload=payload,
             references=(reference,),
             source_ref=reference,
             actor_ref="player",
+            authorization_actor_ref=actor_ref,
             recorded_tick=tick,
             reason=f"BP20 operation update: {operation.status}",
             idempotency_key=(
