@@ -2,6 +2,7 @@ import unittest
 from runtime.bp29_corrections import (
     CorrectionsError, receive_sentence, admit_custodial_sentence,
     start_community_supervision, complete_execution, record_release,
+    prepare_corrections_output, BP29AccessError,
 )
 
 
@@ -22,6 +23,36 @@ def community():
 
 
 class BP29CorrectionsTests(unittest.TestCase):
+    def test_corrections_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "sentence-execution:EX1",
+                      "corrections_review"),
+            GameGrant(GameActorKind.PLAYER, "corrections.read_field",
+                      "sentence-execution:EX1/field/status", "corrections_review"),
+        ]
+        for source in ("P1", "CP1", "SENT1", "FACILITY1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "corrections_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp29-output-test")
+        visible = prepare_corrections_output(
+            policy, actor=actor, execution=custodial(), action="read",
+            purpose="corrections_review", fields=("status", "person_ref"),
+        )
+        self.assertEqual(visible, {"status": "SENTENCED"})
+        with self.assertRaises(BP29AccessError):
+            prepare_corrections_output(
+                policy, actor=actor, execution=custodial(), action="export",
+                purpose="corrections_review", fields=("status",),
+            )
+
     def test_rejects_sentence_without_guilty_verdict(self):
         with self.assertRaises(CorrectionsError):
             receive_sentence(execution_id="X", person_ref="P",
