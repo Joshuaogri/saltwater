@@ -2574,13 +2574,31 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._standards_matters:
-                    return CommandResult(True, "No professional-standards matters.")
-                return CommandResult(True, "\n".join(
-                    f"{m.matter_id} | {m.matter_type} | {m.status} | subjects {','.join(m.subject_refs)}"
-                    for m in self._standards_matters.values()
-                ))
+                self._bp42_require("list", "standards:register", "bp31_standards:list")
+                visible = []
+                for item in self._standards_matters.values():
+                    if not self._bp42_allowed(
+                        "read", f"standards:{item.matter_id}", "bp31_standards:list:matter"
+                    ):
+                        continue
+                    if not all(self._bp42_allowed(
+                        "read", f"person:{subject}", "bp31_standards:list:subject"
+                    ) for subject in item.subject_refs):
+                        continue
+                    if not all(self._bp42_allowed(
+                        "read", source if source.casefold().startswith("source:") else f"source:{source}",
+                        "bp31_standards:list:source",
+                    ) for source in item.source_refs):
+                        continue
+                    visible.append(
+                        f"{item.matter_id} | {item.matter_type} | {item.status} | "
+                        f"subjects {','.join(item.subject_refs)}"
+                    )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible professional-standards matters.")
             if action == "create":
+                self._bp42_require(
+                    "bp31.standards.create", "standards:register", "bp31_standards:create"
+                )
                 matter_id, matter_type, subjects, reason = arguments[1:]
                 if matter_id in self._standards_matters:
                     return CommandResult(False, "That professional-standards matter ID already exists.")
@@ -2593,10 +2611,31 @@ class PlayerCommandInterface:
                 self._standards_matters[matter_id] = matter
                 return CommandResult(True, f"Professional-standards matter {matter_id} received.")
             matter_id = arguments[1]
+            if action == "show":
+                self._bp42_require(
+                    "read", f"standards:{matter_id}", "bp31_standards:show"
+                )
+            elif action in {"allegation", "source", "status", "finding", "outcome"}:
+                self._bp42_require(
+                    f"bp31.standards.{action}", f"standards:{matter_id}",
+                    f"bp31_standards:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported professional-standards action.")
             matter = self._standards_matters.get(matter_id)
             if matter is None:
                 return CommandResult(False, "Professional-standards matter not found.")
             if action == "show":
+                self._bp42_require(
+                    "read", f"person:{matter.subject_refs[0]}", "bp31_standards:show:subject"
+                ) if matter.subject_refs else None
+                if len(matter.subject_refs) > 1:
+                    self._bp42_sources((), "bp31_standards:show")
+                    for subject in matter.subject_refs[1:]:
+                        self._bp42_require(
+                            "read", f"person:{subject}", "bp31_standards:show:subject"
+                        )
+                self._bp42_sources(matter.source_refs, "bp31_standards:show")
                 lines = [
                     f"Matter: {matter.matter_id} | {matter.matter_type} | {matter.status}",
                     f"Subjects: {', '.join(matter.subject_refs)}",
@@ -2620,6 +2659,7 @@ class PlayerCommandInterface:
                     tick=tick, event_id=f"{matter_id}:allegation:{tick}", reason=arguments[3],
                 )
             elif action == "source":
+                self._bp42_sources((arguments[2],), "bp31_standards:source")
                 updated = add_source_reference(
                     matter, source_ref=arguments[2], actor_ref="player",
                     tick=tick, event_id=f"{matter_id}:source:{tick}", reason=arguments[3],
@@ -2632,6 +2672,7 @@ class PlayerCommandInterface:
                 )
             elif action == "finding":
                 allegation_ref, finding, source_refs, rationale, reason = arguments[2:]
+                self._bp42_sources(tuple(source_refs.split(",")), "bp31_standards:finding")
                 updated = record_finding(
                     matter, allegation_ref=allegation_ref, finding=finding,
                     rationale=rationale, source_refs=tuple(source_refs.split(",")),
