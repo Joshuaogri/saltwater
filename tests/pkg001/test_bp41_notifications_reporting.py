@@ -88,6 +88,20 @@ class BP41Tests(unittest.TestCase):
         )
         self.assertEqual(replay, delivered)
 
+    def test_test_delivery_fixture_cannot_open_external_network_connections(self):
+        import socket
+        from unittest.mock import patch
+
+        item = self.notification()
+        with patch("socket.socket.connect", side_effect=AssertionError("test fixture attempted network access")), \
+             patch("socket.create_connection", side_effect=AssertionError("test fixture attempted network access")):
+            delivered = self.service.record_delivery(
+                item.notification_id, DeliveryState.DELIVERED,
+                "provider:fixture-only-receipt", actor_ref="service:bp41-delivery",
+            )
+            self.assertEqual(delivered.delivery_state, DeliveryState.DELIVERED)
+            self.assertEqual(delivered.interaction_state, InteractionState.UNREAD)
+
     def test_unknown_delivery_is_not_reported_as_success_or_retried_blindly(self):
         item = self.notification()
         unknown = self.service.record_delivery(item.notification_id, DeliveryState.UNKNOWN, actor_ref="service:bp41-delivery")
