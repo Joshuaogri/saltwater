@@ -8,7 +8,10 @@ from runtime.academy_recruitment import (
     AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory, HRRecommendation, HeadDecision,
     initial_academy_review_fields,
 )
-from runtime.bp32_academy_programmes import ACADEMY_PERSONNEL, ACADEMY_STAFF
+from runtime.bp32_academy_programmes import (
+    ACADEMY_PERSONNEL, ACADEMY_STAFF, ACADEMY_PERSONNEL_BY_POST,
+    academy_staff_organization_chart,
+)
 
 
 class Repository:
@@ -121,6 +124,33 @@ class Bp32AcademyStaffDirectoryTests(unittest.TestCase):
         self.assertTrue(all(person.npc_ref.startswith("npc:academy:") for person in ACADEMY_PERSONNEL))
         self.assertTrue(all(person.active and not person.player_controlled for person in ACADEMY_PERSONNEL))
         self.assertTrue(all(person.department and person.remit for person in ACADEMY_PERSONNEL))
+
+    def test_every_academy_npc_has_reporting_line_and_delegated_scope(self):
+        self.assertEqual(
+            {person.staff_ref for person in ACADEMY_PERSONNEL if person.reports_to is None},
+            {"NPC-ACADEMY-COMMANDANT"},
+        )
+        for person in ACADEMY_PERSONNEL:
+            if person.reports_to is not None:
+                self.assertIn(person.reports_to, ACADEMY_PERSONNEL_BY_POST)
+            self.assertTrue(person.decision_scope)
+            self.assertTrue(person.authority_limits)
+        registrar = ACADEMY_PERSONNEL_BY_POST["NPC-ACADEMY-REGISTRAR"]
+        commandant = ACADEMY_PERSONNEL_BY_POST["NPC-ACADEMY-COMMANDANT"]
+        self.assertIn("hr_recommendation", registrar.decision_scope)
+        self.assertTrue(any("cannot make the final admissions decision" in x for x in registrar.authority_limits))
+        self.assertIn("final_academy_admissions_decision", commandant.decision_scope)
+        self.assertTrue(any("No police appointment" in x for x in commandant.authority_limits))
+
+    def test_academy_organization_chart_contains_only_academy_staff(self):
+        chart = academy_staff_organization_chart()
+        self.assertIn("SALTWATER POLICE ACADEMY", chart)
+        self.assertIn("Dr. Evelyn Hart", chart)
+        self.assertIn("Rachel Morgan", chart)
+        self.assertIn("Jordan Blake", chart)
+        self.assertIn("no police powers", chart.lower())
+        for person in ACADEMY_PERSONNEL:
+            self.assertIn(person.display_name, chart)
 
     def test_academy_hr_and_head_resolve_to_named_academy_npcs(self):
         directory = Bp32AcademyStaffDirectory()
