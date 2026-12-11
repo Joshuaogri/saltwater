@@ -2770,14 +2770,23 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._corrections:
-                    return CommandResult(True, "No correctional sentence records.")
-                return CommandResult(True, "\n".join(
-                    f"{x.execution_id} | {x.sentence_type} | {x.status} | person {x.person_ref}"
-                    for x in self._corrections.values()
-                ))
+                self._bp42_require("list", "corrections:register", "bp29_corrections:list")
+                visible = []
+                for item in self._corrections.values():
+                    if (
+                        self._bp42_allowed("read", f"corrections:{item.execution_id}", "bp29_corrections:list:record")
+                        and self._bp42_allowed("read", f"person:{item.person_ref}", "bp29_corrections:list:person")
+                        and self._bp42_allowed("read", f"court:{item.proceeding_ref}", "bp29_corrections:list:court")
+                    ):
+                        visible.append(
+                            f"{item.execution_id} | {item.sentence_type} | {item.status} | person {item.person_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible correctional sentence records.")
             if action == "receive":
+                self._bp42_require("bp29.corrections.receive", "corrections:register", "bp29_corrections:receive")
                 execution_id, proceeding_id, person_ref, sentence_ref, sentence_type, facility_ref, reason = arguments[1:]
+                self._bp42_require("read", f"court:{proceeding_id}", "bp29_corrections:receive:court")
+                self._bp42_require("read", f"person:{person_ref}", "bp29_corrections:receive:person")
                 if execution_id in self._corrections:
                     return CommandResult(False, "That correctional execution ID already exists.")
                 court = self._court_proceedings.get(proceeding_id)
@@ -2803,9 +2812,20 @@ class PlayerCommandInterface:
                 self._corrections[execution_id] = record
                 return CommandResult(True, f"BP28 sentence {sentence_ref} received by BP29 as {execution_id}.")
             execution_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"corrections:{execution_id}", "bp29_corrections:show")
+            elif action in {"admit", "supervise", "complete", "release"}:
+                self._bp42_require(
+                    f"bp29.corrections.{action}", f"corrections:{execution_id}",
+                    f"bp29_corrections:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported corrections action.")
             record = self._corrections.get(execution_id)
             if record is None:
                 return CommandResult(False, "Correctional sentence record not found.")
+            self._bp42_require("read", f"person:{record.person_ref}", f"bp29_corrections:{action}:person")
+            self._bp42_require("read", f"court:{record.proceeding_ref}", f"bp29_corrections:{action}:court")
             if action == "show":
                 lines = [
                     f"Execution: {record.execution_id} | {record.status}",
