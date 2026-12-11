@@ -210,6 +210,8 @@ class PostgresAcademyRecruitmentRepository:
             raise ValueError("HR review timestamp must be timezone-aware")
         if not isinstance(recommendation, HRRecommendation):
             raise TypeError("a typed HR recommendation is required")
+        if recommendation.outcome not in {"recommend_accept", "recommend_reject", "refer"}:
+            raise ValueError("HR recommendation outcome is not recognised")
 
         def mutate(application: dict) -> None:
             application["academy_hr_recommendation"] = {
@@ -241,6 +243,8 @@ class PostgresAcademyRecruitmentRepository:
             raise ValueError("Academy Head decision timestamp must be timezone-aware")
         if not isinstance(decision, HeadDecision):
             raise TypeError("a typed Academy Head decision is required")
+        if decision.outcome not in {"accept", "reject"}:
+            raise ValueError("Academy Head decision outcome must be accept or reject")
 
         def mutate(application: dict) -> None:
             application["academy_head_decision"] = {
