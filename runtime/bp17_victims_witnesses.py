@@ -430,9 +430,20 @@ def authorised_participant_view_bp42(record: ParticipantRecord, *,
     try:
         policy.require(actor, action="participant.read",
                        resource=resource, purpose=purpose)
+        sources = tuple(dict.fromkeys(
+            tuple(record.source_refs) + (role.case_id, role.person_ref)
+            + tuple(item.source_ref for item in record.roles)
+            + tuple(item.source_ref for item in record.needs_details)
+            + tuple(item.source_ref for item in record.safeguarding)
+            + tuple(ref for item in record.safeguarding for ref in (item.authority_ref,))
+            + tuple(ref for item in record.referrals
+                    for ref in (item.provider_ref, item.authority_ref) + tuple(item.disclosure_refs))
+            + tuple(ref for event in record.events
+                    for ref in (getattr(event, "source_ref", None),) if ref)
+            + ((record.safe_contact_ref,) if record.safe_contact_ref else ())
+        ))
         policy.require_sources(
-            actor, tuple(record.source_refs), action="read",
-            purpose=f"{purpose}:source",
+            actor, sources, action="read", purpose=f"{purpose}:source",
         )
         payload = asdict(record)
         if any(name not in payload for name in fields):
