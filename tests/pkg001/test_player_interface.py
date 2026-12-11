@@ -520,7 +520,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
     def test_bp19_npc_turn_uses_director_response_and_known_source_check(self):
         calls = []
         def responder(record, npc_ref, kind, question, tick):
-            calls.append((record.interview_id, npc_ref, kind, question, tick))
+            calls.append((record, npc_ref, kind, question, tick))
             return {
                 "content": "I saw the delivery van outside.",
                 "source_ref": "BP22:SCENE-1",
