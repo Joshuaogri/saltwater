@@ -6,6 +6,7 @@ is a persistent game save.
 """
 from __future__ import annotations
 
+from contextvars import ContextVar, Token
 from dataclasses import asdict, dataclass
 from typing import Any, Callable
 from uuid import UUID
@@ -106,7 +107,9 @@ class PlayerCommandInterface:
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
-        self._bp42_authorize: Callable[[str, str, str], bool] | None = None
+        self._bp42_authorize_context: ContextVar[
+            Callable[[str, str, str], bool] | None
+        ] = ContextVar("player_interface_bp42_authorizer", default=None)
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -176,16 +179,29 @@ class PlayerCommandInterface:
             "bingo": self._bingo,
         }
 
+    def bind_bp42_authorizer(
+        self, authorize: Callable[[str, str, str], bool]
+    ) -> Token[Callable[[str, str, str], bool] | None]:
+        """Bind a trusted BP42 callback in this request's execution context."""
+        if not callable(authorize):
+            raise TypeError("BP42 authorizer must be callable")
+        return self._bp42_authorize_context.set(authorize)
+
+    def reset_bp42_authorizer(
+        self, token: Token[Callable[[str, str, str], bool] | None]
+    ) -> None:
+        self._bp42_authorize_context.reset(token)
+
     def set_bp42_authorizer(
         self, authorize: Callable[[str, str, str], bool] | None
     ) -> None:
-        """Bind the trusted, per-command BP42 decision callback from the host gateway."""
+        """Test helper for setting the BP42 callback in the current context."""
         if authorize is not None and not callable(authorize):
             raise TypeError("BP42 authorizer must be callable or None")
-        self._bp42_authorize = authorize
+        self._bp42_authorize_context.set(authorize)
 
     def _bp42_allowed(self, action: str, resource: str, purpose: str) -> bool:
-        authorize = self._bp42_authorize
+        authorize = self._bp42_authorize_context.get()
         if not callable(authorize):
             return False
         try:
