@@ -156,54 +156,16 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store, max-age=0");
   res.setHeader("Vary", "Cookie, Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  if (process.env.SALTWATER_BP04_SEARCH_ENABLED !== "true") {
-    return res.status(503).json({ error: "BP04 record search is not enabled until its verified source release is installed." });
-  }
-  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
-  const type = typeof req.query.type === "string" ? req.query.type : "all";
-  const limit = Number.parseInt(req.query.limit || "25", 10);
-  const offset = Number.parseInt(req.query.offset || "0", 10);
-  if (q.length < 2 || q.length > 120) return res.status(400).json({ error: "Enter a search term between 2 and 120 characters." });
-  if (type !== "all" && !Object.hasOwn(TYPES, type)) return res.status(400).json({ error: "Unsupported BP04 record type." });
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50 || !Number.isInteger(offset) || offset < 0 || offset > 5000) {
-    return res.status(400).json({ error: "Invalid pagination values." });
-  }
-  const url = process.env.SALTWATER_DATABASE_URL;
-  if (!url) return res.status(503).json({ error: "The record service is not configured." });
-  try {
-    const index = await getIndex(neon(url));
-    const needle = normalise(q);
-    const types = type === "all" ? Object.keys(TYPES) : [type];
-    const matches = [];
-    for (const recordType of types) {
-      const grams = [...new Set(Array.from({ length: Math.max(0, needle.length - 1) }, (_, i) => needle.slice(i, i + 2)))];
-      const postings = index.postings[recordType];
-      if (!grams.length || grams.some(gram => !postings.has(gram))) continue;
-      const sets = grams.map(gram => postings.get(gram));
-      const candidates = new Set([...sets[0]].filter(id => sets.every(set => set.has(id))));
-      for (const id of candidates) {
-        const row = index.byId[recordType].get(id);
-        if (row && row.haystack.includes(needle)) {
-          matches.push({ id: row.id, record_type: row.record_type, title: row.title, detail: row.detail, source_dataset: row.source_dataset, source_sha256: row.source_sha256 });
-        }
-      }
-    }
-    matches.sort((a, b) => a.record_type.localeCompare(b.record_type) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
-    return res.status(200).json({
-      source: "Saltwater BP04 verified source archives",
-      coverage: "BP04 property-world and business-registry core collections; other BP04 collections are not yet indexed",
-      query: q, type, total: matches.length, limit, offset,
-      built_at: index.builtAt,
-      records: matches.slice(offset, offset + limit)
-    });
-  } catch (error) {
-    console.error("Saltwater BP04 search failed", error && error.message ? error.message : "unknown error");
-    return res.status(503).json({ error: "BP04 records are not available from the verified production archive yet." });
-  }
+  // The legacy route has no trusted BP42 session/authorization adapter. The
+  // feature flag must never turn an unauthenticated archive search into a
+  // public disclosure path. Pure archive/index helpers remain fixture-tested.
+  return res.status(503).json({
+    error: "BP04 direct search is disabled until BP42 authorization is connected. Use the authenticated player interface."
+  });
 };
-
 module.exports.__test = { normalise, decodeDataset, collectionRows, buildIndex, buildPostings };
