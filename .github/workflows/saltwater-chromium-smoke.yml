@@ -42,7 +42,7 @@ jobs:
 
           try {
             await page.setExtraHTTPHeaders({ "Cache-Control": "no-cache" });
-            const response = await page.goto('https://joshuaogri.github.io/saltwater/?v=universal-location-search-20261211', {
+            const response = await page.goto('https://joshuaogri.github.io/saltwater/?v=universal-location-search-20261211#console', {
               waitUntil: 'domcontentloaded',
               timeout: 45000
             });
@@ -61,8 +61,17 @@ jobs:
             const health = await api.json();
             if (health.ok !== true) throw new Error('Player API health response was not ok');
 
-            await page.evaluate(() => { location.hash = "#console"; });
-            await page.locator("#player-access-key").waitFor({ state: "visible" });
+            await page.waitForFunction(() => document.readyState !== "loading" && Boolean(document.querySelector("#view")), { timeout: 15000 });
+            await page.waitForTimeout(500);
+            const initialSignInDiagnostics = await page.evaluate(() => ({
+              href: location.href,
+              title: document.title,
+              view: document.querySelector("#view")?.innerText.slice(0, 500) || null,
+              scripts: Array.from(document.scripts).map(s => s.src)
+            }));
+            if (!(await page.locator("#player-access-key").isVisible().catch(() => false))) {
+              throw new Error("Initial player sign-in form did not render. Diagnostics: " + JSON.stringify(initialSignInDiagnostics));
+            }
 
             await page.route("**/api/player/bootstrap", route => route.fulfill({
               status: 401,
