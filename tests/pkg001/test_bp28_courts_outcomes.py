@@ -2,6 +2,7 @@ import unittest
 from runtime.bp28_courts_outcomes import (
     CourtError, receive_filing, list_hearing, record_hearing,
     receive_material, record_verdict, issue_order,
+    prepare_court_output, BP28AccessError,
 )
 
 
@@ -13,6 +14,35 @@ def proceeding():
 
 
 class BP28CourtOutcomeTests(unittest.TestCase):
+    def test_court_view_requires_bp42_proceeding_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        grants = [
+            GameGrant(GameActorKind.PLAYER, "read", "court-proceeding:CP1", "court_review"),
+            GameGrant(GameActorKind.PLAYER, "court.read_field",
+                      "court-proceeding:CP1/field/status", "court_review"),
+        ]
+        for source in ("COURT1", "FILING1", "CHG1", "CASE1", "PERSON1"):
+            grants.append(GameGrant(
+                GameActorKind.PLAYER, "read", f"source:{source}",
+                "court_review:source",
+            ))
+        policy = GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+                                  "bp28-output-test")
+        visible = prepare_court_output(
+            policy, actor=actor, proceeding=proceeding(), action="read",
+            purpose="court_review", fields=("status", "verdict"),
+        )
+        self.assertEqual(visible, {"status": "FILED"})
+        with self.assertRaises(BP28AccessError):
+            prepare_court_output(
+                policy, actor=actor, proceeding=proceeding(), action="export",
+                purpose="court_review", fields=("status",),
+            )
+
     def test_only_bp27_filed_charge_is_received(self):
         with self.assertRaises(CourtError):
             receive_filing(proceeding_id="CP1", court_ref="C",
