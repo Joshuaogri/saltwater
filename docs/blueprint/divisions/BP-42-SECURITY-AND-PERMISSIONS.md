@@ -1542,3 +1542,8 @@ SEC-AT-120 now has PARTIAL_EVIDENCE from the 85-step BP42 focused suite. The sui
 SEC-AT-137 now has PARTIAL_EVIDENCE. The disposable PostgreSQL test writes an audit decision under an immutable policy version, deactivates that version, activates a replacement, and proves the old audit row still references the old version. The test also confirms that the old policy version cannot be deleted. BP42 focused disposable PostgreSQL acceptance #48785701318 completed SUCCESS on commit 9bd6b96bb43168da853445ddc822c5105e71156b.
 
 **Limitations:** the test covers version replacement and historical audit retention, not a complete production policy deployment rollback/restore transaction with a separately committed rollback audit event. SEC-AT-137 remains PARTIAL_EVIDENCE.
+
+
+## 145. BP42 ledger count update — 2026-12-11
+
+The 142-criterion ledger now records **2 VERIFIED**, **113 PARTIAL_EVIDENCE** and **27 OPEN_GAP**. New partial evidence has been added for notification fixture isolation (SEC-AT-138), broad access-path regression coverage (SEC-AT-120), and policy-version audit retention (SEC-AT-137). None of these changes establishes BP42 completion; the remaining open gaps and partial controls still require implementation, complete evidence and final integrated verification.
