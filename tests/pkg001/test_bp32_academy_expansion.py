@@ -43,6 +43,7 @@ class BP32AcademyExpansionTests(unittest.TestCase):
     def test_fitness_sessions_award_xp_points_personal_bests_and_badges(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         interface = PlayerCommandInterface(kernel, PlayerProfile("fitness-player", "Player"))
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         self.assertTrue(interface.execute("start").ok)
