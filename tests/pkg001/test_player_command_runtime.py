@@ -207,6 +207,24 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
             "opaque-credential", "find address Harbour Avenue"
         )
 
+    def test_backend_exception_text_is_not_written_to_host_logs(self):
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            side_effect=RuntimeError("postgres://secret-host/private-db password=hidden"),
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization
+            )
+            with self.assertLogs("runtime.player_command_runtime", level="ERROR") as captured:
+                result = runtime.execute("opaque-credential", "profile")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Command unavailable.")
+        logged = "\n".join(captured.output)
+        self.assertIn("RuntimeError", logged)
+        self.assertNotIn("secret-host", logged)
+        self.assertNotIn("password=hidden", logged)
+
     def test_trusted_hidden_truth_revealer_is_passed_into_player_application(self):
         revealer = lambda player_id: "Hidden truth for " + player_id
         gateway = Mock()
