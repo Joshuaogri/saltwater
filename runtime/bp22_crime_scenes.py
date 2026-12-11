@@ -300,7 +300,9 @@ def prepare_scene_output(policy, *, actor_ref: str, scene: Scene,
     try:
         policy.require(actor, action=action,
                        resource=f"scene:{scene.scene_id}", purpose=purpose)
-        sources = tuple(scene.case_refs) + tuple(scene.incident_refs) + tuple(scene.recovery_refs)
+        sources = ((scene.location_ref, scene.authority_ref)
+                   + tuple(scene.case_refs) + tuple(scene.incident_refs)
+                   + tuple(scene.recovery_refs))
         if sources:
             policy.require_sources(
                 actor, sources, action="read", purpose=f"{purpose}:source",
