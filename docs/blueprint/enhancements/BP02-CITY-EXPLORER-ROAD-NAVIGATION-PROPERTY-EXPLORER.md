@@ -102,7 +102,13 @@ The operational geography package is already recorded as deployed in the BP02 pr
 
 The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. The road-name reader has its own accepted-release guard and does not change the existing BP10 patrol graph-reader contract. Focused tests cover the SQL lookup contract, canonical endpoint aggregation and fail-closed release state. Chromium coverage verifies atlas-label selection, unique junction choices, endpoint selection and route-preview submission. These checks use fixtures/mocked browser API responses; a live authenticated route lookup against the production Neon graph has not been exercised. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
-## 7. Current verified starting point
+## 7. Universal Location Search
+
+A single city-wide search panel has been added to City Explorer. It searches the labels already present in the accepted SVG atlas and classifies matching results as districts, neighbourhoods, roads/junctions, landmarks, property parcel codes, building references or canonical geography IDs. Selecting a result focuses the atlas. Road selections request exact canonical junction choices through the existing BP02 road-name lookup. Property/building map codes open the existing BP04 Property Explorer lookup. If no atlas label matches, the search can query the existing read-only BP04 address lookup, subject to an authenticated player session.
+
+This is a unified interface over existing sources, not a new location database. It does not create spatial identities, infer coordinates, claim unlisted addresses, change property data, or start travel. Universal search browser verification is pending; implementation is recorded on main and must not be called verified until the Chromium check passes.
+
+## 8. Current verified starting point
 
 - The website already has a Master City Atlas workspace with zoom controls.
 - The atlas is a static SVG visualisation (SW-GEO-V1 / SW-PROPERTY-WORLD-V1), approximately 1.44 MB, showing map labels and parcel/building references.
