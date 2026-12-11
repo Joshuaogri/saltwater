@@ -624,6 +624,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             }
         interface = PlayerCommandInterface(
             self.kernel, self.profile, npc_interview_responder=responder,
+            npc_source_authorizer=lambda npc_ref, source_ref, tick: True,
         )
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
@@ -646,6 +647,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
         interface = PlayerCommandInterface(
             self.kernel, self.profile, npc_interview_responder=responder,
+            npc_source_authorizer=lambda npc_ref, source_ref, tick: True,
         )
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
