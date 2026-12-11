@@ -196,7 +196,7 @@ jobs:
                 : payload.command_text === "inspect property P001"
                   ? "Property: P001\\nAddress: not recorded\\nUse: residential\\nDistrict / neighbourhood: SW-D01 / SW-D01-N1"
                   : payload.command_text === 'navigate road "Crown Street"'
-                    ? "BP02 ROAD LOCATION CHOICES\\nRoad: Crown Street\\nRoad graph version: SW-GEO-V1\\n1. NODE-A | Crown Street junction\\n2. NODE-B | Crown Street junction\\nThese are exact BP02 graph nodes."
+                    ? "BP02 ROAD LOCATION CHOICES\nRoad: Crown Street\nRoad graph version: SW-GEO-V1\n1. NODE-A | Crown Street junction\n2. NODE-B | Crown Street junction\nThese are exact BP02 graph nodes."
                     : payload.command_text === "navigate car NODE-A NODE-B"
                       ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
                       : null;
@@ -218,6 +218,7 @@ jobs:
             await page.evaluate(() => { location.hash = "#map"; });
             await page.locator("#road-location-query").fill("Crown Street");
             await page.locator("#road-location-find").click();
+            await page.locator("#road-location-status").getByText(/2 exact BP02 junction nodes found/).waitFor({ timeout: 10000 });
             await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).waitFor({ timeout: 10000 });
             await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).click();
             await page.locator("#road-location-choices").getByRole("button", { name: /NODE-B/ }).click();
