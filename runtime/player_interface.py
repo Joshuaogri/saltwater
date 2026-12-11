@@ -707,7 +707,7 @@ class PlayerCommandInterface:
 
     def _save_surveillance(self, operation) -> None:
         if self.surveillance_store is not None:
-            self.surveillance_store.save(operation)
+            self.surveillance_store.save(operation, actor_ref="player:primary")
         else:
             self._surveillance[operation.operation_id] = operation
 
@@ -720,7 +720,7 @@ class PlayerCommandInterface:
                         "bp20.surveillance.list", "surveillance:register",
                         "surveillance_list",
                     )
-                records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
+                records = self.surveillance_store.list(actor_ref="player:primary") if self.surveillance_store is not None else tuple(self._surveillance.values())
                 if self.surveillance_store is not None:
                     visible_records = []
                     for item in records:
@@ -755,7 +755,7 @@ class PlayerCommandInterface:
                         (case_id, investigation_id, authority_ref),
                         "surveillance_create",
                     )
-                existing = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
+                existing = self.surveillance_store.get(operation_id, actor_ref="player:primary") if self.surveillance_store is not None else self._surveillance.get(operation_id)
                 if existing is not None:
                     return CommandResult(False, "That surveillance operation ID already exists.")
                 tick = self._advance_surveillance_tick()
