@@ -1,6 +1,6 @@
 # BP02 Gameplay Enhancement — City Explorer, Road Navigation and Property Explorer
 
-**Status:** Approved feature direction; implementation not yet evidenced  
+**Status:** City Explorer and Property Explorer implemented; read-only Road Navigation preview implemented; full browser/backend verification pending  
 **Target:** Extend the existing Saltwater map and player interface without reopening BP02's verified completion  
 **Branch:** main  
 **Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. No new geography identities, duplicate property register, production Neon writes, migrations, or live game-state changes are authorised by this scope.
@@ -66,10 +66,13 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - Add Chromium coverage for search, no-match, ambiguous-match, map focus, zoom/reset, property detail and session-expiry handling.
 
 ### Slice 2 — Read-only Road Navigation
-- Verify the accepted BP02 graph is available to the runtime without adding or seeding production data.
-- Add a read-only route-planning service with exact endpoint resolution, graph-version provenance and deterministic route output.
-- Add route preview and ordered directions to the interface.
-- Test disconnected endpoints, restricted/one-way segments, unavailable graph, ambiguous access points, deterministic ties and no fabricated metrics.
+- [x] Reuse the accepted `SW-BP02-OPERATIONAL-GEOGRAPHY-V1` graph through the existing read-only PostgreSQL graph reader; no seed/import/migration is performed by this feature.
+- [x] Add a separate player route-preview service. It reuses the deterministic route algorithm but does not use patrol travel speeds, patrol dispatch or movement execution.
+- [x] Add `navigate car|walk <origin-id> <destination-id>` as a read-only player command and add a route-preview panel to City Explorer.
+- [x] Return ordered road legs, canonical node IDs, source road labels where recorded, total fictional distance, BP02 release and graph version.
+- [x] Keep endpoint resolution exact. A direct canonical road-node ID is accepted; an access-point ID must resolve through the existing approved connector function. Candidate proximity is never treated as a usable entrance.
+- [ ] Complete the new backend unit tests and Chromium route-preview test in GitHub Actions before treating this slice as verified.
+- [ ] Improve user-friendly origin/destination selection from map labels/property records after an authoritative ID resolver is available; do not fuzzy-match or infer access nodes.
 
 ### Slice 3 — Actual player movement (separate approval gate)
 - Design a BP35/BP37-owned movement lifecycle: current position, selected route, next leg, movement ticks, interruption, rerouting, arrival and history.
@@ -85,6 +88,16 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - No gameplay mutations from search, inspection or route preview.
 - The browser must remain usable without a graphical map; text search and location descriptions remain available.
 - Completion is recorded only after implementation, Chromium tests and relevant acceptance evidence pass.
+
+
+
+## 7. Road Navigation preview implementation (current)
+
+The player-facing route preview is now wired through the authenticated command runtime. It reads the existing accepted BP02 operational graph, resolves exact road-node IDs or approved access-point IDs, and uses the existing deterministic route algorithm to produce ordered road legs and fictional distance. Car and walking modes are supported. It is a route preview only: no player position, vehicle, simulation tick, patrol state or persistent record is changed.
+
+The operational geography package is already recorded as deployed in the BP02 production release history. This enhancement performs no production write. The graph reader checks the accepted release manifest and verifies that the segment count and graph version are consistent before planning. The access-point resolver continues to require the existing approved connector function; the 2,948 gameplay access-point locators are not treated as verified physical entrances merely because they exist.
+
+The current input requires exact canonical IDs. Natural-language place lookup and selection from property search results are not yet connected. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
 ## 6. Current verified starting point
 
