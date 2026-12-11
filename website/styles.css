@@ -158,3 +158,23 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 
 /* Player sign-in access-key visibility control. */
 .access-key-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;width:100%}.access-key-control input{min-width:0}.access-key-toggle{min-width:68px;padding:0 14px;border:1px solid #49616b;border-radius:6px;background:#142a35;color:#b8d0d1;font-size:11px;font-weight:750;cursor:pointer}.access-key-toggle:hover{border-color:#80c7bd;color:#f1f5f4}.access-key-toggle:focus-visible{outline:2px solid #80c7bd;outline-offset:2px}
+
+
+/* BP02 City Explorer and BP04 Property Explorer — read-only interfaces. */
+.map-explorer-search{display:grid;gap:7px;padding:13px 16px;background:#0e202b;border-bottom:1px solid #2b4652}
+.map-explorer-search label,.property-explorer-form label{color:#a9c0c8;font-size:10px;font-weight:700}
+.map-explorer-search>div:nth-of-type(1){display:flex;gap:8px}
+.map-explorer-search input,.property-explorer-form input,.property-explorer-form select{width:100%;min-width:0;padding:10px 11px;border:1px solid #35515d;border-radius:5px;background:#071720;color:#edf3f4;font:12px/1.4 inherit}
+.map-explorer-search input:focus,.property-explorer-form input:focus,.property-explorer-form select:focus{outline:2px solid #6db8b0;outline-offset:1px}
+.map-explorer-search #map-search-status{color:#849da8;font-size:9px}
+.map-search-results{display:flex;gap:6px;flex-wrap:wrap}
+.map-search-result{padding:6px 9px;border:1px solid #385563;border-radius:5px;background:#142c38;color:#d5e3e6;font-size:9px}
+.map-search-result:hover{border-color:#79c4ba;background:#1b3b45}
+.map-viewport .map-object{display:block;flex:0 0 auto;width:100%;height:auto;max-width:none;min-height:0;aspect-ratio:9088/6946;background:#e9e5d9}
+.property-explorer-panel{margin:16px 0}
+.property-explorer-form{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:center;margin:12px 0 16px}
+.property-explorer-form label{grid-column:1}
+.property-explorer-form select,.property-explorer-form input{grid-column:2}
+.property-explorer-actions{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
+.property-explorer-panel .terminal-output{margin-top:10px}
+@media(max-width:560px){.map-explorer-search>div:nth-of-type(1){flex-direction:column}.property-explorer-form{grid-template-columns:1fr}.property-explorer-form label,.property-explorer-form select,.property-explorer-form input,.property-explorer-actions{grid-column:1}.property-explorer-actions>*{flex:1}}
