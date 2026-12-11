@@ -296,7 +296,7 @@ class BP42GameAccessTests(unittest.TestCase):
 
     def test_subdelegation_requires_explicit_delegate_authority(self):
         from datetime import datetime, timedelta, timezone
-        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
         issuer = GameActor("player:primary-delegator", GameActorKind.PLAYER)
         delegate = GameActor("npc-director:delegated-investigator", GameActorKind.NPC_DIRECTOR)
         final_recipient = GameActor("player:final-recipient", GameActorKind.PLAYER)
