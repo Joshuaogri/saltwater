@@ -450,7 +450,14 @@ async function loadPlayerIdentity(){
     if(applicationResponse.ok){
      const applicationData=await applicationResponse.json();
      if(applicationData.ok&&applicationData.application){
-      S.playerIdentity={...S.playerIdentity,kind:"applicant-pending",label:"Application pending review",application:applicationData.application};
+      const application=applicationData.application;
+      if(application.status==="accepted"){
+       S.playerIdentity={...S.playerIdentity,kind:"recruit",label:"Police recruit",application,serviceNumber:application.service_number||S.playerIdentity.serviceNumber};
+      }else if(application.status==="rejected"){
+       S.playerIdentity={...S.playerIdentity,kind:"applicant-rejected",label:"Recruit application not accepted",application};
+      }else{
+       S.playerIdentity={...S.playerIdentity,kind:"applicant-pending",label:"Application pending review",application};
+      }
      }
     }
    }catch(_applicationReadError){}
