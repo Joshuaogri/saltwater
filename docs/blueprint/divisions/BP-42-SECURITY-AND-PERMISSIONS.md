@@ -1535,3 +1535,10 @@ A BP41 in-memory notification fixture test now blocks socket connection methods 
 SEC-AT-120 now has PARTIAL_EVIDENCE from the 85-step BP42 focused suite. The suite exercises positive, negative and boundary cases across session validity, principal binding, role/grant revocation, explicit deny precedence, field-level redaction, hidden-truth protection, player output routes, browser storage/download surfaces, audit review and cross-division protected readers. BP42 focused verification #48784771382 completed SUCCESS.
 
 **Limitations:** this is not a complete inventory of every access path across all 44 divisions, nor does it map every path to its own positive, negative and boundary test. A complete route/consumer matrix and remaining domain tests are still required; SEC-AT-120 remains PARTIAL_EVIDENCE.
+
+
+## 144. BP42-AT-12/14 — historical audit survives policy-version replacement — 2026-12-11
+
+SEC-AT-137 now has PARTIAL_EVIDENCE. The disposable PostgreSQL test writes an audit decision under an immutable policy version, deactivates that version, activates a replacement, and proves the old audit row still references the old version. The test also confirms that the old policy version cannot be deleted. BP42 focused disposable PostgreSQL acceptance #48785701318 completed SUCCESS on commit 9bd6b96bb43168da853445ddc822c5105e71156b.
+
+**Limitations:** the test covers version replacement and historical audit retention, not a complete production policy deployment rollback/restore transaction with a separately committed rollback audit event. SEC-AT-137 remains PARTIAL_EVIDENCE.
