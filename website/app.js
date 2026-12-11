@@ -451,7 +451,7 @@ function playerHomePage(){
  const p=S.playerIdentity||{kind:"checking",label:"Checking personnel record",player:"Player"};
  const fields=[["PERSONNEL STATUS",p.status||"Checking…"],["SUBSTANTIVE RANK",p.rank||"Checking…"],["POSITION",p.position||"—"],["DIVISION / UNIT",p.division||"—"],["SERVICE NUMBER",p.serviceNumber||"—"]];
  let actions=[];
- if(p.kind==="recruit")actions=[["academy","Recruit School","Your entry training, learning and assessment workspace."],["people","Recruit profile","Your personnel and career record."],["console","Player command console","Use the existing authorised game commands."]];
+ if(p.kind==="recruit")actions=[["academy-school~recruit","Recruit School","Your entry training, learning and assessment workspace."],["people","Recruit profile","Your personnel and career record."],["console","Player command console","Use the existing authorised game commands."]];
  else if(p.kind==="officer")actions=[["operations","Operational desk","Dispatch, current operational status and field work."],["cases","Cases and investigations","Your authorised investigative workspace."],["people","Personnel and career","Your profile, career, training and HR records."],["console","Player command console","Use the existing authorised game commands."]];
  else if(p.kind==="chief")actions=[["department","Chief and department","Department governance and chief succession records."],["operations","Operational desk","Dispatch and operational status."],["people","Personnel and career","Your own personnel and career record."],["console","Player command console","Use the existing authorised game commands."]];
  return pageHead("SALTWATER · PLAYER ENTRY","Your police workstation","Your interface is selected from your authenticated personnel record. Rank, appointment and permissions remain controlled by the owning services.",p.kind==="checking"?"VERIFYING PERSONNEL":p.kind==="unconfirmed"?"IDENTITY NOT CONFIRMED":p.label.toUpperCase())+
@@ -520,7 +520,7 @@ async function signOutPlayer(){
   if(output)output.textContent="saltwater > session\nSigned out. Sign in again to continue.";
   if(S.page==="player-home")go("console");
  }catch(error){
-  if(response&&response.status===401)playerCredential=null;
+  if(response&&response.status===401){playerCredential=null;S.playerIdentity=null;if(S.page==="player-home")go("console");}
   if(status)status.textContent="Sign-out could not be confirmed. The session may remain active until expiry.";
   if(output)output.textContent="saltwater > session\nSign-out could not be confirmed.";
  }finally{
