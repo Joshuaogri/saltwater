@@ -606,12 +606,66 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         gateway = bind_authorized_player_commands(application, authorization, principal_id)
         result = gateway.execute("opaque-token", "find address Harbour Avenue")
         self.assertTrue(result.ok)
-        authorization.decide.assert_called_once_with(
+        self.assertEqual(authorization.decide.call_count, 2)
+        authorization.decide.assert_any_call(
             "opaque-token", action="player.command.find",
             resource=f"player:{commands.profile.player_id}", purpose="gameplay",
             expected_principal_id=principal_id,
         )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp04.lookup.search.address",
+            resource="bp04:address:search", purpose="player_property_lookup",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
         commands.execute.assert_called_once_with("find address Harbour Avenue")
+
+    def test_gateway_requires_entity_scoped_bp04_inspection_permission(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.execute.return_value = CommandResult(True, "Property details")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(allowed=True, principal_id=principal_id)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        result = gateway.execute("opaque-token", "inspect property SWPROP-1")
+
+        self.assertTrue(result.ok)
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp04.lookup.inspect.property",
+            resource="bp04:property:SWPROP-1", purpose="player_property_lookup",
+            expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        self.assertEqual(authorization.decide.call_count, 2)
+        commands.execute.assert_called_once_with("inspect property SWPROP-1")
+
+    def test_gateway_denies_bp04_lookup_without_scoped_permission_before_dispatch(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.side_effect = [
+            SimpleNamespace(allowed=True, principal_id=principal_id),
+            SimpleNamespace(allowed=False, principal_id=principal_id, reason="default_deny"),
+        ]
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        result = gateway.execute("opaque-token", "find business Harbour")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertEqual(authorization.decide.call_count, 2)
+        commands.execute.assert_not_called()
 
     def test_gateway_denies_invalid_session_or_wrong_principal_without_dispatch(self):
         principal_id = uuid4()
