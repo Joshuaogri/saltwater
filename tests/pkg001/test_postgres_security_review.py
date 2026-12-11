@@ -225,6 +225,26 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertEqual(result["alerts"], ())
         notify.assert_not_called()
 
+    def test_health_check_runner_rejects_invalid_policy_before_audit_query(self):
+        reader = MagicMock()
+        for kwargs in (
+            {"checked_at": datetime.now()},
+            {"max_silence": timedelta(0)},
+            {"max_denied_events": -1},
+        ):
+            values = {
+                "credential": "trusted-monitor-credential",
+                "since": self.now - timedelta(minutes=10),
+                "checked_at": self.now,
+                "max_silence": timedelta(minutes=5),
+                "max_denied_events": 1,
+                "notify": MagicMock(),
+            }
+            values.update(kwargs)
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                run_audit_health_check(reader, **values)
+        reader.health_summary.assert_not_called()
+
     def test_health_check_runner_fails_if_alert_delivery_fails(self):
         reader = MagicMock()
         reader.health_summary.return_value = {
