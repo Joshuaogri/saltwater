@@ -49,7 +49,8 @@ class PostgresAuditReaderTests(unittest.TestCase):
             calls.append(args)
             return True
 
-        recorded = []\n        reader = PostgresAuditReader(self.connect, allow, lambda *args: recorded.append(args))
+        recorded = []
+        reader = PostgresAuditReader(self.connect, allow, lambda *args: recorded.append(args))
         rows = reader.recent(
             actor_ref="operator:reviewer",
             limit=25,
@@ -59,7 +60,8 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["action"], "case.read")
         self.assertNotIn("credential", rows[0])
-        self.assertEqual(recorded, [calls[0]])\n        self.assertEqual(calls, [(
+        self.assertEqual(recorded, [calls[0]])
+        self.assertEqual(calls, [(
             "operator:reviewer", "audit.read", "security-audit",
             "security_audit_review",
         )])
