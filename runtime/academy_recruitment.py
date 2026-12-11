@@ -105,21 +105,47 @@ class AcademyRecruitmentWorkflow:
         if application is None:
             raise AcademyWorkflowError("application not found")
         status = application.get("academy_workflow_status", "awaiting_hr")
-        if status in {"accepted", "rejected", "appointed"}:
+        if status in {"rejected", "appointed"}:
             return status
+        if status == "accepted":
+            # The Head's approval is durable before appointment. If the guarded
+            # appointment adapter failed transiently, retry that same approval;
+            # never ask HR or the Head to make a second decision.
+            head_ref = application.get("academy_head_npc_ref")
+            if not head_ref:
+                raise AcademyWorkflowError("accepted application is missing its recorded Academy Head")
+            self.appointment.appoint_after_academy_approval(
+                application_id, academy_head_ref=head_ref,
+                idempotency_key=f"academy-approved-appointment:{application_id}",
+            )
+            return "appointed"
 
-        hr_ref = self.staff.resolve_active_npc(self.HR_ROLE)
-        if not hr_ref:
-            return "awaiting_hr_staff"
-        recommendation = self.hr_npc.review(application, npc_ref=hr_ref)
-        if not isinstance(recommendation, HRRecommendation) or recommendation.outcome not in self.RECOMMENDATIONS:
-            raise AcademyWorkflowError("Academy HR NPC returned an invalid recommendation")
-        self.repository.record_hr_recommendation(
-            application_id, npc_ref=hr_ref, recommendation=recommendation,
-            recorded_at=instant,
-        )
-        if recommendation.outcome == "refer":
-            return "awaiting_hr_follow_up"
+        stored = application.get("academy_hr_recommendation")
+        if status == "awaiting_academy_head":
+            if isinstance(stored, HRRecommendation):
+                recommendation = stored
+            elif isinstance(stored, dict):
+                recommendation = HRRecommendation(
+                    stored.get("outcome", ""), stored.get("rationale", ""),
+                    tuple(stored.get("evidence_refs") or ()),
+                )
+            else:
+                raise AcademyWorkflowError("awaiting Academy Head status has no persisted HR recommendation")
+            if recommendation.outcome not in self.RECOMMENDATIONS or recommendation.outcome == "refer":
+                raise AcademyWorkflowError("persisted HR recommendation is invalid for Academy Head review")
+        else:
+            hr_ref = self.staff.resolve_active_npc(self.HR_ROLE)
+            if not hr_ref:
+                return "awaiting_hr_staff"
+            recommendation = self.hr_npc.review(application, npc_ref=hr_ref)
+            if not isinstance(recommendation, HRRecommendation) or recommendation.outcome not in self.RECOMMENDATIONS:
+                raise AcademyWorkflowError("Academy HR NPC returned an invalid recommendation")
+            self.repository.record_hr_recommendation(
+                application_id, npc_ref=hr_ref, recommendation=recommendation,
+                recorded_at=instant,
+            )
+            if recommendation.outcome == "refer":
+                return "awaiting_hr_follow_up"
 
         head_ref = self.staff.resolve_active_npc(self.HEAD_ROLE)
         if not head_ref:
@@ -136,8 +162,6 @@ class AcademyRecruitmentWorkflow:
         if decision.outcome == "reject":
             return "rejected"
 
-        self.appointment.appoint_after_academy_approval(
-            application_id, academy_head_ref=head_ref,
-            idempotency_key=f"academy-approved-appointment:{application_id}",
-        )
-        return "appointed"
+        # Approval is recorded first. A retry can safely finish the guarded
+        # appointment without repeating either NPC's judgement.
+        return self.process_application(application_id, now=instant)
