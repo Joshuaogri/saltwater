@@ -195,9 +195,11 @@ jobs:
                 ? "Matches: 1 (maximum 10)\\nP001 | Westgate Gardens | SW-D01 / SW-D01-N1"
                 : payload.command_text === "inspect property P001"
                   ? "Property: P001\\nAddress: not recorded\\nUse: residential\\nDistrict / neighbourhood: SW-D01 / SW-D01-N1"
-                  : payload.command_text === "navigate car NODE-A NODE-B"
-                    ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
-                    : null;
+                  : payload.command_text === 'navigate road "Crown Street"'
+                    ? "BP02 ROAD LOCATION CHOICES\\nRoad: Crown Street\\nRoad graph version: SW-GEO-V1\\n1. NODE-A | Crown Street junction\\n2. NODE-B | Crown Street junction\\nThese are exact BP02 graph nodes."
+                    : payload.command_text === "navigate car NODE-A NODE-B"
+                      ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
+                      : null;
               if (!message) {
                 await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected property test command" }) });
                 return;
@@ -214,15 +216,25 @@ jobs:
               throw new Error("Property Explorer did not use the expected read-only BP04 commands: " + propertyCommands.join(", "));
             }
             await page.evaluate(() => go("map"));
+            await page.locator("#road-location-query").fill("Crown Street");
+            await page.locator("#road-location-find").click();
+            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).waitFor({ timeout: 10000 });
+            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ }).click();
+            await page.locator("#road-location-choices").getByRole("button", { name: /NODE-B/ }).click();
+            if ((await page.locator("#road-navigation-origin").inputValue()) !== "NODE-A" ||
+                (await page.locator("#road-navigation-destination").inputValue()) !== "NODE-B") {
+              throw new Error("Road Navigation did not place selected BP02 junctions into the route endpoints.");
+            }
             await page.locator("#road-navigation-origin").fill("NODE-A");
             await page.locator("#road-navigation-destination").fill("NODE-B");
             await page.locator("#road-navigation-form button[type=submit]").click();
             await page.locator("#road-navigation-results").getByText(/READ-ONLY ROAD ROUTE PREVIEW/).waitFor({ timeout: 10000 });
-            if (routeCommands.join("|") !== "navigate car NODE-A NODE-B") {
+            if (routeCommands.join("|") !== 'navigate road "Crown Street"|navigate car NODE-A NODE-B') {
               throw new Error("Road Navigation did not submit the exact read-only route command: " + routeCommands.join(", "));
             }
             console.log("PASS: City Explorer searches and focuses accepted atlas labels.");
             console.log("PASS: Property Explorer searches and inspects through the read-only BP04 lookup.");
+            console.log("PASS: City Explorer road labels resolve to exact BP02 junction choices.");
             console.log("PASS: Road Navigation submits an exact, read-only route preview request.");
                         if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
