@@ -1056,3 +1056,12 @@ Regression tests verify that a fitness write is denied when the action grant exi
 **Verification:** BP42 focused workflow [#48757152847](https://github.com/Joshuaogri/saltwater/actions/runs/48757152847) completed SUCCESS (66/66 steps), including the new BP32 Academy player authorization tests and the existing BP32 learner disclosure suite.
 
 **Scope:** this closes the player-facing Academy command action and the explicitly mapped person-reference gates. Record-ID-based operations still require a complete record-to-person reconciliation and independent field-level review; NPC Director academy-cycle operations and any external Academy consumers remain in the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+## 92. BP42-AT-10/13 — BP32 record-ID and cohort learner resolution — 2026-12-11
+
+Extended the Academy person-scope gate beyond commands that carry a person reference directly. Learner-record operations now resolve the associated learner before disclosure or mutation for qualification actions, BP06/BP08 handoff inspection, remedial enrolment, appeals and credit awards. Appeal decisions resolve their linked learner record; honours actions resolve the referred person; recruit cohort and graduation views resolve the cohort's learner; and obligation detail reads require the named person's read grant. Unknown record references do not produce learner details, and the action-specific permission remains required.
+
+Updated the BP32 test fixtures to supply explicit test-only BP42 grants rather than silently bypassing the new production boundary. Added a regression proving that a handoff lookup is denied when its action grant is present but the linked learner's person-read grant is absent.
+
+**Verification:** BP42 focused workflow [#48757708620](https://github.com/Joshuaogri/saltwater/actions/runs/48757708620) completed SUCCESS (65/65 steps). BP32 full focused workflow [#48757675515](https://github.com/Joshuaogri/saltwater/actions/runs/48757675515) completed SUCCESS.
+
+**Remaining BP32 review:** the separate `training` command family and any NPC Director or non-player Academy consumers still require their own end-to-end action, record, source and field inventory. This section does not mark all BP32 Academy/training surfaces complete. No production Neon access, migration, upload, database write, credential change or deployment was performed.
