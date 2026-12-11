@@ -42,3 +42,12 @@ The 2026-12-11 organic-road redesign assessment remains an optional presentation
 ## Final disposition
 
 **BP02 remains COMPLETE / VERIFIED (37/37).** The outstanding visual organic-road candidate is a non-blocking enhancement. No further BP02 implementation is required for the accepted text-first game scope. Preserve the existing approved geography and continue with the next blueprint.
+
+
+## 2026-12-12 BP-01 alignment and specification cleanup
+
+The BP-02 specification's earlier pre-release statements have been explicitly labelled as historical/superseded or replaced with the accepted completion state. BP-02 remains COMPLETE / VERIFIED at 37/37; its implementation and acceptance evidence were not changed.
+
+The relevant BP-01 criteria are mapped to existing BP-02 evidence in [BP02-BP01 criterion evidence crosswalk](BP02-BP01-criterion-evidence-crosswalk-2026-12-12.md). This is supporting evidence for BP-01, not a declaration that BP-01's full 47-criterion catalogue is verified. Population accounting, built-world assets, staffing/deployment and patrol behaviour remain with their owning divisions.
+
+Documentation-only change: no new map system, gameplay code, database migration, Neon upload/write or Vercel deployment.
