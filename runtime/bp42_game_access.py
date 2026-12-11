@@ -229,6 +229,10 @@ class GameAccessPolicy:
             raise GameAccessError("delegation requires a valid bounded time window")
         self.require(issuer, action="delegate_authority",
                      resource=resource_pattern, purpose=purpose)
+        # Delegation is not a privilege amplifier: the issuer must already
+        # hold the exact action, resource scope and purpose being delegated.
+        self.require(issuer, action=action,
+                     resource=resource_pattern, purpose=purpose)
         record = DelegatedGameAuthority(
             authority_id, issuer.ref, recipient.ref, action, resource_pattern,
             purpose, starts_at, expires_at,
