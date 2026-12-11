@@ -1224,3 +1224,14 @@ This register consolidates the player-facing consumer paths inspected in section
 Updated the BP14 realism regression fixture to call `expanded_hidden_context_for_authorised_reveal` with a typed player actor and an explicit BP42 policy grant for the exact `bingo` reveal. The test no longer calls the protected helper without its required actor/policy context. This is a test-fixture alignment only; no reveal rule was weakened and no hidden truth is returned without the central BP42 decision.
 
 **Verification:** Saltwater fast-feedback workflow **#48772659478** completed SUCCESS, including the focused crime/hidden-truth regression group. BP42 focused and disposable PostgreSQL acceptance also passed on the preceding application-composition commit as recorded in section 105.
+
+
+## 108. BP42-AT-10/13 — player API output/cache and download-surface inventory — 2026-12-11
+
+A source inventory of the current player-facing HTTP surface found three authenticated player routes: bootstrap, logout and command. The FastAPI response middleware applies `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` to responses. The two website search API routes fail closed without their BP42 authorization adapter and return private/no-store cache policy. The legacy serverless bootstrap and command routes remain retired with HTTP 410 and no-store headers. The browser client does not persist command/record payloads or create client-side download, blob, clipboard, print or share surfaces.
+
+Added a regression that exercises the actual player API response middleware and inventories registered API paths, asserting the authenticated bootstrap/logout/command routes exist and no direct download/export/media route is exposed. Existing website tests cover direct-search denial, no-store behaviour, safe text rendering, inbox escaping and absence of browser storage/export primitives.
+
+**Verification:** BP42 focused workflow **#48772957508** completed SUCCESS, including the new player API no-store/download-surface regression and the BP42 browser-output/storage suite.
+
+**Scope:** this inventory covers the routes present in the current repository, not external hosting, proxy/CDN configuration, manually generated files or future routes. No evidence was found of an active direct download/export/media HTTP endpoint in the current player API. AT10/AT13 remain PARTIAL until every report, generated output, external consumer and downstream disclosure route is reconciled. No production Neon access, migration, upload, database write, credential change or deployment was performed.
