@@ -1489,3 +1489,12 @@ The player API continues to require configured secrets from environment settings
 In BP42 focused verification #48784771382, the CI database-isolation step (13) and player bootstrap authentication step (17) completed SUCCESS on commit bb81fc8218f404da474ad8c49e1175311a715ae1.
 
 **Limitations:** these controls establish selected repository/CI boundaries only. They do not prove the complete provider secret-store inventory, production secret provenance, access monitoring, rotation, every workflow or developer workstation. SEC-AT-044, SEC-AT-047 and SEC-AT-105 remain PARTIAL_EVIDENCE, not VERIFIED.
+
+
+## 138. BP42-AT-06/12/13 — attributable governance and emergency-change evidence — 2026-12-11
+
+The existing BP30 governance decision service provides attributable decision events: actor, authority reference, reason, effective tick, unique event identity and monotonic lifecycle history. Tests cover approval activation, suspension/reactivation, revocation without reactivation, and rejection of unknown actors and duplicate events. This is partial evidence for SEC-AT-098; it does not establish distinct policy author/reviewer/approver/deployer separation or a durable policy release/rollback process.
+
+The BP11 emergency override now supplies partial evidence for SEC-AT-101 through its required justification, bounded BP30 approval, expiry check, BP42 permission and independent post-event review. It remains an operational override, not a durable emergency policy-change workflow, and downstream mutation expiry revalidation is still outstanding.
+
+BP42 focused verification #48783977147 and #48784187453 completed SUCCESS for the referenced governance and emergency-override test groups. SEC-AT-098 and SEC-AT-101 remain PARTIAL_EVIDENCE.
