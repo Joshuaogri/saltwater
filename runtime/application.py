@@ -325,7 +325,27 @@ class AuthorizedPlayerCommandGateway:
                 if not case_decision.allowed:
                     return CommandResult(False, "Access denied.")
 
-        return self.commands.execute(line)
+        # The domain command adapter may need additional record/source/field
+        # decisions after it has resolved a canonical record. Bind only for this
+        # dispatch and clear the credential-capturing callback immediately after.
+        set_authorizer = getattr(self.commands, "set_bp42_authorizer", None)
+        if callable(set_authorizer):
+            def bp42_authorize(action: str, resource: str, purpose: str) -> bool:
+                scoped = self.authorization.decide(
+                    credential,
+                    action=action,
+                    resource=resource,
+                    purpose=purpose,
+                    expected_principal_id=self.principal_id,
+                    expected_principal_kind=PrincipalKind.PLAYER,
+                )
+                return scoped.allowed
+            set_authorizer(bp42_authorize)
+        try:
+            return self.commands.execute(line)
+        finally:
+            if callable(set_authorizer):
+                set_authorizer(None)
 
 
 def create_postgres_player_application(
