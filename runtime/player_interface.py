@@ -1467,7 +1467,7 @@ class PlayerCommandInterface:
             if record is None:
                 return CommandResult(False, "Custody record not found.")
             self._bp42_require("read", f"case:{record.case_ref}", f"bp26_custody:{action}:case")
-            self._bp42_require("person", f"person:{record.person_ref}", f"bp26_custody:{action}:person")
+            self._bp42_require("read", f"person:{record.person_ref}", f"bp26_custody:{action}:person")
             self._bp42_require("read", f"arrest:{record.arrest_ref}", f"bp26_custody:{action}:arrest")
             if action == "show":
                 lines = [
