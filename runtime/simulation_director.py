@@ -32,6 +32,7 @@ class DirectorCycleResult:
     runtime_running: bool
     incident_supervision_result: object | None = None
     investigation_supervision_result: object | None = None
+    academy_recruitment_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -59,6 +60,7 @@ class SimulationDirector:
         game_access_audit: InMemoryGameAccessAudit | None = None,
         incident_supervisor: object | None = None,
         investigation_supervisor: object | None = None,
+        academy_recruitment_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
@@ -86,8 +88,15 @@ class SimulationDirector:
             )
         if investigation_supervisor is not None and not callable(getattr(investigation_supervisor, "run_cycle", None)):
             raise SimulationDirectorError("investigation_supervisor must provide run_cycle(world_tick=...)")
+        if academy_recruitment_supervisor is not None and not callable(
+            getattr(academy_recruitment_supervisor, "run_cycle", None)
+        ):
+            raise SimulationDirectorError(
+                "academy_recruitment_supervisor must provide run_cycle(world_tick=...)"
+            )
         self.incident_supervisor = incident_supervisor
         self.investigation_supervisor = investigation_supervisor
+        self.academy_recruitment_supervisor = academy_recruitment_supervisor
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
@@ -281,6 +290,16 @@ class SimulationDirector:
                 world_tick=state.world_tick
             )
 
+        academy_recruitment_supervision_result = None
+        if self.academy_recruitment_supervisor is not None:
+            # The Academy supervisor owns durable task discovery and workflow
+            # transitions; the Director only schedules its bounded cycle.
+            academy_recruitment_supervision_result = (
+                self.academy_recruitment_supervisor.run_cycle(
+                    world_tick=state.world_tick
+                )
+            )
+
         event_results = []
         schedules_dispatched = 0
         schedule_results = []
@@ -318,4 +337,5 @@ class SimulationDirector:
             ),
             incident_supervision_result=incident_supervision_result,
             investigation_supervision_result=investigation_supervision_result,
+            academy_recruitment_supervision_result=academy_recruitment_supervision_result,
         )
