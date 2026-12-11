@@ -2693,14 +2693,24 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._governance_decisions:
-                    return CommandResult(True, "No governance decisions recorded.")
-                return CommandResult(True, "\n".join(
-                    f"{d.decision_id} | {d.decision_type} | {d.scope_ref} | {d.status}"
-                    for d in self._governance_decisions.values()
-                ))
+                self._bp42_require("list", "governance:register", "bp30_governance:list")
+                visible = []
+                for item in self._governance_decisions.values():
+                    if self._bp42_allowed(
+                        "read", f"governance:{item.decision_id}", "bp30_governance:list:record"
+                    ) and self._bp42_allowed(
+                        "read", f"scope:{item.scope_ref}", "bp30_governance:list:scope"
+                    ):
+                        visible.append(
+                            f"{item.decision_id} | {item.decision_type} | {item.scope_ref} | {item.status}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible governance decisions.")
             if action == "record":
+                self._bp42_require(
+                    "bp30.governance.record", "governance:register", "bp30_governance:record"
+                )
                 decision_id, decision_type, scope_ref, status, authority_ref, reason = arguments[1:]
+                self._bp42_require("read", f"scope:{scope_ref}", "bp30_governance:record:scope")
                 if decision_id in self._governance_decisions:
                     return CommandResult(False, "That governance decision ID already exists.")
                 tick = self._advance_interview_tick()
@@ -2713,9 +2723,21 @@ class PlayerCommandInterface:
                 self._governance_decisions[decision_id] = decision
                 return CommandResult(True, f"Governance decision {decision_id} recorded as {status}.")
             decision_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"governance:{decision_id}", "bp30_governance:show")
+            elif action == "status":
+                self._bp42_require(
+                    "bp30.governance.status", f"governance:{decision_id}",
+                    "bp30_governance:status",
+                )
+            else:
+                return CommandResult(False, "Unsupported governance action.")
             decision = self._governance_decisions.get(decision_id)
             if decision is None:
                 return CommandResult(False, "Governance decision not found.")
+            self._bp42_require(
+                "read", f"scope:{decision.scope_ref}", f"bp30_governance:{action}:scope"
+            )
             if action == "show":
                 active = decision_is_active(decision, tick=decision.events[-1].tick)
                 lines = [
