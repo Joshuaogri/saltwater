@@ -58,6 +58,7 @@ jobs:
       PGUSER: saltwater_test
       PGPASSWORD: test-only
       PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
