@@ -1312,3 +1312,12 @@ A live-interface review found that BP41's in-memory mailbox tests had not enforc
 Added a strict record-store contract regression that requires the actor keyword on list operations and the authorization actor on all writes. It exercises player send, NPC receipt, Director notification, sent/inbox/notification listing, mark-read and archive. BP41 focused verification **#48775566926** completed SUCCESS on commit `87246c02c88108ab3590f338e34878cfcff4b2f2`.
 
 **Scope:** this closes the inspected BP41-to-BP38 adapter mismatch and verifies the relevant call contract. It does not certify every BP41 notification producer or every BP38 consumer across the 44 divisions. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+
+
+## 115. BP42-AT-10/13 — BP41 mailbox authorization composition — 2026-12-11
+
+The application factory now reuses the existing BP36-to-BP42 PostgreSQL authorizer for BP41 mailbox actions whenever the trusted player credential resolver is supplied and no narrower mailbox policy is injected. The adapter accepts only the canonical active-player actor and forwards mailbox action, resource and purpose to the central authorization service. A missing player credential resolver leaves mailbox authorization unavailable and fail-closed; an explicitly supplied mailbox callback remains supported.
+
+This removes the need for a second independently implemented mailbox authorization provider while retaining the BP41 message/recipient/source checks and BP38 record-level authorization. Application composition regression **fast-player-interface job 149951073051** passed; BP41 focused verification **#48775752962** and BP42 focused verification **#48775753096** completed SUCCESS on the implementation commit `1a462776704bd611f5da38101531934019731320`.
+
+**Scope:** this closes the default application-composition gap for BP41 mailbox player actions. Host credentials and grants still must be configured by the trusted host. It does not certify every BP41 downstream consumer or external delivery adapter. No production Neon access, migration, upload, database write, credential change or deployment was performed.
