@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import hmac
 import os
+from collections import deque
 from datetime import datetime, timedelta, timezone
+from threading import Lock
+from time import monotonic
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -40,6 +43,53 @@ def _required(name: str) -> str:
     if not value:
         raise RuntimeError(f"Missing required server setting: {name}")
     return value
+
+
+class InProcessAttemptLimiter:
+    """Bound failed sign-in attempts per client address within one API process.
+
+    This is a local defence-in-depth control, not a substitute for a shared
+    limiter at the edge when the API runs multiple workers or instances.
+    """
+
+    def __init__(self, *, max_attempts: int = 5, window_seconds: int = 600):
+        if type(max_attempts) is not int or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
+        if type(window_seconds) is not int or window_seconds < 1:
+            raise ValueError("window_seconds must be a positive integer")
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self._attempts: dict[str, deque[float]] = {}
+        self._lock = Lock()
+
+    def check(self, key: str, *, now: float | None = None) -> tuple[bool, int]:
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise ValueError("a bounded client key is required")
+        at = monotonic() if now is None else now
+        with self._lock:
+            attempts = self._attempts.setdefault(key, deque())
+            cutoff = at - self.window_seconds
+            while attempts and attempts[0] <= cutoff:
+                attempts.popleft()
+            if len(attempts) >= self.max_attempts:
+                return False, max(1, int(attempts[0] + self.window_seconds - at + 0.999))
+            return True, 0
+
+    def record_failure(self, key: str, *, now: float | None = None) -> None:
+        at = monotonic() if now is None else now
+        with self._lock:
+            attempts = self._attempts.setdefault(key, deque())
+            cutoff = at - self.window_seconds
+            while attempts and attempts[0] <= cutoff:
+                attempts.popleft()
+            attempts.append(at)
+
+    def reset(self, key: str) -> None:
+        with self._lock:
+            self._attempts.pop(key, None)
+
+
+player_sign_in_limiter = InProcessAttemptLimiter()
 
 
 class SignInRequest(BaseModel):
@@ -96,7 +146,15 @@ def health():
 
 
 @app.post("/api/player/bootstrap")
-def bootstrap(payload: SignInRequest, response: Response):
+def bootstrap(payload: SignInRequest, request: Request, response: Response):
+    client_key = request.client.host if request.client else "unknown-client"
+    permitted, retry_after = player_sign_in_limiter.check(client_key)
+    if not permitted:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-in attempts. Try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
     try:
         expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
     except RuntimeError:
@@ -104,7 +162,9 @@ def bootstrap(payload: SignInRequest, response: Response):
     if len(expected) < 32:
         raise HTTPException(status_code=503, detail="Player session unavailable.")
     if not hmac.compare_digest(payload.access_key, expected):
+        player_sign_in_limiter.record_failure(client_key)
         raise HTTPException(status_code=401, detail="Player sign-in failed.")
+    player_sign_in_limiter.reset(client_key)
 
     player_id = UUID(_required("SALTWATER_PLAYER_ID"))
     principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
