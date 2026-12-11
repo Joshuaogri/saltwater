@@ -117,7 +117,7 @@ jobs:
             await page.locator("#player-access-key").fill("disposable-chromium-test-key-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.getByRole("heading", { name: "Your police workstation" }).waitFor({ timeout: 10000 });
-            await page.getByText("Serving police officer").waitFor({ timeout: 10000 });
+            await page.locator(".heading-tag").filter({ hasText: "SERVING POLICE OFFICER" }).waitFor({ timeout: 10000 });
             const playerHome = await page.locator("body").innerText();
             for (const expected of ["Chromium Test Player", "Constable", "Patrol Officer", "Central Patrol", "SW-TEST-0001"]) {
               if (!playerHome.includes(expected)) throw new Error("Authenticated player home did not show " + expected);
