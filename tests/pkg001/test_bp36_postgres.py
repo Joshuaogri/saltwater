@@ -55,7 +55,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             fetch_results=[("household-36", "premises:36", None, "ACTIVE",
                             "source:household:36", 1)],
             fetchall_results=[
-                [("membership-36",)],
+                [("membership-36", 101, "source:membership:36")],
                 [("membership-36", 101, "resident", "ACTIVE", 2, None)],
             ],
         )
@@ -72,8 +72,12 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertEqual([item[2:] for item in decisions], [
             ("social_context.household.read", "household:household-36",
              "social_context_access"),
+            ("read", "source:household:36", "social_context_household_source"),
+            ("read", "premises:36", "social_context_household_source"),
             ("social_context.membership.read", "membership:membership-36",
              "social_context_access"),
+            ("read", "source:membership:36", "social_context_membership_source"),
+            ("read", "person:101", "social_context_membership_source"),
         ])
         self.assertEqual(len(cursor.calls), 3)
         self.assertIn("SELECT m.membership_id::text", cursor.calls[1][0])
@@ -83,7 +87,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
         cursor = Cursor(
             fetch_results=[("household-36", "premises:36", None, "ACTIVE",
                             "source:household:36", 1)],
-            fetchall_results=[[("membership-36",)]],
+            fetchall_results=[ [("membership-36", 101, "source:membership:36")] ],
         )
         conn = Connection(cursor)
         decisions = []
@@ -99,7 +103,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertEqual(len(cursor.calls), 2)
         self.assertFalse(conn.committed)
         self.assertTrue(conn.rolled_back)
-        self.assertEqual(len(decisions), 2)
+        self.assertEqual(len(decisions), 4)
 
     def test_relationship_read_authorizes_before_connection_and_returns_canonical_parties(self):
         cursor = Cursor(
@@ -119,10 +123,16 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "rel-36", actor_kind="player", actor_ref="player:1",
         )
         self.assertEqual(opened, [True])
-        self.assertEqual(decisions[0][2:], (
-            "social_context.relationship.read", "relationship:rel-36",
-            "social_context_access",
-        ))
+        self.assertEqual([item[2:] for item in decisions], [
+            ("social_context.relationship.read", "relationship:rel-36",
+             "social_context_access"),
+            ("read", "source:rel:36", "social_context_relationship_source"),
+            ("read", "person:101", "social_context_relationship_party"),
+            ("read", "person:202", "social_context_relationship_party"),
+            ("social_context.relationship.read_classified",
+             "relationship:rel-36/visibility:restricted",
+             "social_context_classified_access"),
+        ])
         self.assertEqual(result["person_ids"], (101, 202))
         self.assertEqual(len(cursor.calls), 2)
 
@@ -143,7 +153,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             fetch_results=[("household-36", "bp04:premises:88", None,
                             "ACTIVE", "household:source", 3)],
             fetchall_results=[
-                [("membership-current",), ("membership-ended",)],
+                [("membership-current", 202, "source:membership:current"), ("membership-ended", 303, "source:membership:ended")],
                 [
                     ("membership-current", 202, "resident", "ACTIVE", 4, None),
                     ("membership-ended", 303, "former", "ENDED", 1, 2),
@@ -174,10 +184,13 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "membership-36", actor_kind="player", actor_ref="player:1",
         )
         self.assertEqual(result["person_id"], 202)
-        self.assertEqual(decisions[0][2:], (
-            "social_context.membership.read", "membership:membership-36",
-            "social_context_access",
-        ))
+        self.assertEqual([item[2:] for item in decisions], [
+            ("social_context.membership.read", "membership:membership-36",
+             "social_context_access"),
+            ("read", "source:membership:source", "social_context_membership_source"),
+            ("read", "person:202", "social_context_membership_source"),
+            ("read", "household:household-36", "social_context_membership_source"),
+        ])
 
     def test_relationship_write_authorizes_before_opening_connection(self):
         opened = []
@@ -209,7 +222,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
         )
         self.assertEqual(result, "00000000-0000-0000-0000-000000000036")
         self.assertEqual(opened, [True])
-        self.assertEqual(len(decisions), 1)
+        self.assertEqual(len(decisions), 4)
         self.assertEqual(decisions[0][2:], (
             "social_context.relationship.create",
             "social_context:relationships",
@@ -331,7 +344,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             tick=15, idempotency_key="bp36:membership:add:1",
         )
         self.assertEqual(result, "membership-36")
-        self.assertEqual(len(decisions), 1)
+        self.assertEqual(len(decisions), 3)
         self.assertEqual(decisions[0][2:], (
             "social_context.membership.create",
             "household:00000000-0000-0000-0000-000000000036",
@@ -411,7 +424,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             tick=20, idempotency_key="bp36:membership:end:1",
         )
         self.assertEqual(result, "membership-ended-36")
-        self.assertEqual(len(decisions), 1)
+        self.assertEqual(len(decisions), 2)
         self.assertEqual(decisions[0][2:], (
             "social_context.membership.end",
             "membership:membership-active-36",
@@ -475,7 +488,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             premises_ref="bp04:premises:88",
         )
         self.assertEqual(result, "00000000-0000-0000-0000-000000000036")
-        self.assertEqual(len(decisions), 1)
+        self.assertEqual(len(decisions), 3)
         self.assertEqual(decisions[0][2:], (
             "social_context.household.create",
             "social_context:households",
