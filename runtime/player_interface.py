@@ -15,6 +15,7 @@ from runtime.kernel import KernelError, Lifecycle, RuntimeKernel
 from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
+from runtime.bp02_player_road_navigation import PlayerRoadNavigationUnavailable
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
@@ -354,10 +355,9 @@ class PlayerCommandInterface:
                 effective_tick=current_tick,
             )
             return CommandResult(True, preview)
-        except Exception as exc:
-            message = str(exc).strip()
-            if message and len(message) <= 300 and "\n" not in message:
-                return CommandResult(False, message)
+        except PlayerRoadNavigationUnavailable as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
             return CommandResult(False, "Road route preview unavailable. No route was guessed and no game time advanced.")
 
     def _property_lookup(self, operation: str, arguments: tuple[str, ...]) -> CommandResult:
