@@ -1,6 +1,7 @@
 import hashlib
 import os
 import unittest
+from unittest.mock import Mock, patch
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -27,6 +28,23 @@ def connect():
 
 
 class PostgresSecurityAdapterTests(unittest.TestCase):
+    def _create_player_application(self, profile):
+        # These tests exercise PostgreSQL authentication/authorization, not
+        # Simulation Director schedule registration. Keep the game clock
+        # stopped and replace only the three schedule-registration adapters.
+        with patch(
+            "runtime.application.register_bp08_roster_plan_schedule",
+            return_value=(61, Mock()),
+        ), patch(
+            "runtime.application.register_npc_patrol_decision_schedule",
+            return_value=(62, Mock()),
+        ), patch(
+            "runtime.application.register_bp16_task_deadline_schedule",
+            return_value=(63, Mock()),
+        ):
+            from runtime.application import create_postgres_player_application
+            return create_postgres_player_application(connect, profile)
+
     def setUp(self):
         self.now = datetime.now(timezone.utc)
         suffix = uuid4().hex
@@ -287,7 +305,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         from runtime.security import Effect, Grant
 
         profile = PlayerProfile(str(self.principal_id), "Database-backed Player")
-        application = create_postgres_player_application(connect, profile)
+        application = self._create_player_application(profile)
         authorization = AuthorizationService(
             self.verifier,
             self.audit,
@@ -337,7 +355,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         from runtime.player_interface import PlayerProfile
 
         profile = PlayerProfile(str(self.principal_id), "Unprivileged Player")
-        application = create_postgres_player_application(connect, profile)
+        application = self._create_player_application(profile)
         authorization = AuthorizationService(self.verifier, self.audit, ())
         gateway = bind_authorized_player_commands(
             application, authorization, self.principal_id
@@ -369,7 +387,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         from runtime.player_interface import PlayerProfile
 
         profile = PlayerProfile(str(self.principal_id), "Grant-backed Player")
-        application = create_postgres_player_application(connect, profile)
+        application = self._create_player_application(profile)
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
