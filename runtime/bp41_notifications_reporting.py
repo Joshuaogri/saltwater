@@ -49,6 +49,11 @@ def _required(value: str, label: str, limit: int = 240) -> str:
     return value.strip()
 
 
+def _source_resource(value: str) -> str:
+    source = _required(value, "source reference")
+    return source if source.startswith("source:") else f"source:{source}"
+
+
 def _actor(value: str) -> str:
     value = _required(value, "actor reference", 200)
     if not value.startswith(("player:", "npc-director:", "service:")):
@@ -156,7 +161,7 @@ class NotificationReportService:
             raise BP41Error("priority must be a registered Priority")
         if type(created_tick) is not int or created_tick < 0:
             raise BP41Error("created tick must be a nonnegative integer")
-        self._require_access(actor_ref, "read", f"source:{source_ref}", "notification_source")
+        self._require_access(actor_ref, "read", _source_resource(source_ref), "notification_source")
         self._require_access(actor_ref, "notification.create", recipient_ref, "notification_dispatch")
         with self._lock:
             existing_id = self._notification_keys.get(idempotency_key)
@@ -217,7 +222,7 @@ class NotificationReportService:
             item = self._get_notification(notification_id)
             if item.recipient_ref != recipient_ref:
                 raise BP41Error("notification recipient changed during interaction")
-        self._require_access(actor_ref, "read", f"source:{item.source_ref}", "notification_source")
+        self._require_access(actor_ref, "read", _source_resource(item.source_ref), "notification_source")
         with self._lock:
             item = self._get_notification(notification_id)
             if item.recipient_ref != recipient_ref:
