@@ -920,7 +920,7 @@ function setupUniversalLocationSearch(){
   const key=label.trim().toLocaleLowerCase();
   const districts=new Set(["westgate","northbank","civic core","east harbour","greenfields","southworks","central market","old quays"]);
   const neighbourhoods=new Set(["westgate gardens","foundry quarter","garden ward","northbank west","northbank east","university quarter","assembly quarter","civic terrace","museum gardens","port quarter","customs ward","marina point","parkside","reservoir ward","south gardens","industrial park","rail yards","canal end","grand market","exchange ward","theatre quarter","old harbour","ropewalk","dockside"]);
-  if(/^SW-D\d{2}\\s*[·|]/i.test(label)||districts.has(key))return "District";
+  if(/^SW-D\d{2}\s*[·|]/i.test(label)||districts.has(key))return "District";
   if(/^SW-D\d{2}-N\d+/i.test(label)||neighbourhoods.has(key))return "Neighbourhood";
   if(/\b(road|street|avenue|drive|boulevard|lane|way|crescent|close|court|terrace|place|highway)\b/i.test(label)||["civic spine","market cross","harbour bridge","customs bridge"].includes(key))return "Road / junction";
   if(/^P\d{3,}$/i.test(label))return "Property parcel";
