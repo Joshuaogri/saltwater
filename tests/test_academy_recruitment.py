@@ -282,5 +282,40 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
             )
 
 
+class BP42DirectorRecordAuthorizationTests(unittest.TestCase):
+    def test_record_authorizer_uses_in_game_director_without_credentials(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit, create_bp42_game_access_record_authorizer,
+        )
+        actor = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR, "list",
+                "record-set:police_personnel:personnel.file",
+                "canonical_record_list",
+            ),
+        ), audit, policy_version="bp42-academy-record-test")
+        authorize = create_bp42_game_access_record_authorizer(policy, actor)
+
+        self.assertTrue(authorize(
+            "npc-director:main", "list",
+            "record-set:police_personnel:personnel.file",
+            "canonical_record_list",
+        ))
+        self.assertFalse(authorize(
+            "npc-director:other", "list",
+            "record-set:police_personnel:personnel.file",
+            "canonical_record_list",
+        ))
+        with self.assertRaises(Exception):
+            authorize(
+                "npc-director:main", "correct", "record:unapproved",
+                "canonical_record_correct",
+            )
+        self.assertEqual(len(audit.records), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
