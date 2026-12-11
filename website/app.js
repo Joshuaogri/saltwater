@@ -929,17 +929,25 @@ function setupMap(){
   const view3d=$("map-view-toggle"),geometry=svg.querySelector("#city-geometry"),flatGeometryTransform=geometry&&geometry.getAttribute("transform");
   if(view3d&&geometry){
    const isoMatrix="matrix(0.07 0.035 -0.07 0.035 760 300)";
-   const counterMatrix="matrix(0.857143 -0.857143 1.714286 1.714286 0 0)";
-   const uprightNodes=[...geometry.querySelectorAll("text,circle")];
-   uprightNodes.forEach(node=>{node._swFlatTransform=node.getAttribute("transform");});
+   const geometryCounter="matrix(0.857143 -0.857143 1.714286 1.714286 0 0)";
+   const overlayMatrix="matrix(0.583333 0.291667 0.583333 -0.291667 20.333 623.167)";
+   const overlayCounter="matrix(0.102857 0.102857 0.205714 -0.205714 0 0)";
+   const overlayGroups=["#layer-labels","#layer-landmarks"].map(selector=>svg.querySelector(selector)).filter(Boolean);
+   const geometryNodes=[...geometry.querySelectorAll("text,circle")].map(node=>({node,matrix:geometryCounter}));
+   const overlayNodes=overlayGroups.flatMap(group=>[...group.querySelectorAll("text,circle")]).map(node=>({node,matrix:overlayCounter}));
+   const uprightNodes=[...geometryNodes,...overlayNodes];
+   uprightNodes.forEach(({node})=>{node._swFlatTransform=node.getAttribute("transform");});
+   const flatOverlayTransforms=overlayGroups.map(group=>group.getAttribute("transform"));
    view3d.onclick=()=>{
     const enabled=view3d.getAttribute("aria-pressed")!=="true";
     geometry.setAttribute("transform",enabled?isoMatrix:flatGeometryTransform);
-    uprightNodes.forEach(node=>{
+    overlayGroups.forEach((group,index)=>{if(enabled)group.setAttribute("transform",overlayMatrix);else if(flatOverlayTransforms[index]===null)group.removeAttribute("transform");else group.setAttribute("transform",flatOverlayTransforms[index]);});
+    uprightNodes.forEach(({node,matrix})=>{
      if(enabled){
       const x=Number.parseFloat(node.getAttribute("x")||node.getAttribute("cx")||"0");
       const y=Number.parseFloat(node.getAttribute("y")||node.getAttribute("cy")||"0");
-      node.setAttribute("transform","translate("+x+" "+y+") "+counterMatrix+" translate("+(-x)+" "+(-y)+")");
+      const base="translate("+x+" "+y+") "+matrix+" translate("+(-x)+" "+(-y)+")";
+      node.setAttribute("transform",node._swFlatTransform?base+" "+node._swFlatTransform:base);
      }else if(node._swFlatTransform===null)node.removeAttribute("transform");
      else node.setAttribute("transform",node._swFlatTransform);
     });
