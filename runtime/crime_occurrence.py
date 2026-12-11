@@ -234,8 +234,19 @@ def fact_knowledge_for_person(
     return tuple(fact for fact in occurrence.facts if person_id in fact.known_to_person_ids)
 
 
-def reveal_hidden_truth(occurrence: CrimeOccurrence, command: str) -> Mapping[str, object]:
-    """Exact-token reveal boundary; ordinary questions never reveal the ledger."""
-    if command != "bingo":
+def reveal_hidden_truth(
+    occurrence: CrimeOccurrence, command: str, *, actor, policy
+) -> Mapping[str, object]:
+    """Reveal only after the central BP42 player-only exact bingo decision."""
+    from runtime.bp42_game_access import GameAccessPolicy, GameActor, GameActorKind
+    if not isinstance(occurrence, CrimeOccurrence):
+        raise TypeError("a trusted generated occurrence is required")
+    if not isinstance(actor, GameActor) or not isinstance(policy, GameAccessPolicy):
+        raise PermissionError("hidden truth is concealed")
+    decision = policy.decide(
+        actor, action="reveal_hidden_truth", resource="hidden_truth",
+        purpose="exact_bingo_reveal", reveal_trigger=command,
+    )
+    if actor.kind != GameActorKind.PLAYER or not decision.allowed:
         raise PermissionError("hidden truth is concealed")
     return asdict(occurrence.hidden_truth)
