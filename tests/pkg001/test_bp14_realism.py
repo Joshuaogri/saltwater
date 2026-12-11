@@ -51,7 +51,26 @@ class BP14RealismTests(unittest.TestCase):
                 result = candidate
                 break
         self.assertIsNotNone(result)
-        hidden = expanded_hidden_context_for_authorised_reveal(result, "bingo")
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor(
+            "player:00000000-0000-4000-8000-000000000001",
+            GameActorKind.PLAYER,
+        )
+        policy = GameAccessPolicy(
+            (
+                GameGrant(
+                    GameActorKind.PLAYER, "reveal_hidden_truth",
+                    "hidden_truth", "exact_bingo_reveal",
+                ),
+            ),
+            InMemoryGameAccessAudit(),
+        )
+        hidden = expanded_hidden_context_for_authorised_reveal(
+            result, "bingo", actor=actor, policy=policy
+        )
         relationship = hidden["relationship_context"]
         self.assertIn("perpetrator_person_id", relationship)
         self.assertIn("victim_person_id", relationship)
