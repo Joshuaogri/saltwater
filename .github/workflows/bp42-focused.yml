@@ -52,6 +52,8 @@ on:
       - "runtime/bp11_operator_console.py"
       - "runtime/bp11_text_records.py"
       - "runtime/bp11_emergency_override.py"
+      - "runtime/security_incidents.py"
+      - "tests/pkg001/test_security_incidents.py"
       - "runtime/bp09_resource_service.py"
       - "runtime/bp10_field_activity_read.py"
       - "runtime/bp10_field_activity_operations_read.py"
@@ -265,6 +267,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp11_text_records -v
       - name: Run BP11 emergency-override authorization tests
         run: python -m unittest tests.pkg001.test_bp11_emergency_override -v
+      - name: Run BP42 security incident lifecycle tests
+        run: python -m unittest tests.pkg001.test_security_incidents -v
       - name: Run BP09 resource redaction integration tests
         run: python -m unittest tests.pkg001.test_bp09_resource_service -v
       - name: Run BP10 field activity redaction integration tests
