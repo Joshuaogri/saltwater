@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException, Response
+from pydantic import ValidationError
 
 from api import server
 
@@ -20,6 +21,10 @@ class PlayerApiBootstrapTests(unittest.TestCase):
             "SALTWATER_PLAYER_ID": self.player_id,
             "SALTWATER_PLAYER_PRINCIPAL_ID": self.principal_id,
         }[name]
+
+    def test_sign_in_request_rejects_short_access_keys_at_schema_boundary(self):
+        with self.assertRaises(ValidationError):
+            server.SignInRequest(access_key="short-key")
 
     def test_invalid_key_is_rejected_before_database_access(self):
         with patch.object(server, "_required", side_effect=self._settings), \
