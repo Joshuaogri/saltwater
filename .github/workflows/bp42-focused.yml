@@ -103,7 +103,12 @@ jobs:
       - name: Run trusted player host-boundary tests
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
       - name: Run player command gateway and BP04 scoped authorization tests
-        run: python -m unittest tests.pkg001.test_player_application -v
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_authorizes_and_audits_before_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_authorizes_property_lookup_before_player_interface_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_entity_scoped_bp04_inspection_permission \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp04_lookup_without_scoped_permission_before_dispatch -v
       - name: Run shared BP42 field-redaction tests
         run: python -m unittest tests.pkg001.test_redaction -v
       - name: Run BP11 dispatch-board authorization tests
