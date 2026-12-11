@@ -476,6 +476,41 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         revoked = self.verifier.verify(issued.credential)
         self.assertEqual(revoked.session_status.value, "revoked")
 
+    def test_strong_session_strength_is_persisted_and_enforced_for_sensitive_actions(self):
+        from runtime.security import Effect, Grant
+
+        issued = PostgresSessionLifecycle(connect).issue(
+            self.principal_id,
+            lifetime=timedelta(minutes=15),
+            authentication_strength="strong",
+            now=self.now,
+        )
+        strong_session = self.verifier.verify(issued.credential)
+        self.assertEqual(strong_session.authentication_strength, "strong")
+
+        authorization = AuthorizationService(
+            self.verifier,
+            self.audit,
+            (Grant(
+                "security.manage", "security/policy", "policy_administration",
+                Effect.ALLOW, principal_id=self.principal_id,
+            ),),
+            step_up_actions={"security.manage"},
+        )
+        standard = authorization.decide(
+            self.token, action="security.manage", resource="security/policy",
+            purpose="policy_administration", now=self.now,
+        )
+        self.assertFalse(standard.allowed)
+        self.assertEqual(standard.reason, "step_up_authentication_required")
+
+        strong = authorization.decide(
+            issued.credential, action="security.manage", resource="security/policy",
+            purpose="policy_administration", now=self.now,
+        )
+        self.assertTrue(strong.allowed)
+        self.assertEqual(strong.reason, "explicit_allow")
+
     def test_session_issue_rejects_inactive_principal_and_bad_lifetime(self):
         lifecycle = PostgresSessionLifecycle(connect)
         with self.assertRaises(ValueError):
