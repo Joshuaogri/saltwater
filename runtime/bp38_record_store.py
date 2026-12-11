@@ -513,6 +513,15 @@ class PostgresRecordStore:
                     if self._authorize(auth_actor, "read", prior_source_resource,
                                        "canonical_record_source") is not True:
                         raise RecordStoreError("record source access denied")
+                    new_source_resource = source if source.startswith("source:") else f"source:{source}"
+                    if self._authorize(auth_actor, "read", new_source_resource,
+                                       "canonical_record_source") is not True:
+                        raise RecordStoreError("record source access denied")
+                    for new_ref in refs:
+                        new_ref_resource = new_ref if new_ref.startswith("reference:") else f"reference:{new_ref}"
+                        if self._authorize(auth_actor, "read", new_ref_resource,
+                                           "canonical_record_reference") is not True:
+                            raise RecordStoreError("record reference access denied")
                     prior_refs = base[6] if not isinstance(base[6], str) else json.loads(base[6])
                     for prior_ref in prior_refs:
                         prior_resource = (
