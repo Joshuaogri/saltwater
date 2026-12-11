@@ -816,7 +816,7 @@ class PlayerCommandInterface:
                             self._bp42_require(
                                 "read", f"source:{arguments[2]}", "surveillance_link:source"
                             )
-            operation = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
+            operation = self.surveillance_store.get(operation_id, actor_ref="player:primary") if self.surveillance_store is not None else self._surveillance.get(operation_id)
             if operation is None:
                 return CommandResult(False, "Surveillance operation not found.")
             if action == "summary" and self.surveillance_store is not None:
