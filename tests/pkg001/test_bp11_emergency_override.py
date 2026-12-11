@@ -100,6 +100,36 @@ class BP11EmergencyOverrideTests(unittest.TestCase):
         with self.assertRaises(GameAccessError):
             self._invoke(access_policy=denied_policy)
 
+    def test_emergency_override_keeps_audit_and_hidden_truth_firewall(self):
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR,
+                "bp11.emergency_override.invoke",
+                "bp11/emergency_override/*",
+                "priority_override",
+            ),
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR,
+                "read_hidden_truth",
+                "hidden_truth/*",
+                "ordinary_gameplay",
+            ),
+        ), audit, policy_version="bp42-emergency-override-firewall-1")
+        record = self._invoke(access_policy=policy)
+        self.assertEqual(record.access_policy_version, "bp42-emergency-override-firewall-1")
+        with self.assertRaises(GameAccessError):
+            policy.require(
+                self.actor,
+                action="read_hidden_truth",
+                resource="hidden_truth/case/SECRET",
+                purpose="ordinary_gameplay",
+            )
+        self.assertEqual(len(audit.records), 2)
+        self.assertTrue(audit.records[0].allowed)
+        self.assertFalse(audit.records[1].allowed)
+        self.assertEqual(audit.records[1].reason, "hidden_truth_requires_exact_player_trigger")
+
     def test_invocation_requires_reason_and_audits_denial(self):
         with self.assertRaisesRegex(EmergencyOverrideError, "reason is required"):
             self._invoke(reason=" ")
