@@ -843,7 +843,9 @@ class PlayerCommandInterface:
                 self._save_surveillance(updated)
                 return CommandResult(True, f"Observation {observation_id} recorded.")
             return CommandResult(False, "Unsupported surveillance action.")
-        except (SurveillanceError, PermissionError, KernelError, ValueError) as exc:
+        except PermissionError:
+            return CommandResult(False, "Access denied.")
+        except (SurveillanceError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Surveillance command unavailable.")
