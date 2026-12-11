@@ -476,6 +476,63 @@ def submit_recruit_application(
         raise HTTPException(status_code=503, detail="Recruit application could not be saved. No appointment was created.")
 
 
+
+
+@app.get("/api/player/recruit-application")
+def get_recruit_application(authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    credential = authorization[7:].strip()
+    if not credential or len(credential) > 512:
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    try:
+        session = PostgresSessionVerifier(_connect).verify(credential)
+        if session is None or session.principal_kind != PrincipalKind.PLAYER:
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+        context = PostgresPlayerContextResolver(_connect).resolve(
+            session.principal_id, session.active_person_id
+        )
+        actor_ref = f"player:{session.principal_id}"
+        def credential_for_player(ref: str):
+            return credential if ref == actor_ref else None
+        bp36_authorize = create_bp36_postgres_authorizer(_connect, credential_for_player)
+        records = PostgresRecordStore(
+            _connect,
+            lambda actor, action, resource, purpose: bp36_authorize(
+                "player", actor, action, resource, purpose
+            ),
+        )
+        found = records.find_by_reference(
+            f"person:{context.person_id}", actor_ref=actor_ref
+        )
+        personnel_file = next(
+            (item for item in found
+             if item.owner_domain == "police_personnel" and item.record_type == "personnel.file"),
+            None,
+        )
+        if personnel_file is None:
+            return {"ok": True, "application": None}
+        applications = personnel_file.payload().get("applications", [])
+        if not applications:
+            return {"ok": True, "application": None}
+        latest = applications[-1]
+        return {
+            "ok": True,
+            "application": {
+                "status": latest.get("decision_status", "pending"),
+                "recruitment_year": latest.get("recruitment_year"),
+                "submitted_at": latest.get("submitted_at"),
+                "decision_due_at": latest.get("decision_due_at"),
+                "role_interests": latest.get("candidate_assessment", {}).get("role_interests", []),
+                "personnel_file_id": str(personnel_file.record_id),
+            },
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Recruit application record unavailable.")
+
+
 @app.post("/api/player/command")
 def player_command(
     payload: PlayerCommandRequest,
