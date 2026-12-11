@@ -8,6 +8,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
     def setUp(self):
         self.kernel = RuntimeKernel(InMemoryRuntimeStore())
         self.interface = PlayerCommandInterface(self.kernel, PlayerProfile("player-1", "Saltwater Player"))
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
         self.assertTrue(self.interface.execute("start").ok)
