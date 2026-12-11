@@ -672,3 +672,10 @@ The focused BP42 workflow now includes existing BP11 dispatch-board authorizatio
 BP19 now provides `prepare_interview_output` for case-scoped interview projections. It requires a BP42 interview-level read/export decision, independent read permission for each participant and every linked turn source, and field-level permission for each disclosed field. Interview dialogue is therefore not returned merely because a caller knows an interview ID or belongs to the case.
 
 Regression coverage proves a permitted turn projection and export denial without a distinct export grant. The BP19 suite is included in focused BP42 verification, which passed on commit `281f3d344942158bfb878deaf3b184412ca20008` in [run 48677897855](https://github.com/Joshuaogri/saltwater/actions/runs/48677897855). This protects the disclosure adapter; interview creation, turn mutation, corrections, derivative generation, search and all other read routes still require authorised owning-service integration. No production Neon operation was performed.
+
+
+## 53. BP20 surveillance disclosure authorization integration
+
+BP20 now provides `prepare_surveillance_output` for surveillance-operation projections. It requires a BP42 operation-level read/export decision, source-read permission for the linked case, investigation, authority, each registered surveillance source and each external source reference, plus independent field-level grants. Export remains separate from read.
+
+Regression coverage proves a permitted minimal view and denial without an export grant. The BP20 suite is included in focused BP42 verification. This protects the disclosure adapter only; observation creation, source management, derivatives, coverage assessments, search and other output routes remain separate integration work. No production Neon operation was performed.
