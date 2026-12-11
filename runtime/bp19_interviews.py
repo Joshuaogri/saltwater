@@ -5,6 +5,8 @@ create identities, decide guilt, read hidden truth, or store audio/video.
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 
+from runtime.bp42_game_access import is_hidden_truth_resource
+
 STATES = frozenset({"PLANNED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED", "TERMINATED"})
 _ALLOWED = {
     "PLANNED": {"ACTIVE", "CANCELLED"},
@@ -244,6 +246,13 @@ def record_dispute(record, *, dispute_id, target_ref, reason, status, actor, tic
     return replace(record, events=record.events + (event,))
 
 
+def _is_hidden_truth_source(source_ref: str) -> bool:
+    value = source_ref.strip()
+    while value.casefold().startswith("source:"):
+        value = value[len("source:"):]
+    return value.casefold().startswith("bp14:") or is_hidden_truth_resource(value)
+
+
 def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
                  source_ref, known_source_refs):
     """Record an NPC answer only when its source is in the NPC Director's known-fact list."""
@@ -257,7 +266,9 @@ def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
         raise InterviewError("NPC known sources must contain non-empty source references")
     if source_ref not in known_source_refs:
         raise InterviewError("NPC cannot answer from an undisclosed or unknown source")
-    if source_ref.startswith("BP14:") or any(ref.startswith("BP14:") for ref in known_source_refs):
+    if _is_hidden_truth_source(source_ref) or any(
+        _is_hidden_truth_source(ref) for ref in known_source_refs
+    ):
         raise InterviewError("NPC interview turns cannot cite hidden occurrence truth")
     return _append_turn(record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
                         content=content, tick=tick, source_ref=source_ref)
