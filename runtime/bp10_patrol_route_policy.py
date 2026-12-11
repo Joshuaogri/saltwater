@@ -117,9 +117,11 @@ class PostgresBP02RoadGraphReader:
                     if release_id != self.RELEASE_ID or accepted is not True:
                         raise PatrolRoadGraphUnavailable("BP02 operational geography is not gameplay-accepted.")
                     cur.execute(
-                        """SELECT source_id,from_node_source_id,to_node_source_id,length_m,
-                                  direction,modes,access,record
-                           FROM sw_geo.bp02_segment ORDER BY source_id"""
+                        """SELECT s.source_id,s.from_node_source_id,s.to_node_source_id,s.length_m,
+                                  s.direction,s.modes,s.access,s.record,r.name
+                           FROM sw_geo.bp02_segment s
+                           LEFT JOIN sw_geo.bp02_road r ON r.source_id=s.road_source_id
+                           ORDER BY s.source_id"""
                     )
                     rows = cur.fetchall()
             expected = int((record_counts or {}).get("road_segments", -1))
@@ -128,7 +130,7 @@ class PostgresBP02RoadGraphReader:
             segments = []
             versions = set()
             seen = set()
-            for source_id, from_node, to_node, length_m, direction, modes, access, record in rows:
+            for source_id, from_node, to_node, length_m, direction, modes, access, record, road_name in rows:
                 if not source_id or source_id in seen or not from_node or not to_node:
                     raise PatrolRoadGraphUnavailable("BP02 road segment identity or endpoint is invalid.")
                 seen.add(source_id)
@@ -146,6 +148,7 @@ class PostgresBP02RoadGraphReader:
                     "modes": list(modes or []),
                     "access": access,
                     "version": version,
+                    "road_name": road_name,
                 })
                 segments.append(item)
             if len(versions) != 1:
