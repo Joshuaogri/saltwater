@@ -197,6 +197,7 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
             Grant("read","vehicle:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
             Grant("read","incident:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
             Grant("read","contact:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+            Grant("read","field-activity:*","police_workflow:linked",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         ]
         service,auth=build_authorised(reader,grants)
         result=service.read_traffic("officer-session",activity_id)
