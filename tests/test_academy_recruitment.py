@@ -24,6 +24,10 @@ class Repository:
         self.enqueued = []
         self.hr_records = []
         self.head_records = []
+        self.due_ids = []
+
+    def list_due_application_ids(self, *, now, limit):
+        return tuple(self.due_ids[:limit])
 
     def get_submitted_application(self, _application_id):
         return dict(self.application)
@@ -178,6 +182,20 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.workflow = AcademyRecruitmentWorkflow(
             self.repo, Staff(), self.hr, self.head, self.appointment
         )
+
+    def test_director_cycle_processes_only_persisted_due_queue_items(self):
+        self.repo.due_ids = ["application-1", "application-2"]
+        result = self.workflow.run_cycle(
+            world_tick=17,
+            now=datetime(2027, 1, 4, 10, tzinfo=timezone.utc),
+            max_applications=1,
+        )
+        self.assertEqual(result["status"], "PROCESSED")
+        self.assertEqual(result["world_tick"], 17)
+        self.assertEqual(result["processed_count"], 1)
+        self.assertEqual(result["applications"][0]["application_id"], "application-1")
+        self.assertEqual(len(self.hr.calls), 1)
+        self.assertEqual(len(self.head.calls), 1)
 
     def test_submission_routes_saved_application_to_hr_with_24_hour_deadline(self):
         due = self.workflow.application_submitted(
