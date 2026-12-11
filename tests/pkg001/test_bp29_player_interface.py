@@ -36,6 +36,43 @@ class BP29PlayerCommandTests(unittest.TestCase):
             result = self.interface.execute(command)
             self.assertTrue(result.ok, f"{command}: {result.message}")
 
+    def test_corrections_record_requires_court_person_and_action_grants(self):
+        self._sentence(include_release=True)
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp29.corrections.receive"
+        )
+        denied_court = self.interface.execute(
+            'corrections receive EX-DENIED CP-29 PERSON-29 SENTENCE-29 CUSTODIAL FACILITY-29 "Denied receive"'
+        )
+        self.assertFalse(denied_court.ok)
+        self.assertIn("BP42 access denied", denied_court.message)
+        self.assertNotIn("EX-DENIED", self.interface._corrections)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        received = self.interface.execute(
+            'corrections receive EX-SECURE CP-29 PERSON-29 SENTENCE-29 CUSTODIAL FACILITY-29 "Receive protected sentence"'
+        )
+        self.assertTrue(received.ok, received.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "corrections:EX-SECURE"
+            )
+        )
+        denied_person = self.interface.execute("corrections show EX-SECURE")
+        self.assertFalse(denied_person.ok)
+        self.assertIn("BP42 access denied", denied_person.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp29.corrections.admit"
+        )
+        denied_action = self.interface.execute(
+            'corrections admit EX-SECURE ADMISSION-SECURE "Admit without person grant"'
+        )
+        self.assertFalse(denied_action.ok)
+        self.assertIn("BP42 access denied", denied_action.message)
+        self.assertEqual(self.interface._corrections["EX-SECURE"].status, "RECEIVED")
+
     def test_custodial_sentence_admission_and_court_ordered_release(self):
         self._sentence(include_release=True)
         received = self.interface.execute(
