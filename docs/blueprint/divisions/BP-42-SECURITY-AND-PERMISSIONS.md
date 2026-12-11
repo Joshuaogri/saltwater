@@ -1386,3 +1386,10 @@ These results support partial evidence for session metadata/lifecycle, action-le
 The legacy ledger now has 89 `PARTIAL_EVIDENCE` rows and 53 `MAPPED_NOT_RECONCILED` rows. This pass maps BP21 intelligence dissemination source/recipient checks, version-preserving supersession/withdrawal, separate audit-review authority, selected search/browser side-channel controls, BP39 physical backup/restore integration and BP03 canonical-person identity references.
 
 The limitations remain explicit: intelligence source identity handling is not exhaustively covered; search timing, autocomplete, pagination and cache side channels remain open; and restore evidence does not yet prove the complete permissions/provenance/audit continuity matrix. The 53 unmapped rows still need individual reconciliation.
+
+
+## 125. BP42-AT-14 — security time and policy activation evidence mapped — 2026-12-11
+
+The legacy ledger now has 91 `PARTIAL_EVIDENCE` rows and 51 `MAPPED_NOT_RECONCILED` rows. Additional tests cover expiry/revocation using timezone-aware security timestamps, rejection of naive lifecycle timestamps, and restriction of existing sessions when a policy version becomes inactive.
+
+This is partial evidence only. It does not establish a complete clock model across every subsystem or the full policy authoring, approval, pre-activation test, rollback and review workflow.
