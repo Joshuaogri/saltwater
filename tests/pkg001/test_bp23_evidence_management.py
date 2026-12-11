@@ -121,6 +121,8 @@ class BP23EvidenceTests(unittest.TestCase):
             GameGrant(GameActorKind.PLAYER, "read", "exhibit:EX-001", "evidence_view"),
             GameGrant(GameActorKind.PLAYER, "read", "source:bp22:recovery-1",
                       "evidence_view:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:scene-1", "evidence_view:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:case-1", "evidence_view:source"),
             GameGrant(GameActorKind.PLAYER, "read_field",
                       "exhibit:EX-001/field/description", "evidence_view"),
         ), InMemoryGameAccessAudit(), "bp23-output-test")
