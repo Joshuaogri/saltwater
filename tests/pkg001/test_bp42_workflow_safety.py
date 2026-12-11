@@ -38,6 +38,26 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                 self.assertIn("postgres_db:", content)
                 self.assertIn("pghost:", content)
 
+    def test_test_database_credentials_are_local_and_nonproduction(self):
+        names = (
+            "bp42-focused.yml",
+            "bp42-disposable-postgres.yml",
+            "pkg001-disposable-postgres.yml",
+            "bp11-disposable-sql.yml",
+        )
+        for name in names:
+            with self.subTest(workflow=name):
+                content = self._workflow(name).casefold()
+                self.assertNotIn("neon.tech", content)
+                self.assertNotIn("neon_database_url", content)
+                self.assertNotIn("neon_api_key", content)
+                if "database_url:" in content:
+                    self.assertIn("@localhost:", content)
+                    self.assertIn("test-only", content)
+                if "pghost:" in content:
+                    self.assertIn("pghost: localhost", content)
+                    self.assertIn("pgpassword: test-only", content)
+
     def test_production_source_has_no_common_committed_secret_formats(self):
         import re
 
