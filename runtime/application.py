@@ -325,6 +325,58 @@ class AuthorizedPlayerCommandGateway:
                 if not case_decision.allowed:
                     return CommandResult(False, "Access denied.")
 
+        # BP05 renewal and succession commands expose a confidential
+        # appointment process; a generic command grant is not enough.
+        if not reveal and command.token == "chief":
+            action = command.arguments[0] if command.arguments else "status"
+            if action in {"status", "accept", "reject"}:
+                renewal_action = (
+                    "bp05.chief.renewal.read" if action == "status"
+                    else "bp05.chief.renewal.respond"
+                )
+                renewal_decision = self.authorization.decide(
+                    credential,
+                    action=renewal_action,
+                    resource=f"chief-renewal:player:{self.commands.profile.player_id}",
+                    purpose="chief_renewal_response",
+                    expected_principal_id=self.principal_id,
+                    expected_principal_kind=PrincipalKind.PLAYER,
+                )
+                if not renewal_decision.allowed:
+                    return CommandResult(False, "Access denied.")
+            elif action in {"selection", "interview", "appoint"}:
+                selection_action = {
+                    "selection": "bp05.chief.selection.open",
+                    "interview": "bp05.chief.selection.assess",
+                    "appoint": "bp05.chief.selection.appoint",
+                }[action]
+                selection_purpose = {
+                    "selection": "chief_succession",
+                    "interview": "chief_succession_assessment",
+                    "appoint": "chief_succession_appointment",
+                }[action]
+                selection_decision = self.authorization.decide(
+                    credential,
+                    action=selection_action,
+                    resource="chief-selection:current",
+                    purpose=selection_purpose,
+                    expected_principal_id=self.principal_id,
+                    expected_principal_kind=PrincipalKind.PLAYER,
+                )
+                if not selection_decision.allowed:
+                    return CommandResult(False, "Access denied.")
+                if action == "interview":
+                    candidate_decision = self.authorization.decide(
+                        credential,
+                        action="bp05.chief.selection.candidate.read",
+                        resource=f"personnel:{command.arguments[1]}",
+                        purpose="chief_succession_assessment",
+                        expected_principal_id=self.principal_id,
+                        expected_principal_kind=PrincipalKind.PLAYER,
+                    )
+                    if not candidate_decision.allowed:
+                        return CommandResult(False, "Access denied.")
+
         # The domain command adapter may need additional record/source/field
         # decisions after it has resolved a canonical record. Bind only for this
         # dispatch and clear the credential-capturing callback immediately after.
