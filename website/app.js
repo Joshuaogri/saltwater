@@ -698,7 +698,7 @@ function setupMap(){
 $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
 $("sidebar-scrim").onclick=()=>$("sidebar").classList.remove("open");
-function validRoute(id){return id==="home"||id==="map"||id==="records"||id==="reports-notifications"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
+function validRoute(id){return id==="home"||id==="player-home"||id==="map"||id==="records"||id==="reports-notifications"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
 function syncRoute(){const id=location.hash.slice(1);if(validRoute(id)){S.page=id;render();nav()}}
 window.addEventListener("popstate",syncRoute);
 window.addEventListener("hashchange",syncRoute);
