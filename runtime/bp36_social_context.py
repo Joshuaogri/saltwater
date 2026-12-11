@@ -486,8 +486,17 @@ def create_bp03_npc_source_authorizer(connect, authorize, resolve_person_id, *,
             )
         except Exception:
             return False
+        def is_hidden(value: str) -> bool:
+            candidate = value.strip()
+            while candidate.casefold().startswith("source:"):
+                candidate = candidate[len("source:"):].strip()
+            lowered = candidate.casefold()
+            return lowered.startswith(("bp14:", "hidden_truth", "hidden-truth"))
+
         return any(
-            canonical_source in {item.information_ref, item.source_ref}
+            not is_hidden(item.information_ref)
+            and not is_hidden(item.source_ref)
+            and canonical_source in {item.information_ref, item.source_ref}
             for item in knowledge
         )
 
