@@ -278,6 +278,43 @@ class BP10FieldActivityMovementReadTests(unittest.TestCase):
         self.assertEqual(reader.requested, activity_id)
         self.assertTrue(any(not item.allowed for item in audit.records))
 
+    def test_movement_item_is_omitted_when_its_source_access_is_revoked(self):
+        activity_id = uuid4()
+        row = {
+            "movement_event_id": 301, "field_activity_id": activity_id,
+            "sequence_no": 2, "from_location_ref": "SWGEO:STATION",
+            "to_location_ref": "SWGEO:CHECKPOINT-1", "effective_tick": 42,
+            "actor_ref": "officer-person:27", "authority_ref": "command:dispatch",
+            "reason": "Checkpoint", "source_ref": "CAD:1",
+        }
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        grants = [
+            Grant("bp10.field_activity.movement.read",
+                  f"field-activity:{activity_id}/movement", "police_workflow",
+                  Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.movement.read_field", "field-activity:*",
+                  "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("read", "source:CAD:1", "police_workflow:source",
+                  Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        ]
+        class MovementReader:
+            def read_history(self, requested_id, *, limit=50): return [row]
+        audit = InMemoryAuditSink()
+        service = PostgresAuthorisedFieldActivityMovementReader(
+            MovementReader(), AuthorizationService(Verifier(session), audit, grants), principal_id
+        )
+        self.assertEqual(service.read_history("officer-session", activity_id), [])
+        self.assertTrue(any(
+            item.resource == "source:CAD:1" and not item.allowed for item in audit.records
+        ))
+
     def test_denied_movement_history_does_not_call_reader(self):
         activity_id = uuid4()
         now = datetime.now(timezone.utc)
@@ -364,6 +401,44 @@ class BP10FieldObservationReadTests(unittest.TestCase):
         self.assertIn("description", result[0])
         self.assertEqual(reader.requested, activity_id)
         self.assertTrue(any(not item.allowed for item in audit.records))
+
+    def test_observation_item_is_omitted_when_its_source_access_is_revoked(self):
+        activity_id, observation_id, principal_id = uuid4(), uuid4(), uuid4()
+        row = {
+            "observation_id": observation_id, "field_activity_id": activity_id,
+            "observation_type": "road_hazard", "description": "Damaged signal",
+            "subject_ref": "asset:SW-SIGNAL-01", "location_ref": "SWGEO:JUNCTION",
+            "observed_tick": 42, "actor_ref": "officer-person:27",
+            "authority_ref": "command:dispatch", "reason": "Sensitive source detail",
+            "source_ref": "patrol:source-1", "source_event_id": 501,
+        }
+        now = datetime.now(timezone.utc)
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        grants = [
+            Grant("bp10.field_activity.observation.read",
+                  f"field-activity:{activity_id}/observations", "police_workflow",
+                  Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.observation.read_field", "field-activity:*",
+                  "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("read", "source:patrol:source-1", "police_workflow:source",
+                  Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        ]
+        class ObservationReader:
+            def read_history(self, requested_id, *, limit=50): return [row]
+        audit = InMemoryAuditSink()
+        service = PostgresAuthorisedFieldActivityObservationReader(
+            ObservationReader(), AuthorizationService(Verifier(session), audit, grants), principal_id
+        )
+        self.assertEqual(service.read_history("officer-session", activity_id), [])
+        self.assertTrue(any(
+            item.resource == "source:patrol:source-1" and not item.allowed
+            for item in audit.records
+        ))
 
     def test_denied_observation_history_does_not_call_reader(self):
         activity_id, principal_id = uuid4(), uuid4()
