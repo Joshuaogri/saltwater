@@ -208,10 +208,10 @@ class BP20SurveillanceTests(unittest.TestCase):
         records = InMemoryRecordStore()
         first = PostgresSurveillanceStore(records)
         operation = self.active()
-        first.save(operation)
-        restored = PostgresSurveillanceStore(records).get("surv-1")
+        first.save(operation, actor_ref="player:primary")
+        restored = PostgresSurveillanceStore(records).get("surv-1", actor_ref="player:primary")
         self.assertEqual(restored, operation)
-        self.assertEqual(PostgresSurveillanceStore(records).list(), (operation,))
+        self.assertEqual(PostgresSurveillanceStore(records).list(actor_ref="player:primary"), (operation,))
 
     def test_bp38_store_preserves_source_observation_and_derivative_history(self):
         records = InMemoryRecordStore()
@@ -225,7 +225,7 @@ class BP20SurveillanceTests(unittest.TestCase):
             content="One uncertain vehicle passage.",
             source_observation_ids=("persist-observation",), actor_ref="player",
             tick=5, event_id="e5", reason="Player summary")
-        store.save(operation)
+        store.save(operation, actor_ref="player:primary")
         restored = PostgresSurveillanceStore(records).get("surv-1")
         self.assertEqual(restored, operation)
         self.assertEqual(restored.observations[0].description, "A vehicle passed")
