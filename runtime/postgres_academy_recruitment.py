@@ -308,3 +308,107 @@ class PostgresAcademyRecruitmentRepository:
             keep_queue_reference=False,
             record_mutator=mark_file_active,
         )
+
+class PostgresAcademyRecruitAppointment:
+    """Call BP06's guarded appointment routine after the Commandant approves.
+
+    The Director has no credentials and is not the recruitment approver. The
+    trusted host must resolve an already-authorised recruit supervisor and an
+    active recruitment-approver principal. Missing authority fails closed.
+    """
+
+    def __init__(
+        self,
+        connect: Callable,
+        repository: PostgresAcademyRecruitmentRepository,
+        *,
+        supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
+        approver_principal_id_for_application: Callable[[dict], object] | None = None,
+    ) -> None:
+        if not callable(connect):
+            raise TypeError("a trusted PostgreSQL connection factory is required")
+        if not callable(getattr(repository, "get_submitted_application", None)):
+            raise TypeError("an Academy Personnel File repository is required")
+        if (supervisor_person_id_for_application is not None
+                and not callable(supervisor_person_id_for_application)):
+            raise TypeError("supervisor resolver must be callable")
+        if (approver_principal_id_for_application is not None
+                and not callable(approver_principal_id_for_application)):
+            raise TypeError("recruitment approver resolver must be callable")
+        self.connect = connect
+        self.repository = repository
+        self.supervisor_person_id_for_application = supervisor_person_id_for_application
+        self.approver_principal_id_for_application = approver_principal_id_for_application
+
+    def appoint_after_academy_approval(
+        self, application_id: str, *, academy_head_ref: str, idempotency_key: str,
+    ):
+        from uuid import UUID
+
+        application = self.repository.get_submitted_application(application_id)
+        if (application is None
+                or application.get("academy_workflow_status") != "accepted"
+                or application.get("academy_head_npc_ref") != "npc:academy:academy-commandant"
+                or academy_head_ref != "npc:academy:academy-commandant"):
+            raise AcademyPersonnelFileError(
+                "BP06 appointment requires the recorded Academy Commandant approval"
+            )
+        if idempotency_key != f"academy-approved-appointment:{application_id}":
+            raise ValueError("Academy appointment idempotency key is not canonical")
+        if (self.supervisor_person_id_for_application is None
+                or self.approver_principal_id_for_application is None):
+            raise AcademyPersonnelFileError(
+                "an authorised recruit supervisor and recruitment approver must be configured"
+            )
+        supervisor_id = self.supervisor_person_id_for_application(application)
+        approver_id = self.approver_principal_id_for_application(application)
+        if type(supervisor_id) is not int or supervisor_id <= 0:
+            raise AcademyPersonnelFileError(
+                "no active established recruit supervisor is authorised"
+            )
+        try:
+            approver_uuid = approver_id if isinstance(approver_id, UUID) else UUID(str(approver_id))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise AcademyPersonnelFileError(
+                "no valid recruitment-approver principal is configured"
+            ) from exc
+
+        conn = self.connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT intake_id FROM sw_police.recruit_intake "
+                        "WHERE request_idempotency_key=%s FOR UPDATE",
+                        (application_id,),
+                    )
+                    intake = cur.fetchone()
+                    if intake is None:
+                        raise AcademyPersonnelFileError(
+                            "the approved application has no linked BP06 recruit intake"
+                        )
+                    cur.execute(
+                        "SELECT sw_police.accept_recruit_intake(%s,%s,%s,%s,%s)",
+                        (
+                            intake[0],
+                            supervisor_id,
+                            "academy:commandant-approval",
+                            idempotency_key,
+                            approver_uuid,
+                        ),
+                    )
+                    row = cur.fetchone()
+                    if row is None or row[0] is None:
+                        raise AcademyPersonnelFileError(
+                            "BP06 did not return the authorised Recruit appointment"
+                        )
+                    return row[0]
+        except AcademyPersonnelFileError:
+            raise
+        except Exception as exc:
+            raise AcademyPersonnelFileError(
+                "the guarded BP06 Recruit appointment could not be completed"
+            ) from exc
+        finally:
+            conn.close()
+
