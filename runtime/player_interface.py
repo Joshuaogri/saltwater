@@ -3111,6 +3111,9 @@ class PlayerCommandInterface:
                     self._bp42_require(
                         "bp19.interview.create", "interviews:register", "interview_create"
                     )
+                    self._bp42_sources(
+                        (case_id, participant_ref), "interview_create"
+                    )
                 existing = (
                     self.interview_store.get(interview_id)
                     if self.interview_store is not None
