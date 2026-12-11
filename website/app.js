@@ -1117,7 +1117,9 @@ function setupCityExplorerIndex(){
   if(atlas){
    let attempts=0;
    const attachAreaProfiles=()=>{
-    if(atlas.contentDocument){setupCityAreaProfiles(index);return}
+    const ready={atlas:Boolean(atlas),profile:Boolean($("city-area-profile")),document:Boolean(atlas.contentDocument)};
+    status.dataset.areaProfileInit=JSON.stringify(ready);
+    if(atlas.contentDocument){setupCityAreaProfiles(index);status.dataset.areaProfileRoot=atlas.contentDocument.documentElement.dataset.cityAreaProfilesReady||"not-bound";return}
     if(attempts++<200)window.setTimeout(attachAreaProfiles,100);
    };
    attachAreaProfiles();
