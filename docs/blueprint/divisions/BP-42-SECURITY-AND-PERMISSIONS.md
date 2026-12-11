@@ -1372,3 +1372,10 @@ The application-composition regression now asserts that BP19 interviews, BP20 su
 The BP42 disposable PostgreSQL suite was expanded to execute live adapter tests for inactive policy restriction, session-without-command-grant denial, immediate permission-grant revocation and role-revocation rechecks. The expanded disposable suite **#48778038742** completed SUCCESS. These results support the 79 `PARTIAL_EVIDENCE` rows now present in the legacy ledger; 63 legacy requirements remain `MAPPED_NOT_RECONCILED`.
 
 **Scope:** the shared-store inventory closes the direct BP38 adapters composed by the current player application (BP19, BP20 and BP41). It does not claim that every one of the 44 divisions or every NPC Director/external consumer has been exhaustively inspected.
+
+
+## 123. BP42-AT-14 — PostgreSQL session lifecycle and scoped grant evidence — 2026-12-11
+
+The legacy register now has 80 `PARTIAL_EVIDENCE` rows and 62 `MAPPED_NOT_RECONCILED` rows. The expanded disposable PostgreSQL suite **#48778228490** passed additional session lifecycle checks: credential hashing, session issue and verification, revocation, inactive-principal denial, and validation of session lifetime. It also passed PostgreSQL grant filtering by verified principal, action, purpose and resource scope, plus composed command authorization and no-grant denial.
+
+These results support partial evidence for session metadata/lifecycle, action-level authorization, principal-kind and scope separation, and credential revocation. They do not establish the complete officer attribute matrix, credential rotation/recovery, or every domain-specific permission action.
