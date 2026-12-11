@@ -1,7 +1,8 @@
 import unittest
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp19_interviews import (
-    InterviewError, PostgresInterviewStore, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute, add_npc_turn,\n    prepare_interview_output, BP19AccessError\n)
+    InterviewError, PostgresInterviewStore, create_interview, change_state, add_turn, append_correction, record_notice, assign_participant_role, record_derivative, record_dispute, add_npc_turn,
+    prepare_interview_output, BP19AccessError\n)
 
 
 class BP19InterviewTests(unittest.TestCase):
