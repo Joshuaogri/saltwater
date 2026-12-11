@@ -563,6 +563,19 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.reason, "explicit_deny")
 
+        # A second record of the same type has its own explicit allow for the
+        # same verified principal, proving that one case denial does not
+        # become a blanket denial (or blanket allow) for every case.
+        other_record = authorization.decide(
+            self.token,
+            action="read_case",
+            resource="case/OTHER",
+            purpose="investigation",
+            now=at,
+        )
+        self.assertTrue(other_record.allowed)
+        self.assertEqual(other_record.reason, "explicit_allow")
+
     def test_postgres_grant_provider_rechecks_session_and_role_revocation(self):
         session = self.verifier.verify(self.token)
         with connect() as conn:
