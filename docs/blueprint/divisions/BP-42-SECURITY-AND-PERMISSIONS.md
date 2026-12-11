@@ -1409,3 +1409,10 @@ Fixed a concrete mismatch in the in-memory BP42 game-access policy. It previousl
 Added regressions proving that an issuer with only `delegate_authority` cannot delegate `case.read`, and that subdelegation is denied unless the delegate separately holds `delegate_authority`. Explicitly authorized subdelegation remains possible. BP42 focused verification **#48779681746** and disposable PostgreSQL acceptance **#48779681513** completed SUCCESS on commit `86d749f7931efb106fdf1c6722a8815df28b7c3f`.
 
 The legacy ledger now has 95 `PARTIAL_EVIDENCE` rows and 47 `MAPPED_NOT_RECONCILED` rows. Delegation is evidenced but remains partial pending the full grant/role/resource/purpose matrix and operational review governance.
+
+
+## 128. BP42-AT-06/14 — independent execution and conflicted-reviewer evidence mapped — 2026-12-11
+
+The legacy register now has 97 `PARTIAL_EVIDENCE` rows and 45 `MAPPED_NOT_RECONCILED` rows. Added references to BP30's independent-execution identity checks, fail-closed database resolver, conflicted-reviewer rejection, appointed-reviewer requirement and delegated substitution controls. BP42 focused verification **#48779681746** passed the BP30 authority-gate and governance test groups.
+
+This is evidence for selected separation-of-duties and conflict controls, not a claim that every police approval, emergency, procurement or disciplinary workflow has been audited.
