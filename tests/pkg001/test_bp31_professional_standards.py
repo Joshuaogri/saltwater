@@ -196,15 +196,15 @@ class BP31PlayerCommandAuthorizationTests(unittest.TestCase):
         self.assertFalse(denied_create.ok)
         self.assertNotIn("PS-DENIED", self.interface._standards_matters)
 
-        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
-        denied_allegation = self.interface.execute(
-            'standards allegation PS-PLAYER ALG-1 "Allowed allegation"'
-        )
-        self.assertTrue(denied_allegation.ok, denied_allegation.message)
-
         self.interface.set_bp42_authorizer(
             lambda action, resource, purpose: action == "bp31.standards.source"
         )
+        denied_allegation = self.interface.execute(
+            'standards allegation PS-PLAYER ALG-1 "Denied allegation"'
+        )
+        self.assertFalse(denied_allegation.ok)
+        self.assertIn("BP42 access denied", denied_allegation.message)
+
         denied_source = self.interface.execute(
             'standards source PS-PLAYER INCIDENT-2 "Denied source link"'
         )
