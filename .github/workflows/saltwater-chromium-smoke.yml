@@ -97,8 +97,8 @@ jobs:
               contentType: "application/json",
               body: JSON.stringify({ ok: true, credential: "chromium-disposable-session", player: "Chromium Test Player", expires_at: "test-only" })
             }));
-            const profileText = "Personnel status: Active\\nSubstantive rank: Constable\\nPosition: Patrol Officer\\nDivision: Central Patrol\\nService number: SW-TEST-0001\\nCareer: serving";
-            const careerText = "Career: serving\\nService status: Active";
+            const profileText = ["Personnel status: Active", "Substantive rank: Constable", "Position: Patrol Officer", "Division: Central Patrol", "Service number: SW-TEST-0001", "Career: serving"].join(String.fromCharCode(10));
+            const careerText = ["Career: serving", "Service status: Active"].join(String.fromCharCode(10));
             const readCommands = [];
             await page.route("**/api/player/command", async route => {
               const request = route.request();
