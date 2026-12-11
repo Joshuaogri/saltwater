@@ -233,8 +233,8 @@ class GameAccessPolicy:
         if len(set(source_refs)) != len(source_refs):
             raise GameAccessError("duplicate source references are not accepted")
         for source_ref in source_refs:
-            self.require(actor, action=action, resource=f"source:{source_ref}",
-                         purpose=purpose)
+            resource = source_ref if source_ref.startswith("source:") else f"source:{source_ref}"
+            self.require(actor, action=action, resource=resource, purpose=purpose)
         return source_refs
 
     def decide(self, actor: GameActor, *, action: str, resource: str,
