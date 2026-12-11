@@ -451,6 +451,49 @@ class PostgresBP03PersonKnowledgeReader:
 
 
 
+def create_bp03_npc_source_authorizer(connect, authorize, resolve_person_id, *,
+                                      director_actor_ref: str = "npc-director:main"):
+    """Build the BP19 NPC source gate from BP03's canonical per-person knowledge.
+
+    The resolver is a trusted identity mapping supplied by the NPC Director
+    composition. This adapter deliberately does not guess a person ID from an
+    NPC reference or trust the responder's self-declared known-source list.
+    """
+    if not callable(resolve_person_id):
+        raise TypeError("a trusted NPC-to-BP03 person resolver is required")
+    if not isinstance(director_actor_ref, str) or not director_actor_ref.startswith("npc-director:"):
+        raise TypeError("a canonical NPC Director service actor is required")
+    reader = PostgresBP03PersonKnowledgeReader(connect, authorize)
+
+    def can_cite(npc_ref: str, source_ref: str, tick: int) -> bool:
+        if not isinstance(npc_ref, str) or not npc_ref.startswith("npc:"):
+            return False
+        if not isinstance(source_ref, str) or not source_ref.strip() or len(source_ref) > 200:
+            return False
+        canonical_source = source_ref.strip()
+        while canonical_source.casefold().startswith("source:"):
+            canonical_source = canonical_source[len("source:"):].strip()
+        folded = canonical_source.casefold()
+        if folded.startswith(("bp14:", "hidden_truth", "hidden-truth")):
+            return False
+        try:
+            person_id = resolve_person_id(npc_ref)
+            if type(person_id) is not int or person_id < 1:
+                return False
+            knowledge = reader.read_for_person(
+                person_id, actor_kind="npc_director", actor_ref=director_actor_ref,
+                as_of_tick=tick,
+            )
+        except Exception:
+            return False
+        return any(
+            canonical_source in {item.information_ref, item.source_ref}
+            for item in knowledge
+        )
+
+    return can_cite
+
+
 
 def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
     """Build a read-only BP39 owner gate for BP36 relationships and households.
