@@ -253,6 +253,7 @@ class PostgresNPCPatrolActivityExecutor:
     def __call__(self, decision, *, world_tick: int, idempotency_key: str) -> dict:
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValueError("idempotency_key is required")
+        self._reader._require_bp42("npc.act", "npc/simulation/patrol_execute")
         context = self._reader.last_context.get(decision.beat_ref)
         if context is None:
             raise NPCPatrolPersistenceError("The selected beat has no current authoritative NPC context.")
@@ -278,6 +279,16 @@ class PostgresNPCPatrolActivityExecutor:
                         raise NPCPatrolPersistenceError(
                             "NPC attendance, assignment, qualification, deployment or resource readiness changed."
                         )
+                    for kind, value in (
+                        ("deployment", current[0]), ("unit", current[1]),
+                        ("unit-resource", current[1]), ("location", current[2]),
+                        ("authority", current[3]), ("personnel", current[4]),
+                        ("person", current[5]),
+                    ):
+                        if value is not None:
+                            self._reader._require_bp42(
+                                "read", self._reader._resource(kind, value)
+                            )
                     cur.execute(
                         """SELECT field_activity_id,status,event_id
                            FROM sw_police.start_field_activity(
