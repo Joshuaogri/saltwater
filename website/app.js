@@ -568,12 +568,20 @@ async function signInPlayer(event){
  field.disabled=true;if(button)button.disabled=true;
  status.textContent="Signing in to the Saltwater player API…";
  try{
-  const response=await fetch(PLAYER_API+"/api/player/bootstrap",{
-   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-   body:JSON.stringify({access_key:key})
-  });
-  const data=await response.json();
-  if(!response.ok||!data.ok||!data.credential)throw new Error(data.detail||data.message||"Player sign-in failed.");
+  let response;
+  try{
+   response=await fetch(PLAYER_API+"/api/player/bootstrap",{
+    method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify({access_key:key})
+   });
+  }catch(networkError){
+   throw new Error("Could not reach the player API. Check your connection and try again.");
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.credential){
+   const detail=data.detail||data.message||"The API returned an unexpected response.";
+   throw new Error("Sign-in rejected (HTTP "+response.status+"): "+detail);
+  }
   playerCredential=data.credential;
   const signout=$("player-signout-button");if(signout)signout.disabled=false;
   field.value="";
@@ -585,7 +593,7 @@ async function signInPlayer(event){
  }catch(error){
   playerCredential=null;
   const signout=$("player-signout-button");if(signout)signout.disabled=true;
-  status.textContent="Player sign-in failed. Check the key and try again.";
+  status.textContent=error&&error.message?error.message:"Player sign-in could not be completed.";
  }finally{
   field.disabled=false;if(button)button.disabled=false;
  }
