@@ -79,6 +79,14 @@ class BP41Tests(unittest.TestCase):
         delivered = self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "provider:receipt:1", actor_ref="service:bp41-delivery")
         self.assertEqual(delivered.interaction_state, InteractionState.UNREAD)
         self.assertEqual(delivered.delivery_state, DeliveryState.DELIVERED)
+        self.assertEqual(delivered.notification_id, item.notification_id)
+        self.assertFalse(hasattr(delivered, "body"))
+        self.assertFalse(hasattr(delivered, "source_ref"))
+        replay = self.service.record_delivery(
+            item.notification_id, DeliveryState.DELIVERED, "provider:receipt:1",
+            actor_ref="service:bp41-delivery",
+        )
+        self.assertEqual(replay, delivered)
 
     def test_unknown_delivery_is_not_reported_as_success_or_retried_blindly(self):
         item = self.notification()
