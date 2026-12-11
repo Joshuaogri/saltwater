@@ -186,14 +186,18 @@ jobs:
             // Verify the Property Explorer uses only the existing read-only BP04 lookup.
             await page.unroute("**/api/player/command");
             const propertyCommands = [];
+            const routeCommands = [];
             await page.route("**/api/player/command", async route => {
               const payload = route.request().postDataJSON();
               propertyCommands.push(payload.command_text);
+              if (payload.command_text.startsWith("navigate ")) routeCommands.push(payload.command_text);
               const message = payload.command_text === "find property P001"
                 ? "Matches: 1 (maximum 10)\\nP001 | Westgate Gardens | SW-D01 / SW-D01-N1"
                 : payload.command_text === "inspect property P001"
                   ? "Property: P001\\nAddress: not recorded\\nUse: residential\\nDistrict / neighbourhood: SW-D01 / SW-D01-N1"
-                  : null;
+                  : payload.command_text === "navigate car NODE-A NODE-B"
+                    ? "READ-ONLY ROAD ROUTE PREVIEW\\nMode: car\\nDistance: 100 fictional metres\\nRoad graph version: SW-GEO-V1\\nNo simulation time advanced."
+                    : null;
               if (!message) {
                 await route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, message: "Unexpected property test command" }) });
                 return;
@@ -209,8 +213,17 @@ jobs:
             if (propertyCommands.join("|") !== "find property P001|inspect property P001") {
               throw new Error("Property Explorer did not use the expected read-only BP04 commands: " + propertyCommands.join(", "));
             }
+            await page.evaluate(() => go("map"));
+            await page.locator("#road-navigation-origin").fill("NODE-A");
+            await page.locator("#road-navigation-destination").fill("NODE-B");
+            await page.locator("#road-navigation-form button[type=submit]").click();
+            await page.locator("#road-navigation-results").getByText(/READ-ONLY ROAD ROUTE PREVIEW/).waitFor({ timeout: 10000 });
+            if (routeCommands.join("|") !== "navigate car NODE-A NODE-B") {
+              throw new Error("Road Navigation did not submit the exact read-only route command: " + routeCommands.join(", "));
+            }
             console.log("PASS: City Explorer searches and focuses accepted atlas labels.");
             console.log("PASS: Property Explorer searches and inspects through the read-only BP04 lookup.");
+            console.log("PASS: Road Navigation submits an exact, read-only route preview request.");
                         if (errors.length) throw new Error(`Browser JavaScript errors: ${errors.join('; ')}`);
 
             console.log('PASS: Chromium loaded the live Saltwater website.');
