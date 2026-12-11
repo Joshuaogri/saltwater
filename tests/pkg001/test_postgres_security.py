@@ -119,6 +119,50 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                 )
                 self.assertEqual(cur.fetchone()[0], "test_denial")
 
+
+    def test_audit_review_requires_separate_grant_and_returns_bounded_metadata(self):
+        from runtime.postgres_security import PostgresAuditReader
+        from runtime.security import SecurityAuditRecord
+
+        record = SecurityAuditRecord(
+            principal_id=self.principal_id,
+            session_id=self.session_id,
+            action="bp42.audit.review_fixture",
+            resource="security-audit:fixture",
+            purpose="security_audit_verification",
+            allowed=False,
+            reason="review_fixture_denial",
+            policy_version=self.policy,
+            decided_at=self.now,
+        )
+        self.audit.append(record)
+
+        denied = PostgresAuditReader(connect, lambda actor, action, resource, purpose: False)
+        with self.assertRaises(PermissionError):
+            denied.recent(actor_ref="player:unprivileged", limit=10)
+
+        calls = []
+        def authorize(actor, action, resource, purpose):
+            calls.append((actor, action, resource, purpose))
+            return True
+
+        reader = PostgresAuditReader(connect, authorize)
+        rows = reader.recent(
+            actor_ref="operator:audit-reviewer",
+            limit=10,
+            since=self.now - timedelta(minutes=1),
+            allowed=False,
+        )
+        self.assertTrue(rows)
+        self.assertTrue(all(row["allowed"] is False for row in rows))
+        self.assertTrue(any(row["action"] == "bp42.audit.review_fixture" for row in rows))
+        self.assertEqual(calls, [(
+            "operator:audit-reviewer", "audit.read",
+            "security-audit", "security_audit_review",
+        )])
+        with self.assertRaises(ValueError):
+            reader.recent(actor_ref="operator:audit-reviewer", limit=501)
+
     def test_verifier_and_durable_audit_work_end_to_end(self):
         session = self.verifier.verify(self.token)
         self.assertEqual(session.principal_id, self.principal_id)
