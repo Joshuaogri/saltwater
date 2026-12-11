@@ -68,6 +68,14 @@ jobs:
               contentType: "application/json",
               body: JSON.stringify({ detail: "Player sign-in failed." })
             }));
+            await page.locator("#toggle-player-access-key").click();
+            if (await page.locator("#player-access-key").getAttribute("type") !== "text" || await page.locator("#toggle-player-access-key").innerText() !== "Hide") {
+              throw new Error("Show access key control did not reveal the field");
+            }
+            await page.locator("#toggle-player-access-key").click();
+            if (await page.locator("#player-access-key").getAttribute("type") !== "password" || await page.locator("#toggle-player-access-key").innerText() !== "Show") {
+              throw new Error("Hide access key control did not mask the field");
+            }
             await page.locator("#player-access-key").fill("invalid-test-key-not-a-secret-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.locator("#player-signin-status").getByText(/Sign-in rejected/).waitFor({ timeout: 10000 });
