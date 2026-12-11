@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Callable
+from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import (
