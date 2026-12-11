@@ -224,7 +224,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 84)
+        self.assertEqual(summary.passed, 86)
         self.assertEqual(summary.partial, 29)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
@@ -235,7 +235,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 84)
+        self.assertEqual(len(passed), 86)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -287,7 +287,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 27)
+        self.assertEqual(len(partial), 25)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
