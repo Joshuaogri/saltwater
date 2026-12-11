@@ -154,6 +154,15 @@ def _resource_matches(pattern: str, resource: str) -> bool:
     return False
 
 
+def _is_hidden_truth_resource(resource: str) -> bool:
+    value = resource.strip().casefold()
+    return (
+        value == "hidden_truth" or value.startswith("hidden_truth/")
+        or value.startswith("hidden_truth:") or value == "hidden-truth"
+        or value.startswith("hidden-truth/") or value.startswith("hidden-truth:")
+    )
+
+
 class AuthorizationService:
     """Default-deny authorization with explicit-deny precedence and audit."""
 
@@ -242,6 +251,10 @@ class AuthorizationService:
             reason = "invalid_security_time"
         elif at < session.issued_at or at >= session.expires_at:
             reason = "session_outside_validity_window"
+        elif _is_hidden_truth_resource(resource) and action != "reveal_hidden_truth":
+            # A broad read/search/list grant can never override the central
+            # hidden-truth firewall, even if it matches this resource.
+            reason = "hidden_truth_requires_exact_player_trigger"
         elif action == "reveal_hidden_truth" and (
             session.principal_kind != PrincipalKind.PLAYER or not is_exact_hidden_truth_reveal_trigger(reveal_trigger)
         ):
