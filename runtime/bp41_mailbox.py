@@ -251,7 +251,7 @@ class BP41MailboxService:
             owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
             schema_version=1, payload=payload,
             references=(self._player_ref, recipient_ref),
-            source_ref=source_ref, actor_ref=self._player_ref, recorded_tick=tick,
+            source_ref=source_ref, actor_ref="player", recorded_tick=tick,
             authorization_actor_ref=actor_ref,
             idempotency_key=f"bp41-message:{message_id}",
         )
@@ -407,7 +407,7 @@ class BP41MailboxService:
         data["read_tick"] = tick
         corrected = self._store.correct_record(
             record.record_id, payload=data, source_ref=record.source_ref,
-            actor_ref=self._player_ref, recorded_tick=tick,
+            actor_ref="player", recorded_tick=tick,
             authorization_actor_ref=actor_ref,
             reason="recipient marked message as read",
             idempotency_key=f"bp41-read:{message_id}:{tick}",
@@ -431,7 +431,7 @@ class BP41MailboxService:
         data["archived"] = True
         corrected = self._store.correct_record(
             record.record_id, payload=data, source_ref=record.source_ref,
-            actor_ref=self._player_ref, recorded_tick=tick,
+            actor_ref="player", recorded_tick=tick,
             authorization_actor_ref=actor_ref,
             reason="recipient archived message",
             idempotency_key=f"bp41-archive:{message_id}:{tick}",
