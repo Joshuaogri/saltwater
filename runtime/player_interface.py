@@ -2868,21 +2868,36 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._court_proceedings:
-                    return CommandResult(True, "No court proceedings.")
-                return CommandResult(True, "\n".join(
-                    f"{x.proceeding_id} | {x.status} | {x.verdict or 'NO VERDICT'} | case {x.case_ref}"
-                    for x in self._court_proceedings.values()
-                ))
+                self._bp42_require("list", "court:register", "bp28_court:list")
+                visible = []
+                for item in self._court_proceedings.values():
+                    if (
+                        self._bp42_allowed("read", f"court:{item.proceeding_id}", "bp28_court:list:record")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp28_court:list:case")
+                        and self._bp42_allowed("read", f"person:{item.person_ref}", "bp28_court:list:person")
+                        and all(self._bp42_allowed(
+                            "read", source if source.casefold().startswith("source:") else f"source:{source}",
+                            "bp28_court:list:source",
+                        ) for source in item.material_refs)
+                    ):
+                        visible.append(
+                            f"{item.proceeding_id} | {item.status} | {item.verdict or 'NO VERDICT'} | case {item.case_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible court proceedings.")
             if action == "receive":
+                self._bp42_require("bp28.court.receive", "court:register", "bp28_court:receive")
                 proceeding_id, referral_id, filing_ref = arguments[1:]
                 if proceeding_id in self._court_proceedings:
                     return CommandResult(False, "That court proceeding ID already exists.")
+                self._bp42_require("read", f"legal:{referral_id}", "bp28_court:receive:legal")
                 referral = self._legal_processes.get(referral_id)
                 if referral is None:
                     return CommandResult(False, "BP27 legal referral not found in this game session.")
                 if referral.status != "FILED" or not referral.court_ref:
                     return CommandResult(False, "Court can receive only a BP27 filing already marked FILED.")
+                self._bp42_require("read", f"case:{referral.case_ref}", "bp28_court:receive:case")
+                self._bp42_require("read", f"person:{referral.person_ref}", "bp28_court:receive:person")
+                self._bp42_sources(referral.source_refs, "bp28_court:receive")
                 tick = self._advance_interview_tick()
                 record = receive_filing(
                     proceeding_id=proceeding_id, court_ref=referral.court_ref,
@@ -2895,9 +2910,21 @@ class PlayerCommandInterface:
                 self._court_proceedings[proceeding_id] = record
                 return CommandResult(True, f"Court proceeding {proceeding_id} registered from BP27 filing {referral_id}.")
             proceeding_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"court:{proceeding_id}", "bp28_court:show")
+            elif action in {"hearing", "hear", "material", "verdict", "order"}:
+                self._bp42_require(
+                    f"bp28.court.{action}", f"court:{proceeding_id}",
+                    f"bp28_court:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported court action.")
             record = self._court_proceedings.get(proceeding_id)
             if record is None:
                 return CommandResult(False, "Court proceeding not found.")
+            self._bp42_require("read", f"case:{record.case_ref}", f"bp28_court:{action}:case")
+            self._bp42_require("read", f"person:{record.person_ref}", f"bp28_court:{action}:person")
+            self._bp42_sources(record.material_refs, f"bp28_court:{action}")
             if action == "show":
                 lines = [
                     f"Proceeding: {record.proceeding_id} | {record.status}",
@@ -2929,6 +2956,7 @@ class PlayerCommandInterface:
                     reason=arguments[3],
                 )
             elif action == "material":
+                self._bp42_sources((arguments[2],), "bp28_court:material")
                 updated = receive_material(
                     record, source_ref=arguments[2], treatment=arguments[3],
                     actor_ref="npc-director:judge", tick=tick,
