@@ -269,7 +269,7 @@ class SimulationDirector:
                 ),
             ),
             self.game_access_audit,
-            policy_version="bp42-director-baseline-3",
+            policy_version="bp42-director-baseline-4",
         )
 
     def deliver_player_message(self, sender_person_ref: str, subject: str, body: str):
