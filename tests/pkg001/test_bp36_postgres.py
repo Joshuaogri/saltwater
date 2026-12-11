@@ -136,6 +136,61 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertEqual(result["person_ids"], (101, 202))
         self.assertEqual(len(cursor.calls), 2)
 
+    def test_relationship_read_denies_revoked_source_before_returning_projection(self):
+        cursor = Cursor(
+            fetch_results=[("rel-36", "FRIEND", "RECIPROCAL", "ASSERTED",
+                            "UNVERIFIED", "MEDIUM", "RESTRICTED", "reported",
+                            "source:rel:36", 1, 1)],
+            fetchall_results=[[(101, 1), (202, 2)]],
+        )
+        conn = Connection(cursor)
+        decisions = []
+        def authorize(*args):
+            decisions.append(args)
+            return args[3] != "source:rel:36"
+        writer = BP36PostgresWriter(lambda: conn, authorize)
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.get_relationship(
+                "rel-36", actor_kind="player", actor_ref="player:1",
+            )
+        self.assertEqual(decisions[-1][3], "source:rel:36")
+        self.assertFalse(conn.committed)
+
+    def test_relationship_read_requires_separate_restricted_classification_grant(self):
+        cursor = Cursor(
+            fetch_results=[("rel-36", "FRIEND", "RECIPROCAL", "ASSERTED",
+                            "UNVERIFIED", "MEDIUM", "RESTRICTED", "reported",
+                            "source:rel:36", 1, 1)],
+            fetchall_results=[[(101, 1), (202, 2)]],
+        )
+        conn = Connection(cursor)
+        def authorize(actor_kind, actor_ref, action, resource, purpose):
+            return action != "social_context.relationship.read_classified"
+        writer = BP36PostgresWriter(lambda: conn, authorize)
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.get_relationship(
+                "rel-36", actor_kind="player", actor_ref="player:1",
+            )
+        self.assertFalse(conn.committed)
+
+    def test_relationship_create_requires_person_read_before_database_write(self):
+        opened = []
+        decisions = []
+        def authorize(*args):
+            decisions.append(args)
+            return args[3] != "person:202"
+        writer = BP36PostgresWriter(lambda: opened.append(True), authorize)
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.create_relationship(
+                relationship_type="friend", person_ids=(101, 202),
+                directionality="RECIPROCAL", source_ref="source:statement:36",
+                basis="reported", confidence="LOW", visibility="RESTRICTED",
+                actor_kind="player", actor_ref="player:1", tick=1,
+                idempotency_key="bp36:person-deny:1",
+            )
+        self.assertEqual(opened, [])
+        self.assertEqual(decisions[-1][3], "person:202")
+
     def test_denied_durable_social_read_never_opens_database(self):
         opened = []
         writer = BP36PostgresWriter(
