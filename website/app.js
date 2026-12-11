@@ -422,7 +422,7 @@ function playerField(text,labels){
  return match?match[1].trim():"";
 }
 function identifyPlayer(profile,career,player){
- const combined=String(profile||"")+"\\n"+String(career||"");
+ const combined=String(profile||"")+"\n"+String(career||"");
  const status=playerField(combined,["Personnel status","Service status","Employment status","Appointment status","Career status","Recruitment status"]);
  const rank=playerField(combined,["Substantive rank","Current rank","Rank"]);
  const position=playerField(combined,["Position","Appointment","Post"]);
