@@ -29,7 +29,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             owner_domain="investigations", record_type="suspect.role", schema_version=1,
             payload=payload or {"role": "person_of_interest", "status": "unresolved"},
             references=[self.case_ref], source_ref=self.source,
-            actor_ref="npc-director:investigations", recorded_tick=100,
+            actor_ref="npc-director:investigations", authorization_actor_ref="npc-director:investigations", recorded_tick=100,
             idempotency_key=key or self.key,
         )
 
@@ -49,7 +49,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         original = self.create()
         kwargs = dict(
             payload={"role": "suspect", "status": "identified"},
-            source_ref=f"source:correction-{uuid4().hex}", actor_ref="player",
+            source_ref=f"source:correction-{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
             recorded_tick=101, reason="Source review corrected the role classification",
             idempotency_key=f"bp38:correct:{uuid4().hex}",
         )
@@ -78,7 +78,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RecordStoreError, "existing record event"):
             self.store.correct_record(
                 original.record_id, payload={"role": "suspect"},
-                source_ref=f"source:collision-{uuid4().hex}", actor_ref="player",
+                source_ref=f"source:collision-{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
                 recorded_tick=102, reason="Must not reuse creation key",
                 idempotency_key=self.key,
             )
@@ -91,7 +91,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         key = f"bp38:correction-conflict:{uuid4().hex}"
         first = dict(
             payload={"role": "suspect", "status": "reviewed"},
-            source_ref=f"source:first-{uuid4().hex}", actor_ref="player",
+            source_ref=f"source:first-{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
             recorded_tick=103, reason="Initial correction", idempotency_key=key,
         )
         corrected = self.store.correct_record(original.record_id, **first)
@@ -131,7 +131,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         original = self.create()
         corrected = self.store.correct_record(
             original.record_id, payload={"role": "witness", "status": "reviewed"},
-            source_ref=f"source:read-{uuid4().hex}", actor_ref="player",
+            source_ref=f"source:read-{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
             recorded_tick=101, reason="Read-path integration test",
             idempotency_key=f"bp38:read-correct:{uuid4().hex}",
         )
@@ -165,7 +165,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         kwargs = dict(
             payload={"role": "suspect", "status": "identified"},
             source_ref=f"source:concurrent-correction-{uuid4().hex}",
-            actor_ref="player", recorded_tick=105,
+            actor_ref="player", authorization_actor_ref="player:integration", recorded_tick=105,
             reason="Concurrent correction replay",
             idempotency_key=f"bp38:concurrent-correction:{uuid4().hex}",
         )
@@ -196,7 +196,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 "state": "PLANNED", "created_actor": "player", "created_tick": 100,
             },
             references=[fixture_ref], source_ref=fixture_ref,
-            actor_ref="player", recorded_tick=100,
+            actor_ref="player", authorization_actor_ref="player:integration", recorded_tick=100,
             idempotency_key=f"bp19:atomicity-fixture:{uuid4().hex}",
         )
         blocked_key = f"bp38:atomicity:{uuid4().hex}"
@@ -230,7 +230,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             self.store.create_record(
                 owner_domain="investigations", record_type="unregistered.kind",
                 schema_version=1, payload={"value": "x"}, references=[self.case_ref],
-                source_ref=self.source, actor_ref="player", recorded_tick=100,
+                source_ref=self.source, actor_ref="player", authorization_actor_ref="player:integration", recorded_tick=100,
                 idempotency_key=f"bp38:unregistered:{uuid4().hex}",
             )
 
@@ -247,7 +247,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         original = self.create()
         corrected = self.store.correct_record(
             original.record_id, payload={"role": "witness", "status": "reviewed"},
-            source_ref=f"source:current:{uuid4().hex}", actor_ref="player",
+            source_ref=f"source:current:{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
             recorded_tick=106, reason="Current view acceptance",
             idempotency_key=f"bp38:current:{uuid4().hex}",
         )
@@ -279,7 +279,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 owner_domain="investigations", record_type="suspect.role",
                 schema_version=1, payload={"role": "witness", "status": "open"},
                 references=["unknown:target-1"], source_ref=self.source,
-                actor_ref="player", recorded_tick=100,
+                actor_ref="player", authorization_actor_ref="player:integration", recorded_tick=100,
                 idempotency_key=f"bp38:unknown-ref:{uuid4().hex}",
             )
 
@@ -295,7 +295,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                     "created_tick": 100,
                 },
                 references=["bp19:interview:missing-target"],
-                source_ref=f"source:unrelated-{uuid4().hex}", actor_ref="player",
+                source_ref=f"source:unrelated-{uuid4().hex}", actor_ref="player", authorization_actor_ref="player:integration",
                 recorded_tick=100,
                 idempotency_key=f"bp38:missing-target:{uuid4().hex}",
             )
