@@ -296,7 +296,7 @@ class PostgresBP16PlayerService:
         }
         safe = prepare_investigation_output(
             self._policy, actor_ref="player", investigation_id=investigation_id,
-            channel="report", purpose="view_investigation", payload=payload,
+            channel="report", purpose="prepare_investigation_output", payload=payload,
             source_refs=tuple(versions.keys()),
         )
         lines = [
