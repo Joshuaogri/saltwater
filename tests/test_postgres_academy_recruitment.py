@@ -142,7 +142,25 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
             application["academy_hr_npc_ref"], "npc:academy:academy-registrar"
         )
         self.assertEqual(
+            application["academy_hr_recommendation"],
+            {
+                "outcome": "recommend_accept",
+                "rationale": "Required evidence reviewed.",
+                "evidence_refs": [],
+            },
+        )
+        self.assertEqual(
+            application["academy_hr_recorded_at"], self.due.isoformat()
+        )
+        self.assertEqual(
             application["academy_head_npc_ref"], "npc:academy:academy-commandant"
+        )
+        self.assertEqual(
+            application["academy_head_decision"],
+            {"outcome": "accept", "rationale": "Final Academy approval."},
+        )
+        self.assertEqual(
+            application["academy_head_recorded_at"], self.due.isoformat()
         )
         self.assertEqual(len(self.store.list_records("police_personnel", "personnel.file")), 1)
         self.assertEqual(len(self.store.get_history(self.record.record_id)), 4)
