@@ -79,7 +79,7 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
         self.assertEqual(due_ids, (self.application_id,))
         self.assertEqual(len(self.store.list_records("police_personnel", "personnel.file")), 1)
 
-    def test_referred_application_waits_for_follow_up_instead_of_repeating_review(self):
+    def test_legacy_referred_application_is_requeued_for_final_decision(self):
         self.repository.enqueue_for_hr(
             self.application_id, due_at=self.due,
             idempotency_key=f"academy-hr-intake:{self.application_id}",
@@ -91,7 +91,8 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
             recorded_at=self.due,
         )
         self.assertEqual(
-            self.repository.list_due_application_ids(now=self.due, limit=10), ()
+            self.repository.list_due_application_ids(now=self.due, limit=10),
+            (self.application_id,),
         )
 
     def test_academy_head_and_appointment_retries_remain_queued(self):
