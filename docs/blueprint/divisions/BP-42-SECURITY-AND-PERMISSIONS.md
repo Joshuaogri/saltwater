@@ -766,3 +766,18 @@ Regression tests cover directory-level denial, per-recipient filtering, send den
 - The two new direct-search route regression tests passed in that website run.
 
 These focused passes validate the changed routes and mailbox controls, not BP42 closure. BP42-AT-10 still needs the full generated-output, indirect-disclosure, cache and download inventory; BP42-AT-13 still needs complete consumer-to-policy reconciliation; BP42-AT-12 audit review, retention and monitoring remain outstanding.
+
+## 66. Player transport and public-output route inventory — 2026-12-11
+
+A fresh inspection of the current `main` branch records the following transport-level disclosure boundary:
+
+| Surface | Current behaviour | BP42 evidence / limitation |
+|---|---|---|
+| `POST /api/player/command` | The WSGI adapter accepts command text and an optional request reference only. A trusted server-side resolver supplies the host context; the browser body cannot supply identity. The response sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. | The host adapter resolves an opaque credential, and the PostgreSQL player runtime verifies the session before the command gateway checks the command's catalogue permission. This is command-level authorization, not a substitute for record/source/field checks inside domain output adapters. |
+| `GET /api/search` | Retired; returns 503 and no-store headers. | Prevents the legacy unauthenticated geography search disclosure path. |
+| `GET /api/bp04-search` | Retired; returns 503 and no-store headers even if the former feature flag is set. | Prevents the legacy unauthenticated property/business archive search path. Pure archive/index helpers are not an HTTP disclosure route. |
+| BP41 report export | The service returns an authorization-gated, redacted export snapshot. | No public report download/export HTTP route is currently present in the website API directory; the service does not mint a public URL. |
+
+The current website API directory contains only the two retired search handlers; the player command WSGI route is hosted by the Python runtime. The browser application uses the authenticated player-command route rather than either retired search handler. No report download, generated-file, or export transport route was found in this API inventory.
+
+**Boundary of this evidence:** this closes the current public website-API route inventory only. It does not establish that every direct Python service caller, internal renderer, generated dialogue, map derivative, clipboard/print surface, cache, or NPC knowledge path uses the correct BP42 resource/source/field policy. The command gateway authorizes a command action against the player resource; domain-level record and field checks remain independently necessary. These consumers remain in the BP42-AT-10 and BP42-AT-13 inventory until traced and tested. No production Neon access or write was performed.
