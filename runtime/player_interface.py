@@ -2961,14 +2961,28 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._legal_processes:
-                    return CommandResult(True, "No legal referrals.")
-                return CommandResult(True, "\n".join(
-                    f"{x.referral_id} | {x.status} | case {x.case_ref} | person {x.person_ref}"
-                    for x in self._legal_processes.values()
-                ))
+                self._bp42_require("list", "legal:register", "bp27_legal:list")
+                visible = []
+                for item in self._legal_processes.values():
+                    if (
+                        self._bp42_allowed("read", f"legal:{item.referral_id}", "bp27_legal:list:record")
+                        and self._bp42_allowed("read", f"case:{item.case_ref}", "bp27_legal:list:case")
+                        and self._bp42_allowed("read", f"person:{item.person_ref}", "bp27_legal:list:person")
+                        and all(self._bp42_allowed(
+                            "read", source if source.casefold().startswith("source:") else f"source:{source}",
+                            "bp27_legal:list:source",
+                        ) for source in item.source_refs)
+                    ):
+                        visible.append(
+                            f"{item.referral_id} | {item.status} | case {item.case_ref} | person {item.person_ref}"
+                        )
+                return CommandResult(True, "\n".join(visible) if visible else "No accessible legal referrals.")
             if action == "create":
+                self._bp42_require("bp27.legal.create", "legal:register", "bp27_legal:create")
                 referral_id, case_ref, person_ref, offence_ref, source_text, reason = arguments[1:]
+                self._bp42_require("read", f"case:{case_ref}", "bp27_legal:create:case")
+                self._bp42_require("read", f"person:{person_ref}", "bp27_legal:create:person")
+                self._bp42_sources(tuple(source_text.split(",")), "bp27_legal:create")
                 if referral_id in self._legal_processes:
                     return CommandResult(False, "That legal referral ID already exists.")
                 tick = self._advance_interview_tick()
@@ -2981,9 +2995,21 @@ class PlayerCommandInterface:
                 self._legal_processes[referral_id] = record
                 return CommandResult(True, f"Legal referral {referral_id} created.")
             referral_id = arguments[1]
+            if action == "show":
+                self._bp42_require("read", f"legal:{referral_id}", "bp27_legal:show")
+            elif action in {"submit", "decide", "disclose", "file"}:
+                self._bp42_require(
+                    f"bp27.legal.{action}", f"legal:{referral_id}",
+                    f"bp27_legal:{action}",
+                )
+            else:
+                return CommandResult(False, "Unsupported legal action.")
             record = self._legal_processes.get(referral_id)
             if record is None:
                 return CommandResult(False, "Legal referral not found.")
+            self._bp42_require("read", f"case:{record.case_ref}", f"bp27_legal:{action}:case")
+            self._bp42_require("read", f"person:{record.person_ref}", f"bp27_legal:{action}:person")
+            self._bp42_sources(record.source_refs, f"bp27_legal:{action}")
             if action == "show":
                 lines = [
                     f"Referral: {record.referral_id} | {record.status}",
@@ -3006,6 +3032,7 @@ class PlayerCommandInterface:
                     actor_ref="npc-director:legal-officer", tick=tick,
                     event_id=f"{referral_id}:decision:{tick}", reason=reason)
             elif action == "disclose":
+                self._bp42_sources((arguments[2],), "bp27_legal:disclose")
                 updated = add_disclosure_reference(record, source_ref=arguments[2],
                     actor_ref="npc-director:disclosure-clerk", tick=tick,
                     event_id=f"{referral_id}:disclosure:{tick}", reason=arguments[3])
