@@ -811,7 +811,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
             def current_cycle(self):
                 return (
-                    uuid4(),
+                    "CYCLE-1",
                     (
                         {"personnel_id": "PERSONNEL-1"},
                         {"personnel_id": "PERSONNEL-2"},
