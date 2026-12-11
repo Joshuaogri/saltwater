@@ -146,7 +146,8 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
             calls.append((actor, action, resource, purpose))
             return True
 
-        recorded = []\n        reader = PostgresAuditReader(connect, authorize, lambda *args: recorded.append(args))
+        recorded = []
+        reader = PostgresAuditReader(connect, authorize, lambda *args: recorded.append(args))
         rows = reader.recent(
             actor_ref="operator:audit-reviewer",
             limit=10,
@@ -156,7 +157,8 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(row["allowed"] is False for row in rows))
         self.assertTrue(any(row["action"] == "bp42.audit.review_fixture" for row in rows))
-        self.assertEqual(recorded, [calls[0]])\n        self.assertEqual(calls, [(
+        self.assertEqual(recorded, [calls[0]])
+        self.assertEqual(calls, [(
             "operator:audit-reviewer", "audit.read",
             "security-audit", "security_audit_review",
         )])
