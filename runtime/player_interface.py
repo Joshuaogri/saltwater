@@ -231,6 +231,11 @@ class PlayerCommandInterface:
                     resource = f"source:{resource}"
                 self._bp42_require("read", resource, f"{purpose}:source")
 
+    def _bp42_target(self, target_kind: str, target_ref: str, purpose: str) -> None:
+        kind = target_kind.strip().upper()
+        resource = f"person:{target_ref}" if kind == "PERSON" else f"target:{kind.lower()}:{target_ref}"
+        self._bp42_require("read", resource, f"{purpose}:target")
+
     def _bp42_filter_fields(
         self, values: dict[str, Any], *, action: str, resource: str, purpose: str
     ) -> dict[str, Any]:
