@@ -33,7 +33,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         plan_id, beat_id = uuid4(), uuid4()
         factory, cur = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "high",
                                                       ["AP-01"], "Visible patrol")])
-        self.bind(PostgresNPCPatrolInputReader(
+        reader = self.bind(PostgresNPCPatrolInputReader(
             factory, lambda origin, checkpoints, tick, unit_type: origin == "NODE-01" and unit_type == "general_patrol"
         ))
         snapshot = reader(14)
