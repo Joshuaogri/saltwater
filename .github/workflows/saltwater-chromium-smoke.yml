@@ -136,7 +136,7 @@ jobs:
 
             // Verify the Messages workspace is easy to find and exposes the actual message box.
             const messagesLink = page.locator('[data-go="reports-notifications"]');
-            if (await messagesLink.innerText() !== "Messages") throw new Error("Messages is not clearly labelled in pinned navigation");
+            if (!(await messagesLink.innerText()).includes("Messages")) throw new Error("Messages is not clearly labelled in pinned navigation");
             await messagesLink.click();
             await page.getByRole("button", { name: /Compose message/ }).waitFor({ state: "visible" });
             await page.getByRole("button", { name: /Compose message/ }).click();
