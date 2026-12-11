@@ -1448,3 +1448,10 @@ The player bootstrap endpoint now applies a bounded failed-attempt window per co
 Tests cover threshold enforcement, no database access after rejected attempts, successful sign-in reset, window expiry, client isolation, invalid configuration and invalid client keys. BP42 focused verification #48783296925 completed SUCCESS on commit 9a1fd99feb5e5eed451726f536a65c9e4c34f69d.
 
 **Limitations:** the limiter is process-local and is not shared across multiple API workers/instances or an upstream edge. Therefore SEC-AT-039 is recorded as PARTIAL_EVIDENCE, not VERIFIED. Production-wide abuse protection still requires a shared, trusted enforcement point and operational threshold/alert governance. No production Neon or hosting configuration was changed.
+
+
+## 133. BP42-AT-04 — record-specific permission variation verified — 2026-12-11
+
+SEC-AT-020 is now VERIFIED for the tested PostgreSQL authorization path. The disposable PostgreSQL acceptance test uses the same verified principal, action and purpose against two records of the same type: an explicit record-specific deny blocks case/SEC-42, while a separate explicit record-specific grant permits case/OTHER. This demonstrates that a denial for one case does not become a blanket denial or blanket allow for all cases. BP42 focused disposable PostgreSQL acceptance #48783448171 completed SUCCESS on commit c824c393ea42ea28178f2c806e3cf9e01784a05f.
+
+The verification is limited to the tested record/action/purpose path. It does not establish the full 44-division authorization matrix or all domain-specific record categories.
