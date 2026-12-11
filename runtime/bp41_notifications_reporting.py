@@ -221,6 +221,9 @@ class NotificationReportService:
             item = self._get_notification(notification_id)
         self._require_access(actor_ref, "notification.read.recipient",
                              item.recipient_ref, "notification_access")
+        # Source access can be revoked after delivery; notification read
+        # permission must not become a durable copy of the original source grant.
+        self._require_access(actor_ref, "read", f"source:{item.source_ref}", "notification_source")
         return item
 
     def _get_notification(self, notification_id: UUID) -> Notification:
