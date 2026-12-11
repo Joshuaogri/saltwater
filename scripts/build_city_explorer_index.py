@@ -58,7 +58,7 @@ def main() -> None:
     result = build_index(source)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("Built City Explorer index: " + ", ".join(f"{k}={v}" for k, v in result["counts"].items()))
 
 if __name__ == "__main__":
