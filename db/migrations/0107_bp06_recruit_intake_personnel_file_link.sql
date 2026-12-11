@@ -39,6 +39,14 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
 
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_player.identity_binding binding
+    WHERE binding.player_id = p_player_id
+      AND binding.person_id = p_person_id
+  ) THEN
+    RAISE EXCEPTION 'player is not bound to the supplied canonical person';
+  END IF;
+
   SELECT * INTO STRICT v_file
   FROM sw_core.canonical_record
   WHERE record_id = p_personnel_file_record_id
