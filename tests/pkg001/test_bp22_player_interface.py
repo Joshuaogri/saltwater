@@ -33,6 +33,9 @@ class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
         )
         self.assertTrue(created.ok, created.message)
         self.assertTrue(self.interface.execute(
+            'scene state SC-SECURE DESIGNATED "Scene authority confirmed"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
             'scene access SC-SECURE ACCESS-1 PERSON-1 OFFICER ENTER "Scene examination" ZONE-1 "Access limits"'
         ).ok)
         self.assertTrue(self.interface.execute(
