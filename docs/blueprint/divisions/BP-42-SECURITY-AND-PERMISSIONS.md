@@ -944,3 +944,12 @@ Two stale serverless adapters under `api/player/` previously had a different coo
 **Verification:** BP42 focused workflow [#48745790125](https://github.com/Joshuaogri/saltwater/actions/runs/48745790125) completed SUCCESS, including high-entropy bootstrap, missing/weak-key denial, wrong-key denial, authenticated logout, wrong-principal denial and retired-route tests. Website regression [#48745790256](https://github.com/Joshuaogri/saltwater/actions/runs/48745790256) also completed SUCCESS.
 
 **Remaining authentication operations:** no access-key rotation/recovery workflow, distributed login rate limiter, external identity provider or independently verified production secret rotation is claimed. The configured long random access key is the current abuse-resistance control. No Render secret was read or changed, and no production Neon access or write was performed.
+## 81. BP42-AT-12/86 — atomic logout audit and physical-restore continuity — 2026-12-11
+
+Player logout now revokes the verified session and appends its `session.logout` audit event inside the same PostgreSQL transaction. The new transaction-scoped helpers (`PostgresSessionLifecycle.revoke_in_transaction` and `PostgresAuditSink.append_in_transaction`) ensure an audit insert failure rolls back the revocation rather than leaving an unaudited logout. Tests verify session/principal scoping, inactive-session behaviour, timezone-aware timestamps and the API route's audit event.
+
+The BP39 physical PostgreSQL backup/restore integration test now inserts a uniquely identified BP42 audit event before backup and confirms it survives restore in `sw_auth.audit`. This complements the existing durable-audit/new-connection and append-only update/delete rejection tests.
+
+**Verification:** BP42 focused workflow [#48746558264](https://github.com/Joshuaogri/saltwater/actions/runs/48746558264) completed SUCCESS, including bootstrap, logout, session lifecycle and workflow-safety tests. Full PKG-001 disposable PostgreSQL validation [#48746077659](https://github.com/Joshuaogri/saltwater/actions/runs/48746077659) completed SUCCESS, including the BP39 physical restore integration.
+
+**Remaining AT12 gap:** an explicit retention policy and scheduled monitoring/alert delivery still need to be adopted and operationally exercised. No production Neon access, migration, upload, write or secret change was performed.
