@@ -76,6 +76,18 @@ def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER, fie
         Grant("bp11.dispatch.read_field", "dispatch-board:unit:*",
               "police_workflow", Effect.ALLOW,
               principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "incident:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "unit:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "deployment:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "route-assessment:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "location:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("read", "policy:*", "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
     )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(
@@ -124,6 +136,19 @@ class BP11DispatchBoardTests(unittest.TestCase):
         }))
         self.assertTrue(audit.records[-1].allowed)
 
+    def test_incident_row_is_omitted_when_its_record_read_is_denied(self):
+        row = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
+               1, "high", "Rationale", 8, 8, 8, 1, 2, None, "communications")
+        board, audit = make_board(Cursor([row]))
+        board._authorization._grants += (
+            Grant("read", "incident:4", "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+        )
+        self.assertEqual(board.incident_queue("dispatcher-session"), [])
+        self.assertTrue(any(
+            item.resource == "incident:4" and not item.allowed for item in audit.records
+        ))
+
     def test_unit_readiness_uses_bp08_projection_and_preserves_reason(self):
         row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                "frontline", True, 2, 6, 12, 5, "available", True,
@@ -140,6 +165,21 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertFalse(units[0]["resources_ready"])
         self.assertEqual(units[0]["commitment_state"], "available")
         self.assertTrue(audit.records[-1].allowed)
+
+    def test_unit_row_is_omitted_when_its_record_read_is_denied(self):
+        row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+               "frontline", True, 2, 6, 12, 5, "available", True,
+               True, "ready", True, ["patrol"], 0, [], False)
+        board, audit = make_board(Cursor([row]))
+        board._authorization._grants += (
+            Grant("read", "unit:SWPS-UNIT-PATROL", "police_workflow",
+                  Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        )
+        self.assertEqual(board.unit_readiness("dispatcher-session"), [])
+        self.assertTrue(any(
+            item.resource == "unit:SWPS-UNIT-PATROL" and not item.allowed
+            for item in audit.records
+        ))
 
     def test_unit_commitment_state_distinguishes_committed_and_deployed(self):
         for status, expected in (
@@ -217,6 +257,24 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertNotIn("capability_codes", unit)
         self.assertNotIn("dispatch_eligible", unit)
         self.assertEqual(result["eligible_unit_count"], 0)
+
+    def test_route_update_is_omitted_when_linked_deployment_read_is_denied(self):
+        assessment_id, deployment_id = uuid4(), uuid4()
+        row = (
+            assessment_id, deployment_id, "SWPS-UNIT-PATROL",
+            "SWI-0000004", "bp02:node:corrected", 54, 3,
+            "BP02-GRAPH-V2", "BP10-ROUTE-POLICY-V1",
+        )
+        board, audit = make_board(Cursor([row]))
+        board._authorization._grants += (
+            Grant("read", f"deployment:{deployment_id}", "police_workflow",
+                  Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        )
+        self.assertEqual(board.route_update_queue("dispatcher-session"), [])
+        self.assertTrue(any(
+            item.resource == f"deployment:{deployment_id}" and not item.allowed
+            for item in audit.records
+        ))
 
     def test_snapshot_reports_zero_assignments_and_eligible_count(self):
         incident = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
