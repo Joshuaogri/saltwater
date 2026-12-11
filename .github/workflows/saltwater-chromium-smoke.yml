@@ -166,7 +166,19 @@ jobs:
               waitUntil: "domcontentloaded",
               timeout: 45000
             });
-            await page.locator("#player-access-key").waitFor({ state: "visible", timeout: 15000 });
+            await page.waitForLoadState("load", { timeout: 15000 }).catch(() => {});
+            await page.waitForTimeout(1000);
+            const reloadDiagnostics = await page.evaluate(() => ({
+              href: location.href,
+              readyState: document.readyState,
+              title: document.title,
+              body: document.body.innerText.slice(0, 1200),
+              view: document.querySelector("#view")?.innerText.slice(0, 500) || null,
+              scripts: Array.from(document.scripts).map(s => s.src)
+            }));
+            if (!(await page.locator("#player-access-key").isVisible().catch(() => false))) {
+              throw new Error("Fresh sign-in page did not render. Diagnostics: " + JSON.stringify(reloadDiagnostics));
+            }
             await page.locator("#player-access-key").fill("disposable-chromium-test-key-12345");
             await page.locator("#player-signin-form button[type=submit]").click();
             await page.locator("#bp41-refresh").waitFor({ state: "visible", timeout: 10000 });
