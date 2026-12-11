@@ -379,7 +379,9 @@ class PostgresRecordStore:
         actor = InMemoryRecordStore._actor(actor_ref)
         tick = InMemoryRecordStore._tick(recorded_tick)
         key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
-        self._require_write(authorization_actor_ref, "create",\n                            f"record-set:{owner}:{kind}", "canonical_record_create",\n                            source, refs)
+        self._require_write(authorization_actor_ref, "create",
+                            f"record-set:{owner}:{kind}", "canonical_record_create",
+                            source, refs)
         signature = json.dumps(
             [owner, kind, schema_version, encoded, refs, source, actor, tick],
             ensure_ascii=False, separators=(",", ":"),
@@ -466,7 +468,9 @@ class PostgresRecordStore:
         tick = InMemoryRecordStore._tick(recorded_tick)
         why = InMemoryRecordStore._text(reason, "reason", maximum=500)
         refs = InMemoryRecordStore._refs(references) if references is not None else ()
-        self._require_write(authorization_actor_ref, "correct",\n                            f"record:{record_id}", "canonical_record_correct",\n                            source, refs)
+        self._require_write(authorization_actor_ref, "correct",
+                            f"record:{record_id}", "canonical_record_correct",
+                            source, refs)
         key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
         new_id, event_id = uuid4(), uuid4()
         conn = self._connect()
