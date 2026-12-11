@@ -195,6 +195,14 @@ jobs:
             console.log("PASS: City Explorer category index filters canonical districts, neighbourhoods, roads and landmarks and focuses a district label.");
 
             // Clickable atlas areas open canonical district and neighbourhood profiles.
+            const areaDebug = await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
+              const path = doc.querySelector('path[data-city-area-id="SW-D03-N2"]');
+              const heading = [...doc.querySelectorAll("text")].find(node => node.textContent.trim().startsWith("SW-D03"));
+              return { labelFound: Boolean(label), labelArea: label?.dataset?.cityAreaId || null, pathFound: Boolean(path), headingArea: heading?.dataset?.cityAreaId || null, pathCount: doc.querySelectorAll('path[fill-opacity=".22"][stroke-dasharray="8 6"]').length };
+            });
+            console.log("CITY AREA HIT TEST DEBUG " + JSON.stringify(areaDebug));
             await page.locator("#map-image").evaluate(object => {
               const doc = object.contentDocument;
               const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
