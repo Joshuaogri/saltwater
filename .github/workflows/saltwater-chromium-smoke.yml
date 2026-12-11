@@ -270,7 +270,7 @@ jobs:
             await page.locator("#map-search-form button[type=submit]").click();
             await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().waitFor({ state: "visible" });
             await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().click();
-            if (!(await page.locator("#map-search-status").innerText()).includes("Focused atlas label")) {
+            if (!(await page.locator("#map-search-status").innerText()).includes("Focused city map label")) {
               throw new Error("City Explorer did not focus the selected atlas label");
             }
 
