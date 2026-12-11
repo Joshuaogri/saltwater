@@ -173,11 +173,17 @@ class AuthorizationService:
         grants: tuple[Grant, ...] | GrantProvider | LegacyGrantProvider = (),
         *,
         policy_version: str = "1",
+        step_up_actions: frozenset[str] | set[str] = frozenset(),
     ):
         self._verifier = verifier
         self._audit = audit_sink
         self._grants = grants
         self._policy_version = policy_version
+        if not isinstance(step_up_actions, (set, frozenset)) or any(
+            not isinstance(item, str) or not item.strip() for item in step_up_actions
+        ):
+            raise ValueError("step-up actions must be a set of non-empty action identifiers")
+        self._step_up_actions = frozenset(item.strip() for item in step_up_actions)
 
     def filter_fields(self, credential: str, values: dict[str, object], *,
                      action: str, resource: str, purpose: str,
@@ -251,6 +257,8 @@ class AuthorizationService:
             reason = "invalid_security_time"
         elif at < session.issued_at or at >= session.expires_at:
             reason = "session_outside_validity_window"
+        elif action in self._step_up_actions and session.authentication_strength != "strong":
+            reason = "step_up_authentication_required"
         elif _is_hidden_truth_resource(resource) and action != "reveal_hidden_truth":
             # A broad read/search/list grant can never override the central
             # hidden-truth firewall, even if it matches this resource.
