@@ -21,11 +21,25 @@ class BP08RosterPlanScheduleHandler:
             raise ValueError("max_plans_per_tick must be between 1 and 100")
         self._connect = connect
         self._limit = max_plans_per_tick
+        self._authorize_bp42: Callable[[str, str, str], bool] | None = None
         self.last_published: tuple[str, ...] = ()
         self.last_waiting: tuple[str, ...] = ()
         self.last_shortfalls: tuple[tuple[Any, ...], ...] = ()
         self.last_repaired_assignments: tuple[str, ...] = ()
         self.last_attendance: tuple[tuple[Any, ...], ...] = ()
+
+    def bind_bp42(self, authorize: Callable[[str, str, str], bool]) -> None:
+        if not callable(authorize):
+            raise TypeError("a trusted BP42 NPC Director authorizer is required")
+        self._authorize_bp42 = authorize
+
+    def _require_bp42(self) -> None:
+        if self._authorize_bp42 is None:
+            raise PermissionError("BP42 NPC Director authorization is not connected.")
+        if self._authorize_bp42(
+            "npc.act", "npc/simulation/roster_plan", "simulation_cycle"
+        ) is not True:
+            raise PermissionError("BP42 NPC Director authorization denied.")
 
     def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
         if schedule.owner_domain != "police" or schedule.subject_ref != "bp08-roster-planner":
@@ -38,6 +52,7 @@ class BP08RosterPlanScheduleHandler:
         waiting: list[str] = []
         repaired: list[str] = []
         try:
+            self._require_bp42()
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
