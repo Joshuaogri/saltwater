@@ -996,6 +996,7 @@ function setupCityAreaProfiles(index){
  const map=$("map-image"),profile=$("city-area-profile"),title=$("city-area-profile-title"),meta=$("city-area-profile-meta"),description=$("city-area-profile-description"),related=$("city-area-profile-related"),close=$("city-area-profile-close");
  if(!map||!profile||!map.contentDocument)return;
  const svg=map.contentDocument.documentElement;
+ svg.dataset.cityAreaProfilesReady="true";
  const districts=index.categories.districts||[],neighbourhoods=index.categories.neighbourhoods||[];
  const districtById=new Map(districts.map(x=>[x.id,x]));
  let selectedShape=null,selectedOriginal=null;
