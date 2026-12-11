@@ -680,8 +680,21 @@ class PlayerCommandInterface:
                         + tuple(operation.external_source_refs),
                         "surveillance_view",
                     )
+                    payload = {
+                        "operation_id": operation.operation_id,
+                        "case_id": operation.case_id,
+                        "investigation_id": operation.investigation_id,
+                        "authority_ref": operation.authority_ref,
+                        "scope": operation.scope,
+                        "purpose": operation.purpose,
+                        "status": operation.status,
+                        "sources": operation.sources,
+                        "observations": operation.observations,
+                        "derivatives": operation.derivatives,
+                        "external_source_refs": operation.external_source_refs,
+                    }
                     visible = self._bp42_filter_fields(
-                        asdict(operation), action="surveillance.read_field",
+                        payload, action="surveillance.read_field",
                         resource=f"surveillance:{operation_id}",
                         purpose="surveillance_view",
                     )
