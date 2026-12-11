@@ -116,7 +116,7 @@ class RuleBasedAcademyCommandantNPC:
         if npc_ref != "npc:academy:academy-commandant":
             raise ValueError("only the Academy Commandant may make the final decision")
         age = application.get("age_at_application")
-        if type(age) is not int or age > 35:
+        if type(age) is not int or age < 0 or age > 35:
             return HeadDecision(
                 "reject",
                 "Final decision: the recruit age eligibility requirement was not met.",
