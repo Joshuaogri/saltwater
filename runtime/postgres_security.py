@@ -96,22 +96,26 @@ class PostgresAuditSink(AuditSink):
     def __init__(self, connect: Callable):
         self._connect = connect
 
+    @staticmethod
+    def append_in_transaction(cur: Any, record: SecurityAuditRecord) -> None:
+        cur.execute(
+            """
+            INSERT INTO sw_auth.audit
+              (decided_at, principal_id, session_id, action, resource,
+               purpose, allowed, reason, policy_version)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            """,
+            (
+                record.decided_at, record.principal_id, record.session_id,
+                record.action, record.resource, record.purpose,
+                record.allowed, record.reason, record.policy_version,
+            ),
+        )
+
     def append(self, record: SecurityAuditRecord) -> None:
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO sw_auth.audit
-                      (decided_at, principal_id, session_id, action, resource,
-                       purpose, allowed, reason, policy_version)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                    """,
-                    (
-                        record.decided_at, record.principal_id, record.session_id,
-                        record.action, record.resource, record.purpose,
-                        record.allowed, record.reason, record.policy_version,
-                    ),
-                )
+                self.append_in_transaction(cur, record)
 
 
 
