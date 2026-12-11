@@ -501,7 +501,11 @@ class PostgresRecordStore:
                         raise RecordStoreError("record source access denied")
                     prior_refs = base[6] if not isinstance(base[6], str) else json.loads(base[6])
                     for prior_ref in prior_refs:
-                        if self._authorize(auth_actor, "read", prior_ref,
+                        prior_resource = (
+                            prior_ref if prior_ref.startswith("reference:")
+                            else f"reference:{prior_ref}"
+                        )
+                        if self._authorize(auth_actor, "read", prior_resource,
                                            "canonical_record_reference") is not True:
                             raise RecordStoreError("record reference access denied")
                     # Resolve the root, then lock it to serialize all corrections in this chain.
