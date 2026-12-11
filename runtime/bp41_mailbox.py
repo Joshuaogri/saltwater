@@ -289,6 +289,7 @@ class BP41MailboxService:
             schema_version=1, payload=payload,
             references=(self._director_actor_ref, self._player_ref, f"event:{event_id}"),
             source_ref=source_ref, actor_ref=actor_ref, recorded_tick=event_tick,
+            authorization_actor_ref=actor_ref,
             idempotency_key=f"bp41-event-notification:{event_id}",
         )
         return self._decode(record)
@@ -317,6 +318,7 @@ class BP41MailboxService:
             schema_version=1, payload=payload,
             references=(sender_ref, self._player_ref),
             source_ref=source_ref, actor_ref=actor_ref, recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
             idempotency_key=f"bp41-message:{message_id}",
         )
         return self._decode(record)
