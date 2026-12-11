@@ -561,6 +561,22 @@ class BP36PostgresWriter:
                         (relationship_id,),
                     )
                     parties = cur.fetchall()
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=_source_resource(row[8]), purpose="social_context_relationship_source",
+            )
+            for person_id, _position in parties:
+                _require_linked_read(
+                    self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                    resource=f"person:{person_id}", purpose="social_context_relationship_party",
+                )
+            if row[6] != "PUBLIC":
+                require_social_context_access(
+                    authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                    action="social_context.relationship.read_classified",
+                    resource=f"relationship:{relationship_id}/visibility:{str(row[6]).lower()}",
+                    purpose="social_context_classified_access",
+                )
             return {
                 "relationship_id": row[0], "relationship_type": row[1],
                 "directionality": row[2], "status": row[3],
@@ -599,12 +615,23 @@ class BP36PostgresWriter:
                     row = cur.fetchone()
                     if not row:
                         return None
+                    _require_linked_read(
+                        self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                        resource=_source_resource(row[4]),
+                        purpose="social_context_household_source",
+                    )
+                    if row[1] is not None:
+                        _require_linked_read(
+                            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                            resource=row[1] if ":" in row[1] else f"premises:{row[1]}",
+                            purpose="social_context_household_source",
+                        )
                     # Household authorization does not implicitly grant access
                     # to each linked membership record. Discover IDs only, authorize
                     # every membership, then fetch protected membership details.
                     cur.execute(
                         """
-                        SELECT m.membership_id::text
+                        SELECT m.membership_id::text,m.person_id,m.source_ref
                         FROM sw_social.household_membership m
                         WHERE m.household_id=%s::uuid
                           AND NOT EXISTS (
@@ -615,8 +642,9 @@ class BP36PostgresWriter:
                         """,
                         (household_id,),
                     )
-                    membership_ids = [item[0] for item in cur.fetchall()]
-                    for membership_id in membership_ids:
+                    membership_rows = cur.fetchall()
+                    membership_ids = []
+                    for membership_id, person_id, membership_source_ref in membership_rows:
                         require_social_context_access(
                             authorize=self._authorize, actor_kind=actor_kind,
                             actor_ref=actor_ref,
@@ -624,6 +652,17 @@ class BP36PostgresWriter:
                             resource=f"membership:{membership_id}",
                             purpose="social_context_access",
                         )
+                        _require_linked_read(
+                            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                            resource=_source_resource(membership_source_ref),
+                            purpose="social_context_membership_source",
+                        )
+                        _require_linked_read(
+                            self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                            resource=f"person:{person_id}",
+                            purpose="social_context_membership_source",
+                        )
+                        membership_ids.append(membership_id)
                     if membership_ids:
                         cur.execute(
                             """
@@ -679,6 +718,28 @@ class BP36PostgresWriter:
                     row = cur.fetchone()
             if not row:
                 return None
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=_source_resource(row[5]),
+                purpose="social_context_membership_source",
+            )
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=f"person:{row[2]}",
+                purpose="social_context_membership_source",
+            )
+            _require_linked_read(
+                self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                resource=f"household:{row[1]}",
+                purpose="social_context_membership_source",
+            )
+            if row[6] is not None:
+                require_social_context_access(
+                    authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+                    action="social_context.membership.read",
+                    resource=f"membership:{row[6]}",
+                    purpose="social_context_membership_history",
+                )
             return {
                 "membership_id": row[0], "household_id": row[1],
                 "person_id": row[2], "role": row[3], "status": row[4],
