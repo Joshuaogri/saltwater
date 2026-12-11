@@ -121,6 +121,22 @@ class AcademyRecruitmentWorkflowTests(unittest.TestCase):
         self.assertEqual(self.repo.enqueued[0][0], "application-1")
         self.assertEqual(self.repo.enqueued[0][2], "academy-hr-intake:application-1")
 
+    def test_live_bp32_staff_register_routes_to_existing_academy_npcs(self):
+        workflow = AcademyRecruitmentWorkflow(
+            self.repo, Bp32AcademyStaffDirectory(), self.hr, self.head,
+            self.appointment,
+        )
+        result = workflow.process_application(
+            "application-bp32-staff",
+            now=datetime(2027, 1, 4, 10, tzinfo=timezone.utc),
+        )
+        self.assertEqual(result, "appointed")
+        self.assertEqual(self.hr.calls[0][1], "NPC-ACADEMY-REGISTRAR")
+        self.assertEqual(self.head.calls[0][2], "NPC-ACADEMY-COMMANDANT")
+        self.assertEqual(
+            self.appointment.calls[0][1], "NPC-ACADEMY-COMMANDANT"
+        )
+
     def test_head_makes_final_decision_before_guarded_appointment(self):
         result = self.workflow.process_application(
             "application-1", now=datetime(2027, 1, 4, 10, tzinfo=timezone.utc)
