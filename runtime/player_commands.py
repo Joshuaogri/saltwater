@@ -118,7 +118,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("where", "Show current workspace and selected-record state", "BP-40 Interface", CommandClass.READ_ONLY),
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
-    _definition("navigate", "Preview a route on the accepted BP02 road graph without moving the player", "BP-02 City Geography", CommandClass.READ_ONLY, "car|walk plus exact origin and destination node/access-point IDs", permission_action="player.command.find"),
+    _definition("navigate", "Preview a route on the accepted BP02 road graph without moving the player", "BP-02 City Geography", CommandClass.READ_ONLY, "road <atlas-road-name> for junction choices, or car|walk plus exact origin and destination node/access-point IDs", permission_action="player.command.find"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
@@ -161,7 +161,7 @@ def render_command_help() -> str:
         suffix = (" <id>" if item.token == "workspace" else
                   " <type> <query>" if item.token == "find" else
                   " <type> <id>" if item.token == "inspect" else
-                  " <car|walk> <origin-node-or-access-point-id> <destination-node-or-access-point-id>" if item.token == "navigate" else
+                  " road \"<atlas-road-name>\" | <car|walk> <origin-node-or-access-point-id> <destination-node-or-access-point-id>" if item.token == "navigate" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
@@ -281,19 +281,26 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
     elif definition.token == "navigate":
-        if len(args) != 3:
+        if len(args) == 2 and args[0] == "road":
+            if not args[1].strip() or len(args[1]) > 120:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Enter an atlas road name (maximum 120 characters).",
+                    supplied_token=supplied,
+                ))
+        elif len(args) == 3:
+            if args[0] not in {"car", "walk"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Route preview supports car or walk.", supplied_token=supplied,
+                ))
+            if any(not value.strip() or len(value) > 160 for value in args[1:]):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Enter exact canonical BP02 endpoint IDs (maximum 160 characters).",
+                    supplied_token=supplied,
+                ))
+        else:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
-                "Use navigate car|walk <origin-node-or-approved-access-point-id> <destination-node-or-approved-access-point-id>.",
-                supplied_token=supplied,
-            ))
-        if args[0] not in {"car", "walk"}:
-            return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_VALUE, "Route preview supports car or walk.", supplied_token=supplied,
-            ))
-        if any(not value.strip() or len(value) > 160 for value in args[1:]):
-            return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_VALUE, "Enter exact canonical BP02 endpoint IDs (maximum 160 characters).",
+                'Use navigate road "exact atlas road name" or navigate car|walk <origin-id> <destination-id>.',
                 supplied_token=supplied,
             ))
     elif definition.token == "surveillance":
