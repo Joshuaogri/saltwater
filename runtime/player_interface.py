@@ -236,6 +236,11 @@ class PlayerCommandInterface:
         resource = f"person:{target_ref}" if kind == "PERSON" else f"target:{kind.lower()}:{target_ref}"
         self._bp42_require("read", resource, f"{purpose}:target")
 
+    def _bp42_exhibits(self, exhibit_refs: tuple[str, ...], purpose: str) -> None:
+        for exhibit_ref in dict.fromkeys(exhibit_refs):
+            if isinstance(exhibit_ref, str) and exhibit_ref.strip():
+                self._bp42_require("read", f"exhibit:{exhibit_ref.strip()}", f"{purpose}:exhibit")
+
     def _bp42_filter_fields(
         self, values: dict[str, Any], *, action: str, resource: str, purpose: str
     ) -> dict[str, Any]:
@@ -3121,7 +3126,7 @@ class PlayerCommandInterface:
                     if (
                         self._bp42_allowed("read", f"warrant:{item.warrant_id}", "bp25_arrest:list:warrant")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
-                        and self._bp42_allowed("read", f"target:{item.target_kind.lower()}:{item.target_ref}", "bp25_arrest:list:target")
+                        and self._bp42_allowed("read", (f"person:{item.target_ref}" if item.target_kind.upper() == "PERSON" else f"target:{item.target_kind.lower()}:{item.target_ref}"), "bp25_arrest:list:target")
                         and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
                     ):
                         rows.append(f"Warrant {item.warrant_id} | {item.status} | target {item.target_ref}")
@@ -3275,7 +3280,7 @@ class PlayerCommandInterface:
                 self._bp42_target(record.target_kind, record.target_ref, f"bp25_search:{action}")
                 for scope_ref in record.scope:
                     self._bp42_require("read", f"scope:{scope_ref}", f"bp25_search:{action}:scope")
-                self._bp42_sources(record.seized_exhibit_refs, f"bp25_search:{action}")
+                self._bp42_exhibits(record.seized_exhibit_refs, f"bp25_search:{action}")
                 if action == "search-show":
                     lines = [f"Search: {record.search_id} | {record.status}",
                         f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
@@ -3291,7 +3296,7 @@ class PlayerCommandInterface:
                         tick=tick, event_id=f"{search_id}:{new_status.lower()}:{tick}", reason=reason)
                 else:
                     _, _, exhibit_ref, authority, reason = arguments
-                    self._bp42_sources((exhibit_ref,), "bp25_search:seizure")
+                    self._bp42_exhibits((exhibit_ref,), "bp25_search:seizure")
                     updated = record_seizure(record, exhibit_ref=exhibit_ref,
                         authority_ref=authority, actor_ref="npc-director:search-officer",
                         tick=tick, event_id=f"{search_id}:seizure:{tick}", reason=reason)
