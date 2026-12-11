@@ -308,6 +308,23 @@ class AuthorizedPlayerCommandGateway:
             if not bp04_decision.allowed:
                 return CommandResult(False, "Access denied.")
 
+        # BP15 case show/assign uses a direct case-port adapter rather than
+        # the BP16 guarded investigation output service. Add an explicit
+        # case-scoped decision here so a generic command grant is insufficient.
+        if not reveal and command.token == "case":
+            action, case_id = command.arguments[0], command.arguments[1]
+            if action in {"show", "assign"}:
+                case_decision = self.authorization.decide(
+                    credential,
+                    action="bp15.case.read" if action == "show" else "bp15.case.assign",
+                    resource=f"case:{case_id}",
+                    purpose="case_view" if action == "show" else "case_assignment",
+                    expected_principal_id=self.principal_id,
+                    expected_principal_kind=PrincipalKind.PLAYER,
+                )
+                if not case_decision.allowed:
+                    return CommandResult(False, "Access denied.")
+
         return self.commands.execute(line)
 
 
