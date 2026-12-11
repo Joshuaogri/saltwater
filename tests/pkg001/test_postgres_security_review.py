@@ -38,6 +38,16 @@ class PostgresAuditReaderTests(unittest.TestCase):
             reader.recent(actor_ref="operator:reviewer")
         self.connection.cursor.assert_not_called()
 
+    def test_fails_closed_when_review_access_cannot_be_audited(self):
+        reader = PostgresAuditReader(
+            self.connect,
+            lambda *args: True,
+            lambda *args: (_ for _ in ()).throw(RuntimeError("audit sink unavailable")),
+        )
+        with self.assertRaisesRegex(PermissionError, "could not be audited"):
+            reader.recent(actor_ref="operator:reviewer")
+        self.connection.cursor.assert_not_called()
+
     def test_authorized_query_is_parameterized_bounded_and_metadata_only(self):
         self.cursor.fetchall.return_value = [
             (7, self.now, None, None, "case.read", "case:1", "case_review",
