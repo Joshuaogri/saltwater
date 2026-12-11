@@ -387,7 +387,7 @@ def prepare_interview_output(policy, *, actor, interview: Interview,
     if any(name not in payload for name in fields):
         raise BP19AccessError("requested interview field is not part of the record")
     sources = tuple(dict.fromkeys(
-        tuple(interview.participants)
+        (interview.case_id,) + tuple(interview.participants)
         + tuple(turn.source_ref for turn in interview.turns if turn.source_ref)
     ))
     try:
