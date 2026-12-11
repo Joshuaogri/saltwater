@@ -187,6 +187,29 @@ class BP41Tests(unittest.TestCase):
         with self.assertRaises(BP41Error):
             service.get_notification(item.notification_id, actor_ref="player:1")
 
+    def test_notification_interaction_rechecks_source_before_returning_content(self):
+        source_allowed = True
+
+        def authorize(actor, action, resource, purpose):
+            if action == "read" and resource == "source:incident:12":
+                return source_allowed
+            return True
+
+        service = NotificationReportService(authorize=authorize)
+        item = service.create_notification(
+            source_ref="incident:12", rule_id="rule:incident-update",
+            recipient_ref="npc:officer:7", priority=Priority.WARNING,
+            title="Incident update", body="Previously authorised content.",
+            channel="in_game", actor_ref="npc-director:main", created_tick=8,
+            idempotency_key="bp42-interaction-source-revocation",
+        )
+        source_allowed = False
+        with self.assertRaises(BP41Error):
+            service.interact(
+                item.notification_id, item.recipient_ref,
+                InteractionState.READ, actor_ref="player:1",
+            )
+
     def test_notification_read_enforces_recipient_scope_after_id_permission(self):
         item = self.notification()
         calls = []
