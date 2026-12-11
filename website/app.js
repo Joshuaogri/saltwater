@@ -1262,7 +1262,7 @@ function setupMapSearch(){
   if(!matches.length){status.textContent="No matching label appears in the connected city map. Try a district, road, landmark or canonical ID.";return}
   status.textContent=matches.length+" matching city map label(s) · select one to focus the map.";
   matches.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="map-search-result";b.textContent=item.label;b.onclick=()=>focus(item);results.appendChild(b)});
-  if(matches.length===1)focus(matches[0]);
+  // Selection is explicit; do not trigger road lookup once automatically and again on click.
  }
  function ready(){
   try{
