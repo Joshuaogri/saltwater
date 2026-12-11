@@ -32,7 +32,7 @@ function nav(){
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 44 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(activeBlueprintId()===x[0]?"active":"")+'"'+(activeBlueprintId()===x[0]?' aria-current="page"':"")+' data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
-function go(page){S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0);$("view").focus({preventScroll:true})}
+function go(page){if(!playerCredential&&page!=="console")page="console";S.page=page;history.pushState(null,"","#"+page);$("sidebar").classList.remove("open");render();nav();window.scrollTo(0,0);$("view").focus({preventScroll:true})}
 function eyebrow(t){return '<div class="eyebrow">'+esc(t)+'</div>'}
 function pageHead(k,t,d,tag){return eyebrow(k)+'<div class="page-heading"><div><h1>'+esc(t)+'</h1><p>'+esc(d)+'</p></div>'+(tag?'<span class="heading-tag">'+esc(tag)+'</span>':"")+'</div>'}
 function note(title,body,kind){return '<div class="notice '+(kind||"")+'"><span class="notice-mark">i</span><div><b>'+esc(title)+'</b><p>'+esc(body)+'</p></div></div>'}
@@ -470,8 +470,22 @@ function playerHomePage(){
  note("Personnel authority","This screen only presents the status returned by BP06/BP07. It cannot create an appointment, graduate a recruit, change rank, or grant permissions. If the record is incomplete or ambiguous, access is not widened.")+
  note("Session","Your short-lived session credential remains in page memory. Refreshing the website requires you to sign in again.");
 }
+function loginPage(){
+ return '<main class="login-stage"><section class="login-card" aria-labelledby="login-title">'+
+  '<div class="login-brand"><span class="login-crest">SW</span><div><b>SALTWATER</b><small>POLICE SIMULATION</small></div></div>'+
+  '<div class="login-rule"></div><div class="login-eyebrow">PRIVATE PLAYER ACCESS</div>'+
+  '<h1 id="login-title">Welcome back.</h1><p class="login-intro">Sign in to continue to your Saltwater game.</p>'+
+  '<form id="player-signin-form" class="login-form">'+
+   '<label for="player-access-key">Player access key</label>'+
+   '<input id="player-access-key" type="password" minlength="32" maxlength="256" autocomplete="current-password" placeholder="Enter your access key" required autofocus>'+
+   '<button class="login-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>'+
+   '<div id="player-signin-status" class="login-status" role="status" aria-live="polite">Use your private player access key to enter.</div>'+
+  '</form><div class="login-foot"><span class="login-lock" aria-hidden="true">▣</span><span>Private session · Encrypted connection · Single player</span></div>'+
+ '</section><div class="login-copyright">SALTWATER <span>·</span> FICTIONAL CITY-STATE</div></main>';
+}
 function consolePage(){
  return pageHead("BP40 · PLAYER INTERFACE","Player command console","Sign in with your private player access key, then send commands to the existing Saltwater game runtime.","RENDER PLAYER API")+
+ if(!playerCredential)return loginPage();
  note("Single-player sign-in","Enter the private access key you configured in Render. The key is sent only to the player API over HTTPS; the returned short-lived session credential stays in this page's memory and is not saved in browser storage. Refreshing the page requires signing in again.")+
  '<form id="player-signin-form" class="record-search-form"><label for="player-access-key">Player access key</label><div class="record-search-controls"><input id="player-access-key" type="password" minlength="32" maxlength="256" autocomplete="current-password" placeholder="Enter your private access key" required><button class="primary-btn" type="submit">Sign in</button></div><div id="player-signin-status" class="record-search-status" role="status">'+(playerCredential?"Player session is active in this page.":"Not signed in.")+'</div></form>'+
  '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP host","RENDER","Standalone player API")+metric("Session","IN MEMORY","Short-lived bearer credential")+'</div>'+
@@ -525,9 +539,9 @@ async function signOutPlayer(){
   S.playerIdentity=null;
   if(status)status.textContent="Signed out. The server session has been revoked.";
   if(output)output.textContent="saltwater > session\nSigned out. Sign in again to continue.";
-  if(S.page==="player-home")go("console");
+  go("console");
  }catch(error){
-  if(response&&response.status===401){playerCredential=null;S.playerIdentity=null;if(S.page==="player-home")go("console");}
+  if(response&&response.status===401){playerCredential=null;S.playerIdentity=null;go("console");}
   if(status)status.textContent="Sign-out could not be confirmed. The session may remain active until expiry.";
   if(output)output.textContent="saltwater > session\nSign-out could not be confirmed.";
  }finally{
@@ -620,6 +634,8 @@ function bp41InboxPage(){
 }
 
 function render(){
+ if(!playerCredential&&S.page!=="console"){S.page="console";if(location.hash!=="#console")history.replaceState(null,"","#console");}
+ document.body.classList.toggle("auth-locked",!playerCredential);
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
  else if(p==="map"){title="Master city map";out=mapPage()}
@@ -699,8 +715,8 @@ $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
 $("sidebar-scrim").onclick=()=>$("sidebar").classList.remove("open");
 function validRoute(id){return id==="home"||id==="player-home"||id==="map"||id==="records"||id==="reports-notifications"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="academy"||id==="console"||id==="tests"||Boolean(byId[id])||id.startsWith("academy-school~")||id.startsWith("academy-panel~")||id.startsWith("academy-topic~")||id.startsWith("section~")||id.startsWith("section-detail~")}
-function syncRoute(){const id=location.hash.slice(1);if(validRoute(id)){S.page=id;render();nav()}}
+function syncRoute(){const id=location.hash.slice(1);if(!playerCredential){S.page="console";if(location.hash!=="#console")history.replaceState(null,"","#console");render();return}if(validRoute(id)){S.page=id;render();nav()}}
 window.addEventListener("popstate",syncRoute);
 window.addEventListener("hashchange",syncRoute);
-const initialRoute=location.hash.slice(1);if(validRoute(initialRoute))S.page=initialRoute;
+const initialRoute=location.hash.slice(1);if(playerCredential&&validRoute(initialRoute))S.page=initialRoute;else S.page="console";
 nav();render();
