@@ -700,6 +700,9 @@ class PlayerCommandInterface:
                     arguments[1], arguments[2], arguments[3]))
             if action == "show":
                 return CommandResult(True, self.investigation_service.show(arguments[1]))
+            if action == "report":
+                return CommandResult(True, self.investigation_service.show_report(
+                    arguments[1], arguments[2]))
             if action == "lead":
                 return CommandResult(True, self.investigation_service.add_lead(
                     arguments[1], arguments[2], arguments[3], arguments[4]))
