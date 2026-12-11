@@ -1509,3 +1509,10 @@ New partial evidence has been recorded for sign-in throttling (SEC-AT-039), emer
 BP42 focused verification #48784771382 completed SUCCESS. BP42 focused disposable PostgreSQL acceptance #48784572483 completed SUCCESS. The broader PKG-001 workflow #48783813640 passed its BP06 population-cap step but later failed in a separate BP10 NPC patrol authorization integration test; it is not recorded as a successful full run.
 
 **Release decision:** BP42 remains PARTIAL / NOT VERIFIED. No production Neon migration, data write, credential change or production deployment was performed as part of these BP42 changes. The remaining 31 open gaps and 109 partial criteria must be implemented or fully evidenced and tested before production release or VERIFIED status.
+
+
+## 140. BP42-AT-03/10/13 — configured sensitive-action step-up evidence — 2026-12-11
+
+SEC-AT-087 now has PARTIAL_EVIDENCE from the configured step-up gate recorded in section 136. The same strong-session requirement protects any sensitive action explicitly placed in the step-up action set; a valid permission grant alone does not allow a standard-strength session to proceed. Positive/negative authorization and persisted PostgreSQL session-strength tests passed in BP42 focused verification #48784433307 and disposable PostgreSQL acceptance #48784572483.
+
+A confirmation UI and a complete approved production action list are still absent, so this criterion is not VERIFIED.
