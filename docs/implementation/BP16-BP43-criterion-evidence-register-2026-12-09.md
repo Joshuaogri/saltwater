@@ -2,7 +2,7 @@
 
 **Purpose:** Map every original INV-AT criterion to a version-controlled BP43 evidence definition and its current reproducible execution disposition. This register preserves PARTIAL work and explicit NOT APPLICABLE scope decisions; neither is counted as PASS.
 
-**Current disposition:** 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE (120 historical criteria). These totals are taken from the criterion rows below; NOT APPLICABLE items are excluded from the active compact scope and are not counted as passes.
+**Current disposition:** 87 PASS, 24 PARTIAL, 9 NOT APPLICABLE (120 historical criteria). These totals are taken from the criterion rows below; NOT APPLICABLE items are excluded from the active compact scope and are not counted as passes.
 
 **Source of truth:** `docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md`.
 
@@ -140,4 +140,4 @@ PASS rows below reference the relevant passing run. PARTIAL rows remain open; NO
 | BP43-BP16-INV-119 | INV-AT-119 — A completed investigation can be audited from source, through actions and decisions, to its summary without missing provenance. | PARTIAL | `BP16 focused and disposable PostgreSQL integration; see blocker notes` | No passing run recorded for the complete criterion; retain only the compact NPC/player safety and owner-boundary behaviour. | Simplified active scope: complete one integrated NPC/player acceptance path using existing owner interfaces; no separate subsystem or player-facing workflow is required. |
 | BP43-BP16-INV-120 | INV-AT-120 — No acceptance test is marked passed until reproducible evidence is linked under BP-43. | PASS | `docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md + tests/pkg001/test_bp16_bp43_evidence_reconciliation.py` | [Fast-feedback run 48324022268](https://github.com/Joshuaogri/saltwater/actions/runs/48324022268) | All 120 original criteria now have a BP43 TestDefinition and TestResult; PASS rows link successful reproducible runs and PARTIAL/BLOCKED rows remain explicitly non-passing. Fast-feedback run 48324022268 passed the complete BP43 reconciliation test. |
 
-**Disposition totals:** 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED (120 historical IDs). A PASS requires criterion-specific evidence; partial work remains open and approved out-of-scope items do not create duplicate BP16 systems.
+**Disposition totals:** 87 PASS, 24 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED (120 historical IDs). A PASS requires criterion-specific evidence; partial work remains open and approved out-of-scope items do not create duplicate BP16 systems.
