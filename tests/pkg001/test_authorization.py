@@ -165,6 +165,35 @@ class AuthorizationTests(unittest.TestCase):
             "opaque-valid-session", reveal_trigger="bingo", **base
         ).allowed)
 
+    def test_broad_read_grants_cannot_override_hidden_truth_firewall(self):
+        broad_grants = self.grants + (
+            Grant("read", "hidden_truth/*", "ordinary_gameplay", Effect.ALLOW,
+                  principal_kind=PrincipalKind.PLAYER),
+            Grant("read_hidden_truth", "hidden_truth/*", "ordinary_gameplay", Effect.ALLOW,
+                  principal_kind=PrincipalKind.PLAYER),
+            Grant("reveal_hidden_truth", "hidden_truth/*", "player_requested_reveal", Effect.ALLOW,
+                  principal_kind=PrincipalKind.PLAYER),
+        )
+        auth = AuthorizationService(FakeVerifier(self.session), self.audit, broad_grants)
+        for action in ("read", "read_hidden_truth", "search"):
+            decision = auth.decide(
+                "opaque-valid-session", action=action,
+                resource="hidden_truth/checkpoint",
+                purpose="ordinary_gameplay", now=self.now,
+            )
+            self.assertFalse(decision.allowed, action)
+            self.assertEqual(decision.reason, "hidden_truth_requires_exact_player_trigger")
+        self.assertFalse(auth.decide(
+            "opaque-valid-session", action="reveal_hidden_truth",
+            resource="hidden_truth/checkpoint", purpose="player_requested_reveal",
+            now=self.now, reveal_trigger="Bingo",
+        ).allowed)
+        self.assertTrue(auth.decide(
+            "opaque-valid-session", action="reveal_hidden_truth",
+            resource="hidden_truth/checkpoint", purpose="player_requested_reveal",
+            now=self.now, reveal_trigger="bingo",
+        ).allowed)
+
     def test_non_player_cannot_reveal_hidden_truth(self):
         service_session = VerifiedSession(**{
             **{name: getattr(self.session, name) for name in self.session.__dataclass_fields__},
