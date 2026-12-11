@@ -3093,6 +3093,9 @@ class PlayerCommandInterface:
                         if self._bp42_allowed(
                             "read", f"interview:{item.interview_id}", "interview_list"
                         )
+                        and self._bp42_allowed(
+                            "read", f"case:{item.case_id}", "interview_list"
+                        )
                     )
                 if not records:
                     return CommandResult(True, "No accessible interviews have been recorded.")
