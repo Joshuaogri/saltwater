@@ -43,7 +43,7 @@ The left navigation contains exactly BP01–BP15, each with its consolidated own
 
 Specialist views are nested under the correct active owner, not presented as additional blueprint divisions:
 
-- **BP02 — Connected city map:** one continuous city-wide map built from the canonical BP02 coordinates, road graph, district/neighbourhood boundaries, parcels and landmarks. It has light/dark themes, selectable layers, zoom/full-screen controls, clickable roads and parcels, district/neighbourhood profiles and landmark selection. The detailed Master City Atlas v2 remains linked for its 1,474 building footprints and full property/building registers. Players are not sent to the source repository.
+- **BP02 — Connected city map:** one continuous city-wide map built from the canonical BP02 coordinates, road graph, district/neighbourhood boundaries, parcels and landmarks. It has light/dark themes, selectable layers, zoom/full-screen controls, an optional isometric 3D-style view, clickable roads and parcels, district/neighbourhood profiles and landmark selection. The detailed Master City Atlas v2 remains linked for its 1,474 building footprints and full property/building registers. Players are not sent to the source repository.
 - **BP04 — Property & premises:** property/building/premises inventory and links to canonical map context.
 - **BP04 — Business directory:** business identities, sector catalogue, establishments, operating sites and canon minimum.
 - **BP04 — Organisations:** public bodies, healthcare, education, transport, logistics, utilities and civic institutions.
@@ -126,3 +126,6 @@ The API searches record identifiers, display names, district/parent references a
 This is not yet an all-domain searchable registry. People, households, properties and property lifecycle, businesses, organisations, police personnel, units, incidents, crime, cases, evidence, custody, justice, runtime and player records are not connected to this endpoint. They must be reconciled to authoritative source tables and receive explicit least-privilege grants before being added. Hidden investigation truth, simulation events and archived source material remain excluded.
 
 The Neon read-only login and encrypted Vercel environment variable have been provisioned. No production game records, migrations, imports or seeds were changed.
+
+
+The optional isometric 3D-style map view is a presentation transform of the same 2D canonical BP02 geometry. It does not invent building heights or terrain elevation; all canonical IDs and source coordinates remain unchanged.
