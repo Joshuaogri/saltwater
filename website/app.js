@@ -1038,7 +1038,6 @@ function setupCityAreaProfiles(index){
   if(!shape)return;
   shape.dataset.cityAreaType="neighbourhood";shape.dataset.cityAreaId=item.id;shape.style.cursor="pointer";
   shape.setAttribute("aria-label",item.name+" neighbourhood boundary");
-  shape.addEventListener("click",event=>{event.stopPropagation();showArea("Neighbourhood",item,shape)});
  });
  // District map panels are the eight pale-green map rectangles; clicking an unoccupied area selects its district.
  const districtRects=Array.from(svg.querySelectorAll('rect[fill="#edf1e9"][stroke="#657d83"]'));
@@ -1049,10 +1048,23 @@ function setupCityAreaProfiles(index){
   const rect=districtRects.find(r=>{const x=Number(r.getAttribute("x")),y=Number(r.getAttribute("y")),w=Number(r.getAttribute("width"));return box.x>=x-8&&box.x<=x+w&&y>=box.y});
   if(!rect)return;
   rect.dataset.cityAreaType="district";rect.dataset.cityAreaId=item.id;rect.style.cursor="pointer";
-  rect.addEventListener("click",()=>showArea("District",item,rect));
   heading.dataset.cityAreaType="district";heading.dataset.cityAreaId=item.id;heading.style.cursor="pointer";
-  heading.addEventListener("click",()=>showArea("District",item,rect));
+  heading.dataset.cityAreaType="district";heading.dataset.cityAreaId=item.id;heading.style.cursor="pointer";
  });
+ svg.addEventListener("click",event=>{
+  const target=event.target;
+  if(target&&target.dataset&&target.dataset.cityAreaType){
+   const id=target.dataset.cityAreaId;
+   if(target.dataset.cityAreaType==="neighbourhood"){const item=neighbourhoods.find(x=>x.id===id);if(item)showArea("Neighbourhood",item,target);return}
+   if(target.dataset.cityAreaType==="district"){const item=districtById.get(id);const shape=districtRects.find(x=>x.dataset.cityAreaId===id);if(item)showArea("District",item,shape);return}
+  }
+  let point;
+  try{point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;point=point.matrixTransform(svg.getScreenCTM().inverse())}catch(_){return}
+  const areaPath=boundaryPaths.find(path=>{try{return path.isPointInFill(point)}catch(_){return false}});
+  if(areaPath){const item=neighbourhoods.find(x=>x.id===areaPath.dataset.cityAreaId);if(item){showArea("Neighbourhood",item,areaPath);return}}
+  const rect=districtRects.find(x=>{const b=x.getBBox();return point.x>=b.x&&point.x<=b.x+b.width&&point.y>=b.y&&point.y<=b.y+b.height});
+  if(rect){const item=districtById.get(rect.dataset.cityAreaId);if(item)showArea("District",item,rect)}
+ },true);
  close.onclick=()=>{profile.hidden=true;highlight(null)};
 }
 function setupCityExplorerIndex(){
@@ -1099,7 +1111,9 @@ function setupCityExplorerIndex(){
  category.onchange=render;filter.oninput=render;
  fetch("./assets/city-explorer-index.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Index HTTP "+r.status);return r.json()}).then(data=>{
   index=data;
-  setupCityAreaProfiles(index);
+  const atlas=$("map-image");
+  if(atlas&&atlas.contentDocument)setupCityAreaProfiles(index);
+  else if(atlas)atlas.addEventListener("load",()=>setupCityAreaProfiles(index),{once:true});
   const expected={districts:8,neighbourhoods:24,roads:42,landmarks:18};
   for(const [key,count] of Object.entries(expected)){if((data.counts||{})[key]!==count)throw new Error("Unexpected "+key+" count in canonical index")}
   render();
