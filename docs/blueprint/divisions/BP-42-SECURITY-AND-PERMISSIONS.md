@@ -692,11 +692,11 @@ Regression coverage proves a permitted question-only projection and export denia
 
 BP25 now exposes `prepare_action_output` for arrest, warrant and search records. It derives the protected resource and linked references from the canonical record type, then uses the shared BP42 projection gate for record-level read/export, independent source checks and per-field permissions. The adapter covers the three BP25 record types without duplicating their lifecycle logic.
 
-Regression coverage proves an arrest-record projection and denial of export without a distinct export grant. The BP25 suite is included in focused BP42 verification. Warrant/search mutation, execution, seizure and other derivative outputs remain separate owning-service integration work. No production Neon operation was performed.
+Regression coverage proves an arrest-record projection and denial of export without a distinct export grant. The BP25 suite is included in focused BP42 verification, which passed on commit `3aab009a1ec5b13bc896d3c23da53429195eb237` in [run 48678744337](https://github.com/Joshuaogri/saltwater/actions/runs/48678744337). Warrant/search mutation, execution, seizure and other derivative outputs remain separate owning-service integration work. No production Neon operation was performed.
 
 
 ## 56. BP26 custody and detention disclosure authorization integration
 
 BP26 now exposes `prepare_custody_output` for custody-record projections. It requires a BP42 custody-level read/export decision, independent read permission for the linked case, arrest, person, facility, cell, receiving custodian and each contact reference, plus per-field grants. This keeps welfare-check and detention details behind the custody record boundary.
 
-Regression coverage proves a permitted status-only projection and denial of export without separate export authority. The BP26 suite is included in focused BP42 verification. Custody intake, welfare-check mutation, contact, transfer, release and any external custody interface remain separate authorised-route work. No production Neon operation was performed.
+Regression coverage proves a permitted status-only projection and denial of export without separate export authority. The BP26 suite is included in focused BP42 verification, which passed on commit `3590107f8f62ddc6cc1541246d75d27797abdd0e` in [run 48678861742](https://github.com/Joshuaogri/saltwater/actions/runs/48678861742). Custody intake, welfare-check mutation, contact, transfer, release and any external custody interface remain separate authorised-route work. No production Neon operation was performed.
