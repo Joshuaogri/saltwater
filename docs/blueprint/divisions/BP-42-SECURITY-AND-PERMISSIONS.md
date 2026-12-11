@@ -1303,3 +1303,12 @@ If either trusted host input is absent, the application supplies an explicit den
 **Verification:** application-composition tests cover the BP03/BP36/BP42 wiring, canonical service actor, trusted credential forwarding and default-deny behaviour. Saltwater fast feedback **#48774879049**, BP42 focused verification **#48774879069**, and BP42 disposable PostgreSQL acceptance **#48774879111** all completed SUCCESS on commit `4b87da4600667904a8389192756b5e384d892eb1`.
 
 **Operational boundary:** the code path is now integrated and tested, but the actual host must still provide its authoritative NPC-to-person resolver and Director credential. Until those are configured, NPC interview citations remain denied by design. No NPC identity is guessed, no credential is embedded, and no production Neon access, migration, upload, database write or deployment was performed. This closes the inspected BP19 application-composition gap; it does not close the full NPC Director consumer inventory or BP42-AT-08/13 globally.
+
+
+## 114. BP42-AT-10/13 — BP41 mailbox BP38 actor propagation — 2026-12-11
+
+A live-interface review found that BP41's in-memory mailbox tests had not enforced the stricter BP38 PostgreSQL method signatures. The mailbox now passes the authenticated canonical player actor to all four record-list calls, and passes `authorization_actor_ref` to every create/correct call. The separate persisted BP38 actor label remains `player` for player-authored records, while the canonical `player:<uuid>` identity is used for BP42 authorization. NPC Director-created messages and notifications pass the Director actor as both the recorded service actor and authorization actor.
+
+Added a strict record-store contract regression that requires the actor keyword on list operations and the authorization actor on all writes. It exercises player send, NPC receipt, Director notification, sent/inbox/notification listing, mark-read and archive. BP41 focused verification **#48775566926** completed SUCCESS on commit `87246c02c88108ab3590f338e34878cfcff4b2f2`.
+
+**Scope:** this closes the inspected BP41-to-BP38 adapter mismatch and verifies the relevant call contract. It does not certify every BP41 notification producer or every BP38 consumer across the 44 divisions. No production Neon access, migration, upload, database write, credential change or deployment was performed.
