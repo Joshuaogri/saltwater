@@ -1,0 +1,143 @@
+"""NPC-led Academy recruitment workflow.
+
+Submission is routed to a staffed Academy HR NPC. HR recommends; the Academy
+Head NPC alone makes the final decision. This service deliberately delegates
+persistence, NPC identity/authority, and appointment to trusted adapters.
+It never creates NPC identities or bypasses the canonical appointment guard.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Any, Protocol
+
+
+class AcademyWorkflowError(RuntimeError):
+    """The Academy recruitment workflow could not safely progress."""
+
+
+@dataclass(frozen=True, slots=True)
+class HRRecommendation:
+    outcome: str
+    rationale: str
+    evidence_refs: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class HeadDecision:
+    outcome: str
+    rationale: str
+
+
+class AcademyRecruitmentRepository(Protocol):
+    def get_submitted_application(self, application_id: str) -> dict | None: ...
+    def enqueue_for_hr(self, application_id: str, *, due_at: datetime, idempotency_key: str) -> None: ...
+    def record_hr_recommendation(self, application_id: str, *, npc_ref: str, recommendation: HRRecommendation, recorded_at: datetime) -> None: ...
+    def record_head_decision(self, application_id: str, *, npc_ref: str, decision: HeadDecision, recorded_at: datetime) -> None: ...
+
+
+class AcademyStaffDirectory(Protocol):
+    def resolve_active_npc(self, role: str) -> str | None: ...
+
+
+class AcademyHRNPC(Protocol):
+    def review(self, application: dict, *, npc_ref: str) -> HRRecommendation: ...
+
+
+class AcademyHeadNPC(Protocol):
+    def decide(self, application: dict, recommendation: HRRecommendation, *, npc_ref: str) -> HeadDecision: ...
+
+
+class RecruitAppointment(Protocol):
+    def appoint_after_academy_approval(self, application_id: str, *, academy_head_ref: str, idempotency_key: str) -> Any: ...
+
+
+class AcademyRecruitmentWorkflow:
+    """Coordinate one submitted application through HR and Academy Head NPCs."""
+
+    HR_ROLE = "academy_hr_officer"
+    HEAD_ROLE = "academy_head"
+    DECISIONS = frozenset({"accept", "reject"})
+    RECOMMENDATIONS = frozenset({"recommend_accept", "recommend_reject", "refer"})
+
+    def __init__(self, repository: AcademyRecruitmentRepository,
+                 staff: AcademyStaffDirectory, hr_npc: AcademyHRNPC,
+                 head_npc: AcademyHeadNPC, appointment: RecruitAppointment,
+                 *, decision_window: timedelta = timedelta(hours=24)):
+        if decision_window != timedelta(hours=24):
+            raise ValueError("Academy recruitment decision deadline must remain 24 hours")
+        self.repository = repository
+        self.staff = staff
+        self.hr_npc = hr_npc
+        self.head_npc = head_npc
+        self.appointment = appointment
+        self.decision_window = decision_window
+
+    @staticmethod
+    def _now(value: datetime | None) -> datetime:
+        result = value or datetime.now(timezone.utc)
+        if result.tzinfo is None or result.utcoffset() is None:
+            raise ValueError("workflow timestamps must be timezone-aware")
+        return result.astimezone(timezone.utc)
+
+    def application_submitted(self, application_id: str, *, submitted_at: datetime | None = None) -> datetime:
+        if not isinstance(application_id, str) or not application_id.strip():
+            raise ValueError("application_id is required")
+        application = self.repository.get_submitted_application(application_id)
+        if application is None or application.get("decision_status") != "pending":
+            raise AcademyWorkflowError("only a saved pending application can enter Academy HR review")
+        submitted = self._now(submitted_at or datetime.fromisoformat(application["submitted_at"]))
+        due_at = submitted + self.decision_window
+        self.repository.enqueue_for_hr(
+            application_id, due_at=due_at,
+            idempotency_key=f"academy-hr-intake:{application_id}",
+        )
+        return due_at
+
+    def process_application(self, application_id: str, *, now: datetime | None = None) -> str:
+        """Run HR review, Head decision, and guarded appointment in that order.
+
+        The repository methods must be append-only/idempotent. Missing NPC
+        staffing or a referral leaves the application queued for retry.
+        """
+        instant = self._now(now)
+        application = self.repository.get_submitted_application(application_id)
+        if application is None:
+            raise AcademyWorkflowError("application not found")
+        status = application.get("academy_workflow_status", "awaiting_hr")
+        if status in {"accepted", "rejected", "appointed"}:
+            return status
+
+        hr_ref = self.staff.resolve_active_npc(self.HR_ROLE)
+        if not hr_ref:
+            return "awaiting_hr_staff"
+        recommendation = self.hr_npc.review(application, npc_ref=hr_ref)
+        if not isinstance(recommendation, HRRecommendation) or recommendation.outcome not in self.RECOMMENDATIONS:
+            raise AcademyWorkflowError("Academy HR NPC returned an invalid recommendation")
+        self.repository.record_hr_recommendation(
+            application_id, npc_ref=hr_ref, recommendation=recommendation,
+            recorded_at=instant,
+        )
+        if recommendation.outcome == "refer":
+            return "awaiting_hr_follow_up"
+
+        head_ref = self.staff.resolve_active_npc(self.HEAD_ROLE)
+        if not head_ref:
+            return "awaiting_academy_head"
+        # Reload after HR's append-only update so the Head sees the recorded file.
+        reviewed_application = self.repository.get_submitted_application(application_id)
+        decision = self.head_npc.decide(reviewed_application, recommendation, npc_ref=head_ref)
+        if not isinstance(decision, HeadDecision) or decision.outcome not in self.DECISIONS:
+            raise AcademyWorkflowError("Academy Head NPC returned an invalid final decision")
+        self.repository.record_head_decision(
+            application_id, npc_ref=head_ref, decision=decision,
+            recorded_at=instant,
+        )
+        if decision.outcome == "reject":
+            return "rejected"
+
+        self.appointment.appoint_after_academy_approval(
+            application_id, academy_head_ref=head_ref,
+            idempotency_key=f"academy-approved-appointment:{application_id}",
+        )
+        return "appointed"
