@@ -52,7 +52,12 @@ class BP28PlayerCommandTests(unittest.TestCase):
         self.assertTrue(shown.ok, shown.message)
 
         self.interface.set_bp42_authorizer(
-            lambda action, resource, purpose: action == "bp28.court.material"
+            lambda action, resource, purpose: (
+                action == "bp28.court.material"
+                or (action == "read" and resource in {
+                    "court:CP-SECURE", "case:CASE-1", "person:PERSON-1"
+                })
+            )
         )
         denied_material = self.interface.execute(
             'court material CP-SECURE EVIDENCE-SECURE ADMITTED "Admit evidence"'
