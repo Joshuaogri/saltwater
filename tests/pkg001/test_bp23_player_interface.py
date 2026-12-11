@@ -80,7 +80,7 @@ class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
         )
         self.assertFalse(denied.ok)
         self.assertIn("BP42 access denied", denied.message)
-        self.assertEqual(self.interface._exhibits["EX-TRANSFER"].custody[-1].kind, "INITIAL_CUSTODY")
+        self.assertEqual(self.interface._exhibits["EX-TRANSFER"].current_custodian_ref, "CUSTODIAN-1")
 
 
 if __name__ == "__main__":
