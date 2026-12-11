@@ -183,6 +183,13 @@ jobs:
               throw new Error("City Explorer did not focus the selected atlas label");
             }
 
+            // Verify Universal Location Search indexes canonical atlas labels and identifies their type.
+            await page.locator("#universal-location-query").fill("Westgate");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText("District", { exact: true }).waitFor({ state: "visible" });
+            await page.locator("#universal-location-results").getByRole("button", { name: /Westgate/ }).first().waitFor({ state: "visible" });
+            console.log("PASS: Universal Location Search finds atlas labels and classifies district results.");
+
             // Verify the Property Explorer uses only the existing read-only BP04 lookup.
             await page.unroute("**/api/player/command");
             const propertyCommands = [];
