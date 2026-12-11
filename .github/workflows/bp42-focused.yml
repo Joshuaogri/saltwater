@@ -33,6 +33,7 @@ on:
       - "runtime/bp11_operator_console.py"
       - "runtime/bp11_dispatch_board.py"
       - "runtime/application.py"
+      - "runtime/player_interface.py"
       - "tests/pkg001/test_bp42_game_access.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_redaction.py"
@@ -94,7 +95,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp32_training.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp32_training.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP41 notification and report authorization tests
