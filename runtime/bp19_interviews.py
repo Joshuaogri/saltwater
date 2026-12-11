@@ -358,3 +358,49 @@ class PostgresInterviewStore:
             ),
         )
         return interview
+
+
+
+class BP19AccessError(PermissionError):
+    """Interview information disclosure was denied."""
+
+
+def prepare_interview_output(policy, *, actor, interview: Interview,
+                             action: str, purpose: str,
+                             fields: tuple[str, ...]) -> dict:
+    """Project interview records only after BP42 record, participant and source checks."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP19AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(interview, Interview):
+        raise BP19AccessError("a canonical interview record is required")
+    if action not in {"read", "export"}:
+        raise BP19AccessError("unsupported interview output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP19AccessError("a declared interview access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP19AccessError("an explicit unique field projection is required")
+    payload = asdict(interview)
+    if any(name not in payload for name in fields):
+        raise BP19AccessError("requested interview field is not part of the record")
+    sources = tuple(dict.fromkeys(
+        tuple(interview.participants)
+        + tuple(turn.source_ref for turn in interview.turns if turn.source_ref)
+    ))
+    try:
+        policy.require(actor, action=action,
+                       resource=f"interview:{interview.interview_id}", purpose=purpose)
+        if sources:
+            policy.require_sources(
+                actor, sources, action="read", purpose=f"{purpose}:source",
+            )
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="interview.read_field",
+            resource=f"interview:{interview.interview_id}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP19AccessError("BP42 denied interview disclosure") from exc
