@@ -484,8 +484,8 @@ function loginPage(){
  '</section><div class="login-copyright">SALTWATER <span>·</span> FICTIONAL CITY-STATE</div></main>';
 }
 function consolePage(){
- return pageHead("BP40 · PLAYER INTERFACE","Player command console","Sign in with your private player access key, then send commands to the existing Saltwater game runtime.","RENDER PLAYER API")+
  if(!playerCredential)return loginPage();
+ return pageHead("BP40 · PLAYER INTERFACE","Player command console","Sign in with your private player access key, then send commands to the existing Saltwater game runtime.","RENDER PLAYER API")+
  note("Single-player sign-in","Enter the private access key you configured in Render. The key is sent only to the player API over HTTPS; the returned short-lived session credential stays in this page's memory and is not saved in browser storage. Refreshing the page requires signing in again.")+
  '<form id="player-signin-form" class="record-search-form"><label for="player-access-key">Player access key</label><div class="record-search-controls"><input id="player-access-key" type="password" minlength="32" maxlength="256" autocomplete="current-password" placeholder="Enter your private access key" required><button class="primary-btn" type="submit">Sign in</button></div><div id="player-signin-status" class="record-search-status" role="status">'+(playerCredential?"Player session is active in this page.":"Not signed in.")+'</div></form>'+
  '<div class="metric-grid">'+metric("PKG-005 runtime","EXISTING","Authenticated game command runtime")+metric("PKG-006 adapter","EXISTING","Trusted host adapter")+metric("HTTP host","RENDER","Standalone player API")+metric("Session","IN MEMORY","Short-lived bearer credential")+'</div>'+
@@ -681,7 +681,7 @@ function render(){
   const form=$("bp41-compose-form");if(form){form.onsubmit=sendBp41Message;loadBp41Directory()}
   if(["inbox","sent","archive","notifications"].includes(S.bp41View||"inbox"))loadBp41Folder();
  }
- if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
+ if(p==="console"){const signin=$("player-signin-form");if(signin)signin.onsubmit=signInPlayer;const command=$("player-command-form");if(command)command.onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
  if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;const application=$("recruit-application-form");if(application)application.onsubmit=submitRecruitApplication;}
 }
 async function submitRecruitApplication(event){
