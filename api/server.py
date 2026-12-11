@@ -35,7 +35,6 @@ from runtime.security import AuthorizationService, SecurityAuditRecord, Principa
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.academy_recruitment import (
-    ACADEMY_HR_QUEUE_REFERENCE, academy_application_reference,
     academy_application_record_references, initial_academy_review_fields,
 )
 
