@@ -11,7 +11,6 @@ from typing import Callable
 
 from runtime.academy_recruitment import (
     ACADEMY_HR_QUEUE_REFERENCE,
-    academy_application_reference,
     HRRecommendation,
     HeadDecision,
 )
@@ -52,24 +51,34 @@ class PostgresAcademyRecruitmentRepository:
         if not isinstance(application_id, str) or not application_id.strip():
             raise ValueError("application_id is required")
         try:
+            # Only applications carrying the pending Academy queue reference are
+            # discoverable by the Director. This avoids collection-wide access
+            # to unrelated serving-personnel files.
             records = self.record_store.find_by_reference(
-                academy_application_reference(application_id),
+                ACADEMY_HR_QUEUE_REFERENCE,
                 actor_ref=self.actor_ref,
             )
         except (RecordStoreError, ValueError) as exc:
             raise AcademyPersonnelFileError("Academy application lookup was denied or invalid") from exc
-        matches = tuple(
-            item for item in records
-            if item.owner_domain == self.OWNER_DOMAIN
-            and item.record_type == self.RECORD_TYPE
-        )
+        matches = []
+        for item in records:
+            if item.owner_domain != self.OWNER_DOMAIN or item.record_type != self.RECORD_TYPE:
+                continue
+            payload = item.payload()
+            applications = payload.get("applications", [])
+            if isinstance(applications, list) and any(
+                isinstance(application, dict)
+                and application.get("academy_application_id") == application_id
+                for application in applications
+            ):
+                matches.append(item)
         if not matches:
             raise AcademyPersonnelFileError(
-                "application does not resolve to an existing Police Personnel File"
+                "application does not resolve to a queued Police Personnel File"
             )
         if len(matches) != 1:
             raise AcademyPersonnelFileError(
-                "application resolves to duplicate Police Personnel Files"
+                "application resolves to duplicate queued Police Personnel Files"
             )
         return matches[0]
 
