@@ -85,7 +85,7 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
         self.assertIn("Civic Road [SEG-B] — NODE-B → NODE-C — 60 m", result)
         self.assertIn("Road graph version: SW-GEO-V1", result)
         self.assertIn("No simulation time advanced", result)
-        self.assertNotIn("ETA", result)
+        self.assertIn("ETA was inferred", result)
         self.assertEqual(self.resolver.seen_ticks, [17, 17])
 
     def test_walk_mode_is_read_only_and_uses_pedestrian_edges(self):
