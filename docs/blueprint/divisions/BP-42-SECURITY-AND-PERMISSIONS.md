@@ -1020,3 +1020,12 @@ Tests verify that an NPC answer is accepted only when the independent source aut
 **Verification:** BP42 focused workflow [#48754692872](https://github.com/Joshuaogri/saltwater/actions/runs/48754692872) completed SUCCESS, including the NPC interview knowledge/input-minimisation tests, BP36 durable social-context tests and BP09/BP14 hidden-truth tests.
 
 **Remaining limitation:** the callback is now mandatory for disclosure but still must be connected to the authoritative BP03 per-person knowledge projection in the production NPC Director composition. The code does not invent that credential/provider or accept the response generator's self-declared source list as proof. AT08/10/13/14 remain PARTIAL. No production Neon access, migration, upload, database write or credential change was performed.
+## 89. BP42-AT-08/13/14 — mandatory NPC source-authorizer integration seam — 2026-12-11
+
+Completed the BP19 integration contract identified in section 88: `npc_source_authorizer` is now a first-class optional dependency on the player interface, application factory and authenticated player runtime. Although optional at composition time, it is mandatory at the `npc-turn` disclosure boundary. If it is absent, the responder is not invoked. If present, every claimed known source is checked for the exact NPC and current simulation tick; any non-true result or exception prevents the answer from being recorded. This avoids treating a response generator's self-declared source list as authorization.
+
+The BP42 workflow includes tests for application forwarding, the no-authorizer fail-closed path, per-source approval, prompt minimisation and hidden-truth namespace denial.
+
+**Verification:** BP42 focused workflow [#48754692872](https://github.com/Joshuaogri/saltwater/actions/runs/48754692872) completed SUCCESS.
+
+**Remaining limitation:** the production composition still needs to supply a validator that resolves each `npc:` reference to its canonical BP03 person and queries that person's actual knowledge projection under the NPC Director's BP42 service authority. The interface deliberately fails closed until that trusted provider is connected. No production Neon access, migration, upload, database write or credential change was performed.
