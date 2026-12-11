@@ -1416,3 +1416,10 @@ The legacy ledger now has 95 `PARTIAL_EVIDENCE` rows and 47 `MAPPED_NOT_RECONCIL
 The legacy register now has 97 `PARTIAL_EVIDENCE` rows and 45 `MAPPED_NOT_RECONCILED` rows. Added references to BP30's independent-execution identity checks, fail-closed database resolver, conflicted-reviewer rejection, appointed-reviewer requirement and delegated substitution controls. BP42 focused verification **#48779681746** passed the BP30 authority-gate and governance test groups.
 
 This is evidence for selected separation-of-duties and conflict controls, not a claim that every police approval, emergency, procurement or disciplinary workflow has been audited.
+
+
+## 129. BP42-AT-02/07/14 — scoped authority and governance lifecycle evidence mapped — 2026-12-11
+
+The legacy register now has 99 `PARTIAL_EVIDENCE` rows and 43 `MAPPED_NOT_RECONCILED` rows. Added BP30 authority-gate evidence that grants are restricted to the named holder, action, investigation scope and effective tick, and that revocation takes effect at its recorded tick. Governance tests also cover future decisions remaining inactive, approved decisions becoming active, revocation preventing reactivation and durable authority being queried on each governed action.
+
+This supports partial evidence for acting/specialist authority scope and governance lifecycle. It does not close the full acting-appointment matrix or BP42 policy authorship, review ownership and approval process.
