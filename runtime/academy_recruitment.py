@@ -277,7 +277,22 @@ class AcademyRecruitmentWorkflow:
                 recorded_at=instant,
             )
             if recommendation.outcome == "refer":
-                return "awaiting_hr_follow_up"
+                # The player-facing recruitment workflow must end in the
+                # Commandant's accept/reject decision, not an indefinite
+                # Registrar follow-up state. Convert a legacy/custom referral
+                # into a negative HR recommendation; the Commandant still
+                # independently makes and records the final decision.
+                recommendation = HRRecommendation(
+                    "recommend_reject",
+                    "Registrar follow-up is not available in the recruit application workflow. "
+                    "The application is referred to the Academy Commandant for a final decision; "
+                    "the Registrar has not made the final decision.",
+                    recommendation.evidence_refs,
+                )
+                self.repository.record_hr_recommendation(
+                    application_id, npc_ref=hr_ref, recommendation=recommendation,
+                    recorded_at=instant,
+                )
 
         head_ref = self.staff.resolve_active_npc(self.HEAD_ROLE)
         if not head_ref:
