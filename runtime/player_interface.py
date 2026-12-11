@@ -93,6 +93,7 @@ class PlayerCommandInterface:
                  chief_appointment: Any | None = None,
                  investigation_service: PostgresBP16PlayerService | None = None,
                  npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
+                 npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
                  training_record_store: Any | None = None,
@@ -110,6 +111,7 @@ class PlayerCommandInterface:
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
         self.npc_interview_responder = npc_interview_responder
+        self.npc_source_authorizer = npc_source_authorizer
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
@@ -3317,6 +3319,8 @@ class PlayerCommandInterface:
             if action == "npc-turn":
                 if self.npc_interview_responder is None:
                     return CommandResult(False, "NPC Director interview response is not connected.")
+                if self.npc_source_authorizer is None:
+                    return CommandResult(False, "NPC source authorization is not connected.")
                 _, _, npc_ref, kind, question = arguments
                 if not npc_ref.startswith("npc:"):
                     return CommandResult(False, "NPC speaker must use an npc: reference.")
@@ -3332,13 +3336,23 @@ class PlayerCommandInterface:
                     )
                     if not isinstance(response, dict):
                         return CommandResult(False, "NPC Director returned no usable interview response.")
+                    source_ref = response.get("source_ref")
+                    known_source_refs = response.get("known_source_refs")
+                    if (not isinstance(source_ref, str) or not source_ref.strip()
+                            or not isinstance(known_source_refs, (tuple, list, set, frozenset))
+                            or not known_source_refs):
+                        return CommandResult(False, "NPC response source knowledge could not be verified.")
+                    for known_source_ref in known_source_refs:
+                        if (not isinstance(known_source_ref, str) or not known_source_ref.strip()
+                                or self.npc_source_authorizer(npc_ref, known_source_ref, tick) is not True):
+                            return CommandResult(False, "NPC response source knowledge could not be verified.")
                     updated = add_npc_turn(
                         record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
                         speaker_ref=npc_ref, kind=kind,
                         content=response.get("content"),
                         tick=tick,
-                        source_ref=response.get("source_ref"),
-                        known_source_refs=response.get("known_source_refs"),
+                        source_ref=source_ref,
+                        known_source_refs=known_source_refs,
                     )
                 except InterviewError as exc:
                     return CommandResult(False, str(exc))
