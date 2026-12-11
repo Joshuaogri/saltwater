@@ -75,6 +75,15 @@ class Notification:
 
 
 @dataclass(frozen=True, slots=True)
+class DeliveryResult:
+    """Provider-facing delivery metadata; deliberately excludes notification content."""
+    notification_id: UUID
+    delivery_state: DeliveryState
+    interaction_state: InteractionState
+    delivery_receipt_ref: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ReportSnapshot:
     report_id: UUID
     report_type: str
@@ -166,7 +175,7 @@ class NotificationReportService:
             return item
 
     def record_delivery(self, notification_id: UUID, state: DeliveryState,
-                        receipt_ref: str | None = None, *, actor_ref: str) -> Notification:
+                        receipt_ref: str | None = None, *, actor_ref: str) -> DeliveryResult:
         if not isinstance(state, DeliveryState) or state == DeliveryState.QUEUED:
             raise BP41Error("delivery result must be delivered, failed or unknown")
         if state == DeliveryState.DELIVERED:
@@ -187,7 +196,7 @@ class NotificationReportService:
                 from dataclasses import replace
                 updated = replace(item, delivery_state=state, delivery_receipt_ref=receipt_ref)
             self._notifications[notification_id] = updated
-            return updated
+            return DeliveryResult(updated.notification_id, updated.delivery_state,\n                                  updated.interaction_state, updated.delivery_receipt_ref)
 
     def interact(self, notification_id: UUID, recipient_ref: str,
                  state: InteractionState, *, actor_ref: str) -> Notification:
