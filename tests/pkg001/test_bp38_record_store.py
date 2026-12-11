@@ -233,9 +233,32 @@ class BP38RecordStoreTests(unittest.TestCase):
         self.assertEqual(visible.references, ("case:CASE-1",))
         self.assertIn(("player:1", "read", "source:bp18-1",
                        "canonical_record_source"), calls)
+        scoped = f"record:{record.owner_domain}:{record.record_type}:{record.record_id}"
+        self.assertIn(("player:1", "read", scoped,
+                       "canonical_record_read"), calls)
         self.assertIn(("player:1", "read_field",
-                       f"record:{record.record_id}/field/secret",
+                       f"{scoped}/field/secret",
                        "canonical_record_field"), calls)
+
+    def test_postgres_read_scopes_record_permission_to_owner_and_type(self):
+        calls = []
+        store = PostgresRecordStore(
+            lambda: None,
+            authorize=lambda actor, action, resource, purpose: (
+                calls.append((actor, action, resource, purpose)) or True
+            ),
+        )
+        record = CanonicalRecord(
+            uuid4(), "police_personnel", "personnel.file", 1, 1,
+            '{"application":{"decision_status":"pending"}}', (),
+            "source:recruitment", "player:1", 1, "application:1",
+        )
+        store._require_read("npc-director:main", record)
+        self.assertIn((
+            "npc-director:main", "read",
+            f"record:police_personnel:personnel.file:{record.record_id}",
+            "canonical_record_read",
+        ), calls)
 
     def test_postgres_create_requires_action_source_and_reference_grants_before_connecting(self):
         calls = []
