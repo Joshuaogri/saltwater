@@ -529,11 +529,16 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertEqual(surveillance_store.list(), ())
 
         interface.set_bp42_authorizer(
-            lambda action, resource, purpose: action in {
-                "bp20.surveillance.create",
-                "bp20.surveillance.add_source",
-                "bp20.surveillance.update_state",
-            }
+            lambda action, resource, purpose: (
+                action in {
+                    "bp20.surveillance.create",
+                    "bp20.surveillance.add_source",
+                    "bp20.surveillance.update_state",
+                }
+                or (action == "read" and resource in {
+                    "source:CASE-1", "source:INV-1", "source:AUTH-1"
+                })
+            )
         )
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
