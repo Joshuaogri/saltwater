@@ -982,3 +982,14 @@ Regression tests verify a source denial prevents text-record read disclosure and
 **Verification:** BP42 focused workflow [#48751398395](https://github.com/Joshuaogri/saltwater/actions/runs/48751398395) completed SUCCESS, including BP11 text-record redaction/source tests and the BP36 source/classification tests.
 
 **Scope:** this closes the inspected BP11 text-record read/export source-revocation path. The underlying export provider's external transport, retention handling and every other BP11 output/consumer remain subject to the wider AT10/AT13 inventory. No production Neon access, migration, upload, database write or credential change was performed.
+## 85. BP42-AT-10/13 — durable BP36 social-context reader and writer gates — 2026-12-11
+
+A second pass against the actual `BP36PostgresWriter` found that the durable PostgreSQL paths did not inherit the checks added to the pure projection helpers. The durable relationship, household and membership readers now recheck source access and linked person/premises access before returning data. Restricted/confidential relationships require a separate classification grant. Household reads authorize each current membership, its source and linked person before fetching membership details; membership reads also check the linked household and predecessor membership reference.
+
+Durable BP36 writes now require the relevant source and linked-person reads in addition to their action-scoped create/transition/end permission. Relationship creation checks each participant; household membership creation checks the person and source; household creation checks its source and premises. These decisions use the existing BP42 callback and are not a second policy engine.
+
+Added the durable BP36 PostgreSQL test module to the BP42 focused workflow and expanded tests for read decision ordering, per-membership source/person checks, classified relationship denial, and source/person write grants.
+
+**Verification:** BP42 focused workflow [#48751938212](https://github.com/Joshuaogri/saltwater/actions/runs/48751938212) completed SUCCESS, including the durable BP36 PostgreSQL reader/writer suite, BP36 social-context projection suite, NPC knowledge/hidden-truth tests and BP11 text-record source tests.
+
+**Scope:** this closes the inspected BP36 durable relationship/household/membership access boundary. It does not certify all future BP36 query shapes, every domain consumer, or the complete output/hidden-truth matrix. AT10/AT13 remain open. No production Neon access, migration, upload, database write or credential change was performed.
