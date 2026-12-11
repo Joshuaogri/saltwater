@@ -1292,3 +1292,14 @@ The remaining work is now constrained to these evidence-backed gates; no additio
 5. **AT14 / legacy evidence:** expand the section 111 crosswalk into a per-SEC-AT-001–142 result ledger with exact source, test, commit and workflow evidence; then run the remaining cross-role, cross-case, expiry, concurrency, outage, restore and indirect-disclosure cases.
 
 **Closure standard:** close each gate using the existing BP42 services and the owning blueprint's existing adapters. Add only a small adapter or regression where a real gap exists. Keep the 14 formal BP42 criteria PARTIAL until the linked gates and evidence pass; do not substitute a passing focused workflow for complete 142-ID reconciliation.
+
+
+## 113. BP42-AT-08/13 — BP19 NPC source gate composed at application boundary — 2026-12-11
+
+The PostgreSQL player-application factory now composes BP19 NPC interview source validation directly from the existing BP03 per-person knowledge reader and BP36/BP42 authorization path. The trusted host supplies two inputs: (1) an authoritative `npc:<ref>` to BP03 `person_id` resolver and (2) the opaque NPC Director service credential resolver. The composition pins the canonical NPC Director service principal and authorizes the BP03 knowledge projection through BP42 before a cited source can be accepted.
+
+If either trusted host input is absent, the application supplies an explicit deny-all NPC source authorizer. It no longer leaves the BP19 source-authorizer slot unset, so the NPC responder's self-declared known-source list cannot substitute for canonical BP03 knowledge. A prebuilt trusted source authorizer remains supported; supplying it together with the BP03 identity resolver is rejected as ambiguous.
+
+**Verification:** application-composition tests cover the BP03/BP36/BP42 wiring, canonical service actor, trusted credential forwarding and default-deny behaviour. Saltwater fast feedback **#48774879049**, BP42 focused verification **#48774879069**, and BP42 disposable PostgreSQL acceptance **#48774879111** all completed SUCCESS on commit `4b87da4600667904a8389192756b5e384d892eb1`.
+
+**Operational boundary:** the code path is now integrated and tested, but the actual host must still provide its authoritative NPC-to-person resolver and Director credential. Until those are configured, NPC interview citations remain denied by design. No NPC identity is guessed, no credential is embedded, and no production Neon access, migration, upload, database write or deployment was performed. This closes the inspected BP19 application-composition gap; it does not close the full NPC Director consumer inventory or BP42-AT-08/13 globally.
