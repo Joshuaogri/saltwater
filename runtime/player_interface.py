@@ -2872,9 +2872,20 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
+                if self.interview_store is not None:
+                    self._bp42_require(
+                        "bp19.interview.list", "interviews:register", "interview_list"
+                    )
                 records = self.interview_store.list() if self.interview_store is not None else tuple(self._interviews.values())
+                if self.interview_store is not None:
+                    records = tuple(
+                        item for item in records
+                        if self._bp42_allowed(
+                            "read", f"interview:{item.interview_id}", "interview_list"
+                        )
+                    )
                 if not records:
-                    return CommandResult(True, "No interviews have been created.")
+                    return CommandResult(True, "No accessible interviews have been recorded.")
                 lines = [
                     f"{item.interview_id} | case {item.case_id} | {item.state} | {item.purpose}"
                     for item in records
@@ -2903,6 +2914,10 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Interview {interview_id} created for case {case_id}. State: PLANNED.")
 
             interview_id = arguments[1]
+            if self.interview_store is not None and action == "show":
+                self._bp42_require(
+                    "read", f"interview:{interview_id}", "interview_view"
+                )
             record = (
                 self.interview_store.get(interview_id)
                 if self.interview_store is not None
@@ -2912,6 +2927,63 @@ class PlayerCommandInterface:
                 return CommandResult(False, "Interview not found.")
 
             if action == "show":
+                if self.interview_store is not None:
+                    self._bp42_sources(
+                        (record.case_id,) + tuple(record.participants)
+                        + tuple(turn.source_ref for turn in record.turns if turn.source_ref),
+                        "interview_view",
+                    )
+                    payload = {
+                        "interview_id": record.interview_id,
+                        "case_id": record.case_id,
+                        "purpose": record.purpose,
+                        "state": record.state,
+                        "participants": record.participants,
+                        "turns": record.turns,
+                        "participant_roles": record.participant_roles,
+                        "derivatives": record.derivatives,
+                        "events": record.events,
+                    }
+                    visible = self._bp42_filter_fields(
+                        payload, action="interview.read_field",
+                        resource=f"interview:{interview_id}", purpose="interview_view",
+                    )
+                    for required in ("interview_id", "case_id", "state"):
+                        if required not in visible:
+                            raise PermissionError("BP42 interview fields are restricted.")
+                    lines = [
+                        f"Interview: {visible['interview_id']}",
+                        f"Case: {visible['case_id']}",
+                        f"State: {visible['state']}",
+                    ]
+                    if "purpose" in visible:
+                        lines.append(f"Purpose: {visible['purpose']}")
+                    if "participants" in visible:
+                        lines.append(f"Participants: {', '.join(visible['participants'])}")
+                    if "participant_roles" in visible:
+                        lines.append(
+                            f"Roles: {', '.join(f'{person}={role}' for person, role in visible['participant_roles']) or 'not assigned'}"
+                        )
+                    if "turns" in visible:
+                        lines.append(f"Turns: {len(visible['turns'])}")
+                        lines.extend(
+                            f"{turn.turn_id} | {turn.speaker_ref} | {turn.kind} | {turn.content}"
+                            + (f" | source: {turn.source_ref}" if turn.source_ref else "")
+                            for turn in visible["turns"]
+                        )
+                    if "derivatives" in visible:
+                        lines.append(f"Derivatives: {len(visible['derivatives'])}")
+                        lines.extend(
+                            f"{item.derivative_id} | {item.kind} | sources={','.join(item.source_turn_ids)} | {item.content}"
+                            for item in visible["derivatives"]
+                        )
+                    if "events" in visible:
+                        lines.extend(
+                            f"Event {event.event_id} | {event.action} | {event.detail}"
+                            for event in visible["events"]
+                        )
+                    return CommandResult(True, "\n".join(lines))
+
                 lines = [
                     f"Interview: {record.interview_id}",
                     f"Case: {record.case_id}",
@@ -3057,6 +3129,8 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Recorded {kind} in interview {interview_id}.")
 
             return CommandResult(False, "Unsupported interview action.")
+        except PermissionError:
+            return CommandResult(False, "Access denied.")
         except (InterviewError, KernelError) as exc:
             return CommandResult(False, str(exc))
         except Exception:
