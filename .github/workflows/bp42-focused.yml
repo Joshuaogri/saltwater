@@ -199,6 +199,7 @@ jobs:
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_persisted_interview_read_requires_bp42_and_filters_dialogue_fields \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_list_hides_operation_when_linked_case_is_inaccessible \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_create_requires_case_investigation_and_authority_reads \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_show_requires_source_owner_person_read \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_observation_requires_source_read \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_summary_requires_source_read \
             tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields \
