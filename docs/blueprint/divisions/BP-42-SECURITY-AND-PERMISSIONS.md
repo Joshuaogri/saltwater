@@ -693,3 +693,10 @@ Regression coverage proves a permitted question-only projection and export denia
 BP25 now exposes `prepare_action_output` for arrest, warrant and search records. It derives the protected resource and linked references from the canonical record type, then uses the shared BP42 projection gate for record-level read/export, independent source checks and per-field permissions. The adapter covers the three BP25 record types without duplicating their lifecycle logic.
 
 Regression coverage proves an arrest-record projection and denial of export without a distinct export grant. The BP25 suite is included in focused BP42 verification. Warrant/search mutation, execution, seizure and other derivative outputs remain separate owning-service integration work. No production Neon operation was performed.
+
+
+## 56. BP26 custody and detention disclosure authorization integration
+
+BP26 now exposes `prepare_custody_output` for custody-record projections. It requires a BP42 custody-level read/export decision, independent read permission for the linked case, arrest, person, facility, cell, receiving custodian and each contact reference, plus per-field grants. This keeps welfare-check and detention details behind the custody record boundary.
+
+Regression coverage proves a permitted status-only projection and denial of export without separate export authority. The BP26 suite is included in focused BP42 verification. Custody intake, welfare-check mutation, contact, transfer, release and any external custody interface remain separate authorised-route work. No production Neon operation was performed.
