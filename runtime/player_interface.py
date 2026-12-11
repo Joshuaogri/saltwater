@@ -818,6 +818,13 @@ class PlayerCommandInterface:
                         + tuple(operation.external_source_refs),
                         "surveillance_view",
                     )
+                    for source in operation.sources:
+                        owner_ref = source.owner_ref
+                        if owner_ref and owner_ref != "player" and not owner_ref.startswith("npc-director:"):
+                            owner_resource = owner_ref if ":" in owner_ref else f"person:{owner_ref}"
+                            self._bp42_require(
+                                "read", owner_resource, "surveillance_view:source_owner"
+                            )
                     payload = {
                         "operation_id": operation.operation_id,
                         "case_id": operation.case_id,
