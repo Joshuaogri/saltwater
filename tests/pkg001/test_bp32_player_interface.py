@@ -210,6 +210,25 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         self.assertTrue(allowed.ok, allowed.message)
         self.assertIn("SESSION 1", allowed.message)
 
+    def test_academy_record_id_operation_resolves_and_authorizes_learner(self):
+        self._course()
+        enrolled = self.interface.execute(
+            'training enrol TR-SEC PERSON-SEC COURSE-32 1 "Enrol protected learner"'
+        )
+        self.assertTrue(enrolled.ok, enrolled.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp32.academy.handoff-show"
+        )
+        denied = self.interface.execute("academy handoff-show TR-SEC")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        visible = self.interface.execute("academy handoff-show TR-SEC")
+        self.assertFalse(visible.ok)
+        self.assertIn("No BP06/BP08 qualification handoff", visible.message)
+
     def test_academy_sensitive_actions_fail_closed_without_bp42_authorizer(self):
         profile = PlayerProfile("player-1", "Saltwater Player", officer_person_id=3)
         kernel = RuntimeKernel(InMemoryRuntimeStore())
