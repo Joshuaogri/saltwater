@@ -452,7 +452,7 @@ class PostgresBP03PersonKnowledgeReader:
 
 
 def create_bp03_npc_source_authorizer(connect, authorize, resolve_person_id, *,
-                                      director_actor_ref: str = "npc-director:main"):
+                                      director_actor_ref: str):
     """Build the BP19 NPC source gate from BP03's canonical per-person knowledge.
 
     The resolver is a trusted identity mapping supplied by the NPC Director
@@ -463,6 +463,12 @@ def create_bp03_npc_source_authorizer(connect, authorize, resolve_person_id, *,
         raise TypeError("a trusted NPC-to-BP03 person resolver is required")
     if not isinstance(director_actor_ref, str) or not director_actor_ref.startswith("npc-director:"):
         raise TypeError("a canonical NPC Director service actor is required")
+    try:
+        director_id = UUID(director_actor_ref[len("npc-director:"):])
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise TypeError("a canonical NPC Director service principal UUID is required") from exc
+    if str(director_id) != director_actor_ref[len("npc-director:"):]:
+        raise TypeError("a canonical NPC Director service principal UUID is required")
     reader = PostgresBP03PersonKnowledgeReader(connect, authorize)
 
     def can_cite(npc_ref: str, source_ref: str, tick: int) -> bool:
