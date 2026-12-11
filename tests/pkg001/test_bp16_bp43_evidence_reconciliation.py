@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "48892969385": {
+        "commit": "d8ea907d7ce8d142407c2ce210b814236c7bff1d",
+        "environment": "fast-investigation-job",
+        "executed_at": datetime(2026, 12, 11, 22, 52, 45, tzinfo=timezone.utc),
+    },
     "48888582106": {
         "commit": "12c3301dcfebd39d92d08c30f0ca42ce50503ead",
         "environment": "fast-feedback (fast-investigation and time-scheduling jobs)",
@@ -224,8 +229,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 86)
-        self.assertEqual(summary.partial, 25)
+        self.assertEqual(summary.passed, 87)
+        self.assertEqual(summary.partial, 24)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -235,7 +240,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 86)
+        self.assertEqual(len(passed), 87)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -274,20 +279,20 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         self.assertEqual(result.status, ResultStatus.PASS)
         self.assertEqual(result.commit, RUNS["48423925016"]["commit"])
 
-    def test_decision_owner_registry_gap_remains_explicitly_partial(self):
+    def test_decision_owner_registry_reader_has_reproducible_typed_version_evidence(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
                    if x[0] == "BP43-BP16-INV-031")
-        self.assertEqual(row[2], "PARTIAL")
-        self.assertIn("No passing run recorded for the complete criterion", row[4])
-        self.assertIn("BP22 scene and BP23 exhibit owners now expose deterministic SHA-256 content versions", row[5])
-        self.assertIn("Adapters for the remaining BP17–BP27 source owners are not yet connected", row[5])
+        self.assertEqual(row[2], "PASS")
+        self.assertIn("make_decision_source_version_reader", row[3])
+        self.assertIn("test_decision_source_version_reader_resolves_typed_bp17_bp27_owner_versions", row[3])
+        self.assertIn("48892969385", row[4])
 
     def test_partial_and_out_of_scope_criteria_are_not_promoted_to_pass(self):
         qa, _ = build_bp43_register()
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 25)
+        self.assertEqual(len(partial), 24)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
