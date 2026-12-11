@@ -153,12 +153,90 @@ class BP36SocialContextTests(unittest.TestCase):
             authorize=authorize,
         )
         self.assertIs(result, relationship)
-        self.assertEqual(calls, [(
+        self.assertEqual(calls[0], (
             "npc_director", "npc-director:7",
             "social_context.relationship.read",
             f"relationship:{relationship.relationship_id}",
             "social_context_access",
-        )])
+        ))
+        self.assertIn(("npc_director", "npc-director:7", "read",
+                       "source:statement:1", "social_context_relationship_source"), calls)
+        self.assertIn(("npc_director", "npc-director:7", "read",
+                       "person:1", "social_context_relationship_source"), calls)
+        self.assertIn(("npc_director", "npc-director:7", "social_context.relationship.read_classified",
+                       f"relationship:{relationship.relationship_id}/visibility:restricted",
+                       "social_context_classified_access"), calls)
+
+    def test_relationship_read_fails_closed_when_source_or_linked_person_is_denied(self):
+        relationship = self.relationship()
+        for denied in ("source:statement:1", "person:2"):
+            with self.subTest(denied=denied):
+                def authorize(actor_kind, actor_ref, action, resource, purpose):
+                    return resource != denied
+                with self.assertRaises(SocialContextError):
+                    read_relationship(
+                        relationship, actor_kind="player", actor_ref="player:1",
+                        authorize=authorize,
+                    )
+
+    def test_relationship_read_requires_separate_classified_visibility_grant(self):
+        relationship = self.relationship()
+        def authorize(actor_kind, actor_ref, action, resource, purpose):
+            if action == "social_context.relationship.read_classified":
+                return False
+            return True
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            read_relationship(
+                relationship, actor_kind="player", actor_ref="player:1",
+                authorize=authorize,
+            )
+
+    def test_public_relationship_does_not_require_classified_visibility_grant(self):
+        relationship = create_relationship(
+            relationship_type="friend", party_refs=("person:1", "person:2"),
+            source_ref="source:statement:1", basis="publicly recorded",
+            actor_kind="npc_director", actor_ref="npc-director:1", tick=3,
+            visibility="PUBLIC",
+        )
+        calls = []
+        result = read_relationship(
+            relationship, actor_kind="player", actor_ref="player:1",
+            authorize=lambda *args: calls.append(args) or True,
+        )
+        self.assertIs(result, relationship)
+        self.assertFalse(any(call[2] == "social_context.relationship.read_classified"
+                             for call in calls))
+
+    def test_household_read_requires_premises_and_source_access(self):
+        household = create_household(
+            source_ref="source:household:restricted", actor_kind="player",
+            actor_ref="player:1", tick=1, premises_ref="premises:42",
+        )
+        for denied in ("source:household:restricted", "premises:42"):
+            with self.subTest(denied=denied):
+                with self.assertRaises(SocialContextError):
+                    read_household(
+                        household, actor_kind="player", actor_ref="player:1",
+                        authorize=lambda a, b, c, resource, p: resource != denied,
+                    )
+
+    def test_membership_read_requires_person_and_source_access(self):
+        household = create_household(
+            source_ref="source:household:42", actor_kind="player",
+            actor_ref="player:1", tick=1, premises_ref="premises:42",
+        )
+        membership = add_household_member(
+            household, person_ref="bp03:person:42", role="resident",
+            source_ref="source:membership:42", actor_kind="player",
+            actor_ref="player:1", tick=2,
+        )
+        for denied in ("source:membership:42", "bp03:person:42"):
+            with self.subTest(denied=denied):
+                with self.assertRaises(SocialContextError):
+                    read_household_membership(
+                        membership, actor_kind="player", actor_ref="player:1",
+                        authorize=lambda a, b, c, resource, p: resource != denied,
+                    )
 
     def test_bp42_authorizer_exception_fails_closed(self):
         relationship = self.relationship()
@@ -264,6 +342,14 @@ class BP36SocialContextTests(unittest.TestCase):
                 "relationship:*",
                 "social_context_access",
             ),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "source:*",
+                      "social_context_relationship_source"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "person:*",
+                      "social_context_relationship_source"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "social_context.relationship.read_classified",
+                      "relationship:*", "social_context_classified_access"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "source:*",
+                      "social_context_relationship_history"),
         ), audit, policy_version="bp42-bp36-read-1")
         authorize = bp42_social_context_authorizer(policy)
         result = read_relationship(
