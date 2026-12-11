@@ -107,7 +107,25 @@ class SimulationDirector:
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "npc.act",
-                    "npc/simulation/*",
+                    "npc/simulation/activity",
+                    "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.act",
+                    "npc/simulation/patrol_input",
+                    "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.act",
+                    "npc/simulation/patrol_execute",
+                    "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.act",
+                    "npc/simulation/roster_plan",
                     "simulation_cycle",
                 ),
                 GameGrant(
