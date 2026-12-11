@@ -319,6 +319,16 @@ class BP42GameAccessTests(unittest.TestCase):
                 expires_at=now + timedelta(hours=1),
             )
 
+    def test_shared_source_gate_does_not_double_prefix_namespaced_references(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP19:INTERVIEW-1",
+                      "interview_output"),
+        ), self.audit)
+        self.assertEqual(policy.require_sources(
+            self.player, ("source:BP19:INTERVIEW-1",), action="read",
+            purpose="interview_output",
+        ), ("source:BP19:INTERVIEW-1",))
+
     def test_shared_source_gate_checks_every_reference_and_rejects_duplicates(self):
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "export", "source:CASE-1",
