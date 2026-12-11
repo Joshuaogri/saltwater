@@ -32,7 +32,7 @@ jobs:
       - name: Build canonical City Explorer index
         run: |
           python scripts/build_city_explorer_index.py
-          python -m unittest tests/pkg001/test_city_explorer_index.py
+          python tests/pkg001/test_city_explorer_index.py
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
