@@ -21,7 +21,9 @@ test("player-facing browser code does not persist protected output or expose ung
 });
 
 test("runtime command output is rendered as text rather than executable markup", () => {
-  assert.match(app, /output\.textContent\s*=\s*data\.message/);
+  assert.match(app, /function renderPagedText\(output,status,text\)/);
+  assert.match(app, /output\.textContent=lines\.slice/);
+  assert.match(app, /data\.message\|\|"Command unavailable\."/);
   assert.match(app, /renderPagedText\(output,\s*status,\s*data\.message/);
 });
 
