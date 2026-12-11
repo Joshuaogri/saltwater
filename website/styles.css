@@ -225,3 +225,26 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .city-area-profile-related ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:8px 0 0;padding-left:20px}
 .city-area-profile-related li{margin:2px 0}
 .map-object{cursor:crosshair}
+
+/* BP02 connected-city map presentation */
+.map-shell{background:#0b1922;border-color:#385460}
+.map-toolbar{flex-wrap:wrap;align-items:center;gap:12px}
+.map-toolbar>div:first-child{min-width:220px}
+.map-actions{justify-content:flex-end}
+.map-actions button:focus-visible,.map-actions a:focus-visible,.map-layer-toolbar input:focus-visible{outline:2px solid #8bd9ce;outline-offset:2px}
+.map-layer-toolbar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:11px 15px;background:linear-gradient(90deg,#10232e,#142d38);border-bottom:1px solid #38515b}
+.map-layer-toolbar>b{font-size:8px;letter-spacing:.16em;color:#8ebbb8;margin-right:4px}
+.map-layer-toolbar label{display:inline-flex;align-items:center;gap:6px;color:#c2d2d7;font-size:10px;white-space:nowrap;cursor:pointer}
+.map-layer-toolbar input{accent-color:#7ed8cf;width:13px;height:13px;margin:0}
+.map-viewport{height:min(78vh,920px);min-height:520px;background:#dce5e1;background-image:none;display:flex;align-items:flex-start;justify-content:center;overscroll-behavior:contain}
+.map-viewport .map-image{display:block;flex:0 0 auto;width:100%;height:auto;min-height:0;max-width:none;aspect-ratio:1600/1260;object-fit:contain;background:#f1f0e8;transition:width .15s ease}
+.map-selection-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;background:linear-gradient(110deg,#132e38,#10232e);border-top:1px solid #38515b}
+.map-selection-panel[hidden]{display:none}
+.map-selection-panel h3{font:500 20px Georgia,serif;margin:4px 0;color:#edf5f4}
+.map-selection-panel p{margin:0 0 4px;color:#9cc5c2;font-size:10px}
+.map-selection-panel small{display:block;color:#9db0b9;font-size:10px;max-width:760px}
+.map-selection-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.map-selection-actions button{white-space:nowrap}
+.road-segment:focus{outline:none}
+@media(max-width:900px){.map-toolbar{align-items:flex-start}.map-actions{justify-content:flex-start}.map-viewport{height:70vh;min-height:420px}.map-selection-panel{align-items:flex-start;flex-direction:column}.map-selection-actions{justify-content:flex-start}}
+@media(max-width:560px){.map-layer-toolbar{gap:9px 12px}.map-layer-toolbar>b{width:100%}.map-viewport{height:62vh;min-height:340px}.map-actions a{font-size:9px}}
