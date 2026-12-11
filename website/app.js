@@ -1027,28 +1027,24 @@ function setupCityAreaProfiles(index){
   profile.hidden=false;
   profile.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
- // The 24 dashed atlas polygons are the accepted neighbourhood boundaries.
+ // The SVG is generated in the same canonical district/neighbourhood order as BP02.
  const boundaryPaths=Array.from(svg.querySelectorAll('path[fill-opacity=".22"][stroke-dasharray="8 6"]'));
- neighbourhoods.forEach(item=>{
-  const label=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase()===item.name.toLocaleLowerCase());
-  if(!label)return;
-  const box=label.getBBox(),point=svg.createSVGPoint();point.x=box.x+box.width/2;point.y=box.y+box.height/2;
-  const shape=boundaryPaths.find(path=>{const b=path.getBBox();return point.x>=b.x&&point.x<=b.x+b.width&&point.y>=b.y&&point.y<=b.y+b.height});
-  if(!shape)return;
-  shape.dataset.cityAreaType="neighbourhood";shape.dataset.cityAreaId=item.id;shape.style.cursor="pointer";
-  shape.setAttribute("aria-label",item.name+" neighbourhood boundary");
-  label.dataset.cityAreaType="neighbourhood";label.dataset.cityAreaId=item.id;label.style.cursor="pointer";
- });
- // District map panels are the eight pale-green map rectangles; clicking an unoccupied area selects its district.
+ if(boundaryPaths.length===neighbourhoods.length){
+  neighbourhoods.forEach((item,i)=>{
+   const shape=boundaryPaths[i];
+   const label=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase()===item.name.toLocaleLowerCase());
+   shape.dataset.cityAreaType="neighbourhood";shape.dataset.cityAreaId=item.id;shape.style.cursor="pointer";
+   shape.setAttribute("aria-label",item.name+" neighbourhood boundary");
+   if(label){label.dataset.cityAreaType="neighbourhood";label.dataset.cityAreaId=item.id;label.style.cursor="pointer";}
+  });
+ }
+ // The eight district map panels are likewise emitted in canonical district order.
  const districtRects=Array.from(svg.querySelectorAll('rect[fill="#edf1e9"][stroke="#657d83"]'));
- districts.forEach(item=>{
+ districts.forEach((item,i)=>{
+  const rect=districtRects[i];
   const heading=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase().startsWith(item.id.toLocaleLowerCase()));
-  if(!heading)return;
-  const box=heading.getBBox();
-  const rect=districtRects.find(r=>{const x=Number(r.getAttribute("x")),y=Number(r.getAttribute("y")),w=Number(r.getAttribute("width"));return box.x>=x-8&&box.x<=x+w&&y>=box.y});
-  if(!rect)return;
-  rect.dataset.cityAreaType="district";rect.dataset.cityAreaId=item.id;rect.style.cursor="pointer";
-  heading.dataset.cityAreaType="district";heading.dataset.cityAreaId=item.id;heading.style.cursor="pointer";
+  if(rect){rect.dataset.cityAreaType="district";rect.dataset.cityAreaId=item.id;rect.style.cursor="pointer";}
+  if(heading){heading.dataset.cityAreaType="district";heading.dataset.cityAreaId=item.id;heading.style.cursor="pointer";}
  });
  svg.addEventListener("click",event=>{
   const target=event.target;
