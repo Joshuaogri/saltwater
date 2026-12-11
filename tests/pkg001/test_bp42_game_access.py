@@ -319,6 +319,22 @@ class BP42GameAccessTests(unittest.TestCase):
                 expires_at=now + timedelta(hours=1),
             )
 
+    def test_shared_source_gate_hard_denies_hidden_truth_even_with_broad_source_grant(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "investigation_output_source:dialogue"),
+        ), self.audit)
+        for source_ref in (
+            "hidden_truth:case-1", "source:hidden-truth/case-2",
+            "BP14:HIDDEN-TRUTH",
+        ):
+            with self.subTest(source_ref=source_ref):
+                with self.assertRaises(GameAccessError):
+                    policy.require_sources(
+                        self.player, (source_ref,), action="read",
+                        purpose="investigation_output_source:dialogue",
+                    )
+
     def test_shared_source_gate_does_not_double_prefix_namespaced_references(self):
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read", "source:BP19:INTERVIEW-1",
