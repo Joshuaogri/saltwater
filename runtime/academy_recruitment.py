@@ -16,6 +16,45 @@ class AcademyWorkflowError(RuntimeError):
     """The Academy recruitment workflow could not safely progress."""
 
 
+ACADEMY_HR_QUEUE_REFERENCE = "academy-hr-queue:pending"
+
+
+def academy_application_reference(application_id: str) -> str:
+    """Stable typed reference for one application embedded in its Personnel File."""
+    if (not isinstance(application_id, str)
+            or not application_id.strip()
+            or len(application_id) > 128
+            or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._/-" for ch in application_id)
+            or not application_id[0].isalnum()):
+        raise ValueError("application_id is not a valid canonical reference value")
+    return f"academy-application:{application_id}"
+
+
+def academy_application_record_references(
+    person_ref: str, application_id: str,
+    existing: tuple[str, ...] | list[str] = (),
+) -> tuple[str, ...]:
+    """Preserve existing links while adding the durable Academy task references."""
+    if (not isinstance(person_ref, str)
+            or not person_ref.startswith("person:")
+            or len(person_ref) > 160):
+        raise ValueError("a canonical applicant person reference is required")
+    if not isinstance(existing, (tuple, list)):
+        raise ValueError("existing references must be a list or tuple")
+    values = tuple(existing) + (
+        person_ref,
+        academy_application_reference(application_id),
+        ACADEMY_HR_QUEUE_REFERENCE,
+    )
+    if any(not isinstance(item, str) or not item.strip() for item in values):
+        raise ValueError("record references must be non-empty text")
+    if len(values) != len(set(values)):
+        # Existing duplicates indicate a corrupt caller projection; do not silently
+        # normalize provenance supplied by a record adapter.
+        raise ValueError("duplicate Personnel File references are not accepted")
+    return values
+
+
 @dataclass(frozen=True, slots=True)
 class HRRecommendation:
     outcome: str
