@@ -1,5 +1,6 @@
 """BP38 compact canonical-record contract tests; no database required."""
 import unittest
+from uuid import uuid4
 
 from runtime.bp38_record_store import CanonicalRecord, InMemoryRecordStore, PostgresRecordStore, RecordStoreError
 
