@@ -263,6 +263,7 @@ class BP10FieldActivityMovementReadTests(unittest.TestCase):
                   "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
             Grant("bp10.field_activity.movement.read_field", "field-activity:*",
                   "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+                  Grant("read", "source:CAD:1", "police_workflow:source", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         ]
         audit = InMemoryAuditSink()
         auth = AuthorizationService(Verifier(session), audit, grants)
@@ -387,6 +388,7 @@ class BP10FieldObservationReadTests(unittest.TestCase):
                   "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
             Grant("bp10.field_activity.observation.read_field", "field-activity:*",
                   "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+                  Grant("read", "source:patrol:source-1", "police_workflow:source", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         ]
         audit = InMemoryAuditSink()
         auth = AuthorizationService(Verifier(session), audit, grants)
