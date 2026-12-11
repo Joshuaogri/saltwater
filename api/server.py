@@ -34,7 +34,10 @@ from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp38_record_store import PostgresRecordStore
-from runtime.academy_recruitment import initial_academy_review_fields
+from runtime.academy_recruitment import (
+    ACADEMY_HR_QUEUE_REFERENCE, academy_application_reference,
+    academy_application_record_references, initial_academy_review_fields,
+)
 
 
 def _connect():
@@ -373,19 +376,27 @@ def submit_recruit_application(
             if prior_application is not None:
                 # A retry after a partial API failure must finish the intake link,
                 # not create a second application or a second Personnel File.
-                # Backfill Academy routing metadata onto older saved applications
-                # exactly once, within the same canonical Personnel File.
-                if not prior_application.get("academy_application_id"):
-                    prior_submitted = datetime.fromisoformat(
-                        str(prior_application["submitted_at"]).replace("Z", "+00:00")
-                    )
-                    prior_application.update(
-                        initial_academy_review_fields(
-                            f"recruit-application:{player_id}:{application_year}",
-                            prior_submitted,
+                # The durable queue marker and unique application reference live
+                # on this same Personnel File; no separate applicant register exists.
+                existing_application_id = f"recruit-application:{player_id}:{application_year}"
+                expected_references = academy_application_record_references(
+                    person_ref, existing_application_id, personnel_file.references,
+                )
+                needs_metadata = not prior_application.get("academy_application_id")
+                needs_queue_reference = not set(expected_references).issubset(
+                    set(personnel_file.references)
+                )
+                if needs_metadata or needs_queue_reference:
+                    if needs_metadata:
+                        prior_submitted = datetime.fromisoformat(
+                            str(prior_application["submitted_at"]).replace("Z", "+00:00")
                         )
-                    )
-                    prior_payload["applications"] = prior_applications
+                        prior_application.update(
+                            initial_academy_review_fields(
+                                existing_application_id, prior_submitted,
+                            )
+                        )
+                        prior_payload["applications"] = prior_applications
                     with _connect() as conn:
                         with conn.cursor() as cur:
                             cur.execute(
@@ -397,13 +408,13 @@ def submit_recruit_application(
                     records.correct_record(
                         personnel_file.record_id,
                         payload=prior_payload,
-                        references=(person_ref,),
+                        references=expected_references,
                         source_ref="source:recruitment-application",
                         actor_ref=actor_ref,
                         authorization_actor_ref=actor_ref,
                         recorded_tick=int(retry_tick_row[0]),
-                        reason="Backfilled the Academy review routing metadata for an existing recruit application.",
-                        idempotency_key=f"academy-review-intake-backfill:{player_id}:{application_year}",
+                        reason="Ensured the saved recruit application has its durable Academy review routing metadata and queue references.",
+                        idempotency_key=f"academy-review-intake-backfill-v2:{player_id}:{application_year}",
                     )
                 retry_key = f"recruit-application:{player_id}:{application_year}"
                 with _connect() as conn:
@@ -483,6 +494,10 @@ def submit_recruit_application(
         }
         application_id = f"recruit-application:{player_id}:{application_year}"
         application.update(initial_academy_review_fields(application_id, submitted_at))
+        application_references = academy_application_record_references(
+            person_ref, application_id,
+            personnel_file.references if personnel_file else (),
+        )
         prior_applications.append(application)
         file_payload = {
             **prior_payload,
@@ -505,7 +520,7 @@ def submit_recruit_application(
             saved = records.correct_record(
                 personnel_file.record_id,
                 payload=file_payload,
-                references=(person_ref,),
+                references=application_references,
                 source_ref=source_ref,
                 actor_ref=actor_ref,
                 authorization_actor_ref=actor_ref,
