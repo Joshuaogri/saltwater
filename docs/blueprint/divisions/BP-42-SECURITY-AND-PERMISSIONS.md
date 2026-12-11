@@ -1547,3 +1547,10 @@ SEC-AT-137 now has PARTIAL_EVIDENCE. The disposable PostgreSQL test writes an au
 ## 145. BP42 ledger count update — 2026-12-11
 
 The 142-criterion ledger now records **2 VERIFIED**, **113 PARTIAL_EVIDENCE** and **27 OPEN_GAP**. New partial evidence has been added for notification fixture isolation (SEC-AT-138), broad access-path regression coverage (SEC-AT-120), and policy-version audit retention (SEC-AT-137). None of these changes establishes BP42 completion; the remaining open gaps and partial controls still require implementation, complete evidence and final integrated verification.
+
+
+## 146. BP42-AT-04/10/11/13 — upload, download and media route boundary — 2026-12-11
+
+The current player API route inventory exposes no upload, download, export, attachment, media, thumbnail, OCR, transcript or caption routes. Browser-output tests also block unapproved browser persistence/export surfaces such as object URLs, downloads, print, clipboard and sharing. The route and browser boundary tests passed in BP42 focused verification #48784771382.
+
+SEC-AT-071, SEC-AT-084 and SEC-AT-085 are recorded as PARTIAL_EVIDENCE, not VERIFIED. The absence of these features avoids an unprotected current player route, but does not implement media/upload/download handling. External storage, CDN, signed URL and generated-output paths still require a complete inventory before any such feature is enabled.
