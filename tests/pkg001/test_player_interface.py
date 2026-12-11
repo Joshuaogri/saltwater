@@ -266,6 +266,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             new_kernel, self.profile,
             surveillance_store=PostgresSurveillanceStore(records),
         )
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
         listing = second.execute("surveillance list")
         self.assertIn("OP-DURABLE", listing.message)
         restored = second.execute("surveillance show OP-DURABLE")
@@ -310,6 +311,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             new_kernel, self.profile,
             interview_store=PostgresInterviewStore(records),
         )
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
         listing = second.execute("interview list")
         self.assertTrue(listing.ok, listing.message)
         self.assertIn("INT-DURABLE", listing.message)
@@ -317,6 +319,80 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(restored.ok, restored.message)
         self.assertIn("I arrived before noon.", restored.message)
         self.assertIn("ACTIVE", restored.message)
+
+    def test_bp19_persisted_interview_read_requires_bp42_and_filters_dialogue_fields(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            interview_store=PostgresInterviewStore(records),
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create INT-SEC CASE-1 PERSON-1 "Protected account"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start INT-SEC").ok)
+        self.assertTrue(interface.execute(
+            'interview turn INT-SEC PERSON-1 ANSWER "Sensitive witness account"'
+        ).ok)
+
+        denied_list = interface.execute("interview list")
+        denied_show = interface.execute("interview show INT-SEC")
+        self.assertFalse(denied_list.ok)
+        self.assertEqual(denied_list.message, "Access denied.")
+        self.assertFalse(denied_show.ok)
+        self.assertEqual(denied_show.message, "Access denied.")
+
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "interview.read_field"
+                and resource.endswith("/field/turns")
+            )
+        )
+        listing = interface.execute("interview list")
+        shown = interface.execute("interview show INT-SEC")
+        self.assertTrue(listing.ok, listing.message)
+        self.assertIn("INT-SEC", listing.message)
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("Interview: INT-SEC", shown.message)
+        self.assertNotIn("Sensitive witness account", shown.message)
+        self.assertNotIn("Turns:", shown.message)
+
+    def test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields(self):
+        records = InMemoryRecordStore()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'surveillance create OP-SEC CASE-1 INV-1 AUTH-1 AREA-1 "Protected observation"'
+        ).ok)
+        self.assertTrue(interface.execute(
+            'surveillance source OP-SEC SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Narrow view"'
+        ).ok)
+        self.assertTrue(interface.execute("surveillance start OP-SEC").ok)
+        self.assertTrue(interface.execute(
+            'surveillance observe OP-SEC OBS-1 SRC-1 uncertain "Sensitive vehicle observation" "Partial view"'
+        ).ok)
+
+        denied = interface.execute("surveillance show OP-SEC")
+        self.assertFalse(denied.ok)
+        self.assertEqual(denied.message, "Access denied.")
+
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: not (
+                action == "surveillance.read_field"
+                and resource.endswith("/field/observations")
+            )
+        )
+        shown = interface.execute("surveillance show OP-SEC")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("Operation: OP-SEC", shown.message)
+        self.assertNotIn("Sensitive vehicle observation", shown.message)
+        self.assertNotIn("Observations:", shown.message)
+        coverage = interface.execute("surveillance coverage OP-SEC")
+        self.assertFalse(coverage.ok)
+        self.assertEqual(coverage.message, "Access denied.")
 
     def test_bp19_player_commands_cover_roles_notices_pause_derivatives_and_disputes(self):
         self.assertTrue(self.interface.execute("start").ok)
