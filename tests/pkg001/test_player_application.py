@@ -89,6 +89,18 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         sessions_type.assert_called_once_with(connect)
         activation_type.assert_called_once_with(connect, sessions)
         self.assertEqual(commands_type.call_args.args, (kernel, profile, recruitment, None))
+        interview_store = commands_type.call_args.kwargs["interview_store"]
+        self.assertEqual(
+            interview_store._actor_ref,
+            "npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731",
+        )
+        # Without a trusted Director credential resolver, access fails closed.
+        self.assertIs(
+            interview_store._records._authorize(
+                interview_store._actor_ref, "read", "record:test", "test"
+            ),
+            False,
+        )
         self.assertIsInstance(commands_type.call_args.kwargs["chief_renewal"], PostgresPlayerChiefRenewalService)
         self.assertIsInstance(commands_type.call_args.kwargs["chief_selection_cycle"], PostgresChiefSelectionCycleService)
         self.assertIsInstance(commands_type.call_args.kwargs["chief_appointment"], PostgresChiefAppointmentService)
