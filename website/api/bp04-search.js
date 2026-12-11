@@ -1,4 +1,3 @@
-const { neon } = require("@neondatabase/serverless");
 const { gunzipSync } = require("node:zlib");
 const { createHash } = require("node:crypto");
 
