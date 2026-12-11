@@ -24,6 +24,12 @@ class FakeBP04Lookup:
             "address": {"address_label": "10 Harbour Avenue", "address_id": "SWADDR-1", "source_ref": "BP04:ADDR-SOURCE-1"},
             "buildings": [{"building_id": "SWBLD-1"}],
             "businesses": [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank"}],
+            "occupancies": [{"occupancy_id": "OCC-PRIVATE", "unit_id": "UNIT-PRIVATE"}],
+            "access_points": [{"access_point_id": "AP-PRIVATE", "access_modes": ["staff_only"]}],
+            "security_doors": [{"door_id": "DOOR-PRIVATE"}],
+            "security_locks": [{"lock_id": "LOCK-PRIVATE"}],
+            "access_zones": [{"zone_id": "ZONE-PRIVATE"}],
+            "utility_connections": [{"utility_type": "power", "provider_organisation_id": "ORG-PRIVATE"}],
             "geography_binding": "source_geography_reference_only",
         }
 
@@ -35,7 +41,10 @@ class FakeBP04Lookup:
     def business_detail(self, identifier):
         if identifier != "SWBIZ-1":
             return None
-        return {"business": {"business_id": identifier, "trading_name": "Harbour Bank", "sector": "finance", "status": "active", "provenance": {"source_ref": "BP04:BIZ-SOURCE-1", "uncertainty": "source archive assertion"}}, "establishments": [{"establishment_id": "SWEST-1", "establishment_name": "Harbour Bank HQ", "address": {"address_label": "10 Harbour Avenue"}, "property_id": "SWPROP-1"}]}
+        return {"business": {"business_id": identifier, "trading_name": "Harbour Bank", "sector": "finance", "status": "active", "employee_band": "20-49", "provenance": {"source_ref": "BP04:BIZ-SOURCE-1", "uncertainty": "source archive assertion"}}, "establishments": [{"establishment_id": "SWEST-1", "establishment_name": "Harbour Bank HQ", "address": {"address_label": "10 Harbour Avenue"}, "property_id": "SWPROP-1"}], "occupancies": [{"occupancy_id": "OCC-PRIVATE"}], "access_groups": [{"group_id": "ACCESS-PRIVATE"}], "utility_responsibilities": [{"utility_type": "power"}]}
+
+    def business_staff_detail(self, identifier):
+        return {"source_status": "VERIFIED", "staff": [{"person_id": "PERSON-PRIVATE", "person_name": "Private Employee", "role_title": "Security Officer", "employment_status": "active"}]}
 
     def get(self, kind, identifier):
         if identifier != "SWBLD-1":
@@ -632,11 +641,15 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         business = interface.execute("inspect business SWBIZ-1")
         building = interface.execute("inspect building SWBLD-1")
         self.assertIn("source_geography_reference_only", prop.message)
+        for sensitive in ("AP-PRIVATE", "DOOR-PRIVATE", "LOCK-PRIVATE", "ZONE-PRIVATE", "ORG-PRIVATE", "OCC-PRIVATE"):
+            self.assertNotIn(sensitive, prop.message)
         self.assertIn("SWPROP-1", address.message)
         self.assertIn("Source: BP04:ADDR-SOURCE-1", address.message)
         self.assertIn("Recorded / effective time: not recorded", address.message)
         self.assertIn("Uncertainty: not recorded", address.message)
         self.assertIn("SWEST-1", business.message)
+        for sensitive in ("PERSON-PRIVATE", "Private Employee", "Security Officer", "ACCESS-PRIVATE", "OCC-PRIVATE"):
+            self.assertNotIn(sensitive, business.message)
         self.assertIn("Source: BP04:BIZ-SOURCE-1", business.message)
         self.assertIn("Recorded / effective time: not recorded", business.message)
         self.assertIn("office", building.message)
