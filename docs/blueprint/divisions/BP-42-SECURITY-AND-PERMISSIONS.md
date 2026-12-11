@@ -964,3 +964,12 @@ Regression tests include broad-grant hidden-truth bypass attempts in both author
 **Verification:** BP42 focused workflow [#48747547469](https://github.com/Joshuaogri/saltwater/actions/runs/48747547469) completed SUCCESS, including BP36 NPC knowledge, BP42 hidden-truth and BP16 investigative output tests.
 
 **Scope:** this closes the tested BP36 knowledge projection and central hidden-truth resource-prefix bypass. Other NPC dialogue, summaries, inferred knowledge, map/report derivatives and all remaining hidden-truth indirect paths still require the full adversarial matrix. No production Neon access, migration, upload or write was performed.
+## 83. BP42-AT-10/13 — BP36 social-context source, linked-identity and classification enforcement — 2026-12-11
+
+The BP36 relationship, household and membership read adapters previously checked only the aggregate record grant before returning nested source references, linked person/premises references, event history and the relationship visibility classification. They now require independent BP42 `read` decisions for the source and linked references before returning the projection. Non-public relationships additionally require the separate `social_context.relationship.read_classified` decision scoped to the record and its classification. Each historical event source is rechecked as well. Any denial or policy-provider failure fails closed.
+
+The BP42 workflow now includes the full BP36 social-context acceptance module. Tests cover denied relationship source/person links, denied restricted classification, public relationship handling, household premises/source checks, membership person/source checks and the complete decision audit trail. The existing BP03 NPC-knowledge projection fixture now explicitly grants each information, source, event and source-person reference it expects to receive.
+
+**Verification:** BP42 focused workflow [#48750915542](https://github.com/Joshuaogri/saltwater/actions/runs/48750915542) completed SUCCESS. The new BP36 relationship/household/knowledge suite passed, along with the existing durable authorization adapter, NPC knowledge/hidden-truth and browser output tests.
+
+**Scope:** this closes the inspected BP36 social-context read adapters and adds their tests to BP42's focused gate. It does not certify every BP36 write path, every social-context consumer outside these adapters, or all other domain disclosure routes. AT10/AT13 remain open. No production Neon access, migration, upload, database write or credential change was performed.
