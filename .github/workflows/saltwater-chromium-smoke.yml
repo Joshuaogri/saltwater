@@ -217,7 +217,7 @@ jobs:
             await page.locator("#city-area-profile-related").getByText(/Civic Core · SW-D03/).waitFor();
             await page.locator("#map-image").evaluate(object => {
               const doc = object.contentDocument;
-              const district = [...doc.querySelectorAll("text")].find(node => node.textContent.trim().startsWith("SW-D03"));
+              const district = doc.querySelector('text[data-city-area-id="SW-D03"]');
               if (!district) throw new Error("Civic Core district label is missing");
               district.dispatchEvent(new MouseEvent("click", { bubbles: true, view: doc.defaultView }));
             });
