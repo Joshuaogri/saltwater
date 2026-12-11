@@ -444,6 +444,17 @@ async function loadPlayerIdentity(){
  try{
   const [profile,career]=await Promise.all([playerCommandData("profile"),playerCommandData("career")]);
   S.playerIdentity=identifyPlayer(profile,career,S.playerIdentity?.player||"Player");
+  if(S.playerIdentity.kind==="applicant"){
+   try{
+    const applicationResponse=await fetch(PLAYER_API+"/api/player/recruit-application",{headers:{"Accept":"application/json","Authorization":"Bearer "+playerCredential}});
+    if(applicationResponse.ok){
+     const applicationData=await applicationResponse.json();
+     if(applicationData.ok&&applicationData.application){
+      S.playerIdentity={...S.playerIdentity,kind:"applicant-pending",label:"Application pending review",application:applicationData.application};
+     }
+    }
+   }catch(_applicationReadError){}
+  }
  }catch(error){
   S.playerIdentity={kind:"unconfirmed",label:"Personnel status not confirmed",player:S.playerIdentity?.player||"Player",status:"The personnel record could not be verified.",rank:"Not confirmed",position:"Not confirmed",division:"Not confirmed",serviceNumber:"Not confirmed",profile:error.message,career:"No career record was returned."};
   if(error.status===401){playerCredential=null;S.playerIdentity.label="Session expired — sign in again";}
@@ -495,7 +506,7 @@ function playerHomePage(){
  '<section class="division-summary"><div><span class="eyebrow">AUTHENTICATED PLAYER</span><h2>'+esc(p.player||"Player")+'</h2><p>'+esc(p.label||"Checking personnel status")+'. '+(p.kind==="recruit"?"Recruit School is your starting workspace.":p.kind==="officer"?"Your serving-officer workspace is ready.":p.kind==="chief"?"Your command workspace is ready.":"Saltwater will not guess your rank or grant a role while personnel status is unverified.")+'</p></div><button type="button" class="quiet-btn" id="player-signout-button">Sign out</button></section>'+
  '<div class="metric-grid">'+fields.map(x=>metric(x[0],x[1],"Authoritative player record")).join("")+'</div>'+
  (p.kind==="checking"?'<section class="panel"><h2>Verifying personnel status</h2><p>Reading your profile and career records from the authenticated Saltwater runtime. No role is assigned by this screen.</p></section>':"")+
- (p.kind==="applicant"?recruitApplicationPanel(p):"")+(p.kind==="applicant-pending"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION RECEIVED</div><h2>Application pending review</h2><p>Your recruit intake request has been recorded. You are not yet an appointed recruit. The recruitment authority must review and decide the application.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
+ (p.kind==="applicant"?recruitApplicationPanel(p):"")+(p.kind==="applicant-pending"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION RECEIVED</div><h2>Application pending review</h2><p>Your application and initial assessment are saved in your Police Personnel File. You are not yet an appointed recruit. The recruitment authority must review and decide the application.</p>'+(p.application?'<div class="data-list"><div class="data-row"><span>Submitted</span><b>'+esc(p.application.submitted_at||"Recorded")+'</b></div><div class="data-row"><span>Decision deadline</span><b>'+esc(p.application.decision_due_at||"Within 24 hours")+'</b></div><div class="data-row"><span>Role interests</span><b>'+esc((p.application.role_interests||[]).join(", "))+'</b></div></div>':"")+'<pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
  (p.kind==="applicant-rejected"?'<section class="panel"><div class="eyebrow">RECRUITMENT · APPLICATION OUTCOME</div><h2>Application not accepted</h2><p>The current recruitment record shows a rejected application. This screen cannot reverse an outcome.</p><pre class="terminal-output">'+esc(p.career||"")+'</pre></section>':"")+
  (actions.length?'<div class="section-title-row"><div><div class="eyebrow">YOUR WORKSPACES</div><h2>'+(p.kind==="recruit"?"Recruit training and progression":p.kind==="chief"?"Command and operational workspaces":"Serving officer workspaces")+'</h2></div><span class="muted">Access remains permission-controlled</span></div><div class="feature-grid">'+actions.map(x=>'<button class="feature-card" data-go="'+x[0]+'"><span class="feature-overline">PERSONNEL WORKSPACE</span><b>'+x[1]+'</b><small>'+x[2]+'</small><span class="feature-link">Open workspace ↗</span></button>').join("")+'</div>':"")+
  (p.kind==="unconfirmed"?'<section class="panel"><h2>Personnel verification required</h2><p>The profile/career response did not contain a clear recruit or serving appointment status. Your account remains signed in, but Saltwater has not guessed your personnel category. Use the command console to inspect the returned records or resolve the missing personnel data.</p><pre class="terminal-output">'+esc((p.profile||"")+"\\n\\n"+(p.career||""))+'</pre><button type="button" class="primary-btn" data-go="console">Open player command console</button></section>':"")+
