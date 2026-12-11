@@ -1321,3 +1321,10 @@ The application factory now reuses the existing BP36-to-BP42 PostgreSQL authoriz
 This removes the need for a second independently implemented mailbox authorization provider while retaining the BP41 message/recipient/source checks and BP38 record-level authorization. Application composition regression **fast-player-interface job 149951073051** passed; BP41 focused verification **#48775752962** and BP42 focused verification **#48775753096** completed SUCCESS on the implementation commit `1a462776704bd611f5da38101531934019731320`.
 
 **Scope:** this closes the default application-composition gap for BP41 mailbox player actions. Host credentials and grants still must be configured by the trusted host. It does not certify every BP41 downstream consumer or external delivery adapter. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+
+
+## 116. BP42-AT-14 — individual legacy requirement ledger created — 2026-12-11
+
+Created `docs/implementation/test-evidence/BP42-SEC-AT-001-142-LEDGER.csv` with one row for every original `SEC-AT-001` through `SEC-AT-142`. All 142 IDs are present, each has its original requirement text, and each is mapped to one or more of the 14 formal BP42 criteria. No legacy ID is left without an owner mapping. Ninety-six requirements map to multiple formal criteria; those overlaps are retained rather than forcing a misleading one-to-one assignment.
+
+**Evidence status is deliberately `MAPPED_NOT_RECONCILED` for every row.** Implementation references, exact tests, commit SHAs and workflow results are still blank until individually verified. The CSV is therefore a complete per-ID traceability register, not a completed acceptance ledger and not a pass claim. This replaces the earlier coarse range-only crosswalk as the working register for AT14 closure.
