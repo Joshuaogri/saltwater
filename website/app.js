@@ -915,7 +915,7 @@ function setupMap(){
 function setupUniversalLocationSearch(){
  const form=$("universal-location-form"),input=$("universal-location-query"),status=$("universal-location-status"),results=$("universal-location-results");
  const map=$("map-image");
- let labels=[],svg=null,ready=false;
+ let labels=[],svg=null,isReady=false;
  function classify(label){
   const key=label.trim().toLocaleLowerCase();
   const districts=new Set(["westgate","northbank","civic core","east harbour","greenfields","southworks","central market","old quays"]);
@@ -943,20 +943,20 @@ function setupUniversalLocationSearch(){
    go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");
   }
  }
- function ready(){
-  if(ready)return;
+ function loadLabels(){
+  if(isReady)return;
   try{
    svg=map.contentDocument&&map.contentDocument.documentElement;
    if(!svg)throw new Error("Atlas not available");
    labels=Array.from(svg.querySelectorAll("text")).map(node=>({node,label:(node.textContent||"").trim()})).filter(x=>x.label);
-   ready=true;
+   isReady=true;
   }catch(_error){status.textContent="Atlas labels are unavailable. You can still search a property or address through BP04."}
  }
  async function search(event){
   if(event)event.preventDefault();
   const q=input.value.trim();results.innerHTML="";
   if(q.length<2){status.textContent="Enter at least two characters.";return}
-  ready();
+  loadLabels();
   const matches=labels.filter(x=>x.label.toLocaleLowerCase().includes(q.toLocaleLowerCase())).slice(0,30);
   if(matches.length){
    status.textContent=matches.length+" atlas match(es) found. Select a result to focus the map or open its linked explorer.";
@@ -980,8 +980,8 @@ function setupUniversalLocationSearch(){
   }catch(error){status.textContent=error.message||"Universal location search is unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
  }
  form.onsubmit=search;
- map.addEventListener("load",ready,{once:true});
- if(map.contentDocument&&map.contentDocument.documentElement)ready();
+ map.addEventListener("load",loadLabels,{once:true});
+ if(map.contentDocument&&map.contentDocument.documentElement)loadLabels();
 }
 function setupMapSearch(){
  const map=$("map-image"),form=$("map-search-form"),input=$("map-search-query"),status=$("map-search-status"),results=$("map-search-results"),viewport=$("map-viewport");
