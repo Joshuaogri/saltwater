@@ -373,6 +373,38 @@ def submit_recruit_application(
             if prior_application is not None:
                 # A retry after a partial API failure must finish the intake link,
                 # not create a second application or a second Personnel File.
+                # Backfill Academy routing metadata onto older saved applications
+                # exactly once, within the same canonical Personnel File.
+                if not prior_application.get("academy_application_id"):
+                    prior_submitted = datetime.fromisoformat(
+                        str(prior_application["submitted_at"]).replace("Z", "+00:00")
+                    )
+                    prior_application.update(
+                        initial_academy_review_fields(
+                            f"recruit-application:{player_id}:{application_year}",
+                            prior_submitted,
+                        )
+                    )
+                    prior_payload["applications"] = prior_applications
+                    with _connect() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                "SELECT world_tick FROM sw_runtime.state WHERE singleton=true"
+                            )
+                            retry_tick_row = cur.fetchone()
+                    if retry_tick_row is None:
+                        raise RuntimeError("simulation clock unavailable")
+                    records.correct_record(
+                        personnel_file.record_id,
+                        payload=prior_payload,
+                        references=(person_ref,),
+                        source_ref="source:recruitment-application",
+                        actor_ref=actor_ref,
+                        authorization_actor_ref=actor_ref,
+                        recorded_tick=int(retry_tick_row[0]),
+                        reason="Backfilled the Academy review routing metadata for an existing recruit application.",
+                        idempotency_key=f"academy-review-intake-backfill:{player_id}:{application_year}",
+                    )
                 retry_key = f"recruit-application:{player_id}:{application_year}"
                 with _connect() as conn:
                     with conn.cursor() as cur:
