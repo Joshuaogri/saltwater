@@ -430,9 +430,9 @@ function identifyPlayer(profile,career,player){
  const serviceNumber=playerField(combined,["Service number","Personnel number","Officer number"]);
  const evidence=(status+" "+rank).toLowerCase();
  let kind="unconfirmed",label="Personnel status not confirmed";
- if(/\\b(recruit|cadet|trainee)\\b/.test(evidence)){kind="recruit";label="Police recruit"}
+ if(/\b(recruit|cadet|trainee)\b/.test(evidence)){kind="recruit";label="Police recruit"}
  else if(/chief/.test(rank.toLowerCase())){kind="chief";label="Police Chief"}
- else if(/\\b(serving|appointed|active|employed)\\b/.test(status.toLowerCase())&&rank){kind="officer";label="Serving police officer"}
+ else if(/\b(serving|appointed|active|employed)\b/.test(status.toLowerCase())&&rank){kind="officer";label="Serving police officer"}
  return {kind,label,player:player||"Player",status:status||"Not returned",rank:rank||"Not returned",position:position||"Not returned",division:division||"Not returned",serviceNumber:serviceNumber||"Not returned",profile:profile||"No profile text returned",career:career||"No career text returned"};
 }
 async function loadPlayerIdentity(){
