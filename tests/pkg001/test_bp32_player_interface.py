@@ -6,6 +6,43 @@ from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 from runtime.bp38_record_store import InMemoryRecordStore
 
 
+class BP32AcademyStaffDirectoryPlayerTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.interface = PlayerCommandInterface(
+            self.kernel, PlayerProfile("player-academy", "Saltwater Player")
+        )
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.assertTrue(self.interface.execute("start").ok)
+
+    def test_academy_staff_command_displays_complete_reporting_hierarchy(self):
+        result = self.interface.execute("academy staff")
+        self.assertTrue(result.ok, result.message)
+        for expected in (
+            "Dr. Evelyn Hart", "Rachel Morgan", "Marcus Reed",
+            "Jordan Blake", "Captain Rebecca Shaw", "Felix Dawson",
+            "final_academy_admissions_decision",
+        ):
+            self.assertIn(expected, result.message)
+
+    def test_academy_staff_command_opens_exact_npc_profile(self):
+        result = self.interface.execute("academy staff npc:academy:academy-registrar")
+        self.assertTrue(result.ok, result.message)
+        for expected in (
+            "Rachel Morgan", "Academy Registrar", "Academic Registry",
+            "hr_recommendation", "cannot make the final admissions decision",
+            "Player controlled: no",
+        ):
+            self.assertIn(expected, result.message)
+
+    def test_academy_staff_command_rejects_unknown_reference(self):
+        result = self.interface.execute("academy staff npc:academy:unknown")
+        self.assertFalse(result.ok)
+        self.assertIn("not found", result.message.lower())
+
+
 class BP32TrainingPlayerTests(unittest.TestCase):
     def setUp(self):
         self.kernel = RuntimeKernel(InMemoryRuntimeStore())
