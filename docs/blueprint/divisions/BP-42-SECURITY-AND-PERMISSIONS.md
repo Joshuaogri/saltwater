@@ -1349,3 +1349,10 @@ All cited tests are in the passing BP42 focused verification **#48775753096** on
 The legacy ledger now contains 51 `PARTIAL_EVIDENCE` rows. This pass added references for BP41 report authorization/redaction/export and notification source revocation; the two retired direct-search endpoints; browser history, logout, text rendering and escaped inbox output; command-host input validation; session logout; backend authorization before command dispatch; and selected public-release and bulk-report controls.
 
 The evidence is deliberately partial. In particular, the absence of a current browser download/share primitive does not prove the absence of every external file/media transport, and BP41's protected report snapshot is not a general bulk-export framework. The remaining 91 legacy rows remain `MAPPED_NOT_RECONCILED`.
+
+
+## 120. BP42-AT-14 — delegation, lifecycle and audit evidence mapped — 2026-12-11
+
+The legacy register now has 65 `PARTIAL_EVIDENCE` rows and 77 `MAPPED_NOT_RECONCILED` rows. This pass added focused evidence for time-bounded delegation and issuer revocation, session revocation, NPC knowledge limits, BP41 source-by-source report checks, policy-version restrictions, disposable test-database/environment boundaries, default-deny test identities, audit integrity, paused Director security, canonical-clock invariance, downstream authorization outages and attributable audit decisions.
+
+These rows remain partial where the original criterion extends beyond the cited tests—for example personnel lifecycle recalculation, credential rotation, complete policy administration, all downstream outage paths and all operational monitoring. No criterion has been marked VERIFIED solely from this mapping.
