@@ -193,6 +193,10 @@ class BP41MailboxTests(unittest.TestCase):
 
     def test_directory_and_send_require_bp42_permissions(self):
         calls = []
+        def directory_policy(actor, action, resource, purpose):
+            calls.append((action, resource, purpose))
+            return action != "mailbox.recipient.read"
+
         denied = BP41MailboxService(
             self.store, self.player, lambda: self.tick[0],
             lambda ref: ref in {"person:1001", "person:1002"},
@@ -201,8 +205,7 @@ class BP41MailboxTests(unittest.TestCase):
                 {"person_ref": "person:1001", "display_name": "Test Officer"},
                 {"person_ref": "person:1002", "display_name": "Second Officer"},
             ),
-            authorize=lambda actor, action, resource, purpose:
-                calls.append((action, resource, purpose)) and action != "mailbox.recipient.read",
+            authorize=directory_policy,
         )
         rows = denied.list_recipients(actor_ref=self.player)
         self.assertEqual(rows, ())
