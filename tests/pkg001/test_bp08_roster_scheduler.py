@@ -105,7 +105,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         plan_id = uuid4()
         actor_id = uuid4()
         cursor = _Cursor([(plan_id, "unit-1")], [(actor_id, "acting-authority"), (None,)])
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -116,7 +116,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
 
     def test_does_not_invent_plans_shifts_or_coverage_when_no_authoritative_plan_exists(self):
         cursor = _Cursor([], [])
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -143,7 +143,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             [], [(actor_id, "appointment-1"), (1,), (assignment_id,)],
             [shortfall], [(personnel_id,)], [attendance_row],
         )
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -170,7 +170,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             1, 1, 0, 1, "coverage_shortfall_or_assignment_blocked",
         )
         cursor = _Cursor([], [(actor_id, "appointment-1"), (1,)], [shortfall])
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=20)
@@ -187,7 +187,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             1, 0, 0, 1, "uncovered",
         )
         cursor = _Cursor([], [], [shortfall])
-        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
