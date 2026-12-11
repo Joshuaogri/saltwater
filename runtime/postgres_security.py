@@ -193,6 +193,50 @@ class PostgresAuditReader:
         return tuple(dict(zip(fields, row)) for row in rows)
 
 
+    def health_summary(self, *, actor_ref: str, since) -> dict:
+        """Return non-content audit-volume and freshness metadata for monitoring."""
+        from datetime import datetime
+
+        if not isinstance(actor_ref, str) or not actor_ref.strip() or len(actor_ref) > 200:
+            raise ValueError("a bounded audit monitor actor reference is required")
+        if not isinstance(since, datetime) or since.tzinfo is None:
+            raise ValueError("audit monitoring start time must be timezone-aware")
+        try:
+            permitted = self._authorize(
+                actor_ref, "audit.monitor", "security-audit", "security_audit_monitoring"
+            )
+        except Exception as exc:
+            raise PermissionError("security audit monitoring authorization is unavailable") from exc
+        if permitted is not True:
+            raise PermissionError("security audit monitoring denied")
+        try:
+            self._record_access(
+                actor_ref, "audit.monitor", "security-audit", "security_audit_monitoring"
+            )
+        except Exception as exc:
+            raise PermissionError("security audit monitoring could not be audited") from exc
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT COUNT(*),
+                              COUNT(*) FILTER (WHERE allowed = false),
+                              MIN(decided_at), MAX(decided_at)
+                       FROM sw_auth.audit
+                       WHERE decided_at >= %s""",
+                    (since,),
+                )
+                row = cur.fetchone()
+        if row is None:
+            raise RuntimeError("security audit monitoring returned no aggregate")
+        return {
+            "since": since,
+            "event_count": int(row[0]),
+            "denied_count": int(row[1]),
+            "first_event_at": row[2],
+            "last_event_at": row[3],
+        }
+
+
 class PostgresGrantProvider:
     """Fetch only grants matching a verified session and one requested read/action.
 
