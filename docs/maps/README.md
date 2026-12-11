@@ -78,3 +78,8 @@ The private workstation serves `website/assets/saltwater-connected-city-map-v1.s
 ### Isometric 3D-style presentation
 
 The connected map workspace now includes an optional **Isometric 3D view** toggle. It projects the same canonical BP02 city geometry into an axonometric/isometric presentation, adds a visible city-base edge and stronger road, parcel, water and terrain depth styling, and keeps text labels and map markers upright and selectable. Switch back to 2D at any time. This is a 3D-style cartographic presentation, not a surveyed 3D terrain model or a verified building-height dataset: no building heights, elevation values or unrecorded structures are invented. The underlying 2D coordinates and stable BP02 IDs remain unchanged by the view toggle.
+
+
+### Curved-road presentation
+
+The connected map now draws the 683 non-bridge road segments with gentle cubic curves: local streets receive subtle bends, district connectors stronger bends, and primary arterials broader sweeps. Both ends of every segment remain at their original canonical BP02 junction coordinates, so all road IDs, from/to node references, intersections and the single connected road graph are preserved. The two bridge segments remain straight. This is a cartographic presentation treatment in the SVG; it does not rewrite BP02 source coordinates or Neon records. The 2D and isometric views use the same curved presentation paths.
