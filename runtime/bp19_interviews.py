@@ -366,6 +366,7 @@ class PostgresInterviewStore:
             references=(reference,),
             source_ref=reference,
             actor_ref=actor,
+            authorization_actor_ref=self._actor_ref,
             recorded_tick=tick,
             reason=f"BP19 interview update: {interview.state}",
             idempotency_key=(
