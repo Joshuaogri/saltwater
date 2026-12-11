@@ -137,12 +137,12 @@ class PostgresAuditReader:
         self._authorize = authorize
         self._record_access = record_access
 
-    def recent(self, *, actor_ref: str, limit: int = 100, since=None,
+    def recent(self, *, credential: str, limit: int = 100, since=None,
                allowed: bool | None = None) -> tuple[dict, ...]:
         from datetime import datetime
 
-        if not isinstance(actor_ref, str) or not actor_ref.strip() or len(actor_ref) > 200:
-            raise ValueError("a bounded audit reviewer actor reference is required")
+        if not isinstance(credential, str) or not credential.strip() or len(credential) > 200:
+            raise ValueError("a bounded audit reviewer credential is required")
         if type(limit) is not int or not 1 <= limit <= 500:
             raise ValueError("audit review limit must be between 1 and 500")
         if since is not None and (not isinstance(since, datetime) or since.tzinfo is None):
@@ -151,7 +151,7 @@ class PostgresAuditReader:
             raise ValueError("audit outcome filter must be boolean")
         try:
             permitted = self._authorize(
-                actor_ref, "audit.read", "security-audit", "security_audit_review"
+                credential, "audit.read", "security-audit", "security_audit_review"
             )
         except Exception as exc:
             raise PermissionError("security audit review authorization is unavailable") from exc
@@ -161,7 +161,7 @@ class PostgresAuditReader:
             # Reviewing the audit trail is itself a privileged action and must
             # leave a durable audit event before any audit rows are disclosed.
             self._record_access(
-                actor_ref, "audit.read", "security-audit", "security_audit_review"
+                credential, "audit.read", "security-audit", "security_audit_review"
             )
         except Exception as exc:
             raise PermissionError("security audit review could not be audited") from exc
@@ -193,17 +193,17 @@ class PostgresAuditReader:
         return tuple(dict(zip(fields, row)) for row in rows)
 
 
-    def health_summary(self, *, actor_ref: str, since) -> dict:
+    def health_summary(self, *, credential: str, since) -> dict:
         """Return non-content audit-volume and freshness metadata for monitoring."""
         from datetime import datetime
 
-        if not isinstance(actor_ref, str) or not actor_ref.strip() or len(actor_ref) > 200:
-            raise ValueError("a bounded audit monitor actor reference is required")
+        if not isinstance(credential, str) or not credential.strip() or len(credential) > 200:
+            raise ValueError("a bounded audit monitor credential is required")
         if not isinstance(since, datetime) or since.tzinfo is None:
             raise ValueError("audit monitoring start time must be timezone-aware")
         try:
             permitted = self._authorize(
-                actor_ref, "audit.monitor", "security-audit", "security_audit_monitoring"
+                credential, "audit.monitor", "security-audit", "security_audit_monitoring"
             )
         except Exception as exc:
             raise PermissionError("security audit monitoring authorization is unavailable") from exc
@@ -211,7 +211,7 @@ class PostgresAuditReader:
             raise PermissionError("security audit monitoring denied")
         try:
             self._record_access(
-                actor_ref, "audit.monitor", "security-audit", "security_audit_monitoring"
+                credential, "audit.monitor", "security-audit", "security_audit_monitoring"
             )
         except Exception as exc:
             raise PermissionError("security audit monitoring could not be audited") from exc
