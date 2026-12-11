@@ -118,8 +118,9 @@ class PostgresSessionLifecycle:
                     authentication_strength=authentication_strength, now=now,
                 )
 
-    def revoke(
-        self,
+    @staticmethod
+    def revoke_in_transaction(
+        cur: Any,
         session_id: UUID,
         *,
         principal_id: UUID | None = None,
@@ -132,17 +133,28 @@ class PostgresSessionLifecycle:
         revoked_at = now or datetime.now(timezone.utc)
         if revoked_at.tzinfo is None or revoked_at.utcoffset() is None:
             raise ValueError("now must be timezone-aware")
+        cur.execute(
+            """
+            UPDATE sw_auth.session
+            SET status='revoked', revoked_at=%s
+            WHERE session_id=%s
+              AND status IN ('active','restricted')
+              AND (%s::uuid IS NULL OR principal_id=%s)
+            RETURNING session_id
+            """,
+            (revoked_at, session_id, principal_id, principal_id),
+        )
+        return cur.fetchone() is not None
+
+    def revoke(
+        self,
+        session_id: UUID,
+        *,
+        principal_id: UUID | None = None,
+        now: datetime | None = None,
+    ) -> bool:
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE sw_auth.session
-                    SET status='revoked', revoked_at=%s
-                    WHERE session_id=%s
-                      AND status IN ('active','restricted')
-                      AND (%s::uuid IS NULL OR principal_id=%s)
-                    RETURNING session_id
-                    """,
-                    (revoked_at, session_id, principal_id, principal_id),
+                return self.revoke_in_transaction(
+                    cur, session_id, principal_id=principal_id, now=now
                 )
-                return cur.fetchone() is not None
