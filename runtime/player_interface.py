@@ -503,7 +503,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Message {item.message_id} archived.")
             return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
-            return CommandResult(False, f"Mailbox action unavailable: {exc}")
+            return CommandResult(False, "Mailbox action unavailable.")
 
     def _case(self, arguments: tuple[str, ...] = ()) -> CommandResult:
         if self.case_port is None:
@@ -558,7 +558,7 @@ class PlayerCommandInterface:
                 )
             return CommandResult(False, "Use case show|assign.")
         except (ValueError, KeyError) as exc:
-            return CommandResult(False, f"Case action unavailable: {exc}")
+            return CommandResult(False, "Case action unavailable.")
         except Exception:
             return CommandResult(False, "Case action failed. Check the case ledger before retrying.")
 
@@ -3323,7 +3323,7 @@ class PlayerCommandInterface:
                 f"recruit-request:{player_id}",
             )
         except (ValueError, RecruitmentError) as exc:
-            return CommandResult(False, f"Recruit request unavailable: {exc}")
+            return CommandResult(False, "Recruit request unavailable.")
         return CommandResult(
             True,
             f"Recruit intake {intake_id} is pending. No police appointment or career is active yet.",
@@ -3336,7 +3336,7 @@ class PlayerCommandInterface:
             player_id = UUID(self.profile.player_id)
             records = self.recruitment.status(player_id)
         except (ValueError, RecruitmentError) as exc:
-            return CommandResult(False, f"Career status unavailable: {exc}")
+            return CommandResult(False, "Career status unavailable.")
         if not records:
             return CommandResult(True, "No recruit intake or police career has been recorded.")
         lines = []
