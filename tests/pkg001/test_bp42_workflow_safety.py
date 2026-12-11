@@ -33,7 +33,10 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
                 content = self._workflow(name).casefold()
                 self.assertIn("services:", content)
                 self.assertIn("postgres:", content)
-                self.assertIn("postgres://", content)
+                self.assertTrue(
+                    "postgresql://" in content or "postgres://" in content,
+                    "database acceptance must target the disposable PostgreSQL service",
+                )
 
     def test_focused_bp42_workflow_does_not_apply_database_migrations(self):
         content = self._workflow("bp42-focused.yml").casefold()
