@@ -344,7 +344,7 @@ class PostgresInterviewStore:
         payload = asdict(interview)
         actor = "player"
         tick = _latest_tick(interview)
-        matches = self._records.find_by_reference(reference)
+        matches = self._records.find_by_reference(reference, actor_ref=self._actor_ref)
         if not matches:
             self._records.create_record(
                 owner_domain=self.OWNER_DOMAIN,
@@ -358,7 +358,7 @@ class PostgresInterviewStore:
                 idempotency_key=f"bp19:create:{sha256(interview.interview_id.encode()).hexdigest()[:32]}",
             )
             return interview
-        latest = self._records.get_record(matches[-1].record_id)
+        latest = self._records.get_record(matches[-1].record_id, actor_ref=self._actor_ref)
         self._records.correct_record(
             latest.record_id,
             payload=payload,
