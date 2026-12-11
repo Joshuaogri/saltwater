@@ -42,12 +42,12 @@ class BP42WorkflowSafetyTests(unittest.TestCase):
         import re
 
         patterns = (
-            ("GitHub token", re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b")),
-            ("GitHub fine-grained token", re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{20,}\\b")),
+            ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")),
+            ("GitHub fine-grained token", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
             ("private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |)PRIVATE KEY-----")),
-            ("AWS access key", re.compile(r"\\bAKIA[0-9A-Z]{16}\\b")),
+            ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
             ("Neon credential URL", re.compile(
-                r"postgres(?:ql)?://[^\\s/@:]+:[^\\s/@]+@[^\\s/]*\\.neon\\.tech",
+                r"postgres(?:ql)?://[^\s/@:]+:[^\s/@]+@[^\s/]*\.neon\.tech",
                 re.IGNORECASE,
             )),
         )
