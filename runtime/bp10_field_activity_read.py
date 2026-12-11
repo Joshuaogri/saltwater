@@ -5,6 +5,19 @@ from uuid import UUID
 from runtime.redaction import FieldAccessRule, redact_record
 from runtime.security import AuthorizationService, PrincipalKind
 
+def _source_read_allowed(authorization: AuthorizationService, credential: str,
+                         principal_id: UUID, source_ref: str, purpose: str) -> bool:
+    if not isinstance(source_ref, str) or not source_ref.strip():
+        return False
+    resource = source_ref if source_ref.startswith("source:") else f"source:{source_ref}"
+    decision = authorization.decide(
+        credential, action="read", resource=resource,
+        purpose=f"{purpose}:source", expected_principal_id=principal_id,
+        expected_principal_kind=PrincipalKind.OFFICER,
+    )
+    return decision.allowed
+
+
 _FIELDS = (
     "field_activity_id", "deployment_id", "unit_id", "activity_type", "status",
     "started_tick", "arrived_tick", "start_location_ref", "arrival_location_ref",
@@ -256,6 +269,11 @@ class PostgresAuthorisedFieldActivityMovementReader:
             event_id = row.get("movement_event_id")
             if type(event_id) is not int or event_id < 1:
                 raise ValueError("BP10 movement history returned an invalid event identity.")
+            if not _source_read_allowed(
+                self._authorization, credential, self._principal_id,
+                row.get("source_ref"), self._purpose,
+            ):
+                continue
             output.append(redact_record(
                 row, credential=credential,
                 resource=f"field-activity:{field_activity_id}/movement-event:{event_id}",
@@ -367,6 +385,11 @@ class PostgresAuthorisedFieldActivityObservationReader:
             observation_id = row.get("observation_id")
             if not isinstance(observation_id, UUID):
                 raise ValueError("BP10 observation history returned an invalid identity.")
+            if not _source_read_allowed(
+                self._authorization, credential, self._principal_id,
+                row.get("source_ref"), self._purpose,
+            ):
+                continue
             output.append(redact_record(
                 row, credential=credential,
                 resource=f"field-activity:{field_activity_id}/observation:{observation_id}",
