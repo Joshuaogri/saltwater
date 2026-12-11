@@ -235,7 +235,7 @@ class InMemoryRecordStore:
             ))
             return corrected
 
-    def get_record(self, record_id: UUID, *, latest: bool = True) -> CanonicalRecord:
+    def get_record(self, record_id: UUID, *, latest: bool = True, actor_ref: str | None = None) -> CanonicalRecord:
         with self._lock:
             target = self._latest.get(record_id, record_id) if latest else record_id
             try:
@@ -260,7 +260,7 @@ class InMemoryRecordStore:
         with self._lock:
             return tuple(event for event in self._events if event.record_id in history_ids)
 
-    def find_by_reference(self, typed_ref: str) -> tuple[CanonicalRecord, ...]:
+    def find_by_reference(self, typed_ref: str, *, actor_ref: str | None = None) -> tuple[CanonicalRecord, ...]:
         ref = self._text(typed_ref, "typed_ref", _REF, 160)
         with self._lock:
             latest = (
@@ -272,7 +272,7 @@ class InMemoryRecordStore:
                 key=lambda record: (record.recorded_tick, str(record.record_id)),
             ))
 
-    def list_records(self, owner_domain: str, record_type: str) -> tuple[CanonicalRecord, ...]:
+    def list_records(self, owner_domain: str, record_type: str, *, actor_ref: str | None = None) -> tuple[CanonicalRecord, ...]:
         owner = self._text(owner_domain, "owner_domain", _DOMAIN, 48)
         kind = self._text(record_type, "record_type", _TYPE, 64)
         with self._lock:
