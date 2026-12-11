@@ -543,7 +543,7 @@ function loginPage(){
   '<h1 id="login-title">Welcome back.</h1><p class="login-intro">Sign in to continue to your Saltwater game.</p>'+
   '<form id="player-signin-form" class="login-form">'+
    '<label for="player-access-key">Player access key</label>'+
-   '<input id="player-access-key" type="password" minlength="13" maxlength="256" autocomplete="current-password" placeholder="Enter your access key" required autofocus>'+
+   '<div class="access-key-control"><input id="player-access-key" type="password" minlength="13" maxlength="256" autocomplete="current-password" placeholder="Enter your access key" required autofocus><button type="button" id="toggle-player-access-key" class="access-key-toggle" aria-controls="player-access-key" aria-pressed="false">Show</button></div>'+
    '<button class="login-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>'+
    '<div id="player-signin-status" class="login-status" role="status" aria-live="polite">Use your private player access key to enter.</div>'+
   '</form><div class="login-foot"><span class="login-lock" aria-hidden="true">▣</span><span>Private session · Encrypted connection · Single player</span></div>'+
@@ -777,7 +777,7 @@ function render(){
    S.bp41View="compose";go("reports-notifications");
   };
  }
- if(p==="console"){const signin=$("player-signin-form");if(signin)signin.onsubmit=signInPlayer;const command=$("player-command-form");if(command)command.onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
+ if(p==="console"){const signin=$("player-signin-form");if(signin)signin.onsubmit=signInPlayer;const accessKey=$("player-access-key"),toggle=$("toggle-player-access-key");if(accessKey&&toggle)toggle.onclick=()=>{const visible=accessKey.type==="password";accessKey.type=visible?"text":"password";toggle.textContent=visible?"Hide":"Show";toggle.setAttribute("aria-pressed",String(visible));};const command=$("player-command-form");if(command)command.onsubmit=runConsoleNavigation;const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;}
  if(p==="player-home"){const signout=$("player-signout-button");if(signout)signout.onclick=signOutPlayer;const application=$("recruit-application-form");if(application)application.onsubmit=submitRecruitApplication;const extract=$("recruit-cv-extract");if(extract)extract.onclick=extractRecruitCv;}
 }
 async function submitRecruitApplication(event){
