@@ -41,29 +41,26 @@ class AcademyStaffDirectory(Protocol):
 
 
 class Bp32AcademyStaffDirectory:
-    """Fail-closed adapter for BP32 Academy staffing.
+    """Resolve the named, active NPCs assigned to BP32 Academy posts."""
 
-    BP32 currently defines institutional role labels, not person-level NPC
-    assignments. A role label must never be returned as an actor identity.
-    Until an authoritative assignment source exists, both roles remain vacant.
-    """
+    HR_ROLE_REF = "NPC-ACADEMY-REGISTRAR"
+    HEAD_ROLE_REF = "NPC-ACADEMY-COMMANDANT"
 
     def __init__(self):
-        from runtime.bp32_academy_programmes import ACADEMY_STAFF
-        self._registered_roles = {
-            ref: title for ref, title in ACADEMY_STAFF
-        }
+        from runtime.bp32_academy_programmes import ACADEMY_PERSONNEL_BY_POST
+        self._staff = ACADEMY_PERSONNEL_BY_POST
 
     def resolve_active_npc(self, role: str) -> str | None:
-        expected = {
-            AcademyRecruitmentWorkflow.HR_ROLE: "NPC-ACADEMY-REGISTRAR",
-            AcademyRecruitmentWorkflow.HEAD_ROLE: "NPC-ACADEMY-COMMANDANT",
+        staff_ref = {
+            AcademyRecruitmentWorkflow.HR_ROLE: self.HR_ROLE_REF,
+            AcademyRecruitmentWorkflow.HEAD_ROLE: self.HEAD_ROLE_REF,
         }.get(role)
-        if expected is None or expected not in self._registered_roles:
+        if staff_ref is None:
             return None
-        # The catalogue entry is a position reference only. It is not a
-        # person/NPC actor assignment and therefore cannot authorise a decision.
-        return None
+        member = self._staff.get(staff_ref)
+        if member is None or not member.active or member.player_controlled:
+            return None
+        return member.npc_ref
 
 
 class AcademyHRNPC(Protocol):
