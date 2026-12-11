@@ -831,3 +831,15 @@ Extended the PostgreSQL audit-review adapter with a separate `audit.monitor` per
 **Verification:** BP42 focused disposable PostgreSQL acceptance run [#48742286143](https://github.com/Joshuaogri/saltwater/actions/runs/48742286143) completed SUCCESS with the expanded audit-review test module. No production Neon database was used.
 
 **Remaining operational gap:** this is a callable monitoring primitive, not a scheduled monitor or alerting service. No schedule, alert threshold, notification destination, retention/archival period or recovery exercise has been approved and verified. AT12 remains PARTIAL; no deletion or archival operation is enabled.
+
+## 71. BP42-AT-13 — BP06/BP07/BP08 consumer-inventory findings — 2026-12-11
+
+A focused source trace found three personnel/command-related boundaries that must not be silently counted as integrated:
+
+| Consumer | Source evidence | Finding | Closure needed |
+|---|---|---|---|
+| BP06 restricted personnel file | `db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql` | A BP42-grant-filtered SQL reader is present only as a proposal in the current tree. The deployed migration chain has no matching migration, and `PostgresPersonnelReferenceVerifier` checks identity/current sworn-service status, not permission to disclose a restricted personnel file. | Keep restricted-file reads unavailable until the reader is formally integrated through the approved migration path and tested with allow, deny, wrong-person, player-bound and stale-session cases. |
+| BP07 promotion-board proceeding builder | `runtime/bp07_promotion_board.py` | The pure record builder checks that `actor_ref` has the `npc-director:` prefix, but that prefix check is not authentication or authorization. The builder itself does not persist a record; the authorization gate at the actual persistence boundary must be evidenced separately. | Trace the authoritative writer/caller and prove a verified NPC Director service actor and scoped BP42 decision are required before the confidential panel ledger is written or read. |
+| BP08 unit roster reader | `db/migrations/0075_bp08_bp42_protected_unit_roster_reader.sql` | The SQL reader applies `read_unit_roster` for `unit/<id>`, explicit-deny precedence, current world tick, active NPC personnel and post ownership. However, the BP42 disposable workflow does not apply migration 0075 or exercise this function end-to-end. | Add disposable acceptance against the actual BP08 schema proving allow, deny, deny-overrides-allow, wrong-unit, player-bound exclusion, stale tick and SQL execution ACLs. |
+
+These findings extend the AT13 inventory; they do not imply a production deployment. BP06 remains proposal-only and BP08's reader remains unverified by the BP42 disposable suite. No production Neon access, migration or write was performed.
