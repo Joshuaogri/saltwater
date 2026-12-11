@@ -43,7 +43,7 @@ def _required(name: str) -> str:
 
 
 class SignInRequest(BaseModel):
-    access_key: str = Field(min_length=12, max_length=256)
+    access_key: str = Field(min_length=32, max_length=256)
 
 
 class PlayerCommandRequest(BaseModel):
@@ -97,7 +97,12 @@ def health():
 
 @app.post("/api/player/bootstrap")
 def bootstrap(payload: SignInRequest, response: Response):
-    expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
+    try:
+        expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Player session unavailable.")
+    if len(expected) < 32:
+        raise HTTPException(status_code=503, detail="Player session unavailable.")
     if not hmac.compare_digest(payload.access_key, expected):
         raise HTTPException(status_code=401, detail="Player sign-in failed.")
 
