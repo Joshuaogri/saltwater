@@ -738,3 +738,16 @@ The expanded focused BP42 workflow passed on commit `fe70d6f1ab193bd0003f383526d
 ## 62. BP04 officer-authorised property lookup regression
 
 The focused BP42 workflow now runs the existing BP04 police-access adapter suite; it passed on commit `7c3f1b1ed61ea49e9281d98d33ed610b8552ec8f` in [run 48680328731](https://github.com/Joshuaogri/saltwater/actions/runs/48680328731). BP04 lookup searches and inspections require a verified officer principal, entity-specific action/resource grants and a fixed police-workflow purpose; every lookup is audited, and denied or unavailable authorization fails closed. The incident-location resolver separately authorizes incident and address reads before preparing a candidate. This supplements the BP09–BP12 location-history and redaction tests. No production Neon operation was performed.
+
+## 63. BP42-AT-10/13 — direct search-route inventory and fail-closed retirement (2026-12-11)
+
+A source-level review of the current main tree identified two legacy website database-search handlers in addition to the authenticated player API:
+
+- website/api/search.js queried BP02 geography records, including full source-record details and a result count, without a trusted BP42 actor/session or source-level authorization.
+- website/api/bp04-search.js could query BP04 property/business archives and return record details and result counts when its legacy environment flag was enabled. It had no trusted BP42 actor/session or source-level authorization. Its process-global index cache was not principal-partitioned.
+
+Neither route is used by the current website/app.js search flow, which submits searches through the authenticated /api/player/command route. Both direct database-search handlers now return a non-disclosing 503 response with no-store headers until a BP42-backed route adapter exists. The BP04 archive decoding/index helpers remain available to their isolated fixture tests; the handler cannot reach the database or populate its cache, even if the old feature flag is set. The current player API host exposes only health, player bootstrap and authenticated player-command routes; it has no report download/export endpoint. The static master-atlas link is a published read-only geometry asset, not a generated protected-record export.
+
+New Node regression tests prove both legacy direct search routes fail closed even when database configuration and the old BP04 feature flag are present. The existing website test workflow is triggered by the new test file.
+
+**Scope limitation:** this closes the two identified unauthenticated direct search/count routes; it does not certify every runtime consumer or every generated dialogue, media, map derivative, error, cache, clipboard, print or export path. The remaining consumer inventory and audit/retention/monitoring work under BP42-AT-12 remain open. No Neon access, migration, upload, database write, credential change or deployment was performed.
