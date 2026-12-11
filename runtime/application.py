@@ -283,6 +283,31 @@ class AuthorizedPlayerCommandGateway:
         decision = self.authorization.decide(credential, **authorization_args)
         if not decision.allowed:
             return CommandResult(False, "Access denied.")
+
+        # BP04 lookup is a second, resource-scoped disclosure boundary. The
+        # general player.command.find/inspect grant must not expose property
+        # security, access-point or business records by itself.
+        if not reveal and command.token in {"find", "inspect"}:
+            args = command.arguments
+            entity_type = args[0]
+            if command.token == "find":
+                bp04_action = f"bp04.lookup.search.{entity_type}"
+                bp04_resource = f"bp04:{entity_type}:search"
+            else:
+                identifier = args[1]
+                bp04_action = f"bp04.lookup.inspect.{entity_type}"
+                bp04_resource = f"bp04:{entity_type}:{identifier}"
+            bp04_decision = self.authorization.decide(
+                credential,
+                action=bp04_action,
+                resource=bp04_resource,
+                purpose="player_property_lookup",
+                expected_principal_id=self.principal_id,
+                expected_principal_kind=PrincipalKind.PLAYER,
+            )
+            if not bp04_decision.allowed:
+                return CommandResult(False, "Access denied.")
+
         return self.commands.execute(line)
 
 
