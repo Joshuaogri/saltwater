@@ -864,3 +864,12 @@ The in-memory fallback used by unit tests remains test-only; the production comp
 **Verification:** the expanded BP42 focused workflow passed all 44 steps in [run 48742437313](https://github.com/Joshuaogri/saltwater/actions/runs/48742437313), including the new BP19/BP20 persisted-output tests and the existing BP19/BP20 owning-service disclosure suites.
 
 **Remaining limitation:** this closes the identified persisted BP19/BP20 player-output bypasses, not every BP19/BP20 mutation, search, derivative, export or notification path. The full AT10/AT13 consumer inventory remains open. No Neon access, migration, upload, database write, credential change or deployment was performed.
+## 74. BP42-AT-10/13 — BP15 player case detail field enforcement — 2026-12-11
+
+The `case show` command now performs independent BP42 field decisions for each of its four displayed detail fields (`title`, `case_state`, `owner_ref`, `last_event_tick`) after the existing case-scoped read decision. Fields without an explicit `bp15.case.read_field` grant are omitted. If the per-dispatch BP42 authorizer is absent or unavailable, no case detail fields are returned. Case assignment remains governed by its separate case-scoped action decision.
+
+Tests verify permitted fields, omission of a denied owner field, and fail-closed behaviour without a bound BP42 authorizer. The BP42 workflow now includes this player-command test module.
+
+**Verification:** BP42 focused workflow [#48742960928](https://github.com/Joshuaogri/saltwater/actions/runs/48742960928) completed SUCCESS, including the new BP15 field-level output tests.
+
+**Scope:** this closes the narrow player `case show` field-disclosure path. It does not certify all BP15 reports, history, source-linked documents, exports, notifications or non-player consumers. AT10/AT13 remain open for those surfaces. No production Neon access, migration, upload or write was performed.
