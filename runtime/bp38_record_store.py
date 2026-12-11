@@ -300,18 +300,52 @@ class PostgresRecordStore:
         self._connect = connect
         self._authorize = authorize
 
-    def _require_read(self, actor_ref: str, record: CanonicalRecord) -> None:
-        actor = InMemoryRecordStore._actor(actor_ref)
+    @staticmethod
+    def _policy_actor(actor_ref: str) -> str:
+        if (isinstance(actor_ref, str)
+                and (re.fullmatch(r"player:[A-Za-z0-9][A-Za-z0-9:._-]{0,114}", actor_ref)
+                     or re.fullmatch(r"npc-director:[A-Za-z0-9][A-Za-z0-9:._-]{0,114}", actor_ref))):
+            return actor_ref
+        raise RecordStoreError("a canonical BP42 actor reference is required")
+
+    def _require_read(self, actor_ref: str, record: CanonicalRecord) -> CanonicalRecord:
+        actor = self._policy_actor(actor_ref)
         if self._authorize(actor, "read", f"record:{record.record_id}",
                            "canonical_record_read") is not True:
             raise RecordStoreError("record access denied")
         if self._authorize(actor, "read", f"source:{record.source_ref}",
                            "canonical_record_source") is not True:
             raise RecordStoreError("record source access denied")
+        payload = record.payload()
+        if not isinstance(payload, dict):
+            raise RecordStoreError("record payload is invalid")
+        visible = {}
+        for field_name, value in payload.items():
+            if (not isinstance(field_name, str)
+                    or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", field_name) is None):
+                raise RecordStoreError("record contains a non-canonical field")
+            if self._authorize(actor, "read_field",
+                               f"record:{record.record_id}/field/{field_name}",
+                               "canonical_record_field") is True:
+                visible[field_name] = value
+        visible_refs = tuple(
+            ref for ref in record.references
+            if self._authorize(actor, "read", f"reference:{ref}",
+                               "canonical_record_reference") is True
+        )
+        return CanonicalRecord(
+            record.record_id, record.owner_domain, record.record_type,
+            record.schema_version, record.version,
+            json.dumps(visible, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":"), allow_nan=False),
+            visible_refs, record.source_ref, record.actor_ref,
+            record.recorded_tick, record.idempotency_key,
+            record.supersedes_record_id,
+        )
 
     def _require_list(self, actor_ref: str, action: str, resource: str,
                       purpose: str) -> str:
-        actor = InMemoryRecordStore._actor(actor_ref)
+        actor = self._policy_actor(actor_ref)
         if self._authorize(actor, action, resource, purpose) is not True:
             raise RecordStoreError("record access denied")
         return actor
@@ -583,7 +617,7 @@ class PostgresRecordStore:
                                separators=(",",":"),allow_nan=False),
                     tuple(refs),row[7],row[8],row[9],row[10],row[11],
                 )
-                self._require_read(actor_ref, record)
+                record = self._require_read(actor_ref, record)
                 return record
         finally:
             conn.close()
@@ -622,7 +656,7 @@ class PostgresRecordStore:
                         tuple(refs),row[7],row[8],row[9],row[10],row[11],
                     )
                     try:
-                        self._require_read(actor, record)
+                        record = self._require_read(actor, record)
                     except RecordStoreError:
                         continue
                     records.append(record)
