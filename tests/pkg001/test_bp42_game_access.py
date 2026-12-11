@@ -297,14 +297,14 @@ class BP42GameAccessTests(unittest.TestCase):
     def test_delegation_is_scoped_time_bounded_and_audited(self):
         from datetime import datetime, timedelta, timezone
         now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
-        officer = GameActor("npc-director:supervisor", GameActorKind.NPC_DIRECTOR)
+        officer = GameActor("player:supervisor", GameActorKind.PLAYER)
         assignee = GameActor("npc-director:investigator", GameActorKind.NPC_DIRECTOR)
         policy = GameAccessPolicy((
-            GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+            GameGrant(GameActorKind.PLAYER, "delegate_authority",
                       "case/12", "investigation"),
-            GameGrant(GameActorKind.NPC_DIRECTOR, "case.read",
+            GameGrant(GameActorKind.PLAYER, "case.read",
                       "case/12", "investigation"),
-            GameGrant(GameActorKind.NPC_DIRECTOR, "revoke_authority",
+            GameGrant(GameActorKind.PLAYER, "revoke_authority",
                       "delegation:*", "delegation_administration"),
         ), self.audit)
         policy.delegate_authority(
