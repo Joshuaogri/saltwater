@@ -207,6 +207,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 "source:BP19:INT-1", "specialist_owner_record_read", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "source:BP21:ITEM-1", "specialist_owner_record_read", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP18:UNKNOWN", "specialist_owner_record_read", True),
         ), InMemoryGameAccessAudit(), "bp16-decision-owner-version")
         workflow = PostgresBP16SpecialistWorkflowService(
             lambda: None, InvestigationPort(), OwnerPort(), policy, Authority())
