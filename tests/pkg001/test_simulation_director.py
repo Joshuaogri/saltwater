@@ -183,6 +183,7 @@ class SimulationDirectorTests(unittest.TestCase):
         mailbox = BP41MailboxService(
             InMemoryRecordStore(), player_ref, lambda: self.kernel.status().world_tick,
             lambda ref: False, lambda ref: ref == "person:1001",
+            authorize=lambda actor, action, resource, purpose: True,
         )
         director = SimulationDirector(
             self.kernel, self.scheduler, self.events, bp41_mailbox=mailbox,
@@ -204,6 +205,7 @@ class SimulationDirectorTests(unittest.TestCase):
         mailbox = BP41MailboxService(
             records, player_ref, lambda: self.kernel.status().world_tick,
             lambda ref: False, lambda ref: False,
+            authorize=lambda actor, action, resource, purpose: True,
         )
         director = SimulationDirector(
             self.kernel, self.scheduler, self.events, bp41_mailbox=mailbox,
