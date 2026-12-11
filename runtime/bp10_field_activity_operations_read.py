@@ -213,6 +213,43 @@ class PostgresAuthorisedFieldActivityOperationsReader:
         self._reader,self._authorization=reader,authorization
         self._principal_id,self._purpose=principal_id,purpose
 
+    def _linked_resources(self, row: dict) -> tuple[str, ...]:
+        kinds = {
+            "person_ref": "person", "actor_ref": "person",
+            "start_location_ref": "location", "end_location_ref": "location",
+            "safe_location_ref": "location", "location_ref": "location",
+            "checkpoint_ref": "location", "vehicle_ref": "vehicle",
+            "incident_ref": "incident", "registration_check_ref": "source",
+            "authority_ref": "authority", "beat_id": "beat",
+            "field_activity_id": "field-activity", "contact_id": "contact",
+            "plan_id": "coverage-plan",
+        }
+        resources = []
+        for field_name, kind in kinds.items():
+            value = row.get(field_name)
+            if value is None:
+                continue
+            ref = str(value).strip()
+            if not ref:
+                continue
+            if field_name == "actor_ref" and ref.startswith("officer-person:"):
+                ref = ref[len("officer-person:"):]
+            resource = ref if ref.startswith(f"{kind}:") else f"{kind}:{ref}"
+            resources.append(resource)
+        return tuple(dict.fromkeys(resources))
+
+    def _linked_access_allowed(self, credential: str, row: dict) -> bool:
+        for resource in self._linked_resources(row):
+            decision = self._authorization.decide(
+                credential, action="read", resource=resource,
+                purpose=f"{self._purpose}:linked",
+                expected_principal_id=self._principal_id,
+                expected_principal_kind=PrincipalKind.OFFICER,
+            )
+            if not decision.allowed:
+                return False
+        return True
+
     def _read(self,credential:str,*,action:str,resource:str,read_call:Callable[[],list[dict]],identity_key:str,field_action:str)->list[dict]:
         decision=self._authorization.decide(
             credential,action=action,resource=resource,purpose=self._purpose,
@@ -227,6 +264,8 @@ class PostgresAuthorisedFieldActivityOperationsReader:
             record_id=row.get(identity_key)
             if not isinstance(record_id,UUID):
                 raise ValueError("BP10 operations history returned an invalid record identity.")
+            if not self._linked_access_allowed(credential, row):
+                continue
             output.append(redact_record(
                 row,credential=credential,resource=f"{resource}/{identity_key}:{record_id}",
                 purpose=self._purpose,authorization=self._authorization,field_rules=rules,
