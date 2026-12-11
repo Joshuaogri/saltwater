@@ -757,6 +757,7 @@ def create_postgres_player_application(
         )
         return True
     npc_patrol_input_reader.bind_bp42(authorize_npc_patrol)
+    bp08_roster_schedule_handler.bind_bp42(authorize_npc_patrol)
     if event_engine is not None:
         event_engine.register_completion_listener(
             simulation_director.deliver_completed_event_notification
