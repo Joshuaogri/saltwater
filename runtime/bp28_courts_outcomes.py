@@ -158,3 +158,36 @@ def issue_order(p: CourtProceeding, *, order_ref: str, order_type: str,
         actor_ref=actor_ref, tick=tick, reason=f"{reason}; order_ref: {ref}")
     return replace(p, status="SENTENCED" if order_type == "SENTENCE" else p.status,
         sentence_ref=sentence, order_refs=p.order_refs + (ref,), events=events)
+
+
+
+class BP28AccessError(PermissionError):
+    """Court proceeding disclosure was denied."""
+
+
+def prepare_court_output(policy, *, actor, proceeding: CourtProceeding,
+                         action: str, purpose: str,
+                         fields: tuple[str, ...]) -> dict:
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if not isinstance(proceeding, CourtProceeding):
+        raise BP28AccessError("a canonical BP28 court proceeding is required")
+    sources = tuple(dict.fromkeys(
+        (proceeding.court_ref, proceeding.legal_filing_ref,
+         proceeding.charge_ref, proceeding.case_ref, proceeding.person_ref)
+        + tuple(proceeding.hearing_refs) + tuple(proceeding.material_refs)
+        + tuple(proceeding.rulings)
+        + tuple(ref for ref in (proceeding.sentence_ref,) if ref)
+        + tuple(proceeding.order_refs)
+    ))
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action,
+            resource=f"court-proceeding:{proceeding.proceeding_id}",
+            purpose=purpose, source_refs=sources, payload=asdict(proceeding),
+            fields=fields, field_action="court.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP28AccessError("BP42 denied court proceeding disclosure") from exc
