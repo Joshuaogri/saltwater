@@ -189,6 +189,13 @@ jobs:
             await page.locator("#universal-location-results").getByText("District", { exact: true }).waitFor({ state: "visible" });
             await page.locator("#universal-location-results").getByRole("button", { name: /Westgate/ }).first().waitFor({ state: "visible" });
             console.log("PASS: Universal Location Search finds atlas labels and classifies district results.");
+            await page.locator("#universal-location-query").fill("Crown Street");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText("Road / junction", { exact: true }).waitFor({ state: "visible" });
+            await page.locator("#universal-location-query").fill("P001");
+            await page.locator("#universal-location-form button[type=submit]").click();
+            await page.locator("#universal-location-results").getByText("Property parcel", { exact: true }).waitFor({ state: "visible" });
+            console.log("PASS: Universal Location Search classifies named roads and property parcel codes.");
 
             // Verify the Property Explorer uses only the existing read-only BP04 lookup.
             await page.unroute("**/api/player/command");
