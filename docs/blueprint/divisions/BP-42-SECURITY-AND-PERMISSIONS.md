@@ -1335,3 +1335,10 @@ Created `docs/implementation/test-evidence/BP42-SEC-AT-001-142-LEDGER.csv` with 
 The per-ID CSV now carries implementation paths, exact test references, commit SHAs, workflow IDs and scope notes for 20 of the 142 legacy requirements. These are marked `PARTIAL_EVIDENCE`, not VERIFIED, because each original requirement is broader than its cited regression or still has untested contexts. The remaining 122 rows remain `MAPPED_NOT_RECONCILED` with no pass inferred.
 
 The first evidenced set covers principal/actor shape, default-deny and explicit-deny, selected authentication failures, BP03 NPC knowledge source gates, exact hidden-truth reveal semantics, audit decision metadata/review, selected fail-closed paths and Simulation Director pause/denial behaviour. The CSV preserves each row's evidence limits and does not convert a passing suite into a blanket criterion pass.
+
+
+## 118. BP42-AT-14 — session, service identity and field-control evidence mapped — 2026-12-11
+
+Expanded the individual ledger from 20 to 38 `PARTIAL_EVIDENCE` rows. The added rows map focused tests for authentication/authorization separation, expired and revoked sessions, fail-closed verifier/provider outages, principal-kind separation, decision metadata, action-level deny precedence, field-level authorization, BP36 player/Director service identity checks, non-disclosing host errors, sensitive-resource default deny, redaction, bounded metadata-only audit queries and temporary delegation/revocation.
+
+All cited tests are in the passing BP42 focused verification **#48775753096** on commit `1a462776704bd611f5da38101531934019731320`. The evidence remains partial: each row states the test path and implementation file, but the complete domain/operational extent of each legacy requirement is not established by a focused test. The remaining 104 rows remain `MAPPED_NOT_RECONCILED`.
