@@ -10,6 +10,10 @@ from runtime.bp10_npc_patrol import NPCPatrolDecision
 
 
 class NPCPatrolPostgresTests(unittest.TestCase):
+    def bind(self, reader, authorize=None):
+        reader.bind_bp42(authorize or (lambda action, resource, purpose: True))
+        return reader
+
     def connection(self, fetchone_values=(), fetchall_values=()):
         cur = MagicMock()
         cur.fetchone.side_effect = list(fetchone_values)
@@ -29,9 +33,9 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         plan_id, beat_id = uuid4(), uuid4()
         factory, cur = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "high",
                                                       ["AP-01"], "Visible patrol")])
-        reader = PostgresNPCPatrolInputReader(
+        self.bind(PostgresNPCPatrolInputReader(
             factory, lambda origin, checkpoints, tick, unit_type: origin == "NODE-01" and unit_type == "general_patrol"
-        )
+        ))
         snapshot = reader(14)
         self.assertTrue(snapshot["officer_present"])
         self.assertTrue(snapshot["officer_qualified"])
@@ -51,21 +55,57 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         plan_id, beat_id = uuid4(), uuid4()
         factory, _ = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "routine",
                                                     ["AP-UNKNOWN"], "Patrol")])
-        reader = PostgresNPCPatrolInputReader(factory, lambda *args: False)
+        reader = self.bind(PostgresNPCPatrolInputReader(factory, lambda *args: False))
         snapshot = reader(3)
         self.assertFalse(snapshot["opportunities"][0].route_feasible)
         self.assertEqual(reader.last_context, {})
 
     def test_no_authoritative_npc_candidate_keeps_officer_unavailable(self):
         factory, _ = self.connection([None])
-        snapshot = PostgresNPCPatrolInputReader(factory, lambda *args: True)(2)
+        snapshot = self.bind(PostgresNPCPatrolInputReader(factory, lambda *args: True))(2)
         self.assertFalse(snapshot["officer_present"])
         self.assertEqual(snapshot["opportunities"], [])
+
+    def test_reader_fails_closed_before_database_when_bp42_is_not_bound(self):
+        factory, _ = self.connection([None])
+        reader = PostgresNPCPatrolInputReader(factory, lambda *args: True)
+        with self.assertRaises(NPCPatrolPersistenceError):
+            reader(2)
+        factory.assert_not_called()
+
+    def test_reader_fails_closed_when_linked_person_read_is_denied(self):
+        deployment_id, personnel_id = uuid4(), uuid4()
+        officer = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority-1",
+                   personnel_id, 7001, True, True, "general_patrol", ["patrol"])
+        factory, _ = self.connection([officer], [])
+        reader = self.bind(
+            PostgresNPCPatrolInputReader(factory, lambda *args: True),
+            authorize=lambda action, resource, purpose: resource != "person:7001",
+        )
+        with self.assertRaises(NPCPatrolPersistenceError):
+            reader(14)
+        self.assertEqual(reader.last_context, {})
+
+    def test_executor_fails_closed_before_database_when_patrol_action_is_denied(self):
+        beat_id = uuid4()
+        reader = self.bind(
+            PostgresNPCPatrolInputReader(lambda: None, lambda *args: True),
+            authorize=lambda action, resource, purpose: resource != "npc/simulation/patrol_execute",
+        )
+        reader.last_context = {str(beat_id): {"beat_id": beat_id}}
+        factory, _ = self.connection([])
+        executor = PostgresNPCPatrolActivityExecutor(factory, reader)
+        with self.assertRaises(NPCPatrolPersistenceError):
+            executor(
+                NPCPatrolDecision("propose_patrol", str(beat_id), "test", 1.0),
+                world_tick=9, idempotency_key="saltwater:bp10:npc:denied",
+            )
+        factory.assert_not_called()
 
     def test_executor_rechecks_authority_and_writes_durable_activity(self):
         deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
         beat_id = uuid4()
-        reader = PostgresNPCPatrolInputReader(lambda: None, lambda *args: True)
+        reader = self.bind(PostgresNPCPatrolInputReader(lambda: None, lambda *args: True))
         reader.last_context = {str(beat_id): {
             "deployment_id": deployment_id, "personnel_id": personnel_id,
             "person_id": person_id, "location_ref": "NODE-01",
@@ -88,7 +128,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def test_executor_fails_if_authoritative_eligibility_changed(self):
         deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
         beat_id = uuid4()
-        reader = PostgresNPCPatrolInputReader(lambda: None, lambda *args: True)
+        reader = self.bind(PostgresNPCPatrolInputReader(lambda: None, lambda *args: True))
         reader.last_context = {str(beat_id): {
             "deployment_id": deployment_id, "personnel_id": personnel_id,
             "person_id": person_id, "location_ref": "NODE-01",
