@@ -236,6 +236,9 @@ class AcademyRecruitmentWorkflow:
                 application_id, academy_head_ref=head_ref,
                 idempotency_key=f"academy-approved-appointment:{application_id}",
             )
+            mark_appointed = getattr(self.repository, "mark_appointed", None)
+            if callable(mark_appointed):
+                mark_appointed(application_id, academy_head_ref=head_ref)
             return "appointed"
 
         stored = application.get("academy_hr_recommendation")
