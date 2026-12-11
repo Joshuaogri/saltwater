@@ -210,17 +210,19 @@ class PlayerCommandInterface:
             if self._bp42_allowed(action, f"{resource}/field/{name}", purpose)
         }
 
-    def _bp05_require_shortlist_access(self) -> None:
-        """Require a distinct read grant for every candidate disclosed in the shortlist."""
+    def _bp05_require_selection_read(self) -> None:
+        self._bp42_require(
+            "bp05.chief.selection.read", "chief-selection:current", "chief_succession"
+        )
+
+    def _bp05_require_shortlist_candidate_reads(self) -> None:
+        """Require a separate read grant for every candidate disclosed in the shortlist."""
         if self.chief_selection_cycle is None:
             return
         current = self.chief_selection_cycle.current_cycle()
         if current is None:
             return
         _cycle_id, shortlist, _selection_route = current
-        self._bp42_require(
-            "bp05.chief.selection.read", "chief-selection:current", "chief_succession"
-        )
         for row in shortlist:
             self._bp42_require(
                 "bp05.chief.selection.candidate.read",
@@ -580,15 +582,17 @@ class PlayerCommandInterface:
             if self.chief_selection_cycle is None:
                 return CommandResult(False, "Chief succession service is not connected.")
             if action == "selection":
+                self._bp05_require_selection_read()
                 self.chief_selection_cycle.open_for_current_outgoing_term()
-                self._bp05_require_shortlist_access()
+                self._bp05_require_shortlist_candidate_reads()
                 return CommandResult(True, self.chief_selection_cycle.render_current_cycle())
             if action == "interview":
                 from uuid import UUID
                 personnel_id = UUID(arguments[1])
                 scores = tuple(int(value) for value in arguments[2:])
+                self._bp05_require_selection_read()
+                self._bp05_require_shortlist_candidate_reads()
                 assessment_id = self.chief_selection_cycle.record_interview(personnel_id, scores)
-                self._bp05_require_shortlist_access()
                 return CommandResult(True, f"Interview assessment {assessment_id} recorded.\n{self.chief_selection_cycle.render_current_cycle()}")
             if action == "appoint":
                 if self.chief_appointment is None:
