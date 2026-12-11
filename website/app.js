@@ -88,6 +88,7 @@ function mapPage(){
  '<section class="panel universal-location-panel"><div class="panel-head"><div><h2>Universal Location Search</h2><p>One search across districts, neighbourhoods, streets, junction labels, landmarks, map codes, properties and addresses.</p></div><span class="eyebrow">CITY-WIDE · READ-ONLY</span></div><form id="universal-location-form"><label for="universal-location-query">Where in Saltwater?</label><div class="universal-location-input-row"><input id="universal-location-query" type="search" minlength="2" maxlength="120" placeholder="Try Westgate, Crown Street, a landmark, P001 or an address" autocomplete="off" required><button class="primary-btn" type="submit">Search all locations</button></div><div id="universal-location-status" class="record-search-status" role="status">Searches accepted atlas labels first. If no map label matches, it checks the existing read-only BP04 address/property lookup.</div><div id="universal-location-results" class="universal-location-results" aria-live="polite"></div></form></section>'+
  '<div class="map-stat-grid">'+metric("Districts","8","Accepted administrative areas")+metric("Neighbourhoods","24","Named localities")+metric("Named roads","42","Atlas inventory")+metric("Road segments","685","Connected road and bridge segments")+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+'</div>'+
  '<section class="panel city-explorer-index-panel"><div class="panel-head"><div><h2>Explore by category</h2><p>Browse the canonical BP02 directory and focus a district, neighbourhood, road or landmark on the atlas.</p></div><span class="eyebrow">CANONICAL INDEX</span></div><div class="city-explorer-controls"><label for="city-explorer-category">Location type</label><select id="city-explorer-category"><option value="all">All categories</option><option value="districts">Districts</option><option value="neighbourhoods">Neighbourhoods</option><option value="roads">Roads</option><option value="landmarks">Landmarks</option></select><label for="city-explorer-filter">Filter locations</label><input id="city-explorer-filter" type="search" maxlength="100" placeholder="Search names or IDs"></div><div id="city-explorer-index-status" class="record-search-status" role="status">Loading canonical location index…</div><div id="city-explorer-index-results" class="city-explorer-index-results" aria-live="polite"></div></section>'+
+ '<section id="city-area-profile" class="panel city-area-profile" hidden aria-live="polite"><div class="panel-head"><div><span class="eyebrow">SELECTED MAP AREA</span><h2 id="city-area-profile-title">Area profile</h2><p id="city-area-profile-meta"></p></div><button type="button" class="quiet-btn" id="city-area-profile-close">Close profile</button></div><p id="city-area-profile-description"></p><div id="city-area-profile-related" class="city-area-profile-related"></div></section>'+
  '<section class="map-shell">'+mapPanel()+'</section>'+
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
@@ -991,6 +992,69 @@ function setupUniversalLocationSearch(){
  map.addEventListener("load",loadLabels,{once:true});
  if(map.contentDocument&&map.contentDocument.documentElement)loadLabels();
 }
+function setupCityAreaProfiles(index){
+ const map=$("map-image"),profile=$("city-area-profile"),title=$("city-area-profile-title"),meta=$("city-area-profile-meta"),description=$("city-area-profile-description"),related=$("city-area-profile-related"),close=$("city-area-profile-close");
+ if(!map||!profile||!map.contentDocument)return;
+ const svg=map.contentDocument.documentElement;
+ const districts=index.categories.districts||[],neighbourhoods=index.categories.neighbourhoods||[];
+ const districtById=new Map(districts.map(x=>[x.id,x]));
+ const neighbourhoodByName=new Map(neighbourhoods.map(x=>[x.name.toLocaleLowerCase(),x]));
+ const districtByName=new Map(districts.map(x=>[x.name.toLocaleLowerCase(),x]));
+ let selectedShape=null,selectedOriginal=null;
+ function highlight(node){
+  if(selectedShape&&selectedOriginal){selectedShape.setAttribute("stroke",selectedOriginal.stroke);selectedShape.setAttribute("stroke-width",selectedOriginal.width)}
+  selectedShape=node;selectedOriginal=node?{stroke:node.getAttribute("stroke"),width:node.getAttribute("stroke-width")}:null;
+  if(node){node.setAttribute("stroke","#087f8c");node.setAttribute("stroke-width","6");}
+ }
+ function showArea(kind,item,node){
+  if(!item)return;
+  highlight(node);
+  title.textContent=item.name;
+  meta.textContent=(kind==="District"?"District":"Neighbourhood")+" · "+item.id+(item.district_name?" · "+item.district_name:"");
+  description.textContent=kind==="District"?(item.description||"Administrative district of Saltwater."):"Neighbourhood within "+(item.district_name||"its parent district")+".";
+  related.replaceChildren();
+  const heading=document.createElement("strong");
+  const entries=kind==="District"?neighbourhoods.filter(x=>x.district_id===item.id):[];
+  heading.textContent=kind==="District"?"Neighbourhoods in this district":"Parent district";
+  related.appendChild(heading);
+  if(kind==="District"){
+   const list=document.createElement("ul");
+   entries.forEach(x=>{const li=document.createElement("li");li.textContent=x.name+" · "+x.id;list.appendChild(li)});
+   related.appendChild(list);
+  }else{
+   const parent=districtById.get(item.district_id);
+   const p=document.createElement("p");p.textContent=parent?parent.name+" · "+parent.id:"Parent district not recorded";related.appendChild(p);
+  }
+  profile.hidden=false;
+  profile.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ // The 24 dashed atlas polygons are the accepted neighbourhood boundaries.
+ const boundaryPaths=Array.from(svg.querySelectorAll('path[fill-opacity=".22"][stroke-dasharray="8 6"]'));
+ neighbourhoods.forEach(item=>{
+  const label=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase()===item.name.toLocaleLowerCase());
+  if(!label)return;
+  const box=label.getBBox(),point=svg.createSVGPoint();point.x=box.x+box.width/2;point.y=box.y+box.height/2;
+  const shape=boundaryPaths.find(path=>{try{return path.isPointInFill(point)}catch(_){return false}});
+  if(!shape)return;
+  shape.dataset.cityAreaType="neighbourhood";shape.dataset.cityAreaId=item.id;shape.style.cursor="pointer";
+  shape.setAttribute("aria-label",item.name+" neighbourhood boundary");
+  shape.addEventListener("click",event=>{event.stopPropagation();showArea("Neighbourhood",item,shape)});
+ });
+ // District map panels are the eight pale-green map rectangles; clicking an unoccupied area selects its district.
+ const districtRects=Array.from(svg.querySelectorAll('rect[fill="#edf1e9"][stroke="#657d83"]'));
+ districts.forEach(item=>{
+  const heading=Array.from(svg.querySelectorAll("text")).find(n=>(n.textContent||"").trim().toLocaleLowerCase().startsWith(item.id.toLocaleLowerCase()));
+  if(!heading)return;
+  const box=heading.getBBox();
+  const rect=districtRects.find(r=>{const x=Number(r.getAttribute("x")),y=Number(r.getAttribute("y")),w=Number(r.getAttribute("width"));return box.x>=x-8&&box.x<=x+w&&y>=box.y});
+  if(!rect)return;
+  rect.dataset.cityAreaType="district";rect.dataset.cityAreaId=item.id;rect.style.cursor="pointer";
+  rect.addEventListener("click",()=>showArea("District",item,rect));
+  heading.dataset.cityAreaType="district";heading.dataset.cityAreaId=item.id;heading.style.cursor="pointer";
+  heading.addEventListener("click",()=>showArea("District",item,rect));
+ });
+ close.onclick=()=>{profile.hidden=true;highlight(null)};
+}
 function setupCityExplorerIndex(){
  const category=$("city-explorer-category"),filter=$("city-explorer-filter"),status=$("city-explorer-index-status"),results=$("city-explorer-index-results");
  if(!category||!filter||!status||!results)return;
@@ -1035,6 +1099,7 @@ function setupCityExplorerIndex(){
  category.onchange=render;filter.oninput=render;
  fetch("./assets/city-explorer-index.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Index HTTP "+r.status);return r.json()}).then(data=>{
   index=data;
+  setupCityAreaProfiles(index);
   const expected={districts:8,neighbourhoods:24,roads:42,landmarks:18};
   for(const [key,count] of Object.entries(expected)){if((data.counts||{})[key]!==count)throw new Error("Unexpected "+key+" count in canonical index")}
   render();
