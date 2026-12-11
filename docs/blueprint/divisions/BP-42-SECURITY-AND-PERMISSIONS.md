@@ -1279,3 +1279,16 @@ The 142 legacy SEC-AT requirements remain traceability material; the 14 BP42-AT 
 **Reconciliation rule:** the ranges above are the primary traceability map, not a claim that each legacy requirement has already passed. Where one SEC-AT requirement spans multiple formal criteria, it must retain links to each relevant owner. No legacy requirement may be marked VERIFIED solely because a related test or a broader formal criterion passed. The authoritative evidence ledger must identify the exact implementation, test, commit and workflow for each closed requirement.
 
 **Current result:** the 142 legacy IDs are now grouped under the 14 formal owners for focused closure. The matrix is not yet a complete per-ID pass ledger; all 14 formal criteria remain PARTIAL and BP42 is not VERIFIED.
+
+
+## 112. BP42 — remaining closure gates after simplified integration pass — 2026-12-11
+
+The remaining work is now constrained to these evidence-backed gates; no additional security platform is planned.
+
+1. **AT08 / BP19 NPC knowledge:** connect the existing `create_bp03_npc_source_authorizer` to the trusted NPC Director composition. This requires the authoritative NPC-reference-to-BP03-person resolver and valid BP42 Director service credential. Until supplied, NPC source-backed interview turns remain fail-closed.
+2. **AT10 / external output:** the current repository player API has no direct download/export/media endpoint, browser output is no-store/text-only, and BP41 report export is a protected service snapshot rather than a public URL. Any separately hosted file, media, proxy or CDN route must be identified and tested at its actual host boundary.
+3. **AT12 / operational audit:** configure the already-tested audit-health runner with the real host cadence, monitor credential, approved thresholds, alert destination and independent review rota; record a restore/recovery exercise. No threshold, credential or destination is invented in source.
+4. **AT13 / complete consumers:** finish the 44-division consumer inventory, including NPC Director workers and every remaining direct BP38 caller. Sections 90–110 cover inspected player-facing surfaces only.
+5. **AT14 / legacy evidence:** expand the section 111 crosswalk into a per-SEC-AT-001–142 result ledger with exact source, test, commit and workflow evidence; then run the remaining cross-role, cross-case, expiry, concurrency, outage, restore and indirect-disclosure cases.
+
+**Closure standard:** close each gate using the existing BP42 services and the owning blueprint's existing adapters. Add only a small adapter or regression where a real gap exists. Keep the 14 formal BP42 criteria PARTIAL until the linked gates and evidence pass; do not substitute a passing focused workflow for complete 142-ID reconciliation.
