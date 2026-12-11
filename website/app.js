@@ -212,7 +212,7 @@ async function runRecordSearch(event){
  }catch(error){
   status.textContent=error.message||"The record search could not be completed.";
   renderPagedText(results,status,"No data was changed. Check your player session and try again.");
-  if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
+  if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
  }
 }
 const OUTPUT_PAGE_SIZE=40;
@@ -346,7 +346,7 @@ async function runWorkspaceCommand(command,outputId){
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"The runtime command was not available.");
   status.textContent="Loaded · Source command: "+command+" · Retrieved "+new Date().toISOString()+" UTC.";renderPagedText(output,status,data.message||"No records returned.");
- }catch(error){status.textContent=error.message||"The runtime request failed.";renderPagedText(output,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
+ }catch(error){status.textContent=error.message||"The runtime request failed.";renderPagedText(output,status,"No data was changed. Check your player session and try again.");if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}}
 }
 function evidencePage(){
  return pageHead("BP23 · EVIDENCE WORKSPACE","Exhibit register","Load exhibit and custody records from the existing BP23 game service. This screen is read-only.","RENDER PLAYER API")+
@@ -597,7 +597,7 @@ async function runConsoleNavigation(event){
   });
   const data=await response.json();
   renderPagedText(output,null,"saltwater > "+raw+"\nSource command: "+raw+" | Retrieved "+new Date().toISOString()+" UTC\n"+(data.message||"Command unavailable."));
-  if(!response.ok){output.textContent+="\nRequest status: "+response.status;if(response.status===401){playerCredential=null;const signout=$("player-signout-button");if(signout)signout.disabled=true;output.textContent+="\nSession expired. Sign in again above."}}
+  if(!response.ok){output.textContent+="\nRequest status: "+response.status;if(response.status===401){playerCredential=null;const signout=$("player-signout-button");if(signout)signout.disabled=true;go("console");}}
  }catch(error){
   renderPagedText(output,null,"saltwater > "+raw+"\n"+(error.message||"Player API unavailable. No game command was executed."));
  }finally{
