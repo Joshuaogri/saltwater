@@ -50,3 +50,19 @@ Prepare an isolated, reviewable organic-geometry candidate while retaining the r
 ## Safety and release boundary
 
 This assessment does not edit `SW-GEO-V1`, does not alter the approved BP02 release, does not create a new operational release, and does not write to Neon. A future candidate must pass the geometry and BP02 acceptance suites before any request to replace the released geography is considered.
+
+
+## 2026-12-11 completion reconciliation
+
+BP02 is already formally accepted as **COMPLETE — 37/37 criteria (100%)** in the master completion dashboard. The full parcel/address/access acceptance workflow [45889071983](https://github.com/Joshuaogri/saltwater/actions/runs/45889071983) passed. The latest text-first map browser smoke workflow [48881414295](https://github.com/Joshuaogri/saltwater/actions/runs/48881414295) also passed.
+
+The browser acceptance verifies:
+- City Explorer indexes canonical districts, neighbourhoods, roads and landmarks; district and neighbourhood atlas targets open their canonical profiles.
+- Universal Location Search classifies and returns district, road/junction, property parcel and address results.
+- Selecting a road resolves exact BP02 junction choices, avoids duplicate junction choices, and passes selected junction IDs into the read-only route preview.
+- Property parcels and street addresses hand off to the existing read-only BP04 property/address lookup.
+- The optional isometric map presentation activates and returns to 2D without breaking labels.
+
+**Scope correction:** Saltwater is a text-first game. The BP02 gameplay requirement is canonical location resolution and text-based route preview, not a vehicle-driving simulator, live traffic, physics or simulation-time advancement. The route preview is explicitly read-only and does not advance the simulation clock. The organic-road geometry redesign described above is an optional visual enhancement; it is not a blocker to the accepted 37/37 BP02 scope. The released SW-GEO-V1 source remains unchanged.
+
+The BP02 dashboard has been reconciled to cite both the full acceptance run and the latest browser smoke run. No Neon write, migration or upload was performed.
