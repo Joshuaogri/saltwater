@@ -41,7 +41,8 @@ jobs:
           page.on('pageerror', error => errors.push(error.message));
 
           try {
-            const response = await page.goto('https://joshuaogri.github.io/saltwater/', {
+            await page.setExtraHTTPHeaders({ "Cache-Control": "no-cache" });
+            const response = await page.goto('https://joshuaogri.github.io/saltwater/?v=universal-location-search-20261211', {
               waitUntil: 'domcontentloaded',
               timeout: 45000
             });
