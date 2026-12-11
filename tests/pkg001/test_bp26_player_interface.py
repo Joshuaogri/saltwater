@@ -24,6 +24,44 @@ class BP26PlayerCommandTests(unittest.TestCase):
             f'arrest execute {arrest_id} COMPLETED "NPC completed arrest"'
         ).ok)
 
+    def test_custody_intake_and_show_require_arrest_case_person_and_record_grants(self):
+        self._completed_arrest("AR-SECURE")
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: action == "bp26.custody.intake"
+        )
+        denied = self.interface.execute("custody intake CU-DENIED AR-SECURE FAC-1 CELL-1")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+        self.assertNotIn("CU-DENIED", self.interface._custody_records)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        created = self.interface.execute("custody intake CU-SECURE AR-SECURE FAC-1 CELL-1")
+        self.assertTrue(created.ok, created.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource == "custody:CU-SECURE"
+            )
+        )
+        denied_person = self.interface.execute("custody show CU-SECURE")
+        self.assertFalse(denied_person.ok)
+        self.assertIn("BP42 access denied", denied_person.message)
+
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "read" and resource in {
+                    "custody:CU-SECURE", "case:CASE-1", "arrest:AR-SECURE"
+                }
+            )
+        )
+        denied_person = self.interface.execute("custody show CU-SECURE")
+        self.assertFalse(denied_person.ok)
+        self.assertIn("BP42 access denied", denied_person.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        shown = self.interface.execute("custody show CU-SECURE")
+        self.assertTrue(shown.ok, shown.message)
+
     def test_bp25_handover_welfare_contact_transfer_and_release(self):
         self._completed_arrest("AR-CU-1")
         intake = self.interface.execute("custody intake CU-1 AR-CU-1 FAC-1 CELL-1")
