@@ -570,6 +570,20 @@ def create_postgres_player_application(
             connect, bp36_credential_for_player, bp36_credential_for_npc_director,
         )
     bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
+    # Reuse the same trusted BP36/BP42 player credential path for mailbox
+    # actions when the host has not supplied a narrower mailbox callback.
+    if mailbox_authorize is None and bp36_credential_for_player is not None:
+        bp36_mailbox_authorize = create_bp36_postgres_authorizer(
+            connect, bp36_credential_for_player, bp36_credential_for_npc_director,
+        )
+
+        def mailbox_authorize(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+            if not isinstance(actor_ref, str) or not actor_ref.startswith("player:"):
+                return False
+            return bp36_mailbox_authorize(
+                "player", actor_ref, action, resource, purpose,
+            )
+
     bp41_mailbox = None
     if mailbox_recipient_exists is None:
         mailbox_directory = PostgresBP41PersonnelDirectory(connect)
