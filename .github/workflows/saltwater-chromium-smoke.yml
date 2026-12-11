@@ -194,6 +194,26 @@ jobs:
             await page.locator("#city-explorer-index-results").getByRole("button", { name: /Saltwater Assembly Hall.*SW-POI-001/ }).waitFor();
             console.log("PASS: City Explorer category index filters canonical districts, neighbourhoods, roads and landmarks and focuses a district label.");
 
+            // Clickable atlas areas open canonical district and neighbourhood profiles.
+            await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
+              if (!label) throw new Error("Civic Terrace atlas label is missing");
+              label.click();
+            });
+            await page.locator("#city-area-profile-title").getByText("Civic Terrace", { exact: true }).waitFor();
+            await page.locator("#city-area-profile-meta").getByText(/Neighbourhood · SW-D03-N2/).waitFor();
+            await page.locator("#city-area-profile-related").getByText(/Civic Core · SW-D03/).waitFor();
+            await page.locator("#map-image").evaluate(object => {
+              const doc = object.contentDocument;
+              const district = [...doc.querySelectorAll("text")].find(node => node.textContent.trim().startsWith("SW-D03"));
+              if (!district) throw new Error("Civic Core district label is missing");
+              district.click();
+            });
+            await page.locator("#city-area-profile-title").getByText("Civic Core", { exact: true }).waitFor();
+            await page.locator("#city-area-profile-related").getByText(/Museum Gardens/).waitFor();
+            console.log("PASS: Clicking atlas neighbourhood and district labels opens profiles with canonical parent/child relationships.");
+
             await page.locator("#map-search-query").fill("Westgate");
             await page.locator("#map-search-form button[type=submit]").click();
             await page.locator("#map-search-results").getByRole("button", { name: /Westgate/i }).first().waitFor({ state: "visible" });
