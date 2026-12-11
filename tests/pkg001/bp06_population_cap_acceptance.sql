@@ -14,6 +14,9 @@ DECLARE
   v_event bigint;
   v_tick bigint;
   v_rejected boolean:=false;
+  v_linked_principal uuid:=gen_random_uuid();
+  v_orphan_principal uuid:=gen_random_uuid();
+  v_orphan_rejected boolean:=false;
 BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
     WHERE singleton=1 AND state=2 AND player_present;
@@ -54,6 +57,34 @@ BEGIN
        WHERE personnel_id=v_first_personnel AND service_state='active'
      ) THEN
     RAISE EXCEPTION 'first BP06 service admission did not reach exactly 10,000 living persons';
+  END IF;
+
+  -- An additional login principal and role assignment must reference an
+  -- existing canonical person; neither operation may mint a 10,001st person.
+  INSERT INTO sw_auth.principal
+    (principal_id,issuer,subject,principal_kind,person_id)
+  VALUES(v_linked_principal,'saltwater-test','bp06-cap-linked-account','officer',v_first_person);
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES(v_linked_principal,'case_supervisor',v_admin);
+
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
+     OR (SELECT count(*) FROM sw_people.person)<>10000
+     OR (SELECT active_police_service_members FROM sw_people.population_summary)<>1 THEN
+    RAISE EXCEPTION 'principal or role creation changed canonical population at the 10,000-person cap';
+  END IF;
+
+  BEGIN
+    INSERT INTO sw_auth.principal
+      (principal_id,issuer,subject,principal_kind,person_id)
+    VALUES(v_orphan_principal,'saltwater-test','bp06-cap-orphan-account','officer',2147483647);
+  EXCEPTION WHEN foreign_key_violation THEN
+    v_orphan_rejected:=true;
+  END;
+
+  IF NOT v_orphan_rejected
+     OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
+     OR (SELECT count(*) FROM sw_people.person)<>10000 THEN
+    RAISE EXCEPTION 'an unbound account bypassed canonical person identity or the population ceiling';
   END IF;
 
   v_second_person:=sw_people.create_person(
