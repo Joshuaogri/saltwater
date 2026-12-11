@@ -1340,6 +1340,16 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"case:{case_ref}", f"bp23_evidence:{action}:case")
             for forensic_ref in exhibit.forensic_refs:
                 self._bp42_require("read", f"forensic:{forensic_ref}", f"bp23_evidence:{action}:forensic")
+            if exhibit.current_custodian_ref:
+                self._bp42_require("read", f"custodian:{exhibit.current_custodian_ref}", f"bp23_evidence:{action}:custodian")
+            if exhibit.current_location_ref:
+                self._bp42_require("read", f"location:{exhibit.current_location_ref}", f"bp23_evidence:{action}:location")
+            if exhibit.package_ref:
+                self._bp42_require("read", f"package:{exhibit.package_ref}", f"bp23_evidence:{action}:package")
+            if exhibit.seal_ref:
+                self._bp42_require("read", f"seal:{exhibit.seal_ref}", f"bp23_evidence:{action}:seal")
+            for condition in exhibit.conditions:
+                self._bp42_require("read", f"assessor:{condition.assessor_ref}", f"bp23_evidence:{action}:assessor")
             if action == "show":
                 lines = [
                     f"Exhibit: {exhibit.exhibit_id} | {exhibit.state}",
