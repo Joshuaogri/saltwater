@@ -714,3 +714,10 @@ Regression coverage proves a permitted referral-status view and export denial wi
 BP28 now provides `prepare_court_output` for court-proceeding projections. It requires a BP42 proceeding-level read/export decision and independent read permission for the linked court, BP27 filing, charge, case, person, hearing, material, ruling, sentence and order references present. Each disclosed field is individually filtered.
 
 Regression coverage proves a permitted proceeding-status view and export denial without separate export authority. The BP28 suite is included in focused BP42 verification. Filing, hearing, verdict, sentencing, order creation and court search remain separate authorised-route work. No production Neon operation was performed.
+
+
+## 59. BP29 corrections and sentence-execution disclosure authorization integration
+
+BP29 now provides `prepare_corrections_output` for sentence-execution projections. It requires a BP42 execution-level read/export decision and independent source-read permission for the person, court proceeding, sentence and any institution, admission, supervision or release references present. Each disclosed field requires its own `corrections.read_field` grant.
+
+Regression coverage proves a permitted status-only view and export denial without a separate export grant. The BP29 suite is included in focused BP42 verification. Sentence admission, supervision, completion, release and external corrections interfaces remain separate authorised-route work. No production Neon operation was performed.
