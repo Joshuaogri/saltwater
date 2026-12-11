@@ -12,6 +12,7 @@ on:
       - "runtime/bp19_interviews.py"
       - "tests/pkg001/test_bp38_record_store.py"
       - "tests/pkg001/test_bp19_interviews.py"
+      - "tests/pkg001/test_player_application.py"
       - "runtime/bp41_notifications_reporting.py"
       - "runtime/redaction.py"
       - "runtime/security.py"
