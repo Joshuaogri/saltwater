@@ -33,12 +33,15 @@ on:
       - "runtime/bp11_operator_console.py"
       - "runtime/bp11_dispatch_board.py"
       - "runtime/application.py"
+      - "api/player/bootstrap.py"
+      - "api/player/command.py"
       - "runtime/player_interface.py"
       - "tests/pkg001/test_bp42_game_access.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_redaction.py"
       - "tests/pkg001/test_authorization.py"
       - "tests/pkg001/test_player_host_adapter.py"
+      - "tests/pkg001/test_retired_player_serverless_routes.py"
       - "tests/pkg001/test_player_application.py"
       - "tests/pkg001/test_player_interface.py"
       - "tests/pkg001/test_bp23_evidence_management.py"
@@ -109,6 +112,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_authorization -v
       - name: Run trusted player host-boundary tests
         run: python -m unittest tests.pkg001.test_player_host_adapter -v
+      - name: Run retired legacy player serverless route tests
+        run: python -m unittest tests.pkg001.test_retired_player_serverless_routes -v
       - name: Run player command gateway and BP04 scoped authorization tests
         run: |
           python -m unittest \
