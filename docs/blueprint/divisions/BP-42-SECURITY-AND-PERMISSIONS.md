@@ -1455,3 +1455,10 @@ Tests cover threshold enforcement, no database access after rejected attempts, s
 SEC-AT-020 is now VERIFIED for the tested PostgreSQL authorization path. The disposable PostgreSQL acceptance test uses the same verified principal, action and purpose against two records of the same type: an explicit record-specific deny blocks case/SEC-42, while a separate explicit record-specific grant permits case/OTHER. This demonstrates that a denial for one case does not become a blanket denial or blanket allow for all cases. BP42 focused disposable PostgreSQL acceptance #48783448171 completed SUCCESS on commit c824c393ea42ea28178f2c806e3cf9e01784a05f.
 
 The verification is limited to the tested record/action/purpose path. It does not establish the full 44-division authorization matrix or all domain-specific record categories.
+
+
+## 134. BP42-AT-02/14 — account and role creation cannot bypass the population ceiling — 2026-12-11
+
+SEC-AT-133 is now VERIFIED against the disposable BP06 population-cap acceptance. The test fills the canonical population to exactly 10,000, creates an officer principal linked to an already-existing canonical person, assigns that principal a role, and proves both the canonical person count and living population count remain 10,000. It also rejects a principal linked to a nonexistent person and separately confirms a further person/service admission is rejected without changing the headcount. The relevant PKG-001 workflow step 29 in run #48783813640 completed SUCCESS on commit 506365c0df9077ed09677ebb394dcbb6de09569b.
+
+**Workflow qualification:** the overall PKG-001 workflow later failed at a separate BP10 NPC patrol authorization integration test because its BP42 NPC Director authorization was not connected. The population-cap step itself passed; the wider workflow is not claimed as successful.
