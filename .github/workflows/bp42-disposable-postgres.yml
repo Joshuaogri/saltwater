@@ -22,6 +22,7 @@ on:
       - "runtime/security.py"
       - "runtime/postgres_security.py"
       - "runtime/bp16_access.py"
+      - "runtime/bp16_player_service.py"
       - "runtime/bp41_notifications_reporting.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_bp42_game_access.py"
