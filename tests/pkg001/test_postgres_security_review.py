@@ -81,6 +81,42 @@ class PostgresAuditReaderTests(unittest.TestCase):
         self.assertIn("allowed = %s", sql)
         self.assertEqual(params, (self.now - timedelta(hours=1), False, 25))
 
+    def test_monitoring_summary_requires_own_grant_and_records_access(self):
+        self.cursor.fetchone.return_value = (12, 3, self.now, self.now)
+        calls, recorded = [], []
+
+        def authorize(*args):
+            calls.append(args)
+            return True
+
+        reader = PostgresAuditReader(
+            self.connect, authorize, lambda *args: recorded.append(args)
+        )
+        result = reader.health_summary(
+            actor_ref="operator:security-monitor",
+            since=self.now - timedelta(hours=1),
+        )
+        self.assertEqual(result["event_count"], 12)
+        self.assertEqual(result["denied_count"], 3)
+        self.assertEqual(calls, [(
+            "operator:security-monitor", "audit.monitor",
+            "security-audit", "security_audit_monitoring",
+        )])
+        self.assertEqual(recorded, calls)
+        sql, params = self.cursor.execute.call_args.args
+        self.assertIn("COUNT(*) FILTER (WHERE allowed = false)", sql)
+        self.assertEqual(params, (self.now - timedelta(hours=1),))
+
+    def test_monitoring_summary_denies_without_own_grant(self):
+        reader = PostgresAuditReader(
+            self.connect, lambda *args: False, lambda *args: None
+        )
+        with self.assertRaises(PermissionError):
+            reader.health_summary(
+                actor_ref="player:one", since=self.now - timedelta(days=1)
+            )
+        self.connection.cursor.assert_not_called()
+
     def test_rejects_invalid_bounds_before_database_access(self):
         reader = PostgresAuditReader(self.connect, lambda *args: True, lambda *args: None)
         for limit in (0, 501, True, 1.5):
