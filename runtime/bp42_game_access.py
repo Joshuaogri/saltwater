@@ -373,3 +373,40 @@ def validate_hidden_truth_restore_gate() -> dict:
         "audit_excludes_truth_payload": audit_safe,
     }
 
+
+
+
+def prepare_authorized_projection(policy: GameAccessPolicy, actor: GameActor, *,
+                                 action: str, resource: str, purpose: str,
+                                 source_refs: tuple[str, ...],
+                                 payload: dict, fields: tuple[str, ...],
+                                 field_action: str = "read_field") -> dict:
+    """Common fail-closed BP42 record/source/field projection for domain adapters."""
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise GameAccessError("canonical BP42 policy and actor are required")
+    if action not in {"read", "export"}:
+        raise GameAccessError("unsupported protected output action")
+    if not isinstance(resource, str) or not resource.strip():
+        raise GameAccessError("a canonical protected resource is required")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise GameAccessError("a declared access purpose is required")
+    if not isinstance(payload, dict):
+        raise GameAccessError("a canonical record projection is required")
+    if (not isinstance(fields, tuple) or not fields
+            or any(not isinstance(name, str) or not name.strip() for name in fields)
+            or len(set(fields)) != len(fields)):
+        raise GameAccessError("an explicit unique field projection is required")
+    if any(name not in payload for name in fields):
+        raise GameAccessError("requested field is not part of the protected record")
+    if not isinstance(source_refs, tuple):
+        raise GameAccessError("canonical source references are required")
+    sources = tuple(dict.fromkeys(source_refs))
+    policy.require(actor, action=action, resource=resource, purpose=purpose)
+    if sources:
+        policy.require_sources(
+            actor, sources, action="read", purpose=f"{purpose}:source",
+        )
+    return policy.filter_fields(
+        actor, {name: payload[name] for name in fields},
+        action=field_action, resource=resource, purpose=purpose,
+    )
