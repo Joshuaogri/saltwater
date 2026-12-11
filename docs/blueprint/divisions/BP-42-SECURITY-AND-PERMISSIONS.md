@@ -757,3 +757,12 @@ New Node regression tests prove both legacy direct search routes fail closed eve
 The BP41 mailbox's player-facing directory and send methods previously bypassed the authorization callback; the player command adapter also failed to pass the trusted player actor to the mailbox methods. The mailbox now requires BP42 permission for directory access, independently checks each returned recipient before disclosure, requires a separate send permission and recipient-read decision before message persistence, and rechecks linked event/source references before notification contents are disclosed. The player command interface supplies its canonical player actor to directory, folder, send, open and archive operations.
 
 Regression tests cover directory-level denial, per-recipient filtering, send denial with no persisted message, wrong-actor rejection and linked-source denial on both list and open. These tests run in the focused BP42 workflow. This closes the identified BP41 mailbox read/write bypasses; it does not certify every BP41 notification delivery/provider route or all other domain consumers. No production Neon operation was performed.
+
+## 65. BP42 focused regression evidence (2026-12-11)
+
+- BP42 focused verification passed on the direct-search and mailbox-security implementation: [GitHub Actions run 48739740046](https://github.com/Joshuaogri/saltwater/actions/runs/48739740046).
+- BP41 mailbox and NPC Director integration passed after the trusted actor was added to the integration fixtures: [GitHub Actions run 48739977387](https://github.com/Joshuaogri/saltwater/actions/runs/48739977387).
+- Website record-search tests passed after updating two stale UI assertions to reflect the connected authenticated BP41 mailbox: [GitHub Actions run 48739878909](https://github.com/Joshuaogri/saltwater/actions/runs/48739878909).
+- The two new direct-search route regression tests passed in that website run.
+
+These focused passes validate the changed routes and mailbox controls, not BP42 closure. BP42-AT-10 still needs the full generated-output, indirect-disclosure, cache and download inventory; BP42-AT-13 still needs complete consumer-to-policy reconciliation; BP42-AT-12 audit review, retention and monitoring remain outstanding.
