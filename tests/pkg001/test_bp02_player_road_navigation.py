@@ -42,7 +42,7 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
                 "direction": "both",
                 "modes": ["motor_vehicle", "pedestrian"],
                 "access": "public",
-                "road_name": "Harbour Avenue", "road_name": "Restricted Road", "record": {"version": "SW-GEO-V1"},
+                "road_name": "Harbour Avenue", "record": {"version": "SW-GEO-V1"},
             },
             {
                 "id": "SEG-B",
@@ -62,6 +62,7 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
                 "direction": "both",
                 "modes": ["emergency"],
                 "access": "emergency_only",
+                "road_name": "Restricted Road",
                 "record": {"version": "SW-GEO-V1"},
             },
         ]
@@ -83,6 +84,8 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
         self.assertIn("NODE-B", result)
 
     def test_ambiguous_or_unknown_road_labels_fail_closed(self):
+        with self.assertRaisesRegex(PlayerRoadNavigationUnavailable, "ambiguous"):
+            self.service.find_road_nodes("Road")
         with self.assertRaisesRegex(PlayerRoadNavigationUnavailable, "No accepted BP02 road name"):
             self.service.find_road_nodes("Unknown Boulevard")
 
