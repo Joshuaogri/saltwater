@@ -189,13 +189,13 @@ jobs:
               return {
                 active: doc?.documentElement.classList.contains("view-3d"),
                 projection: geometry?.getAttribute("transform"),
+                overlayProjection: doc?.querySelector("#layer-labels")?.getAttribute("transform"),
                 uprightLabel: label?.getAttribute("transform"),
                 foundation: Boolean(doc?.querySelector(".city-3d-foundation"))
               };
             });
-            console.log("Isometric map browser state:", JSON.stringify(isoState));
             if (!isoState.active || !isoState.projection?.startsWith("matrix(0.07") ||
-                !isoState.uprightLabel?.includes("matrix(0.857143") || !isoState.foundation) {
+                !isoState.overlayProjection?.startsWith("matrix(0.583333") || !isoState.uprightLabel?.includes("matrix(0.102857") || !isoState.foundation) {
               throw new Error("Isometric view projection, upright labels or city foundation is missing");
             }
             await page.locator("#map-view-toggle").click();
