@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from runtime.academy_recruitment import (
     AcademyRecruitmentWorkflow, HRRecommendation, HeadDecision,
+    PostgresAcademyStaffDirectory,
 )
 
 
@@ -81,6 +82,86 @@ class Appointment:
         if self.fail_once:
             self.fail_once = False
             raise RuntimeError("temporary appointment service failure")
+
+
+
+class _Cursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.sql = None
+        self.params = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def execute(self, sql, params):
+        self.sql = sql
+        self.params = params
+
+    def fetchall(self):
+        return self.rows
+
+
+class _Connection:
+    def __init__(self, rows):
+        self.cursor_instance = _Cursor(rows)
+        self.closed = False
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def close(self):
+        self.closed = True
+
+
+class PostgresAcademyStaffDirectoryTests(unittest.TestCase):
+    def _directory(self, rows):
+        connection = _Connection(rows)
+        directory = PostgresAcademyStaffDirectory(
+            lambda: connection,
+            academy_component_id="COMP-ACADEMY-01",
+            role_position_codes={
+                "academy_hr_officer": "ACADEMY_HR_OFFICER",
+                "academy_head": "ACADEMY_HEAD",
+            },
+        )
+        return directory, connection
+
+    def test_resolves_only_one_active_npc_from_authorised_academy_post(self):
+        directory, connection = self._directory([(501,)])
+        self.assertEqual(directory.resolve_active_npc("academy_hr_officer"), "person:501")
+        self.assertEqual(
+            connection.cursor_instance.params,
+            ("ACADEMY_HR_OFFICER", "COMP-ACADEMY-01"),
+        )
+        self.assertIn("authorised_post_component_owner_at", connection.cursor_instance.sql)
+        self.assertIn("career.player_id IS NULL", connection.cursor_instance.sql)
+        self.assertIn("sw_player.identity_binding", connection.cursor_instance.sql)
+        self.assertTrue(connection.closed)
+
+    def test_vacant_or_ambiguous_academy_post_is_not_assigned_arbitrarily(self):
+        directory, _ = self._directory([])
+        self.assertIsNone(directory.resolve_active_npc("academy_head"))
+        directory, _ = self._directory([(501,), (502,)])
+        self.assertIsNone(directory.resolve_active_npc("academy_head"))
+
+    def test_unknown_role_is_not_resolved(self):
+        directory, _ = self._directory([(501,)])
+        self.assertIsNone(directory.resolve_active_npc("ordinary_officer"))
+
+    def test_configuration_requires_distinct_verified_position_codes(self):
+        with self.assertRaises(ValueError):
+            PostgresAcademyStaffDirectory(
+                lambda: _Connection([]),
+                academy_component_id="COMP-ACADEMY-01",
+                role_position_codes={
+                    "academy_hr_officer": "ACADEMY_HEAD",
+                    "academy_head": "ACADEMY_HEAD",
+                },
+            )
 
 
 class AcademyRecruitmentWorkflowTests(unittest.TestCase):
