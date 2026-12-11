@@ -81,6 +81,30 @@ class BP42GameAccessTests(unittest.TestCase):
         self.assertFalse(self.policy.decide(self.director, action="reveal_hidden_truth",
             resource="case/12", purpose="player_requested_reveal", reveal_trigger="bingo").allowed)
 
+    def test_broad_grants_cannot_override_hidden_truth_resource_deny(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "hidden_truth/*", "ordinary_gameplay"),
+            GameGrant(GameActorKind.PLAYER, "read_hidden_truth", "hidden_truth/*", "ordinary_gameplay"),
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "hidden_truth/*", "player_requested_reveal"),
+        ), InMemoryGameAccessAudit(), policy_version="hidden-truth-hard-deny-1")
+        for action in ("read", "read_hidden_truth", "search"):
+            decision = policy.decide(
+                self.player, action=action, resource="hidden_truth/checkpoint",
+                purpose="ordinary_gameplay",
+            )
+            self.assertFalse(decision.allowed, action)
+            self.assertEqual(decision.reason, "hidden_truth_requires_exact_player_trigger")
+        self.assertFalse(policy.decide(
+            self.player, action="reveal_hidden_truth",
+            resource="hidden_truth/checkpoint", purpose="player_requested_reveal",
+            reveal_trigger="Bingo",
+        ).allowed)
+        self.assertTrue(policy.decide(
+            self.player, action="reveal_hidden_truth",
+            resource="hidden_truth/checkpoint", purpose="player_requested_reveal",
+            reveal_trigger="bingo",
+        ).allowed)
+
     def test_require_raises_and_every_decision_is_audited(self):
         with self.assertRaises(GameAccessError):
             self.policy.require(self.player, action="finance.post", resource="ledger/main",
