@@ -1002,7 +1002,6 @@ function setupCityAreaProfiles(index){
  const map=$("map-image"),profile=$("city-area-profile"),title=$("city-area-profile-title"),meta=$("city-area-profile-meta"),description=$("city-area-profile-description"),related=$("city-area-profile-related"),close=$("city-area-profile-close");
  if(!map||!profile||!map.contentDocument)return;
  const svg=map.contentDocument.documentElement;
- svg.dataset.cityAreaProfilesReady="true";
  const districts=index.categories.districts||[],neighbourhoods=index.categories.neighbourhoods||[];
  const districtById=new Map(districts.map(x=>[x.id,x]));
  let selectedShape=null,selectedOriginal=null;
@@ -1119,9 +1118,7 @@ function setupCityExplorerIndex(){
   if(atlas){
    let attempts=0;
    const attachAreaProfiles=()=>{
-    const ready={atlas:Boolean(atlas),profile:Boolean($("city-area-profile")),document:Boolean(atlas.contentDocument)};
-    status.dataset.areaProfileInit=JSON.stringify(ready);
-    if(atlas.contentDocument){setupCityAreaProfiles(index);status.dataset.areaProfileRoot=atlas.contentDocument.documentElement.dataset.cityAreaProfilesReady||"not-bound";return}
+    if(atlas.contentDocument){setupCityAreaProfiles(index);return}
     if(attempts++<200)window.setTimeout(attachAreaProfiles,100);
    };
    attachAreaProfiles();
