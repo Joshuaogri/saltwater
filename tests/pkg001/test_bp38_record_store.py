@@ -250,13 +250,13 @@ class BP38RecordStoreTests(unittest.TestCase):
         )
         record = CanonicalRecord(
             uuid4(), "police_personnel", "personnel.file", 1, 1,
-            '{"application":{"decision_status":"pending"}}', (),
+            '{"application":{"decision_status":"pending"}}', ("academy-hr-queue:pending",),
             "source:recruitment", "player:1", 1, "application:1",
         )
         store._require_read("npc-director:main", record)
         self.assertIn((
             "npc-director:main", "read",
-            f"record:police_personnel:personnel.file:{record.record_id}",
+            f"record:police_personnel:personnel.file:{record.record_id}/academy-queue/pending",
             "canonical_record_read",
         ), calls)
 
