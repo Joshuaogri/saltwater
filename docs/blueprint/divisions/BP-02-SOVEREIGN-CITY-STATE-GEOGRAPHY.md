@@ -490,7 +490,7 @@ Required test classes: geometry validity, boundary, graph topology, routing, acc
 
 The complete source-to-target mapping is maintained in `SALTWATER-52-TO-44-CROSSWALK.md`.
 
-## 18. Canon decisions and remaining implementation work
+## 18. Canon decisions and implementation status
 
 The foundational canon decisions are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md):
 
@@ -503,18 +503,18 @@ The foundational canon decisions are closed by [SW-CANON-001](../decisions/SW-CA
 7. Addressing: district, neighbourhood, named road, building number and optional unit; consistent road-origin and odd/even side rules; opaque stable parcel/address IDs.
 8. Land-use classes and their distinction from property/business/person records.
 
-These are adopted canon, not a claim that map data already exists. The following remain implementation deliverables, not open canon decisions: validated island/district/neighbourhood polygons; exact road names/nodes/segments and access restrictions; parcels and addresses; natural/constructed feature geometry; landmark/facility register; topology/connectivity/routing tests; provenance and versioned map release. The map must be operationally connected and routable for dispatch/patrol, not merely illustrative.
+These adopted canon decisions have been implemented in the accepted SW-GEO-V1 gameplay geography release. The versioned source map, eight districts, 24 neighbourhoods, connected road graph, parcel/address identities, gameplay access-point inventory, named landmarks and bridge-connector assessments are covered by the BP-02 acceptance record in Section 21 and the 2026-12-11 text-first reconciliation. The map is a canonical spatial reference for text-first police gameplay; operational assignment and patrol behaviour remain owned by BP-08 and BP-10.
 
 No additional district, neighbourhood, city, territory or external playable area may be generated without a formal canon change.
 
 ## 19. Completion statement
 
-**Design and release status:** `VERIFIED`; foundational geography canon, the versioned fictional map, roads, parcel/address identities, gameplay access-point inventory and bridge-connector assessments are implemented and accepted for gameplay. Production Neon seeding remains a separate, unperformed persistence step.  
-**Implementation status:** `NOT_STARTED` unless separately evidenced.  
-**Test status:** `NOT_STARTED`.  
-**Verification status:** `NOT_STARTED`.
+**Division status:** `COMPLETE / VERIFIED — 37/37 criteria (100%)` for the accepted fictional gameplay geography and text-first navigation scope.  
+**Implementation status:** implemented in the versioned repository source and existing gameplay interfaces.  
+**Test status:** accepted BP-02 workflow 45889071983 passed; browser smoke workflow 48881414295 passed for the documented interface/navigation checks.  
+**Verification status:** `VERIFIED` at the accepted BP-02 boundary. The browser smoke used a disposable mocked player session and is not evidence of a live production player session.
 
-No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
+Production Neon seeding/import is separate and remains unperformed. This source-level completion does not claim production database deployment.
 
 ## 15. Initial detailed map and routable network baseline — SW-GEO-V1
 
@@ -536,11 +536,11 @@ The initial road graph contains:
 - explicit road classes, stable road/node/segment/route IDs, segment endpoint references, geometry, derived length, two-way baseline direction and permitted travel-mode labels;
 - a single connected graph component, with harbour crossings represented as bridges rather than false at-grade intersections.
 
-A deterministic pre-commit structural validation reported: 8 districts, 24 neighbourhoods, all segment endpoints valid, all nodes incident to at least one segment, every segment referenced by its road record, and one connected component. The validation summary is embedded in the dataset. This is structural validation of the generated baseline, not yet the complete BP-02 acceptance suite.
+Historical baseline note: the initial structural validation reported 8 districts, 24 neighbourhoods, valid segment endpoints, incident nodes, road-to-segment references and one connected component. That early validation was not, by itself, the full acceptance suite; the later BP-02 acceptance workflow 45889071983 supplied the full 37/37 acceptance evidence.
 
 ### 15.2 Authority and limits
 
-SW-GEO-V1 is the initial detailed planning-grade geometry baseline and the source of stable spatial IDs for subsequent map-linked work, subject to the project's review/acceptance process. It is not survey-grade. It does not yet contain parcels, individual buildings, addresses, property entrances, full pedestrian-only paths, rail/ferry service schedules, calibrated speeds/ETAs, live traffic, closures, or operational dispatch acceptance evidence. Unknown road surface, speed and restriction attributes remain unspecified rather than invented.
+SW-GEO-V1 is the accepted planning-grade fictional gameplay geometry baseline and source of stable spatial IDs. It is not survey-grade. The earlier statement that it lacked parcels, addresses, gameplay access-point inventory and operational acceptance evidence is a superseded pre-release snapshot: the later accepted release records 420 stable parcel identities, 420 linked address identities, the generated building access-point inventory, five resolved address/frontage dispositions and four bridge-connector assessments. The accepted text-first scope does not require live traffic, calibrated ETAs, movement physics or a driving simulator. Unknown real-world engineering attributes are not implied.
 
 No Neon production schema or data was changed. The JSON dataset is committed source data only; production provisioning remains separately gated. Future geography corrections must create a new version and preserve historical references; do not silently overwrite IDs or historical geometries.
 
@@ -563,7 +563,7 @@ Requirements:
 
 BP-02 supplies its canonical spatial IDs and names to BP-03, BP-04 and all operational consumers. BP-38 owns the registry's authoritative persistence and constraints; BP-43 must test geographic name collisions, historical reservation, imports and concurrent creation.
 
-**SW-NAM-001 implementation slice:** proposal `0009_universal_name_registry.sql` adds a geography-version trigger that reserves names atomically against stable `spatial_id` values and records append-only rename history. The two existing roots (`saltwater-state`, `saltwater-city`) retain separate IDs and the exact name `Saltwater` under the sole user-approved exception; name-only lookup returns both. The registry migration and SQL/Python tests are disposable-only. User-approved corrections resolve those two collisions without changing IDs: neighbourhood `SW-D01-N1` is now **Westgate Gardens** while district `SW-D01` remains **Westgate**; neighbourhood `SW-D03-N2` is now **Civic Terrace** while landmark `SW-POI-002` remains **Government Square**. The source JSON and SVG labels are updated. The map dataset is still not approved for operational seeding and 100 map source IDs still have no materialised spatial-ID mapping, so canon import remains blocked. Disposable CI passed in runs `45409845359`, `45410340222` and `45411243093`; final storage-detail run `45411243093` passed and recorded populated heap/index/TOAST storage detail. No Neon migration or BP-02 completion is claimed.
+**SW-NAM-001 implementation history:** proposal `0009_universal_name_registry.sql` and its disposable SQL/Python tests introduced shared name reservation and append-only rename history. The user-approved corrections retained stable IDs: neighbourhood `SW-D01-N1` is **Westgate Gardens** (district `SW-D01` remains **Westgate**); neighbourhood `SW-D03-N2` is **Civic Terrace** (landmark `SW-POI-002` remains **Government Square**). The source JSON and SVG labels were updated. The earlier statement that 100 source IDs remained unmapped and canon import was blocked is a historical pre-release status, superseded by the accepted BP-02 completion record below. The disposable CI runs `45409845359`, `45410340222` and `45411243093` remain historical implementation evidence, not the final 37/37 acceptance denominator.
 
 
 ## BP-02 completion and acceptance — 2026-11-26
@@ -576,4 +576,4 @@ The released gameplay geography includes the canonical fictional geography sourc
 
 The BP-02 source release and acceptance evidence are maintained on GitHub `main`. **No BP-02 geography dataset has been uploaded or seeded into production Neon.** Neon persistence/import is a separate integration task and must not be implied by this source-level completion status.
 
-This completion record supersedes earlier draft, pending, blocked and “not yet approved for operational seeding” status notes in this document. Those notes remain as historical evidence of the earlier development stages.
+This completion record supersedes earlier draft, pending, blocked and “not yet approved for operational seeding” status notes in this document. Those notes remain as historical evidence of earlier development stages only and must not be read as current implementation or verification status.
