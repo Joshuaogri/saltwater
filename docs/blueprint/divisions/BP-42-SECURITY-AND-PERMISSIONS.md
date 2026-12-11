@@ -822,7 +822,7 @@ The audit review adapter now requires both a separate authorization decision (`a
 
 **Verification:** BP42 focused disposable PostgreSQL acceptance run [#48742135624](https://github.com/Joshuaogri/saltwater/actions/runs/48742135624) completed SUCCESS. The workflow applies only BP42 prerequisites to an isolated disposable PostgreSQL service; it does not connect to or modify production Neon.
 
-**Remaining AT12 gap:** no approved retention/archival period or lifecycle has been authorized, and there is no scheduled audit-volume/integrity monitoring or operational alert/review rota evidenced. The append-only table is intentionally not pruned by this change. AT12 remains PARTIAL until retention, monitoring, recovery and review operations are specified and verified.
+**Remaining AT12 gap:** BP42 §15 already establishes indefinite append-only retention as the approved default; no automatic deletion or alternative archival lifecycle is enabled. That policy decision is resolved. Scheduled audit-volume/integrity monitoring, operational alert delivery and an independent review rota remain unevidenced. AT12 remains PARTIAL pending those operational controls and verification.
 
 ## 71. BP42-AT-12 — authorized audit-volume monitoring summary — 2026-12-11
 
@@ -830,7 +830,7 @@ Extended the PostgreSQL audit-review adapter with a separate `audit.monitor` per
 
 **Verification:** BP42 focused disposable PostgreSQL acceptance run [#48742286143](https://github.com/Joshuaogri/saltwater/actions/runs/48742286143) completed SUCCESS with the expanded audit-review test module. No production Neon database was used.
 
-**Remaining operational gap:** this is a callable monitoring primitive, not a scheduled monitor or alerting service. No schedule, alert threshold, notification destination, retention/archival period or recovery exercise has been approved and verified. AT12 remains PARTIAL; no deletion or archival operation is enabled.
+**Remaining operational gap:** this is a callable monitoring primitive, not a scheduled monitor or alerting service. No schedule, alert threshold, notification destination or recovery exercise has been approved and verified. BP42 §15 sets indefinite append-only retention by default; no deletion or alternative archival operation is enabled. AT12 remains PARTIAL.
 
 
 ## 72. BP42-AT-13 — BP06/BP07/BP08 consumer-inventory verification — 2026-12-11
@@ -952,7 +952,7 @@ The BP39 physical PostgreSQL backup/restore integration test now inserts a uniqu
 
 **Verification:** BP42 focused workflow [#48746558264](https://github.com/Joshuaogri/saltwater/actions/runs/48746558264) completed SUCCESS, including bootstrap, logout, session lifecycle and workflow-safety tests. Full PKG-001 disposable PostgreSQL validation [#48746077659](https://github.com/Joshuaogri/saltwater/actions/runs/48746077659) completed SUCCESS, including the BP39 physical restore integration.
 
-**Remaining AT12 gap:** an explicit retention policy and scheduled monitoring/alert delivery still need to be adopted and operationally exercised. No production Neon access, migration, upload, write or secret change was performed.
+**Remaining AT12 gap:** the retention policy is already explicit in BP42 §15: indefinite append-only by default, with any alternative requiring BP-44 approval and integrity-preserving review continuity. Scheduled monitoring/alert delivery and an operational review rota still need to be exercised. No production Neon access, migration, upload, write or secret change was performed.
 ## 82. BP42-AT-08/09/13 — hard hidden-truth resource deny and NPC knowledge source gates — 2026-12-11
 
 The durable `AuthorizationService` and in-memory `GameAccessPolicy` now hard-deny ordinary actions against `hidden_truth` and `hidden-truth` resource namespaces. A broad `read`, `read_hidden_truth` or `search` grant cannot override this deny. The only permitted hidden-truth pathway remains the exact, standalone, case-sensitive `bingo` trigger by the player, plus its explicit reveal grant.
@@ -1074,3 +1074,8 @@ Added regression coverage for filtered learner lists, record/person read composi
 **Verification:** BP42 focused workflow [#48758413247](https://github.com/Joshuaogri/saltwater/actions/runs/48758413247) completed SUCCESS (65/65 steps), including the full `tests.pkg001.test_bp32_player_interface` module and the BP32 learner disclosure suite. BP32 focused workflow [#48757675515](https://github.com/Joshuaogri/saltwater/actions/runs/48757675515) also completed SUCCESS for the wider Academy/recruit suite.
 
 **Scope:** this closes the inspected player-facing BP32 Academy and training command boundaries. It does not certify every NPC Director academy-cycle, instructor, assessor or registrar service path, or all source/field classifications for BP32 records. Those remain in the AT10/AT13 consumer inventory. No production Neon access, migration, upload, database write, credential change or deployment was performed.
+## 94. BP42-AT-12 — retention-policy reconciliation — 2026-12-11
+
+Reconciled the audit-retention evidence against the governing BP42 §15 policy. The approved default is indefinite append-only retention: no automatic expiry or deletion is permitted. Archival, compression, partition retirement or any shorter retention period requires a BP-44-approved change, preserves audit integrity and continuity, and keeps separately authorized review available. The existing PostgreSQL append-only guard and restore-continuity tests support this default; no retention cleanup or archival mechanism is enabled.
+
+This resolves the retention-policy definition gap without inventing an arbitrary number of days or introducing a destructive job. BP42-AT-12 remains PARTIAL because scheduled audit-volume/integrity monitoring, alert delivery, recovery exercise and an independent review rota are not yet operationally verified. No production Neon access, migration, upload, database write or secret change was performed.
