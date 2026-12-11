@@ -108,6 +108,16 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             ),
             False,
         )
+        surveillance_store = commands_type.call_args.kwargs["surveillance_store"]
+        mailbox = commands_type.call_args.kwargs["bp41_mailbox"]
+        self.assertIs(surveillance_store._records, interview_store._records)
+        self.assertIs(mailbox._store, interview_store._records)
+        self.assertIs(
+            surveillance_store._records._authorize(
+                interview_store._actor_ref, "read", "record:test", "test"
+            ),
+            False,
+        )
         self.assertIsInstance(commands_type.call_args.kwargs["chief_renewal"], PostgresPlayerChiefRenewalService)
         self.assertIsInstance(commands_type.call_args.kwargs["chief_selection_cycle"], PostgresChiefSelectionCycleService)
         self.assertIsInstance(commands_type.call_args.kwargs["chief_appointment"], PostgresChiefAppointmentService)
