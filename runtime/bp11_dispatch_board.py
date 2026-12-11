@@ -89,6 +89,26 @@ class PostgresDispatchBoard:
         if not decision.allowed:
             raise PermissionError("Access denied.")
 
+    def _linked_access(self, credential: str, resources: tuple[str, ...]) -> bool:
+        for resource in resources:
+            if not isinstance(resource, str) or not resource.strip():
+                return False
+            decision = self._authorization.decide(
+                credential, action="read", resource=resource,
+                purpose=self._purpose, expected_principal_id=self._principal_id,
+                expected_principal_kind=PrincipalKind.OFFICER,
+            )
+            if not decision.allowed:
+                return False
+        return True
+
+    @staticmethod
+    def _present_resource(kind: str, value: Any) -> str | None:
+        if value is None:
+            return None
+        text = str(value).strip()
+        return f"{kind}:{text}" if text else None
+
     @staticmethod
     def _limit(limit: int) -> int:
         if type(limit) is not int or not 1 <= limit <= 100:
@@ -129,17 +149,23 @@ class PostgresDispatchBoard:
                 "lead_unit_id", "owning_function",
             )
             records = [dict(zip(keys, row, strict=True)) for row in rows]
-            return [
-                redact_record(
+            output = []
+            for record in records:
+                linked = [f"incident:{record['incident_id']}"]
+                unit_ref = self._present_resource("unit", record.get("lead_unit_id"))
+                if unit_ref:
+                    linked.append(unit_ref)
+                if not self._linked_access(credential, tuple(linked)):
+                    continue
+                output.append(redact_record(
                     record,
                     credential=credential,
                     resource=f"dispatch-board:incident:{record['incident_id']}",
                     purpose=self._purpose,
                     authorization=self._authorization,
                     field_rules=_INCIDENT_FIELD_RULES,
-                )
-                for record in records
-            ]
+                ))
+            return output
         except PermissionError:
             raise
         except Exception as exc:
@@ -214,6 +240,13 @@ class PostgresDispatchBoard:
                         else "restricted_or_unavailable" if status is not None
                         else "unknown"
                     )
+                linked = [f"unit:{record['unit_id']}"]
+                for deployment_ref in record.get("active_deployment_refs") or ():
+                    deployment_resource = self._present_resource("deployment", deployment_ref)
+                    if deployment_resource:
+                        linked.append(deployment_resource)
+                if not self._linked_access(credential, tuple(linked)):
+                    continue
                 authorised_records.append(
                     redact_record(
                         record,
@@ -253,17 +286,28 @@ class PostgresDispatchBoard:
                         (limit,),
                     )
                     rows = cur.fetchall()
-            return [
-                redact_record(
-                    dict(zip(_ROUTE_UPDATE_FIELDS, row, strict=True)),
+            output = []
+            for row in rows:
+                record = dict(zip(_ROUTE_UPDATE_FIELDS, row, strict=True))
+                linked = (
+                    f"route-assessment:{record['assessment_id']}",
+                    f"deployment:{record['deployment_id']}",
+                    f"unit:{record['unit_id']}",
+                    f"incident:{record['incident_ref']}",
+                    f"location:{record['destination_node_ref']}",
+                    f"policy:{record['policy_ref']}",
+                )
+                if not self._linked_access(credential, linked):
+                    continue
+                output.append(redact_record(
+                    record,
                     credential=credential,
-                    resource=f"dispatch-board:incident:{row[3]}",
+                    resource=f"dispatch-board:incident:{record['incident_ref']}",
                     purpose=self._purpose,
                     authorization=self._authorization,
                     field_rules=_ROUTE_UPDATE_FIELD_RULES,
-                )
-                for row in rows
-            ]
+                ))
+            return output
         except PermissionError:
             raise
         except Exception as exc:
