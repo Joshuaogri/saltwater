@@ -241,6 +241,47 @@ class PostgresAuditReader:
         }
 
 
+def evaluate_audit_health(summary: dict, *, checked_at, max_silence, max_denied_events: int) -> tuple[str, ...]:
+    """Evaluate metadata-only audit health against caller-approved thresholds.
+
+    This is a pure policy evaluator: it never reads audit rows or sends alerts.
+    A scheduler/alert adapter must supply its approved thresholds and delivery
+    destination; no arbitrary operational threshold is embedded here.
+    """
+    from datetime import datetime, timedelta
+
+    if not isinstance(summary, dict):
+        raise TypeError("audit health summary must be a mapping")
+    if not isinstance(checked_at, datetime) or checked_at.tzinfo is None:
+        raise ValueError("audit health check time must be timezone-aware")
+    if not isinstance(max_silence, timedelta) or max_silence <= timedelta(0):
+        raise ValueError("audit maximum silence must be a positive duration")
+    if type(max_denied_events) is not int or max_denied_events < 0:
+        raise ValueError("audit denied-event threshold must be a non-negative integer")
+
+    event_count = summary.get("event_count")
+    denied_count = summary.get("denied_count")
+    if type(event_count) is not int or event_count < 0:
+        raise ValueError("audit event count must be a non-negative integer")
+    if type(denied_count) is not int or denied_count < 0 or denied_count > event_count:
+        raise ValueError("audit denied count must be within the event count")
+
+    alerts = []
+    last_event_at = summary.get("last_event_at")
+    if event_count == 0 or last_event_at is None:
+        alerts.append("no_audit_events")
+    elif not isinstance(last_event_at, datetime) or last_event_at.tzinfo is None:
+        raise ValueError("last audit event time must be timezone-aware")
+    elif last_event_at > checked_at:
+        alerts.append("audit_timestamp_in_future")
+    elif checked_at - last_event_at > max_silence:
+        alerts.append("audit_stream_stale")
+
+    if denied_count > max_denied_events:
+        alerts.append("denied_event_threshold_exceeded")
+    return tuple(alerts)
+
+
 class PostgresGrantProvider:
     """Fetch only grants matching a verified session and one requested read/action.
 
