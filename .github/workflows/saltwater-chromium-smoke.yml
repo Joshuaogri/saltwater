@@ -200,7 +200,7 @@ jobs:
               const label = [...doc.querySelectorAll("text")].find(node => node.textContent.trim() === "Civic Terrace");
               const path = doc.querySelector('path[data-city-area-id="SW-D03-N2"]');
               const heading = [...doc.querySelectorAll("text")].find(node => node.textContent.trim().startsWith("SW-D03"));
-              return { labelFound: Boolean(label), labelArea: label?.dataset?.cityAreaId || null, pathFound: Boolean(path), headingArea: heading?.dataset?.cityAreaId || null, pathCount: doc.querySelectorAll('path[fill-opacity=".22"][stroke-dasharray="8 6"]').length };
+              return { labelFound: Boolean(label), labelArea: label?.dataset?.cityAreaId || null, pathFound: Boolean(path), headingArea: heading?.dataset?.cityAreaId || null, pathCount: doc.querySelectorAll('path[fill-opacity=".22"][stroke-dasharray="8 6"]').length, init: document.querySelector("#city-explorer-index-status")?.dataset?.areaProfileInit || null, root: document.querySelector("#city-explorer-index-status")?.dataset?.areaProfileRoot || null };
             });
             console.log("CITY AREA HIT TEST DEBUG " + JSON.stringify(areaDebug));
             await page.locator("#map-image").evaluate(object => {
