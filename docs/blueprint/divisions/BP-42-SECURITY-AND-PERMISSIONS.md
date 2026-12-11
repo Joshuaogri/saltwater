@@ -726,3 +726,10 @@ Regression coverage proves a permitted status-only view and export denial withou
 ## 60. BP30 delegated authority and separation-of-duties regression
 
 The focused BP42 workflow now runs BP30 authority-gate and governance acceptance suites; the expanded workflow passed on commit `2611cb6b6384e9bb7c6d0df824eb5198262d2eb6` in [run 48679508216](https://github.com/Joshuaogri/saltwater/actions/runs/48679508216). They cover holder/action/scope/time-bound grants, expiry, revocation, restricted specialist-owner routes and authority provenance. These tests supplement BP42's own player/NPC principal separation, explicit-deny precedence, provider outage and durable delegation checks. BP30 authority does not replace BP42 permission: the emergency-override tests separately prove that a BP30 approval without BP42 permission is denied. No production Neon operation was performed.
+
+
+## 61. Linked-source completeness hardening
+
+The BP42 disclosure adapters for BP17, BP19, BP22 and BP23 now include their additional ownership references in the source gate: participant case/person/role and safeguarding/referral references; interview case and participant references; scene location and authority references; and exhibit case/scene, custodian, location, package, seal and forensic references. A caller cannot obtain an otherwise-permitted record projection while lacking read permission for these linked records.
+
+The expanded focused BP42 workflow passed on commit `fe70d6f1ab193bd0003f383526d81776e843fbdb` in [run 48680153026](https://github.com/Joshuaogri/saltwater/actions/runs/48680153026). No production Neon operation was performed.
