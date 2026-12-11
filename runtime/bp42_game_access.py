@@ -137,10 +137,14 @@ def _matches(pattern: str, resource: str) -> bool:
 
 def _is_hidden_truth_resource(resource: str) -> bool:
     value = resource.strip().casefold()
+    while value.startswith("source:"):
+        value = value[len("source:"): ]
     return (
         value == "hidden_truth" or value.startswith("hidden_truth/")
         or value.startswith("hidden_truth:") or value == "hidden-truth"
         or value.startswith("hidden-truth/") or value.startswith("hidden-truth:")
+        or value.startswith("bp14:hidden-truth")
+        or value.startswith("bp14:hidden_truth")
     )
 
 
