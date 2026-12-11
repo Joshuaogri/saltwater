@@ -1294,6 +1294,9 @@ class PlayerCommandInterface:
                         and all(self._bp42_allowed("read", f"source:{ref}", "bp23_evidence:list:source") for ref in item.source_refs)
                         and all(self._bp42_allowed("read", f"scene:{ref}", "bp23_evidence:list:scene") for ref in item.scene_refs)
                         and all(self._bp42_allowed("read", f"case:{ref}", "bp23_evidence:list:case") for ref in item.case_refs)
+                        and (not item.current_custodian_ref or self._bp42_allowed(
+                            "read", f"custodian:{item.current_custodian_ref}", "bp23_evidence:list:custodian"
+                        ))
                     ):
                         visible.append(
                             f"{item.exhibit_id} | {item.state} | {item.category} | custodian {item.current_custodian_ref or 'unassigned'}"
