@@ -248,6 +248,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             self.kernel, self.profile,
             surveillance_store=PostgresSurveillanceStore(records),
         )
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(first.execute("start").ok)
         self.assertTrue(first.execute(
             'surveillance create OP-DURABLE CASE-1 INV-1 AUTH-1 AREA-1 "Preserve observations"'
@@ -295,6 +296,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         first = PlayerCommandInterface(
             self.kernel, self.profile, interview_store=durable,
         )
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(first.execute("start").ok)
         self.assertTrue(first.execute(
             'interview create INT-DURABLE CASE-1 PERSON-1 "Preserve account"'
@@ -326,6 +328,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             self.kernel, self.profile,
             interview_store=PostgresInterviewStore(records),
         )
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
             'interview create INT-SEC CASE-1 PERSON-1 "Protected account"'
@@ -334,6 +337,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(interface.execute(
             'interview turn INT-SEC PERSON-1 ANSWER "Sensitive witness account"'
         ).ok)
+        interface.set_bp42_authorizer(None)
 
         denied_list = interface.execute("interview list")
         denied_show = interface.execute("interview show INT-SEC")
@@ -363,6 +367,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             self.kernel, self.profile,
             surveillance_store=PostgresSurveillanceStore(records),
         )
+        interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(interface.execute("start").ok)
         self.assertTrue(interface.execute(
             'surveillance create OP-SEC CASE-1 INV-1 AUTH-1 AREA-1 "Protected observation"'
@@ -374,6 +379,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(interface.execute(
             'surveillance observe OP-SEC OBS-1 SRC-1 uncertain "Sensitive vehicle observation" "Partial view"'
         ).ok)
+        interface.set_bp42_authorizer(None)
 
         denied = interface.execute("surveillance show OP-SEC")
         self.assertFalse(denied.ok)
