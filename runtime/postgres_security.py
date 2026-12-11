@@ -292,7 +292,7 @@ def run_audit_health_check(
     notifier receives only alert codes and aggregate timestamps/counts; it
     never receives audit rows, protected payloads or the monitor credential.
     """
-    from datetime import datetime
+    from datetime import datetime, timedelta
 
     if not callable(getattr(reader, "health_summary", None)):
         raise TypeError("an authorized audit health reader is required")
@@ -302,6 +302,12 @@ def run_audit_health_check(
         raise ValueError("a bounded audit monitor credential is required")
     if not isinstance(since, datetime) or since.tzinfo is None:
         raise ValueError("audit monitoring start time must be timezone-aware")
+    if not isinstance(checked_at, datetime) or checked_at.tzinfo is None:
+        raise ValueError("audit health check time must be timezone-aware")
+    if not isinstance(max_silence, timedelta) or max_silence <= timedelta(0):
+        raise ValueError("audit maximum silence must be a positive duration")
+    if type(max_denied_events) is not int or max_denied_events < 0:
+        raise ValueError("audit denied-event threshold must be a non-negative integer")
 
     summary = reader.health_summary(credential=credential, since=since)
     alerts = evaluate_audit_health(
