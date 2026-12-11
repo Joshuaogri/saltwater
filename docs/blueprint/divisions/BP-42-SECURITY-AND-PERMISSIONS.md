@@ -751,3 +751,9 @@ Neither route is used by the current website/app.js search flow, which submits s
 New Node regression tests prove both legacy direct search routes fail closed even when database configuration and the old BP04 feature flag are present. The existing website test workflow is triggered by the new test file.
 
 **Scope limitation:** this closes the two identified unauthenticated direct search/count routes; it does not certify every runtime consumer or every generated dialogue, media, map derivative, error, cache, clipboard, print or export path. The remaining consumer inventory and audit/retention/monitoring work under BP42-AT-12 remain open. No Neon access, migration, upload, database write, credential change or deployment was performed.
+
+## 64. BP42-AT-10/13 — BP41 mailbox directory, send and source controls (2026-12-11)
+
+The BP41 mailbox's player-facing directory and send methods previously bypassed the authorization callback; the player command adapter also failed to pass the trusted player actor to the mailbox methods. The mailbox now requires BP42 permission for directory access, independently checks each returned recipient before disclosure, requires a separate send permission and recipient-read decision before message persistence, and rechecks linked event/source references before notification contents are disclosed. The player command interface supplies its canonical player actor to directory, folder, send, open and archive operations.
+
+Regression tests cover directory-level denial, per-recipient filtering, send denial with no persisted message, wrong-actor rejection and linked-source denial on both list and open. These tests run in the focused BP42 workflow. This closes the identified BP41 mailbox read/write bypasses; it does not certify every BP41 notification delivery/provider route or all other domain consumers. No production Neon operation was performed.
