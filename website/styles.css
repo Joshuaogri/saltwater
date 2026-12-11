@@ -216,3 +216,12 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .city-explorer-index-item:hover,.city-explorer-index-item:focus-visible{border-color:var(--accent,#60a5fa);outline:none}
 .city-explorer-index-item span{font-size:.78rem;opacity:.75}
 @media(max-width:640px){.city-explorer-controls{grid-template-columns:1fr}.city-explorer-controls label:not(:first-child){margin-top:5px}}
+
+
+/* Clickable City Explorer map-area profiles */
+.city-area-profile{margin:14px 0}
+.city-area-profile[hidden]{display:none}
+.city-area-profile-related{margin-top:12px;padding:12px;border-radius:9px;background:var(--surface-subtle,rgba(120,140,150,.09))}
+.city-area-profile-related ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:8px 0 0;padding-left:20px}
+.city-area-profile-related li{margin:2px 0}
+.map-object{cursor:crosshair}
