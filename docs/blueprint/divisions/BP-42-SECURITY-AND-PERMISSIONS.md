@@ -1174,6 +1174,6 @@ The disposable BP38 database had no registered schema contract for `investigatio
 
 Regression coverage includes BP20 player commands, persistence restoration, actor propagation and a disposable PostgreSQL round-trip using an explicit test-only allow policy.
 
-**Verification:** BP38 disposable PostgreSQL workflow [#48767006719](https://github.com/Joshuaogri/saltwater/actions/runs/48767006719) completed SUCCESS, including the new BP20 durable-store integration test. BP42 focused verification for the current commit is running and includes the BP20 command and persistence suites.
+**Verification:** BP38 disposable PostgreSQL workflow [#48767006719](https://github.com/Joshuaogri/saltwater/actions/runs/48767006719) completed SUCCESS, including the new BP20 durable-store integration test. BP42 focused workflow [#48767137508](https://github.com/Joshuaogri/saltwater/actions/runs/48767137508) completed SUCCESS (79/79 steps), including BP20 player command/persistence tests, BP38 durable-record authorization, BP10 source-revocation and BP11 linked-record checks.
 
 **Scope:** this closes the inspected BP20 direct BP38 consumer and registers its durable schema contract. It does not close every BP20 external export/provider or all NPC Director surveillance consumers. AT10/AT13 remain open for the wider inventory. No production Neon access, migration application, upload, database write, credential change or deployment was performed.
