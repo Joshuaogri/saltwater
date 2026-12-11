@@ -226,7 +226,10 @@ class PlayerCommandInterface:
     def _bp42_sources(self, source_refs: tuple[str, ...], purpose: str) -> None:
         for source_ref in dict.fromkeys(source_refs):
             if isinstance(source_ref, str) and source_ref.strip():
-                self._bp42_require("read", f"source:{source_ref}", f"{purpose}:source")
+                resource = source_ref.strip()
+                if not resource.casefold().startswith("source:"):
+                    resource = f"source:{resource}"
+                self._bp42_require("read", resource, f"{purpose}:source")
 
     def _bp42_filter_fields(
         self, values: dict[str, Any], *, action: str, resource: str, purpose: str
