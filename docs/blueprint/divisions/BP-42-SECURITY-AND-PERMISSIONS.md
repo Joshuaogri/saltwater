@@ -1462,3 +1462,12 @@ The verification is limited to the tested record/action/purpose path. It does no
 SEC-AT-133 is now VERIFIED against the disposable BP06 population-cap acceptance. The test fills the canonical population to exactly 10,000, creates an officer principal linked to an already-existing canonical person, assigns that principal a role, and proves both the canonical person count and living population count remain 10,000. It also rejects a principal linked to a nonexistent person and separately confirms a further person/service admission is rejected without changing the headcount. The relevant PKG-001 workflow step 29 in run #48783813640 completed SUCCESS on commit 506365c0df9077ed09677ebb394dcbb6de09569b.
 
 **Workflow qualification:** the overall PKG-001 workflow later failed at a separate BP10 NPC patrol authorization integration test because its BP42 NPC Director authorization was not connected. The population-cap step itself passed; the wider workflow is not claimed as successful.
+
+
+## 135. BP42-AT-03/06/12 — emergency override expiry and firewall evidence — 2026-12-11
+
+The BP11 emergency override path now requires an attributable reason, exact scope, active BP30 approval with an explicit expiry tick, and a matching BP42 permission. BP30 governance decisions support an optional bounded expiry; the emergency override rejects an unbounded approval and becomes inactive at its expiry tick. The post-event review must be after invocation, have a reason, be performed by a different reviewer, and can be appended only once. BP42 focused verification #48783977147 passed these lifecycle tests.
+
+A further integration regression proves that an emergency override does not disable the hidden-truth firewall: even when the NPC Director has an explicit broad hidden-truth grant, the BP42 central gate denies the read and records the denial while retaining the override's own audit decision. BP42 focused verification #48784187453 completed SUCCESS on commit 147036bdb2097ffdb5b0b5dd9ba966eda33a772e.
+
+**Limitations:** the BP11 override record and post-event review remain in-memory. The downstream domain mutation does not yet revalidate expiry against the authoritative clock at consumption, and the durable PostgreSQL emergency-access/review lifecycle is not implemented. SEC-AT-027 and SEC-AT-028 are therefore PARTIAL_EVIDENCE, not VERIFIED.
