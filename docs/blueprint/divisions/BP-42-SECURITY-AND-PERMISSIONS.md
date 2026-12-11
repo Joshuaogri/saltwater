@@ -1480,3 +1480,12 @@ The central session authorization service now accepts an explicit set of sensiti
 BP42 focused verification #48784433307 and BP42 focused disposable PostgreSQL acceptance #48784572483 both completed SUCCESS.
 
 **Limitations:** this closes the authorization enforcement half only. A user-facing step-up challenge/verification route, trusted second-factor provider and approved production sensitive-action list are not yet configured. SEC-AT-042 remains PARTIAL_EVIDENCE, not VERIFIED.
+
+
+## 137. BP42-AT-12/02/13 — environment-secret and disposable-test boundaries strengthened — 2026-12-11
+
+The player API continues to require configured secrets from environment settings and fails closed when the player access key is missing or weak. The workflow-safety regression now also checks that BP42-focused, BP42 disposable PostgreSQL, PKG-001 disposable PostgreSQL and BP11 disposable SQL test workflows use localhost/test-only PostgreSQL credentials and contain no Neon production connection or API-key references. It also retains the committed-secret pattern scan for production source.
+
+In BP42 focused verification #48784771382, the CI database-isolation step (13) and player bootstrap authentication step (17) completed SUCCESS on commit bb81fc8218f404da474ad8c49e1175311a715ae1.
+
+**Limitations:** these controls establish selected repository/CI boundaries only. They do not prove the complete provider secret-store inventory, production secret provenance, access monitoring, rotation, every workflow or developer workstation. SEC-AT-044, SEC-AT-047 and SEC-AT-105 remain PARTIAL_EVIDENCE, not VERIFIED.
