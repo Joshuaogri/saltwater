@@ -218,7 +218,7 @@ jobs:
             await page.evaluate(() => { location.hash = "#map"; });
             await page.locator("#map-search-query").fill("Crown Street");
             await page.locator("#map-search-form button[type=submit]").click();
-            await page.locator("#map-search-results").getByRole("button", { name: "Crown Street", exact: true }).click();
+            await page.locator("#map-search-results").getByRole("button", { name: "Crown Street", exact: true }).first().click();
             await page.locator("#road-location-status").getByText(/2 exact BP02 junction nodes found/).waitFor({ timeout: 10000 });
             const originChoices = page.locator("#road-location-choices").getByRole("button", { name: /NODE-A/ });
             const destinationChoices = page.locator("#road-location-choices").getByRole("button", { name: /NODE-B/ });
