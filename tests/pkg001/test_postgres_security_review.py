@@ -1,0 +1,82 @@
+import unittest
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
+
+from runtime.postgres_security import PostgresAuditReader
+
+
+class PostgresAuditReaderTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime.now(timezone.utc)
+        self.cursor = MagicMock()
+        self.connection = MagicMock()
+        self.connection.cursor.return_value.__enter__.return_value = self.cursor
+
+        @contextmanager
+        def connect():
+            yield self.connection
+
+        self.connect = connect
+
+    def test_denies_without_separate_audit_review_grant(self):
+        reader = PostgresAuditReader(
+            self.connect,
+            lambda actor, action, resource, purpose: False,
+        )
+        with self.assertRaises(PermissionError):
+            reader.recent(actor_ref="player:one")
+        self.connection.cursor.assert_not_called()
+
+    def test_fails_closed_when_authorization_provider_errors(self):
+        def broken(*args):
+            raise RuntimeError("policy store unavailable")
+
+        reader = PostgresAuditReader(self.connect, broken)
+        with self.assertRaisesRegex(PermissionError, "authorization is unavailable"):
+            reader.recent(actor_ref="operator:reviewer")
+        self.connection.cursor.assert_not_called()
+
+    def test_authorized_query_is_parameterized_bounded_and_metadata_only(self):
+        self.cursor.fetchall.return_value = [
+            (7, self.now, None, None, "case.read", "case:1", "case_review",
+             False, "no_matching_grant", "policy-1", None)
+        ]
+        calls = []
+
+        def allow(*args):
+            calls.append(args)
+            return True
+
+        reader = PostgresAuditReader(self.connect, allow)
+        rows = reader.recent(
+            actor_ref="operator:reviewer",
+            limit=25,
+            since=self.now - timedelta(hours=1),
+            allowed=False,
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["action"], "case.read")
+        self.assertNotIn("credential", rows[0])
+        self.assertEqual(calls, [(
+            "operator:reviewer", "audit.read", "security-audit",
+            "security_audit_review",
+        )])
+        sql, params = self.cursor.execute.call_args.args
+        self.assertIn("ORDER BY decided_at DESC, audit_id DESC LIMIT %s", sql)
+        self.assertIn("decided_at >= %s", sql)
+        self.assertIn("allowed = %s", sql)
+        self.assertEqual(params, (self.now - timedelta(hours=1), False, 25))
+
+    def test_rejects_invalid_bounds_before_database_access(self):
+        reader = PostgresAuditReader(self.connect, lambda *args: True)
+        for limit in (0, 501, True, 1.5):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                reader.recent(actor_ref="operator:reviewer", limit=limit)
+        with self.assertRaises(ValueError):
+            reader.recent(actor_ref="operator:reviewer", since=datetime.now())
+        self.connection.cursor.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
