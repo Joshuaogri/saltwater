@@ -313,7 +313,7 @@ class PostgresRecordStore:
         if self._authorize(actor, "read", f"record:{record.record_id}",
                            "canonical_record_read") is not True:
             raise RecordStoreError("record access denied")
-        if self._authorize(actor, "read", f"source:{record.source_ref}",
+        if self._authorize(actor, "read", (record.source_ref if record.source_ref.startswith("source:") else f"source:{record.source_ref}"),
                            "canonical_record_source") is not True:
             raise RecordStoreError("record source access denied")
         payload = record.payload()
