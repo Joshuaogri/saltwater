@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from runtime.academy_recruitment import (
     ACADEMY_HR_QUEUE_REFERENCE,
-    academy_application_record_references,
+    academy_application_reference, academy_application_record_references,
     HRRecommendation,
     HeadDecision,
 )
@@ -117,9 +117,14 @@ class PostgresAcademyRecruitmentRepositoryTests(unittest.TestCase):
         self.repository.mark_appointed(
             self.application_id, academy_head_ref="npc:academy:academy-commandant",
         )
-        application = self.repository.get_submitted_application(self.application_id)
+        record = self.store.find_by_reference(
+            academy_application_reference(self.application_id)
+        )[0]
+        application = next(
+            item for item in record.payload()["applications"]
+            if item["academy_application_id"] == self.application_id
+        )
         self.assertEqual(application["academy_workflow_status"], "appointed")
-        record = self.store.get_record(self.record.record_id)
         self.assertNotIn(ACADEMY_HR_QUEUE_REFERENCE, record.references)
         self.assertIn(self.person_ref, record.references)
         self.assertEqual(
