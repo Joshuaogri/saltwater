@@ -35,42 +35,53 @@ class PlayerApiLogoutTests(unittest.TestCase):
         audit.assert_not_called()
 
     def test_logout_revokes_only_verified_player_session_and_audits_it(self):
+        from unittest.mock import MagicMock
+
         records = []
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        connection.cursor.return_value = cursor
+        connect = MagicMock(return_value=connection)
 
         class Verifier:
-            def __init__(self, connect):
+            def __init__(self, supplied_connect):
                 pass
             def verify(self, credential):
-                self.asserted_credential = credential
+                self_outer.assertEqual(credential, "opaque-session-token")
                 return self_outer.verified
 
         class Lifecycle:
-            def __init__(self, connect):
-                pass
-            def revoke(self, session_id, *, principal_id, now):
+            @staticmethod
+            def revoke_in_transaction(cur, session_id, *, principal_id, now):
+                self_outer.assertIs(cur, cursor)
                 self_outer.assertEqual(session_id, self_outer.session_id)
                 self_outer.assertEqual(principal_id, self_outer.principal_id)
                 return True
 
         class Audit:
-            def __init__(self, connect):
-                pass
-            def append(self, record):
+            @staticmethod
+            def append_in_transaction(cur, record):
+                self_outer.assertIs(cur, cursor)
                 records.append(record)
 
         self_outer = self
         with patch.object(server, "_required", return_value=str(self.principal_id)), \
+             patch.object(server, "_connect", connect), \
              patch.object(server, "PostgresSessionVerifier", Verifier), \
              patch.object(server, "PostgresSessionLifecycle", Lifecycle), \
              patch.object(server, "PostgresAuditSink", Audit):
             result = server.player_logout("Bearer opaque-session-token")
 
         self.assertEqual(result, {"ok": True})
+        connect.assert_called_once()
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0].action, "session.logout")
         self.assertEqual(records[0].resource, f"session:{self.session_id}")
         self.assertEqual(records[0].purpose, "player_logout")
         self.assertTrue(records[0].allowed)
+
 
     def test_logout_rejects_a_different_principal(self):
         other = SimpleNamespace(
