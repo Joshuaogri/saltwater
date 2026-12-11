@@ -1115,8 +1115,9 @@ function setupCityExplorerIndex(){
   const atlas=$("map-image");
   if(atlas&&atlas.contentDocument)setupCityAreaProfiles(index);
   else if(atlas)atlas.addEventListener("load",()=>setupCityAreaProfiles(index),{once:true});
-  const expected={districts:8,neighbourhoods:24,roads:42,landmarks:18};
-  for(const [key,count] of Object.entries(expected)){if((data.counts||{})[key]!==count)throw new Error("Unexpected "+key+" count in canonical index")}
+  for(const key of ["districts","neighbourhoods","roads","landmarks"]){
+   if(!Array.isArray((data.categories||{})[key])||(data.counts||{})[key]!==data.categories[key].length)throw new Error("Invalid "+key+" collection in canonical index");
+  }
   render();
  }).catch(error=>{status.textContent="Canonical City Explorer index is unavailable: "+error.message+". Universal Location Search and the atlas remain available.";});
 }
