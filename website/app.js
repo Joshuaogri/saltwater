@@ -1,4 +1,4 @@
-const MAP="./assets/saltwater-connected-city-map-v1.svg";
+const MAP="./assets/saltwater-connected-city-map-v1.svg?v=isometric-20261211";
 const ATLAS="./assets/saltwater-master-map-v2-atlas.svg";
 const PLAYER_API="https://saltwater-player-api.onrender.com";
 let playerCredential=null;
