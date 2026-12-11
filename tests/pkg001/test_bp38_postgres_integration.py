@@ -16,7 +16,7 @@ from runtime.bp19_interviews import PostgresInterviewStore, create_interview, ch
 @unittest.skipUnless(os.getenv("DATABASE_URL") and psycopg, "disposable PostgreSQL is required")
 class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
     def setUp(self):
-        self.store = PostgresRecordStore(lambda: psycopg.connect(os.environ["DATABASE_URL"]))
+        self.store = PostgresRecordStore(\n            lambda: psycopg.connect(os.environ["DATABASE_URL"]),\n            authorize=lambda actor, action, resource, purpose: True,\n        )
         self.key = f"bp38:create:{uuid4().hex}"
         self.source = f"source:bp18-{uuid4().hex}"
         self.case_ref = f"case:CASE-{uuid4().hex[:12].upper()}"
@@ -132,9 +132,9 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             recorded_tick=101, reason="Read-path integration test",
             idempotency_key=f"bp38:read-correct:{uuid4().hex}",
         )
-        latest = self.store.get_record(original.record_id)
-        found = self.store.find_by_reference(self.case_ref)
-        listed = self.store.list_records("investigations", "suspect.role")
+        latest = self.store.get_record(original.record_id, actor_ref="player:integration")
+        found = self.store.find_by_reference(self.case_ref, actor_ref="player:integration")
+        listed = self.store.list_records("investigations", "suspect.role", actor_ref="player:integration")
         self.assertEqual(latest.record_id, corrected.record_id)
         self.assertIn(corrected.record_id, [item.record_id for item in found])
         self.assertIn(corrected.record_id, [item.record_id for item in listed])
