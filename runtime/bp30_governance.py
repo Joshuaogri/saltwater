@@ -42,6 +42,7 @@ class GovernanceDecision:
     authority_ref: str
     effective_tick: int
     events: tuple[GovernanceEvent, ...]
+    expires_tick: int | None = None
 
 
 def _append(d: GovernanceDecision, *, event_id: str, kind: str,
@@ -57,14 +58,17 @@ def _append(d: GovernanceDecision, *, event_id: str, kind: str,
 
 def record_decision(*, decision_id: str, decision_type: str, scope_ref: str,
                     status: str, authority_ref: str, effective_tick: int,
-                    actor_ref: str, event_id: str, reason: str) -> GovernanceDecision:
+                    actor_ref: str, event_id: str, reason: str,
+                    expires_tick: int | None = None) -> GovernanceDecision:
     if status not in {"APPROVED", "APPROVED_WITH_CONDITIONS", "REFUSED", "DEFERRED"}:
         raise GovernanceError("unsupported governance decision status")
     if type(effective_tick) is not int or effective_tick < 0:
         raise GovernanceError("effective_tick must be a non-negative integer")
+    if expires_tick is not None and (type(expires_tick) is not int or expires_tick <= effective_tick):
+        raise GovernanceError("expires_tick must be later than effective_tick")
     d = GovernanceDecision(_req(decision_id, "decision_id"),
         _req(decision_type, "decision_type"), _req(scope_ref, "scope_ref"),
-        status, _req(authority_ref, "authority_ref"), effective_tick, ())
+        status, _req(authority_ref, "authority_ref"), effective_tick, (), expires_tick)
     events = _append(d, event_id=event_id, kind="DECISION_RECORDED",
         actor_ref=actor_ref, tick=effective_tick, reason=reason)
     return replace(d, events=events)
@@ -90,7 +94,9 @@ def change_decision_status(d: GovernanceDecision, *, status: str,
 def decision_is_active(d: GovernanceDecision, *, tick: int) -> bool:
     if type(tick) is not int or tick < 0:
         raise GovernanceError("tick must be non-negative")
-    if d.status not in {"APPROVED", "APPROVED_WITH_CONDITIONS"} or tick < d.effective_tick:
+    if (d.status not in {"APPROVED", "APPROVED_WITH_CONDITIONS"}
+            or tick < d.effective_tick
+            or (d.expires_tick is not None and tick >= d.expires_tick)):
         return False
     state = d.status
     for event in d.events[1:]:
