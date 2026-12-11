@@ -194,3 +194,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp23_evidence_management -v
       - name: Run BP41 mailbox authorization tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+      - name: Run BP42 browser output and storage surface tests
+        run: node --test website/tests/bp42-browser-output.test.js website/tests/bp42-output-routes.test.js
