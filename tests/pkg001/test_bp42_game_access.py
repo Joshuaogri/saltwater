@@ -1,8 +1,9 @@
 import unittest
+from datetime import datetime, timezone
 
 from runtime.bp42_game_access import (
-    GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
-    InMemoryGameAccessAudit, prepare_authorized_projection,
+    GameAccessDecision, GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+    InMemoryGameAccessAudit, PostgresGameAccessAuditSink, prepare_authorized_projection,
 )
 
 
@@ -17,6 +18,28 @@ class BP42GameAccessTests(unittest.TestCase):
             GameGrant(GameActorKind.PLAYER, "case.inspect", "case/restricted", "active_play", False),
             GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "case/*", "player_requested_reveal"),
         ), self.audit)
+
+    def test_durable_director_audit_rejects_non_director_actor_before_database(self):
+        sink = PostgresGameAccessAuditSink(lambda: self.fail("database must not be opened"))
+        decision = GameAccessDecision(
+            "player:primary", "read", "case:CASE-1", "active_play",
+            True, "test", "bp42-test", datetime.now(timezone.utc),
+        )
+        with self.assertRaisesRegex(ValueError, "non-director"):
+            sink.append(decision)
+        self.assertEqual(sink.records, ())
+
+    def test_durable_audit_failure_prevents_in_memory_acceptance(self):
+        def unavailable():
+            raise RuntimeError("audit database unavailable")
+        sink = PostgresGameAccessAuditSink(unavailable)
+        decision = GameAccessDecision(
+            "npc-director:main", "read", "unit:SWPS-1", "npc_patrol_input",
+            True, "test", "bp42-director-baseline-3", datetime.now(timezone.utc),
+        )
+        with self.assertRaisesRegex(RuntimeError, "unavailable"):
+            sink.append(decision)
+        self.assertEqual(sink.records, ())
 
     def test_only_canonical_player_and_director_actor_shapes_are_accepted(self):
         with self.assertRaises(GameAccessError):
