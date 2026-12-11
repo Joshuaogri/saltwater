@@ -1016,7 +1016,13 @@ function setupUniversalLocationSearch(){
   return "Place / landmark";
  }
  function focusLabel(item){
-  if(!item||!svg)return;
+  if(!item)return;
+  const kind=item.kind||classify(item.label);
+  if(kind==="Property parcel"){
+   go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=item.label;runPropertyExplorerLookup("find");status.textContent="Selected Property parcel: "+item.label+". Opened the BP04 Property Explorer; no map position is implied.";return;
+  }
+  if(kind==="Building reference"){status.textContent="Selected Building reference: "+item.label+". Direct building inspection is not yet available in the BP04 player lookup.";return;}
+  if(!svg||!item.node)return;
   const box=item.node.getBBox(),view=svg.viewBox.baseVal,rect=map.getBoundingClientRect(),viewport=$("map-viewport");
   viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
   item.node.style.paintOrder="stroke";item.node.style.stroke="#fff";item.node.style.strokeWidth="7px";item.node.style.fontWeight="bold";
@@ -1078,6 +1084,13 @@ function setupUniversalLocationSearch(){
     b.append(name,kind);b.onclick=()=>focusLabel(item);results.appendChild(b);
    });
    return;
+  }
+  const directKind=classify(q);
+  if(directKind==="Property parcel"||directKind==="Building reference"){
+   const b=document.createElement("button");b.type="button";b.className="universal-location-result";
+   const name=document.createElement("strong"),kind=document.createElement("span");name.textContent=q;kind.textContent=directKind;b.append(name,kind);
+   b.onclick=()=>focusLabel({label:q,kind:directKind,node:null});results.appendChild(b);
+   status.textContent="Canonical "+directKind.toLocaleLowerCase()+" reference recognised. Select it to open the relevant record workspace; no map location is inferred.";return;
   }
   if(!playerCredential){status.textContent="No atlas label matched. Sign in through the Player console to search BP04 addresses and properties.";return}
   status.textContent="No atlas label matched. Checking the existing BP04 address/property register…";
