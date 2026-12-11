@@ -560,15 +560,41 @@ def get_recruit_application(authorization: str | None = Header(default=None)):
         if not applications:
             return {"ok": True, "application": None}
         latest = applications[-1]
+        intake_status = None
+        career = None
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT intake_id,intake_status,career_id,career_stage,
+                              career_status,service_number,service_standing
+                       FROM sw_police.player_career_status
+                       WHERE player_id=%s
+                       ORDER BY requested_tick DESC,intake_id DESC
+                       LIMIT 1""",
+                    (context.profile.player_id,),
+                )
+                career = cur.fetchone()
+        if career is not None:
+            intake_status = career[1]
+        effective_status = (
+            "accepted" if intake_status == "accepted"
+            else "rejected" if intake_status == "rejected"
+            else latest.get("decision_status", "pending")
+        )
         return {
             "ok": True,
             "application": {
-                "status": latest.get("decision_status", "pending"),
+                "status": effective_status,
                 "recruitment_year": latest.get("recruitment_year"),
                 "submitted_at": latest.get("submitted_at"),
                 "decision_due_at": latest.get("decision_due_at"),
                 "role_interests": latest.get("candidate_assessment", {}).get("role_interests", []),
                 "personnel_file_id": str(personnel_file.record_id),
+                "intake_id": str(career[0]) if career is not None else None,
+                "career_stage": career[3] if career is not None else None,
+                "career_status": career[4] if career is not None else None,
+                "service_number": career[5] if career is not None else None,
+                "service_standing": career[6] if career is not None else None,
             },
         }
     except HTTPException:
