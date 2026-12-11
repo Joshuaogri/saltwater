@@ -299,7 +299,7 @@ class BP42GameAccessTests(unittest.TestCase):
         now = datetime.now(timezone.utc)
         issuer = GameActor("player:primary-delegator", GameActorKind.PLAYER)
         delegate = GameActor("npc-director:delegated-investigator", GameActorKind.NPC_DIRECTOR)
-        final_recipient = GameActor("player:final-recipient", GameActorKind.PLAYER)
+        final_recipient = GameActor("npc-director:final-investigator", GameActorKind.NPC_DIRECTOR)
 
         restricted = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "delegate_authority",
