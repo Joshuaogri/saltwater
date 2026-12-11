@@ -45,6 +45,7 @@ on:
       - "tests/pkg001/test_bp21_intelligence.py"
       - "tests/pkg001/test_bp22_crime_scenes.py"
       - "tests/pkg001/test_bp15_case_management.py"
+      - "tests/pkg001/test_bp15_player_case_commands.py"
       - "tests/pkg001/test_bp17_victims_witnesses.py"
       - "tests/pkg001/test_bp18_suspects_offenders.py"
       - "tests/pkg001/test_bp16_access.py"
@@ -183,6 +184,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp17_victims_witnesses -v
       - name: Run BP15 case output authorization tests
         run: python -m unittest tests.pkg001.test_bp15_case_management -v
+      - name: Run BP15 player case field-level output tests
+        run: python -m unittest tests.pkg001.test_bp15_player_case_commands -v
       - name: Run BP22 crime-scene output authorization tests
         run: python -m unittest tests.pkg001.test_bp22_crime_scenes -v
       - name: Run BP21 intelligence dissemination authorization tests
