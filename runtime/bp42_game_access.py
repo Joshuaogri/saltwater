@@ -12,7 +12,14 @@ import json
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
+from uuid import UUID
 import re
+
+from runtime.postgres_security import PostgresAuditSink
+from runtime.security import SecurityAuditRecord
+
+
+NPC_DIRECTOR_AUDIT_PRINCIPAL_ID = UUID("2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731")
 
 
 class GameAccessError(ValueError):
@@ -151,6 +158,40 @@ def _is_hidden_truth_resource(resource: str) -> bool:
 def is_hidden_truth_resource(resource: str) -> bool:
     """Public central predicate for hidden-truth resource namespaces."""
     return _is_hidden_truth_resource(resource)
+
+
+class PostgresGameAccessAuditSink(InMemoryGameAccessAudit):
+    """Persist NPC Director decisions to the durable BP42 audit table.
+
+    The local hash chain remains useful for in-process verification, while the
+    PostgreSQL row is the durable review record. A failed database append raises
+    and therefore prevents the protected action from proceeding.
+    """
+
+    def __init__(self, connect, principal_id: UUID = NPC_DIRECTOR_AUDIT_PRINCIPAL_ID) -> None:
+        super().__init__()
+        if not isinstance(principal_id, UUID):
+            raise TypeError("NPC Director audit principal must be a UUID")
+        self._principal_id = principal_id
+        self._postgres = PostgresAuditSink(connect)
+
+    def append(self, decision: GameAccessDecision) -> None:
+        if not isinstance(decision, GameAccessDecision):
+            raise TypeError("only BP42 authorization decisions may enter the audit")
+        if decision.actor_ref != "npc-director:main":
+            raise ValueError("NPC Director audit sink rejects non-director actors")
+        self._postgres.append(SecurityAuditRecord(
+            principal_id=self._principal_id,
+            session_id=None,
+            action=decision.action,
+            resource=decision.resource,
+            purpose=decision.purpose,
+            allowed=decision.allowed,
+            reason=decision.reason,
+            policy_version=decision.policy_version,
+            decided_at=decision.decided_at,
+        ))
+        super().append(decision)
 
 
 class GameAccessPolicy:
