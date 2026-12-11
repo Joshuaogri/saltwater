@@ -200,13 +200,13 @@ class BP32TrainingPlayerTests(unittest.TestCase):
         interface.set_bp42_authorizer(
             lambda action, resource, purpose: action == "bp32.academy.fitness-session"
         )
-        denied = interface.execute("academy fitness-session 3 FOUNDATION 80")
+        denied = interface.execute("academy fitness-session 3 FIT-JOG 80")
         self.assertFalse(denied.ok)
         self.assertIn("BP42 access denied", denied.message)
         self.assertEqual(interface._academy_fitness_records, {})
 
         interface.set_bp42_authorizer(lambda action, resource, purpose: True)
-        allowed = interface.execute("academy fitness-session 3 FOUNDATION 80")
+        allowed = interface.execute("academy fitness-session 3 FIT-JOG 80")
         self.assertTrue(allowed.ok, allowed.message)
         self.assertIn("SESSION 1", allowed.message)
 
