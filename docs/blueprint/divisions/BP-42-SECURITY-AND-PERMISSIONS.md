@@ -1328,3 +1328,10 @@ This removes the need for a second independently implemented mailbox authorizati
 Created `docs/implementation/test-evidence/BP42-SEC-AT-001-142-LEDGER.csv` with one row for every original `SEC-AT-001` through `SEC-AT-142`. All 142 IDs are present, each has its original requirement text, and each is mapped to one or more of the 14 formal BP42 criteria. No legacy ID is left without an owner mapping. Ninety-six requirements map to multiple formal criteria; those overlaps are retained rather than forcing a misleading one-to-one assignment.
 
 **Evidence status is deliberately `MAPPED_NOT_RECONCILED` for every row.** Implementation references, exact tests, commit SHAs and workflow results are still blank until individually verified. The CSV is therefore a complete per-ID traceability register, not a completed acceptance ledger and not a pass claim. This replaces the earlier coarse range-only crosswalk as the working register for AT14 closure.
+
+
+## 117. BP42-AT-14 — first individually evidenced legacy rows — 2026-12-11
+
+The per-ID CSV now carries implementation paths, exact test references, commit SHAs, workflow IDs and scope notes for 20 of the 142 legacy requirements. These are marked `PARTIAL_EVIDENCE`, not VERIFIED, because each original requirement is broader than its cited regression or still has untested contexts. The remaining 122 rows remain `MAPPED_NOT_RECONCILED` with no pass inferred.
+
+The first evidenced set covers principal/actor shape, default-deny and explicit-deny, selected authentication failures, BP03 NPC knowledge source gates, exact hidden-truth reveal semantics, audit decision metadata/review, selected fail-closed paths and Simulation Director pause/denial behaviour. The CSV preserves each row's evidence limits and does not convert a passing suite into a blanket criterion pass.
