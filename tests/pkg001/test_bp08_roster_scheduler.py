@@ -71,7 +71,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             [(plan_id, "unit-1")],
             [(actor_id, "appointment-1"), (plan_id,)],
         )
-        self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
@@ -91,7 +91,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
     def test_waits_without_effective_npc_command_holder(self):
         plan_id = uuid4()
         cursor = _Cursor([(plan_id, "unit-1")], [None])
-        self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
 
         result = handler(schedule, world_tick=12)
