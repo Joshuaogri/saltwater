@@ -99,7 +99,7 @@ class AcademyReviewIntakeMetadataTests(unittest.TestCase):
         submitted = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)
         fields = initial_academy_review_fields("recruit-application:player:2027", submitted)
         self.assertEqual(fields["academy_workflow_status"], "awaiting_hr")
-        self.assertEqual(fields["academy_dispatch_status"], "pending")
+        self.assertEqual(fields["academy_dispatch_status"], "queued")
         self.assertEqual(fields["academy_hr_role"], "academy_registrar")
         self.assertEqual(fields["academy_head_role"], "academy_commandant")
         self.assertEqual(
