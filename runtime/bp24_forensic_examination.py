@@ -185,3 +185,37 @@ def add_report_addendum(exam: Examination, *, report_id: str, text: str,
     events = _append(exam, event_id=event_id, kind="REPORT_ADDENDUM",
         actor_ref=actor, tick=tick, reason=f"Addendum to {report_id}; original report retained")
     return replace(exam, reports=reports, events=events)
+
+
+
+class BP24AccessError(PermissionError):
+    """Forensic examination disclosure was denied."""
+
+
+def prepare_forensic_output(policy, *, actor, examination: Examination,
+                            action: str, purpose: str,
+                            fields: tuple[str, ...]) -> dict:
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, prepare_authorized_projection,
+    )
+    if not isinstance(examination, Examination):
+        raise BP24AccessError("a canonical forensic examination is required")
+    sources = tuple(dict.fromkeys(
+        (examination.case_ref, examination.requested_method_ref,
+         examination.authority_ref)
+        + tuple(examination.exhibit_refs)
+        + ((examination.examiner_ref,) if examination.examiner_ref else ())
+        + ((examination.accepted_method_ref,) if examination.accepted_method_ref else ())
+        + tuple(source for finding in examination.findings
+                for source in getattr(finding, "source_refs", ()))
+    ))
+    try:
+        return prepare_authorized_projection(
+            policy, actor, action=action,
+            resource=f"forensic:{examination.examination_id}",
+            purpose=purpose, source_refs=sources, payload=asdict(examination),
+            fields=fields, field_action="forensic.read_field",
+        )
+    except GameAccessError as exc:
+        raise BP24AccessError("BP42 denied forensic disclosure") from exc
