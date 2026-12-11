@@ -121,9 +121,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
             case_id="CASE-SHOW", title="Detailed enquiry", actor_ref="player", tick=1)
         inv = add_lead(inv, lead_id="LEAD-SHOW", description="Check the north gate",
             basis="Player supplied observation", actor_ref="player", tick=2,
-            reason="Record lead")
+            reason="Record lead", source_refs=("source:lead:LEAD-SHOW",))
         inv = add_task(inv, task_id="TASK-SHOW", description="Review the gate register",
-            actor_ref="player", tick=3, reason="Create task")
+            actor_ref="player", tick=3, reason="Create task", knowledge_refs=("source:task:TASK-SHOW",))
         class FakePort:
             def __init__(self, connect): pass
             def get_versioned(self, investigation_id): return inv, inv.version
@@ -153,7 +153,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
             actor_ref="player", tick=1)
         inv = add_task(inv, task_id="TASK-DEADLINE-SHOW",
             description="Review a time-sensitive source", actor_ref="player",
-            tick=2, reason="Create optional deadline", due_tick=5)
+            tick=2, reason="Create optional deadline", due_tick=5,
+            knowledge_refs=("source:deadline:TASK-DEADLINE-SHOW",))
         class FakePort:
             def __init__(self, connect): pass
             def get_versioned(self, investigation_id): return inv, inv.version
@@ -372,7 +373,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
         inv = add_lead(inv, lead_id="LEAD-NEUTRAL",
             description="Unverified account requiring assessment",
             basis="Player supplied information", actor_ref="player", tick=2,
-            reason="Record unverified lead")
+            reason="Record unverified lead", source_refs=("source:lead:LEAD-NEUTRAL",))
         inv = add_task(inv, task_id="TASK-NEUTRAL",
             description="Review the supplied account", actor_ref="player",
             tick=3, reason="Record actual assigned work")
