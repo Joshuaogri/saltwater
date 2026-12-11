@@ -667,6 +667,62 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertEqual(authorization.decide.call_count, 2)
         commands.execute.assert_not_called()
 
+    def test_gateway_requires_case_scoped_permission_for_show_and_assign(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.execute.return_value = CommandResult(True, "Case action")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(allowed=True, principal_id=principal_id)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        shown = gateway.execute("opaque-token", "case show CASE-100")
+        assigned = gateway.execute(
+            "opaque-token",
+            'case assign CASE-100 - person:1 "approved reassignment" source-1 key-1',
+        )
+
+        self.assertTrue(shown.ok)
+        self.assertTrue(assigned.ok)
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp15.case.read", resource="case:CASE-100",
+            purpose="case_view", expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        authorization.decide.assert_any_call(
+            "opaque-token", action="bp15.case.assign", resource="case:CASE-100",
+            purpose="case_assignment", expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
+        )
+        self.assertEqual(authorization.decide.call_count, 4)
+        self.assertEqual(commands.execute.call_count, 2)
+
+    def test_gateway_denies_case_read_before_case_port_dispatch(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.side_effect = [
+            SimpleNamespace(allowed=True, principal_id=principal_id),
+            SimpleNamespace(allowed=False, principal_id=principal_id, reason="default_deny"),
+        ]
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        result = gateway.execute("opaque-token", "case show CASE-RESTRICTED")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        self.assertEqual(authorization.decide.call_count, 2)
+        commands.execute.assert_not_called()
+
     def test_gateway_denies_invalid_session_or_wrong_principal_without_dispatch(self):
         principal_id = uuid4()
         commands = Mock()
