@@ -138,6 +138,54 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                 self.assertEqual(cur.fetchone()[0], "test_denial")
 
 
+    def test_policy_replacement_preserves_historical_audit_and_policy_version(self):
+        from runtime.security import SecurityAuditRecord
+
+        record = SecurityAuditRecord(
+            principal_id=self.principal_id,
+            session_id=self.session_id,
+            action="bp42.policy.rollback_integrity",
+            resource="security-policy:test",
+            purpose="policy_history_verification",
+            allowed=False,
+            reason="policy_change_denied",
+            policy_version=self.policy,
+            decided_at=self.now,
+        )
+        self.audit.append(record)
+        replacement_policy = self.policy + "-replacement"
+
+        # Replace the active policy using a new immutable version; do not
+        # rewrite or delete the version referenced by the historical audit.
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE sw_auth.policy_version SET active=false WHERE policy_version=%s",
+                    (self.policy,),
+                )
+                cur.execute(
+                    "INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES (%s,%s,true)",
+                    (replacement_policy, "Replacement policy for rollback-history acceptance"),
+                )
+                cur.execute(
+                    "SELECT policy_version, active FROM sw_auth.policy_version WHERE policy_version=%s",
+                    (self.policy,),
+                )
+                self.assertEqual(cur.fetchone(), (self.policy, False))
+                cur.execute(
+                    "SELECT policy_version, reason FROM sw_auth.audit WHERE session_id=%s AND action=%s",
+                    (self.session_id, record.action),
+                )
+                self.assertEqual(cur.fetchone(), (self.policy, "policy_change_denied"))
+
+        with self.assertRaises(psycopg.Error):
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "DELETE FROM sw_auth.policy_version WHERE policy_version=%s",
+                        (self.policy,),
+                    )
+
     def test_audit_review_requires_separate_grant_and_returns_bounded_metadata(self):
         from runtime.postgres_security import PostgresAuditReader
         from runtime.security import SecurityAuditRecord
