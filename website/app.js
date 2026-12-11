@@ -87,6 +87,7 @@ function mapPage(){
  return pageHead("BP02 · SOVEREIGN CITY-STATE","Explore Saltwater","Explore the accepted fictional city atlas by district, neighbourhood, road, landmark and displayed map reference. Search and map focus are read-only.","BP02 VERIFIED · ATLAS EXPLORER")+
  '<section class="panel universal-location-panel"><div class="panel-head"><div><h2>Universal Location Search</h2><p>One search across districts, neighbourhoods, streets, junction labels, landmarks, map codes, properties and addresses.</p></div><span class="eyebrow">CITY-WIDE · READ-ONLY</span></div><form id="universal-location-form"><label for="universal-location-query">Where in Saltwater?</label><div class="universal-location-input-row"><input id="universal-location-query" type="search" minlength="2" maxlength="120" placeholder="Try Westgate, Crown Street, a landmark, P001 or an address" autocomplete="off" required><button class="primary-btn" type="submit">Search all locations</button></div><div id="universal-location-status" class="record-search-status" role="status">Searches accepted atlas labels first. If no map label matches, it checks the existing read-only BP04 address/property lookup.</div><div id="universal-location-results" class="universal-location-results" aria-live="polite"></div></form></section>'+
  '<div class="map-stat-grid">'+metric("Districts","8","Accepted administrative areas")+metric("Neighbourhoods","24","Named localities")+metric("Named roads","42","Atlas inventory")+metric("Road segments","685","Connected road and bridge segments")+metric("Properties","420","Canonical gameplay property/address identities")+metric("Buildings","1,474","Mapped building footprints")+'</div>'+
+ '<section class="panel city-explorer-index-panel"><div class="panel-head"><div><h2>Explore by category</h2><p>Browse the canonical BP02 directory and focus a district, neighbourhood, road or landmark on the atlas.</p></div><span class="eyebrow">CANONICAL INDEX</span></div><div class="city-explorer-controls"><label for="city-explorer-category">Location type</label><select id="city-explorer-category"><option value="all">All categories</option><option value="districts">Districts</option><option value="neighbourhoods">Neighbourhoods</option><option value="roads">Roads</option><option value="landmarks">Landmarks</option></select><label for="city-explorer-filter">Filter locations</label><input id="city-explorer-filter" type="search" maxlength="100" placeholder="Search names or IDs"></div><div id="city-explorer-index-status" class="record-search-status" role="status">Loading canonical location index…</div><div id="city-explorer-index-results" class="city-explorer-index-results" aria-live="polite"></div></section>'+
  '<section class="map-shell">'+mapPanel()+'</section>'+
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
@@ -848,7 +849,7 @@ function render(){
  else out=home();
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- if(p==="map"){setupMap();setupMapSearch();setupUniversalLocationSearch();}
+ if(p==="map"){setupMap();setupMapSearch();setupUniversalLocationSearch();setupCityExplorerIndex();}
   if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
   if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;const find=$("road-location-find");if(find)find.onclick=()=>findRoadJunctions($("road-location-query").value);const query=$("road-location-query");if(query)query.onchange=()=>findRoadJunctions(query.value);}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
@@ -989,6 +990,55 @@ function setupUniversalLocationSearch(){
  form.onsubmit=search;
  map.addEventListener("load",loadLabels,{once:true});
  if(map.contentDocument&&map.contentDocument.documentElement)loadLabels();
+}
+function setupCityExplorerIndex(){
+ const category=$("city-explorer-category"),filter=$("city-explorer-filter"),status=$("city-explorer-index-status"),results=$("city-explorer-index-results");
+ if(!category||!filter||!status||!results)return;
+ let index=null;
+ const groups=[["districts","District"],["neighbourhoods","Neighbourhood"],["roads","Road"],["landmarks","Landmark"]];
+ function focus(item){
+  const map=$("map-image"),viewport=$("map-viewport"),svg=map&&map.contentDocument&&map.contentDocument.documentElement;
+  if(!svg){status.textContent="The canonical record is available, but the atlas has not finished loading. No map position has been invented.";return}
+  const needle=(item.name||"").toLocaleLowerCase(),id=(item.id||"").toLocaleLowerCase();
+  const node=Array.from(svg.querySelectorAll("text")).find(n=>{const value=(n.textContent||"").trim().toLocaleLowerCase();return value===id||value.includes(id)||value===needle||value.includes(needle)});
+  if(!node){status.textContent=item.name+" ("+item.id+") exists in the canonical BP02 index but has no matching atlas text label. No coordinate has been inferred.";return}
+  const box=node.getBBox(),view=svg.viewBox.baseVal,rect=map.getBoundingClientRect();
+  viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
+  node.style.paintOrder="stroke";node.style.stroke="#fff";node.style.strokeWidth="7px";node.style.fontWeight="bold";
+  window.setTimeout(()=>{node.style.stroke="";node.style.strokeWidth="";node.style.fontWeight=""},1600);
+  let relation="";
+  if(item.district_name)relation=" · "+item.district_name;
+  else if(item.description)relation=" · "+item.description;
+  else if(item.road_class)relation=" · "+item.road_class.replaceAll("_"," ");
+  status.textContent="Focused "+item.kind+": "+item.name+" ("+item.id+")"+relation+".";
+ }
+ function render(){
+  if(!index)return;
+  const selected=category.value,q=filter.value.trim().toLocaleLowerCase();
+  const rows=[];
+  for(const [key,kind] of groups){
+   if(selected!=="all"&&selected!==key)continue;
+   for(const item of index.categories[key]||[]){
+    const hay=[item.name,item.id,item.district_name,item.description,item.road_class].join(" ").toLocaleLowerCase();
+    if(!q||hay.includes(q))rows.push({...item,kind});
+   }
+  }
+  results.replaceChildren();
+  rows.slice(0,80).forEach(item=>{
+   const button=document.createElement("button");button.type="button";button.className="city-explorer-index-item";button.onclick=()=>focus(item);
+   const name=document.createElement("strong");name.textContent=item.name||item.id;
+   const meta=document.createElement("span");meta.textContent=item.kind+" · "+item.id+(item.district_name?" · "+item.district_name:"")+(item.road_class?" · "+item.road_class.replaceAll("_"," "):"");
+   button.append(name,meta);results.appendChild(button);
+  });
+  status.textContent=rows.length+" canonical location(s)"+(rows.length>80?" · showing first 80":"")+". Select one to focus its atlas label.";
+ }
+ category.onchange=render;filter.oninput=render;
+ fetch("./assets/city-explorer-index.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("Index HTTP "+r.status);return r.json()}).then(data=>{
+  index=data;
+  const expected={districts:8,neighbourhoods:24,roads:42,landmarks:18};
+  for(const [key,count] of Object.entries(expected)){if((data.counts||{})[key]!==count)throw new Error("Unexpected "+key+" count in canonical index")}
+  render();
+ }).catch(error=>{status.textContent="Canonical City Explorer index is unavailable: "+error.message+". Universal Location Search and the atlas remain available.";});
 }
 function setupMapSearch(){
  const map=$("map-image"),form=$("map-search-form"),input=$("map-search-query"),status=$("map-search-status"),results=$("map-search-results"),viewport=$("map-viewport");
