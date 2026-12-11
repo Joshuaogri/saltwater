@@ -824,7 +824,7 @@ The audit review adapter now requires both a separate authorization decision (`a
 
 **Remaining AT12 gap:** no approved retention/archival period or lifecycle has been authorized, and there is no scheduled audit-volume/integrity monitoring or operational alert/review rota evidenced. The append-only table is intentionally not pruned by this change. AT12 remains PARTIAL until retention, monitoring, recovery and review operations are specified and verified.
 
-## 70. BP42-AT-12 — authorized audit-volume monitoring summary — 2026-12-11
+## 71. BP42-AT-12 — authorized audit-volume monitoring summary — 2026-12-11
 
 Extended the PostgreSQL audit-review adapter with a separate `audit.monitor` permission and `security_audit_monitoring` purpose. The read-only aggregate returns event count, denied-event count, first event and latest event since a caller-supplied timezone-aware boundary; it returns no audit payloads. Monitoring access itself must be durably recorded before the aggregate query. Tests cover the separate monitoring grant, denial, aggregate result and review-access record.
 
@@ -832,7 +832,7 @@ Extended the PostgreSQL audit-review adapter with a separate `audit.monitor` per
 
 **Remaining operational gap:** this is a callable monitoring primitive, not a scheduled monitor or alerting service. No schedule, alert threshold, notification destination, retention/archival period or recovery exercise has been approved and verified. AT12 remains PARTIAL; no deletion or archival operation is enabled.
 
-## 71. BP42-AT-13 — BP06/BP07/BP08 consumer-inventory findings — 2026-12-11
+## 72. BP42-AT-13 — BP06/BP07/BP08 consumer-inventory findings — 2026-12-11
 
 A focused source trace found three personnel/command-related boundaries that must not be silently counted as integrated:
 
@@ -845,7 +845,7 @@ A focused source trace found three personnel/command-related boundaries that mus
 These findings extend the AT13 inventory; they do not imply a production deployment. BP06 remains proposal-only and BP08's reader remains unverified by the BP42 disposable suite. No production Neon access, migration or write was performed.
 
 
-## 71. BP19/BP20 persisted player output source and field enforcement (2026-12-11)
+## 73. BP19/BP20 persisted player output source and field enforcement (2026-12-11)
 
 The production player application connects BP19 interview and BP20 surveillance reads to BP38-backed stores. The player command interface previously read those stores directly and rendered full dialogue, observations, source references and derivatives without invoking the owning blueprints' BP42 projection adapters.
 
