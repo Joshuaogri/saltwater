@@ -11,6 +11,7 @@ except ImportError:
 
 from runtime.bp38_record_store import PostgresRecordStore, RecordStoreError
 from runtime.bp19_interviews import PostgresInterviewStore, create_interview, change_state, add_turn
+from runtime.bp20_surveillance import PostgresSurveillanceStore, create_operation
 
 
 @unittest.skipUnless(os.getenv("DATABASE_URL") and psycopg, "disposable PostgreSQL is required")
@@ -353,6 +354,24 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                     "WHERE blueprint_code='BP-18'"
                 )
 
+
+    def test_bp20_surveillance_round_trips_through_authorized_bp38_store(self):
+        operation = create_operation(
+            operation_id="surv-bp38-1", case_id="CASE-42",
+            investigation_id="INV-42", authority_ref="authority:surveillance",
+            scope="public road", purpose="incident verification",
+            actor_ref="player", tick=100, event_id="bp20-create-1",
+        )
+        store = PostgresSurveillanceStore(self.store)
+        store.save(operation, actor_ref="player:integration")
+        restored = PostgresSurveillanceStore(self.store).get(
+            "surv-bp38-1", actor_ref="player:integration"
+        )
+        self.assertEqual(restored, operation)
+        self.assertEqual(
+            PostgresSurveillanceStore(self.store).list(actor_ref="player:integration"),
+            (operation,),
+        )
 
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store, actor_ref="player:integration")
