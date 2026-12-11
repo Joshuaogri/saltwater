@@ -106,6 +106,7 @@ class PlayerCommandInterface:
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
+        self._bp42_authorize: Callable[[str, str, str], bool] | None = None
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -173,6 +174,40 @@ class PlayerCommandInterface:
             "where": self._where,
             "dispatch": self._dispatch,
             "bingo": self._bingo,
+        }
+
+    def set_bp42_authorizer(
+        self, authorize: Callable[[str, str, str], bool] | None
+    ) -> None:
+        """Bind the trusted, per-command BP42 decision callback from the host gateway."""
+        if authorize is not None and not callable(authorize):
+            raise TypeError("BP42 authorizer must be callable or None")
+        self._bp42_authorize = authorize
+
+    def _bp42_allowed(self, action: str, resource: str, purpose: str) -> bool:
+        authorize = self._bp42_authorize
+        if not callable(authorize):
+            return False
+        try:
+            return authorize(action, resource, purpose) is True
+        except Exception:
+            return False
+
+    def _bp42_require(self, action: str, resource: str, purpose: str) -> None:
+        if not self._bp42_allowed(action, resource, purpose):
+            raise PermissionError("BP42 access denied.")
+
+    def _bp42_sources(self, source_refs: tuple[str, ...], purpose: str) -> None:
+        for source_ref in dict.fromkeys(source_refs):
+            if isinstance(source_ref, str) and source_ref.strip():
+                self._bp42_require("read", f"source:{source_ref}", f"{purpose}:source")
+
+    def _bp42_filter_fields(
+        self, values: dict[str, Any], *, action: str, resource: str, purpose: str
+    ) -> dict[str, Any]:
+        return {
+            name: value for name, value in values.items()
+            if self._bp42_allowed(action, f"{resource}/field/{name}", purpose)
         }
 
     def execute(self, line: str) -> CommandResult:
