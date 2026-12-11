@@ -91,8 +91,9 @@ function mapPage(){
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
  note("Map authority and limitations","This is a read-only visualisation of accepted fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
  '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Preview a route over accepted BP02 roads. Use exact road-node IDs or approved access-point IDs from the geography records.</p></div><span class="eyebrow">READ-ONLY · NO MOVEMENT</span></div>'+
-  '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin node / approved access-point ID</label><input id="road-navigation-origin" minlength="2" maxlength="160" placeholder="Exact BP02 source ID" required><label for="road-navigation-destination">Destination node / approved access-point ID</label><input id="road-navigation-destination" minlength="2" maxlength="160" placeholder="Exact BP02 source ID" required><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
-  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted operational BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
+  '<div class="road-location-lookup"><label for="road-location-query">Choose a road from the city atlas</label><div><input id="road-location-query" type="search" minlength="2" maxlength="120" placeholder="Search/select a named road"><button type="button" class="quiet-btn" id="road-location-find">Find junctions</button></div><div id="road-location-status" class="record-search-status" role="status">Select a named road label in the atlas or search its exact name. Junction choices come from BP02, not map-image guesses.</div><div id="road-location-choices" class="road-location-choices"></div></div>'+
+  '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin junction / approved access-point ID</label><input id="road-navigation-origin" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><label for="road-navigation-destination">Destination junction / approved access-point ID</label><input id="road-navigation-destination" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><datalist id="road-navigation-node-list"></datalist><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
+  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
   '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">A route preview is not driving. Actual movement will be a separate simulation feature.</span></div>';
 }
 function propertyPage(){
@@ -248,7 +249,23 @@ async function runPropertyExplorerLookup(action){
   if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
  }
 }
-async function runRoadNavigation(event){
+async async function findRoadJunctions(query){
+ const status=$("road-location-status"),choices=$("road-location-choices"),list=$("road-navigation-node-list");
+ if(!query||query.trim().length<2){status.textContent="Enter at least two characters from a named atlas road.";return}
+ if(!playerCredential){status.textContent="Sign in through the player console first.";return}
+ status.textContent="Resolving exact road name against accepted BP02 records…";choices.innerHTML="";list.innerHTML="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:'navigate road "'+query.trim().replace(/"/g,'')+'"'})});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"Road junction lookup unavailable.");
+  const lines=String(data.message||"").split("\n"),nodes=[];
+  for(const line of lines){const match=line.match(/^\d+\.\s+([A-Z0-9-]+)\s+\|\s+(.+)$/);if(match)nodes.push({id:match[1],label:match[2]})}
+  if(!nodes.length)throw new Error("No canonical junction choices were returned for that road.");
+  nodes.forEach(node=>{const option=document.createElement("option");option.value=node.id;option.label=node.label;list.appendChild(option)});
+  nodes.forEach(node=>{const b=document.createElement("button");b.type="button";b.className="map-search-result";b.textContent=node.id+" · "+node.label;b.onclick=()=>{const target=!$("road-navigation-origin").value?"road-navigation-origin":"road-navigation-destination";$(target).value=node.id;};choices.appendChild(b)});
+  status.textContent=nodes.length+" exact BP02 junction nodes found for "+query.trim()+". Select any two as route endpoints.";
+ }catch(error){status.textContent=error.message||"Road junction lookup unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
+}
+function runRoadNavigation(event){
  if(event)event.preventDefault();
  const mode=$("road-navigation-mode").value,origin=$("road-navigation-origin").value.trim(),destination=$("road-navigation-destination").value.trim();
  const status=$("road-navigation-status"),results=$("road-navigation-results");
@@ -832,7 +849,7 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map"){setupMap();setupMapSearch();}
   if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
-  if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;}
+  if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;const find=$("road-location-find");if(find)find.onclick=()=>findRoadJunctions($("road-location-query").value);const query=$("road-location-query");if(query)query.onchange=()=>findRoadJunctions(query.value);}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
  if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
@@ -903,7 +920,7 @@ function setupMapSearch(){
   viewport.scrollTo({left:Math.max(0,(box.x+box.width/2)/view.width*rect.width-viewport.clientWidth/2),top:Math.max(0,(box.y+box.height/2)/view.height*rect.height-viewport.clientHeight/2),behavior:"smooth"});
   item.node.style.paintOrder="stroke";item.node.style.stroke="#fff";item.node.style.strokeWidth="7px";item.node.style.fontWeight="bold";
   window.setTimeout(()=>{item.node.style.stroke="";item.node.style.strokeWidth="";item.node.style.fontWeight="";},1600);
-  status.textContent="Focused atlas label: "+item.label;
+  status.textContent="Focused atlas label: "+item.label;const roadQuery=$("road-location-query");if(roadQuery&&/\b(road|street|avenue|drive|street|boulevard|way|lane)\b/i.test(item.label)){roadQuery.value=item.label;findRoadJunctions(item.label);}
  }
  function search(event){
   if(event)event.preventDefault();
