@@ -287,7 +287,7 @@ class BP38RecordStoreTests(unittest.TestCase):
 
     def test_postgres_correction_rejects_invalid_actor_before_connecting(self):
         calls = []
-        store = PostgresRecordStore(lambda: calls.append("connected"))
+        store = PostgresRecordStore(lambda: calls.append("connected"), authorize=lambda *args: True)
         with self.assertRaises(RecordStoreError):
             store.correct_record(
                 __import__("uuid").uuid4(), payload={"text": "corrected"},
