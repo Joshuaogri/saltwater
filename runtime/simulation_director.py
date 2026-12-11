@@ -198,6 +198,57 @@ class SimulationDirector:
                     "capability:*",
                     "npc_patrol_input",
                 ),
+                # Academy recruitment may discover only files carrying the
+                # pending queue reference. It cannot list the Personnel File
+                # collection or search arbitrary person references.
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "find",
+                    "reference:academy-hr-queue:pending",
+                    "canonical_record_lookup",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:police_personnel:personnel.file:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read_field",
+                    "record:police_personnel:personnel.file:*",
+                    "canonical_record_field",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "correct",
+                    "record:police_personnel:personnel.file:*",
+                    "canonical_record_correct",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "source:recruitment-application",
+                    "canonical_record_source",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "reference:person:*",
+                    "canonical_record_reference",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "reference:academy-application:*",
+                    "canonical_record_reference",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "reference:academy-hr-queue:pending",
+                    "canonical_record_reference",
+                ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "bp11.emergency_override.review",
