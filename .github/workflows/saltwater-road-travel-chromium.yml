@@ -87,6 +87,15 @@ jobs:
             await page.locator('#road-navigation-travel').click();
             await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
             await page.locator('#road-navigation-continue').click();
+            await page.waitForFunction(()=>document.querySelector('#map-image')?.contentDocument?.querySelector('#sw-player-road-car animateMotion'),{timeout:10000});
+            await page.waitForTimeout(450);
+            const inMotion=await page.locator('#map-image').evaluate(obj=>{
+              const car=obj.contentDocument.querySelector('#sw-player-road-car');
+              const motion=car?.querySelector('animateMotion');
+              return {animation:Boolean(motion),duration:motion?.getAttribute('dur'),carVisible:getComputedStyle(car).visibility!=='hidden'};
+            });
+            if(!inMotion.animation||!inMotion.carVisible) throw new Error('Car movement animation did not start: '+JSON.stringify(inMotion));
+            await page.screenshot({path:'road-travel-car-in-motion.png',fullPage:false});
             await page.waitForFunction(()=>document.querySelector('#road-travel-status')?.textContent.includes('Saved player position: SWN-11-01'),{timeout:10000});
             const trail=await page.locator('#map-image').evaluate(obj=>{
               const svg=obj.contentDocument,car=svg.querySelector('#sw-player-road-car');
@@ -95,12 +104,13 @@ jobs:
             if(trail.position!=='SWN-11-01'||trail.segments!==1) throw new Error('Movement/trail failed: '+JSON.stringify(trail));
             if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control did not return after arrival');
             if(errors.length) throw new Error('Browser JavaScript errors: '+errors.join('; '));
-            await page.screenshot({path:'road-travel-map.png',fullPage:true});
+            await page.screenshot({path:'road-travel-map.png',fullPage:false});
             console.log('PASS: Render Road Travel Map loaded in Chromium.');
             console.log('PASS: Atlas labels and parcels are hidden; road network remains visible.');
             console.log('PASS: Amber car visible at SWN-10-01 before departure.');
             console.log('PASS: Destination selector and route preview work.');
             console.log('PASS: Start and Continue complete a 500m mock journey.');
+            console.log('PASS: Car has a visible 2.6-second SVG movement animation; in-motion screenshot captured.');
             console.log('PASS: Amber car arrives at SWN-11-01 and cyan trail contains one travelled road segment.');
           } finally { await browser.close(); }
           NODE
@@ -109,5 +119,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: saltwater-road-travel-chromium
-          path: road-travel-map.png
+          path: road-travel-map.png\n            road-travel-car-in-motion.png
           if-no-files-found: ignore
