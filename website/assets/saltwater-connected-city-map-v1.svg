@@ -6,6 +6,18 @@
 .harbour-water{fill:#b8d7df;stroke:#4f899d;stroke-width:20}.canal-water{fill:#a8d1dd;stroke:#4f899d;stroke-width:18}.terrain-feature{fill:#d9c9a9;stroke:#a58d69;stroke-width:18;opacity:.68}
 .parcel-shape{fill:#fbfaf4;fill-opacity:.24;stroke:#9da99c;stroke-width:7;cursor:pointer;transition:fill-opacity .12s}.parcel-shape:hover{fill:#d3e7d9;fill-opacity:.8;stroke:#3b7d75;stroke-width:14}
 .road-casing{fill:none;stroke-linecap:round;stroke-linejoin:round;filter:url(#road-shadow);opacity:.38}.road-center{fill:none;stroke-linecap:round;stroke-linejoin:round}.road-segment{cursor:pointer}.road-segment:hover .road-center,.road-segment:focus .road-center{stroke:#79c8bd;stroke-width:80}
+/* Distinct road hierarchy for the live dark navigation map. Geometry and IDs remain canonical. */
+svg.theme-dark .road-segment[data-road-class="primary_arterial"] .road-casing{stroke:#06111a!important;stroke-width:112!important;opacity:.98;filter:drop-shadow(0 0 18px #d5ad6b55)}
+svg.theme-dark .road-segment[data-road-class="primary_arterial"] .road-center{stroke:#d6b477!important;stroke-width:78!important}
+svg.theme-dark .road-segment[data-road-class="district_connector"] .road-casing{stroke:#07141e!important;stroke-width:82!important;opacity:.96;filter:none}
+svg.theme-dark .road-segment[data-road-class="district_connector"] .road-center{stroke:#86aebc!important;stroke-width:54!important}
+svg.theme-dark .road-segment[data-road-class="local_street"] .road-casing{stroke:#081722!important;stroke-width:58!important;opacity:.94;filter:none}
+svg.theme-dark .road-segment[data-road-class="local_street"] .road-center{stroke:#527383!important;stroke-width:32!important}
+svg.theme-dark .road-segment[data-road-class="bridge"] .road-casing{stroke:#06131d!important;stroke-width:94!important;opacity:1;filter:drop-shadow(0 0 14px #45bfd766)}
+svg.theme-dark .road-segment[data-road-class="bridge"] .road-center{stroke:#54c4d8!important;stroke-width:64!important}
+svg.theme-dark .road-segment:hover .road-center,svg.theme-dark .road-segment:focus .road-center{stroke:#b5f4e8!important;stroke-width:88!important}
+svg.theme-dark .road-label{fill:#d8e6e9;stroke:#091923;stroke-width:12px;font-size:20px;letter-spacing:1px}
+svg.theme-dark .district-label{font-size:34px;letter-spacing:12px;opacity:.48}
 .road-label{font:700 12px Arial,sans-serif;fill:#314b53;paint-order:stroke;stroke:#fffdf7;stroke-width:3px;stroke-linejoin:round;text-anchor:middle;pointer-events:auto;cursor:pointer}.district-label{font:800 18px Arial,sans-serif;fill:#45636a;opacity:.55;text-anchor:middle;letter-spacing:8px;pointer-events:none}.neighbourhood-label{font:700 11px Arial,sans-serif;fill:#5b7476;opacity:.7;text-anchor:middle;paint-order:stroke;stroke:#f7f6ef;stroke-width:3px;pointer-events:none}
 .landmark-halo{fill:#fffdf7;stroke:#496d77;stroke-width:7}.landmark-dot{fill:#9d594d;stroke:#fffdf7;stroke-width:5}.landmark-dot.police{fill:#1d596a}.landmark-dot.health{fill:#3f877a}.landmark-dot.education{fill:#8c6b9b}.landmark-dot.port,.landmark-dot.customs,.landmark-dot.ferry{fill:#b47b35}.landmark-dot.transport,.landmark-dot.rail_freight{fill:#52758b}.landmark-dot.open_space,.landmark-dot.utility{fill:#6e9870}.landmark-label{font:700 9px Arial,sans-serif;fill:#2e4650;paint-order:stroke;stroke:#fffdf7;stroke-width:3px;stroke-linejoin:round}
 .junction-node{fill:#fefdf8;stroke:#6d9690;stroke-width:9;pointer-events:none}.map-title{font:700 35px Arial,sans-serif;fill:#1c3945;letter-spacing:5px}.map-subtitle{font:22px Arial,sans-serif;fill:#60777d}.scale-bar{stroke:#405c63;stroke-width:8}.scale-text{font:20px Arial,sans-serif;fill:#526c73}
