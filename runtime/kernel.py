@@ -402,45 +402,6 @@ class PostgresRuntimeStore:
                         attributes=event.attributes,
                     )
                     cur.execute("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", (event_id,))
-                    # BP02 player travel writes the BP03 canonical movement row
-                    # in this same transaction as CLOCK_ADVANCE. A failure rolls
-                    # back both the clock and the movement event.
-                    movement = event.attributes.get("bp03_movement")
-                    if movement is not None:
-                        if not isinstance(movement, dict):
-                            raise KernelError("BP03 movement metadata must be an object")
-                        required = {
-                            "from_location_ref", "to_location_ref", "travel_mode",
-                            "source_ref", "actor_ref", "reason",
-                        }
-                        if set(movement) != required:
-                            raise KernelError("BP03 movement metadata is incomplete or contains unsupported fields")
-                        cur.execute(
-                            """SELECT sw_people.record_person_movement(
-                                %s,%s,%s,'estimated',%s,0.8,%s,%s,%s,%s
-                            )""",
-                            (
-                                event.subject_id,
-                                movement["from_location_ref"],
-                                movement["to_location_ref"],
-                                movement["travel_mode"],
-                                next_tick,
-                                movement["source_ref"],
-                                movement["actor_ref"],
-                                movement["reason"],
-                            ),
-                        )
-                        cur.execute(
-                            "SELECT event_id FROM sw_people.person_movement_event WHERE source_ref=%s",
-                            (movement["source_ref"],),
-                        )
-                        movement_row = cur.fetchone()
-                        if movement_row is None:
-                            raise KernelError("BP03 movement record could not be verified")
-                        cur.execute(
-                            "UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1",
-                            (movement_row[0],),
-                        )
                     return self._state(cur)
         finally:
             conn.close()
