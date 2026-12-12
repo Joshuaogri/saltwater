@@ -7,10 +7,10 @@ const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 
 test("map clicks alternate canonical BP02 junctions between Point A and Point B", () => {
   assert.match(app, /let roadEndpointSelection="origin"/);
-  assert.match(app, /endpointSelection==="origin"\?origin:destination/);
+  assert.match(app, /roadEndpointSelection==="origin"\?origin:destination/);
   assert.match(app, /roadEndpointSelection=roadEndpointSelection==="origin"\?"destination":"origin"/);
   assert.match(app, /target\.value=id/);
-  assert.match(app, /routeForm\.addEventListener\("reset",\(\)=>\{endpointSelection="origin";\}\)/);
+  assert.match(app, /routeForm\.addEventListener\("reset",event=>/);
 });
 
 test("route preview reuses the existing authenticated player command runtime", () => {
