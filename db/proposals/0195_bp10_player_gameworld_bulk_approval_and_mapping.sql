@@ -222,6 +222,7 @@ BEGIN
         WHEN b.segment_id IS NULL THEN 'NO_ELIGIBLE_PUBLIC_ROAD_SEGMENT'
         WHEN b.offset_m>50 THEN 'ROAD_SEGMENT_MORE_THAN_50M_AWAY'
         WHEN b.from_node_source_id IS NULL OR b.to_node_source_id IS NULL
+          OR nf.source_id IS NULL OR nt.source_id IS NULL
           THEN 'ROAD_SEGMENT_ENDPOINT_MISSING'
         ELSE NULL
       END AS exception_reason,
@@ -371,7 +372,9 @@ REVOKE ALL ON sw_police.bp10_release_gameworld_approval,
 REVOKE ALL ON FUNCTION sw_police.authorise_bp02_gameworld_access_points(uuid,text,text)
   FROM PUBLIC,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_police.review_bp02_access_points_gameworld(uuid)
-  FROM PUBLIC,sw_game_readonly,sw_game_command;
+  FROM PUBLIC,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_police.review_bp02_access_points_gameworld(uuid)
+  TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.authorise_bp02_gameworld_access_points(uuid,text,text)
   TO sw_game_command;
 -- The NPC worker is called only by the trusted backend job role. Grant its
