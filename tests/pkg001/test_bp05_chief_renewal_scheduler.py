@@ -11,16 +11,18 @@ from runtime.scheduling import DueSchedule,InMemoryScheduleStore,TickScheduler
 
 
 class Cursor:
-    def __init__(self,due=None,missed=0):
+    def __init__(self,due=None,missed=0,relation_exists=True):
         self.due=due or []
         self.missed=missed
+        self.relation_exists=relation_exists
         self.result=None
         self.calls=[]
     def __enter__(self): return self
     def __exit__(self,*_): return False
     def execute(self,q,p=None):
         self.calls.append((q,p))
-        if "SELECT t.term_id,t.ends_at_tick_exclusive" in q: self.result=self.due
+        if "to_regclass('sw_police.chief_term')" in q: self.result=(self.relation_exists,)
+        elif "SELECT t.term_id,t.ends_at_tick_exclusive" in q: self.result=self.due
         elif "SELECT count(*)" in q: self.result=(self.missed,)
         else: raise AssertionError(q)
     def fetchall(self): return self.result
@@ -41,6 +43,13 @@ class RenewalSchedulerTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.RUNNING,player_present=True)
         self.store=InMemoryScheduleStore()
         self.scheduler=TickScheduler(self.kernel,self.store,{})
+
+    def test_missing_chief_schema_is_a_safe_empty_registration(self):
+        cursor=Cursor(relation_exists=False)
+        registrar=PostgresChiefRenewalAppointmentRegistrar(lambda:Connection(cursor),self.scheduler)
+        report=registrar.schedule_due_terms()
+        self.assertEqual((report.examined,report.scheduled,report.missed),(0,0,0))
+        self.assertEqual(report.schedule_ids,())
 
     def test_registrar_schedules_accepted_renewal_at_exclusive_boundary(self):
         term=uuid4()
