@@ -22,8 +22,8 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    roadRouteLayer.setAttribute("id","sw-player-travelled-route");
    roadRouteLayer.setAttribute("pointer-events","none");
    roadRouteLayer.setAttribute("aria-label","Roads travelled on the current journey");
-   const labels=svg.querySelector("#layer-junctions")||svg.querySelector("#layer-road-labels");
-   if(labels&&labels.parentNode)labels.parentNode.insertBefore(roadRouteLayer,labels);
+   const roads=svg.querySelector("#layer-roads");
+   if(roads)roads.appendChild(roadRouteLayer);
    else geometry.appendChild(roadRouteLayer);
   }
  }
@@ -423,7 +423,7 @@ function drawRoadPreviewRoute(origin,destination){
  if(!svg)return false;
  const ns="http://www.w3.org/2000/svg";
  let layer=svg.querySelector("#sw-player-planned-route");
- if(!layer){layer=document.createElementNS(ns,"g");layer.id="sw-player-planned-route";layer.setAttribute("pointer-events","none");layer.setAttribute("aria-label","Selected GPS route");const travelled=svg.querySelector("#sw-player-travelled-route");if(travelled&&travelled.parentNode)travelled.parentNode.insertBefore(layer,travelled);else (svg.querySelector("#layer-junctions")||svg.querySelector("#city-geometry")).appendChild(layer);}
+ if(!layer){layer=document.createElementNS(ns,"g");layer.id="sw-player-planned-route";layer.setAttribute("pointer-events","none");layer.setAttribute("aria-label","Selected GPS route");const roads=svg.querySelector("#layer-roads");if(roads)roads.appendChild(layer);else (svg.querySelector("#city-geometry")||svg).appendChild(layer);}
  layer.replaceChildren();
  const edges=[...svg.querySelectorAll(".road-segment")].map(el=>({el,a:el.getAttribute("data-from-node"),b:el.getAttribute("data-to-node"),path:el.querySelector(".road-center")})).filter(e=>e.a&&e.b&&e.path);
  const graph=new Map();
