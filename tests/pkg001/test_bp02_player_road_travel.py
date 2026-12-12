@@ -95,12 +95,14 @@ class FakeTickCoordinator:
         self.fail_before = fail_before
         self.fail_after_commit = fail_after_commit
         self.keys = set()
+        self.events = []
 
     def advance_one_tick(self, *, idempotency_key, event_metadata):
         if idempotency_key in self.keys:
             return self.kernel.status()
         if self.fail_before:
             raise RuntimeError("simulated pre-commit failure")
+        self.events.append(event_metadata)
         self.kernel.world_tick += 1
         movement = event_metadata["attributes"]["player_road_movement"]
         journey_id = UUID(movement["journey_id"])
@@ -160,7 +162,9 @@ class PlayerRoadTravelReaderTests(unittest.TestCase):
         reader = PostgresPlayerRoadTravelReader(lambda: connection)
         self.assertEqual(reader.latest_position(3), ("NODE-B", 12))
         sql = connection.fake_cursor.calls[0][0]
-        self.assertIn("attributes->'player_road_movement'->>'to_node_ref'", sql)
+        self.assertIn("sw_people.person_movement_event", sql)
+        self.assertIn("m.to_location_ref", sql)
+        self.assertIn("player-road-step:", sql)
 
     def test_latest_position_falls_back_to_initial_journey_origin(self):
         connection = FakeConnection([None, ("NODE-A", 4)])
@@ -218,6 +222,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         service = PostgresPlayerRoadTravelService(
             kernel=kernel, navigation=navigation, tick_coordinator=coordinator,
             reader=reader, person_id=3,
+            actor_ref="player:00000000-0000-0000-0000-000000000001",
         )
         return service, reader, kernel
 
@@ -233,6 +238,12 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
         self.assertEqual(reader.latest_position(3)[0], "NODE-2")
+        movement = coordinator.events[0]["attributes"]["bp03_movement"] if hasattr(coordinator, "events") else None
+        self.assertEqual(movement["from_location_ref"], "NODE-A")
+        self.assertEqual(movement["to_location_ref"], "NODE-1")
+        self.assertEqual(movement["movement_kind"], "estimated")
+        self.assertEqual(movement["travel_mode"], "driving")
+        self.assertEqual(movement["actor_ref"], "player:00000000-0000-0000-0000-000000000001")
 
     def test_long_route_is_bounded_and_continue_resumes_from_last_junction(self):
         service, reader, kernel = self.make_service(27)
