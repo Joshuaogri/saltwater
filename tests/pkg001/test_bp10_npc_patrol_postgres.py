@@ -16,7 +16,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
 
     def connection(self, fetchone_values=(), fetchall_values=()):
         cur = MagicMock()
-        cur.fetchone.side_effect = list(fetchone_values)
+        cur.fetchone.side_effect = [True, *list(fetchone_values)]
         cur.fetchall.return_value = list(fetchall_values)
         cursor_cm = MagicMock()
         cursor_cm.__enter__.return_value = cur
@@ -25,6 +25,14 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         conn.cursor.return_value = cursor_cm
         factory = MagicMock(return_value=conn)
         return factory, cur
+
+    def test_missing_deployment_schema_returns_explicit_unavailable_empty_snapshot(self):
+        factory, cur = self.connection([False])
+        reader = self.bind(PostgresNPCPatrolInputReader(factory, lambda *_args: True))
+        snapshot = reader(1)
+        self.assertEqual(snapshot["availability"], "unavailable")
+        self.assertEqual(snapshot["opportunities"], [])
+        self.assertEqual(cur.execute.call_count, 1)
 
     def test_reader_uses_authoritative_tick_and_verified_attendance(self):
         deployment_id, personnel_id = uuid4(), uuid4()
@@ -41,7 +49,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         self.assertTrue(snapshot["officer_qualified"])
         self.assertTrue(snapshot["resources_ready"])
         self.assertEqual(snapshot["opportunities"][0].beat_ref, str(beat_id))
-        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 12)
+        self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 12)
         self.assertEqual(snapshot["available_capabilities"], ("patrol",))
         self.assertEqual(snapshot["opportunities"][0].required_capabilities, frozenset({"patrol"}))
         self.assertIn("personnel_qualification_current", reader._ELIGIBLE_SQL)
@@ -122,7 +130,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         )
         self.assertTrue(result["accepted"])
         self.assertEqual(result["npc_personnel_id"], str(personnel_id))
-        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 12)
+        self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 12)
         self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 8)
 
     def test_executor_fails_if_authoritative_eligibility_changed(self):
