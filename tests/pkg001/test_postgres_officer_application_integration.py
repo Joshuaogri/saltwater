@@ -60,6 +60,11 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
             connect,
             lambda origin, checkpoints, tick, unit_type: False,
         )
+        # This test isolates the authoritative PostgreSQL eligibility query;
+        # BP42 policy enforcement is covered by its dedicated adapter tests.
+        # Supply the trusted authorizer dependency explicitly rather than
+        # leaving the reader unbound and failing before the SQL is exercised.
+        reader.bind_bp42(lambda action, resource, purpose: True)
         snapshot = reader(world_tick)
         self.assertIsInstance(snapshot, dict)
         self.assertIsInstance(snapshot.get("opportunities"), list)
