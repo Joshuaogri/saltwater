@@ -162,6 +162,8 @@ def main() -> int:
         parser.error("DATABASE_URL or --database-url is required")
     if args.apply and args.verify:
         parser.error("--apply and --verify cannot be used together")
+    if args.through_version is not None and not args.apply:
+        parser.error("--through-version requires --apply")
     if not args.apply and not args.verify:
         print(json.dumps({
             "status": "dry_run_no_database_write",
