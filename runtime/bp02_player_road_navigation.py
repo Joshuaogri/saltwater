@@ -6,6 +6,7 @@ or movement executors. It never advances simulation time.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from runtime.bp10_patrol_route_policy import PostgresBP02RoadGraphReader
@@ -19,6 +20,27 @@ from runtime.bp10_patrol_routing import (
 
 class PlayerRoadNavigationUnavailable(RuntimeError):
     """A safe player route preview cannot be produced from canonical data."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerRoadRouteStep:
+    index: int
+    segment_ref: str
+    from_node_ref: str
+    to_node_ref: str
+    road_name: str
+    distance_m: float
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerRoadRoutePlan:
+    mode: str
+    origin_node_ref: str
+    destination_node_ref: str
+    release_id: str
+    graph_version: str
+    distance_m: float
+    steps: tuple[PlayerRoadRouteStep, ...]
 
 
 class BP02PlayerRoadNavigation:
@@ -106,17 +128,17 @@ class BP02PlayerRoadNavigation:
                 "The accepted BP02 road-name index is unavailable."
             ) from exc
 
-    def preview(
+    def plan_route(
         self,
         *,
         mode: str,
         origin_ref: str,
         destination_ref: str,
         effective_tick: int,
-    ) -> str:
-        """Return directions and provenance; do not mutate game state or time."""
+    ) -> "PlayerRoadRoutePlan":
+        """Return structured canonical route legs without mutating game state."""
         if mode not in self._MODES:
-            raise PlayerRoadNavigationUnavailable("Choose car or walk for route preview.")
+            raise PlayerRoadNavigationUnavailable("Choose car or walk for route planning.")
         for value, label in (
             (origin_ref, "origin"),
             (destination_ref, "destination"),
@@ -157,7 +179,7 @@ class BP02PlayerRoadNavigation:
                 graph_version=graph.graph_version,
             )
             segment_by_id = {str(item["id"]): item for item in segments}
-            route_rows = []
+            steps = []
             total_distance = 0.0
             for index, edge_ref in enumerate(route.edge_refs):
                 segment_ref = edge_ref[:-8] if edge_ref.endswith(":reverse") else edge_ref
@@ -179,33 +201,23 @@ class BP02PlayerRoadNavigation:
                     or segment.get("road_name")
                     or segment_ref
                 )
-                start = route.location_refs[index]
-                end = route.location_refs[index + 1]
-                route_rows.append(
-                    f"{index + 1}. {label} [{segment_ref}] — {start} → {end} — {length:g} m"
-                )
-
-            lines = [
-                "READ-ONLY ROAD ROUTE PREVIEW",
-                f"Mode: {mode}",
-                f"Origin node: {origin_node}",
-                f"Destination node: {destination_node}",
-                f"Distance: {total_distance:g} fictional metres",
-                f"BP02 release: {graph.release_id}",
-                f"Road graph version: {graph.graph_version}",
-                "Route legs:",
-            ]
-            if route_rows:
-                lines.extend(route_rows[:30])
-                if len(route_rows) > 30:
-                    lines.append(f"… {len(route_rows) - 30} additional legs omitted from this preview.")
-            else:
-                lines.append("Origin and destination resolve to the same road node; no road leg is required.")
-            lines.extend((
-                "No vehicle or pedestrian movement was started.",
-                "No simulation time advanced. No traffic, live closure or ETA was inferred.",
-            ))
-            return "\n".join(lines)
+                steps.append(PlayerRoadRouteStep(
+                    index=index,
+                    segment_ref=segment_ref,
+                    from_node_ref=str(route.location_refs[index]),
+                    to_node_ref=str(route.location_refs[index + 1]),
+                    road_name=str(label),
+                    distance_m=length,
+                ))
+            return PlayerRoadRoutePlan(
+                mode=mode,
+                origin_node_ref=str(origin_node),
+                destination_node_ref=str(destination_node),
+                release_id=str(graph.release_id),
+                graph_version=str(graph.graph_version),
+                distance_m=total_distance,
+                steps=tuple(steps),
+            )
         except PlayerRoadNavigationUnavailable:
             raise
         except PatrolRouteError as exc:
@@ -221,3 +233,44 @@ class BP02PlayerRoadNavigation:
                 "The accepted BP02 graph or approved endpoint mapping is unavailable. "
                 "No route was guessed."
             ) from exc
+
+    def preview(
+        self,
+        *,
+        mode: str,
+        origin_ref: str,
+        destination_ref: str,
+        effective_tick: int,
+    ) -> str:
+        """Return directions and provenance; do not mutate game state or time."""
+        plan = self.plan_route(
+            mode=mode,
+            origin_ref=origin_ref,
+            destination_ref=destination_ref,
+            effective_tick=effective_tick,
+        )
+        lines = [
+            "READ-ONLY ROAD ROUTE PREVIEW",
+            f"Mode: {plan.mode}",
+            f"Origin node: {plan.origin_node_ref}",
+            f"Destination node: {plan.destination_node_ref}",
+            f"Distance: {plan.distance_m:g} fictional metres",
+            f"BP02 release: {plan.release_id}",
+            f"Road graph version: {plan.graph_version}",
+            "Route legs:",
+        ]
+        if plan.steps:
+            lines.extend(
+                f"{step.index + 1}. {step.road_name} [{step.segment_ref}] — "
+                f"{step.from_node_ref} → {step.to_node_ref} — {step.distance_m:g} m"
+                for step in plan.steps[:30]
+            )
+            if len(plan.steps) > 30:
+                lines.append(f"… {len(plan.steps) - 30} additional legs omitted from this preview.")
+        else:
+            lines.append("Origin and destination resolve to the same road node; no road leg is required.")
+        lines.extend((
+            "No vehicle or pedestrian movement was started.",
+            "No simulation time advanced. No traffic, live closure or ETA was inferred.",
+        ))
+        return "\n".join(lines)
