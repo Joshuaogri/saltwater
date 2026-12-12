@@ -100,7 +100,8 @@ class PlayerCommandInterface:
                  training_record_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
                  case_port: Any | None = None,
-                 road_navigation: Any | None = None):
+                 road_navigation: Any | None = None,
+                 road_travel: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -120,6 +121,7 @@ class PlayerCommandInterface:
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
         self.road_navigation = road_navigation
+        self.road_travel = road_travel
         self._bp42_authorize_context: ContextVar[
             Callable[[str, str, str], bool] | None
         ] = ContextVar("player_interface_bp42_authorizer", default=None)
@@ -286,6 +288,8 @@ class PlayerCommandInterface:
             return self._property_lookup(command.token, command.arguments)
         if command.token == "navigate":
             return self._navigate(command.arguments)
+        if command.token == "travel":
+            return self._travel(command.arguments)
         if command.token == "dispatch":
             return self._dispatch(command.arguments)
         if command.token == "chief":
@@ -361,6 +365,35 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Road route preview unavailable. No route was guessed and no game time advanced.")
+
+    def _travel(self, arguments: tuple[str, ...]) -> CommandResult:
+        if self.road_travel is None:
+            return CommandResult(False, "BP02 player road travel is not connected.")
+        try:
+            action = arguments[0]
+            if action == "status":
+                return CommandResult(True, self.road_travel.status())
+            from uuid import UUID
+            if action == "start":
+                result = self.road_travel.start(
+                    mode=arguments[1], origin_ref=arguments[2],
+                    destination_ref=arguments[3], journey_id=UUID(arguments[4]),
+                )
+            elif action == "continue":
+                result = self.road_travel.continue_journey(UUID(arguments[1]))
+            elif action == "stop":
+                result = self.road_travel.stop(UUID(arguments[1]))
+            else:
+                return CommandResult(False, "Unsupported road travel action.")
+            return CommandResult(True, result)
+        except Exception as exc:
+            from runtime.bp02_player_road_travel import PlayerRoadTravelUnavailable
+            if isinstance(exc, PlayerRoadTravelUnavailable):
+                return CommandResult(False, str(exc))
+            return CommandResult(
+                False,
+                "Road travel could not complete. Check travel status before retrying; any committed junction progress is preserved.",
+            )
 
     def _property_lookup(self, operation: str, arguments: tuple[str, ...]) -> CommandResult:
         if self.bp04_lookup is None:
