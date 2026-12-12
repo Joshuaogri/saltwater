@@ -32,6 +32,12 @@ The worker created exactly 1,936 approved connector records using the new `game_
 - No connector was created for the 1,012 NPC exception records.
 - All connector records reference the accepted BP02 release and the selected segment projection evidence.
 
+## Live game-runtime schema installation
+
+After disposable validation, Proposal 0195's schema, functions, constraints and grants were installed on the game-runtime branch only. The release-wide approval table and mapping review table remain empty; no player approval or access-point connector has been inserted yet. The default production branch remains untouched.
+
+The Render player API now has an authenticated `POST /api/player/access-points/approve` endpoint. It derives the session UUID from the verified bearer credential, checks the configured player principal, records the player decision and invokes the NPC mapping worker in one database transaction. The API reads only aggregate mapping counts through a narrow SECURITY DEFINER function; the underlying review ledger remains unreadable to the API role. Player sign-in in the Render website invokes this endpoint using the current in-memory session credential.
+
 ## Remaining integration gates
 
 - Bind the authenticated player session ID from the server-side game API to `authorise_bp02_gameworld_access_points`; never accept a caller-supplied session ID from an untrusted request body.
@@ -41,4 +47,4 @@ The worker created exactly 1,936 approved connector records using the new `game_
 
 ## Scope
 
-No BP02 source geography was changed. No real-world inspection, property-rights or legal-access claim was created. No data was written to the live game-runtime branch or the default production branch during this validation.
+No BP02 source geography was changed. No real-world inspection, property-rights or legal-access claim was created. No BP02 geography rows, player approvals, mapping outcomes or connector rows were inserted into the live game-runtime branch during schema installation. The default production branch remains untouched.
