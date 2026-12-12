@@ -14,10 +14,10 @@ test("map clicks alternate canonical BP02 junctions between Point A and Point B"
   assert.match(app, /routeForm\.addEventListener\("reset",\(\)=>\{endpointSelection="origin";\}\)/);
 });
 
-test("map preview and saved position use the authenticated player API", () => {
-  assert.match(app, /\/api\/player\/road-navigation\/preview/);
-  assert.match(app, /\/api\/player\/road-navigation\/position/);
-  assert.match(app, /Authorization/);
-  assert.match(app, /playerCredential/);
+test("route preview reuses the existing authenticated player command runtime", () => {
+  assert.match(app, /PLAYER_API\+"\\/api\\/player\\/command"/);
+  assert.match(app, /command_text:"navigate "\+mode\+" "\+origin\+" "\+destination/);
+  assert.doesNotMatch(app, /\\/api\\/player\\/road-navigation\\//);
   assert.match(app, /id="road-navigation-form"/);
+  assert.match(app, /Route preview remains read-only/);
 });
