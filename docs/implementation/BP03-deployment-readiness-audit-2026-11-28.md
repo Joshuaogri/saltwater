@@ -188,3 +188,12 @@ Migration 0056 now keeps all eight BP02 source types in the runtime identity map
 Current migration 0056 source: **18,502 bytes / 0.019 MB**, Git blob SHA `3b0b8c2bde76ed178c1af02347ff1be14695c964`. Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**; BP03 compressed data remains **511,826 bytes / 0.511826 MB**; combined source package **788,898 bytes / 0.788898 MB**. Actual Neon growth remains unmeasured; production upload remains **0 MB**.
 
 The latest disposable PostgreSQL 18 validation run is [46195729489](https://github.com/Joshuaogri/saltwater/actions/runs/46195729489), currently in progress. The preceding run passed migrations 0001–0055 and BP02 operational import, then exposed the 0056 near-duplicate issue now corrected. No production write has occurred.
+
+
+## Runtime-branch selective deployment update — 2026-12-12
+
+The production/default-branch audit above remains a separate release assessment. A later, selective BP03 foundation was applied only to Neon branch `saltwater-game-runtime` (`br-small-frog-bdu9xqr9`); the default `saltwater` branch was not changed. Applied runtime components are migrations 0048, 0049, 0050, 0052, 0053 and 0057. Migration 0051 remains deferred because the runtime branch does not yet contain the BP04 property/unit relations required for evidence-backed household membership. No dwelling candidate was converted into occupancy.
+
+The runtime branch now has three canonical people with three initial simulation states, three population-qualification history rows, a population counter of three, and BP03 person-residence, routine and movement relations. The movement ledger is empty because no player journey was executed. Runtime application permissions allow reading the ledger and executing the sourced movement function, but deny direct movement-table DML. The world clock remains at tick 0. See [BP02–BP03 Player Road Travel Runtime Integration](BP02-BP03-player-road-travel-runtime-integration-2026-12-12.md) for exact deployment and CI evidence.
+
+This selective runtime deployment does not mean BP03 is fully complete or that the default production branch has received the BP03 population import. Household occupancy, remaining BP03 capabilities, and a live authenticated player journey remain separate work.
