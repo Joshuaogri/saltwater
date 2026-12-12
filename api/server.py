@@ -747,21 +747,18 @@ def approve_gameworld_access_points(
                 if review_row is None:
                     raise RuntimeError("BP10 NPC review returned no result.")
                 cur.execute(
-                    """SELECT
-                         count(*) FILTER (WHERE review_state='AUTO_MAPPED'),
-                         count(*) FILTER (WHERE review_state='NPC_EXCEPTION')
-                       FROM sw_police.bp10_access_point_mapping_review
-                       WHERE approval_id=%s""",
+                    "SELECT auto_mapped,npc_exceptions,reviewed "
+                    "FROM sw_police.bp10_gameworld_mapping_totals(%s)",
                     (approval_id,),
                 )
                 totals = cur.fetchone()
-                if totals is None or totals[0] + totals[1] != 2948:
+                if totals is None or totals[2] != 2948:
                     raise RuntimeError("BP10 review did not account for all 2,948 access points.")
 
         return {
             "ok": True,
             "approval": "PLAYER_GAMEWORLD_APPROVAL",
-            "reviewed": int(totals[0] + totals[1]),
+            "reviewed": int(totals[2]),
             "auto_mapped": int(totals[0]),
             "npc_exceptions": int(totals[1]),
             "message": "Fictional game-world approval recorded; road mappings and NPC exceptions are ready.",
