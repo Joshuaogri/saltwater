@@ -323,10 +323,14 @@ async function loadRoadTravelStatus(){
     origin.readOnly=true;
     origin.dataset.currentPosition=roadTravelState.currentPosition;
     roadEndpointSelection="destination";
+    const locationStatus=$("road-location-status");
+    if(locationStatus)locationStatus.textContent="Point A is fixed at your saved current position. Click a canonical BP02 junction to set Point B.";
    }else{
     origin.readOnly=false;
     origin.dataset.currentPosition="";
     roadEndpointSelection="origin";
+    const locationStatus=$("road-location-status");
+    if(locationStatus)locationStatus.textContent="Click a canonical BP02 junction for Point A, then another for Point B.";
    }
   }
   if(roadTravelState.state==="active"&&roadTravelState.journeyId){
@@ -1096,7 +1100,13 @@ function setupMap(){
      target.value=id;
      roadEndpointSelection=fixedOrigin?"destination":(roadEndpointSelection==="origin"?"destination":"origin");
      const status=$("road-location-status");
-     if(status)status.textContent=(origin.value&&destination.value)?"Point A and Point B selected from canonical BP02 junctions. Preview the route to check connectivity.":"Point "+(origin.value?"A":"B")+" selected: "+id+". Click another junction to set Point "+(origin.value?"B":"A")+".";
+     if(status){
+      if(fixedOrigin)status.textContent="Point B selected: "+id+". Point A remains your saved current position.";
+      else{
+       const point=target===origin?"A":"B";
+       status.textContent=(origin.value&&destination.value)?"Point A and Point B selected from canonical BP02 junctions. Preview the route to check connectivity.":"Point "+point+" selected: "+id+". Click another junction to set Point "+(point==="A"?"B":"A")+".";
+      }
+     }
     }
     showSelection("junction",id,"Road junction "+id,"Connected BP02 junction. Its adjacent road segments are part of the single connected city network.");
    }else if(kind==="feature"){
