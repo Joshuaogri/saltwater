@@ -232,11 +232,15 @@ function roadTravelMapPage(){
  return '<div class="road-travel-workspace road-drive-simple">'+
  '<div class="road-drive-heading"><span>SALTWATER</span><b>DRIVE</b></div>'+
  '<section class="road-drive-map">'+mapPanel().replace("Saltwater Connected City Map","Saltwater Drive").replace("SW-LOCAL-01 · one continuous city · canonical BP02 coordinates · read-only","Live fictional road network")+'</section>'+
- '<section class="road-drive-controls"><form id="road-navigation-form">'+
+ '<section class="road-drive-console">'+
+ '<form id="road-navigation-form" class="road-drive-form">'+
  '<input type="hidden" id="road-navigation-mode" value="car"><input type="hidden" id="road-navigation-origin" value="">'+
- '<label for="road-navigation-destination">Destination</label><select id="road-navigation-destination" required><option value="">Choose a destination</option></select>'+
- '<button class="primary-btn" type="button" id="road-navigation-travel" hidden>Start</button><button class="primary-btn" type="button" id="road-navigation-continue" hidden>Continue</button><button class="quiet-btn" type="button" id="road-navigation-stop" hidden>Stop</button>'+
- '</form><div id="road-travel-status" class="road-drive-status" role="status">Connecting to your saved road position…</div><div id="road-navigation-status" hidden></div><pre id="road-navigation-results" hidden></pre><pre id="road-travel-results" hidden></pre></section></div>';
+ '<div class="road-drive-destination"><label for="road-navigation-destination">DESTINATION</label><select id="road-navigation-destination" required><option value="">Choose a destination</option></select></div>'+
+ '<button class="drive-btn drive-preview" type="submit" id="road-navigation-preview">Preview</button>'+
+ '<span class="drive-control-divider"></span>'+
+ '<button class="drive-btn drive-start" type="button" id="road-navigation-travel" hidden>Start</button><button class="drive-btn drive-continue" type="button" id="road-navigation-continue" hidden>Continue</button><button class="drive-btn drive-stop" type="button" id="road-navigation-stop" hidden>Stop</button>'+
+ '</form><div class="road-drive-status-row"><span class="drive-status-dot"></span><div id="road-travel-status" class="road-drive-status" role="status">Connecting to your saved road position…</div></div>'+
+ '<div id="road-navigation-status" hidden></div><pre id="road-navigation-results" hidden></pre><pre id="road-travel-results" hidden></pre></section></div>';
 }
 function mapPage(){
  return pageHead("BP02 · SOVEREIGN CITY-STATE","Explore Saltwater","Explore one continuous city map. Select roads, parcels, districts, neighbourhoods and landmarks to connect the map to their existing BP02/BP04 records.","BP02 VERIFIED · CONNECTED CITY MAP")+
