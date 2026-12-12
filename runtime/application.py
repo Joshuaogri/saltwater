@@ -18,6 +18,9 @@ from runtime.player_activation import PostgresPlayerActivationService
 from runtime.security import AuthorizationService, PrincipalKind
 from runtime.player_commands import parse_player_command
 from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation
+from runtime.bp02_player_road_travel import (
+    PostgresPlayerRoadTravelReader, PostgresPlayerRoadTravelService,
+)
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
@@ -911,6 +914,14 @@ def create_postgres_player_application(
             chief_succession_cycle_registrar,
         ),
     )
+    if profile.officer_person_id is not None:
+        commands.road_travel = PostgresPlayerRoadTravelService(
+            kernel=kernel,
+            navigation=commands.road_navigation,
+            tick_coordinator=retirement_tick_coordinator,
+            reader=PostgresPlayerRoadTravelReader(connect),
+            person_id=profile.officer_person_id,
+        )
     social_context = None
     if bp36_credential_for_player is not None:
         social_context = BP36PostgresWriter(
