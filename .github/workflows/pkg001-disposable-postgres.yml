@@ -276,7 +276,7 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/pkg001-disposable-postgres.yml
       - name: Install PostgreSQL integration dependency
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
+        run: python -m pip install "fastapi>=0.110" "pydantic>=2" "psycopg[binary]>=3.2,<4"
       - name: Restore verified BP02 operational geography package
         id: bp02-package-cache
         uses: actions/cache@v4
