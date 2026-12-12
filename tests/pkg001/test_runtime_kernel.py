@@ -132,6 +132,10 @@ class RuntimeKernelTests(unittest.TestCase):
                 self.rows = [(2, True, 0), None, (7,), (101,), (102,), (2, True, False, 1, 0, 0, 102)]
                 self.statements = []
                 self.fail_movement = fail_movement
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, sql, params=None):
                 self.statements.append((sql, params))
                 if self.fail_movement and "record_person_movement" in sql:
@@ -193,6 +197,10 @@ class RuntimeKernelTests(unittest.TestCase):
             def __init__(self):
                 self.rows = [(2, True, 0), None, (7,), (101,)]
                 self.statements = []
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, sql, params=None):
                 self.statements.append((sql, params))
                 if "record_person_movement" in sql:
