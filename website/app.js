@@ -334,11 +334,11 @@ async function loadRoadTravelStatus(){
    }
   }
   if(roadTravelState.state==="active"&&roadTravelState.journeyId){
-   if(destination&&destinationMatch)destination.value=destinationMatch[1];
+   if(destination&&destinationMatch){destination.value=destinationMatch[1];destination.readOnly=true;}
    continueButton.hidden=false;stopButton.hidden=false;
    status.textContent="Active journey · current position "+(roadTravelState.currentPosition||"not yet set")+". Continue or stop at the last completed junction.";
   }else{
-   if(destination)destination.value="";
+   if(destination){destination.value="";destination.readOnly=false;}
    travel.hidden=false;
    status.textContent=roadTravelState.currentPosition
     ?"Saved player position: "+roadTravelState.currentPosition+". Select a destination and start a new journey."
@@ -1094,6 +1094,12 @@ function setupMap(){
     showSelection("landmark",id,name,"Recorded city landmark · "+(target.dataset.landmarkType||"facility")+".");
    }else if(kind==="junction"){
     const origin=$("road-navigation-origin"),destination=$("road-navigation-destination");
+    if(roadTravelState.state==="active"){
+     const status=$("road-location-status");
+     if(status)status.textContent="A journey is active. Use Continue or Stop before selecting a different route.";
+     showSelection("junction",id,"Road junction "+id,"Active travel must be continued or stopped before choosing another destination.");
+     return;
+    }
     if(origin&&destination){
      const fixedOrigin=Boolean(origin&&origin.readOnly);
      const target=fixedOrigin?destination:(roadEndpointSelection==="origin"?origin:destination);
