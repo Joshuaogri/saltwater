@@ -253,7 +253,14 @@ class RetirementTickCoordinator:
                for item in self.additional_registrars):
             raise TypeError("additional registrars must provide schedule_due_terms()")
 
-    def advance_one_tick(self, *, idempotency_key: str | None = None):
+    def advance_one_tick(self, *, idempotency_key: str | None = None,
+                         event_metadata: dict[str, Any] | None = None):
+        if event_metadata is not None:
+            if not isinstance(event_metadata, dict):
+                raise TypeError("tick event metadata must be an object")
+            allowed = {"correlation_id", "subject_kind", "subject_id", "source_ref", "attributes"}
+            if set(event_metadata) - allowed:
+                raise ValueError("tick event metadata contains unsupported fields")
         state = self.kernel.status()
         if state.lifecycle.value != "running" or not state.player_present:
             raise RuntimeError("the game must be running with the player present")
@@ -270,7 +277,7 @@ class RetirementTickCoordinator:
         for registrar in self.additional_registrars:
             registrar.schedule_due_terms()
         self._dispatch_due()
-        next_state = self.kernel.advance_tick(idempotency_key=idempotency_key)
+        next_state = self.kernel.advance_tick(idempotency_key=idempotency_key, **(event_metadata or {}))
         # A retirement due at the newly committed tick runs before this method
         # returns, so no player/NPC action can observe a post-retirement state.
         self._dispatch_due()
