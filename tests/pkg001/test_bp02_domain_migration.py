@@ -83,7 +83,10 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertNotIn("a.record->>'parcel_id'", sql)
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
             self.assertNotIn(forbidden, sql)
-        self.assertIn("production_seed_approved is true", sql)
+        # The identity crosswalk does not import geography; seed approval is not its gate.
+        self.assertNotIn("production_seed_approved is true", sql)
+        self.assertIn("gameplay_release_accepted is true", sql)
+        self.assertIn("record_counts->>'districts'='8'", sql)
         self.assertIn("rtrim(package_sha256) ~", sql)
         self.assertIn("0-9a-f", sql)
         self.assertIn("expected %, got %", sql)
