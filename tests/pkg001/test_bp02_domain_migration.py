@@ -84,7 +84,68 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
             self.assertNotIn(forbidden, sql)
         self.assertIn("production_seed_approved is true", sql)
-        self.assertIn("ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10", sql)
+        self.assertIn("rtrim(package_sha256) ~ '^[0-9a-f]{64}
+        self.assertIn("expected %, got %", sql)
+        self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
+        self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
+
+    def test_runtime_bridge_uses_existing_bp02_identity_kinds(self):
+        sql = self.runtime_bridge
+        for contract in (
+            "SELECT 'bp02_district',d.source_id,d.source_id,3,",
+            "SELECT 'bp02_neighbourhood',n.source_id,n.source_id,4,",
+            "SELECT 'bp02_road',r.source_id,r.source_id,7,",
+        ):
+            self.assertIn(contract, sql)
+        self.assertIn("'bp02_parcel',p.source_id,'bp02:bp02_parcel:'||p.source_id,6,", sql)
+        self.assertIn("'bp02_address',a.source_id,'bp02:bp02_address:'||a.source_id,11,", sql)
+        self.assertIn("GRANT SELECT ON sw_runtime.bp02_identity_map TO sw_game_readonly", sql)
+        self.assertIn("GRANT EXECUTE ON FUNCTION sw_runtime.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command", sql)
+
+    def test_runtime_bridge_reuses_all_74_canonical_district_neighbourhood_and_road_ids(self):
+        expected_kinds = {"DISTRICT": 3, "NEIGHBOURHOOD": 4, "ROAD": 7}
+        shared = [
+            row for row in self.identity_map["entries"]
+            if row["entity_type"] in expected_kinds
+        ]
+        self.assertEqual(len(shared), 74)
+        for row in shared:
+            self.assertEqual(row["entity_code"], row["source_id"])
+            self.assertEqual(row["entity_kind"], expected_kinds[row["entity_type"]])
+
+        for table, alias, kind, source_type in (
+            ("bp02_district", "d", 3, "district"),
+            ("bp02_neighbourhood", "n", 4, "neighbourhood"),
+            ("bp02_road", "r", 7, "road"),
+        ):
+            self.assertIn(
+                f"SELECT '{table}',{alias}.source_id,{alias}.source_id,{kind},",
+                self.migration,
+            )
+            self.assertIn(f"'SW-GEO-V1:{source_type}:'||{alias}.source_id", self.migration)
+
+    def test_legacy_main_migration_reuses_independent_bp02_identity_bridge(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS sw_runtime.bp02_identity_map", self.migration)
+        self.assertIn("ON CONFLICT (bp02_table,bp02_source_id) DO NOTHING", self.migration)
+        self.assertIn("CREATE OR REPLACE FUNCTION sw_runtime.resolve_bp02_location", self.migration)
+        self.assertIn("existing_identity_count<>4914", self.migration)
+
+    def test_existing_canonical_geography_versions_are_reused_only_when_identical(self):
+        self.assertIn(
+            "ON CONFLICT (spatial_id,version_no) DO NOTHING;",
+            self.migration,
+        )
+        self.assertIn("v.name IS DISTINCT FROM s.display_name", self.migration)
+        self.assertIn(
+            "v.parent_id IS DISTINCT FROM COALESCE(parent_map.spatial_id,city.spatial_id)",
+            self.migration,
+        )
+        self.assertIn("v.source_ref IS DISTINCT FROM s.source_ref", self.migration)
+
+
+if __name__ == "__main__":
+    unittest.main()
+", sql)
         self.assertIn("expected %, got %", sql)
         self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
         self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
