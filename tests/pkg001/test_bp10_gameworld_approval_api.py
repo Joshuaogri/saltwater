@@ -53,7 +53,7 @@ class BP10GameworldApprovalApiTests(unittest.TestCase):
     def test_verified_player_session_approves_and_reviews_all_access_points(self):
         approval_id = uuid4()
         cursor = MagicMock()
-        cursor.fetchone.side_effect = [(approval_id,), (1936, 1012), (1936, 1012)]
+        cursor.fetchone.side_effect = [(approval_id,), (1936, 1012), (1936, 1012, 2948)]
         connection = MagicMock()
         connection.__enter__.return_value = connection
         connection.cursor.return_value.__enter__.return_value = cursor
@@ -80,7 +80,7 @@ class BP10GameworldApprovalApiTests(unittest.TestCase):
     def test_incomplete_review_rolls_back_and_returns_generic_unavailable(self):
         approval_id = uuid4()
         cursor = MagicMock()
-        cursor.fetchone.side_effect = [(approval_id,), (1936, 1011), (1936, 1011)]
+        cursor.fetchone.side_effect = [(approval_id,), (1936, 1011), (1936, 1011, 2947)]
         connection = MagicMock()
         connection.__enter__.return_value = connection
         connection.cursor.return_value.__enter__.return_value = cursor
