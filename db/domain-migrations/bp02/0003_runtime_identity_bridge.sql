@@ -25,7 +25,8 @@ BEGIN
     SELECT 1 FROM sw_geo.bp02_release
     WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
       AND gameplay_release_accepted IS TRUE
-      AND rtrim(package_sha256) ~ '^[0-9a-f]{64}      AND record_counts->>'parcels'='420'
+      AND rtrim(package_sha256) ~ '^[0-9a-f]{64}$'
+      AND record_counts->>'parcels'='420'
       AND record_counts->>'roads'='42'
       AND record_counts->>'network_nodes'='367'
       AND record_counts->>'road_segments'='685'
