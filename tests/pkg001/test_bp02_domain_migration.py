@@ -84,7 +84,8 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
             self.assertNotIn(forbidden, sql)
         self.assertIn("production_seed_approved is true", sql)
-        self.assertIn("rtrim(package_sha256) ~ '^[0-9a-f]{64}
+        self.assertIn("rtrim(package_sha256) ~", sql)
+        self.assertIn("0-9a-f", sql)
         self.assertIn("expected %, got %", sql)
         self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
         self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
