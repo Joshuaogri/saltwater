@@ -56,12 +56,11 @@ class PostgresPlayerRoadTravelReader:
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """SELECT e.attributes->'player_road_movement'->>'to_node_ref',
-                              e.world_tick
-                       FROM sw_core.simulation_event e
-                       WHERE e.subject_kind='person' AND e.subject_id=%s
-                         AND e.attributes ? 'player_road_movement'
-                       ORDER BY e.event_id DESC LIMIT 1""",
+                    """SELECT m.to_location_ref,m.occurred_tick
+                       FROM sw_people.person_movement_event m
+                       WHERE m.person_id=%s
+                         AND m.source_ref LIKE 'player-road-step:%%'
+                       ORDER BY m.occurred_tick DESC,m.movement_id DESC LIMIT 1""",
                     (person_id,),
                 )
                 row = cur.fetchone()
@@ -165,6 +164,7 @@ class PostgresPlayerRoadTravelService:
         tick_coordinator: Any,
         reader: PostgresPlayerRoadTravelReader,
         person_id: int,
+        actor_ref: str | None = None,
     ):
         if not callable(getattr(kernel, "record", None)) or not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must provide record() and status()")
@@ -181,6 +181,9 @@ class PostgresPlayerRoadTravelService:
         self.tick_coordinator = tick_coordinator
         self.reader = reader
         self.person_id = person_id
+        self.actor_ref = actor_ref or f"player:person:{person_id}"
+        if not isinstance(self.actor_ref, str) or not self.actor_ref.startswith("player:") or len(self.actor_ref) > 120:
+            raise ValueError("a trusted authenticated player actor reference is required")
 
     def start(self, *, mode: str, origin_ref: str, destination_ref: str, journey_id: UUID) -> str:
         if not isinstance(journey_id, UUID):
@@ -333,7 +336,20 @@ class PostgresPlayerRoadTravelService:
                         "subject_kind": "person",
                         "subject_id": self.person_id,
                         "source_ref": f"player-road-journey:{snapshot.journey_id}",
-                        "attributes": {"player_road_movement": movement},
+                        "attributes": {
+                            "player_road_movement": movement,
+                            "bp03_movement": {
+                                "from_location_ref": movement["from_node_ref"],
+                                "to_location_ref": movement["to_node_ref"],
+                                "movement_kind": "estimated",
+                                "travel_mode": "driving" if movement["mode"] == "car" else "walking",
+                                "confidence": 0.8,
+                                "occurred_tick": self.kernel.status().world_tick + 1,
+                                "source_ref": f"player-road-step:{snapshot.journey_id}:{step['index']}",
+                                "actor_ref": self.actor_ref,
+                                "reason": "Player road travel on the accepted BP02 road graph",
+                            },
+                        },
                     },
                 )
                 current = movement["to_node_ref"]
