@@ -421,14 +421,27 @@ class RuntimeKernel:
         return self.store.transition(target, player_present)
 
     def record(self, code: str, *, idempotency_key: str | None = None,
-               causation_id: int | None = None, correlation_id: UUID | None = None) -> Event:
+               causation_id: int | None = None, correlation_id: UUID | None = None,
+               subject_kind: str | None = None, subject_id: int | None = None,
+               source_ref: str | None = None, attributes: dict[str, Any] | None = None) -> Event:
         state = self.store.snapshot()
-        event = Event(0, code, state.world_tick, state.world_tick,
-                      causation_id, correlation_id, idempotency_key)
+        event = Event(
+            0, code, state.world_tick, state.world_tick,
+            causation_id, correlation_id, idempotency_key,
+            subject_kind, subject_id, source_ref, attributes or {},
+        )
         return self.store.append_event(event)
 
-    def advance_tick(self, *, idempotency_key: str | None = None) -> RuntimeState:
+    def advance_tick(self, *, idempotency_key: str | None = None,
+                     correlation_id: UUID | None = None,
+                     subject_kind: str | None = None, subject_id: int | None = None,
+                     source_ref: str | None = None,
+                     attributes: dict[str, Any] | None = None) -> RuntimeState:
         state = self.store.snapshot()
-        event = Event(0, "CLOCK_ADVANCE", state.world_tick + 1,
-                      state.world_tick + 1, idempotency_key=idempotency_key)
+        event = Event(
+            0, "CLOCK_ADVANCE", state.world_tick + 1, state.world_tick + 1,
+            correlation_id=correlation_id, idempotency_key=idempotency_key,
+            subject_kind=subject_kind, subject_id=subject_id,
+            source_ref=source_ref, attributes=attributes or {},
+        )
         return self.store.append_tick(event)
