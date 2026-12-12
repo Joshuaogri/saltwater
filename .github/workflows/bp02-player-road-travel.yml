@@ -1,0 +1,58 @@
+name: BP02 player road travel verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp02_player_road_navigation.py"
+      - "runtime/bp02_player_road_travel.py"
+      - "runtime/bp07_retirement_scheduler.py"
+      - "runtime/kernel.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp02_player_road_navigation.py"
+      - "tests/pkg001/test_bp02_player_road_travel.py"
+      - "tests/pkg001/test_player_commands.py"
+      - "tests/pkg001/test_player_interface.py"
+      - "tests/pkg001/test_runtime_kernel.py"
+      - "db/proposals/0284_bp02_player_road_travel_event_contract.sql"
+      - ".github/workflows/bp02-player-road-travel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp02-player-road-travel-main
+  cancel-in-progress: false
+
+jobs:
+  player-road-travel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP02/BP35/BP37 travel path
+        run: >-
+          python -m compileall -q
+          runtime/bp02_player_road_navigation.py
+          runtime/bp02_player_road_travel.py
+          runtime/bp07_retirement_scheduler.py
+          runtime/kernel.py
+          runtime/player_commands.py
+          runtime/player_interface.py
+          runtime/application.py
+      - name: Run route, travel, command, interface and clock tests
+        run: >-
+          python -m unittest
+          tests.pkg001.test_bp02_player_road_navigation
+          tests.pkg001.test_bp02_player_road_travel
+          tests.pkg001.test_player_commands
+          tests.pkg001.test_player_interface
+          tests.pkg001.test_runtime_kernel
+          -v
