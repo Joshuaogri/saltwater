@@ -114,17 +114,17 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   const segment=segments.find(item=>item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position);
   const path=segment&&segment.querySelector(".road-center");
   if(path){
-   marker.setAttribute("transform","scale(7.5)");
+   marker.setAttribute("transform","scale(3.5)");
    const motion=document.createElementNS(ns,"animateMotion");
    motion.setAttribute("dur","2.6s");motion.setAttribute("path",path.getAttribute("d"));motion.setAttribute("additive","sum");
    motion.setAttribute("rotate","auto");motion.setAttribute("fill","freeze");
    marker.appendChild(motion);
    if(typeof motion.beginElement==="function")motion.beginElement();
   }else{
-   marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(7.5)");
+   marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(3.5)");
   }
  }else if(to){
-  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(7.5)");
+  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(3.5)");
  }
  marker.setAttribute("visibility",to?"visible":"hidden");
  marker.setAttribute("opacity",to?"1":"0");
