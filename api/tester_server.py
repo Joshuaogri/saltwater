@@ -101,6 +101,10 @@ class InvitationRequest(BaseModel):
     lifetime_hours: int = Field(default=24, ge=1, le=168)
 
 
+class DisableTesterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+
+
 def _password_hash(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(
         password.encode("utf-8"), salt=salt, n=PASSWORD_N,
@@ -220,6 +224,80 @@ def create_invitation(
         "invitation_token": token,
         "expires_at": (now + timedelta(hours=payload.lifetime_hours)).isoformat(),
     }
+
+
+@app.post("/api/tester/admin/disable")
+def disable_tester(
+    payload: DisableTesterRequest,
+    x_tester_admin_key: str | None = Header(default=None),
+):
+    try:
+        expected = _required("SALTWATER_TESTER_ADMIN_KEY")
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Tester administration unavailable.")
+    if not x_tester_admin_key or not hmac.compare_digest(x_tester_admin_key, expected):
+        raise HTTPException(status_code=401, detail="Tester administration denied.")
+    username = payload.username.strip().lower()
+    if not USERNAME.fullmatch(username):
+        raise HTTPException(status_code=422, detail="Enter a valid tester username.")
+
+    now = datetime.now(timezone.utc)
+    try:
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT principal_id FROM sw_test.tester_account WHERE username=%s FOR UPDATE",
+                    (username,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise HTTPException(status_code=404, detail="Tester account not found.")
+                principal_id = row[0]
+                cur.execute(
+                    """
+                    UPDATE sw_test.tester_account
+                    SET status='disabled',updated_at=%s
+                    WHERE principal_id=%s AND status<>'disabled'
+                    RETURNING tester_id
+                    """,
+                    (now, principal_id),
+                )
+                changed = cur.fetchone()
+                cur.execute(
+                    """
+                    UPDATE sw_auth.principal
+                    SET status='disabled',updated_at=%s
+                    WHERE principal_id=%s AND status<>'disabled'
+                    """,
+                    (now, principal_id),
+                )
+                cur.execute(
+                    """
+                    UPDATE sw_auth.session
+                    SET status='revoked',revoked_at=%s
+                    WHERE principal_id=%s AND status IN ('active','restricted')
+                    RETURNING session_id
+                    """,
+                    (now, principal_id),
+                )
+                revoked = len(cur.fetchall())
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.audit
+                      (decided_at,principal_id,session_id,action,resource,purpose,
+                       allowed,reason,policy_version)
+                    SELECT %s,NULL,NULL,'tester.account.disable',%s,
+                           'tester_account_administration',true,
+                           'owner_admin_key_authorized',policy_version
+                    FROM sw_auth.policy_version WHERE active=true
+                    """,
+                    (now, "tester:" + username),
+                )
+        return {"ok": True, "disabled": changed is not None, "revoked_sessions": revoked}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Tester account administration unavailable.")
 
 
 @app.post("/api/tester/register")
