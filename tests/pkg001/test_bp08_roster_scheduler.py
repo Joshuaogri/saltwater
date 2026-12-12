@@ -12,8 +12,9 @@ from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
 
 
 class _Cursor:
-    def __init__(self, plans, responses, shortfalls=(), candidates=(), attendance=()):
+    def __init__(self, plans, responses, shortfalls=(), candidates=(), attendance=(), relation_exists=True):
         self.plans = plans
+        self.relation_exists = relation_exists
         self.responses = list(responses)
         self.shortfalls = list(shortfalls)
         self.candidates = list(candidates)
@@ -42,6 +43,8 @@ class _Cursor:
         return self.candidates
 
     def fetchone(self):
+        if "to_regclass('sw_police.duty_roster_plan')" in self.last_query:
+            return (self.relation_exists,)
         return self.responses.pop(0)
 
 
@@ -63,6 +66,15 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
     def bind(self, handler, authorize=None):
         handler.bind_bp42(authorize or (lambda action, resource, purpose: True))
         return handler
+
+    def test_missing_roster_plan_schema_is_a_nonblocking_unavailable_noop(self):
+        cursor = _Cursor([], [], relation_exists=False)
+        handler = self.bind(BP08RosterPlanScheduleHandler(lambda: _Connection(cursor)))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+        result = handler(schedule, world_tick=0)
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_availability, "unavailable")
+        self.assertEqual(cursor.fetchall_count, 0)
 
     def test_progresses_roster_using_effective_npc_command_and_database_workflow(self):
         plan_id = uuid4()
