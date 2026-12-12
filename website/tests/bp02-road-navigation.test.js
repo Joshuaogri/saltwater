@@ -19,4 +19,10 @@ test("route preview reuses the existing authenticated player command runtime", (
   assert.equal(app.includes("/api/player/road-navigation/"), false);
   assert.match(app, /id="road-navigation-form"/);
   assert.match(app, /Route preview remains read-only/);
+  assert.match(app, /id="road-navigation-travel"/);
+  assert.match(app, /id="road-navigation-continue"/);
+  assert.match(app, /id="road-navigation-stop"/);
+  assert.match(app, /command_text:"travel status"/);
+  assert.match(app, /command="travel start "/);
+  assert.match(app, /roadTravelState.enabled/);
 });
