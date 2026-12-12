@@ -52,7 +52,8 @@ def _migration_body(path: Path) -> str:
     return sql[begin + len("BEGIN;"):commit]
 
 
-def apply_bp02(conn, expected_database: str, allow_production: bool = False,\n               through_version: int | None = None) -> dict:
+def apply_bp02(conn, expected_database: str, allow_production: bool = False,
+               through_version: int | None = None) -> dict:
     actual = conn.execute("SELECT current_database()").fetchone()[0]
     if actual != expected_database:
         raise ValueError(f"Database mismatch: expected {expected_database!r}, connected to {actual!r}")
@@ -147,7 +148,9 @@ def main() -> int:
     parser.add_argument("--expected-database")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--verify", action="store_true", help="verify the existing BP02 ledger without writing")
-    parser.add_argument("--allow-production", action="store_true")\n    parser.add_argument("--through-version", type=int, default=None,\n                        help="apply only through this BP02 migration version")
+    parser.add_argument("--allow-production", action="store_true")
+    parser.add_argument("--through-version", type=int, default=None,
+                        help="apply only through this BP02 migration version")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
@@ -164,11 +167,13 @@ def main() -> int:
     if not args.expected_database:
         parser.error("--expected-database is required with --apply or --verify")
     try:
-        import psycopg  # Runtime dependency is needed only for actual database commands.\n        with psycopg.connect(args.database_url, autocommit=True) as conn:
+        import psycopg  # Runtime dependency is needed only for actual database commands.
+        with psycopg.connect(args.database_url, autocommit=True) as conn:
             if args.verify:
                 result = verify_bp02(conn, args.expected_database)
             else:
-                result = apply_bp02(conn, args.expected_database, args.allow_production,\n                                    through_version=args.through_version)
+                result = apply_bp02(conn, args.expected_database, args.allow_production,
+                                    through_version=args.through_version)
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except Exception as exc:
