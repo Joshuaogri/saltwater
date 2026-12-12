@@ -420,6 +420,24 @@ async function findRoadJunctions(query){
   status.textContent=nodes.length+" exact BP02 junction nodes found for "+query.trim()+". Select any two as route endpoints.";
  }catch(error){status.textContent=error.message||"Road junction lookup unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
 }
+function drawRoadPreviewRoute(origin,destination){
+ const map=$("map-image"),svg=map&&map.contentDocument&&map.contentDocument.documentElement;
+ if(!svg)return false;
+ const ns="http://www.w3.org/2000/svg";
+ let layer=svg.querySelector("#sw-player-planned-route");
+ if(!layer){layer=document.createElementNS(ns,"g");layer.id="sw-player-planned-route";layer.setAttribute("pointer-events","none");layer.setAttribute("aria-label","Selected GPS route");const travelled=svg.querySelector("#sw-player-travelled-route");if(travelled&&travelled.parentNode)travelled.parentNode.insertBefore(layer,travelled);else (svg.querySelector("#layer-junctions")||svg.querySelector("#city-geometry")).appendChild(layer);}
+ layer.replaceChildren();
+ const edges=[...svg.querySelectorAll(".road-segment")].map(el=>({el,a:el.getAttribute("data-from-node"),b:el.getAttribute("data-to-node"),path:el.querySelector(".road-center")})).filter(e=>e.a&&e.b&&e.path);
+ const graph=new Map();
+ for(const e of edges){if(!graph.has(e.a))graph.set(e.a,[]);if(!graph.has(e.b))graph.set(e.b,[]);graph.get(e.a).push({node:e.b,edge:e});graph.get(e.b).push({node:e.a,edge:e});}
+ const queue=[origin],previous=new Map([[origin,null]]);
+ for(let q=0;q<queue.length&&!previous.has(destination);q++){for(const next of graph.get(queue[q])||[]){if(!previous.has(next.node)){previous.set(next.node,{from:queue[q],edge:next.edge});queue.push(next.node);}}}
+ if(!previous.has(destination))return false;
+ const route=[];for(let node=destination;node!==origin;){const step=previous.get(node);route.unshift(step.edge);node=step.from;}
+ for(const edge of route){const p=edge.path.cloneNode(false);p.removeAttribute("id");p.setAttribute("class","player-planned-road");p.setAttribute("fill","none");p.setAttribute("stroke","#f4b942");p.setAttribute("stroke-width","210");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("stroke-opacity","0.95");p.setAttribute("filter","drop-shadow(0 0 22px #f4b942)");layer.appendChild(p);}
+ layer.setAttribute("data-origin",origin);layer.setAttribute("data-destination",destination);layer.setAttribute("data-segments",String(route.length));
+ return route.length>0;
+}
 async function runRoadNavigation(event){
  if(event)event.preventDefault();
  const mode=$("road-navigation-mode").value,origin=$("road-navigation-origin").value.trim(),destination=$("road-navigation-destination").value.trim();
@@ -434,7 +452,7 @@ async function runRoadNavigation(event){
   });
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Road route preview unavailable.");
-  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";const guidance=$("drive-guidance"),detail=$("drive-guidance-detail"),target=$("drive-destination"),journey=$("drive-journey-state");if(guidance)guidance.textContent="ROUTE PREVIEW READY";if(detail)detail.textContent="The accepted BP02 navigation response is shown below. No journey has started.";if(target)target.textContent=destination;if(journey)journey.textContent="PREVIEW";
+  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";const routeDrawn=drawRoadPreviewRoute(origin,destination);const guidance=$("drive-guidance"),detail=$("drive-guidance-detail"),target=$("drive-destination"),journey=$("drive-journey-state");if(guidance)guidance.textContent="ROUTE PREVIEW READY";if(detail)detail.textContent=routeDrawn?"GPS route highlighted on the map. "+(document.querySelector("#sw-player-planned-route")?.getAttribute("data-segments")||"")+" road segments. No journey has started.":"Route response received; map route could not be resolved from the visible road geometry.";if(target)target.textContent=destination;if(journey)journey.textContent="PREVIEW";
   renderPagedText(results,status,data.message||"No route details were returned.");
  }catch(error){
   status.textContent=error.message||"Road route preview unavailable.";
