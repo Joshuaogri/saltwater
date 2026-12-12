@@ -384,3 +384,17 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
  .road-drive-simple{padding:0 6px 12px}
  .road-drive-simple .map-viewport{height:70vh;min-height:480px}
 }
+
+
+/* Compact GPS dashboard for the dedicated road-travel screen. */
+.road-gps-hud{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);gap:18px;align-items:stretch;margin:0 0 15px;padding:14px 16px;border:1px solid #294b5a;border-radius:11px;background:linear-gradient(110deg,#102a36,#0b1b25 72%);box-shadow:inset 0 1px #ffffff09}
+.road-gps-primary{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.road-gps-kicker{color:#54c9e5;font-size:9px;font-weight:850;letter-spacing:.22em}
+.road-gps-primary strong{color:#f5b63c;font-size:18px;line-height:1.2;letter-spacing:.08em}
+.road-gps-primary small{color:#91aab5;font-size:10px;line-height:1.5}
+.road-gps-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.road-gps-metrics>div{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0;padding:11px 12px;border:1px solid #294653;border-radius:8px;background:#071720}
+.road-gps-metrics span{color:#7895a1;font-size:8px;font-weight:800;letter-spacing:.14em}
+.road-gps-metrics b{overflow-wrap:anywhere;color:#e8f3f6;font-size:12px;font-weight:750;letter-spacing:.04em}
+@media(max-width:760px){.road-gps-hud{grid-template-columns:1fr;gap:12px}.road-gps-metrics>div{padding:9px}.road-gps-metrics b{font-size:11px}}
+@media(max-width:430px){.road-gps-metrics{grid-template-columns:1fr}.road-gps-metrics>div{flex-direction:row;align-items:center;justify-content:space-between}}
