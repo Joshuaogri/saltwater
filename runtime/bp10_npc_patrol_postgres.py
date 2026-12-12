@@ -143,6 +143,16 @@ class PostgresNPCPatrolInputReader:
             self._require_bp42("npc.act", "npc/simulation/patrol_input")
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT to_regclass('sw_police.unit_deployment') IS NOT NULL")
+                    if not cur.fetchone()[0]:
+                        # No BP08 deployment relation means there can be no
+                        # authoritative deployed patrol opportunity in this runtime.
+                        return {
+                            "opportunities": [], "officer_present": False,
+                            "officer_qualified": False, "unit_available": False,
+                            "resources_ready": False, "known_information_refs": (),
+                            "availability": "unavailable",
+                        }
                     cur.execute(self._ELIGIBLE_SQL, (world_tick,)*12)
                     officer = cur.fetchone()
                     if officer is None:
