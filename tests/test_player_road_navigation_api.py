@@ -40,22 +40,36 @@ class Connection:
 
 class NavigationApiTests(unittest.TestCase):
     def test_position_is_empty_until_a_movement_event_exists(self):
-        cursor = Cursor([(12, 2, True), None])
+        cursor = Cursor([(12, 2, True), ("sw_people.person_movement_event",), None])
         with patch.object(server, "_verified_player_context", return_value=(object(), type("Context", (), {"person_id": 44})())), \
              patch.object(server, "_connect", return_value=Connection(cursor)):
             result = server.player_road_position("Bearer valid-session")
         self.assertTrue(result["ok"])
+        self.assertTrue(result["movement_history_ready"])
         self.assertIsNone(result["position_ref"])
         self.assertEqual(result["world_tick"], 12)
         self.assertEqual(result["message"], "No player road position has been recorded yet.")
         self.assertEqual(len(cursor.statements), 2)
 
-    def test_position_uses_latest_persisted_movement_for_authenticated_person(self):
-        cursor = Cursor([(15, 2, True), ("SWN-01-02", 14, "driving")])
+    def test_position_reports_missing_bp03_movement_schema_without_failing(self):
+        cursor = Cursor([(12, 2, True), (None,)])
         context = type("Context", (), {"person_id": 44})()
         with patch.object(server, "_verified_player_context", return_value=(object(), context)), \
              patch.object(server, "_connect", return_value=Connection(cursor)):
             result = server.player_road_position("Bearer valid-session")
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["movement_history_ready"])
+        self.assertIsNone(result["position_ref"])
+        self.assertIn("not installed", result["message"])
+        self.assertEqual(len(cursor.statements), 2)
+
+    def test_position_uses_latest_persisted_movement_for_authenticated_person(self):
+        cursor = Cursor([(15, 2, True), ("sw_people.person_movement_event",), ("SWN-01-02", 14, "driving")])
+        context = type("Context", (), {"person_id": 44})()
+        with patch.object(server, "_verified_player_context", return_value=(object(), context)), \
+             patch.object(server, "_connect", return_value=Connection(cursor)):
+            result = server.player_road_position("Bearer valid-session")
+        self.assertTrue(result["movement_history_ready"])
         self.assertEqual(result["position_ref"], "SWN-01-02")
         self.assertEqual(result["position_tick"], 14)
         self.assertEqual(result["travel_mode"], "driving")
