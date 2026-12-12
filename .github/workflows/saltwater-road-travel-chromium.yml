@@ -120,9 +120,9 @@ jobs:
               const animatedOffset=line?Number.parseFloat(getComputedStyle(line).strokeDashoffset):NaN;
               const path=line,point=path&&path.getPointAtLength(path.getTotalLength()),matrix=path&&path.getScreenCTM();
               const trailEnd=point&&matrix?new DOMPoint(point.x,point.y).matrixTransform(matrix):null;
-              const carMatrix=car?.getScreenCTM(),carOrigin=carMatrix?new DOMPoint(0,0).matrixTransform(carMatrix):null;
-              const endpointGap=trailEnd&&carOrigin?Math.hypot(trailEnd.x-carOrigin.x,trailEnd.y-carOrigin.y):Infinity;
-              return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length,animatedOffset,trailComplete:Number.isFinite(animatedOffset)&&animatedOffset<=1,endpointGap,trailEnd:trailEnd&&{x:trailEnd.x,y:trailEnd.y},carOrigin:carOrigin&&{x:carOrigin.x,y:carOrigin.y}};
+              const carBox=car?.getBoundingClientRect(),carCenter=carBox?{x:carBox.x+carBox.width/2,y:carBox.y+carBox.height/2}:null;
+              const endpointGap=trailEnd&&carCenter?Math.hypot(trailEnd.x-carCenter.x,trailEnd.y-carCenter.y):Infinity;
+              return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length,animatedOffset,trailComplete:Number.isFinite(animatedOffset)&&animatedOffset<=1,endpointGap,trailEnd:trailEnd&&{x:trailEnd.x,y:trailEnd.y},carCenter};
             });
             if(trail.position!=='SWN-11-01'||trail.segments!==1||!trail.trailComplete||trail.endpointGap>8) throw new Error('Movement/trail alignment failed: '+JSON.stringify(trail));
             if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control did not return after arrival');
