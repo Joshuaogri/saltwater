@@ -14,9 +14,9 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         reader.bind_bp42(authorize or (lambda action, resource, purpose: True))
         return reader
 
-    def connection(self, fetchone_values=(), fetchall_values=()):
+    def connection(self, fetchone_values=(), fetchall_values=(), deployment_schema=True):
         cur = MagicMock()
-        cur.fetchone.side_effect = [True, *list(fetchone_values)]
+        cur.fetchone.side_effect = [deployment_schema, *list(fetchone_values)]
         cur.fetchall.return_value = list(fetchall_values)
         cursor_cm = MagicMock()
         cursor_cm.__enter__.return_value = cur
@@ -27,7 +27,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         return factory, cur
 
     def test_missing_deployment_schema_returns_explicit_unavailable_empty_snapshot(self):
-        factory, cur = self.connection([False])
+        factory, cur = self.connection(deployment_schema=False)
         reader = self.bind(PostgresNPCPatrolInputReader(factory, lambda *_args: True))
         snapshot = reader(1)
         self.assertEqual(snapshot["availability"], "unavailable")
