@@ -40,11 +40,18 @@ jobs:
               status:200,contentType:'application/json',
               body:JSON.stringify({ok:true,credential:'chromium-road-test-session',player:'Road Travel Test Player',expires_at:'test-only'})
             }));
+            let journeyState='completed',carPosition='SWN-10-01',journeyDestination='SWN-11-01';
+            const journeyId='bd8960cf-71d5-4137-9368-23972a76037a';
             await page.route('**/api/player/command', route=>{
               const payload=route.request().postDataJSON();
-              if(payload.command_text==='profile') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'Personnel status: Active\nSubstantive rank: Constable\nPosition: Patrol Officer\nDivision: Central Patrol\nService number: SW-TEST-0001\nCareer: serving'})});
-              if(payload.command_text==='career') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'Career: serving\nService status: Active'})});
-              if(payload.command_text==='travel status') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'ROAD TRAVEL\nJourney: bd8960cf-71d5-4137-9368-23972a76037a\nState: completed\nMode: car\nCurrent position: SWN-10-01\nDestination: SWN-11-01\nProgress: 1/1 road segments\nDistance: 500 fictional metres'})});
+              const reply=message=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message})});
+              if(payload.command_text==='profile') return reply('Personnel status: Active\\nSubstantive rank: Constable\\nPosition: Patrol Officer\\nDivision: Central Patrol\\nService number: SW-TEST-0001\\nCareer: serving');
+              if(payload.command_text==='career') return reply('Career: serving\\nService status: Active');
+              if(payload.command_text==='travel status') return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: '+journeyState+'\\nMode: car\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: '+(journeyState==='completed'?'1/1':'0/1')+' road segments\\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('navigate car ')) return reply('ROUTE PREVIEW\\nOrigin: SWN-10-01\\nDestination: SWN-11-01\\nSegments: 1\\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('travel start car ')){journeyState='active';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: active\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: 0/1 road segments\\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel continue '+journeyId){journeyState='completed';carPosition='SWN-11-01';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: completed\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: 1/1 road segments\\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel stop '+journeyId){journeyState='stopped';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: stopped\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination);}
               return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({ok:false,message:'Unexpected Chromium test command: '+payload.command_text})});
             });
             await page.locator('#player-access-key').fill('disposable-road-travel-test-key');
@@ -74,13 +81,27 @@ jobs:
             if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control is not visible');
             const status=await page.locator('#road-travel-status').innerText();
             if(!status.includes('Saved player position: SWN-10-01')) throw new Error('Saved road position not shown: '+status);
+            await page.locator('#road-navigation-destination').selectOption('SWN-11-01');
+            await page.locator('#road-navigation-preview').click();
+            await page.waitForFunction(()=>document.querySelector('#road-navigation-status')?.textContent.includes('Route preview returned'));
+            await page.locator('#road-navigation-travel').click();
+            await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
+            await page.locator('#road-navigation-continue').click();
+            await page.waitForFunction(()=>document.querySelector('#road-travel-status')?.textContent.includes('Saved player position: SWN-11-01'),{timeout:10000});
+            const trail=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument,car=svg.querySelector('#sw-player-road-car');
+              return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length};
+            });
+            if(trail.position!=='SWN-11-01'||trail.segments!==1) throw new Error('Movement/trail failed: '+JSON.stringify(trail));
+            if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control did not return after arrival');
             if(errors.length) throw new Error('Browser JavaScript errors: '+errors.join('; '));
             await page.screenshot({path:'road-travel-map.png',fullPage:true});
             console.log('PASS: Render Road Travel Map loaded in Chromium.');
             console.log('PASS: Atlas labels and parcels are hidden; road network remains visible.');
-            console.log('PASS: Amber player car is visible at saved position SWN-10-01.');
-            console.log('PASS: Canonical destination selector populated ('+destinations+' options).');
-            console.log('PASS: Start control and saved journey position are visible.');
+            console.log('PASS: Amber car visible at SWN-10-01 before departure.');
+            console.log('PASS: Destination selector and route preview work.');
+            console.log('PASS: Start and Continue complete a 500m mock journey.');
+            console.log('PASS: Amber car arrives at SWN-11-01 and cyan trail contains one travelled road segment.');
           } finally { await browser.close(); }
           NODE
       - name: Upload Road Travel screenshot
