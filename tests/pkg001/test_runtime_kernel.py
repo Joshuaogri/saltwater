@@ -1,7 +1,10 @@
+import json
 import unittest
+from types import SimpleNamespace
 
+from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.kernel import (
-    InMemoryRuntimeStore, KernelError, Lifecycle, RuntimeKernel,
+    InMemoryRuntimeStore, KernelError, Lifecycle, PostgresRuntimeStore, RuntimeKernel,
 )
 
 
@@ -93,6 +96,88 @@ class RuntimeKernelTests(unittest.TestCase):
         )
         self.assertEqual(replay.event_id, event.event_id)
         self.assertEqual(event.attributes["player_road_journey_state"]["state"], "active")
+
+    def test_postgres_event_insert_serializes_metadata_into_existing_event_log(self):
+        class Cursor:
+            def __init__(self):
+                self.rows = [(7,), (101,)]
+                self.statements = []
+            def execute(self, sql, params=None):
+                self.statements.append((sql, params))
+            def fetchone(self):
+                return self.rows.pop(0)
+
+        cursor = Cursor()
+        store = PostgresRuntimeStore(lambda: None)
+        event_id = store._insert_event(
+            cursor, "CLOCK_ADVANCE", 21, None,
+            __import__("uuid").UUID("f9d4dcb3-3d8e-4b54-a6bb-8b2b45c2f97a"),
+            "road-step-1",
+            subject_kind="person",
+            subject_id=3,
+            source_ref="player-road-step:1",
+            attributes={"player_road_movement": {"from_ref": "SWN-01-01", "to_ref": "SWN-01-02"}},
+        )
+        self.assertEqual(event_id, 101)
+        sql, params = cursor.statements[1]
+        self.assertIn("subject_kind,subject_id,source_ref,attributes", sql)
+        self.assertEqual(params[6:9], ("person", 3, "player-road-step:1"))
+        self.assertEqual(json.loads(params[9]), {
+            "player_road_movement": {"from_ref": "SWN-01-01", "to_ref": "SWN-01-02"}
+        })
+
+    def test_postgres_event_insert_rejects_non_json_attributes(self):
+        class Cursor:
+            def __init__(self):
+                self.rows = [(7,)]
+                self.statements = []
+            def execute(self, sql, params=None):
+                self.statements.append((sql, params))
+            def fetchone(self):
+                return self.rows.pop(0)
+
+        cursor = Cursor()
+        store = PostgresRuntimeStore(lambda: None)
+        with self.assertRaises(KernelError):
+            store._insert_event(
+                cursor, "CLOCK_ADVANCE", 21, None, None, "bad-event",
+                attributes={"bad": object()},
+            )
+        self.assertEqual(len(cursor.statements), 1)
+
+    def test_retirement_tick_coordinator_forwards_movement_event_metadata(self):
+        class FakeKernel:
+            def status(self):
+                return SimpleNamespace(lifecycle=SimpleNamespace(value="running"), player_present=True)
+            def advance_tick(self, **kwargs):
+                return kwargs
+        class FakeRegistrar:
+            def schedule_active_workforce(self):
+                return None
+        class FakeDirector:
+            def __init__(self, kernel, scheduler):
+                self.kernel = kernel
+                self.scheduler = scheduler
+            def run_cycle(self):
+                return SimpleNamespace(schedules_dispatched=0, schedule_results=())
+        kernel = FakeKernel()
+        scheduler = object()
+        director = FakeDirector(kernel, scheduler)
+        coordinator = RetirementTickCoordinator(
+            kernel, scheduler, FakeRegistrar(), director=director
+        )
+        metadata = {
+            "subject_kind": "person",
+            "subject_id": 3,
+            "source_ref": "player-road-step:1",
+            "attributes": {"player_road_movement": {"to_ref": "SWN-01-02"}},
+        }
+        result = coordinator.advance_one_tick(
+            idempotency_key="road-step-1", event_metadata=metadata
+        )
+        self.assertEqual(result["idempotency_key"], "road-step-1")
+        self.assertEqual(result["subject_id"], 3)
+        self.assertEqual(result["attributes"]["player_road_movement"]["to_ref"], "SWN-01-02")
 
     def test_invalid_transition_rejected(self):
         with self.assertRaises(KernelError):
