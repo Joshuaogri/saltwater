@@ -219,6 +219,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
             kernel, reader, fail_before=fail_before,
             fail_after_commit=fail_after_commit,
         )
+        kernel.coordinator = coordinator
         service = PostgresPlayerRoadTravelService(
             kernel=kernel, navigation=navigation, tick_coordinator=coordinator,
             reader=reader, person_id=3,
@@ -238,7 +239,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
         self.assertEqual(reader.latest_position(3)[0], "NODE-2")
-        movement = coordinator.events[0]["attributes"]["bp03_movement"] if hasattr(coordinator, "events") else None
+        movement = kernel.coordinator.events[0]["attributes"]["bp03_movement"]
         self.assertEqual(movement["from_location_ref"], "NODE-A")
         self.assertEqual(movement["to_location_ref"], "NODE-1")
         self.assertEqual(movement["movement_kind"], "estimated")
