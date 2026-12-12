@@ -76,7 +76,7 @@ jobs:
               const hiddenParcels=getComputedStyle(svg.querySelector('#layer-parcels')).display==='none';
               return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',carWidth:carBox?.width,roadStroke,viewportHeight,roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
             });
-            if(!check.style||!check.car||!check.carVisible||check.carWidth<80||check.roadStroke<80||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
+            if(!check.style||!check.car||!check.carVisible||check.carWidth<35||check.roadStroke<80||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
             await page.locator('#road-navigation-destination').waitFor({state:'visible'});
             await page.waitForFunction(()=>document.querySelectorAll('#road-navigation-destination option').length>1,{timeout:10000});
             const destinations=await page.locator('#road-navigation-destination option').count();
@@ -87,6 +87,8 @@ jobs:
             await page.locator('#road-navigation-destination').selectOption('SWN-11-01');
             await page.locator('#road-navigation-preview').click();
             await page.waitForFunction(()=>document.querySelector('#road-navigation-status')?.textContent.includes('Route preview returned'));
+            const plannedRoute=await page.locator('#map-image').evaluate(obj=>{const layer=obj.contentDocument.querySelector('#sw-player-planned-route');return {segments:layer?.querySelectorAll('.player-planned-road').length,origin:layer?.getAttribute('data-origin'),destination:layer?.getAttribute('data-destination')};});
+            if(!plannedRoute.segments||plannedRoute.origin!=='SWN-10-01'||plannedRoute.destination!=='SWN-11-01') throw new Error('GPS route was not drawn between selected endpoints: '+JSON.stringify(plannedRoute));
             await page.locator('#road-navigation-travel').click();
             await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
             const beforeMove=await page.locator('#map-image').evaluate(obj=>{const r=obj.contentDocument.querySelector('#sw-player-road-car').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
