@@ -310,13 +310,10 @@ DECLARE
   v_code text;
   v_kind smallint;
 BEGIN
-  -- Serialize global exact/near-duplicate checks without blocking autovacuum
-  -- behind a transaction-long relation-level SHARE ROW EXCLUSIVE lock.
   PERFORM pg_advisory_xact_lock(725101001::bigint);
   IF NEW.normalized_key <> sw_names.normalize_name(NEW.display_name) THEN
     RAISE EXCEPTION 'normalized key does not match the authoritative normalizer';
   END IF;
-  -- Lock the owning identity before checking the one-active-canonical invariant.
   IF NEW.entity_type='GEOGRAPHY' THEN
     PERFORM 1 FROM sw_geo.entity WHERE spatial_id=NEW.entity_id FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'geography identity does not exist'; END IF;
@@ -333,22 +330,31 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'generator manifest domain does not match the owning entity type';
   END IF;
-
-  -- A complete batch preflight holds the global advisory lock until commit.
-  -- Only rows preflighted in this exact transaction may skip per-row similarity
-  -- checks; a preflight from an earlier transaction never grants a bypass.
   IF NOT EXISTS (
     SELECT 1 FROM sw_names.generation_batch_candidate c
     WHERE c.batch_id=NEW.generation_batch_id
       AND c.normalized_key=NEW.normalized_key
       AND c.preflight_xid=pg_current_xact_id()
   ) THEN
-    -- Machine identifiers and numbered street-address labels are not human
-    -- names. Their expected shared prefixes/numbers must not trip the 90%
-    -- fuzzy-name rule; exact normalized uniqueness remains enforced globally.
+    -- SWA/SWN/SWP/SWS source IDs and numbered street addresses are identifiers,
+    -- not human names. Exact uniqueness remains global; fuzzy matching applies
+    -- to human-readable names only.
     IF NOT (NEW.entity_type='GEOGRAPHY' AND
-      (NEW.display_name ~ '^[A-Z0-9]+(-[A-Z0-9]+)+
-
+      (NEW.display_name ~ '^SW[A-Z]-'
+       OR NEW.display_name ~ '^[0-9]+[[:space:]]')) THEN
+      PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
+      IF EXISTS (
+        SELECT 1 FROM sw_names.name_reservation r
+        WHERE r.normalized_key <> NEW.normalized_key
+          AND NOT (r.entity_type='GEOGRAPHY' AND
+            (r.display_name ~ '^SW[A-Z]-'
+             OR r.display_name ~ '^[0-9]+[[:space:]]'))
+          AND r.normalized_key % NEW.normalized_key
+      ) THEN
+        RAISE EXCEPTION 'near-duplicate name requires review before reservation';
+      END IF;
+    END IF;
+  END IF;
   IF NEW.name_form='canonical' AND EXISTS (
     SELECT 1 FROM sw_names.name_reservation r
     WHERE r.entity_type=NEW.entity_type AND r.entity_id=NEW.entity_id
@@ -357,7 +363,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'a second active canonical name is forbidden; use the transactional reservation function';
   END IF;
-
   IF NEW.entity_type='GEOGRAPHY' THEN
     SELECT entity_code,kind INTO v_code,v_kind
       FROM sw_geo.entity WHERE spatial_id=NEW.entity_id;
@@ -371,7 +376,7 @@ BEGIN
       ELSIF v_code='saltwater-city' AND v_kind=2 THEN
         NEW.namespace_slot := 'PLAYABLE_CITY';
       ELSE
-        RAISE EXCEPTION 'Saltwater name is reserved only for the sovereign root and playable city';
+        RAISE EXCEPTION 'Saltwater name is reserved only for the two geographic roots';
       END IF;
     ELSE
       NEW.namespace_slot := 'GLOBAL';
