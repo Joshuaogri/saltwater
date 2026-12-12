@@ -883,6 +883,20 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("not connected", result.message)
 
+    def test_bp02_travel_command_requires_its_own_mutation_permission(self):
+        class FakeTravel:
+            def __init__(self):
+                self.called = False
+            def status(self):
+                self.called = True
+                return "should not be reached"
+        fake = FakeTravel()
+        interface = PlayerCommandInterface(self.kernel, self.profile, road_travel=fake)
+        interface.set_bp42_authorizer(lambda action, resource, purpose: action != "player.command.travel")
+        result = interface.execute("travel status")
+        self.assertFalse(result.ok)
+        self.assertFalse(fake.called)
+
     def test_help_and_unknown_commands(self):
         self.assertIn("status", self.interface.execute("help").message)
         self.assertNotIn("bingo", self.interface.execute("help").message)
