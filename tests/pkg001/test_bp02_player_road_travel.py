@@ -151,7 +151,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertIn("Current position: NODE-2", result)
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
-        self.assertEqual(reader.latest_position(3)[0], "NODE-C")
+        self.assertEqual(reader.latest_position(3)[0], "NODE-2")
 
     def test_long_route_is_bounded_and_continue_resumes_from_last_junction(self):
         service, reader, kernel = self.make_service(27)
@@ -171,7 +171,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         service, reader, kernel = self.make_service(2, position=("NODE-Z", 4))
         with self.assertRaisesRegex(PlayerRoadTravelUnavailable, "cannot teleport"):
             service.start(
-                mode="car", origin_ref="NODE-A", destination_ref="NODE-C",
+                mode="car", origin_ref="NODE-A", destination_ref="NODE-2",
                 journey_id=JOURNEY_ID,
             )
         self.assertEqual(kernel.world_tick, 0)
@@ -185,7 +185,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         )
         result = service.stop(JOURNEY_ID)
         self.assertIn("Current position: NODE-25", result)
-        self.assertEqual(reader.latest_position(3)[0], "NODE-26")
+        self.assertEqual(reader.latest_position(3)[0], "NODE-25")
         self.assertEqual(kernel.world_tick, 25)
         self.assertEqual(reader.journey(3, JOURNEY_ID).state, "stopped")
 
@@ -209,7 +209,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertIn("Current position: NODE-1", result)
         self.assertIn("due simulation task needs attention", result)
         self.assertEqual(kernel.world_tick, 1)
-        self.assertEqual(reader.latest_position(3)[0], "NODE-B")
+        self.assertEqual(reader.latest_position(3)[0], "NODE-1")
         self.assertEqual(reader.journey(3, JOURNEY_ID).state, "active")
 
 
