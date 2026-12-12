@@ -227,6 +227,7 @@ on:
       - "tests/pkg001/test_postgres_deployment_port.py"
       - "tests/pkg001/bp10_*_acceptance.sql"
       - "tests/pkg001/test_bp10_*.py"
+      - "api/server.py"
       - "tests/pkg001/test_bp11_dispatcher_console.py"
   schedule:
     - cron: "0 5 * * 0"
@@ -877,6 +878,8 @@ jobs:
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
+      - name: Verify authenticated BP10 fictional game-world approval API
+        run: python -m unittest tests.pkg001.test_bp10_gameworld_approval_api -v
       - name: Verify BP31 complaint, BP06 authorised outcome and overturn history
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
       - name: Fast integrated database smoke check
