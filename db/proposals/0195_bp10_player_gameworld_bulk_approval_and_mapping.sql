@@ -300,13 +300,16 @@ $fn$;
 ALTER TABLE sw_police.patrol_access_node_connector
   DROP CONSTRAINT patrol_access_node_connector_physical_access_state_check,
   DROP CONSTRAINT patrol_access_node_connector_legal_access_state_check,
-  DROP CONSTRAINT patrol_access_node_connector_check;
+  DROP CONSTRAINT patrol_access_node_connector_check,
+  DROP CONSTRAINT patrol_access_node_connector_check1;
 ALTER TABLE sw_police.patrol_access_node_connector
   ADD CONSTRAINT patrol_access_node_connector_physical_access_state_check
     CHECK(physical_access_state IN ('unverified','verified_pass','verified_fail','game_world_approved')),
   ADD CONSTRAINT patrol_access_node_connector_legal_access_state_check
     CHECK(legal_access_state IN ('unverified','authorised','prohibited','game_world_authorised')),
-  ADD CONSTRAINT patrol_access_node_connector_check
+  ADD CONSTRAINT patrol_access_node_connector_effective_window_check
+    CHECK(effective_to_tick IS NULL OR effective_to_tick>=effective_from_tick),
+  ADD CONSTRAINT patrol_access_node_connector_approved_state_check
     CHECK(review_state<>'approved' OR (
       (physical_access_state='verified_pass' AND legal_access_state='authorised')
       OR (physical_access_state='game_world_approved' AND legal_access_state='game_world_authorised')
