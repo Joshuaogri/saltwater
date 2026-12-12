@@ -100,6 +100,7 @@ jobs:
             await page.locator('#road-navigation-travel').waitFor({state:'visible',timeout:10000});
             const stoppedStatus=await page.locator('#road-travel-status').innerText();
             if(!stoppedStatus.includes('Saved player position: SWN-10-01')) throw new Error('Stop did not preserve the last completed junction: '+stoppedStatus);
+            await page.locator('#road-navigation-destination').selectOption('SWN-11-01');
             await page.locator('#road-navigation-travel').click();
             await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
             const beforeMove=await page.locator('#map-image').evaluate(obj=>{const r=obj.contentDocument.querySelector('#sw-player-road-car').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
