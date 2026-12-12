@@ -1095,7 +1095,8 @@ function render(){
  document.body.classList.toggle("auth-locked",!playerCredential);
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
- else if(p==="map"){title="Master city map";out=mapPage()}\n else if(p==="drive-map"){title="Road Travel Map";out=roadTravelMapPage()}
+ else if(p==="map"){title="Master city map";out=mapPage()}
+ else if(p==="drive-map"){title="Road Travel Map";out=roadTravelMapPage()}
  else if(p==="records"){title="Search all available records";out=recordsPage()}
  else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
  else if(p==="evidence"){title="Exhibit register";out=evidencePage()}
