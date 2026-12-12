@@ -88,6 +88,7 @@ def _definition(
     grammar: str = "no arguments",
     *,
     permission_action: str | None = None,
+    may_advance_time: bool = False,
 ) -> PlayerCommandDefinition:
     return PlayerCommandDefinition(
         command_id=f"player.{token}.v1",
@@ -97,6 +98,7 @@ def _definition(
         argument_grammar=grammar,
         classification=classification,
         permission_action=permission_action or f"player.command.{token}",
+        may_advance_time=may_advance_time,
     )
 
 
@@ -119,6 +121,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("navigate", "Preview a route on the accepted BP02 road graph without moving the player", "BP-02 City Geography", CommandClass.READ_ONLY, "road <atlas-road-name> for junction choices, or car|walk plus exact origin and destination node/access-point IDs", permission_action="player.command.find"),
+    _definition("travel", "Move the player along accepted BP02 road segments using the shared BP37 clock", "BP-02 / BP-35 / BP-37", CommandClass.DOMAIN_MUTATION, "start car|walk <origin-id> <destination-id> <journey-uuid> | continue|stop <journey-uuid> | status", permission_action="player.command.travel", may_advance_time=True),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|report|lead|task|request|dispatch|progress"),
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
@@ -162,6 +165,7 @@ def render_command_help() -> str:
                   " <type> <query>" if item.token == "find" else
                   " <type> <id>" if item.token == "inspect" else
                   " road \"<atlas-road-name>\" | <car|walk> <origin-node-or-access-point-id> <destination-node-or-access-point-id>" if item.token == "navigate" else
+                  " [start car|walk <origin> <destination> <journey-uuid>|continue <journey-uuid>|stop <journey-uuid>|status]" if item.token == "travel" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
                   " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
@@ -301,6 +305,41 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
                 'Use navigate road "exact atlas road name" or navigate car|walk <origin-id> <destination-id>.',
+                supplied_token=supplied,
+            ))
+    elif definition.token == "travel":
+        action = args[0] if args else ""
+        if action == "status" and len(args) == 1:
+            pass
+        elif action == "start" and len(args) == 5:
+            if args[1] not in {"car", "walk"}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Travel supports car or walk.", supplied_token=supplied,
+                ))
+            if any(not value.strip() or len(value) > 160 for value in args[2:4]):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Enter exact BP02 origin and destination IDs.",
+                    supplied_token=supplied,
+                ))
+            from uuid import UUID
+            try:
+                UUID(args[4])
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Journey reference must be a UUID.", supplied_token=supplied,
+                ))
+        elif action in {"continue", "stop"} and len(args) == 2:
+            from uuid import UUID
+            try:
+                UUID(args[1])
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Journey reference must be a UUID.", supplied_token=supplied,
+                ))
+        else:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                "Use travel start car|walk <origin-id> <destination-id> <journey-uuid>, travel continue|stop <journey-uuid>, or travel status.",
                 supplied_token=supplied,
             ))
     elif definition.token == "surveillance":
