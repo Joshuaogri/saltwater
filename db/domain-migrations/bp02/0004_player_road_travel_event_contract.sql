@@ -43,7 +43,7 @@ $preflight$;
 INSERT INTO sw_core.event_type(event_code, description)
 VALUES (
   'PLAYER_ROAD_JOURNEY_STATE_CHANGED',
-  'Player road journey started, paused, resumed, rerouted, stopped or completed'
+  'Player road journey started, stopped or completed'
 )
 ON CONFLICT (event_code) DO NOTHING;
 
