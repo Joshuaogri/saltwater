@@ -7,12 +7,15 @@ same CLOCK_ADVANCE event that commits its BP37 tick.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from typing import Any, Callable
 from uuid import UUID
 
 from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation
 
+
+logger = logging.getLogger(__name__)
 
 MAX_SEGMENTS_PER_COMMAND = 25
 JOURNEY_EVENT = "PLAYER_ROAD_JOURNEY_STATE_CHANGED"
@@ -355,6 +358,10 @@ class PostgresPlayerRoadTravelService:
                 current = movement["to_node_ref"]
                 processed += 1
             except Exception:
+                logger.exception(
+                    "BP02 road step blocked before commit: journey=%s step=%s segment=%s",
+                    snapshot.journey_id, step["index"], step["segment_ref"],
+                )
                 refreshed = self.reader.journey(self.person_id, snapshot.journey_id)
                 last = refreshed.last_movement if refreshed else None
                 if last and int(last.get("step_index", -1)) >= int(step["index"]):
