@@ -1,6 +1,13 @@
 import unittest
 
-from runtime.bp12_incident_supervision import (\n    BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,\n)
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.scheduling import (
+    InMemoryScheduleStore, ScheduleDefinition, ScheduleExecutionResult, TickScheduler,
+)
+from runtime.simulation_director import SimulationDirector
+from runtime.bp12_incident_supervision import (
+    BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,
+)
 
 
 class Writer:
@@ -239,3 +246,27 @@ class BP12OptionalSchemaTests(unittest.TestCase):
         self.assertEqual(result["availability"], "unavailable")
         self.assertIn("not provisioned", result["unavailable_reason"])
         self.assertEqual(result["escalations"], [])
+
+    def test_missing_bp12_relations_do_not_block_due_director_schedules(self):
+        provider = PostgresBP12IncidentSupervisionProvider(FailingConnection)
+        service, _, _, _ = supervisor()
+        service.cycle_provider = provider
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        calls = []
+        def handler(schedule, *, world_tick):
+            calls.append((schedule.subject_ref, world_tick))
+            return ScheduleExecutionResult(True)
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {"world": handler})
+        scheduler.register(ScheduleDefinition(
+            "world", "due-after-bp12-unavailable", 0, "test:bp12-optional-schema"
+        ))
+        director = SimulationDirector(
+            kernel, scheduler, incident_supervisor=service, max_schedules_per_cycle=1
+        )
+        result = director.run_cycle()
+        self.assertEqual(result.incident_supervision_result["availability"], "unavailable")
+        self.assertEqual(result.schedules_dispatched, 1)
+        self.assertEqual(calls, [("due-after-bp12-unavailable", 0)])
