@@ -33,12 +33,12 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   roadRouteLayer.replaceChildren();
   roadRouteJourneyId=journeyId;
  }
- if(fromPosition&&position&&fromPosition!==position){
-  const travelled=[...svg.querySelectorAll(".road-segment")].find(item=>
-   (item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position)||
-   (item.getAttribute("data-from-node")===position&&item.getAttribute("data-to-node")===fromPosition)
-  );
-  const centre=travelled&&travelled.querySelector(".road-center");
+ const travelledSegment=fromPosition&&position&&fromPosition!==position?[...svg.querySelectorAll(".road-segment")].find(item=>
+  (item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position)||
+  (item.getAttribute("data-from-node")===position&&item.getAttribute("data-to-node")===fromPosition)
+ ):null;
+ if(travelledSegment){
+  const centre=travelledSegment.querySelector(".road-center");
   if(centre){
    const highlight=centre.cloneNode(false);
    highlight.removeAttribute("id");
@@ -90,30 +90,31 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   marker.appendChild(title);
  }
  const segments=[...svg.querySelectorAll(".road-segment")];
- const pointFor=nodeRef=>{
+ const pointFor=(nodeRef,preferredSegment=null)=>{
   if(!nodeRef)return null;
-  const junction=[...svg.querySelectorAll(".junction-node")].find(node=>node.getAttribute("data-id")===nodeRef);
-  let x=junction?Number(junction.getAttribute("cx")):NaN;
-  let y=junction?Number(junction.getAttribute("cy")):NaN;
-  let angle=0;
-  const segment=segments.find(item=>item.getAttribute("data-from-node")===nodeRef)
+  const segment=preferredSegment
+   ||segments.find(item=>item.getAttribute("data-from-node")===nodeRef)
    ||segments.find(item=>item.getAttribute("data-to-node")===nodeRef);
   const path=segment&&segment.querySelector(".road-center");
+  let x=NaN,y=NaN,angle=0;
   if(path&&typeof path.getPointAtLength==="function"){
    const length=path.getTotalLength();
    const atStart=segment.getAttribute("data-from-node")===nodeRef;
    const point=path.getPointAtLength(atStart?0:length);
-   if(!Number.isFinite(x)||!Number.isFinite(y)){x=point.x;y=point.y}
+   x=point.x;y=point.y;
    const before=path.getPointAtLength(atStart?0:Math.max(0,length-2));
    const after=path.getPointAtLength(atStart?Math.min(2,length):length);
    angle=Math.atan2(after.y-before.y,after.x-before.x)*180/Math.PI;
+  }else{
+   const junction=[...svg.querySelectorAll(".junction-node")].find(node=>node.getAttribute("data-id")===nodeRef);
+   if(junction){x=Number(junction.getAttribute("cx"));y=Number(junction.getAttribute("cy"));}
   }
   return Number.isFinite(x)&&Number.isFinite(y)?{x,y,angle}:null;
  };
  marker.querySelectorAll("animateMotion").forEach(node=>node.remove());
- const from=pointFor(fromPosition),to=pointFor(position);
+ const from=pointFor(fromPosition,travelledSegment),to=pointFor(position,travelledSegment);
  if(animate&&from&&to&&fromPosition!==position){
-  const segment=segments.find(item=>item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position);
+  const segment=travelledSegment;
   const path=segment&&segment.querySelector(".road-center");
   if(path){
    marker.setAttribute("transform","scale(3.5)");
