@@ -467,7 +467,8 @@ async function loadRoadTravelStatus(){
    enabled:true,
    journeyId:journeyMatch?journeyMatch[1]:null,
    state:stateMatch?stateMatch[1].toLowerCase():null,
-   currentPosition:positionMatch&&positionMatch[1]!=="not"?positionMatch[1]:null
+   currentPosition:positionMatch&&positionMatch[1]!=="not"?positionMatch[1]:null,
+   destination:destinationMatch?destinationMatch[1]:null
   };
   if(roadTravelState.currentPosition){if(origin)origin.value=roadTravelState.currentPosition;updateRoadCarOnMap(roadTravelState.currentPosition);}
   if(roadTravelState.state==="active"&&!roadTravelState.journeyId)throw new Error("Active journey reference is unavailable.");
