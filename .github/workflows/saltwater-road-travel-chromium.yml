@@ -119,5 +119,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: saltwater-road-travel-chromium
-          path: road-travel-map.png\n            road-travel-car-in-motion.png
+          path: |
+            road-travel-map.png
+            road-travel-car-in-motion.png
           if-no-files-found: ignore
