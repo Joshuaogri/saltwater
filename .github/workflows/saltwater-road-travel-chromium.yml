@@ -78,9 +78,9 @@ jobs:
               const viewportHeight=document.querySelector('#map-viewport').getBoundingClientRect().height;
               const hiddenLabels=getComputedStyle(svg.querySelector('#layer-labels')).display==='none';
               const hiddenParcels=getComputedStyle(svg.querySelector('#layer-parcels')).display==='none';
-              return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',carWidth:carBox?.width,roadWidths,viewportHeight,roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
+              return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',carWidth:carBox?.width,carHeight:carBox?.height,roadWidths,viewportHeight,roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
             });
-            if(!check.style||!check.car||!check.carVisible||check.carWidth>55||!check.roadWidths||check.roadWidths.arterial<100||check.roadWidths.connector<55||check.roadWidths.local<6||check.roadWidths.bridge<55||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
+            if(!check.style||!check.car||!check.carVisible||check.carWidth>30||check.carHeight>45||!check.roadWidths||check.roadWidths.arterial<100||check.roadWidths.connector<55||check.roadWidths.local<6||check.roadWidths.bridge<55||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
             await page.locator('#road-navigation-destination').waitFor({state:'visible'});
             await page.waitForFunction(()=>document.querySelectorAll('#road-navigation-destination option').length>1,{timeout:10000});
             const destinations=await page.locator('#road-navigation-destination option').count();
