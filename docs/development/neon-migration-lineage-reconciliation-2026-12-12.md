@@ -127,7 +127,7 @@ This BP02 import ledger is separate from `sw_ops.schema_migration`. Preserve it 
 ## 6. Reconciliation decisions
 
 1. **Accept versions 1, 2 and 40–44 as checksum-verified.**
-2. **Accept Neon version 102 as historically checksum-verified** against the original 0102 file. Record the current canonical GitHub location as 0111 and retain the Git history as provenance.
+2. **Accept Neon version 102 as historically checksum-verified** against the original 0102 file. Record the current canonical GitHub location as 0111 and retain the Git history as provenance. Separately track and resolve the live PUBLIC EXECUTE ACL divergence.
 3. Do not change the Neon ledger, replay 0111, or manufacture missing ledger rows.
 4. Treat 0045/0046 as existing-object evidence only until their complete definitions and migration provenance are compared.
 5. Treat missing migrations as a dependency and schema-reconciliation task, not a sequential replay task.
@@ -145,4 +145,4 @@ Remaining work:
 - Build a dependency-aware manifest for the migrations actually required by the running game, including exact checksums and object-level status.
 - Only then prepare a compatible BP02 identity bridge for isolated testing.
 
-**Final audit status:** recorded migration checksums reconciled; version-102 renumbering explained; main ledger coverage incomplete; no production database changes made.
+**Final audit status:** recorded migration checksums reconciled; version-102 renumbering explained; live function ACL divergence identified; main ledger coverage incomplete; no production database changes made.
