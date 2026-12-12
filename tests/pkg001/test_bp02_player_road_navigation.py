@@ -146,6 +146,22 @@ class BP02PlayerRoadNavigationTests(unittest.TestCase):
         with self.assertRaisesRegex(PlayerRoadNavigationUnavailable, "No accepted BP02 road name"):
             self.service.find_road_nodes("Unknown Boulevard")
 
+    def test_structured_route_plan_preserves_canonical_leg_identity(self):
+        plan = self.service.plan_route(
+            mode="car", origin_ref="DEPOT-ACCESS",
+            destination_ref="CIVIC-ACCESS", effective_tick=17,
+        )
+        self.assertEqual(plan.origin_node_ref, "NODE-A")
+        self.assertEqual(plan.destination_node_ref, "NODE-C")
+        self.assertEqual(plan.release_id, "SW-BP02-OPERATIONAL-GEOGRAPHY-V1")
+        self.assertEqual(plan.graph_version, "SW-GEO-V1")
+        self.assertEqual(plan.distance_m, 100)
+        self.assertEqual(
+            [(step.segment_ref, step.from_node_ref, step.to_node_ref, step.distance_m)
+             for step in plan.steps],
+            [("SEG-A", "NODE-A", "NODE-B", 40), ("SEG-B", "NODE-B", "NODE-C", 60)],
+        )
+
     def test_car_route_uses_canonical_graph_and_returns_named_ordered_legs(self):
         result = self.service.preview(
             mode="car", origin_ref="DEPOT-ACCESS",
