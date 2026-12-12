@@ -33,8 +33,23 @@ from runtime.security import AuthorizationService, PrincipalKind, SecurityAuditR
 from runtime.tester_player_context import PostgresTesterPlayerContextResolver
 
 
+EXPECTED_TEST_BRANCH_ID = "br-weathered-forest-bdoe9i96"
+
+
 def _connect():
-    return psycopg.connect(os.environ["SALTWATER_TEST_DATABASE_URL"])
+    conn = psycopg.connect(os.environ["SALTWATER_TEST_DATABASE_URL"])
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT branch_id FROM sw_test.environment_guard WHERE singleton=true"
+            )
+            row = cur.fetchone()
+        if row is None or row[0] != EXPECTED_TEST_BRANCH_ID:
+            raise RuntimeError("tester API is not connected to its approved isolated branch")
+        return conn
+    except Exception:
+        conn.close()
+        raise
 
 
 def _required(name: str) -> str:
