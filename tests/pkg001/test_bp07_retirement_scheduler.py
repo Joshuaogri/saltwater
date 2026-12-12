@@ -119,16 +119,25 @@ class RetirementScheduleTests(unittest.TestCase):
         self.assertEqual(schedule.priority, 1000)
 
     def test_missing_service_schema_is_nonblocking_for_recruit_only_runtime(self):
-        person_id = uuid4()
         reader = FakeReader({})
-        cursor = FakeCursor([], engagement_schema=False, active_non_recruit=0)
+        connection = FakeConnection([])
+        connection.cursor_instance.engagement_schema = False
         registrar = PostgresRetirementScheduleRegistrar(
-            lambda: FakeConnection(cursor.rows), reader, self.scheduler
+            lambda: connection, reader, self.scheduler
         )
-        registrar._connect = lambda: FakeConnection(cursor.rows)
         report = registrar.schedule_active_workforce()
         self.assertEqual((report.examined, report.scheduled, report.unresolved), (0, 0, 0))
         self.assertEqual(reader.calls, [])
+
+    def test_missing_service_schema_fails_closed_when_active_non_recruit_exists(self):
+        connection = FakeConnection([])
+        connection.cursor_instance.engagement_schema = False
+        connection.cursor_instance.active_non_recruit = 1
+        registrar = PostgresRetirementScheduleRegistrar(
+            lambda: connection, FakeReader({}), self.scheduler
+        )
+        with self.assertRaisesRegex(RuntimeError, "retirement cannot be evaluated safely"):
+            registrar.schedule_active_workforce()
 
     def test_handler_invokes_retirement_only_at_exact_scheduled_tick(self):
         person_id = uuid4()
