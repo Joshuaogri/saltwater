@@ -79,6 +79,8 @@ WHERE pv.active = true
       AND g.principal_id IS NULL
       AND g.role_code IS NULL
       AND g.revoked_at IS NULL
+      AND g.valid_from <= transaction_timestamp()
+      AND (g.expires_at IS NULL OR g.expires_at > transaction_timestamp())
       AND g.policy_version=pv.policy_version
   );
 
@@ -101,6 +103,8 @@ BEGIN
     AND principal_id IS NULL
     AND role_code IS NULL
     AND revoked_at IS NULL
+    AND valid_from <= transaction_timestamp()
+    AND (expires_at IS NULL OR expires_at > transaction_timestamp())
     AND policy_version=active_policy;
 
   IF matching_grants <> 1 THEN
