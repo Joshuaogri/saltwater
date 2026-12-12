@@ -186,9 +186,11 @@ class PostgresPlayerRoadTravelService:
         if not isinstance(journey_id, UUID):
             raise PlayerRoadTravelUnavailable("A valid journey reference is required.")
         latest = self.reader.latest_journey(self.person_id)
-        if latest is not None and latest.state == "active":
-            if latest.journey_id == journey_id:
+        if latest is not None and latest.journey_id == journey_id:
+            if latest.state == "active":
                 return self._advance(latest)
+            raise PlayerRoadTravelUnavailable(f"That journey is already {latest.state}; use a new journey reference.")
+        if latest is not None and latest.state == "active":
             raise PlayerRoadTravelUnavailable(
                 "A road journey is already active. Continue it or stop it before starting another."
             )
@@ -247,6 +249,7 @@ class PostgresPlayerRoadTravelService:
         if not route_steps:
             self._record_state(journey_id, "completed")
             return self._summary(snapshot, state="completed", current_position=plan.origin_node_ref, progress=0,
+                                 world_tick=self.kernel.status().world_tick,
                                  note="You are already at the selected destination. No time advanced.")
         return self._advance(snapshot)
 
@@ -270,6 +273,7 @@ class PostgresPlayerRoadTravelService:
         return (
             "ROAD JOURNEY STOPPED\n"
             f"Current position: {current}\n"
+            f"World tick: {self.kernel.status().world_tick}\n"
             "Your position remains at the last completed junction; no teleport or extra tick occurred."
         )
 
@@ -287,7 +291,7 @@ class PostgresPlayerRoadTravelService:
         current = position[0] if position else snapshot.plan["origin_node_ref"]
         return self._summary(
             snapshot, state=snapshot.state, current_position=current,
-            progress=completed, note=None,
+            progress=completed, world_tick=self.kernel.status().world_tick, note=None,
         )
 
     def _advance(self, snapshot: PlayerRoadJourneySnapshot) -> str:
@@ -297,6 +301,8 @@ class PostgresPlayerRoadTravelService:
             str(snapshot.last_movement["to_node_ref"])
             if snapshot.last_movement else str(snapshot.plan["origin_node_ref"])
         )
+        if snapshot.state != "active":
+            raise PlayerRoadTravelUnavailable(f"That road journey is {snapshot.state}; it cannot be continued.")
         if completed > len(steps):
             raise PlayerRoadTravelUnavailable("The stored journey progress is inconsistent with its route.")
         if completed and steps[completed - 1]["to_node_ref"] != current:
@@ -358,7 +364,7 @@ class PostgresPlayerRoadTravelService:
         if note is None and state == "active" and processed >= MAX_SEGMENTS_PER_COMMAND:
             note = f"Continue with: travel continue {snapshot.journey_id}"
         return self._summary(latest or snapshot, state=state, current_position=current,
-                             progress=completed, note=note)
+                             progress=completed, world_tick=self.kernel.status().world_tick, note=note)
 
     def _record_state(self, journey_id: UUID, state: str) -> None:
         current_tick = self.kernel.status().world_tick
@@ -380,7 +386,8 @@ class PostgresPlayerRoadTravelService:
 
     @staticmethod
     def _summary(snapshot: PlayerRoadJourneySnapshot, *, state: str,
-                 current_position: str, progress: int, note: str | None) -> str:
+                 current_position: str, progress: int, world_tick: int,
+                 note: str | None) -> str:
         steps = snapshot.plan.get("steps", [])
         lines = [
             "ROAD TRAVEL",
@@ -393,7 +400,7 @@ class PostgresPlayerRoadTravelService:
             f"Distance: {float(snapshot.plan.get('distance_m', 0)):g} fictional metres",
             f"BP02 release: {snapshot.plan.get('release_id')}",
             f"Road graph version: {snapshot.plan.get('graph_version')}",
-            f"World tick: {snapshot.movement_tick if snapshot.movement_tick is not None else snapshot.state_tick}",
+            f"World tick: {world_tick}",
         ]
         if note:
             lines.append(note)
