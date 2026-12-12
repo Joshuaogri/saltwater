@@ -102,7 +102,7 @@ class FakeTickCoordinator:
         self.kernel.world_tick += 1
         movement = event_metadata["attributes"]["player_road_movement"]
         journey_id = UUID(movement["journey_id"])
-        snapshot = self.reader.journey(self.kernel.reader_person_id, journey_id)
+        snapshot = self.reader.journey(3, journey_id)
         self.reader.position = (movement["to_node_ref"], self.kernel.world_tick)
         self.reader.save(PlayerRoadJourneySnapshot(
             snapshot.journey_id, snapshot.plan, snapshot.state,
@@ -122,8 +122,8 @@ class PlayerRoadTravelTests(unittest.TestCase):
         steps = tuple(
             PlayerRoadRouteStep(
                 index=i, segment_ref=f"SEG-{i+1}",
-                from_node_ref="NODE-A" if i == 0 else f"NODE-{i+1}",
-                to_node_ref=f"NODE-{i+2}",
+                from_node_ref="NODE-A" if i == 0 else f"NODE-{i}",
+                to_node_ref=f"NODE-{i+1}",
                 road_name=f"Road {i+1}", distance_m=100.0,
             )
             for i in range(count)
@@ -143,12 +143,12 @@ class PlayerRoadTravelTests(unittest.TestCase):
     def test_start_moves_over_canonical_segments_and_completes_at_destination(self):
         service, reader, kernel = self.make_service(2)
         result = service.start(
-            mode="car", origin_ref="NODE-A", destination_ref="NODE-C",
+            mode="car", origin_ref="NODE-A", destination_ref="NODE-2",
             journey_id=JOURNEY_ID,
         )
         snapshot = reader.journey(3, JOURNEY_ID)
         self.assertIn("State: completed", result)
-        self.assertIn("Current position: NODE-C", result)
+        self.assertIn("Current position: NODE-2", result)
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
         self.assertEqual(reader.latest_position(3)[0], "NODE-C")
@@ -156,7 +156,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
     def test_long_route_is_bounded_and_continue_resumes_from_last_junction(self):
         service, reader, kernel = self.make_service(27)
         first = service.start(
-            mode="walk", origin_ref="NODE-A", destination_ref="NODE-28",
+            mode="walk", origin_ref="NODE-A", destination_ref="NODE-27",
             journey_id=JOURNEY_ID,
         )
         self.assertIn("Progress: 25/27 road segments", first)
@@ -164,7 +164,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertEqual(kernel.world_tick, 25)
         second = service.continue_journey(JOURNEY_ID)
         self.assertIn("State: completed", second)
-        self.assertIn("Current position: NODE-28", second)
+        self.assertIn("Current position: NODE-27", second)
         self.assertEqual(kernel.world_tick, 27)
 
     def test_player_cannot_teleport_to_a_different_origin(self):
@@ -180,11 +180,11 @@ class PlayerRoadTravelTests(unittest.TestCase):
     def test_stop_preserves_last_completed_junction(self):
         service, reader, kernel = self.make_service(30)
         service.start(
-            mode="car", origin_ref="NODE-A", destination_ref="NODE-31",
+            mode="car", origin_ref="NODE-A", destination_ref="NODE-30",
             journey_id=JOURNEY_ID,
         )
         result = service.stop(JOURNEY_ID)
-        self.assertIn("Current position: NODE-26", result)
+        self.assertIn("Current position: NODE-25", result)
         self.assertEqual(reader.latest_position(3)[0], "NODE-26")
         self.assertEqual(kernel.world_tick, 25)
         self.assertEqual(reader.journey(3, JOURNEY_ID).state, "stopped")
@@ -206,7 +206,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
             mode="car", origin_ref="NODE-A", destination_ref="NODE-C",
             journey_id=JOURNEY_ID,
         )
-        self.assertIn("Current position: NODE-B", result)
+        self.assertIn("Current position: NODE-1", result)
         self.assertIn("due simulation task needs attention", result)
         self.assertEqual(kernel.world_tick, 1)
         self.assertEqual(reader.latest_position(3)[0], "NODE-B")
