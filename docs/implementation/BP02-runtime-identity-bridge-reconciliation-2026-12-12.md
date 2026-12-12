@@ -72,3 +72,10 @@ Therefore migration 0056 must not be applied as-is, and migrations 0048–0055 m
 No production Neon writes, migrations, imports, permissions changes, or data deletions were made. No production upload occurred (**0 MB**). Actual database growth for a future identity bridge remains unmeasured and must be measured on a disposable PostgreSQL 18 environment before any production approval request.
 
 **Next safe step:** design the smallest additive compatibility path for the existing populated foundation, reusing the corrected 0056 identity mapping and validating it in disposable PostgreSQL. Do not replay the blocked migration chain or create a second geography/identity system.
+
+
+## Subsequent runtime-branch update — 2026-12-12
+
+The baseline observations above were recorded before the selective player-travel integration. The runtime branch now has the SW-UNS registry and BP03 person-residence, individual-simulation, routine and movement foundations applied through migrations 0048, 0049, 0050, 0052, 0053 and 0057. These changes are recorded in [BP02–BP03 Player Road Travel Runtime Integration](BP02-BP03-player-road-travel-runtime-integration-2026-12-12.md). Migration 0051 remains deferred pending BP04 property/unit relations.
+
+This selective integration does **not** apply migration 0056 and does not establish that the BP02 operational source tables and `sw_geo.entity/version` are fully reconciled through the identity map. The BP02-to-runtime identity bridge remains a separate outstanding task. The default `saltwater` branch remains untouched by the runtime-branch migrations.
