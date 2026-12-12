@@ -1,6 +1,6 @@
 -- BP02 player road-travel runtime contract.
--- PROPOSAL ONLY: no Neon write is authorised by this file's presence.
--- Apply only to the approved Saltwater runtime branch after explicit approval.
+-- APPLIED: 2026-12-12 to Neon project misty-breeze-20463094, branch saltwater-game-runtime (br-small-frog-bdu9xqr9).
+-- Re-runnable, idempotent contract seed; default branch was not changed.
 -- Adds one event type and one player permission only. No table, index, clock,
 -- geography, person, or gameplay-state data is created by this script.
 BEGIN;
