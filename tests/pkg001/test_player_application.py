@@ -709,6 +709,32 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         commands.execute.assert_called_once_with("status")
 
 
+    def test_gateway_requires_travel_specific_permission_before_dispatch(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.execute.return_value = CommandResult(True, "ROAD TRAVEL STATUS")
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(allowed=False, principal_id=principal_id)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(),
+            activation=object(), commands=commands,
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+
+        result = gateway.execute("opaque-token", "travel status")
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        authorization.decide.assert_called_once_with(
+            "opaque-token",
+            action="player.command.travel",
+            resource=f"player:{commands.profile.player_id}",
+            purpose="gameplay",
+            expected_principal_id=principal_id,
+        )
+        commands.execute.assert_not_called()
+
     def test_gateway_authorizes_property_lookup_before_player_interface_dispatch(self):
         principal_id = uuid4()
         commands = Mock()
