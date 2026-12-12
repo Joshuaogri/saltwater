@@ -15,10 +15,13 @@ from unittest.mock import patch
 
 
 class FakeCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, *, engagement_schema=True, active_non_recruit=0):
         self.rows = rows
         self.query = None
         self.params = None
+        self.engagement_schema = engagement_schema
+        self.active_non_recruit = active_non_recruit
+        self.one = None
 
     def __enter__(self):
         return self
@@ -28,12 +31,16 @@ class FakeCursor:
 
     def execute(self, query, params=None):
         self.query, self.params = query, params
+        if "to_regclass('sw_police.personnel_service_engagement')" in query:
+            self.one = (self.engagement_schema,)
+        elif "SELECT count(*)" in query and "career_stage<>'recruit'" in query:
+            self.one = (self.active_non_recruit,)
 
     def fetchall(self):
         return self.rows
 
     def fetchone(self):
-        return self.rows[0] if self.rows else None
+        return self.one if self.one is not None else (self.rows[0] if self.rows else None)
 
 
 class FakeConnection:
@@ -110,6 +117,18 @@ class RetirementScheduleTests(unittest.TestCase):
         self.assertEqual(schedule.due_tick, 12)
         self.assertEqual(schedule.expires_at_tick, 12)
         self.assertEqual(schedule.priority, 1000)
+
+    def test_missing_service_schema_is_nonblocking_for_recruit_only_runtime(self):
+        person_id = uuid4()
+        reader = FakeReader({})
+        cursor = FakeCursor([], engagement_schema=False, active_non_recruit=0)
+        registrar = PostgresRetirementScheduleRegistrar(
+            lambda: FakeConnection(cursor.rows), reader, self.scheduler
+        )
+        registrar._connect = lambda: FakeConnection(cursor.rows)
+        report = registrar.schedule_active_workforce()
+        self.assertEqual((report.examined, report.scheduled, report.unresolved), (0, 0, 0))
+        self.assertEqual(reader.calls, [])
 
     def test_handler_invokes_retirement_only_at_exact_scheduled_tick(self):
         person_id = uuid4()
