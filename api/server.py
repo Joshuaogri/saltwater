@@ -713,6 +713,7 @@ def _verified_player_context(authorization: str | None):
         if (
             session is None
             or session.principal_kind != PrincipalKind.PLAYER
+            or session.principal_status.value != "active"
             or session.principal_id != expected_principal
             or session.session_status.value != "active"
             or session.active_person_id is None
