@@ -81,26 +81,48 @@ class PostgresRetirementScheduleRegistrar:
         try:
             with conn:
                 with conn.cursor() as cur:
-                    cur.execute(
-                        """
-                        SELECT DISTINCT personnel_id
-                        FROM sw_police.personnel_service_engagement
-                        WHERE personnel_category='sworn_officer'
-                          AND is_primary
-                          AND service_state IN ('active','probationary','leave','notice')
-                          AND effective_from_tick<=%s
-                          AND (effective_to_tick IS NULL OR effective_to_tick>=%s)
-                          AND NOT EXISTS (
-                            SELECT 1 FROM sw_runtime.schedule scheduled
-                            WHERE scheduled.owner_domain='police'
-                              AND scheduled.subject_ref=personnel_service_engagement.personnel_id::text
-                              AND scheduled.status IN ('pending','claimed','failed')
-                          )
-                        ORDER BY personnel_id
-                        """,
-                        (current_tick, current_tick),
-                    )
-                    personnel_ids = [row[0] for row in cur.fetchall()]
+                    cur.execute("SELECT to_regclass('sw_police.personnel_service_engagement') IS NOT NULL")
+                    if not cur.fetchone()[0]:
+                        # A recruit-only runtime has no sworn-service retirement
+                        # cohort yet. If an active non-recruit career exists,
+                        # fail closed because its service history is required.
+                        cur.execute(
+                            """
+                            SELECT count(*)
+                            FROM sw_police.personnel p
+                            JOIN sw_police.career_episode ce USING(personnel_id)
+                            WHERE p.service_status IN ('active','probationary','leave','notice')
+                              AND ce.career_status='active'
+                              AND ce.career_stage<>'recruit'
+                            """
+                        )
+                        if int(cur.fetchone()[0]):
+                            raise RuntimeError(
+                                "BP06 service engagement schema is missing while active "
+                                "non-recruit careers exist; retirement cannot be evaluated safely."
+                            )
+                        personnel_ids = []
+                    else:
+                        cur.execute(
+                            """
+                            SELECT DISTINCT personnel_id
+                            FROM sw_police.personnel_service_engagement
+                            WHERE personnel_category='sworn_officer'
+                              AND is_primary
+                              AND service_state IN ('active','probationary','leave','notice')
+                              AND effective_from_tick<=%s
+                              AND (effective_to_tick IS NULL OR effective_to_tick>=%s)
+                              AND NOT EXISTS (
+                                SELECT 1 FROM sw_runtime.schedule scheduled
+                                WHERE scheduled.owner_domain='police'
+                                  AND scheduled.subject_ref=personnel_service_engagement.personnel_id::text
+                                  AND scheduled.status IN ('pending','claimed','failed')
+                              )
+                            ORDER BY personnel_id
+                            """,
+                            (current_tick, current_tick),
+                        )
+                        personnel_ids = [row[0] for row in cur.fetchall()]
         finally:
             conn.close()
 
