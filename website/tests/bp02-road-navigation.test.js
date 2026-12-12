@@ -26,3 +26,13 @@ test("route preview reuses the existing authenticated player command runtime", (
   assert.match(app, /command="travel start "/);
   assert.match(app, /roadTravelState.enabled/);
 });
+
+test("small player car is anchored to BP02 road geometry and only animates after confirmed movement", () => {
+  assert.match(app, /function updateRoadCarOnMap\(position,fromPosition=null,animate=false\)/);
+  assert.match(app, /querySelectorAll\("\.road-segment"\)/);
+  assert.match(app, /data-from-node/);
+  assert.match(app, /animateMotion/);
+  assert.match(app, /const previousPosition=roadTravelState\.currentPosition/);
+  assert.match(app, /const committedPositionMatch=\(data\.message\|\|""\)\.match/);
+  assert.match(app, /action!=="stop"&&previousPosition&&committedPositionMatch&&committedPositionMatch\[1\]!==previousPosition/);
+});
