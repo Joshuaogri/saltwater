@@ -95,10 +95,12 @@ class FakeTickCoordinator:
         self.fail_before = fail_before
         self.fail_after_commit = fail_after_commit
         self.keys = set()
+        self.metadata = []
 
     def advance_one_tick(self, *, idempotency_key, event_metadata):
         if idempotency_key in self.keys:
             return self.kernel.status()
+        self.metadata.append(event_metadata)
         if self.fail_before:
             raise RuntimeError("simulated pre-commit failure")
         self.kernel.world_tick += 1
@@ -160,7 +162,8 @@ class PlayerRoadTravelReaderTests(unittest.TestCase):
         reader = PostgresPlayerRoadTravelReader(lambda: connection)
         self.assertEqual(reader.latest_position(3), ("NODE-B", 12))
         sql = connection.fake_cursor.calls[0][0]
-        self.assertIn("attributes->'player_road_movement'->>'to_node_ref'", sql)
+        self.assertIn("sw_people.person_movement_event", sql)
+        self.assertIn("to_location_ref", sql)
 
     def test_latest_position_falls_back_to_initial_journey_origin(self):
         connection = FakeConnection([None, ("NODE-A", 4)])
@@ -233,6 +236,10 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
         self.assertEqual(reader.latest_position(3)[0], "NODE-2")
+        movement = coordinator.metadata[0]["attributes"]["bp03_movement"]
+        self.assertEqual(movement["travel_mode"], "driving")
+        self.assertEqual(movement["from_location_ref"], "NODE-A")
+        self.assertEqual(movement["to_location_ref"], "NODE-1")
 
     def test_long_route_is_bounded_and_continue_resumes_from_last_junction(self):
         service, reader, kernel = self.make_service(27)
