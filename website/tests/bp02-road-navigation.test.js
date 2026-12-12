@@ -14,9 +14,9 @@ test("map clicks alternate canonical BP02 junctions between Point A and Point B"
 });
 
 test("route preview reuses the existing authenticated player command runtime", () => {
-  assert.match(app, /api\\/player\\/command/);
+  assert.equal(app.includes("/api/player/command"), true);
   assert.match(app, /command_text:"navigate "\+mode\+" "\+origin\+" "\+destination/);
-  assert.doesNotMatch(app, /api\\/player\\/road-navigation\\//);
+  assert.equal(app.includes("/api/player/road-navigation/"), false);
   assert.match(app, /id="road-navigation-form"/);
   assert.match(app, /Route preview remains read-only/);
 });
