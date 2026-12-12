@@ -27,6 +27,8 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    else geometry.appendChild(roadRouteLayer);
   }
  }
+ const roadLayer=svg.querySelector("#layer-roads")||geometry;
+ if(roadRouteLayer.parentNode!==roadLayer)roadLayer.appendChild(roadRouteLayer);
  if(roadRouteJourneyId!==journeyId){
   roadRouteLayer.replaceChildren();
   roadRouteJourneyId=journeyId;
