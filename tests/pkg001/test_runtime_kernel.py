@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.kernel import (
-    InMemoryRuntimeStore, KernelError, Lifecycle, PostgresRuntimeStore, RuntimeKernel,
+    Event, InMemoryRuntimeStore, KernelError, Lifecycle, PostgresRuntimeStore, RuntimeKernel,
 )
 
 
@@ -125,6 +125,118 @@ class RuntimeKernelTests(unittest.TestCase):
         self.assertEqual(json.loads(params[9]), {
             "player_road_movement": {"from_ref": "SWN-01-01", "to_ref": "SWN-01-02"}
         })
+
+    def test_postgres_tick_writes_bp03_movement_in_the_clock_transaction(self):
+        class Cursor:
+            def __init__(self, *, fail_movement=False):
+                self.rows = [(2, True, 0), None, (7,), (101,), (102,), (2, True, False, 1, 0, 0, 102)]
+                self.statements = []
+                self.fail_movement = fail_movement
+            def execute(self, sql, params=None):
+                self.statements.append((sql, params))
+                if self.fail_movement and "record_person_movement" in sql:
+                    raise RuntimeError("simulated BP03 movement write failure")
+            def fetchone(self):
+                return self.rows.pop(0) if self.rows else None
+
+        class Connection:
+            def __init__(self, *, fail_movement=False):
+                self.cursor_value = Cursor(fail_movement=fail_movement)
+                self.committed = False
+                self.rolled_back = False
+                self.closed = False
+            def __enter__(self):
+                return self
+            def __exit__(self, exc_type, exc, tb):
+                self.committed = exc_type is None
+                self.rolled_back = exc_type is not None
+                return False
+            def cursor(self):
+                return self.cursor_value
+            def close(self):
+                self.closed = True
+
+        metadata = {
+            "player_road_movement": {"step_index": 0, "to_node_ref": "NODE-B"},
+            "bp03_movement": {
+                "from_location_ref": "NODE-A",
+                "to_location_ref": "NODE-B",
+                "movement_kind": "estimated",
+                "travel_mode": "driving",
+                "confidence": 0.8,
+                "occurred_tick": 1,
+                "source_ref": "player-road-step:journey:0",
+                "actor_ref": "player:00000000-0000-0000-0000-000000000001",
+                "reason": "Player road travel on the accepted BP02 road graph",
+            },
+        }
+        event = Event(
+            0, "CLOCK_ADVANCE", 1, 1,
+            idempotency_key="player-road-step:journey:0",
+            subject_kind="person", subject_id=3,
+            source_ref="player-road-journey:journey",
+            attributes=metadata,
+        )
+        connection = Connection()
+        state = PostgresRuntimeStore(lambda: connection).append_tick(event)
+        self.assertEqual(state.world_tick, 1)
+        self.assertEqual(state.last_event_id, 102)
+        self.assertTrue(connection.committed)
+        self.assertFalse(connection.rolled_back)
+        sql = [item[0] for item in connection.cursor_value.statements]
+        self.assertTrue(any("record_person_movement" in item for item in sql))
+        self.assertTrue(any("person_movement_event" in item for item in sql))
+        self.assertIn("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", sql[-2])
+
+    def test_postgres_tick_rolls_back_clock_when_bp03_movement_write_fails(self):
+        class Cursor:
+            def __init__(self):
+                self.rows = [(2, True, 0), None, (7,), (101,)]
+                self.statements = []
+            def execute(self, sql, params=None):
+                self.statements.append((sql, params))
+                if "record_person_movement" in sql:
+                    raise RuntimeError("simulated BP03 movement write failure")
+            def fetchone(self):
+                return self.rows.pop(0) if self.rows else None
+
+        class Connection:
+            def __init__(self):
+                self.cursor_value = Cursor()
+                self.rolled_back = False
+                self.committed = False
+            def __enter__(self):
+                return self
+            def __exit__(self, exc_type, exc, tb):
+                self.rolled_back = exc_type is not None
+                self.committed = exc_type is None
+                return False
+            def cursor(self):
+                return self.cursor_value
+            def close(self):
+                return None
+
+        event = Event(
+            0, "CLOCK_ADVANCE", 1, 1,
+            idempotency_key="player-road-step:journey:0",
+            subject_kind="person", subject_id=3,
+            source_ref="player-road-journey:journey",
+            attributes={
+                "bp03_movement": {
+                    "from_location_ref": "NODE-A", "to_location_ref": "NODE-B",
+                    "movement_kind": "estimated", "travel_mode": "walking",
+                    "confidence": 0.8, "occurred_tick": 1,
+                    "source_ref": "player-road-step:journey:0",
+                    "actor_ref": "player:00000000-0000-0000-0000-000000000001",
+                    "reason": "Player road travel on the accepted BP02 road graph",
+                }
+            },
+        )
+        connection = Connection()
+        with self.assertRaisesRegex(RuntimeError, "BP03 movement write failure"):
+            PostgresRuntimeStore(lambda: connection).append_tick(event)
+        self.assertTrue(connection.rolled_back)
+        self.assertFalse(connection.committed)
 
     def test_postgres_event_insert_rejects_non_json_attributes(self):
         class Cursor:
