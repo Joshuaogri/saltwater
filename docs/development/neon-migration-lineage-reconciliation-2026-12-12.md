@@ -48,8 +48,9 @@ All remaining lines are identical. Git commit `9fa93f5635226f4a7f476f5c5ab843c46
 Live database verification:
 - `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)` exists.
 - Its definition matches the permission-lookup SQL body.
-- `saltwater_runtime_app` has EXECUTE privilege.
+- `saltwater_runtime_app` has explicit EXECUTE privilege and USAGE on `sw_auth`.
 - The function is in `sw_auth`, not `sw_runtime`.
+- **Live ACL divergence:** `aclexplode(proacl)` shows EXECUTE granted to PUBLIC as well as `saltwater_runtime_app` and the owner. This conflicts with the migration's `REVOKE ALL ... FROM PUBLIC`. The `sw_auth` schema itself does not grant USAGE to PUBLIC, but it does grant USAGE to `sw_game_command` and `sw_game_readonly`; those roles therefore inherit function EXECUTE through PUBLIC. The function is SECURITY INVOKER, so effective data access still depends on underlying table privileges. This ACL mismatch requires a controlled, tested permission correction; **no production permission change was made during this audit**.
 
 ## 2. Ledger coverage and missing entries
 
@@ -127,7 +128,7 @@ This BP02 import ledger is separate from `sw_ops.schema_migration`. Preserve it 
 ## 6. Reconciliation decisions
 
 1. **Accept versions 1, 2 and 40–44 as checksum-verified.**
-2. **Accept Neon version 102 as historically checksum-verified** against the original 0102 file. Record the current canonical GitHub location as 0111 and retain the Git history as provenance. Separately track and resolve the live PUBLIC EXECUTE ACL divergence.
+2. **Accept Neon version 102 as historically checksum-verified** against the original 0102 file. Record the current canonical GitHub location as 0111 and retain the Git history as provenance. Separately track and resolve the live PUBLIC EXECUTE ACL divergence. Separately track and resolve the live PUBLIC EXECUTE ACL divergence.
 3. Do not change the Neon ledger, replay 0111, or manufacture missing ledger rows.
 4. Treat 0045/0046 as existing-object evidence only until their complete definitions and migration provenance are compared.
 5. Treat missing migrations as a dependency and schema-reconciliation task, not a sequential replay task.
