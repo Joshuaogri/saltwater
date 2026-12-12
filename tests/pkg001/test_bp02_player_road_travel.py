@@ -149,7 +149,7 @@ class PlayerRoadTravelMigrationTests(unittest.TestCase):
         self.assertIn("INSERT INTO SW_AUTH.PERMISSION_GRANT", upper)
         self.assertIn("ON CONFLICT (EVENT_CODE) DO NOTHING", upper)
         self.assertIn("ACTIVE_POLICY_COUNT <> 1", upper)
-        self.assertNotRegex(upper, r"\\bCREATE\\s+(TABLE|INDEX)\\b")
+        self.assertNotRegex(upper, r"\bCREATE\s+(TABLE|INDEX)\b")
         self.assertEqual(upper.count("INSERT INTO SW_CORE.EVENT_TYPE"), 1)
         self.assertEqual(upper.count("INSERT INTO SW_AUTH.PERMISSION_GRANT"), 1)
 
