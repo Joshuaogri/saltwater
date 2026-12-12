@@ -19,7 +19,7 @@ from runtime.scheduling import (
 
 
 class FakeCursor:
-    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False, player_bound=False, npc_decision="renewal_accepted"):
+    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False, player_bound=False, npc_decision="renewal_accepted", relation_exists=True):
         self.due_terms = list(due_terms or [])
         self.missed = missed
         self.term_row = term_row
@@ -27,6 +27,7 @@ class FakeCursor:
         self.fail_writer = fail_writer
         self.player_bound = player_bound
         self.npc_decision = npc_decision
+        self.relation_exists = relation_exists
         self.query = None
         self.params = None
         self.calls = []
@@ -40,7 +41,9 @@ class FakeCursor:
     def execute(self, query, params=None):
         self.query, self.params = query, params
         self.calls.append((query, params))
-        if "SELECT t.term_id,t.ends_at_tick_exclusive-1" in query:
+        if "to_regclass('sw_police.chief_term')" in query:
+            self.result = (self.relation_exists,)
+        elif "SELECT t.term_id,t.ends_at_tick_exclusive-1" in query:
             self.result = self.due_terms
         elif "SELECT count(*)" in query and "sw_police.chief_term" in query:
             self.result = (self.missed,)
@@ -90,6 +93,15 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.RUNNING, player_present=True)
         self.store = InMemoryScheduleStore()
         self.scheduler = TickScheduler(self.kernel,self.store,{})
+
+    def test_missing_chief_schema_is_a_safe_empty_registration(self):
+        cursor = FakeCursor(relation_exists=False)
+        registrar = PostgresChiefTermScheduleRegistrar(
+            lambda: FakeConnection(cursor), self.scheduler
+        )
+        report = registrar.schedule_due_terms()
+        self.assertEqual((report.examined, report.scheduled, report.missed), (0, 0, 0))
+        self.assertEqual(report.schedule_ids, ())
 
     def test_registrar_schedules_each_unresolved_term_final_tick_idempotently(self):
         term_a,term_b=uuid4(),uuid4()
