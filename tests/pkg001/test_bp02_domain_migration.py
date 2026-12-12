@@ -79,8 +79,8 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertIn("sw_geo.bp02_release", sql)
         self.assertIn("sw_geo.entity", sql)
         self.assertIn("sw_geo.version", sql)
-        self.assertIn("a.record->>'parcel_id'", sql)
-        self.assertNotIn("a.parcel_source_id", sql)
+        self.assertIn("a.parcel_source_id", sql)
+        self.assertNotIn("a.record->>'parcel_id'", sql)
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
             self.assertNotIn(forbidden, sql)
         self.assertIn("production_seed_approved is true", sql)
