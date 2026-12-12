@@ -1132,7 +1132,11 @@ function setupMap(){
  const routeForm=$("road-navigation-form");
  if(routeForm)routeForm.addEventListener("reset",event=>{
   const origin=$("road-navigation-origin"),destination=$("road-navigation-destination");
-  if(origin&&origin.readOnly&&roadTravelState.currentPosition){
+  if(roadTravelState.state==="active"){
+   event.preventDefault();
+   if(origin&&roadTravelState.currentPosition)origin.value=roadTravelState.currentPosition;
+   roadEndpointSelection="destination";
+  }else if(origin&&origin.readOnly&&roadTravelState.currentPosition){
    event.preventDefault();
    origin.value=roadTravelState.currentPosition;
    if(destination)destination.value="";
