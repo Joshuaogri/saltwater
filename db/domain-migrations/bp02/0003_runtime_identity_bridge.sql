@@ -24,7 +24,7 @@ BEGIN
     WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
       AND gameplay_release_accepted IS TRUE
       AND production_seed_approved IS TRUE
-      AND rtrim(package_sha256) ~ '^[0-9a-f]{64}      AND record_counts->>'districts'='8'
+      AND rtrim(package_sha256) ~ '^[0-9a-f]{64}
       AND record_counts->>'neighbourhoods'='24'
       AND record_counts->>'parcels'='420'
       AND record_counts->>'roads'='42'
@@ -229,8 +229,6 @@ REVOKE ALL ON FUNCTION sw_runtime.resolve_bp02_location(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_runtime.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command;
 
 COMMIT;
-
-      AND record_counts->>'districts'='8'
       AND record_counts->>'neighbourhoods'='24'
       AND record_counts->>'parcels'='420'
       AND record_counts->>'roads'='42'
