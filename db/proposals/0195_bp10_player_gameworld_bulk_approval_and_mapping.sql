@@ -297,6 +297,36 @@ BEGIN
 END
 $fn$;
 
+-- Safe summary projection for the API. The mapping ledger itself remains
+-- unreadable to player/API roles; this narrow definer function exposes counts only.
+CREATE OR REPLACE FUNCTION sw_police.bp10_gameworld_mapping_totals(
+  p_approval_id uuid
+) RETURNS TABLE(auto_mapped bigint,npc_exceptions bigint,reviewed bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $fn$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.bp10_release_gameworld_approval
+    WHERE approval_id=p_approval_id
+  ) THEN
+    RAISE EXCEPTION 'BP10 approval reference is unavailable';
+  END IF;
+  RETURN QUERY
+  SELECT
+    count(*) FILTER(WHERE review_state='AUTO_MAPPED'),
+    count(*) FILTER(WHERE review_state='NPC_EXCEPTION'),
+    count(*)
+  FROM sw_police.bp10_access_point_mapping_review
+  WHERE approval_id=p_approval_id;
+END
+$fn$;
+
+REVOKE ALL ON FUNCTION sw_police.bp10_gameworld_mapping_totals(uuid)
+  FROM PUBLIC,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_police.bp10_gameworld_mapping_totals(uuid)
+  TO sw_game_command;
+
 -- Replace legacy real-world sounding states with explicitly fictional states.
 ALTER TABLE sw_police.patrol_access_node_connector
   DROP CONSTRAINT patrol_access_node_connector_physical_access_state_check,
