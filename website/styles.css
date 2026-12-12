@@ -401,3 +401,6 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 
 /* Planned GPS route is distinct from the cyan roads already travelled. */
 #sw-player-planned-route .player-planned-road{stroke:#f4b942!important;stroke-width:210!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 0 22px #f4b942)!important}
+
+/* Planned GPS route is distinct from the cyan roads already travelled. */
+#sw-player-planned-route .player-planned-road{stroke:#f4b942!important;stroke-width:210!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 0 22px #f4b942)!important}
