@@ -43,7 +43,7 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    highlight.setAttribute("class","player-travelled-road");
    highlight.setAttribute("fill","none");
    highlight.setAttribute("stroke","#24d9ff");
-   highlight.setAttribute("stroke-width","112");
+   highlight.setAttribute("stroke-width","148");
    highlight.setAttribute("stroke-linecap","round");
    highlight.setAttribute("stroke-linejoin","round");
    highlight.setAttribute("stroke-opacity","0.96");
@@ -60,38 +60,16 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   marker.setAttribute("pointer-events","none");
   marker.setAttribute("aria-label","Player car — saved road position");
   marker.setAttribute("style","display:inline;visibility:visible;opacity:1;filter:drop-shadow(0 5px 8px #000);");
-  const body=document.createElementNS(ns,"rect");
-  body.setAttribute("x","-132");body.setAttribute("y","-66");
-  body.setAttribute("width","264");body.setAttribute("height","132");
-  body.setAttribute("rx","34");body.setAttribute("fill","#ffb000");
-  body.setAttribute("stroke","#101820");body.setAttribute("stroke-width","20");
-  marker.appendChild(body);
-  const cabin=document.createElementNS(ns,"rect");
-  cabin.setAttribute("x","-52");cabin.setAttribute("y","-51");
-  cabin.setAttribute("width","104");cabin.setAttribute("height","102");
-  cabin.setAttribute("rx","22");cabin.setAttribute("fill","#dff8ff");
-  cabin.setAttribute("stroke","#101820");cabin.setAttribute("stroke-width","12");
-  marker.appendChild(cabin);
-  const windscreen=document.createElementNS(ns,"path");
-  windscreen.setAttribute("d","M-42,-42 L42,-42 L42,-10 L-42,-10 Z");
-  windscreen.setAttribute("fill","#397b98");
-  marker.appendChild(windscreen);
-  for(const [x,y] of [[-104,-75],[58,-75],[-104,59],[58,59]]){
-   const wheel=document.createElementNS(ns,"rect");
-   wheel.setAttribute("x",String(x));wheel.setAttribute("y",String(y));
-   wheel.setAttribute("width","46");wheel.setAttribute("height","20");
-   wheel.setAttribute("rx","7");wheel.setAttribute("fill","#101820");
-   wheel.setAttribute("stroke","#ffffff");wheel.setAttribute("stroke-width","5");
-   marker.appendChild(wheel);
-  }
-  for(const x of [-91,91]){
-   const lamp=document.createElementNS(ns,"rect");
-   lamp.setAttribute("x",String(x-13));lamp.setAttribute("y","-18");
-   lamp.setAttribute("width","26");lamp.setAttribute("height","36");
-   lamp.setAttribute("rx","8");lamp.setAttribute("fill","#fff7bd");
-   lamp.setAttribute("stroke","#101820");lamp.setAttribute("stroke-width","4");
-   marker.appendChild(lamp);
-  }
+  const body=document.createElementNS(ns,"path");
+  body.setAttribute("d","M-126,-48 Q-118,-65 -92,-68 L70,-68 Q103,-66 116,-42 L130,-12 L130,35 Q122,65 94,68 L-92,68 Q-120,64 -130,38 L-130,-18 Q-130,-37 -126,-48 Z");
+  body.setAttribute("fill","#f5a900");body.setAttribute("stroke","#101923");body.setAttribute("stroke-width","13");body.setAttribute("stroke-linejoin","round");marker.appendChild(body);
+  const bonnet=document.createElementNS(ns,"path");bonnet.setAttribute("d","M72,-48 L103,-36 L117,-10 L117,10 L72,10 Z");bonnet.setAttribute("fill","#ffc43d");bonnet.setAttribute("stroke","#8e5b08");bonnet.setAttribute("stroke-width","4");marker.appendChild(bonnet);
+  const cabin=document.createElementNS(ns,"path");cabin.setAttribute("d","M-54,-49 L45,-49 Q62,-46 68,-27 L68,28 Q62,49 44,49 L-54,49 Q-69,43 -69,25 L-69,-25 Q-69,-43 -54,-49 Z");cabin.setAttribute("fill","#102b3b");cabin.setAttribute("stroke","#d9e8ef");cabin.setAttribute("stroke-width","7");marker.appendChild(cabin);
+  const glass=document.createElementNS(ns,"path");glass.setAttribute("d","M-53,-40 L-7,-40 L-7,40 L-53,40 Q-60,35 -60,24 L-60,-24 Q-60,-35 -53,-40 Z M3,-40 L43,-40 Q57,-34 60,-21 L60,21 Q57,34 43,40 L3,40 Z");glass.setAttribute("fill","#5790a8");glass.setAttribute("stroke","#14232c");glass.setAttribute("stroke-width","4");marker.appendChild(glass);
+  for(const [x,y] of [[-93,-73],[54,-73],[-93,53],[54,53]]){const wheel=document.createElementNS(ns,"rect");wheel.setAttribute("x",String(x));wheel.setAttribute("y",String(y));wheel.setAttribute("width","43");wheel.setAttribute("height","20");wheel.setAttribute("rx","7");wheel.setAttribute("fill","#080d12");wheel.setAttribute("stroke","#71808a");wheel.setAttribute("stroke-width","4");marker.appendChild(wheel);}
+  for(const x of [-99,99]){const lamp=document.createElementNS(ns,"rect");lamp.setAttribute("x",String(x-10));lamp.setAttribute("y","-15");lamp.setAttribute("width","22");lamp.setAttribute("height","30");lamp.setAttribute("rx","7");lamp.setAttribute("fill","#fff5c6");lamp.setAttribute("stroke","#7b520c");lamp.setAttribute("stroke-width","3");marker.appendChild(lamp);}
+  const lightbar=document.createElementNS(ns,"g");const red=document.createElementNS(ns,"rect");red.setAttribute("x","-20");red.setAttribute("y","-58");red.setAttribute("width","20");red.setAttribute("height","10");red.setAttribute("rx","3");red.setAttribute("fill","#ff455c");lightbar.appendChild(red);const blue=document.createElementNS(ns,"rect");blue.setAttribute("x","1");blue.setAttribute("y","-58");blue.setAttribute("width","20");blue.setAttribute("height","10");blue.setAttribute("rx","3");blue.setAttribute("fill","#37c9ff");lightbar.appendChild(blue);marker.appendChild(lightbar);
+  const lettering=document.createElementNS(ns,"text");lettering.setAttribute("x","-1");lettering.setAttribute("y","5");lettering.setAttribute("text-anchor","middle");lettering.setAttribute("font-family","Arial,sans-serif");lettering.setAttribute("font-size","13");lettering.setAttribute("font-weight","900");lettering.setAttribute("letter-spacing","2");lettering.setAttribute("fill","#f2f7fa");lettering.textContent="POLICE";marker.appendChild(lettering);
   const title=document.createElementNS(ns,"title");
   title.textContent="Your car · current road position";
   marker.appendChild(title);
@@ -1211,7 +1189,7 @@ function setupMap(){
    if(!driveStyle){
     driveStyle=svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg","style");
     driveStyle.id="sw-drive-map-style";
-    driveStyle.textContent="#layer-parcels,#layer-labels,#layer-landmarks{display:none!important}\n#layer-roads .road-casing{stroke:#1c303c!important;stroke-width:112!important;opacity:1!important;filter:none!important}\n#layer-roads .road-center{stroke:#718894!important;stroke-width:30!important;opacity:.95!important}\n#layer-roads .road-segment:hover .road-center{stroke:#91aeb9!important;stroke-width:36!important}\n#layer-junctions .junction-node{fill:#172b35!important;stroke:#718894!important;stroke-width:8!important;opacity:.55}\n.map-title,.map-subtitle,.scale-bar,.scale-text{display:none!important}\n.city-boundary{fill:#091923!important;stroke:#263d49!important;stroke-width:18!important}";
+    driveStyle.textContent="#layer-parcels,#layer-labels,#layer-landmarks{display:none!important}\n#layer-roads .road-casing{stroke:#172b37!important;stroke-width:150!important;opacity:1!important;filter:drop-shadow(0 0 14px #020a10)!important}\n#layer-roads .road-center{stroke:#8299a5!important;stroke-width:42!important;opacity:1!important}\n#layer-roads .road-segment:hover .road-center{stroke:#b5cbd4!important;stroke-width:46!important}\n#layer-junctions .junction-node{fill:#172b35!important;stroke:#718894!important;stroke-width:8!important;opacity:.55}\n.map-title,.map-subtitle,.scale-bar,.scale-text{display:none!important}\n.city-boundary{fill:#091923!important;stroke:#263d49!important;stroke-width:18!important}";
     svg.querySelector("defs")?.after(driveStyle);
    }
   }
