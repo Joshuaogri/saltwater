@@ -254,3 +254,33 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .map-viewport.isometric-mode .map-image{filter:drop-shadow(0 24px 22px #06151b99);max-width:none}
 .map-viewport.isometric-mode .map-object{overflow:visible}
 @media(max-width:900px){.map-viewport.isometric-mode{padding:14px 8px}}
+
+
+/* Dedicated BP02 road-travel workspace: focused, calm, and readable. */
+.road-travel-workspace{max-width:1500px;margin:0 auto}
+.road-travel-map-card{margin:18px 0 20px;padding:16px;border:1px solid #294653;border-radius:10px;background:#0b1922;box-shadow:0 12px 30px #0002}
+.road-travel-map-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:2px 3px 14px}
+.road-travel-map-heading h2{margin:0;color:#edf5f4;font-size:17px;font-weight:650}
+.road-travel-map-heading p{margin:5px 0 0;color:#8fa8b1;font-size:11px;line-height:1.5}
+.road-travel-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#b8cbd0;font-size:10px}
+.road-travel-legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.road-legend-car{display:inline-block;width:17px;height:9px;border:1px solid #ffe0a1;border-radius:4px;background:#f2a928;box-shadow:0 0 9px #f2a92888}
+.road-legend-trail{display:inline-block;width:22px;height:4px;border-radius:3px;background:#24d9ff;box-shadow:0 0 8px #24d9ff99}
+.road-travel-workspace .map-explorer-search{display:none}
+.road-travel-workspace .map-layer-toolbar{display:none}
+.road-travel-workspace #map-view-toggle,.road-travel-workspace .map-actions>a{display:none}
+.road-travel-workspace .map-viewport{height:min(68vh,760px);min-height:430px;background:#07131c}
+.road-travel-workspace .map-viewport .map-image{background:#07131c}
+.road-travel-workspace .map-toolbar{padding:12px 15px}
+.road-travel-workspace .map-toolbar>div:first-child b{color:#e6f0f1;font-size:12px}
+.road-travel-workspace .map-toolbar>div:first-child small{display:block;margin-top:4px;color:#819ba5;font-size:9px}
+.road-travel-workspace .road-navigation-panel{margin-top:0}
+.road-travel-workspace .road-navigation-panel .panel-head{padding-bottom:12px}
+.road-travel-workspace .road-navigation-form{max-width:760px}
+.road-travel-workspace .road-navigation-panel .terminal-output:empty{display:none}
+@media(max-width:700px){
+ .road-travel-map-card{padding:10px;margin:14px 0}
+ .road-travel-map-heading{align-items:flex-start;flex-direction:column}
+ .road-travel-workspace .map-viewport{height:58vh;min-height:340px}
+ .road-travel-legend{gap:10px}
+}
