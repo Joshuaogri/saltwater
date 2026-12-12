@@ -317,6 +317,7 @@ async function loadRoadTravelStatus(){
    state:stateMatch?stateMatch[1].toLowerCase():null,
    currentPosition:positionMatch&&positionMatch[1]!=="not"?positionMatch[1]:null
   };
+  if(roadTravelState.state==="active"&&!roadTravelState.journeyId)throw new Error("Active journey reference is unavailable.");
   if(origin){
    if(roadTravelState.currentPosition){
     origin.value=roadTravelState.currentPosition;
