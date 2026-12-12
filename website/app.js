@@ -453,7 +453,7 @@ async function runRoadTravel(action){
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||data.detail||"Road travel command failed.");
   if(results)renderPagedText(results,status,data.message||"No travel details were returned.");
-  const committedPositionMatch=(data.message||"").match(/Current position:\\s*([^\\s]+)/i);
+  const committedPositionMatch=(data.message||"").match(/Current position:\s*([^\s]+)/i);
   await loadRoadTravelStatus();
   if(action!=="stop"&&previousPosition&&committedPositionMatch&&committedPositionMatch[1]!==previousPosition){
    updateRoadCarOnMap(committedPositionMatch[1],previousPosition,true);
