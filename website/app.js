@@ -5,6 +5,8 @@ let playerCredential=null;
 let roadTravelState={enabled:false,journeyId:null,state:null,currentPosition:null};
 let roadEndpointSelection="origin";
 let pendingRoadCarState=null;
+let roadRouteLayer=null;
+let roadRouteJourneyId=null;
 function updateRoadCarOnMap(position,fromPosition=null,animate=false){
  const map=document.getElementById("map-image");
  const svg=map&&map.contentDocument&&map.contentDocument.documentElement;
@@ -12,6 +14,45 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
  const mapState=document.getElementById("map-load-state");
  if(!svg||!geometry){pendingRoadCarState={position,fromPosition,animate};return false}
  const ns="http://www.w3.org/2000/svg";
+ const journeyId=roadTravelState.journeyId||"unassigned";
+ if(!roadRouteLayer||roadRouteLayer.ownerSVGElement!==svg){
+  roadRouteLayer=svg.querySelector("#sw-player-travelled-route");
+  if(!roadRouteLayer){
+   roadRouteLayer=document.createElementNS(ns,"g");
+   roadRouteLayer.setAttribute("id","sw-player-travelled-route");
+   roadRouteLayer.setAttribute("pointer-events","none");
+   roadRouteLayer.setAttribute("aria-label","Roads travelled on the current journey");
+   const labels=svg.querySelector("#layer-junctions")||svg.querySelector("#layer-road-labels");
+   if(labels&&labels.parentNode)labels.parentNode.insertBefore(roadRouteLayer,labels);
+   else geometry.appendChild(roadRouteLayer);
+  }
+ }
+ if(roadRouteJourneyId!==journeyId){
+  roadRouteLayer.replaceChildren();
+  roadRouteJourneyId=journeyId;
+ }
+ if(fromPosition&&position&&fromPosition!==position){
+  const travelled=[...svg.querySelectorAll(".road-segment")].find(item=>
+   (item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position)||
+   (item.getAttribute("data-from-node")===position&&item.getAttribute("data-to-node")===fromPosition)
+  );
+  const centre=travelled&&travelled.querySelector(".road-center");
+  if(centre){
+   const highlight=centre.cloneNode(false);
+   highlight.removeAttribute("id");
+   highlight.setAttribute("class","player-travelled-road");
+   highlight.setAttribute("fill","none");
+   highlight.setAttribute("stroke","#24d9ff");
+   highlight.setAttribute("stroke-width","112");
+   highlight.setAttribute("stroke-linecap","round");
+   highlight.setAttribute("stroke-linejoin","round");
+   highlight.setAttribute("stroke-opacity","0.96");
+   highlight.setAttribute("filter","drop-shadow(0 0 28px #24d9ff)");
+   highlight.setAttribute("data-from-node",fromPosition);
+   highlight.setAttribute("data-to-node",position);
+   roadRouteLayer.appendChild(highlight);
+  }
+ }
  let marker=svg.querySelector("#sw-player-road-car");
  if(!marker){
   marker=document.createElementNS(ns,"g");
