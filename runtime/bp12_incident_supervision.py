@@ -250,6 +250,30 @@ class PostgresBP12IncidentSupervisionProvider:
                 item.pop("commander_personnel_id")
                 snapshots.append(item)
         except Exception as exc:
+            # BP12 is an optional domain on runtime branches where its schema
+            # has not yet been provisioned. Isolate only PostgreSQL's
+            # undefined_table condition; connection, permission, and data
+            # errors must still stop the cycle rather than be hidden.
+            current = exc
+            missing_relation = False
+            while current is not None:
+                if getattr(current, "sqlstate", None) == "42P01":
+                    missing_relation = True
+                    break
+                current = current.__cause__ or current.__context__
+            if missing_relation:
+                return {
+                    "availability": "unavailable",
+                    "unavailable_reason": "BP12 incident relations are not provisioned on this runtime database.",
+                    "performance_incidents": [],
+                    "related_incident_groups": [],
+                    "escalations": [],
+                    "major_incident_groups": [],
+                    "shift_handover_contexts": [],
+                    "post_incident_reviews": [],
+                    "interagency_requests": [],
+                    "interagency_updates": [],
+                }
             raise RuntimeError("Canonical BP12 incident supervision read failed.") from exc
 
         # Only strong, deterministic candidate pairs are emitted. BP12 still
@@ -415,6 +439,8 @@ class BP12IncidentSupervisor:
         )
         return {
             "world_tick": world_tick,
+            "availability": batch.get("availability", "available"),
+            "unavailable_reason": batch.get("unavailable_reason"),
             "escalations": escalations,
             "major_commands": major_commands,
             "shift_handovers": handovers,
