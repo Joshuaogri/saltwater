@@ -693,3 +693,80 @@ def player_command(
         return {"ok": bool(result.ok), "message": str(result.message)}
     except Exception:
         raise HTTPException(status_code=503, detail="Command unavailable.")
+
+@app.post("/api/player/access-points/approve")
+def approve_gameworld_access_points(
+    authorization: str | None = Header(default=None),
+):
+    """Record the player's fictional BP02 approval and run the NPC mapping pass.
+
+    The session UUID is obtained only from the verified bearer credential. It
+    is never accepted from request JSON, query parameters or browser identity.
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    credential = authorization[7:].strip()
+    if not credential or len(credential) > 512:
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+
+    try:
+        session = PostgresSessionVerifier(_connect).verify(credential)
+        expected_principal = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+        if (
+            session is None
+            or session.principal_kind != PrincipalKind.PLAYER
+            or session.principal_id != expected_principal
+            or session.session_status.value != "active"
+            or session.active_person_id is None
+        ):
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+
+        # Both operations run in one transaction. The database functions
+        # re-check session validity and the accepted BP02 release.
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT sw_police.authorise_bp02_gameworld_access_points(
+                           %s,%s,%s
+                       )""",
+                    (
+                        session.session_id,
+                        "PLAYER_CONFIRMATION:BP02_ACCESS_POINT_GAMEWORLD_APPROVAL",
+                        "Player-authorised fictional game-world use of all 2,948 BP02 access points; unmappable locations remain NPC review exceptions.",
+                    ),
+                )
+                approval_row = cur.fetchone()
+                if approval_row is None or approval_row[0] is None:
+                    raise RuntimeError("BP10 player approval returned no approval reference.")
+                approval_id = approval_row[0]
+                cur.execute(
+                    "SELECT * FROM sw_police.review_bp02_access_points_gameworld(%s)",
+                    (approval_id,),
+                )
+                review_row = cur.fetchone()
+                if review_row is None:
+                    raise RuntimeError("BP10 NPC review returned no result.")
+                cur.execute(
+                    """SELECT
+                         count(*) FILTER (WHERE review_state='AUTO_MAPPED'),
+                         count(*) FILTER (WHERE review_state='NPC_EXCEPTION')
+                       FROM sw_police.bp10_access_point_mapping_review
+                       WHERE approval_id=%s""",
+                    (approval_id,),
+                )
+                totals = cur.fetchone()
+                if totals is None or totals[0] + totals[1] != 2948:
+                    raise RuntimeError("BP10 review did not account for all 2,948 access points.")
+
+        return {
+            "ok": True,
+            "approval": "PLAYER_GAMEWORLD_APPROVAL",
+            "reviewed": int(totals[0] + totals[1]),
+            "auto_mapped": int(totals[0]),
+            "npc_exceptions": int(totals[1]),
+            "message": "Fictional game-world approval recorded; road mappings and NPC exceptions are ready.",
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="BP10 access-point approval is unavailable.")
