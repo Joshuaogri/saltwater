@@ -321,16 +321,28 @@ class PostgresRuntimeStore:
                         raise KernelError("runtime singleton is missing")
                     if event.idempotency_key:
                         cur.execute(
-                            "SELECT e.event_id,t.event_code,e.world_tick,e.causation_event_id,e.correlation_id,e.idempotency_key "
+                            "SELECT e.event_id,t.event_code,e.world_tick,e.causation_event_id,e.correlation_id,e.idempotency_key,"
+                            "e.subject_kind,e.subject_id,e.source_ref,e.attributes "
                             "FROM sw_core.simulation_event e JOIN sw_core.event_type t USING(event_type_id) "
                             "WHERE e.idempotency_key=%s",
                             (event.idempotency_key,),
                         )
                         prior = cur.fetchone()
                         if prior:
-                            if prior[1] != event.code:
-                                raise KernelError("idempotency key was already used for a different event")
-                            return Event(prior[0], prior[1], prior[2], prior[2], prior[3], prior[4], prior[5])
+                            stored_attributes = dict(prior[9] or {})
+                            if (
+                                prior[1] != event.code
+                                or prior[4] != event.correlation_id
+                                or prior[6] != event.subject_kind
+                                or prior[7] != event.subject_id
+                                or prior[8] != event.source_ref
+                                or stored_attributes != event.attributes
+                            ):
+                                raise KernelError("idempotency key was already used for a different event payload")
+                            return Event(
+                                prior[0], prior[1], prior[2], prior[2], prior[3], prior[4], prior[5],
+                                prior[6], prior[7], prior[8], stored_attributes,
+                            )
                     if row[0] != 2 or not row[1]:
                         raise KernelError("world events require a running, player-present runtime")
                     if event.world_tick != row[2]:
@@ -360,14 +372,22 @@ class PostgresRuntimeStore:
                         raise KernelError("runtime singleton is missing")
                     if event.idempotency_key:
                         cur.execute(
-                            "SELECT t.event_code FROM sw_core.simulation_event e "
+                            "SELECT t.event_code,e.correlation_id,e.subject_kind,e.subject_id,e.source_ref,e.attributes "
+                            "FROM sw_core.simulation_event e "
                             "JOIN sw_core.event_type t USING(event_type_id) WHERE e.idempotency_key=%s",
                             (event.idempotency_key,),
                         )
                         prior = cur.fetchone()
                         if prior:
-                            if prior[0] != "CLOCK_ADVANCE":
-                                raise KernelError("idempotency key was already used for a different event")
+                            if (
+                                prior[0] != "CLOCK_ADVANCE"
+                                or prior[1] != event.correlation_id
+                                or prior[2] != event.subject_kind
+                                or prior[3] != event.subject_id
+                                or prior[4] != event.source_ref
+                                or dict(prior[5] or {}) != event.attributes
+                            ):
+                                raise KernelError("idempotency key was already used for a different event payload")
                             return self._state(cur)
                     if row[0] != 2 or not row[1]:
                         raise KernelError("world time is frozen unless player is present and runtime is running")
