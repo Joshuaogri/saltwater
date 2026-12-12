@@ -105,11 +105,19 @@ jobs:
             await page.waitForTimeout(150);
             await page.screenshot({path:'road-travel-car-in-motion.png',fullPage:false});
             await page.waitForFunction(()=>document.querySelector('#road-travel-status')?.textContent.includes('Saved player position: SWN-11-01'),{timeout:10000});
-            const trail=await page.locator('#map-image').evaluate(obj=>{
-              const svg=obj.contentDocument,car=svg.querySelector('#sw-player-road-car');
-              return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length};
+            const trailDuringMove=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument;
+              const line=svg.querySelector('#sw-player-travelled-route .player-travelled-road');
+              const reveal=line?.querySelector('animate[attributeName="stroke-dashoffset"]');
+              return {line:Boolean(line),reveal:Boolean(reveal),duration:reveal?.getAttribute('dur'),dashOffset:line?.getAttribute('stroke-dashoffset')};
             });
-            if(trail.position!=='SWN-11-01'||trail.segments!==1) throw new Error('Movement/trail failed: '+JSON.stringify(trail));
+            if(!trailDuringMove.line||!trailDuringMove.reveal||trailDuringMove.duration!=='2.6s') throw new Error('Cyan trail did not reveal progressively behind the car: '+JSON.stringify(trailDuringMove));
+            await page.waitForTimeout(2400);
+            const trail=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument,car=svg.querySelector('#sw-player-road-car'),line=svg.querySelector('#sw-player-travelled-route .player-travelled-road');
+              return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length,trailComplete:line?.getAttribute('stroke-dashoffset')==='0'};
+            });
+            if(trail.position!=='SWN-11-01'||trail.segments!==1||!trail.trailComplete) throw new Error('Movement/trail failed: '+JSON.stringify(trail));
             if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control did not return after arrival');
             if(errors.length) throw new Error('Browser JavaScript errors: '+errors.join('; '));
             await page.screenshot({path:'road-travel-map.png',fullPage:false});
@@ -119,7 +127,7 @@ jobs:
             console.log('PASS: Destination selector and route preview work.');
             console.log('PASS: Start and Continue complete a 500m mock journey.');
             console.log('PASS: Chromium measured visible car movement of '+movement.toFixed(1)+' screen pixels during the 2.6-second animation.');
-            console.log('PASS: Amber car arrives at SWN-11-01 and cyan trail contains one travelled road segment.');
+            console.log('PASS: Cyan trail draws progressively behind the car and only the completed road segment remains highlighted.');
           } finally { await browser.close(); }
           NODE
       - name: Upload Road Travel screenshot
