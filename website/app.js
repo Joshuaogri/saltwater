@@ -280,6 +280,10 @@ async function loadPlayerRoadPosition(){
   });
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.detail||data.message||"Player position unavailable.");
+  if(data.movement_history_ready===false){
+   target.textContent="Saved player position unavailable: BP03 movement history is not installed on this runtime branch.";
+   return;
+  }
   target.textContent=data.position_ref
    ?"Saved player position: "+data.position_ref+" · tick "+data.position_tick+" · world tick "+data.world_tick+"."
    :"Saved player position: not set yet · world tick "+data.world_tick+".";
