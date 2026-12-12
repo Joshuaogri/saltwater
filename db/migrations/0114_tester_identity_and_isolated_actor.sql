@@ -7,6 +7,16 @@ BEGIN;
 CREATE SCHEMA sw_test;
 REVOKE ALL ON SCHEMA sw_test FROM PUBLIC;
 
+-- Fail closed if the tester API is accidentally pointed at another Neon branch.
+-- The API checks this immutable branch marker on every database connection.
+CREATE TABLE sw_test.environment_guard (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  branch_id text NOT NULL CHECK (branch_id='br-weathered-forest-bdoe9i96'),
+  installed_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO sw_test.environment_guard(singleton,branch_id)
+VALUES (true,'br-weathered-forest-bdoe9i96');
+
 CREATE TABLE sw_test.invitation (
   invitation_id uuid PRIMARY KEY,
   token_digest bytea NOT NULL UNIQUE CHECK (octet_length(token_digest)=32),
@@ -118,6 +128,7 @@ BEGIN
     GRANT SELECT,INSERT,UPDATE ON sw_test.invitation TO saltwater_runtime_app;
     GRANT SELECT,INSERT,UPDATE ON sw_test.tester_account TO saltwater_runtime_app;
     GRANT SELECT ON sw_test.actor_binding TO saltwater_runtime_app;
+    GRANT SELECT ON sw_test.environment_guard TO saltwater_runtime_app;
     GRANT USAGE ON SCHEMA sw_auth TO saltwater_runtime_app;
     GRANT SELECT,INSERT ON sw_auth.principal TO saltwater_runtime_app;
     GRANT SELECT,INSERT ON sw_auth.principal_role TO saltwater_runtime_app;
