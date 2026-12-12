@@ -124,6 +124,12 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
             )
             self.assertIn(f"'SW-GEO-V1:{source_type}:'||{alias}.source_id", self.migration)
 
+    def test_legacy_main_migration_reuses_independent_bp02_identity_bridge(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS sw_runtime.bp02_identity_map", self.migration)
+        self.assertIn("ON CONFLICT (bp02_table,bp02_source_id) DO NOTHING", self.migration)
+        self.assertIn("CREATE OR REPLACE FUNCTION sw_runtime.resolve_bp02_location", self.migration)
+        self.assertIn("existing_identity_count<>4914", self.migration)
+
     def test_existing_canonical_geography_versions_are_reused_only_when_identical(self):
         self.assertIn(
             "ON CONFLICT (spatial_id,version_no) DO NOTHING;",
