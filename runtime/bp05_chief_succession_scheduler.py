@@ -24,6 +24,9 @@ class PostgresChiefSuccessionCycleRegistrar:
         try:
             with conn:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL")
+                    if not cur.fetchone()[0]:
+                        return ChiefSuccessionCycleScheduleReport(0, 0, 0, ())
                     cur.execute("""
                         SELECT t.term_id,t.ends_at_tick_exclusive
                         FROM sw_police.chief_term t
