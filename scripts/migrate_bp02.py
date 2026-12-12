@@ -86,7 +86,7 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
                 raise RuntimeError(f"BP02 migration ledger mismatch: expected {wanted!r}, found {recorded!r}")
 
         applied = []
-        for migration in selected_plan[len(rows):]
+        for migration in selected_plan[len(rows):]:
             with conn.transaction():
                 conn.execute(_migration_body(migration["path"]))
                 conn.execute(
