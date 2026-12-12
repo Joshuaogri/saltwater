@@ -1,9 +1,9 @@
 # BP02 Gameplay Enhancement — City Explorer, Road Navigation and Property Explorer
 
-**Status:** City Explorer, Property Explorer, map-click Point A/B selection and route preview implemented; BP02/BP35/BP37 travel backend committed and focused tests passed; live travel remains gated pending approval of runtime contract proposal 0284; live production route-query verification remains outstanding  
+**Status:** City Explorer, Property Explorer, map-click Point A/B selection and route preview implemented; BP02/BP35/BP37 travel backend committed and focused tests passed; runtime contract 0284 applied to saltwater-game-runtime; live player-session travel E2E and production route-query verification remain outstanding  
 **Target:** Extend the existing Saltwater map and player interface without reopening BP02's verified completion  
 **Branch:** main  
-**Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. No new geography identities, duplicate property register, production Neon writes, migrations, or live game-state changes are authorised by this scope.
+**Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. Runtime contract 0284 is applied only to saltwater-game-runtime (one event type and one player permission); no geography identities, duplicate property register, player movement, or world-clock state were changed. The default Neon branch remains untouched.
 
 ## 1. Objective
 
@@ -89,7 +89,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - Car and walking modes use the existing BP02 graph constraints. No vehicle ownership/inventory, live traffic, closures, physical accessibility or ETA is introduced.
 - The event type and narrowly scoped `player.command.travel` permission are prepared in [runtime contract proposal 0284](../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql). No Neon write or production migration has been applied.
 - Test pause/absence rules, replay, interruption, position integrity, persistence, authorization and browser interaction before enabling travel in the live game.
-- Backend implementation evidence: [BP02 player road travel verification](https://github.com/Joshuaogri/saltwater/actions/runs/48976598429) passed. The authenticated command gateway has a separate `player.command.travel` permission check; [website tests](https://github.com/Joshuaogri/saltwater/actions/runs/48976447710), [Chromium smoke](https://github.com/Joshuaogri/saltwater/actions/runs/48976447663) and [GitHub Pages deployment](https://github.com/Joshuaogri/saltwater/actions/runs/48976447706) passed. These checks do not constitute live travel E2E because proposal 0284 has not been applied.
+- Backend implementation evidence: [BP02 player road travel verification](https://github.com/Joshuaogri/saltwater/actions/runs/48976598429) passed. The authenticated command gateway has a separate `player.command.travel` permission check; [website tests](https://github.com/Joshuaogri/saltwater/actions/runs/48976447710), [Chromium smoke](https://github.com/Joshuaogri/saltwater/actions/runs/48976447663) and [GitHub Pages deployment](https://github.com/Joshuaogri/saltwater/actions/runs/48976447706) passed. These checks do not constitute live travel E2E because the runtime contract is installed but live player-session travel E2E remains outstanding.
 
 ## 5. Acceptance principles
 
