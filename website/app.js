@@ -111,7 +111,7 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(1.25)");
   }
  }else if(to){
-  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+")");
+  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(1.25)");
  }
  marker.setAttribute("visibility",to?"visible":"hidden");
  marker.setAttribute("opacity",to?"1":"0");
