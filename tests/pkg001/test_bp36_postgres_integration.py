@@ -173,15 +173,16 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                 (session_id, actions[0][0], actions[0][1], actions[0][2]),
             ).fetchall()
         self.assertEqual(len(matching), 1, f"BP42 matching-grant function returned {matching!r}")
-        source_matching = conn.execute(
-            """
-            SELECT grant_id,effect,principal_id,policy_version
-            FROM sw_auth.matching_permission_grants(
-              %s,'read',%s,'social_context_household_source',now()
-            )
-            """,
-            (session_id, f"source:bp36:integration:household-source:{suffix}"),
-        ).fetchall()
+        with self.connect() as conn:
+            source_matching = conn.execute(
+                """
+                SELECT grant_id,effect,principal_id,policy_version
+                FROM sw_auth.matching_permission_grants(
+                  %s,'read',%s,'social_context_household_source',now()
+                )
+                """,
+                (session_id, f"source:bp36:integration:household-source:{suffix}"),
+            ).fetchall()
         self.assertEqual(
             len(source_matching), 1,
             f"BP42 linked household-source grant did not match: {source_matching!r}",
