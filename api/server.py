@@ -33,7 +33,6 @@ from runtime.postgres_security import (
 from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
-from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation, PlayerRoadNavigationUnavailable
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.academy_recruitment import (
     academy_application_record_references, initial_academy_review_fields,
@@ -116,12 +115,6 @@ class SignInRequest(BaseModel):
 class PlayerCommandRequest(BaseModel):
     command_text: str = Field(min_length=1, max_length=256)
     request_reference: str | None = Field(default=None, min_length=1, max_length=128)
-
-
-class PlayerRoadPreviewRequest(BaseModel):
-    mode: str = Field(min_length=3, max_length=8)
-    origin_ref: str = Field(min_length=1, max_length=160)
-    destination_ref: str = Field(min_length=1, max_length=160)
 
 
 
@@ -700,118 +693,6 @@ def player_command(
         return {"ok": bool(result.ok), "message": str(result.message)}
     except Exception:
         raise HTTPException(status_code=503, detail="Command unavailable.")
-
-def _verified_player_context(authorization: str | None):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Sign in to the player session.")
-    credential = authorization[7:].strip()
-    if not credential or len(credential) > 512:
-        raise HTTPException(status_code=401, detail="Player session unavailable.")
-    try:
-        session = PostgresSessionVerifier(_connect).verify(credential)
-        expected_principal = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
-        if (
-            session is None
-            or session.principal_kind != PrincipalKind.PLAYER
-            or session.principal_status.value != "active"
-            or session.principal_id != expected_principal
-            or session.session_status.value != "active"
-            or session.active_person_id is None
-        ):
-            raise HTTPException(status_code=401, detail="Player session unavailable.")
-        context = PostgresPlayerContextResolver(_connect).resolve(
-            session.principal_id, session.active_person_id
-        )
-        return session, context
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=503, detail="Player session unavailable.")
-
-
-@app.get("/api/player/road-navigation/position")
-def player_road_position(authorization: str | None = Header(default=None)):
-    """Return the authenticated player's latest persisted BP03 road position."""
-    session, context = _verified_player_context(authorization)
-    try:
-        with _connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """SELECT world_tick, state, player_present
-                       FROM sw_runtime.state WHERE singleton=true"""
-                )
-                clock = cur.fetchone()
-                if clock is None:
-                    raise RuntimeError("simulation clock unavailable")
-                cur.execute("SELECT to_regclass('sw_people.person_movement_event')")
-                movement_table = cur.fetchone()
-                if movement_table is None or movement_table[0] is None:
-                    return {
-                        "ok": True, "movement_history_ready": False,
-                        "position_ref": None, "position_tick": None,
-                        "travel_mode": None, "world_tick": int(clock[0]),
-                        "message": "BP03 movement history is not installed on this runtime branch.",
-                    }
-                cur.execute(
-                    """SELECT to_location_ref, occurred_tick, travel_mode
-                       FROM sw_people.person_movement_event
-                       WHERE person_id=%s
-                       ORDER BY occurred_tick DESC, movement_id DESC
-                       LIMIT 1""",
-                    (context.person_id,),
-                )
-                movement = cur.fetchone()
-        if movement is None:
-            return {
-                "ok": True, "movement_history_ready": True,
-                "position_ref": None, "position_tick": None,
-                "travel_mode": None, "world_tick": int(clock[0]),
-                "message": "No player road position has been recorded yet.",
-            }
-        return {
-            "ok": True, "movement_history_ready": True,
-            "position_ref": str(movement[0]),
-            "position_tick": int(movement[1]), "travel_mode": str(movement[2]),
-            "world_tick": int(clock[0]),
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=503, detail="Player position unavailable.")
-
-
-@app.post("/api/player/road-navigation/preview")
-def player_road_route_preview(
-    payload: PlayerRoadPreviewRequest,
-    authorization: str | None = Header(default=None),
-):
-    """Plan a route against accepted BP02 data without moving or advancing time."""
-    _session, _context = _verified_player_context(authorization)
-    if payload.mode not in {"car", "walk"}:
-        raise HTTPException(status_code=422, detail="Choose car or walk.")
-    try:
-        with _connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT world_tick, state, player_present FROM sw_runtime.state WHERE singleton=true"
-                )
-                clock = cur.fetchone()
-        if clock is None or int(clock[1]) != 2 or clock[2] is not True:
-            raise HTTPException(status_code=409, detail="The game world is not currently running.")
-        preview = BP02PlayerRoadNavigation.postgres(_connect).preview(
-            mode=payload.mode,
-            origin_ref=payload.origin_ref,
-            destination_ref=payload.destination_ref,
-            effective_tick=int(clock[0]),
-        )
-        return {"ok": True, "preview": preview, "world_tick": int(clock[0]), "movement_started": False}
-    except PlayerRoadNavigationUnavailable as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=503, detail="BP02 route preview unavailable.")
-
 
 @app.post("/api/player/access-points/approve")
 def approve_gameworld_access_points(
