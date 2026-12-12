@@ -33,13 +33,19 @@ jobs:
           const page = await browser.newPage({viewport:{width:1440,height:1000}});
           const errors=[];
           page.on('pageerror', e=>errors.push(e.message));
+          page.on('console', msg=>{if(msg.type()==='error')errors.push('console: '+msg.text())});
           try {
-            await page.goto('https://saltwater-player-website.onrender.com/#console',{waitUntil:'domcontentloaded',timeout:45000});
-            await page.locator('#player-signin-form').waitFor({state:'visible',timeout:20000});
             await page.route('**/api/player/bootstrap', route=>route.fulfill({
               status:200,contentType:'application/json',
               body:JSON.stringify({ok:true,credential:'chromium-road-test-session',player:'Road Travel Test Player',expires_at:'test-only'})
             }));
+            await page.goto('https://saltwater-player-website.onrender.com/#console',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.locator('#view').waitFor({state:'attached',timeout:15000});
+            await page.waitForFunction(()=>document.querySelector('#view')?.children.length>0,{timeout:20000});
+            await page.waitForTimeout(500);
+            const boot=await page.evaluate(()=>({url:location.href,title:document.title,viewText:document.querySelector('#view')?.innerText?.slice(0,500),formCount:document.querySelectorAll('#player-signin-form').length,script:[...document.scripts].map(x=>x.src).filter(Boolean)}));
+            console.log('ROAD-TRAVEL-BOOT '+JSON.stringify(boot));
+            if(!boot.formCount)throw new Error('Player sign-in form missing after app render: '+JSON.stringify({boot,errors}));
             let journeyState='completed',carPosition='SWN-10-01',journeyDestination='SWN-11-01';
             const journeyId='bd8960cf-71d5-4137-9368-23972a76037a';
             await page.route('**/api/player/command', route=>{
