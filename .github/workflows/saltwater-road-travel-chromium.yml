@@ -1,0 +1,92 @@
+name: Saltwater Road Travel Chromium test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/saltwater-road-travel-chromium.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  road-travel-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium and Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test the actual Render Road Travel Map
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({viewport:{width:1440,height:1000}});
+          const errors=[];
+          page.on('pageerror', e=>errors.push(e.message));
+          try {
+            await page.goto('https://saltwater-player-website.onrender.com/#console',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.locator('#player-signin-form').waitFor({state:'visible',timeout:20000});
+            await page.route('**/api/player/bootstrap', route=>route.fulfill({
+              status:200,contentType:'application/json',
+              body:JSON.stringify({ok:true,credential:'chromium-road-test-session',player:'Road Travel Test Player',expires_at:'test-only'})
+            }));
+            await page.route('**/api/player/command', route=>{
+              const payload=route.request().postDataJSON();
+              if(payload.command_text==='profile') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'Personnel status: Active\nSubstantive rank: Constable\nPosition: Patrol Officer\nDivision: Central Patrol\nService number: SW-TEST-0001\nCareer: serving'})});
+              if(payload.command_text==='career') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'Career: serving\nService status: Active'})});
+              if(payload.command_text==='travel status') return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message:'ROAD TRAVEL\nJourney: bd8960cf-71d5-4137-9368-23972a76037a\nState: completed\nMode: car\nCurrent position: SWN-10-01\nDestination: SWN-11-01\nProgress: 1/1 road segments\nDistance: 500 fictional metres'})});
+              return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({ok:false,message:'Unexpected Chromium test command: '+payload.command_text})});
+            });
+            await page.locator('#player-access-key').fill('disposable-road-travel-test-key');
+            await page.locator('#player-signin-form button[type=submit]').click();
+            await page.getByRole('heading',{name:'Your police workstation'}).waitFor({timeout:15000});
+            await page.evaluate(()=>{location.hash='#drive-map'});
+            await page.locator('#map-image').waitFor({state:'attached',timeout:10000});
+            await page.waitForFunction(()=>{
+              const obj=document.querySelector('#map-image');
+              const svg=obj?.contentDocument;
+              return Boolean(svg?.querySelector('#sw-drive-map-style') && svg.querySelector('#sw-player-road-car') && svg.querySelector('#layer-roads .road-center'));
+            },{timeout:20000});
+            const check=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument;
+              const style=svg.querySelector('#sw-drive-map-style');
+              const car=svg.querySelector('#sw-player-road-car');
+              const roads=svg.querySelectorAll('#layer-roads .road-center');
+              const hiddenLabels=getComputedStyle(svg.querySelector('#layer-labels')).display==='none';
+              const hiddenParcels=getComputedStyle(svg.querySelector('#layer-parcels')).display==='none';
+              return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
+            });
+            if(!check.style||!check.car||!check.carVisible||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
+            await page.locator('#road-navigation-destination').waitFor({state:'visible'});
+            await page.waitForFunction(()=>document.querySelectorAll('#road-navigation-destination option').length>1,{timeout:10000});
+            const destinations=await page.locator('#road-navigation-destination option').count();
+            if(destinations<2) throw new Error('No canonical destinations populated');
+            if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control is not visible');
+            const status=await page.locator('#road-travel-status').innerText();
+            if(!status.includes('Saved player position: SWN-10-01')) throw new Error('Saved road position not shown: '+status);
+            if(errors.length) throw new Error('Browser JavaScript errors: '+errors.join('; '));
+            await page.screenshot({path:'road-travel-map.png',fullPage:true});
+            console.log('PASS: Render Road Travel Map loaded in Chromium.');
+            console.log('PASS: Atlas labels and parcels are hidden; road network remains visible.');
+            console.log('PASS: Amber player car is visible at saved position SWN-10-01.');
+            console.log('PASS: Canonical destination selector populated ('+destinations+' options).');
+            console.log('PASS: Start control and saved journey position are visible.');
+          } finally { await browser.close(); }
+          NODE
+      - name: Upload Road Travel screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saltwater-road-travel-chromium
+          path: road-travel-map.png
+          if-no-files-found: ignore
