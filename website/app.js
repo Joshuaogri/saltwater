@@ -50,7 +50,20 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    highlight.setAttribute("filter","drop-shadow(0 0 28px #24d9ff)");
    highlight.setAttribute("data-from-node",fromPosition);
    highlight.setAttribute("data-to-node",position);
-   roadRouteLayer.appendChild(highlight);
+   const length=typeof centre.getTotalLength==="function"?centre.getTotalLength():0;
+   if(animate&&length>0){
+    highlight.setAttribute("stroke-dasharray",length+" "+length);
+    highlight.setAttribute("stroke-dashoffset",String(length));
+    const reveal=document.createElementNS(ns,"animate");
+    reveal.setAttribute("attributeName","stroke-dashoffset");
+    reveal.setAttribute("from",String(length));
+    reveal.setAttribute("to","0");
+    reveal.setAttribute("dur","2.6s");
+    reveal.setAttribute("fill","freeze");
+    highlight.appendChild(reveal);
+    roadRouteLayer.appendChild(highlight);
+    if(typeof reveal.beginElement==="function")reveal.beginElement();
+   }else roadRouteLayer.appendChild(highlight);
   }
  }
  let marker=svg.querySelector("#sw-player-road-car");
@@ -445,14 +458,21 @@ async function loadRoadTravelStatus(){
   const journeyMatch=message.match(/Journey:\s*([0-9a-f-]{36})/i);
   const stateMatch=message.match(/State:\s*([a-z_]+)/i);
   const destinationMatch=message.match(/Destination:\s*([^\s]+)/i);
+  const previousPosition=roadTravelState.currentPosition||null;
   roadTravelState={
    enabled:true,
+   _previousPosition:previousPosition,
    journeyId:journeyMatch?journeyMatch[1]:null,
    state:stateMatch?stateMatch[1].toLowerCase():null,
    currentPosition:positionMatch&&positionMatch[1]!=="not"?positionMatch[1]:null,
    destination:destinationMatch?destinationMatch[1]:null
   };
-  if(roadTravelState.currentPosition){if(origin)origin.value=roadTravelState.currentPosition;updateRoadCarOnMap(roadTravelState.currentPosition);}
+  if(roadTravelState.currentPosition){
+   if(origin)origin.value=roadTravelState.currentPosition;
+   const previousPosition=roadTravelState._previousPosition||null;
+   const movedFrom=previousPosition&&previousPosition!==roadTravelState.currentPosition?previousPosition:null;
+   updateRoadCarOnMap(roadTravelState.currentPosition,movedFrom,Boolean(movedFrom));
+  }
   if(roadTravelState.state==="active"&&!roadTravelState.journeyId)throw new Error("Active journey reference is unavailable.");
   if(origin){
    if(roadTravelState.currentPosition){
@@ -516,11 +536,7 @@ async function runRoadTravel(action){
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||data.detail||"Road travel command failed.");
   if(results)renderPagedText(results,status,data.message||"No travel details were returned.");
-  const committedPositionMatch=(data.message||"").match(/Current position:\s*([^\s]+)/i);
   await loadRoadTravelStatus();
-  if(action!=="stop"&&previousPosition&&committedPositionMatch&&committedPositionMatch[1]!==previousPosition){
-   updateRoadCarOnMap(committedPositionMatch[1],previousPosition,true);
-  }
  }catch(error){
   status.textContent=error.message||"Road travel command failed.";
   if(results)results.textContent="Check travel status before retrying; committed junction progress is preserved.";
