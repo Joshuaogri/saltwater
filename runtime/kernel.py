@@ -402,6 +402,69 @@ class PostgresRuntimeStore:
                         attributes=event.attributes,
                     )
                     cur.execute("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", (event_id,))
+                    # The BP03 movement write is deliberately inside the same
+                    # transaction as CLOCK_ADVANCE. Any failure rolls both back.
+                    movement = event.attributes.get("bp03_movement")
+                    if movement is not None:
+                        if event.subject_kind != "person" or type(event.subject_id) is not int or event.subject_id < 1:
+                            raise KernelError("BP03 movement requires the authenticated canonical person subject")
+                        if not isinstance(movement, dict):
+                            raise KernelError("BP03 movement metadata must be an object")
+                        required = {
+                            "from_location_ref", "to_location_ref", "movement_kind",
+                            "travel_mode", "confidence", "occurred_tick", "source_ref",
+                            "actor_ref", "reason",
+                        }
+                        if set(movement) != required:
+                            raise KernelError("BP03 movement metadata is incomplete or contains unsupported fields")
+                        for key in ("from_location_ref", "to_location_ref", "source_ref", "actor_ref", "reason"):
+                            value = movement[key]
+                            limit = 200 if key in {"from_location_ref", "to_location_ref", "source_ref"} else 120 if key == "actor_ref" else 240
+                            if not isinstance(value, str) or not value.strip() or len(value) > limit:
+                                raise KernelError(f"BP03 movement {key} is invalid")
+                        if movement["from_location_ref"] == movement["to_location_ref"]:
+                            raise KernelError("BP03 movement must connect two different road junctions")
+                        if movement["movement_kind"] != "estimated":
+                            raise KernelError("player road travel must be recorded as an estimated movement")
+                        if movement["travel_mode"] not in {"walking", "driving"}:
+                            raise KernelError("player road travel mode is unsupported")
+                        confidence = movement["confidence"]
+                        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+                            raise KernelError("BP03 movement confidence must be between zero and one")
+                        if type(movement["occurred_tick"]) is not int or movement["occurred_tick"] != next_tick:
+                            raise KernelError("BP03 movement must be recorded at the exact clock tick being committed")
+                        if not movement["source_ref"].startswith("player-road-step:") or movement["source_ref"] != event.idempotency_key:
+                            raise KernelError("BP03 movement source reference must match the player road step idempotency key")
+                        if not movement["actor_ref"].startswith("player:"):
+                            raise KernelError("BP03 movement actor must be the authenticated player")
+                        cur.execute(
+                            """SELECT sw_people.record_person_movement(
+                                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                            )""",
+                            (
+                                event.subject_id,
+                                movement["from_location_ref"],
+                                movement["to_location_ref"],
+                                movement["movement_kind"],
+                                movement["travel_mode"],
+                                confidence,
+                                movement["occurred_tick"],
+                                movement["source_ref"],
+                                movement["actor_ref"],
+                                movement["reason"],
+                            ),
+                        )
+                        cur.execute(
+                            "SELECT event_id FROM sw_people.person_movement_event WHERE person_id=%s AND source_ref=%s",
+                            (event.subject_id, movement["source_ref"]),
+                        )
+                        movement_row = cur.fetchone()
+                        if movement_row is None:
+                            raise KernelError("BP03 movement record could not be verified")
+                        cur.execute(
+                            "UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1",
+                            (movement_row[0],),
+                        )
                     return self._state(cur)
         finally:
             conn.close()
