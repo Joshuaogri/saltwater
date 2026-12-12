@@ -1,6 +1,8 @@
 """Contract tests for the isolated BP02 migration stream."""
 import hashlib
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock
 from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migration_plan, apply_bp02
 
@@ -48,6 +50,56 @@ class BP02DomainMigrationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             apply_bp02(conn, "neondb", False)
         self.assertEqual(conn.execute.call_count, 1)
+
+
+class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[2]
+        self.migration = (
+            self.root / "db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql"
+        ).read_text(encoding="utf-8")
+        self.identity_map = json.loads(
+            (self.root / "data/geography/saltwater-geography-v1-identity-map.json")
+            .read_text(encoding="utf-8")
+        )
+        self.geography = json.loads(
+            (self.root / "data/geography/saltwater-geography-v1.json")
+            .read_text(encoding="utf-8")
+        )
+
+    def test_runtime_bridge_reuses_all_74_canonical_district_neighbourhood_and_road_ids(self):
+        expected_kinds = {"DISTRICT": 3, "NEIGHBOURHOOD": 4, "ROAD": 7}
+        shared = [
+            row for row in self.identity_map["entries"]
+            if row["entity_type"] in expected_kinds
+        ]
+        self.assertEqual(len(shared), 74)
+        for row in shared:
+            self.assertEqual(row["entity_code"], row["source_id"])
+            self.assertEqual(row["entity_kind"], expected_kinds[row["entity_type"]])
+
+        for table, alias, kind, source_type in (
+            ("bp02_district", "d", 3, "district"),
+            ("bp02_neighbourhood", "n", 4, "neighbourhood"),
+            ("bp02_road", "r", 7, "road"),
+        ):
+            self.assertIn(
+                f"SELECT '{table}',{alias}.source_id,{alias}.source_id,{kind},",
+                self.migration,
+            )
+            self.assertIn(f"'SW-GEO-V1:{source_type}:'||{alias}.source_id", self.migration)
+
+    def test_existing_canonical_geography_versions_are_reused_only_when_identical(self):
+        self.assertIn(
+            "ON CONFLICT (spatial_id,version_no) DO NOTHING;",
+            self.migration,
+        )
+        self.assertIn("v.name IS DISTINCT FROM s.display_name", self.migration)
+        self.assertIn(
+            "v.parent_id IS DISTINCT FROM COALESCE(parent_map.spatial_id,city.spatial_id)",
+            self.migration,
+        )
+        self.assertIn("v.source_ref IS DISTINCT FROM s.source_ref", self.migration)
 
 
 if __name__ == "__main__":
