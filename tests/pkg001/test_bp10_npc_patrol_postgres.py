@@ -17,7 +17,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def connection(self, fetchone_values=(), fetchall_values=(), deployment_schema=None):
         cur = MagicMock()
         values = list(fetchone_values)
-        cur.fetchone.side_effect = ([deployment_schema, *values] if deployment_schema is not None else values)
+        cur.fetchone.side_effect = ([(deployment_schema,), *values] if deployment_schema is not None else values)
         cur.fetchall.return_value = list(fetchall_values)
         cursor_cm = MagicMock()
         cursor_cm.__enter__.return_value = cur
@@ -131,7 +131,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         )
         self.assertTrue(result["accepted"])
         self.assertEqual(result["npc_personnel_id"], str(personnel_id))
-        self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 12)
+        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 12)
         self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 8)
 
     def test_executor_fails_if_authoritative_eligibility_changed(self):
