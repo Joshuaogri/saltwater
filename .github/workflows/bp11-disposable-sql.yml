@@ -35,7 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: |
+          sudo apt-get -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" update
+          sudo apt-get install -y --no-install-recommends postgresql-client
       - name: Create disposable upstream interface contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_readiness_upstream_contract_fixture.sql
       - name: Apply BP04 and BP09 owner registries
