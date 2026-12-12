@@ -101,20 +101,20 @@ CREATE TEMP TABLE bp02_identity_seed (
 ) ON COMMIT DROP;
 
 INSERT INTO bp02_identity_seed
-SELECT 'bp02_district',d.source_id,'bp02:bp02_district:'||d.source_id,3,
-       d.name,NULL,NULL,'BP02:bp02_district:'||d.source_id
+SELECT 'bp02_district',d.source_id,d.source_id,3,
+       d.name,NULL,NULL,'SW-GEO-V1:district:'||d.source_id
 FROM sw_geo.bp02_district d
 UNION ALL
-SELECT 'bp02_neighbourhood',n.source_id,'bp02:bp02_neighbourhood:'||n.source_id,5,
-       n.name,'bp02_district',n.district_source_id,'BP02:bp02_neighbourhood:'||n.source_id
+SELECT 'bp02_neighbourhood',n.source_id,n.source_id,4,
+       n.name,'bp02_district',n.district_source_id,'SW-GEO-V1:neighbourhood:'||n.source_id
 FROM sw_geo.bp02_neighbourhood n
 UNION ALL
 SELECT 'bp02_parcel',p.source_id,'bp02:bp02_parcel:'||p.source_id,6,
        p.source_id,'bp02_neighbourhood',p.record->>'neighbourhood_id','BP02:bp02_parcel:'||p.source_id
 FROM sw_geo.bp02_parcel p
 UNION ALL
-SELECT 'bp02_road',r.source_id,'bp02:bp02_road:'||r.source_id,7,
-       r.name,NULL,NULL,'BP02:bp02_road:'||r.source_id
+SELECT 'bp02_road',r.source_id,r.source_id,7,
+       r.name,NULL,NULL,'SW-GEO-V1:road:'||r.source_id
 FROM sw_geo.bp02_road r
 UNION ALL
 SELECT 'bp02_node',n.source_id,'bp02:bp02_node:'||n.source_id,8,
@@ -254,7 +254,8 @@ JOIN sw_geo.entity city ON city.entity_code='saltwater-city'
 LEFT JOIN sw_runtime.bp02_identity_map parent_map
   ON parent_map.bp02_table=s.parent_table
  AND parent_map.bp02_source_id=s.parent_source_id
-ORDER BY s.entity_kind,s.bp02_table,s.bp02_source_id;
+ORDER BY s.entity_kind,s.bp02_table,s.bp02_source_id
+ON CONFLICT (spatial_id,version_no) DO NOTHING;
 
 DO $version_check$
 DECLARE v_expected bigint; v_actual bigint;
@@ -265,6 +266,27 @@ BEGIN
   JOIN sw_geo.version v ON v.spatial_id=m.spatial_id AND v.version_no=1;
   IF v_expected<>v_actual THEN
     RAISE EXCEPTION '0056 runtime geography version count mismatch: expected %, got %',v_expected,v_actual;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM bp02_identity_seed s
+    JOIN sw_geo.entity e ON e.entity_code=s.entity_code
+    JOIN sw_runtime.bp02_identity_map m
+      ON m.bp02_table=s.bp02_table AND m.bp02_source_id=s.bp02_source_id
+    JOIN sw_geo.entity city ON city.entity_code='saltwater-city'
+    LEFT JOIN sw_runtime.bp02_identity_map parent_map
+      ON parent_map.bp02_table=s.parent_table
+     AND parent_map.bp02_source_id=s.parent_source_id
+    LEFT JOIN sw_geo.version v
+      ON v.spatial_id=e.spatial_id AND v.version_no=1
+    WHERE v.spatial_id IS NULL
+       OR v.name IS DISTINCT FROM s.display_name
+       OR v.parent_id IS DISTINCT FROM COALESCE(parent_map.spatial_id,city.spatial_id)
+       OR v.active IS DISTINCT FROM TRUE
+       OR v.effective_from_tick<>0
+       OR v.source_ref IS DISTINCT FROM s.source_ref
+  ) THEN
+    RAISE EXCEPTION '0056 found a conflicting pre-existing canonical geography version';
   END IF;
 END
 $version_check$;
