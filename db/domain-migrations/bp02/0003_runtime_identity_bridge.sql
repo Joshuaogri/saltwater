@@ -1,4 +1,5 @@
 -- BP02 runtime identity bridge: connect accepted geography to the existing spatial graph.
+-- Parent links use the operational tables' declared foreign-key columns, including bp02_address.parcel_source_id.
 -- Independent BP02 domain migration; does not alter source geography or sw_ops ledger.
 BEGIN;
 
