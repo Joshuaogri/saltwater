@@ -51,8 +51,9 @@ This preserves one canonical identity per shared district, neighbourhood or road
   - all 74 shared identities must retain their canonical source IDs and entity kinds;
   - existing version rows may be reused only when their canonical attributes match.
 - In-memory source/identity contract check: **PASS**.
+- Added the `tests.pkg001.test_bp02_domain_migration` group to `.github/workflows/saltwater-fast-feedback.yml` so the new regression checks run in fast feedback.
+- The push-triggered fast-feedback run `48964791725` was cancelled before job evidence was returned; the regression tests have **not yet been executed by CI**. No passing CI result is claimed.
 - Current migration source size: **21,403 bytes / 0.021403 MB**. This is source-file size, not projected database growth.
-- GitHub fast-feedback run triggered by the source/test commits was pending at the time of this report; no passing CI result is claimed here.
 
 ## 4. Production activation remains blocked
 
