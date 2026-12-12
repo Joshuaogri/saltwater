@@ -257,7 +257,12 @@ class PostgresBP12IncidentSupervisionProvider:
             current = exc
             missing_relation = False
             while current is not None:
-                if getattr(current, "sqlstate", None) == "42P01":
+                sqlstate = (
+                    getattr(current, "sqlstate", None)
+                    or getattr(current, "pgcode", None)
+                    or getattr(getattr(current, "diag", None), "sqlstate", None)
+                )
+                if sqlstate == "42P01":
                     missing_relation = True
                     break
                 current = current.__cause__ or current.__context__
