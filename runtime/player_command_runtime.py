@@ -40,12 +40,6 @@ class PostgresPlayerContextResolver:
     def __init__(self, connect: Callable[[], Any]):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
-        if type(allow_test_principals) is not bool:
-            raise TypeError("allow_test_principals must be a boolean")
-        if context_resolver is not None and not callable(getattr(context_resolver, "resolve", None)):
-            raise TypeError("context_resolver must provide resolve(principal_id, active_person_id)")
-        if allow_test_principals and context_resolver is None:
-            raise ValueError("test principals require an explicit isolated test context resolver")
         self._connect = connect
 
     def resolve(self, principal_id, active_person_id: int) -> ResolvedPlayerContext:
@@ -132,6 +126,12 @@ class PostgresPlayerCommandRuntime:
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if type(allow_test_principals) is not bool:
+            raise TypeError("allow_test_principals must be a boolean")
+        if context_resolver is not None and not callable(getattr(context_resolver, "resolve", None)):
+            raise TypeError("context_resolver must provide resolve(principal_id, active_person_id)")
+        if allow_test_principals and context_resolver is None:
+            raise ValueError("test principals require an explicit isolated test context resolver")
         if not callable(getattr(verifier, "verify", None)):
             raise TypeError("verifier must provide verify(credential)")
         if not isinstance(authorization, AuthorizationService):
