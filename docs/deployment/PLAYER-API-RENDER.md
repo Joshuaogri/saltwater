@@ -29,5 +29,7 @@ No cross-site cookies are used.
   short-lived player session credential.
 - `POST /api/player/command`: Bearer session plus JSON
   `{"command_text":"status"}`; executes through the existing trusted adapter.
+- `GET /api/player/road-navigation/position`: Bearer session; reads the authenticated player's latest BP03 movement location, or reports that no position has been recorded.
+- `POST /api/player/road-navigation/preview`: Bearer session plus JSON `{"mode":"car|walk","origin_ref":"...","destination_ref":"..."}`; resolves a read-only route against accepted BP02 geography. It never moves the player or advances the clock.
 
 Production Neon remains untouched.
