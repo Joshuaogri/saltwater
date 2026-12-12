@@ -1,6 +1,6 @@
 import unittest
 
-from runtime.bp12_incident_supervision import BP12IncidentSupervisor
+from runtime.bp12_incident_supervision import (\n    BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,\n)
 
 
 class Writer:
@@ -202,3 +202,40 @@ class PostgresNPCCommanderSelectorTests(unittest.TestCase):
         selector = PostgresNPCCommanderSelector(Connection)
         with self.assertRaises(RuntimeError):
             selector(exclude_ref=None, purpose="major_incident")
+
+
+class UndefinedTableError(Exception):
+    sqlstate = "42P01"
+
+
+class FailingCursor:
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def execute(self, *args):
+        raise UndefinedTableError("relation sw_incident.incident does not exist")
+
+
+class FailingConnection:
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def cursor(self):
+        return FailingCursor()
+
+
+class BP12OptionalSchemaTests(unittest.TestCase):
+    def test_missing_bp12_relations_report_unavailable_without_blocking_cycle(self):
+        provider = PostgresBP12IncidentSupervisionProvider(FailingConnection)
+        batch = provider(1)
+        self.assertEqual(batch["availability"], "unavailable")
+        self.assertEqual(batch["performance_incidents"], [])
+        service, _, _, _ = supervisor()
+        # A provider result with no incident work remains a valid no-op cycle.
+        service.cycle_provider = lambda tick: batch
+        result = service.run_cycle(world_tick=1)
+        self.assertEqual(result["availability"], "unavailable")
+        self.assertIn("not provisioned", result["unavailable_reason"])
+        self.assertEqual(result["escalations"], [])
