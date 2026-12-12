@@ -742,6 +742,15 @@ def player_road_position(authorization: str | None = Header(default=None)):
                 clock = cur.fetchone()
                 if clock is None:
                     raise RuntimeError("simulation clock unavailable")
+                cur.execute("SELECT to_regclass('sw_people.person_movement_event')")
+                movement_table = cur.fetchone()
+                if movement_table is None or movement_table[0] is None:
+                    return {
+                        "ok": True, "movement_history_ready": False,
+                        "position_ref": None, "position_tick": None,
+                        "travel_mode": None, "world_tick": int(clock[0]),
+                        "message": "BP03 movement history is not installed on this runtime branch.",
+                    }
                 cur.execute(
                     """SELECT to_location_ref, occurred_tick, travel_mode
                        FROM sw_people.person_movement_event
@@ -753,12 +762,14 @@ def player_road_position(authorization: str | None = Header(default=None)):
                 movement = cur.fetchone()
         if movement is None:
             return {
-                "ok": True, "position_ref": None, "position_tick": None,
+                "ok": True, "movement_history_ready": True,
+                "position_ref": None, "position_tick": None,
                 "travel_mode": None, "world_tick": int(clock[0]),
                 "message": "No player road position has been recorded yet.",
             }
         return {
-            "ok": True, "position_ref": str(movement[0]),
+            "ok": True, "movement_history_ready": True,
+            "position_ref": str(movement[0]),
             "position_tick": int(movement[1]), "travel_mode": str(movement[2]),
             "world_tick": int(clock[0]),
         }
