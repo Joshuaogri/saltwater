@@ -42,6 +42,12 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   if(centre){
    const highlight=centre.cloneNode(false);
    highlight.removeAttribute("id");
+   const sourceMatrix=centre.getCTM(),targetMatrix=roadRouteLayer.getCTM();
+   if(sourceMatrix&&targetMatrix){
+    const relativeMatrix=targetMatrix.inverse().multiply(sourceMatrix);
+    highlight.removeAttribute("transform");
+    highlight.setAttribute("transform","matrix("+[relativeMatrix.a,relativeMatrix.b,relativeMatrix.c,relativeMatrix.d,relativeMatrix.e,relativeMatrix.f].join(" ")+")");
+   }
    highlight.setAttribute("class","player-travelled-road");
    highlight.setAttribute("fill","none");
    highlight.setAttribute("stroke","#24d9ff");
@@ -101,10 +107,15 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    const length=path.getTotalLength();
    const atStart=segment.getAttribute("data-from-node")===nodeRef;
    const point=path.getPointAtLength(atStart?0:length);
-   x=point.x;y=point.y;
    const before=path.getPointAtLength(atStart?0:Math.max(0,length-2));
    const after=path.getPointAtLength(atStart?Math.min(2,length):length);
-   angle=Math.atan2(after.y-before.y,after.x-before.x)*180/Math.PI;
+   const sourceMatrix=path.getCTM(),targetMatrix=roadLayer.getCTM();
+   const relativeMatrix=sourceMatrix&&targetMatrix?targetMatrix.inverse().multiply(sourceMatrix):null;
+   const mappedPoint=relativeMatrix?new DOMPoint(point.x,point.y).matrixTransform(relativeMatrix):point;
+   const mappedBefore=relativeMatrix?new DOMPoint(before.x,before.y).matrixTransform(relativeMatrix):before;
+   const mappedAfter=relativeMatrix?new DOMPoint(after.x,after.y).matrixTransform(relativeMatrix):after;
+   x=mappedPoint.x;y=mappedPoint.y;
+   angle=Math.atan2(mappedAfter.y-mappedBefore.y,mappedAfter.x-mappedBefore.x)*180/Math.PI;
   }else{
    const junction=[...svg.querySelectorAll(".junction-node")].find(node=>node.getAttribute("data-id")===nodeRef);
    if(junction){x=Number(junction.getAttribute("cx"));y=Number(junction.getAttribute("cy"));}
@@ -119,7 +130,15 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   if(path){
    marker.setAttribute("transform","scale(3.5)");
    const motion=document.createElementNS(ns,"animateMotion");
-   motion.setAttribute("dur","2.6s");motion.setAttribute("path",path.getAttribute("d"));motion.setAttribute("additive","sum");
+   const sourceMatrix=path.getCTM(),targetMatrix=roadLayer.getCTM();
+   const relativeMatrix=sourceMatrix&&targetMatrix?targetMatrix.inverse().multiply(sourceMatrix):null;
+   const length=path.getTotalLength(),steps=Math.max(2,Math.ceil(length/25)),commands=[];
+   for(let index=0;index<=steps;index++){
+    const point=path.getPointAtLength(length*index/steps);
+    const mapped=relativeMatrix?new DOMPoint(point.x,point.y).matrixTransform(relativeMatrix):point;
+    commands.push((index?"L":"M")+mapped.x.toFixed(2)+" "+mapped.y.toFixed(2));
+   }
+   motion.setAttribute("dur","2.6s");motion.setAttribute("path",commands.join(" "));motion.setAttribute("additive","sum");
    motion.setAttribute("rotate","auto");motion.setAttribute("fill","freeze");
    marker.appendChild(motion);
    if(typeof motion.beginElement==="function")motion.beginElement();
