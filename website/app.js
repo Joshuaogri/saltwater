@@ -9,81 +9,101 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
  const map=document.getElementById("map-image");
  const svg=map&&map.contentDocument&&map.contentDocument.documentElement;
  const geometry=svg&&svg.querySelector("#city-geometry");
- if(!geometry){pendingRoadCarState={position,fromPosition,animate};return}
+ const mapState=document.getElementById("map-load-state");
+ if(!svg||!geometry){pendingRoadCarState={position,fromPosition,animate};return false}
+ const ns="http://www.w3.org/2000/svg";
  let marker=svg.querySelector("#sw-player-road-car");
  if(!marker){
-  const ns="http://www.w3.org/2000/svg";
   marker=document.createElementNS(ns,"g");
   marker.setAttribute("id","sw-player-road-car");
   marker.setAttribute("pointer-events","none");
-  marker.setAttribute("aria-label","Player car — live road position");
-  marker.setAttribute("style","filter:drop-shadow(0 3px 5px #07131dcc)");
+  marker.setAttribute("aria-label","Player car — saved road position");
+  marker.setAttribute("style","display:inline;visibility:visible;opacity:1;filter:drop-shadow(0 5px 8px #000);");
   const body=document.createElementNS(ns,"rect");
-  body.setAttribute("x","-72");body.setAttribute("y","-36");
-  body.setAttribute("width","144");body.setAttribute("height","72");
-  body.setAttribute("rx","20");body.setAttribute("fill","#123f58");
-  body.setAttribute("stroke","#ffffff");body.setAttribute("stroke-width","10");
+  body.setAttribute("x","-132");body.setAttribute("y","-66");
+  body.setAttribute("width","264");body.setAttribute("height","132");
+  body.setAttribute("rx","34");body.setAttribute("fill","#ffb000");
+  body.setAttribute("stroke","#101820");body.setAttribute("stroke-width","20");
   marker.appendChild(body);
   const cabin=document.createElementNS(ns,"rect");
-  cabin.setAttribute("x","-27");cabin.setAttribute("y","-27");
-  cabin.setAttribute("width","54");cabin.setAttribute("height","54");
-  cabin.setAttribute("rx","12");cabin.setAttribute("fill","#9bd6df");
-  cabin.setAttribute("stroke","#ffffff");cabin.setAttribute("stroke-width","6");
+  cabin.setAttribute("x","-52");cabin.setAttribute("y","-51");
+  cabin.setAttribute("width","104");cabin.setAttribute("height","102");
+  cabin.setAttribute("rx","22");cabin.setAttribute("fill","#dff8ff");
+  cabin.setAttribute("stroke","#101820");cabin.setAttribute("stroke-width","12");
   marker.appendChild(cabin);
-  for(const [x,y] of [[-52,-42],[30,-42],[-52,34],[30,34]]){
+  const windscreen=document.createElementNS(ns,"path");
+  windscreen.setAttribute("d","M-42,-42 L42,-42 L42,-10 L-42,-10 Z");
+  windscreen.setAttribute("fill","#397b98");
+  marker.appendChild(windscreen);
+  for(const [x,y] of [[-104,-75],[58,-75],[-104,59],[58,59]]){
    const wheel=document.createElementNS(ns,"rect");
    wheel.setAttribute("x",String(x));wheel.setAttribute("y",String(y));
-   wheel.setAttribute("width","22");wheel.setAttribute("height","16");
-   wheel.setAttribute("rx","5");wheel.setAttribute("fill","#17252d");
-   wheel.setAttribute("stroke","#ffffff");wheel.setAttribute("stroke-width","2");
+   wheel.setAttribute("width","46");wheel.setAttribute("height","20");
+   wheel.setAttribute("rx","7");wheel.setAttribute("fill","#101820");
+   wheel.setAttribute("stroke","#ffffff");wheel.setAttribute("stroke-width","5");
    marker.appendChild(wheel);
   }
-  const roof=document.createElementNS(ns,"path");
-  roof.setAttribute("d","M-13,-20 L13,-20 L13,20 L-13,20 Z");
-  roof.setAttribute("fill","#e6fbff");roof.setAttribute("opacity",".9");
-  marker.appendChild(roof);
-  for(const x of [-48,48]){
-   const light=document.createElementNS(ns,"circle");
-   light.setAttribute("cx",String(x));light.setAttribute("cy","0");
-   light.setAttribute("r","7");light.setAttribute("fill","#ffd98a");
-   light.setAttribute("stroke","#ffffff");light.setAttribute("stroke-width","2");
-   marker.appendChild(light);
+  for(const x of [-91,91]){
+   const lamp=document.createElementNS(ns,"rect");
+   lamp.setAttribute("x",String(x-13));lamp.setAttribute("y","-18");
+   lamp.setAttribute("width","26");lamp.setAttribute("height","36");
+   lamp.setAttribute("rx","8");lamp.setAttribute("fill","#fff7bd");
+   lamp.setAttribute("stroke","#101820");lamp.setAttribute("stroke-width","4");
+   marker.appendChild(lamp);
   }
-  geometry.appendChild(marker);
+  const title=document.createElementNS(ns,"title");
+  title.textContent="Your car · current road position";
+  marker.appendChild(title);
  }
+ const segments=[...svg.querySelectorAll(".road-segment")];
  const pointFor=nodeRef=>{
   if(!nodeRef)return null;
-  const segments=[...svg.querySelectorAll(".road-segment")];
+  const junction=[...svg.querySelectorAll(".junction-node")].find(node=>node.getAttribute("data-id")===nodeRef);
+  let x=junction?Number(junction.getAttribute("cx")):NaN;
+  let y=junction?Number(junction.getAttribute("cy")):NaN;
+  let angle=0;
   const segment=segments.find(item=>item.getAttribute("data-from-node")===nodeRef)
-    ||segments.find(item=>item.getAttribute("data-to-node")===nodeRef);
+   ||segments.find(item=>item.getAttribute("data-to-node")===nodeRef);
   const path=segment&&segment.querySelector(".road-center");
-  if(!path||typeof path.getPointAtLength!=="function")return null;
-  const atStart=segment.getAttribute("data-from-node")===nodeRef;
-  const length=path.getTotalLength();
-  const point=path.getPointAtLength(atStart?0:length);
-  const before=path.getPointAtLength(atStart?Math.min(1,length):Math.max(0,length-1));
-  const after=path.getPointAtLength(atStart?Math.min(2,length):Math.max(0,length-2));
-  const angle=Math.atan2(atStart?after.y-before.y:before.y-after.y,atStart?after.x-before.x:before.x-after.x)*180/Math.PI;
-  return {x:point.x,y:point.y,angle};
+  if(path&&typeof path.getPointAtLength==="function"){
+   const length=path.getTotalLength();
+   const atStart=segment.getAttribute("data-from-node")===nodeRef;
+   const point=path.getPointAtLength(atStart?0:length);
+   if(!Number.isFinite(x)||!Number.isFinite(y)){x=point.x;y=point.y}
+   const before=path.getPointAtLength(atStart?0:Math.max(0,length-2));
+   const after=path.getPointAtLength(atStart?Math.min(2,length):length);
+   angle=Math.atan2(after.y-before.y,after.x-before.x)*180/Math.PI;
+  }
+  return Number.isFinite(x)&&Number.isFinite(y)?{x,y,angle}:null;
  };
  marker.querySelectorAll("animateMotion").forEach(node=>node.remove());
  const from=pointFor(fromPosition),to=pointFor(position);
  if(animate&&from&&to&&fromPosition!==position){
-  const segments=[...svg.querySelectorAll(".road-segment")];
   const segment=segments.find(item=>item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position);
   const path=segment&&segment.querySelector(".road-center");
   if(path){
    marker.removeAttribute("transform");
-   const motion=document.createElementNS("http://www.w3.org/2000/svg","animateMotion");
+   const motion=document.createElementNS(ns,"animateMotion");
    motion.setAttribute("dur","1.8s");motion.setAttribute("path",path.getAttribute("d"));
    motion.setAttribute("rotate","auto");motion.setAttribute("fill","freeze");
    marker.appendChild(motion);
    if(typeof motion.beginElement==="function")motion.beginElement();
-   return;
+  }else{
+   marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+")");
   }
+ }else if(to){
+  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+")");
  }
- const point=to||pointFor(position);
- if(point)marker.setAttribute("transform","translate("+point.x+" "+point.y+") rotate("+point.angle+")");
+ marker.setAttribute("visibility",to?"visible":"hidden");
+ marker.setAttribute("opacity",to?"1":"0");
+ marker.setAttribute("data-position",position);
+ if(!marker.parentNode)geometry.appendChild(marker);
+ else if(marker.parentNode!==geometry)geometry.appendChild(marker);
+ if(mapState){
+  mapState.textContent=to?"CONNECTED MAP LOADED · YOUR CAR AT "+position:"CONNECTED MAP LOADED · CAR POSITION NOT FOUND: "+position;
+  mapState.classList.toggle("error",!to);
+ }
+ return Boolean(to);
 }
 const BP=[["BP01","Game Identity, Foundations and Governing Rules","Canon, player agency, one-city boundaries, hidden information, governing rules and controlled change.","Foundations","not-measured","47 criteria inventoried; evidence reconciliation remains incomplete.","Canon and world rules|Player identity and agency|Single-player boundaries|Hidden information|Core state and events|Change authority"],["BP02","Sovereign City-State and Geographical Architecture","One playable city-state: districts, neighbourhoods, roads, bridges, addresses, parcels, routes and spatial references.","City geography","verified","37/37 criteria passed. The accepted geography baseline is available in the master atlas.","City overview|Districts and neighbourhoods|Road register|Road segments and bridges|Junctions and access|Addresses and parcels|Master city map|Spatial references"],["BP03","Population and Individual Simulation","Canonical people, identity, lifecycle, households, NPC profiles and the 10,000-person total population ceiling including police.","People and NPCs","not-measured","51 criteria inventoried; criterion-to-evidence reconciliation remains incomplete.","Population overview|People registry|Households and residences|Identity and naming|Life events|NPC profiles|Population ledger"],["BP04","Built World, Property, Businesses and Organisations","Buildings, premises, ownership, tenancy, businesses, public bodies, infrastructure and essential city services.","Built world","verified","48/48 criteria passed. The source/gameplay acceptance baseline is recorded; production release remains separate.","Built-world overview|Property register|Buildings and structures|Premises and units|Ownership and tenure|Business directory|Organisations and institutions|Facilities and services|Access and property lifecycle"],["BP05","Police Architecture","Police mandate, command hierarchy, ranks, divisions, units as organisational components, posts and reporting authority.","Police organisation","partial","38/49 criteria verified (77.6%); 3 partial, 6 externally blocked and 2 interagency criteria not evidenced.","Police service overview|Command hierarchy|Ranks and grades|Divisions and portfolios|Posts and establishments|Authority boundaries|Command continuity"],["BP06","Police Personnel","Individual police personnel identity, recruitment, service engagement, personnel dossier, employment status, service-number history and personnel-side supervision records.","Personnel","partial","Personnel foundations and opening cohort are implemented; three former consolidated gameplay tests passed as supporting evidence. Original PERS catalogue and full lifecycle traceability remain open.","Personnel directory|Officer profile|Recruitment and entry|Service and career history|Service state|Supervision history|Personnel reporting"],["BP07","Career System","Recruit entry, probation, rank and career episodes, promotion, transfer, retirement and career eligibility.","Career","partial","Opening career episodes and several NPC career/post transitions have evidence; full CAREER catalogue and lifecycle acceptance remain open.","Recruit progression|Rank history|Career episodes|Promotion|Transfer|Retirement|Career eligibility"],["BP08","Units and Deployment","Unit establishment, staffing, membership, supervisory readiness, deployment, vehicle reservation, availability and return lifecycle.","Units and deployment","partial","Unit readiness, membership, deployment and vehicle-reservation slices have disposable acceptance evidence; full UNIT catalogue remains open.","Unit directory|Unit establishment|Membership|Supervision|Deployment|Vehicle allocation|Return and availability"],["BP09","Police Resources","Police fleet, equipment, facilities, stores, availability, maintenance and resource readiness.","Police resources","partial","Resource catalogues, asset records and readiness projections exist; full resource lifecycle and original acceptance mapping remain open.","Fleet|Equipment|Facilities|Asset register|Readiness|Maintenance|Resource allocation"],["BP10","Patrol Operations","Patrol beats, routine and proactive patrol, response, field activity, traffic, officer welfare and supervisory field operations.","Patrol","partial","A field-activity lifecycle slice has focused acceptance; patrol coverage, beat allocation, route planning, shift handover and wider field operations remain open.","Patrol beats|Shift briefing|Field activity|Officer location|Movement checkpoints|Observations|Traffic activity|Handover"],["BP11","Emergency Communications","Emergency/non-emergency call intake, call-taking, triage, CAD, radio, dispatch, unit status and communication chronology.","Communications","partial","Dispatch lifecycle and call-to-response evidence exists under consolidated work; original COM catalogue and communications-specific traceability remain open.","Call intake|Call queue|Triage|CAD|Radio|Dispatch|Unit status|Communication history"],["BP12","Incident Management","Incident creation, classification, attendance, command, actions, resource links, reports, handover and closure.","Incident management","partial","Incident operations, call lineage, response and continuity slices have evidence; complete original incident acceptance remains open.","Incident register|Classification|Attendance|Incident command|Actions and resources|Reports|Handover|Closure"],["BP13","Crime Architecture","Offence and non-offence taxonomy, elements, classification, severity, reporting routes and distinction between occurrence, allegation and proven finding.","Crime model","not-run","The original BP13 catalogue and criterion-to-test map have not yet been reconciled to current code and evidence.","Offence taxonomy|Non-crime incidents|Elements|Classification|Severity|Reporting routes|Status distinctions"],["BP14","Crime Generation","Causally grounded occurrence generation, methods, actors, location, chronology, NPC knowledge and concealed truth.","Crime generation","partial","A deterministic occurrence generator, restricted storage and atomic writer exist under the former consolidated BP09 work; exact mapping to original BP14 acceptance is pending.","Occurrence catalogue|Causal generation|NPC decisions|Chronology|Location and actors|Hidden truth|Discovery projection"],["BP15","Case Management","Stable case identity, ownership, classification, objectives, actions, decisions, reviews, deadlines, linked incidents and closure.","Case management","not-run","Original case-management acceptance has not yet been reconciled to current implementation evidence.","Case register|Case ownership|Objectives|Actions|Reviews|Linked incidents|Deadlines|Closure"],["BP16","Investigation","Investigative plans, hypotheses, actions, leads, decisions, reviews, linked cases and investigative progression.","Investigation","not-run","Original investigation catalogue and implementation evidence mapping remain outstanding.","Investigation plans|Hypotheses|Actions|Leads|Decisions|Reviews|Cold cases|Linked series"],["BP17","Victims and Witnesses","Victim/witness identity links, welfare, vulnerability, contact, statements, availability and procedural status.","Participants","not-run","Original BP17 acceptance has not yet been reconciled to current implementation evidence.","Victim records|Witness records|Welfare|Vulnerability|Contact|Statements|Availability"],["BP18","Suspects and Offenders","Suspect/offender identity and case roles, risk, history and distinct allegation, suspicion, charge and finding states.","Suspects","not-run","Original BP18 acceptance has not yet been reconciled to current implementation evidence.","Person of interest|Suspect status|Offender status|Risk|History|Legal status distinctions"],["BP19","Interviews and Interrogations","Interview planning, participants, questions, answers, recordings, notes, statements, versions and procedural safeguards.","Interviews","not-run","Original BP19 acceptance has not yet been reconciled to current implementation evidence.","Planning|Participants|Interview record|Questions and answers|Recording|Statement versions|Safeguards"],["BP20","Surveillance","Physical observation, CCTV and technical monitoring, coverage, blind spots, authorisation, retrieval, retention and continuity.","Surveillance","not-run","Original BP20 acceptance has not yet been reconciled to current implementation evidence.","CCTV|Observation|Coverage|Blind spots|Authorisation|Retrieval|Retention"],["BP21","Intelligence","Source grading, reliability, confidence, analysis, restrictions, dissemination, review and distinction from evidence.","Intelligence","not-run","Original BP21 acceptance has not yet been reconciled to current implementation evidence.","Sources|Reliability|Confidence|Analysis|Restrictions|Dissemination|Review"],["BP22","Crime Scenes","Scene boundaries, access logs, security, search areas, examination, release and scene chronology.","Crime scenes","not-run","Original BP22 acceptance has not yet been reconciled to current implementation evidence.","Scene register|Boundaries|Access log|Security|Search areas|Examination|Release"],["BP23","Evidence Management","Exhibit identity, recovery, packaging, seals, handlers, transfers, custody, disclosure and provenance.","Evidence","not-run","Original BP23 acceptance has not yet been reconciled to current implementation evidence.","Exhibit register|Recovery|Packaging|Seals|Handlers|Transfers|Chain of custody|Disclosure"],["BP24","Forensics","Forensic submissions, disciplines, methods, results, limitations, contamination risks, quality and expert interpretation.","Forensics","not-run","Original BP24 acceptance has not yet been reconciled to current implementation evidence.","Submissions|Disciplines|Methods|Results|Limitations|Contamination|Review"],["BP25","Arrests and Warrants","Arrest grounds, authority, warrant applications, approvals, execution, searches and seizure.","Arrests and warrants","not-run","Original BP25 acceptance has not yet been reconciled to current implementation evidence.","Grounds|Authority|Warrant application|Approval|Execution|Search|Seizure"],["BP26","Custody Management","Booking, detention, welfare, custody reviews, property, release, transfer and custody-clock continuity.","Custody","not-run","Original BP26 acceptance has not yet been reconciled to current implementation evidence.","Booking|Detention|Welfare|Reviews|Property|Release|Transfer"],["BP27","Legal Processes","Charging, prosecution, defence, disclosure, filing, procedural state and legal workflow.","Legal process","not-run","Original BP27 acceptance has not yet been reconciled to current implementation evidence.","Charging|Prosecution|Defence|Disclosure|Filing|Hearings|Procedural state"],["BP28","Courts and Outcomes","Hearings, evidence, rulings, verdicts, sentencing, appeals and judicial outcomes.","Courts","not-run","Original BP28 acceptance has not yet been reconciled to current implementation evidence.","Court list|Hearings|Evidence|Rulings|Verdicts|Sentencing|Appeals"],["BP29","Corrections","Sentence execution, custody handover, supervision, rehabilitation, release, recall and post-sentence status.","Corrections","not-run","Original BP29 acceptance has not yet been reconciled to current implementation evidence.","Sentence execution|Supervision|Rehabilitation|Release|Recall|Post-release status"],["BP30","Department Governance","Police policy, command governance, delegation, orders, oversight, institutional authority and governance records.","Governance","not-run","Original BP30 implementation and acceptance have not been evidenced; BP05 command/structure controls are not a substitute for institutional governance.","Policies|Delegations|Orders|Governance records|Oversight|Authority|Audit"],["BP31","Professional Standards","Complaints, misconduct, internal investigations, hearings, findings, remedies and accountability.","Professional standards","not-run","Original BP31 acceptance and implementation evidence mapping remain outstanding.","Complaints|Misconduct|Standards investigations|Hearings|Findings|Remedies|Accountability"],["BP32","Training and Development","Academy, training catalogue, attendance, assessments, qualifications, competency and professional development.","Training","not-run","No independent BP32 training, assessment and qualification lifecycle implementation is verified. Qualification references consumed by BP06 are integration contracts, not BP32 implementation.","Training catalogue|Academy|Attendance|Assessment|Qualifications|Competency|Development"],["BP33","Human Resources","Employment contracts, attendance, leave, payroll, benefits, welfare and workforce administration.","Human resources","not-run","Original BP33 acceptance and implementation evidence mapping remain outstanding.","Contracts|Attendance|Leave|Payroll|Benefits|Welfare|Workforce"],["BP34","Finance and Procurement","Budgets, revenue, expenditure, funded posts, procurement, suppliers, purchasing and accounting.","Finance","not-run","Original BP34 acceptance and implementation evidence mapping remain outstanding.","Budgets|Revenue|Expenditure|Funded posts|Procurement|Suppliers|Accounting"],["BP35","Simulation Engine","Authoritative state, deterministic event processing, causality, NPC activity, scheduling integration and runtime controls.","Runtime engine","partial","BP35-01 deterministic event-intake/dispatch slice has focused verification; the full engine and world-activity scope remain incomplete.","Event intake|Ordering|Causality|NPC activity|Replay|Failure handling|Runtime controls"],["BP36","Relationships and Social Context","Households, relationships, social networks, groups, community context and effective-dated social links.","Social context","not-run","Original BP36 relationship/social-context implementation and acceptance have not been evidenced; BP03 household and identity data are not a substitute.","Households|Relationships|Social networks|Groups|Community context|Knowledge boundaries"],["BP37","Time and Scheduling","One authoritative clock, calendar, shifts, routines, opening hours, deadlines, recurrence and pause-safe scheduling.","Time","partial","BP37-01/02 clock and schedule foundations have focused evidence; full calendar, recurrence, cancellation and recovery coverage remain open.","Clock|Calendar|Time zones|Shifts|Routines|Deadlines|Recurrence|Pause/resume"],["BP38","Records and Databases","Canonical schemas, IDs, constraints, provenance, indexes, migrations, search and domain record ownership.","Records and databases","partial","Foundation database and migration tooling exist; website read/search coverage is limited to BP02 geography, with other domains pending.","Schemas|Stable IDs|Provenance|Migrations|Indexes|Search|Record ownership"],["BP39","Persistence and Recovery","Save state, checkpoints, backups, restore, recovery validation and continuity.","Persistence","partial","BP39-01 checkpoint/recovery slice has focused evidence; full backup, restore and continuity scope remains open.","Save state|Checkpoints|Backups|Restore|Recovery|Continuity"],["BP40","Interface","Laptop-style text interface, commands, navigation, record views and complete text gameplay workflows.","Interface","partial","Player command interface and private website prototype exist; full authoritative player/runtime integration remains open.","Command catalogue|Navigation|Record views|Player workspace|Contextual actions|Text workflows"],["BP41","Notifications and Reporting","Alerts, reports, briefings, summaries, attribution, delivery state and permission filtering.","Reporting","not-run","Original BP41 acceptance and implementation evidence mapping remain outstanding.","Alerts|Reports|Briefings|Summaries|Delivery|Attribution|Permissions"],["BP42","Security and Permissions","Identity trust, authentication, authorization, least privilege, clearances, secrets and security audit.","Security","partial","Permission-reader and authentication/persistence foundations have focused evidence; full BP42 security acceptance remains open.","Principals|Authentication|Authorization|Clearances|Secrets|Audit|Hidden truth"],["BP43","Testing and Quality Assurance","Unit, integration, schema, migration, replay, concurrency, population, storage and narrative-quality testing.","Quality assurance","partial","CI and disposable acceptance infrastructure exist; complete BP01–BP44 criterion coverage and quality gates remain open.","Test strategy|Fixtures|Integration|Replay|Concurrency|Storage|Narrative quality|Release evidence"],["BP44","Configuration and Change Control","Canon versions, configuration, decisions, traceability, controlled amendments and release/change governance.","Change control","not-run","Original BP44 acceptance and implementation evidence mapping remain outstanding.","Canon versions|Configuration|Decisions|Traceability|Impact assessment|Controlled change|Release"]];
 const GROUPS=["Foundations","Geography","Population","Built world","Police service","Police operations","Crime and investigation","Justice","Governance","Runtime and continuity"];
