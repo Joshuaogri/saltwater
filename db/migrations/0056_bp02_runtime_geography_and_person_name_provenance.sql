@@ -6,6 +6,7 @@ BEGIN;
 DO $preflight$
 DECLARE
   has_population_activity boolean:=false;
+  existing_identity_count bigint:=0;
 BEGIN
   IF to_regclass('sw_geo.bp02_district') IS NULL
      OR to_regclass('sw_geo.bp02_neighbourhood') IS NULL
@@ -72,12 +73,17 @@ BEGIN
     END IF;
   END IF;
   IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
-    RAISE EXCEPTION '0056 bridge map already exists; reconcile before applying';
+    EXECUTE 'SELECT count(*) FROM sw_runtime.bp02_identity_map'
+      INTO existing_identity_count;
+    IF existing_identity_count<>4914 THEN
+      RAISE EXCEPTION '0056 found an existing BP02 identity map with % rows; expected 4914',
+        existing_identity_count;
+    END IF;
   END IF;
 END
 $preflight$;
 
-CREATE TABLE sw_runtime.bp02_identity_map (
+CREATE TABLE IF NOT EXISTS sw_runtime.bp02_identity_map (
   bp02_table text NOT NULL CHECK (bp02_table IN (
     'bp02_district','bp02_neighbourhood','bp02_parcel','bp02_road',
     'bp02_node','bp02_segment','bp02_address','bp02_access_point'
@@ -87,7 +93,7 @@ CREATE TABLE sw_runtime.bp02_identity_map (
   mapped_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   PRIMARY KEY (bp02_table,bp02_source_id)
 );
-CREATE INDEX bp02_identity_map_spatial_idx ON sw_runtime.bp02_identity_map(spatial_id);
+CREATE INDEX IF NOT EXISTS bp02_identity_map_spatial_idx ON sw_runtime.bp02_identity_map(spatial_id);
 
 CREATE TEMP TABLE bp02_identity_seed (
   bp02_table text NOT NULL,
@@ -155,7 +161,8 @@ INSERT INTO sw_runtime.bp02_identity_map(bp02_table,bp02_source_id,spatial_id)
 SELECT s.bp02_table,s.bp02_source_id,e.spatial_id
 FROM bp02_identity_seed s
 JOIN sw_geo.entity e ON e.entity_code=s.entity_code
-ORDER BY s.bp02_table,s.bp02_source_id;
+ORDER BY s.bp02_table,s.bp02_source_id
+ON CONFLICT (bp02_table,bp02_source_id) DO NOTHING;
 
 DO $map_check$
 DECLARE v_expected bigint; v_actual bigint;
@@ -293,7 +300,7 @@ $version_check$;
 
 -- Every location used by person routines and movement now resolves to a
 -- canonical BP02 source identity; no free-form or guessed location strings.
-CREATE FUNCTION sw_runtime.resolve_bp02_location(p_location_ref text)
+CREATE OR REPLACE FUNCTION sw_runtime.resolve_bp02_location(p_location_ref text)
 RETURNS integer
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_runtime,sw_geo AS $resolve$
