@@ -285,16 +285,25 @@ class PostgresRuntimeStore:
             conn.close()
 
     def _insert_event(self, cur, code: str, tick: int, causation_id: int | None,
-                      correlation_id: UUID | None, idempotency_key: str | None) -> int:
+                      correlation_id: UUID | None, idempotency_key: str | None, *,
+                      subject_kind: str | None = None, subject_id: int | None = None,
+                      source_ref: str | None = None, attributes: dict[str, Any] | None = None) -> int:
         cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code=%s", (code,))
         type_row = cur.fetchone()
         if type_row is None:
             raise KernelError(f"unknown event code: {code}")
+        payload = attributes or {}
+        try:
+            encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise KernelError("event attributes must contain JSON-compatible values") from exc
         cur.execute(
             "INSERT INTO sw_core.simulation_event "
-            "(event_type_id,occurred_at,world_tick,causation_event_id,correlation_id,idempotency_key) "
-            "VALUES (%s,%s,%s,%s,%s,%s) RETURNING event_id",
-            (type_row[0], datetime.now(timezone.utc), tick, causation_id, correlation_id, idempotency_key),
+            "(event_type_id,occurred_at,world_tick,causation_event_id,correlation_id,idempotency_key,"
+            "subject_kind,subject_id,source_ref,attributes) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb) RETURNING event_id",
+            (type_row[0], datetime.now(timezone.utc), tick, causation_id, correlation_id,
+             idempotency_key, subject_kind, subject_id, source_ref, encoded),
         )
         return cur.fetchone()[0]
 
@@ -329,6 +338,8 @@ class PostgresRuntimeStore:
                     event_id = self._insert_event(
                         cur, event.code, row[2], event.causation_id,
                         event.correlation_id, event.idempotency_key,
+                        subject_kind=event.subject_kind, subject_id=event.subject_id,
+                        source_ref=event.source_ref, attributes=event.attributes,
                     )
                     cur.execute("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", (event_id,))
                     return replace(event, event_id=event_id)
@@ -364,7 +375,12 @@ class PostgresRuntimeStore:
                     if event.world_tick != next_tick:
                         raise KernelError("tick must advance exactly once")
                     cur.execute("UPDATE sw_runtime.state SET world_tick=%s WHERE singleton=1", (next_tick,))
-                    event_id = self._insert_event(cur, "CLOCK_ADVANCE", next_tick, None, None, event.idempotency_key)
+                    event_id = self._insert_event(
+                        cur, "CLOCK_ADVANCE", next_tick, None, event.correlation_id,
+                        event.idempotency_key, subject_kind=event.subject_kind,
+                        subject_id=event.subject_id, source_ref=event.source_ref,
+                        attributes=event.attributes,
+                    )
                     cur.execute("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", (event_id,))
                     return self._state(cur)
         finally:
