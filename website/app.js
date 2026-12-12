@@ -1202,6 +1202,15 @@ function setupMap(){
    updateRoadCarOnMap(pending.position,pending.fromPosition,pending.animate);
   }
   state.classList.add("loaded");
+  if($("road-navigation-destination")){
+   let driveStyle=svg.querySelector("#sw-drive-map-style");
+   if(!driveStyle){
+    driveStyle=svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg","style");
+    driveStyle.id="sw-drive-map-style";
+    driveStyle.textContent="#city-geometry>*:not(.city-boundary),#layer-parcels,#layer-labels,#layer-landmarks{display:none!important}\n#layer-roads .road-casing{stroke:#1c303c!important;stroke-width:112!important;opacity:1!important;filter:none!important}\n#layer-roads .road-center{stroke:#718894!important;stroke-width:30!important;opacity:.95!important}\n#layer-roads .road-segment:hover .road-center{stroke:#91aeb9!important;stroke-width:36!important}\n#layer-junctions .junction-node{fill:#172b35!important;stroke:#718894!important;stroke-width:8!important;opacity:.55}\n.map-title,.map-subtitle,.scale-bar,.scale-text{display:none!important}\n.city-boundary{fill:#091923!important;stroke:#263d49!important;stroke-width:18!important}";
+    svg.querySelector("defs")?.after(driveStyle);
+   }
+  }
   const destinationSelect=$("road-navigation-destination");
   if(destinationSelect){
    const savedDestination=roadTravelState.destination;
