@@ -78,10 +78,17 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - [x] Add direct map-click endpoint selection: the first canonical BP02 junction fills Point A, the next fills Point B, and clearing the form resets selection order. The UI continues to submit previews through the existing authenticated `navigate` command; no parallel API was added. Website tests passed in [run 48975001710](https://github.com/Joshuaogri/saltwater/actions/runs/48975001710), Chromium smoke passed in [run 48975001703](https://github.com/Joshuaogri/saltwater/actions/runs/48975001703), and GitHub Pages deployment succeeded in [run 48975001746](https://github.com/Joshuaogri/saltwater/actions/runs/48975001746).
 - [ ] Property-to-road selection remains gated on a verified BP10 connector. BP04 property/access-point locators alone are not assumed to be physical/legal entrances.
 
-### Slice 3 — Actual player movement (separate approval gate)
-- Design a BP35/BP37-owned movement lifecycle: current position, selected route, next leg, movement ticks, interruption, rerouting, arrival and history.
-- Reuse existing route planning; do not duplicate the graph or create a second simulation clock.
-- Test pause/absence rules, replay, interruption, position integrity and persistence before enabling travel in the live game.
+### Slice 3 — Actual player movement (requested 12 December 2026; implementation in progress)
+- Design and implement a BP35/BP37-owned movement lifecycle: current position, selected route, next leg, movement ticks, interruption, rerouting, arrival and history.
+- Reuse the structured BP02 route plan and existing BP37 `RetirementTickCoordinator`; do not duplicate the graph, create a second clock, or create a parallel movement table.
+- Persist journey state and current position in the existing append-only `sw_core.simulation_event` stream. Each completed road segment is recorded as metadata on the same `CLOCK_ADVANCE` event that commits its tick. Journey start/stop/completion use one typed `PLAYER_ROAD_JOURNEY_STATE_CHANGED` event.
+- Initial Point A establishes the player's starting junction only when no position exists. After that, Point A must equal the last committed position; travel cannot teleport.
+- One completed road segment consumes one BP37 tick (one fictional minute). A command processes at most 25 segments; longer routes remain resumable at the last committed junction. This is a discrete gameplay rule, not a speed model or ETA.
+- Paused/absent runtime state prevents movement. A due NPC/simulation task failure preserves any already committed movement and tick; the player can continue after the task is resolved.
+- Stopping preserves the last completed junction. Rerouting is performed from that current junction. Movement history remains append-only in the event stream.
+- Car and walking modes use the existing BP02 graph constraints. No vehicle ownership/inventory, live traffic, closures, physical accessibility or ETA is introduced.
+- The event type and narrowly scoped `player.command.travel` permission are prepared in [proposal 0284](../../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql). No Neon write or production migration has been applied.
+- Test pause/absence rules, replay, interruption, position integrity, persistence, authorization and browser interaction before enabling travel in the live game.
 
 ## 5. Acceptance principles
 
