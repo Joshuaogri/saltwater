@@ -87,7 +87,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - Paused/absent runtime state prevents movement. A due NPC/simulation task failure preserves any already committed movement and tick; the player can continue after the task is resolved.
 - Stopping preserves the last completed junction. Rerouting is performed from that current junction. Movement history remains append-only in the event stream.
 - Car and walking modes use the existing BP02 graph constraints. No vehicle ownership/inventory, live traffic, closures, physical accessibility or ETA is introduced.
-- The event type and narrowly scoped `player.command.travel` permission are prepared in [proposal 0284](../../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql). No Neon write or production migration has been applied.
+- The event type and narrowly scoped `player.command.travel` permission are prepared in [proposal 0284](../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql). No Neon write or production migration has been applied.
 - Test pause/absence rules, replay, interruption, position integrity, persistence, authorization and browser interaction before enabling travel in the live game.
 
 ## 5. Acceptance principles
