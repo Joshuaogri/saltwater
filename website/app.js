@@ -16,30 +16,39 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   marker=document.createElementNS(ns,"g");
   marker.setAttribute("id","sw-player-road-car");
   marker.setAttribute("pointer-events","none");
-  marker.setAttribute("aria-label","Player car");
+  marker.setAttribute("aria-label","Player car — live road position");
+  marker.setAttribute("style","filter:drop-shadow(0 3px 5px #07131dcc)");
   const body=document.createElementNS(ns,"rect");
-  body.setAttribute("x","-39");body.setAttribute("y","-19");
-  body.setAttribute("width","78");body.setAttribute("height","38");
-  body.setAttribute("rx","11");body.setAttribute("fill","#173b52");
-  body.setAttribute("stroke","#ffffff");body.setAttribute("stroke-width","5");
+  body.setAttribute("x","-72");body.setAttribute("y","-36");
+  body.setAttribute("width","144");body.setAttribute("height","72");
+  body.setAttribute("rx","20");body.setAttribute("fill","#123f58");
+  body.setAttribute("stroke","#ffffff");body.setAttribute("stroke-width","10");
   marker.appendChild(body);
   const cabin=document.createElementNS(ns,"rect");
-  cabin.setAttribute("x","-15");cabin.setAttribute("y","-14");
-  cabin.setAttribute("width","30");cabin.setAttribute("height","28");
-  cabin.setAttribute("rx","7");cabin.setAttribute("fill","#9bd6df");
-  cabin.setAttribute("stroke","#ffffff");cabin.setAttribute("stroke-width","3");
+  cabin.setAttribute("x","-27");cabin.setAttribute("y","-27");
+  cabin.setAttribute("width","54");cabin.setAttribute("height","54");
+  cabin.setAttribute("rx","12");cabin.setAttribute("fill","#9bd6df");
+  cabin.setAttribute("stroke","#ffffff");cabin.setAttribute("stroke-width","6");
   marker.appendChild(cabin);
-  for(const [x,y] of [[-27,-22],[15,-22],[-27,14],[15,14]]){
+  for(const [x,y] of [[-52,-42],[30,-42],[-52,34],[30,34]]){
    const wheel=document.createElementNS(ns,"rect");
    wheel.setAttribute("x",String(x));wheel.setAttribute("y",String(y));
-   wheel.setAttribute("width","12");wheel.setAttribute("height","8");
-   wheel.setAttribute("rx","3");wheel.setAttribute("fill","#17252d");
+   wheel.setAttribute("width","22");wheel.setAttribute("height","16");
+   wheel.setAttribute("rx","5");wheel.setAttribute("fill","#17252d");
+   wheel.setAttribute("stroke","#ffffff");wheel.setAttribute("stroke-width","2");
    marker.appendChild(wheel);
   }
   const roof=document.createElementNS(ns,"path");
-  roof.setAttribute("d","M-8,-9 L8,-9 L8,9 L-8,9 Z");
-  roof.setAttribute("fill","#d9f2f1");roof.setAttribute("opacity",".8");
+  roof.setAttribute("d","M-13,-20 L13,-20 L13,20 L-13,20 Z");
+  roof.setAttribute("fill","#e6fbff");roof.setAttribute("opacity",".9");
   marker.appendChild(roof);
+  for(const x of [-48,48]){
+   const light=document.createElementNS(ns,"circle");
+   light.setAttribute("cx",String(x));light.setAttribute("cy","0");
+   light.setAttribute("r","7");light.setAttribute("fill","#ffd98a");
+   light.setAttribute("stroke","#ffffff");light.setAttribute("stroke-width","2");
+   marker.appendChild(light);
+  }
   geometry.appendChild(marker);
  }
  const pointFor=nodeRef=>{
