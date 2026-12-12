@@ -921,7 +921,6 @@ def create_postgres_player_application(
             tick_coordinator=retirement_tick_coordinator,
             reader=PostgresPlayerRoadTravelReader(connect),
             person_id=profile.officer_person_id,
-            actor_ref=f"player:{profile.player_id}",
         )
     social_context = None
     if bp36_credential_for_player is not None:
