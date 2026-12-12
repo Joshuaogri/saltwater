@@ -872,3 +872,16 @@ BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcom
 
 **BP10 IMPLEMENTATION COMPLETE.** The 56 interface passes certify BP10's own boundary only; they do not claim that receiving divisions' downstream work is complete. No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints correctly remain fail-closed. Direct canonical BP02 road-node routes remain usable. The Neon default production branch remains untouched; the separate game-runtime branch now has the BP10 connector mechanism, but no unreviewed access-point mapping has been approved or inserted.
 
+
+
+### 2026-12-12 live runtime access-point evidence review
+
+A read-only review of the game-runtime Neon branch confirms that the BP10 connector mechanism is installed, but there is still no source-backed access-point approval suitable for registration. The 2,948 BP02 access-point records break down as follows:
+
+- 1,753 `UNREVIEWED_BUILDING_BOUNDARY_CANDIDATE` records with `UNREVIEWED_PROXIMITY_ONLY_NOT_A_CONFIRMED_ROUTE` road links;
+- 1,191 `UNREVIEWED_RELOCATED_BUILDING_BOUNDARY_CANDIDATE` records with the same unreviewed road-link status;
+- 4 additional building-boundary candidates classified as road-reserve-proximity connections, also unreviewed.
+
+Across all 2,948 records, access type and candidate type remain unclassified/unknown, confidence is estimated, and access modes, control type, availability, accessibility and emergency-egress states are not assessed. Candidate distances range from 3.6 m to 667.4 m; proximity is not proof of a usable route, physical entrance, or legal right of access. The source references identify generated BP04 design records, not a verified field inspection or legal-access instrument.
+
+This does not contradict BP04's earlier structural acceptance of stable, spatially located, effective-dated access locators or the five frontage geometry dispositions. Those checks establish data identity/spatial treatment; they do not establish that every candidate is a real entrance or that a vehicle/person may lawfully use it. The BP10 resolver therefore remains fail-closed and the live connector table remains empty until an actual review supplies the physical-entry evidence and BP30 authority pair. No access-point data or approval was written during this review.
