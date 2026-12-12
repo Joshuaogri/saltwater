@@ -222,6 +222,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
             kernel=kernel, navigation=navigation, tick_coordinator=coordinator,
             reader=reader, person_id=3,
         )
+        kernel.coordinator = coordinator
         return service, reader, kernel
 
     def test_start_moves_over_canonical_segments_and_completes_at_destination(self):
@@ -236,7 +237,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
         self.assertEqual(snapshot.state, "completed")
         self.assertEqual(kernel.world_tick, 2)
         self.assertEqual(reader.latest_position(3)[0], "NODE-2")
-        movement = coordinator.metadata[0]["attributes"]["bp03_movement"]
+        movement = kernel.coordinator.metadata[0]["attributes"]["bp03_movement"]
         self.assertEqual(movement["travel_mode"], "driving")
         self.assertEqual(movement["from_location_ref"], "NODE-A")
         self.assertEqual(movement["to_location_ref"], "NODE-1")
