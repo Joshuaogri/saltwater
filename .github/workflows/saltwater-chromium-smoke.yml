@@ -46,7 +46,7 @@ jobs:
 
           try {
             await page.setExtraHTTPHeaders({ "Cache-Control": "no-cache" });
-            const response = await page.goto('https://joshuaogri.github.io/saltwater/?v=universal-location-search-20261211#console', {
+            const response = await page.goto('https://saltwater-player-website.onrender.com/?v=universal-location-search-20261211#console', {
               waitUntil: 'domcontentloaded',
               timeout: 45000
             });
@@ -180,7 +180,7 @@ jobs:
             }
             // Start the fresh unauthenticated page at the sign-in route while
             // retaining the separately saved last-workspace resume point.
-            await page.goto("https://joshuaogri.github.io/saltwater/?v=resume-smoke-" + Date.now() + "#console", {
+            await page.goto("https://saltwater-player-website.onrender.com/?v=resume-smoke-" + Date.now() + "#console", {
               waitUntil: "domcontentloaded",
               timeout: 45000
             });
