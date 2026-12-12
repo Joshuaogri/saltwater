@@ -23,6 +23,7 @@ class BP08RosterPlanScheduleHandler:
         self._limit = max_plans_per_tick
         self._authorize_bp42: Callable[[str, str, str], bool] | None = None
         self.last_published: tuple[str, ...] = ()
+        self.last_availability = "available"
         self.last_waiting: tuple[str, ...] = ()
         self.last_shortfalls: tuple[tuple[Any, ...], ...] = ()
         self.last_repaired_assignments: tuple[str, ...] = ()
@@ -55,6 +56,19 @@ class BP08RosterPlanScheduleHandler:
             self._require_bp42()
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    cur.execute("SELECT to_regclass('sw_police.duty_roster_plan') IS NOT NULL")
+                    if not cur.fetchone()[0]:
+                        # No BP08 roster-plan relation means this runtime has
+                        # no canonical plans to publish. Keep the recurring
+                        # Director schedule healthy without inventing roster data.
+                        self.last_availability = "unavailable"
+                        self.last_published = ()
+                        self.last_waiting = ()
+                        self.last_shortfalls = ()
+                        self.last_repaired_assignments = ()
+                        self.last_attendance = ()
+                        return ScheduleExecutionResult(True)
+                    self.last_availability = "available"
                     cur.execute(
                         """
                         SELECT p.roster_plan_id, p.unit_id
