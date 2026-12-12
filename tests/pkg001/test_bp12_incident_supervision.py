@@ -233,6 +233,28 @@ class FailingConnection:
         return FailingCursor()
 
 
+class PsycopgUndefinedTableError(Exception):
+    pgcode = "42P01"
+
+
+class PsycopgFailingCursor:
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def execute(self, *args):
+        raise PsycopgUndefinedTableError("relation sw_incident.incident does not exist")
+
+
+class PsycopgFailingConnection:
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def cursor(self):
+        return PsycopgFailingCursor()
+
+
 class BP12OptionalSchemaTests(unittest.TestCase):
     def test_missing_bp12_relations_report_unavailable_without_blocking_cycle(self):
         provider = PostgresBP12IncidentSupervisionProvider(FailingConnection)
