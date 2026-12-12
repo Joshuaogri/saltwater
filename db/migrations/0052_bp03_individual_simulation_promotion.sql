@@ -19,8 +19,14 @@ BEGIN
   OR to_regclass('sw_people.person_relevance_promotion') IS NOT NULL THEN
   RAISE EXCEPTION 'BP03 simulation promotion relations already exist; reconcile before migration 0052';
  END IF;
- IF EXISTS(SELECT 1 FROM sw_people.person) THEN
-  RAISE EXCEPTION 'BP03 simulation promotion must be installed before canonical person imports or recruit creation';
+ IF EXISTS (
+  SELECT 1 FROM sw_people.person p
+  LEFT JOIN sw_core.simulation_event e ON e.event_id=p.last_event_id
+  WHERE p.last_event_id IS NULL OR e.event_id IS NULL
+ ) OR EXISTS (
+  SELECT last_event_id FROM sw_people.person GROUP BY last_event_id HAVING count(*)>1
+ ) THEN
+  RAISE EXCEPTION 'existing canonical people need distinct, verifiable creation events before BP03 simulation-state backfill';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM information_schema.columns
   WHERE table_schema='sw_people' AND table_name='person' AND column_name='last_event_id')
@@ -108,6 +114,26 @@ $bp03_sim_init$;
 CREATE TRIGGER person_simulation_state_initialise
  AFTER INSERT ON sw_people.person
  FOR EACH ROW EXECUTE FUNCTION sw_people.initialise_person_simulation_state();
+
+-- Existing canonical people receive their initial low-detail state from the
+-- original person-created event; no world tick or person identity is changed.
+INSERT INTO sw_people.person_simulation_state(
+ person_id,detail_tier,tier_reason,effective_tick,last_event_id
+)
+SELECT p.person_id,0,'Registry identity created',e.world_tick,p.last_event_id
+FROM sw_people.person p
+JOIN sw_core.simulation_event e ON e.event_id=p.last_event_id
+ON CONFLICT(person_id) DO NOTHING;
+
+INSERT INTO sw_people.person_simulation_history(
+ event_id,person_id,prior_tier,new_tier,trigger_kind,trigger_ref,reason,actor_ref,effective_tick
+)
+SELECT p.last_event_id,p.person_id,NULL,0,'person_created',
+ COALESCE(p.source_ref,'person:'||p.person_id::text),
+ 'Initial registry processing tier','system:bp03',e.world_tick
+FROM sw_people.person p
+JOIN sw_core.simulation_event e ON e.event_id=p.last_event_id
+ON CONFLICT(event_id) DO NOTHING;
 
 CREATE FUNCTION sw_people.set_person_detail_tier(
  p_person_id integer,p_detail_tier smallint,p_trigger_kind text,p_trigger_ref text,
