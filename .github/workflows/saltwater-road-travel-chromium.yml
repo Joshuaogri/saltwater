@@ -41,8 +41,7 @@ jobs:
             }));
             await page.goto('https://saltwater-player-website.onrender.com/#console',{waitUntil:'domcontentloaded',timeout:45000});
             await page.locator('#view').waitFor({state:'attached',timeout:15000});
-            await page.waitForFunction(()=>document.querySelector('#view')?.children.length>0,{timeout:20000});
-            await page.waitForTimeout(500);
+            await page.waitForTimeout(2500);
             const boot=await page.evaluate(()=>({url:location.href,title:document.title,viewText:document.querySelector('#view')?.innerText?.slice(0,500),formCount:document.querySelectorAll('#player-signin-form').length,script:[...document.scripts].map(x=>x.src).filter(Boolean)}));
             console.log('ROAD-TRAVEL-BOOT '+JSON.stringify(boot));
             if(!boot.formCount)throw new Error('Player sign-in form missing after app render: '+JSON.stringify({boot,errors}));
