@@ -1,4 +1,4 @@
-"""Evidence-gated BP10 access-point to canonical BP02 road-node resolution."""
+"""BP10 game-world-authorised access-point to canonical BP02 road-node resolution."""
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -9,10 +9,13 @@ class PatrolAccessConnectorError(RuntimeError):
 
 
 class PostgresPatrolAccessNodeResolver:
-    """Resolve only explicitly approved, physically and legally verified links.
+    """Resolve only explicitly approved BP02 connectors.
 
-    Candidate geometry, nearest-road proximity and address identity are never
-    treated as an operational connector. BP02 remains the source of node IDs.
+    The database accepts either verified operational evidence or the explicit
+    PLAYER_GAMEWORLD_APPROVAL state. The latter is fictional game authority,
+    not a claim of real-world physical inspection or legal access. Candidate
+    geometry and proximity alone are never operational connectors. BP02 remains
+    the source of node IDs.
     """
 
     def __init__(self, connect: Callable[[], Any]):
@@ -85,5 +88,5 @@ class PostgresPatrolAccessNodeResolver:
             raise
         except Exception as exc:
             raise PatrolAccessConnectorError(
-                "No approved, physically verified and legally authorised access connector is available."
+                "No approved BP02 access connector is available for this game-world location."
             ) from exc
