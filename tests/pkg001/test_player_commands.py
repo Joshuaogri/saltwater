@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "navigate", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
+            "back", "where", "find", "inspect", "navigate", "travel", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -31,7 +31,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             self.assertEqual(item.permission_action, expected_action)
             self.assertTrue(item.argument_grammar)
             self.assertIsInstance(item.classification, CommandClass)
-            self.assertFalse(item.may_advance_time)
+            self.assertEqual(item.may_advance_time, item.token == "travel")
 
     def test_academy_staff_command_accepts_optional_exact_staff_reference(self):
         self.assertTrue(parse_player_command("academy staff").ok)
@@ -73,7 +73,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "navigate", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case", "travel"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -81,7 +81,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
                 if item.classification == classification
             }
             self.assertEqual(actual, tokens)
-        self.assertTrue(all(not item.may_advance_time for item in COMMAND_CATALOGUE))
+        self.assertEqual({item.token for item in COMMAND_CATALOGUE if item.may_advance_time}, {"travel"})
         self.assertTrue(all(not item.confirmation_required for item in COMMAND_CATALOGUE))
 
     def test_international_input_is_preserved_without_guessing(self):
@@ -92,7 +92,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "navigate", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
+            if token in {"workspace", "find", "inspect", "navigate", "travel", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -104,6 +104,15 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command('navigate road "Crown Street"').ok)
         self.assertTrue(parse_player_command("navigate car NODE-A NODE-B").ok)
         self.assertTrue(parse_player_command("navigate walk ACCESS-A ACCESS-B").ok)
+        journey_id = "f9d4dcb3-3d8e-4b54-a6bb-8b2b45c2f97a"
+        self.assertTrue(parse_player_command("travel status").ok)
+        self.assertTrue(parse_player_command(f"travel start car NODE-A NODE-B {journey_id}").ok)
+        self.assertTrue(parse_player_command(f"travel continue {journey_id}").ok)
+        self.assertTrue(parse_player_command(f"travel stop {journey_id}").ok)
+        self.assertFalse(parse_player_command(f"travel start bicycle NODE-A NODE-B {journey_id}").ok)
+        self.assertFalse(parse_player_command("travel start car NODE-A NODE-B not-a-uuid").ok)
+        self.assertFalse(parse_player_command("travel continue not-a-uuid").ok)
+        self.assertFalse(parse_player_command("travel start car NODE-A").ok)
         self.assertFalse(parse_player_command("navigate bicycle NODE-A NODE-B").ok)
         self.assertFalse(parse_player_command('navigate road "').ok)
         self.assertFalse(parse_player_command("navigate car NODE-A").ok)
@@ -324,6 +333,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             ("inspect person P-1", ParseErrorCode.INVALID_VALUE),
             ("navigate", ParseErrorCode.INVALID_ARGUMENT_COUNT),
             ("navigate bike NODE-A NODE-B", ParseErrorCode.INVALID_VALUE),
+            ("travel start bicycle NODE-A NODE-B f9d4dcb3-3d8e-4b54-a6bb-8b2b45c2f97a", ParseErrorCode.INVALID_VALUE),
         )
         for command, expected in cases:
             with self.subTest(command=command):
