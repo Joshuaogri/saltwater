@@ -908,3 +908,10 @@ When every rule passes, the service records the evidence-backed review outcome a
 The deterministic policy engine is implemented in `runtime/bp10_access_point_review.py` with focused tests in `tests/test_bp10_access_point_review.py`. It reviews every supplied candidate, returns stable reason codes, rejects duplicate IDs, produces a reproducible batch summary, and marks a record `AUTO_APPROVAL_READY` only when physical inspection, legal instrument, traversable route evidence, current source facts and a matching active BP30 standing delegation are all present. It does not itself write an approval or connector; the next integration step is a durable review/exception queue and a BP30-authorised execution adapter. No live Neon data was changed.
 
 Validation: GitHub Actions compile and BP10 patrol-operations fast-feedback jobs passed on the implementation commit. The overall Saltwater fast-feedback workflow had a separate BP12 incident-command failure (six existing emergency-override tests rejected approvals without bounded expiry); this is outside BP10 and was not changed as part of this task.
+
+
+### Durable automated review queue — implementation checkpoint, 2026-12-12
+
+Added proposal `db/proposals/0194_bp10_access_point_review_queue.sql` defining an append-only review ledger, a latest-outcome NPC exception queue, and a latest-outcome automatic-approval-ready queue. The proposal deliberately grants no direct table access to player command/read-only roles. Added structural SQL acceptance checks in `tests/pkg001/bp10_access_point_review_queue_acceptance.sql`. The deterministic reviewer now accepts either a release-scoped standing BP30 delegation or an access-point-scoped delegation, while requiring the reference to match the release or exact access point respectively.
+
+**Not yet live:** proposal 0194 has not been applied to Neon. The durable worker adapter, secure worker identity/permissions, and end-to-end invocation of the existing BP30 connector registration function remain to be implemented and tested before enabling scheduled/runtime processing. No Neon data or schema was changed in this checkpoint.
