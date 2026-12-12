@@ -94,10 +94,10 @@ function mapPage(){
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
  note("Map authority and limitations","This is a read-only visualisation of accepted fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
- '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Select Point A and Point B by clicking two BP02 junctions, or search a road name. Authenticated route preview is available; it does not move the player or advance time.</p></div><span class="eyebrow">BP02 · ROUTE SELECTION</span></div>'+
+ '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Select a starting junction and destination by clicking junctions on the map, or search a road name to load its exact BP02 junction choices. Route preview remains read-only until the authenticated travel service is connected.</p></div><span class="eyebrow">BP02 · ROUTE SELECTION</span></div>'+
   '<div class="road-location-lookup"><label for="road-location-query">Choose a road from the city atlas</label><div><input id="road-location-query" type="search" minlength="2" maxlength="120" placeholder="Search/select a named road"><button type="button" class="quiet-btn" id="road-location-find">Find junctions</button></div><div id="road-location-status" class="record-search-status" role="status">Click a junction on the map to set Point A, then click another junction to set Point B. Road search remains available.</div><div id="road-location-choices" class="road-location-choices"></div></div>'+
   '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin junction / approved access-point ID</label><input id="road-navigation-origin" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><label for="road-navigation-destination">Destination junction / approved access-point ID</label><input id="road-navigation-destination" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><datalist id="road-navigation-node-list"></datalist><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
-  '<div id="road-player-position" class="record-search-status" role="status">Sign in to load your saved player position.</div><div id="road-navigation-status" class="record-search-status" role="status">Route preview checks the accepted BP02 graph. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
+  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
   '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">A route preview is not driving. Actual movement will be a separate simulation feature.</span></div>';
 }
 function propertyPage(){
@@ -269,29 +269,6 @@ async function findRoadJunctions(query){
   status.textContent=nodes.length+" exact BP02 junction nodes found for "+query.trim()+". Select any two as route endpoints.";
  }catch(error){status.textContent=error.message||"Road junction lookup unavailable.";if(/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console")}}
 }
-async function loadPlayerRoadPosition(){
- const target=$("road-player-position");
- if(!target)return;
- if(!playerCredential){target.textContent="Sign in to load your saved player position.";return}
- target.textContent="Loading your saved player position…";
- try{
-  const response=await fetch(PLAYER_API+"/api/player/road-navigation/position",{
-   method:"GET",headers:{"Accept":"application/json","Authorization":"Bearer "+playerCredential}
-  });
-  const data=await response.json();
-  if(!response.ok||!data.ok)throw new Error(data.detail||data.message||"Player position unavailable.");
-  if(data.movement_history_ready===false){
-   target.textContent="Saved player position unavailable: BP03 movement history is not installed on this runtime branch.";
-   return;
-  }
-  target.textContent=data.position_ref
-   ?"Saved player position: "+data.position_ref+" · tick "+data.position_tick+" · world tick "+data.world_tick+"."
-   :"Saved player position: not set yet · world tick "+data.world_tick+".";
- }catch(error){
-  target.textContent=error.message||"Player position unavailable.";
-  if(error&&/401|session|sign in/i.test(error.message||"")){playerCredential=null;go("console");}
- }
-}
 async function runRoadNavigation(event){
  if(event)event.preventDefault();
  const mode=$("road-navigation-mode").value,origin=$("road-navigation-origin").value.trim(),destination=$("road-navigation-destination").value.trim();
@@ -300,14 +277,14 @@ async function runRoadNavigation(event){
  if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
  status.textContent="Checking the accepted BP02 graph and resolving both endpoints…";results.textContent="";
  try{
-  const response=await fetch(PLAYER_API+"/api/player/road-navigation/preview",{
+  const response=await fetch(PLAYER_API+"/api/player/command",{
    method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},
-   body:JSON.stringify({mode,origin_ref:origin,destination_ref:destination})
+   body:JSON.stringify({command_text:"navigate "+mode+" "+origin+" "+destination})
   });
   const data=await response.json();
-  if(!response.ok||!data.ok)throw new Error(data.detail||data.message||"Road route preview unavailable.");
-  status.textContent="Route preview returned · BP02 · read only · world tick "+data.world_tick+".";
-  renderPagedText(results,status,data.preview||"No route details were returned.");
+  if(!response.ok||!data.ok)throw new Error(data.message||"Road route preview unavailable.");
+  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";
+  renderPagedText(results,status,data.message||"No route details were returned.");
  }catch(error){
   status.textContent=error.message||"Road route preview unavailable.";
   renderPagedText(results,status,"No journey was started and no game time advanced.");
@@ -895,7 +872,7 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map"){setupMap();setupMapSearch();setupUniversalLocationSearch();setupCityExplorerIndex();}
   if(p==="property"){const form=$("property-explorer-form");if(form)form.onsubmit=e=>{e.preventDefault();runPropertyExplorerLookup("find")};const inspect=$("property-explorer-inspect");if(inspect)inspect.onclick=()=>runPropertyExplorerLookup("inspect");}
-  if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;const find=$("road-location-find");if(find)find.onclick=()=>findRoadJunctions($("road-location-query").value);const query=$("road-location-query");if(query)query.onchange=()=>findRoadJunctions(query.value);if(playerCredential)loadPlayerRoadPosition();}
+  if(p==="map"){const form=$("road-navigation-form");if(form)form.onsubmit=runRoadNavigation;const find=$("road-location-find");if(find)find.onclick=()=>findRoadJunctions($("road-location-query").value);const query=$("road-location-query");if(query)query.onchange=()=>findRoadJunctions(query.value);}
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
  if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
  if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
