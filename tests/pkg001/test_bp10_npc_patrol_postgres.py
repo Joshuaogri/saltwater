@@ -14,9 +14,10 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         reader.bind_bp42(authorize or (lambda action, resource, purpose: True))
         return reader
 
-    def connection(self, fetchone_values=(), fetchall_values=(), deployment_schema=True):
+    def connection(self, fetchone_values=(), fetchall_values=(), deployment_schema=None):
         cur = MagicMock()
-        cur.fetchone.side_effect = [deployment_schema, *list(fetchone_values)]
+        values = list(fetchone_values)
+        cur.fetchone.side_effect = ([deployment_schema, *values] if deployment_schema is not None else values)
         cur.fetchall.return_value = list(fetchall_values)
         cursor_cm = MagicMock()
         cursor_cm.__enter__.return_value = cur
@@ -40,7 +41,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
                    personnel_id, 7001, True, True, "general_patrol", ["patrol", "first_response"])
         plan_id, beat_id = uuid4(), uuid4()
         factory, cur = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "high",
-                                                      ["AP-01"], "Visible patrol")])
+                                                      ["AP-01"], "Visible patrol")], deployment_schema=True)
         reader = self.bind(PostgresNPCPatrolInputReader(
             factory, lambda origin, checkpoints, tick, unit_type: origin == "NODE-01" and unit_type == "general_patrol"
         ))
@@ -62,14 +63,14 @@ class NPCPatrolPostgresTests(unittest.TestCase):
                    personnel_id, 7001, True, True, "general_patrol", ["patrol"])
         plan_id, beat_id = uuid4(), uuid4()
         factory, _ = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "routine",
-                                                    ["AP-UNKNOWN"], "Patrol")])
+                                                    ["AP-UNKNOWN"], "Patrol")], deployment_schema=True)
         reader = self.bind(PostgresNPCPatrolInputReader(factory, lambda *args: False))
         snapshot = reader(3)
         self.assertFalse(snapshot["opportunities"][0].route_feasible)
         self.assertEqual(reader.last_context, {})
 
     def test_no_authoritative_npc_candidate_keeps_officer_unavailable(self):
-        factory, _ = self.connection([None])
+        factory, _ = self.connection([None], deployment_schema=True)
         snapshot = self.bind(PostgresNPCPatrolInputReader(factory, lambda *args: True))(2)
         self.assertFalse(snapshot["officer_present"])
         self.assertEqual(snapshot["opportunities"], [])
@@ -85,7 +86,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         deployment_id, personnel_id = uuid4(), uuid4()
         officer = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority-1",
                    personnel_id, 7001, True, True, "general_patrol", ["patrol"])
-        factory, _ = self.connection([officer], [])
+        factory, _ = self.connection([officer], [], deployment_schema=True)
         reader = self.bind(
             PostgresNPCPatrolInputReader(factory, lambda *args: True),
             authorize=lambda action, resource, purpose: resource != "person:7001",
