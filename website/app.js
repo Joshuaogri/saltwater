@@ -132,7 +132,6 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
  marker.setAttribute("visibility",to?"visible":"hidden");
  marker.setAttribute("opacity",to?"1":"0");
  marker.setAttribute("data-position",position);
- const roadLayer=svg.querySelector("#layer-roads")||geometry;
  if(marker.parentNode!==roadLayer)roadLayer.appendChild(marker);
  if(mapState){
   mapState.textContent=to?"CONNECTED MAP LOADED · YOUR CAR AT "+position:"CONNECTED MAP LOADED · CAR POSITION NOT FOUND: "+position;
