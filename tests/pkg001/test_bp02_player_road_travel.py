@@ -143,7 +143,7 @@ class FakeConnection:
 
 class PlayerRoadTravelMigrationTests(unittest.TestCase):
     def test_bp02_travel_domain_migration_is_small_idempotent_and_adds_no_schema_objects(self):
-        sql = Path("db/domain-migrations/bp02/0004_player_road_travel_event_contract.sql").read_text()
+        sql = Path("db/proposals/0284_bp02_player_road_travel_event_contract.sql").read_text()
         upper = sql.upper()
         self.assertIn("INSERT INTO SW_CORE.EVENT_TYPE", upper)
         self.assertIn("INSERT INTO SW_AUTH.PERMISSION_GRANT", upper)
