@@ -63,6 +63,9 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
         raise ValueError("--allow-production is valid only for neondb")
 
     plan = migration_plan()
+    if through_version is not None and not 1 <= through_version <= len(plan):
+        raise ValueError(f"--through-version must be between 1 and {len(plan)}")
+    selected_plan = plan if through_version is None else plan[:through_version]
     conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
     try:
         exists = conn.execute(
@@ -75,13 +78,15 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
             ).fetchall()
         if len(rows) > len(plan):
             raise RuntimeError(f"BP02 migration ledger is ahead of source: {rows!r}")
+        if len(rows) > len(selected_plan):
+            raise RuntimeError(f"BP02 migration ledger is already beyond requested version {through_version}: {rows!r}")
         for expected, recorded in zip(plan, rows):
             wanted = (expected["version"], expected["migration_name"], expected["checksum_sha256"])
             if recorded != wanted:
                 raise RuntimeError(f"BP02 migration ledger mismatch: expected {wanted!r}, found {recorded!r}")
 
         applied = []
-        for migration in plan[len(rows):]:
+        for migration in selected_plan[len(rows):]
             with conn.transaction():
                 conn.execute(_migration_body(migration["path"]))
                 conn.execute(
@@ -99,7 +104,8 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
         return {
             "status": "applied" if applied else "already_applied",
             "applied_migrations": applied,
-            "current_version": len(plan),
+            "current_version": len(rows) + len(applied),
+            "pending_migrations": [item["migration_name"] for item in plan[len(rows) + len(applied):]],
             "migration_checksums": [
                 {key: value for key, value in row.items() if key != "path"} for row in plan
             ],
