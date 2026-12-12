@@ -100,6 +100,43 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                     """,
                     (action, resource, purpose, principal_id, policy_version),
                 )
+            # BP36 linked-record reads are separately authorised by BP42.
+            # Seed only the exact disposable source/person/household references
+            # exercised by this integration lifecycle; recording grants do not
+            # implicitly confer permission to read linked identities.
+            linked_reads = [
+                (f"source:bp36:integration:household-source:{suffix}", "social_context_household_source"),
+                (f"source:bp36:integration:membership-source:{suffix}", "social_context_membership_source"),
+                (f"source:bp36:integration:membership-end-source:{suffix}", "social_context_membership_source"),
+                (f"source:bp36:integration:membership-rejoin-source:{suffix}", "social_context_membership_source"),
+                (f"source:bp36:integration:relationship-source:{suffix}", "social_context_relationship_source"),
+                (f"source:bp36:integration:relationship-verify-source:{suffix}", "social_context_relationship_source"),
+                (f"source:bp36:integration:relationship-dispute-source:{suffix}", "social_context_relationship_source"),
+                (f"person:{person_ids[0]}", "social_context_membership_source"),
+                (f"person:{person_ids[0]}", "social_context_relationship_party"),
+                (f"person:{person_ids[1]}", "social_context_relationship_party"),
+                ("household:*", "social_context_membership_source"),
+            ]
+            for resource, purpose in linked_reads:
+                conn.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                    VALUES ('read',%s,%s,'allow',%s,%s,now()-interval '1 minute')
+                    """,
+                    (resource, purpose, principal_id, policy_version),
+                )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.permission_grant
+                  (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                VALUES ('social_context.relationship.read_classified',
+                        'relationship:*/visibility:restricted',
+                        'social_context_classified_access','allow',%s,%s,
+                        now()-interval '1 minute')
+                """,
+                (principal_id, policy_version),
+            )
             conn.execute(
                 """
                 INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
