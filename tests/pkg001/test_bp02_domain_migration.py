@@ -10,9 +10,10 @@ from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migr
 class BP02DomainMigrationTests(unittest.TestCase):
     def test_migrations_are_ordered_and_independent_of_global_bp04(self):
         plan = migration_plan()
-        self.assertEqual([row["version"] for row in plan], [1, 2])
+        self.assertEqual([row["version"] for row in plan], [1, 2, 3])
         self.assertEqual(plan[0]["migration_name"], "0001_source_archive")
         self.assertEqual(plan[1]["migration_name"], "0002_operational_geography")
+        self.assertEqual(plan[2]["migration_name"], "0003_runtime_identity_bridge")
         for path in MIGRATIONS:
             sql = path.read_text(encoding="utf-8").lower()
             self.assertIn("sw_geo.bp02_schema_migration", (MIGRATIONS[0].read_text(encoding="utf-8")).lower())
@@ -66,6 +67,40 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
             (self.root / "data/geography/saltwater-geography-v1.json")
             .read_text(encoding="utf-8")
         )
+        self.runtime_bridge = (
+            self.root / "db/domain-migrations/bp02/0003_runtime_identity_bridge.sql"
+        ).read_text(encoding="utf-8")
+
+
+    def test_runtime_identity_bridge_is_additive_and_independent(self):
+        sql = self.runtime_bridge.lower()
+        self.assertIn("create table sw_runtime.bp02_identity_map", sql)
+        self.assertIn("create function sw_runtime.resolve_bp02_location", sql)
+        self.assertIn("sw_geo.bp02_release", sql)
+        self.assertIn("sw_geo.entity", sql)
+        self.assertIn("sw_geo.version", sql)
+        self.assertIn("a.record->>'parcel_id'", sql)
+        self.assertNotIn("a.parcel_source_id", sql)
+        for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
+            self.assertNotIn(forbidden, sql)
+        self.assertIn("production_seed_approved is true", sql)
+        self.assertIn("ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10", sql)
+        self.assertIn("expected %, got %", sql)
+        self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
+        self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
+
+    def test_runtime_bridge_uses_existing_bp02_identity_kinds(self):
+        sql = self.runtime_bridge
+        for contract in (
+            "SELECT 'bp02_district',d.source_id,d.source_id,3,",
+            "SELECT 'bp02_neighbourhood',n.source_id,n.source_id,4,",
+            "SELECT 'bp02_road',r.source_id,r.source_id,7,",
+        ):
+            self.assertIn(contract, sql)
+        self.assertIn("'bp02_parcel',p.source_id,'bp02:bp02_parcel:'||p.source_id,6,", sql)
+        self.assertIn("'bp02_address',a.source_id,'bp02:bp02_address:'||a.source_id,11,", sql)
+        self.assertIn("GRANT SELECT ON sw_runtime.bp02_identity_map TO sw_game_readonly", sql)
+        self.assertIn("GRANT EXECUTE ON FUNCTION sw_runtime.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command", sql)
 
     def test_runtime_bridge_reuses_all_74_canonical_district_neighbourhood_and_road_ids(self):
         expected_kinds = {"DISTRICT": 3, "NEIGHBOURHOOD": 4, "ROAD": 7}
