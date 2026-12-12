@@ -344,8 +344,6 @@ async function loadRoadTravelStatus(){
     ?"Saved player position: "+roadTravelState.currentPosition+". Select a destination and start a new journey."
     :"Travel is enabled. Select Point A and Point B, preview the route, then travel.";
   }
-  const results=$("road-travel-results");
-  if(results)results.textContent=message;
  }catch(error){
   roadTravelState={enabled:false,journeyId:null,state:null,currentPosition:null};
   status.textContent=/access denied|not authorised|not authorized/i.test(error.message||"")
