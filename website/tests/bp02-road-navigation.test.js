@@ -19,5 +19,5 @@ test("map preview and saved position use the authenticated player API", () => {
   assert.match(app, /\/api\/player\/road-navigation\/position/);
   assert.match(app, /Authorization/);
   assert.match(app, /playerCredential/);
-  assert.match(html, /id="road-navigation-form"/);
+  assert.match(app, /id="road-navigation-form"/);
 });
