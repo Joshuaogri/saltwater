@@ -89,15 +89,20 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('#road-navigation-status')?.textContent.includes('Route preview returned'));
             await page.locator('#road-navigation-travel').click();
             await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
+            const beforeMove=await page.locator('#map-image').evaluate(obj=>{const r=obj.contentDocument.querySelector('#sw-player-road-car').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
             await page.locator('#road-navigation-continue').click();
             await page.waitForFunction(()=>document.querySelector('#map-image')?.contentDocument?.querySelector('#sw-player-road-car animateMotion'),{timeout:10000});
             await page.waitForTimeout(450);
             const inMotion=await page.locator('#map-image').evaluate(obj=>{
               const car=obj.contentDocument.querySelector('#sw-player-road-car');
               const motion=car?.querySelector('animateMotion');
-              return {animation:Boolean(motion),duration:motion?.getAttribute('dur'),carVisible:getComputedStyle(car).visibility!=='hidden'};
+              const r=car.getBoundingClientRect();
+              return {animation:Boolean(motion),duration:motion?.getAttribute('dur'),carVisible:getComputedStyle(car).visibility!=='hidden',x:r.x+r.width/2,y:r.y+r.height/2};
             });
-            if(!inMotion.animation||!inMotion.carVisible) throw new Error('Car movement animation did not start: '+JSON.stringify(inMotion));
+            const movement=Math.hypot(inMotion.x-beforeMove.x,inMotion.y-beforeMove.y);
+            if(!inMotion.animation||!inMotion.carVisible||movement<5) throw new Error('Car did not visibly change position during animation: '+JSON.stringify({beforeMove,inMotion,movement}));
+            await page.evaluate(()=>window.scrollTo(0,0));
+            await page.waitForTimeout(150);
             await page.screenshot({path:'road-travel-car-in-motion.png',fullPage:false});
             await page.waitForFunction(()=>document.querySelector('#road-travel-status')?.textContent.includes('Saved player position: SWN-11-01'),{timeout:10000});
             const trail=await page.locator('#map-image').evaluate(obj=>{
@@ -113,7 +118,7 @@ jobs:
             console.log('PASS: Amber car visible at SWN-10-01 before departure.');
             console.log('PASS: Destination selector and route preview work.');
             console.log('PASS: Start and Continue complete a 500m mock journey.');
-            console.log('PASS: Car has a visible 2.6-second SVG movement animation; in-motion screenshot captured.');
+            console.log('PASS: Chromium measured visible car movement of '+movement.toFixed(1)+' screen pixels during the 2.6-second animation.');
             console.log('PASS: Amber car arrives at SWN-11-01 and cyan trail contains one travelled road segment.');
           } finally { await browser.close(); }
           NODE
