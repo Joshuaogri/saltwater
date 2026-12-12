@@ -95,6 +95,13 @@ jobs:
             if(!plannedRoute.segments||plannedRoute.origin!=='SWN-10-01'||plannedRoute.destination!=='SWN-11-01') throw new Error('GPS route was not drawn between selected endpoints: '+JSON.stringify(plannedRoute));
             await page.locator('#road-navigation-travel').click();
             await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
+            if(!(await page.locator('#road-navigation-stop').isVisible())) throw new Error('Stop control is not visible during an active journey');
+            await page.locator('#road-navigation-stop').click();
+            await page.locator('#road-navigation-travel').waitFor({state:'visible',timeout:10000});
+            const stoppedStatus=await page.locator('#road-travel-status').innerText();
+            if(!stoppedStatus.includes('Saved player position: SWN-10-01')) throw new Error('Stop did not preserve the last completed junction: '+stoppedStatus);
+            await page.locator('#road-navigation-travel').click();
+            await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
             const beforeMove=await page.locator('#map-image').evaluate(obj=>{const r=obj.contentDocument.querySelector('#sw-player-road-car').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
             await page.locator('#road-navigation-continue').click();
             await page.waitForFunction(()=>document.querySelector('#map-image')?.contentDocument?.querySelector('#sw-player-road-car animateMotion'),{timeout:10000});
@@ -136,7 +143,7 @@ jobs:
             console.log('PASS: Atlas labels and parcels are hidden; road network remains visible.');
             console.log('PASS: Amber car visible at SWN-10-01 before departure.');
             console.log('PASS: Destination selector and route preview work.');
-            console.log('PASS: Start and Continue complete a 500m mock journey.');
+            console.log('PASS: Start, Stop, restart and Continue preserve junction position and complete a 500m mock journey.');
             console.log('PASS: Chromium measured visible car movement of '+movement.toFixed(1)+' screen pixels during the 2.6-second animation.');
             console.log('PASS: Cyan trail draws progressively behind the car and only the completed road segment remains highlighted.');
           } finally { await browser.close(); }
