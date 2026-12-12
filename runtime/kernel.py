@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+import json
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
@@ -57,6 +58,15 @@ class Event:
     causation_id: int | None = None
     correlation_id: UUID | None = None
     idempotency_key: str | None = None
+    subject_kind: str | None = None
+    subject_id: int | None = None
+    source_ref: str | None = None
+    attributes: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.attributes, dict):
+            raise TypeError("event attributes must be a JSON object")
+        object.__setattr__(self, "attributes", dict(self.attributes))
 
 
 @dataclass(slots=True)
@@ -132,12 +142,23 @@ class InMemoryRuntimeStore:
                 self._append(Event(0, code, self.state.world_tick, self.state.world_tick))
             return self.snapshot()
 
+    @staticmethod
+    def _same_event(existing: Event, requested: Event) -> bool:
+        return (
+            existing.code == requested.code
+            and existing.subject_kind == requested.subject_kind
+            and existing.subject_id == requested.subject_id
+            and existing.source_ref == requested.source_ref
+            and existing.attributes == requested.attributes
+            and existing.correlation_id == requested.correlation_id
+        )
+
     def append_event(self, event: Event) -> Event:
         with self._lock:
             if event.idempotency_key and event.idempotency_key in self.idempotency:
                 existing = self.idempotency[event.idempotency_key]
-                if existing.code != event.code:
-                    raise KernelError("idempotency key was already used for a different event")
+                if not self._same_event(existing, event):
+                    raise KernelError("idempotency key was already used for a different event payload")
                 return existing
             if event.world_tick != self.state.world_tick:
                 raise KernelError("event tick must equal committed runtime tick")
@@ -151,8 +172,8 @@ class InMemoryRuntimeStore:
         with self._lock:
             if event.idempotency_key and event.idempotency_key in self.idempotency:
                 existing = self.idempotency[event.idempotency_key]
-                if existing.code != "CLOCK_ADVANCE":
-                    raise KernelError("idempotency key was already used for a different event")
+                if not self._same_event(existing, event) or existing.code != "CLOCK_ADVANCE":
+                    raise KernelError("idempotency key was already used for a different event payload")
                 return self.snapshot()
             if self.state.lifecycle != Lifecycle.RUNNING or not self.state.player_present:
                 raise KernelError("world time is frozen unless player is present and runtime is running")
