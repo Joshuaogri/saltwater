@@ -40,6 +40,12 @@ class PostgresPlayerContextResolver:
     def __init__(self, connect: Callable[[], Any]):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if type(allow_test_principals) is not bool:
+            raise TypeError("allow_test_principals must be a boolean")
+        if context_resolver is not None and not callable(getattr(context_resolver, "resolve", None)):
+            raise TypeError("context_resolver must provide resolve(principal_id, active_person_id)")
+        if allow_test_principals and context_resolver is None:
+            raise ValueError("test principals require an explicit isolated test context resolver")
         self._connect = connect
 
     def resolve(self, principal_id, active_person_id: int) -> ResolvedPlayerContext:
@@ -121,6 +127,8 @@ class PostgresPlayerCommandRuntime:
         npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
         npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
         npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
+        allow_test_principals: bool = False,
+        context_resolver: Any | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -152,7 +160,8 @@ class PostgresPlayerCommandRuntime:
         # BP32 is intentionally process-local until durable BP38/Neon writes are approved.
         # Reuse one store because a fresh command application is composed per HTTP request.
         self._bp32_training_record_store = InMemoryRecordStore()
-        self._resolver = PostgresPlayerContextResolver(connect)
+        self._allow_test_principals = allow_test_principals
+        self._resolver = context_resolver or PostgresPlayerContextResolver(connect)
 
     def _get_bp04_lookup(self):
         """Lazily load archives only after the authorised command router dispatches."""
@@ -167,7 +176,10 @@ class PostgresPlayerCommandRuntime:
             return CommandResult(False, "Access denied.")
         try:
             session = self._verifier.verify(credential)
-            if session is None or session.principal_kind != PrincipalKind.PLAYER:
+            if session is None or not (
+                session.principal_kind == PrincipalKind.PLAYER
+                or (self._allow_test_principals and session.principal_kind == PrincipalKind.TEST)
+            ):
                 return CommandResult(False, "Access denied.")
             context = self._resolver.resolve(
                 session.principal_id, session.active_person_id
