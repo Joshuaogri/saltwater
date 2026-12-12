@@ -1130,7 +1130,9 @@ function setupMap(){
   }
   state.classList.add("loaded");
   const theme=$("map-theme-toggle");
-  theme.onclick=()=>{const dark=svg.classList.toggle("theme-dark");theme.textContent=dark?"Switch to light":"Switch to dark";};
+  svg.classList.add("theme-dark");
+  if(theme)theme.textContent="Switch to light";
+  if(theme)theme.onclick=()=>{const dark=svg.classList.toggle("theme-dark");theme.textContent=dark?"Switch to light":"Switch to dark";};
   const view3d=$("map-view-toggle"),geometry=svg.querySelector("#city-geometry"),flatGeometryTransform=geometry&&geometry.getAttribute("transform");
   if(view3d&&geometry){
    const isoMatrix="matrix(0.07 0.035 -0.07 0.035 760 300)";
