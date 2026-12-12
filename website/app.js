@@ -43,7 +43,7 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    highlight.setAttribute("class","player-travelled-road");
    highlight.setAttribute("fill","none");
    highlight.setAttribute("stroke","#24d9ff");
-   highlight.setAttribute("stroke-width","148");
+   highlight.setAttribute("stroke-width","270");
    highlight.setAttribute("stroke-linecap","round");
    highlight.setAttribute("stroke-linejoin","round");
    highlight.setAttribute("stroke-opacity","0.96");
@@ -101,7 +101,7 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
   const segment=segments.find(item=>item.getAttribute("data-from-node")===fromPosition&&item.getAttribute("data-to-node")===position);
   const path=segment&&segment.querySelector(".road-center");
   if(path){
-   marker.setAttribute("transform","scale(1.25)");
+   marker.setAttribute("transform","scale(7.5)");
    const motion=document.createElementNS(ns,"animateMotion");
    motion.setAttribute("dur","2.6s");motion.setAttribute("path",path.getAttribute("d"));motion.setAttribute("additive","sum");
    motion.setAttribute("rotate","auto");motion.setAttribute("fill","freeze");
@@ -1189,7 +1189,7 @@ function setupMap(){
    if(!driveStyle){
     driveStyle=svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg","style");
     driveStyle.id="sw-drive-map-style";
-    driveStyle.textContent="#layer-parcels,#layer-labels,#layer-landmarks{display:none!important}\n#layer-roads .road-casing{stroke:#172b37!important;stroke-width:150!important;opacity:1!important;filter:drop-shadow(0 0 14px #020a10)!important}\n#layer-roads .road-center{stroke:#8299a5!important;stroke-width:42!important;opacity:1!important}\n#layer-roads .road-segment:hover .road-center{stroke:#b5cbd4!important;stroke-width:46!important}\n#layer-junctions .junction-node{fill:#172b35!important;stroke:#718894!important;stroke-width:8!important;opacity:.55}\n.map-title,.map-subtitle,.scale-bar,.scale-text{display:none!important}\n.city-boundary{fill:#091923!important;stroke:#263d49!important;stroke-width:18!important}";
+    driveStyle.textContent="#layer-parcels,#layer-labels,#layer-landmarks{display:none!important}\n#layer-roads .road-casing{stroke:#172b37!important;stroke-width:620!important;opacity:1!important;filter:drop-shadow(0 0 22px #020a10)!important}\n#layer-roads .road-center{stroke:#8299a5!important;stroke-width:250!important;opacity:1!important}\n#layer-roads .road-segment:hover .road-center{stroke:#b5cbd4!important;stroke-width:280!important}\nsvg{background:#07131c!important}\n#layer-junctions .junction-node{fill:#172b35!important;stroke:#718894!important;stroke-width:8!important;opacity:.55}\n.map-title,.map-subtitle,.scale-bar,.scale-text{display:none!important}\n.city-boundary{fill:#091923!important;stroke:#263d49!important;stroke-width:18!important}";
     svg.querySelector("defs")?.after(driveStyle);
    }
   }
