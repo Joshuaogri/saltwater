@@ -362,6 +362,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
             status="APPROVED",
             authority_ref="BP30:DELEGATION:COMMS-COMMAND",
             effective_tick=10,
+            expires_tick=20,
             actor_ref="npc-director:main",
             event_id="BP30:EVENT:OVERRIDE-7",
             reason="Incident-specific emergency priority authority",
