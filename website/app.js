@@ -54,7 +54,8 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    highlight.setAttribute("class","player-travelled-road");
    highlight.setAttribute("fill","none");
    highlight.setAttribute("stroke","#24d9ff");
-   highlight.setAttribute("stroke-width","160");
+   highlight.setAttribute("stroke-width","260");
+   highlight.setAttribute("style","display:inline!important;visibility:visible!important;opacity:1!important;stroke:#24d9ff!important;stroke-width:260!important;stroke-opacity:1!important;fill:none!important;filter:drop-shadow(0 0 40px #24d9ff)!important");
    highlight.setAttribute("stroke-linecap","round");
    highlight.setAttribute("stroke-linejoin","round");
    highlight.setAttribute("stroke-opacity","0.96");
