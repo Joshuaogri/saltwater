@@ -11,7 +11,6 @@ import json
 import os
 import sys
 from pathlib import Path
-import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = sorted((ROOT / "db/domain-migrations/bp02").glob("[0-9][0-9][0-9][0-9]_*.sql"))
@@ -165,7 +164,7 @@ def main() -> int:
     if not args.expected_database:
         parser.error("--expected-database is required with --apply or --verify")
     try:
-        with psycopg.connect(args.database_url, autocommit=True) as conn:
+        import psycopg  # Runtime dependency is needed only for actual database commands.\n        with psycopg.connect(args.database_url, autocommit=True) as conn:
             if args.verify:
                 result = verify_bp02(conn, args.expected_database)
             else:
