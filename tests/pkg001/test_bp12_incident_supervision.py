@@ -270,3 +270,8 @@ class BP12OptionalSchemaTests(unittest.TestCase):
         self.assertEqual(result.incident_supervision_result["availability"], "unavailable")
         self.assertEqual(result.schedules_dispatched, 1)
         self.assertEqual(calls, [("due-after-bp12-unavailable", 0)])
+
+    def test_psycopg2_pgcode_undefined_table_is_treated_as_unavailable(self):
+        provider = PostgresBP12IncidentSupervisionProvider(PsycopgFailingConnection)
+        batch = provider(1)
+        self.assertEqual(batch["availability"], "unavailable")
