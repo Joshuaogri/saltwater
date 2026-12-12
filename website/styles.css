@@ -355,3 +355,21 @@ body.auth-locked .view{width:100%;max-width:none;min-height:100vh;margin:0;paddi
 .drive-status-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#50cda0;box-shadow:0 0 10px #50cda077}
 .road-drive-status{color:#a7bbc4;font-size:11px;line-height:1.5}
 @media(max-width:720px){.road-drive-simple .map-toolbar{align-items:flex-start;flex-direction:column;gap:8px}.road-drive-simple .map-actions{width:100%;flex-wrap:wrap}.road-drive-simple .map-viewport{height:55vh;min-height:300px}.road-drive-console{padding:12px}.road-drive-form{align-items:stretch}.road-drive-destination{flex-basis:100%}.drive-btn{flex:1}.drive-control-divider{display:none}}
+
+/* World-class road travel console refinement */
+.road-drive-heading{padding:16px 5px 18px;letter-spacing:.24em}
+.road-drive-heading b{font-size:21px;letter-spacing:.2em}
+.road-drive-map{border-color:#36515e;border-radius:16px;box-shadow:0 24px 70px #0008}
+.road-drive-simple .map-viewport{height:min(72vh,820px);min-height:440px}
+.road-drive-console{margin-top:14px;padding:17px 18px;border-color:#344e5b;border-radius:14px;background:linear-gradient(145deg,#122936 0%,#0a1720 80%)}
+.road-drive-form{gap:10px}
+.road-drive-destination{flex:1 1 320px}
+.road-drive-destination label{font-size:10px;letter-spacing:.2em}
+.road-drive-destination select{height:48px;border-radius:9px;font-size:14px}
+.drive-btn{height:48px;min-width:104px;border-radius:9px;font-size:11px;letter-spacing:.1em}
+.drive-preview{border-color:#3e6575;background:#193b4b;color:#d4f2fa}
+.drive-start{min-width:116px;background:linear-gradient(135deg,#ffd36d,#f2a51b);box-shadow:0 5px 18px #f2a51b22}
+.drive-continue{border-color:#188ba7;background:linear-gradient(135deg,#0e5365,#0b3544);color:#b8f2ff}
+.drive-stop{border-color:#864653;background:linear-gradient(135deg,#482630,#2b1820);color:#ffd0d3}
+.road-drive-status-row{margin-top:14px;padding-top:13px}
+@media(max-width:720px){.road-drive-simple .map-viewport{height:58vh;min-height:330px}.road-drive-console{padding:13px}.drive-btn{min-width:0}}
