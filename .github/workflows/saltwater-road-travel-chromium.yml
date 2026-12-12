@@ -76,7 +76,7 @@ jobs:
               const hiddenParcels=getComputedStyle(svg.querySelector('#layer-parcels')).display==='none';
               return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',carWidth:carBox?.width,roadStroke,viewportHeight,roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
             });
-            if(!check.style||!check.car||!check.carVisible||check.carWidth<35||check.roadStroke<80||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
+            if(!check.style||!check.car||!check.carVisible||check.carWidth<55||check.roadStroke<80||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
             await page.locator('#road-navigation-destination').waitFor({state:'visible'});
             await page.waitForFunction(()=>document.querySelectorAll('#road-navigation-destination option').length>1,{timeout:10000});
             const destinations=await page.locator('#road-navigation-destination option').count();
