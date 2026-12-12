@@ -6,6 +6,7 @@ name: PKG-001 disposable PostgreSQL validation
 # BP11 COM-039 now uses the current 11-argument capability-aware writer and a qualified, staffed disposable crew.
 # The COM-039 race gate also asserts active-unit rejection precedes crew reservation checks.
 # PERS-025 recovery continuity assertion updated; validate against disposable PostgreSQL.
+# BP10 PostgreSQL patrol-reader integration explicitly binds a trusted test BP42 authorizer.
 
 # Full disposable PostgreSQL validation is a milestone/release gate.
 # BP09 lifecycle chain is validated here against isolated PostgreSQL 16, never Neon.
