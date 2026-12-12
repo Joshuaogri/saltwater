@@ -657,6 +657,18 @@ function consolePage(){
  '<div class="two-col">'+panel("Local navigation","These open existing website screens without changing game state",list([["home · map · records","Open the corresponding screen"],["academy · property · businesses","Open existing specialist screens"],["workspace BP01–BP44","Open a blueprint overview"],["back","Return to the previous browser page"]]))+
  panel("Supported backend commands","The existing command parser and PKG-005 authorization remain authoritative",list([["help · status · profile · career","Read player and runtime state"],["recruit · start · pause · resume · quit","Existing lifecycle and recruitment commands"],["dispatch · investigation · evidence","Existing domain commands; runtime permissions apply"],["find · inspect","Existing property and record lookups"],["workspace · workspaces · where","Player workspace navigation"]]))+'</div>';
 }
+async function approveBp02GameworldAccessPoints(){
+ if(!playerCredential)throw new Error("Player session unavailable.");
+ const response=await fetch(PLAYER_API+"/api/player/access-points/approve",{
+  method:"POST",headers:{"Accept":"application/json","Authorization":"Bearer "+playerCredential}
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.ok)throw new Error(data.detail||data.message||"BP02 access-point approval is unavailable.");
+ const summary="BP02 access points · "+data.reviewed+" reviewed · "+data.auto_mapped+" road-mapped · "+data.npc_exceptions+" sent to NPC exception review.";
+ const output=$("player-command-output");
+ if(output)output.textContent+="\\n"+summary;
+ return summary;
+}
 async function signInPlayer(event){
  if(event)event.preventDefault();
  const field=$("player-access-key"),status=$("player-signin-status"),output=$("player-command-output");
@@ -698,6 +710,13 @@ async function signInPlayer(event){
   S.playerIdentity={kind:"checking",label:"Checking personnel record",player:data.player||"Player"};
   resumePlayerAtSavedPoint();
   await loadPlayerIdentity();
+  try{
+   const bp10Summary=await approveBp02GameworldAccessPoints();
+   status.textContent+=" · "+bp10Summary;
+  }catch(bp10Error){
+   status.textContent+=" · BP02 access-point review will retry at the next sign-in.";
+   if(output)output.textContent+="\\nBP02 approval pending: "+(bp10Error&&bp10Error.message?bp10Error.message:"review unavailable");
+  }
  }catch(error){
   playerCredential=null;
   const signout=$("player-signout-button");if(signout)signout.disabled=true;
