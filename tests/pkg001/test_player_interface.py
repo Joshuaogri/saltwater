@@ -842,6 +842,47 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertEqual(result.message, "No accessible interviews have been recorded.")
 
+    def test_bp02_travel_command_uses_injected_travel_service_and_authorised_player(self):
+        class FakeTravel:
+            def __init__(self):
+                self.calls = []
+            def start(self, **kwargs):
+                self.calls.append(("start", kwargs))
+                return "ROAD TRAVEL\\nState: completed"
+            def continue_journey(self, journey_id):
+                self.calls.append(("continue", journey_id))
+                return "ROAD TRAVEL\\nState: completed"
+            def stop(self, journey_id):
+                self.calls.append(("stop", journey_id))
+                return "ROAD JOURNEY STOPPED"
+            def status(self):
+                self.calls.append(("status",))
+                return "ROAD TRAVEL STATUS\\nCurrent position: NODE-A"
+
+        fake = FakeTravel()
+        interface = PlayerCommandInterface(self.kernel, self.profile, road_travel=fake)
+        interface.set_bp42_authorizer(lambda action, resource, purpose: action == "player.command.travel")
+        journey_id = "f9d4dcb3-3d8e-4b54-a6bb-8b2b45c2f97a"
+        status = interface.execute("travel status")
+        started = interface.execute(f"travel start car NODE-A NODE-B {journey_id}")
+        continued = interface.execute(f"travel continue {journey_id}")
+        stopped = interface.execute(f"travel stop {journey_id}")
+        self.assertTrue(status.ok, status.message)
+        self.assertTrue(started.ok, started.message)
+        self.assertTrue(continued.ok, continued.message)
+        self.assertTrue(stopped.ok, stopped.message)
+        self.assertEqual([call[0] for call in fake.calls], ["status", "start", "continue", "stop"])
+        self.assertEqual(fake.calls[1][1]["mode"], "car")
+        self.assertEqual(fake.calls[1][1]["origin_ref"], "NODE-A")
+        self.assertEqual(fake.calls[1][1]["destination_ref"], "NODE-B")
+        self.assertEqual(str(fake.calls[1][1]["journey_id"]), journey_id)
+
+    def test_bp02_travel_command_fails_honestly_without_travel_service(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        result = self.interface.execute("travel status")
+        self.assertFalse(result.ok)
+        self.assertIn("not connected", result.message)
+
     def test_help_and_unknown_commands(self):
         self.assertIn("status", self.interface.execute("help").message)
         self.assertNotIn("bingo", self.interface.execute("help").message)
