@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import re
 import secrets
@@ -431,7 +432,15 @@ def register(payload: RegisterRequest, request: Request):
         }
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        # Log only safe diagnostics. Never log passwords, invitation tokens,
+        # bearer credentials, connection strings, or request bodies.
+        logging.getLogger("saltwater.tester").exception(
+            "Tester registration failed: type=%s sqlstate=%s constraint=%s",
+            type(exc).__name__,
+            getattr(exc, "sqlstate", None),
+            getattr(getattr(exc, "diag", None), "constraint_name", None),
+        )
         limiter.fail(client_key)
         raise HTTPException(status_code=503, detail="Tester registration unavailable.")
 
