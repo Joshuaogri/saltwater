@@ -103,10 +103,15 @@ def review_access_point(
         reasons.append("BP30_STANDING_DELEGATION_MISSING_OR_INACTIVE")
     if delegation.get("permitted_action") != "approve_patrol_access_node_connector":
         reasons.append("BP30_DELEGATION_ACTION_MISMATCH")
-    if delegation.get("scope_kind") != "geography_release":
+    if delegation.get("scope_kind") not in {"geography_release", "access_point"}:
         reasons.append("BP30_DELEGATION_SCOPE_MISMATCH")
-    if delegation.get("scope_ref") != "SW-BP02-OPERATIONAL-GEOGRAPHY-V1":
-        reasons.append("BP30_DELEGATION_RELEASE_MISMATCH")
+    expected_scope = (
+        "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
+        if delegation.get("scope_kind") == "geography_release"
+        else source_id
+    )
+    if delegation.get("scope_ref") != expected_scope:
+        reasons.append("BP30_DELEGATION_SCOPE_REFERENCE_MISMATCH")
     if delegation.get("effective_from_tick") is None or delegation.get("effective_from_tick") > effective_tick:
         reasons.append("BP30_DELEGATION_NOT_YET_EFFECTIVE")
     if delegation.get("effective_to_tick") is not None and delegation.get("effective_to_tick") <= effective_tick:
