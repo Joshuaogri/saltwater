@@ -18,7 +18,7 @@ on:
       - "tests/pkg001/test_player_interface.py"
       - "tests/pkg001/test_player_application.py"
       - "tests/pkg001/test_runtime_kernel.py"
-      - "db/proposals/0284_bp02_player_road_travel_event_contract.sql"
+      - "db/domain-migrations/bp02/0004_player_road_travel_event_contract.sql"
       - ".github/workflows/bp02-player-road-travel.yml"
   workflow_dispatch:
 
