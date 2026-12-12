@@ -99,7 +99,7 @@ function mapPage(){
  '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Select a starting junction and destination by clicking junctions on the map, or search a road name to load its exact BP02 junction choices. Route preview remains read-only until the authenticated travel service is connected.</p></div><span class="eyebrow">BP02 · ROUTE SELECTION</span></div>'+
   '<div class="road-location-lookup"><label for="road-location-query">Choose a road from the city atlas</label><div><input id="road-location-query" type="search" minlength="2" maxlength="120" placeholder="Search/select a named road"><button type="button" class="quiet-btn" id="road-location-find">Find junctions</button></div><div id="road-location-status" class="record-search-status" role="status">Click a junction on the map to set Point A, then click another junction to set Point B. Road search remains available.</div><div id="road-location-choices" class="road-location-choices"></div></div>'+
   '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin junction / approved access-point ID</label><input id="road-navigation-origin" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><label for="road-navigation-destination">Destination junction / approved access-point ID</label><input id="road-navigation-destination" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><datalist id="road-navigation-node-list"></datalist><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
-  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
+  '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre><div id="road-travel-status" class="record-search-status" role="status">Travel controls are awaiting the BP42/BP35/BP37 runtime contract.</div><div class="road-navigation-actions"><button class="primary-btn" type="button" id="road-navigation-travel" hidden>Travel</button><button class="quiet-btn" type="button" id="road-navigation-continue" hidden>Continue journey</button><button class="quiet-btn" type="button" id="road-navigation-stop" hidden>Stop journey</button></div><pre id="road-travel-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
   '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">A route preview is not driving. Actual movement will be a separate simulation feature.</span></div>';
 }
 function propertyPage(){
@@ -1091,9 +1091,10 @@ function setupMap(){
    }else if(kind==="junction"){
     const origin=$("road-navigation-origin"),destination=$("road-navigation-destination");
     if(origin&&destination){
-     const target=roadEndpointSelection==="origin"?origin:destination;
+     const fixedOrigin=Boolean(origin&&origin.readOnly);
+     const target=fixedOrigin?destination:(roadEndpointSelection==="origin"?origin:destination);
      target.value=id;
-     roadEndpointSelection=roadEndpointSelection==="origin"?"destination":"origin";
+     roadEndpointSelection=fixedOrigin?"destination":(roadEndpointSelection==="origin"?"destination":"origin");
      const status=$("road-location-status");
      if(status)status.textContent=(origin.value&&destination.value)?"Point A and Point B selected from canonical BP02 junctions. Preview the route to check connectivity.":"Point "+(origin.value?"A":"B")+" selected: "+id+". Click another junction to set Point "+(origin.value?"B":"A")+".";
     }
@@ -1113,7 +1114,15 @@ function setupMap(){
  $("zoom-reset").onclick=()=>{setZoom(1);viewport.scrollTo({left:0,top:0,behavior:"smooth"})};
  $("map-selection-close").onclick=()=>{selection.hidden=true;selectedRecord=null};
  const routeForm=$("road-navigation-form");
- if(routeForm)routeForm.addEventListener("reset",()=>{roadEndpointSelection="origin";});
+ if(routeForm)routeForm.addEventListener("reset",event=>{
+  const origin=$("road-navigation-origin"),destination=$("road-navigation-destination");
+  if(origin&&origin.readOnly&&roadTravelState.currentPosition){
+   event.preventDefault();
+   origin.value=roadTravelState.currentPosition;
+   if(destination)destination.value="";
+   roadEndpointSelection="destination";
+  }else roadEndpointSelection="origin";
+ });
  findRoad.onclick=()=>{if(!selectedRecord)return;const q=$("road-location-query");q.value=selectedRecord.name;findRoadJunctions(selectedRecord.name);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"})};
  openProperty.onclick=()=>{if(!selectedRecord)return;go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=selectedRecord.id;runPropertyExplorerLookup("find")};
  setZoom(S.mapZoom);
