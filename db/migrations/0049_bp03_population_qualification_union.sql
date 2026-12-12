@@ -1,7 +1,7 @@
 -- BP03 population qualification union and canonical person service.
 -- Production migration 0049; requires runtime foundation 0041 and SW-UNS registry 0048.
--- It deliberately fails closed if any person/population state already exists, because
--- qualification categories cannot safely be inferred from legacy scope_status.
+-- Existing identities are reconciled only from active personnel evidence.
+-- Ambiguous or unlinked people fail closed; no person rows are deleted or recreated.
 BEGIN;
 DO $bp03_preflight$
 DECLARE v_counter integer; v_counter_rows integer; v_people integer; v_states integer;
@@ -18,13 +18,24 @@ BEGIN
  END IF;
  SELECT count(*) INTO v_people FROM sw_people.person;
  SELECT count(*) INTO v_states FROM sw_people.population_state;
- IF v_people<>0 OR v_states<>0 THEN
-  RAISE EXCEPTION 'BP03 qualification union requires empty person and population-state tables; existing categories cannot be inferred';
+ IF v_people<>v_states OR EXISTS (
+  SELECT 1 FROM sw_people.person p LEFT JOIN sw_people.population_state s USING(person_id)
+  WHERE s.person_id IS NULL
+ ) THEN
+  RAISE EXCEPTION 'every existing canonical person must have exactly one population state';
+ END IF;
+ IF EXISTS (
+  SELECT 1 FROM sw_people.population_state s
+  LEFT JOIN sw_police.personnel pe USING(person_id)
+  WHERE s.life_status=1 AND (pe.person_id IS NULL OR pe.service_status<>'active')
+ ) THEN
+  RAISE EXCEPTION 'existing living people need active personnel evidence for safe population qualification backfill';
  END IF;
  SELECT count(*),max(living_included) INTO v_counter_rows,v_counter
  FROM sw_people.population_counter WHERE singleton=1;
- IF v_counter_rows<>1 OR v_counter<>0 THEN
-  RAISE EXCEPTION 'BP03 qualification union requires exactly one empty population-counter singleton';
+ IF v_counter_rows<>1 OR v_counter IS NULL
+  OR v_counter<>(SELECT count(*) FROM sw_people.population_state WHERE life_status=1 AND scope_status=1) THEN
+  RAISE EXCEPTION 'population counter does not reconcile with the existing legacy inclusion scope';
  END IF;
  IF EXISTS (
    SELECT 1 FROM sw_people.person WHERE source_ref IS NOT NULL
@@ -40,12 +51,29 @@ $bp03_preflight$;
 CREATE UNIQUE INDEX IF NOT EXISTS person_source_ref_uq
  ON sw_people.person(source_ref) WHERE source_ref IS NOT NULL;
 
+-- Reserve complete existing canonical names; provisional identities remain unchanged.
+DO $bp03_existing_name_backfill$
+DECLARE r record;
+BEGIN
+ FOR r IN
+  SELECT person_id,concat_ws(' ',btrim(given_name),NULLIF(btrim(middle_name),''),btrim(family_name)) AS display_name,
+   source_ref,created_tick
+  FROM sw_people.person
+  WHERE given_name IS NOT NULL AND btrim(given_name)<>''
+   AND family_name IS NOT NULL AND btrim(family_name)<>''
+  ORDER BY person_id
+ LOOP
+  PERFORM sw_names.reserve_name('PERSON',r.person_id,'canonical',r.display_name,
+   COALESCE(r.source_ref,'person:'||r.person_id::text),'migration:0049',
+   'existing canonical person identity',r.created_tick);
+ END LOOP;
+END
+$bp03_existing_name_backfill$;
+
 ALTER TABLE sw_people.population_state
  ADD COLUMN usual_resident boolean NOT NULL DEFAULT false,
  ADD COLUMN physically_present boolean NOT NULL DEFAULT false,
- ADD COLUMN active_police_service boolean NOT NULL DEFAULT false,
- ADD CONSTRAINT population_qualification_scope_consistency
- CHECK ((scope_status=1)=(usual_resident OR physically_present OR active_police_service));
+ ADD COLUMN active_police_service boolean NOT NULL DEFAULT false;
 
 CREATE TABLE sw_people.population_qualification_history(
  event_id bigint PRIMARY KEY REFERENCES sw_core.simulation_event(event_id),
@@ -101,6 +129,43 @@ ON sw_people.population_state
 FOR EACH ROW EXECUTE FUNCTION sw_people.record_qualification_history();
 
 DROP TRIGGER population_cap_guard ON sw_people.population_state;
+
+-- Reconcile existing living people from the authoritative personnel register.
+WITH inserted_events AS (
+ INSERT INTO sw_core.simulation_event(
+  event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+ )
+ SELECT et.event_type_id,clock_timestamp(),rt.world_tick,'person',ps.person_id,
+  'bp03-0049-qualification-backfill:'||ps.person_id,
+  jsonb_build_object('operation','population_qualification_backfill',
+   'usual_resident',false,'physically_present',false,'active_police_service',true,
+   'actor_ref','migration:0049',
+   'reason','Existing living person matched an active canonical personnel record'),
+  'SW-BP03:POPQUAL_BACKFILL:'||ps.person_id
+ FROM sw_people.population_state ps
+ JOIN sw_police.personnel pe USING(person_id)
+ CROSS JOIN sw_core.event_type et
+ CROSS JOIN sw_runtime.state rt
+ WHERE et.event_code='POPULATION_STATE_CHANGED' AND rt.singleton=1
+  AND ps.life_status=1 AND pe.service_status='active'
+ RETURNING event_id,subject_id
+)
+UPDATE sw_people.population_state ps
+SET scope_status=1,usual_resident=false,physically_present=false,
+ active_police_service=true,effective_tick=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+ last_event_id=e.event_id
+FROM inserted_events e
+WHERE ps.person_id=e.subject_id;
+
+ALTER TABLE sw_people.population_state
+ ADD CONSTRAINT population_qualification_scope_consistency
+ CHECK ((scope_status=1)=(usual_resident OR physically_present OR active_police_service));
+
+UPDATE sw_people.population_counter
+SET living_included=(SELECT count(*) FROM sw_people.population_state
+ WHERE life_status=1 AND (usual_resident OR physically_present OR active_police_service))
+WHERE singleton=1;
+
 CREATE OR REPLACE FUNCTION sw_people.enforce_population_cap()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $$
 DECLARE current_count integer; old_count integer:=0; new_count integer:=0; adjusted_count integer;
