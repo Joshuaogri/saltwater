@@ -151,10 +151,6 @@ BEGIN
 END
 $map_check$;
 
-SELECT set_config('sw_names.actor_ref','migration:BP02-0003',true);
-SELECT set_config('sw_names.reason','BP02 authoritative runtime identity bridge',true);
-SELECT set_config('sw_names.source_ref','BP02:0003:identity-bridge',true);
-
 INSERT INTO sw_geo.version(
   spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
 )
