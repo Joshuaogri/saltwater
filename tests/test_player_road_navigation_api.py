@@ -61,7 +61,7 @@ class NavigationApiTests(unittest.TestCase):
         self.assertFalse(result["movement_history_ready"])
         self.assertIsNone(result["position_ref"])
         self.assertIn("not installed", result["message"])
-        self.assertEqual(len(cursor.statements), 3)
+        self.assertEqual(len(cursor.statements), 2)
 
     def test_position_uses_latest_persisted_movement_for_authenticated_person(self):
         cursor = Cursor([(15, 2, True), ("sw_people.person_movement_event",), ("SWN-01-02", 14, "driving")])
