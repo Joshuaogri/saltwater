@@ -56,12 +56,11 @@ class PostgresPlayerRoadTravelReader:
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """SELECT e.attributes->'player_road_movement'->>'to_node_ref',
-                              e.world_tick
-                       FROM sw_core.simulation_event e
-                       WHERE e.subject_kind='person' AND e.subject_id=%s
-                         AND e.attributes ? 'player_road_movement'
-                       ORDER BY e.event_id DESC LIMIT 1""",
+                    """SELECT m.to_location_ref,m.occurred_tick
+                       FROM sw_people.person_movement_event m
+                       WHERE m.person_id=%s
+                         AND m.source_ref LIKE 'player-road-step:%%'
+                       ORDER BY m.occurred_tick DESC,m.movement_id DESC LIMIT 1""",
                     (person_id,),
                 )
                 row = cur.fetchone()
@@ -324,6 +323,15 @@ class PostgresPlayerRoadTravelService:
                 "mode": str(snapshot.plan["mode"]),
                 "release_id": str(snapshot.plan["release_id"]),
                 "graph_version": str(snapshot.plan["graph_version"]),
+            }
+            bp03_mode = "driving" if snapshot.plan["mode"] == "car" else "walking"
+            movement["bp03_movement"] = {
+                "from_location_ref": movement["from_node_ref"],
+                "to_location_ref": movement["to_node_ref"],
+                "travel_mode": bp03_mode,
+                "source_ref": f"player-road-step:{snapshot.journey_id}:{step['index']}",
+                "actor_ref": f"player:{self.person_id}",
+                "reason": "Player road travel on the accepted BP02 road graph",
             }
             try:
                 self.tick_coordinator.advance_one_tick(
