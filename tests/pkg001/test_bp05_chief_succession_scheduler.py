@@ -8,12 +8,13 @@ from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.scheduling import DueSchedule, InMemoryScheduleStore, TickScheduler
 
 class Cursor:
-    def __init__(self,due=None,missed=0):
-        self.due=due or []; self.missed=missed; self.result=None
+    def __init__(self,due=None,missed=0,relation_exists=True):
+        self.due=due or []; self.missed=missed; self.relation_exists=relation_exists; self.result=None
     def __enter__(self): return self
     def __exit__(self,*_): return False
     def execute(self,q,p=None):
-        if "SELECT t.term_id,t.ends_at_tick_exclusive" in q: self.result=self.due
+        if "to_regclass('sw_police.chief_term')" in q: self.result=(self.relation_exists,)
+        elif "SELECT t.term_id,t.ends_at_tick_exclusive" in q: self.result=self.due
         elif "SELECT count(*)" in q: self.result=(self.missed,)
         else: raise AssertionError(q)
     def fetchall(self): return self.result
@@ -34,6 +35,13 @@ class SuccessionBoundarySchedulerTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.RUNNING,player_present=True)
         self.store=InMemoryScheduleStore()
         self.scheduler=TickScheduler(self.kernel,self.store,{})
+
+    def test_missing_chief_schema_is_a_safe_empty_registration(self):
+        cursor=Cursor(relation_exists=False)
+        registrar=PostgresChiefSuccessionCycleRegistrar(lambda:Connection(cursor),self.scheduler)
+        report=registrar.schedule_due_terms()
+        self.assertEqual((report.examined,report.scheduled,report.missed),(0,0,0))
+        self.assertEqual(report.schedule_ids,())
 
     def test_registrar_schedules_cycle_at_outgoing_term_exclusive_boundary(self):
         term=uuid4()
