@@ -439,7 +439,8 @@ class PostgresRuntimeStore:
                             raise KernelError("BP03 movement actor must be the authenticated player")
                         cur.execute(
                             """SELECT sw_people.record_person_movement(
-                                %s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                                %s::integer,%s::text,%s::text,%s::text,%s::text,
+                                %s::numeric,%s::bigint,%s::text,%s::text,%s::text
                             )""",
                             (
                                 event.subject_id,
