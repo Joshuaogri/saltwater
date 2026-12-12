@@ -1020,6 +1020,8 @@ function setupMap(){
  $("zoom-out").onclick=()=>setZoom(S.mapZoom-.15);
  $("zoom-reset").onclick=()=>{setZoom(1);viewport.scrollTo({left:0,top:0,behavior:"smooth"})};
  $("map-selection-close").onclick=()=>{selection.hidden=true;selectedRecord=null};
+ const routeForm=$("road-navigation-form");
+ if(routeForm)routeForm.addEventListener("reset",()=>{endpointSelection="origin";});
  findRoad.onclick=()=>{if(!selectedRecord)return;const q=$("road-location-query");q.value=selectedRecord.name;findRoadJunctions(selectedRecord.name);$("road-navigation-form").scrollIntoView({behavior:"smooth",block:"center"})};
  openProperty.onclick=()=>{if(!selectedRecord)return;go("property");$("property-explorer-type").value="property";$("property-explorer-query").value=selectedRecord.id;runPropertyExplorerLookup("find")};
  setZoom(S.mapZoom);
