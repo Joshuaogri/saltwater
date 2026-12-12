@@ -43,6 +43,7 @@ on:
       - "runtime/postgres_security.py"
       - "db/migrations/0112_bp42_delegated_authority_lifecycle.sql"
       - "tests/pkg001/test_postgres_security.py"
+      - "tests/pkg001/test_postgres_officer_application_integration.py"
       - "tests/pkg001/bp42_delegated_authority_acceptance.sql"
       - "runtime/application.py"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
