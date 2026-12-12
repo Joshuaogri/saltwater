@@ -22,13 +22,16 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    roadRouteLayer.setAttribute("id","sw-player-travelled-route");
    roadRouteLayer.setAttribute("pointer-events","none");
    roadRouteLayer.setAttribute("aria-label","Roads travelled on the current journey");
-   const roads=svg.querySelector("#layer-roads");
-   if(roads)roads.appendChild(roadRouteLayer);
-   else geometry.appendChild(roadRouteLayer);
+   svg.appendChild(roadRouteLayer);
   }
  }
- const roadLayer=geometry;
- if(roadRouteLayer.parentNode!==roadLayer)roadLayer.appendChild(roadRouteLayer);
+ const svgMatrix=svg.getCTM(),geometryMatrix=geometry.getCTM();
+ if(svgMatrix&&geometryMatrix){
+  const geometryInSvg=svgMatrix.inverse().multiply(geometryMatrix);
+  roadRouteLayer.setAttribute("transform","matrix("+[geometryInSvg.a,geometryInSvg.b,geometryInSvg.c,geometryInSvg.d,geometryInSvg.e,geometryInSvg.f].join(" ")+")");
+ }
+ if(roadRouteLayer.parentNode!==svg)svg.appendChild(roadRouteLayer);
+ const roadLayer=roadRouteLayer;
  if(roadRouteJourneyId!==journeyId){
   roadRouteLayer.replaceChildren();
   roadRouteJourneyId=journeyId;
