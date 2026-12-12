@@ -48,3 +48,18 @@ The Render player API now has an authenticated `POST /api/player/access-points/a
 ## Scope
 
 No BP02 source geography was changed. No real-world inspection, property-rights or legal-access claim was created. No BP02 geography rows, player approvals, mapping outcomes or connector rows were inserted into the live game-runtime branch during schema installation. The default production branch remains untouched.
+
+
+## Superseding live game-runtime result — 2026-12-12
+
+The earlier statement above that the live game-runtime branch had no player approval or connectors is historical and is superseded by the completed run below.
+
+- Player approval was successfully recorded in `br-small-frog-bdu9xqr9` using an active authenticated player session. Approval ID: `06c60b2a-5ccd-4d83-a9fc-3d0fb5729f1c`.
+- Proposal 0195's first-pass worker mapped 1,936 points and classified 1,012 as distance-only exceptions.
+- Proposal 0196 was installed on the game-runtime branch. It resolves distance-only exceptions against the nearest existing public BP02 road segment, stores the actual offset and selects the nearer segment endpoint. It does not create or modify BP02 roads.
+- The second-pass resolver successfully resolved 1,012 points; unresolved distance exceptions: 0.
+- Final live game-runtime counts: 2,948 BP02 access points; 1 player approval; 1,936 first-pass mappings; 1,012 second-pass resolutions; 2,948 approved fictional game-world connectors; 2,948/2,948 successful resolver checks; 0 unresolved exceptions.
+- The default production branch `br-still-cloud-bdvaw8u4` was not modified.
+- This records fictional player-authorised game-world access and road-network routing, not real-world physical inspection or legal access verification.
+
+The SQL functions were applied and invoked successfully on the game-runtime branch. Authenticated website/API sign-in automation and an end-to-end player command through the browser remain separate integration checks; the Chromium environment previously could not resolve the hosted game website.
