@@ -164,6 +164,7 @@ class PostgresPlayerRoadTravelService:
         tick_coordinator: Any,
         reader: PostgresPlayerRoadTravelReader,
         person_id: int,
+        actor_ref: str | None = None,
     ):
         if not callable(getattr(kernel, "record", None)) or not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must provide record() and status()")
@@ -180,6 +181,9 @@ class PostgresPlayerRoadTravelService:
         self.tick_coordinator = tick_coordinator
         self.reader = reader
         self.person_id = person_id
+        self.actor_ref = actor_ref or f"player-person:{person_id}"
+        if not isinstance(self.actor_ref, str) or not self.actor_ref.strip() or len(self.actor_ref) > 120:
+            raise ValueError("a bounded trusted player actor reference is required")
 
     def start(self, *, mode: str, origin_ref: str, destination_ref: str, journey_id: UUID) -> str:
         if not isinstance(journey_id, UUID):
@@ -330,7 +334,7 @@ class PostgresPlayerRoadTravelService:
                 "to_location_ref": movement["to_node_ref"],
                 "travel_mode": bp03_mode,
                 "source_ref": f"player-road-step:{snapshot.journey_id}:{step['index']}",
-                "actor_ref": f"player:{self.person_id}",
+                "actor_ref": self.actor_ref,
                 "reason": "Player road travel on the accepted BP02 road graph",
             }
             try:
@@ -341,7 +345,10 @@ class PostgresPlayerRoadTravelService:
                         "subject_kind": "person",
                         "subject_id": self.person_id,
                         "source_ref": f"player-road-journey:{snapshot.journey_id}",
-                        "attributes": {"player_road_movement": movement},
+                        "attributes": {
+                            "player_road_movement": movement,
+                            "bp03_movement": movement["bp03_movement"],
+                        },
                     },
                 )
                 current = movement["to_node_ref"]
