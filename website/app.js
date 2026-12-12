@@ -108,10 +108,10 @@ function updateRoadCarOnMap(position,fromPosition=null,animate=false){
    marker.appendChild(motion);
    if(typeof motion.beginElement==="function")motion.beginElement();
   }else{
-   marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(1.25)");
+   marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(7.5)");
   }
  }else if(to){
-  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(1.25)");
+  marker.setAttribute("transform","translate("+to.x+" "+to.y+") rotate("+to.angle+") scale(7.5)");
  }
  marker.setAttribute("visibility",to?"visible":"hidden");
  marker.setAttribute("opacity",to?"1":"0");
