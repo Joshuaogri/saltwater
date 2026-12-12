@@ -94,8 +94,8 @@ function mapPage(){
  '<div class="map-bottom-grid">'+panel("Map legend","How to read the city atlas",'<div class="legend-list"><div><i class="legend-line arterial"></i><span><b>Primary arterial</b><small>Red route line / orbital distributor</small></span></div><div><i class="legend-line connector"></i><span><b>District connector</b><small>Amber connector roads</small></span></div><div><i class="legend-line local"></i><span><b>Local street</b><small>White centreline with dark casing</small></span></div><div><i class="legend-line bridge"></i><span><b>Harbour bridge</b><small>Blue crossing</small></span></div><div><i class="legend-box parcel"></i><span><b>Property parcel</b><small>Canonical parcel boundary and P-code</small></span></div><div><i class="legend-box building"></i><span><b>Building footprint</b><small>Building use class and B-code</small></span></div><div><i class="legend-dot"></i><span><b>Named landmark</b><small>Civic, transport, health and port facility</small></span></div></div>')+
  panel("Map index","Canonical map references",list([["Coordinate system","SW-LOCAL-01"],["Map extent","12,000 × 9,000 fictional metres"],["Property codes","P001…P420"],["Building codes","B001…B1474"],["Landmarks","18 named sites"],["Source ownership","BP02 geography · BP04 property"]]))+'</div>'+
  note("Map authority and limitations","This is a read-only visualisation of accepted fictional source geometry. Stable IDs and source datasets remain authoritative. It is not survey-grade geometry and does not show live traffic, calibrated travel times, closures or real-world access conditions.")+
- '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Click any connected road segment or search a road name to load its exact BP02 junction choices. Approved access-point IDs remain available where verified.</p></div><span class="eyebrow">READ-ONLY · NO MOVEMENT</span></div>'+
-  '<div class="road-location-lookup"><label for="road-location-query">Choose a road from the city atlas</label><div><input id="road-location-query" type="search" minlength="2" maxlength="120" placeholder="Search/select a named road"><button type="button" class="quiet-btn" id="road-location-find">Find junctions</button></div><div id="road-location-status" class="record-search-status" role="status">Select a named road label in the atlas or search its exact name. Junction choices come from BP02, not map-image guesses.</div><div id="road-location-choices" class="road-location-choices"></div></div>'+
+ '<section class="panel road-navigation-panel"><div class="panel-head"><div><h2>Road Navigation</h2><p>Select a starting junction and destination by clicking junctions on the map, or search a road name to load its exact BP02 junction choices. Route preview remains read-only until the authenticated travel service is connected.</p></div><span class="eyebrow">BP02 · ROUTE SELECTION</span></div>'+
+  '<div class="road-location-lookup"><label for="road-location-query">Choose a road from the city atlas</label><div><input id="road-location-query" type="search" minlength="2" maxlength="120" placeholder="Search/select a named road"><button type="button" class="quiet-btn" id="road-location-find">Find junctions</button></div><div id="road-location-status" class="record-search-status" role="status">Click a junction on the map to set Point A, then click another junction to set Point B. Road search remains available.</div><div id="road-location-choices" class="road-location-choices"></div></div>'+
   '<form id="road-navigation-form" class="road-navigation-form"><label for="road-navigation-mode">Travel mode</label><select id="road-navigation-mode"><option value="car">Car</option><option value="walk">On foot</option></select><label for="road-navigation-origin">Origin junction / approved access-point ID</label><input id="road-navigation-origin" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><label for="road-navigation-destination">Destination junction / approved access-point ID</label><input id="road-navigation-destination" list="road-navigation-node-list" minlength="2" maxlength="160" placeholder="Select a BP02 junction ID" required><datalist id="road-navigation-node-list"></datalist><div class="road-navigation-actions"><button class="primary-btn" type="submit">Preview route</button><button class="quiet-btn" type="reset">Clear</button></div></form>'+
   '<div id="road-navigation-status" class="record-search-status" role="status">Route preview requires an accepted BP02 road graph and exact endpoint resolution. It does not start a journey.</div><pre id="road-navigation-results" class="terminal-output" tabindex="0" aria-live="polite"></pre></section>'+
   '<div class="map-download-row"><button class="primary-btn" data-go="property">Open Property Explorer ↗</button><span class="muted">A route preview is not driving. Actual movement will be a separate simulation feature.</span></div>';
@@ -927,7 +927,7 @@ function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
  const selection=$("map-selection-panel"),selectionTitle=$("map-selection-title"),selectionMeta=$("map-selection-meta"),selectionDescription=$("map-selection-description");
  const openProperty=$("map-selection-open-property"),findRoad=$("map-selection-find-road");
- let selectedRecord=null,attached=false;
+ let selectedRecord=null,attached=false,endpointSelection="origin";
  function showSelection(kind,id,name,description){
   selectedRecord={kind,id,name,description};
   selectionTitle.textContent=name||kind;
@@ -997,6 +997,14 @@ function setupMap(){
    }else if(kind==="landmark"){
     showSelection("landmark",id,name,"Recorded city landmark · "+(target.dataset.landmarkType||"facility")+".");
    }else if(kind==="junction"){
+    const origin=$("road-navigation-origin"),destination=$("road-navigation-destination");
+    if(origin&&destination){
+     const target=endpointSelection==="origin"?origin:destination;
+     target.value=id;
+     endpointSelection=endpointSelection==="origin"?"destination":"origin";
+     const status=$("road-location-status");
+     if(status)status.textContent=(origin.value&&destination.value)?"Point A and Point B selected from canonical BP02 junctions. Preview the route to check connectivity.":"Point "+(origin.value?"A":"B")+" selected: "+id+". Click another junction to set Point "+(origin.value?"B":"A")+".";
+    }
     showSelection("junction",id,"Road junction "+id,"Connected BP02 junction. Its adjacent road segments are part of the single connected city network.");
    }else if(kind==="feature"){
     showSelection("geographic feature",id,name,"Recorded BP02 geographic feature.");
