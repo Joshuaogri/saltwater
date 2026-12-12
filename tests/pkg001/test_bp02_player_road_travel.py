@@ -192,7 +192,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
     def test_precommit_tick_failure_does_not_move_or_advance_time(self):
         service, reader, kernel = self.make_service(2, fail_before=True)
         result = service.start(
-            mode="car", origin_ref="NODE-A", destination_ref="NODE-C",
+            mode="car", origin_ref="NODE-A", destination_ref="NODE-2",
             journey_id=JOURNEY_ID,
         )
         self.assertIn("Current position: NODE-A", result)
@@ -203,7 +203,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
     def test_postcommit_schedule_failure_preserves_committed_position_and_tick(self):
         service, reader, kernel = self.make_service(2, fail_after_commit=True)
         result = service.start(
-            mode="car", origin_ref="NODE-A", destination_ref="NODE-C",
+            mode="car", origin_ref="NODE-A", destination_ref="NODE-2",
             journey_id=JOURNEY_ID,
         )
         self.assertIn("Current position: NODE-1", result)
