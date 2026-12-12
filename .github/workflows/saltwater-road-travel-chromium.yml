@@ -45,13 +45,13 @@ jobs:
             await page.route('**/api/player/command', route=>{
               const payload=route.request().postDataJSON();
               const reply=message=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message})});
-              if(payload.command_text==='profile') return reply('Personnel status: Active\\nSubstantive rank: Constable\\nPosition: Patrol Officer\\nDivision: Central Patrol\\nService number: SW-TEST-0001\\nCareer: serving');
-              if(payload.command_text==='career') return reply('Career: serving\\nService status: Active');
-              if(payload.command_text==='travel status') return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: '+journeyState+'\\nMode: car\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: '+(journeyState==='completed'?'1/1':'0/1')+' road segments\\nDistance: 500 fictional metres');
-              if(payload.command_text.startsWith('navigate car ')) return reply('ROUTE PREVIEW\\nOrigin: SWN-10-01\\nDestination: SWN-11-01\\nSegments: 1\\nDistance: 500 fictional metres');
-              if(payload.command_text.startsWith('travel start car ')){journeyState='active';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: active\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: 0/1 road segments\\nDistance: 500 fictional metres');}
-              if(payload.command_text==='travel continue '+journeyId){journeyState='completed';carPosition='SWN-11-01';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: completed\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination+'\\nProgress: 1/1 road segments\\nDistance: 500 fictional metres');}
-              if(payload.command_text==='travel stop '+journeyId){journeyState='stopped';return reply('ROAD TRAVEL\\nJourney: '+journeyId+'\\nState: stopped\\nCurrent position: '+carPosition+'\\nDestination: '+journeyDestination);}
+              if(payload.command_text==='profile') return reply('Personnel status: Active\nSubstantive rank: Constable\nPosition: Patrol Officer\nDivision: Central Patrol\nService number: SW-TEST-0001\nCareer: serving');
+              if(payload.command_text==='career') return reply('Career: serving\nService status: Active');
+              if(payload.command_text==='travel status') return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: '+journeyState+'\nMode: car\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: '+(journeyState==='completed'?'1/1':'0/1')+' road segments\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('navigate car ')) return reply('ROUTE PREVIEW\nOrigin: SWN-10-01\nDestination: SWN-11-01\nSegments: 1\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('travel start car ')){journeyState='active';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: active\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: 0/1 road segments\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel continue '+journeyId){journeyState='completed';carPosition='SWN-11-01';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: completed\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: 1/1 road segments\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel stop '+journeyId){journeyState='stopped';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: stopped\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination);}
               return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({ok:false,message:'Unexpected Chromium test command: '+payload.command_text})});
             });
             await page.locator('#player-access-key').fill('disposable-road-travel-test-key');
