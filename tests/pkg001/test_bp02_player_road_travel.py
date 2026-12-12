@@ -6,6 +6,7 @@ from runtime.bp02_player_road_navigation import PlayerRoadRoutePlan, PlayerRoadR
 from runtime.bp02_player_road_travel import (
     PlayerRoadJourneySnapshot,
     PlayerRoadTravelUnavailable,
+    PostgresPlayerRoadTravelReader,
     PostgresPlayerRoadTravelService,
 )
 
@@ -112,6 +113,72 @@ class FakeTickCoordinator:
         if self.fail_after_commit:
             raise RuntimeError("simulated post-commit schedule failure")
         return self.kernel.status()
+
+
+class FakeCursor:
+    def __init__(self, rows):
+        self.rows = list(rows)
+        self.calls = []
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def execute(self, sql, params=None):
+        self.calls.append((sql, params))
+    def fetchone(self):
+        return self.rows.pop(0) if self.rows else None
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.fake_cursor = FakeCursor(rows)
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def cursor(self):
+        return self.fake_cursor
+
+
+class PlayerRoadTravelReaderTests(unittest.TestCase):
+    def test_latest_position_uses_last_committed_movement_event(self):
+        connection = FakeConnection([("NODE-B", 12)])
+        reader = PostgresPlayerRoadTravelReader(lambda: connection)
+        self.assertEqual(reader.latest_position(3), ("NODE-B", 12))
+        sql = connection.fake_cursor.calls[0][0]
+        self.assertIn("attributes->'player_road_movement'->>'to_node_ref'", sql)
+
+    def test_latest_position_falls_back_to_initial_journey_origin(self):
+        connection = FakeConnection([None, ("NODE-A", 4)])
+        reader = PostgresPlayerRoadTravelReader(lambda: connection)
+        self.assertEqual(reader.latest_position(3), ("NODE-A", 4))
+        self.assertEqual(len(connection.fake_cursor.calls), 2)
+
+    def test_journey_reader_reconstructs_plan_state_and_last_step(self):
+        plan = {
+            "journey_id": str(JOURNEY_ID),
+            "mode": "car",
+            "origin_node_ref": "NODE-A",
+            "destination_node_ref": "NODE-C",
+            "release_id": "SW-BP02-OPERATIONAL-GEOGRAPHY-V1",
+            "graph_version": "SW-GEO-V1",
+            "distance_m": 100.0,
+            "steps": [],
+        }
+        state = {"state": "active"}
+        movement = {"step_index": 0, "to_node_ref": "NODE-B"}
+        connections = [
+            FakeConnection([(JOURNEY_ID,)]),
+            FakeConnection([(plan,), (state, 5), (movement, 6)]),
+        ]
+        reader = PostgresPlayerRoadTravelReader(lambda: connections.pop(0))
+        snapshot = reader.latest_journey(3)
+        self.assertEqual(snapshot.journey_id, JOURNEY_ID)
+        self.assertEqual(snapshot.state, "active")
+        self.assertEqual(snapshot.plan["destination_node_ref"], "NODE-C")
+        self.assertEqual(snapshot.last_movement["to_node_ref"], "NODE-B")
+        self.assertEqual(snapshot.state_tick, 5)
+        self.assertEqual(snapshot.movement_tick, 6)
 
 
 class PlayerRoadTravelTests(unittest.TestCase):
