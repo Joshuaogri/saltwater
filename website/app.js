@@ -224,6 +224,8 @@ function roadTravelMapPage(){
  '<div class="road-drive-heading"><span>SALTWATER</span><b>DRIVE</b></div>'+
  '<section class="road-drive-map">'+mapPanel().replace("Saltwater Connected City Map","Saltwater Drive").replace("SW-LOCAL-01 · one continuous city · canonical BP02 coordinates · read-only","Live fictional road network")+'</section>'+
  '<section class="road-drive-console">'+
+ '<div class="road-gps-hud" aria-label="Live GPS navigation"><div class="road-gps-primary"><span class="road-gps-kicker">GPS NAVIGATION</span><strong id="drive-guidance">READY TO DRIVE</strong><small id="drive-guidance-detail">Choose a destination to plan your journey.</small></div><div class="road-gps-metrics"><div><span>CURRENT POSITION</span><b id="drive-current-position">CONNECTING</b></div><div><span>DESTINATION</span><b id="drive-destination">NOT SET</b></div><div><span>JOURNEY</span><b id="drive-journey-state">STANDBY</b></div></div></div>'+
+ 
  '<form id="road-navigation-form" class="road-drive-form">'+
  '<input type="hidden" id="road-navigation-mode" value="car"><input type="hidden" id="road-navigation-origin" value="">'+
  '<div class="road-drive-destination"><label for="road-navigation-destination">DESTINATION</label><select id="road-navigation-destination" required><option value="">Choose a destination</option></select></div>'+
@@ -432,7 +434,7 @@ async function runRoadNavigation(event){
   });
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.message||"Road route preview unavailable.");
-  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";
+  status.textContent="Route preview returned · BP02 · read only · Retrieved "+new Date().toISOString()+" UTC.";const guidance=$("drive-guidance"),detail=$("drive-guidance-detail"),target=$("drive-destination"),journey=$("drive-journey-state");if(guidance)guidance.textContent="ROUTE PREVIEW READY";if(detail)detail.textContent="The accepted BP02 navigation response is shown below. No journey has started.";if(target)target.textContent=destination;if(journey)journey.textContent="PREVIEW";
   renderPagedText(results,status,data.message||"No route details were returned.");
  }catch(error){
   status.textContent=error.message||"Road route preview unavailable.";
@@ -467,6 +469,12 @@ async function loadRoadTravelStatus(){
    currentPosition:positionMatch&&positionMatch[1]!=="not"?positionMatch[1]:null,
    destination:destinationMatch?destinationMatch[1]:null
   };
+  const hudPosition=$("drive-current-position"),hudDestination=$("drive-destination"),hudJourney=$("drive-journey-state"),hudGuidance=$("drive-guidance"),hudDetail=$("drive-guidance-detail");
+  if(hudPosition)hudPosition.textContent=roadTravelState.currentPosition||"NOT SET";
+  if(hudDestination)hudDestination.textContent=roadTravelState.destination||"NOT SET";
+  if(hudJourney)hudJourney.textContent=(roadTravelState.state||"standby").replace(/_/g," ").toUpperCase();
+  if(hudGuidance)hudGuidance.textContent=roadTravelState.state==="active"?"JOURNEY IN PROGRESS":(roadTravelState.state==="completed"?"DESTINATION REACHED":"READY TO DRIVE");
+  if(hudDetail)hudDetail.textContent=roadTravelState.state==="active"?"Continue to the next junction to advance your journey.":(roadTravelState.currentPosition?"Choose a destination from your saved position.":"Select a destination to plan your journey.");
   if(roadTravelState.currentPosition){
    if(origin)origin.value=roadTravelState.currentPosition;
    const previousPosition=roadTravelState._previousPosition||null;
