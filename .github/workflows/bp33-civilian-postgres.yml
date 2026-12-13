@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "db/migrations/**"
+      - "db/domain-migrations/bp02/**"
+      - "scripts/migrate_bp02.py"
       - "db/proposals/0285_bp33_civilian_assignment_attributes.sql"
       - "db/proposals/0286_bp33_civilian_employment_start_writer.sql"
       - "db/proposals/0287_bp33_civilian_requisition_register.sql"
@@ -88,6 +90,8 @@ jobs:
           python-version: "3.12"
       - name: Install migration dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+      - name: Apply BP02 schema-only domain migrations in disposable PostgreSQL
+        run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply --through-version 2
       - name: Select the validated migration prefix through 0055
         run: |
           mkdir -p /tmp/saltwater-migrations-0055
