@@ -1,0 +1,227 @@
+"""Read-only PostgreSQL adapter for BP33 civilian roster planning.
+
+Uses the canonical BP03 person reference, BP04 business and opening schedule,
+and BP33 employment/weekly-shift registers. It never writes or invents records.
+Organisation employers remain unscheduled until an equivalent BP04 schedule
+reader exists for them.
+"""
+from __future__ import annotations
+
+from datetime import time
+from typing import Any, Callable
+
+from runtime.bp33_civilian_employment import EmploymentAssignment
+from runtime.bp33_civilian_roster import WeeklyShift
+
+
+class BP33CivilianRosterReadError(RuntimeError):
+    """Canonical BP03/BP04/BP33 roster inputs could not be read safely."""
+
+
+class PostgresBP33CivilianRosterReadPort:
+    _NEXT_EMPLOYMENT_SQL = """
+        SELECT e.employment_id, e.person_id, e.employer_business_id,
+               e.employment_status, e.effective_from_tick, e.occupation_id,
+               e.specialisation, e.career_level, e.skill_ids,
+               e.qualification_refs, e.schedule_template_id, e.weekly_hours,
+               b.status AS employer_status,
+               COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id
+        FROM sw_hr.employment e
+        JOIN sw_property.business b
+          ON b.business_id = e.employer_business_id
+        JOIN sw_people.person p
+          ON p.person_id = e.person_id
+        WHERE e.employment_status = 'active'
+          AND e.effective_from_tick <= %s
+          AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
+          AND e.occupation_id IS NOT NULL
+          AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1
+            FROM sw_hr.employment_weekly_shift existing
+            WHERE existing.employment_id = e.employment_id
+              AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick > %s)
+          )
+        ORDER BY e.effective_from_tick, e.employment_id
+        LIMIT 1
+    """
+    _OPERATING_HOURS_SQL = """
+        SELECT day_number, is_open_to_customers,
+               customer_open_time, customer_close_time
+        FROM sw_property.business_daily_schedule
+        WHERE business_id = %s
+          AND establishment_id = %s
+          AND valid_from_tick <= %s
+          AND (valid_to_tick IS NULL OR valid_to_tick >= %s)
+        ORDER BY day_number
+    """
+    _EXISTING_SHIFTS_SQL = """
+        SELECT s.shift_id, s.employment_id, e.person_id,
+               COALESCE(e.employer_business_id, e.employer_organisation_id) AS employer_ref,
+               s.day_of_week, s.start_minute, s.end_minute,
+               s.effective_from_tick, s.effective_to_tick
+        FROM sw_hr.employment_weekly_shift s
+        JOIN sw_hr.employment e ON e.employment_id = s.employment_id
+        WHERE e.person_id = %s
+          AND (s.effective_to_tick IS NULL OR s.effective_to_tick > %s)
+          AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
+        ORDER BY s.effective_from_tick, s.day_of_week, s.start_minute, s.shift_id
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted read-only PostgreSQL connection factory")
+        self._connect = connect
+
+    def __call__(self, *, world_tick: int) -> dict[str, Any] | None:
+        if type(world_tick) is not int or world_tick < 0:
+            raise BP33CivilianRosterReadError("world_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(self._NEXT_EMPLOYMENT_SQL, (world_tick, world_tick, world_tick))
+                    row = cur.fetchone()
+                    if row is None:
+                        return None
+                    assignment, employer_status, employer_ref, establishment_ref = self._assignment(row)
+                    cur.execute(
+                        self._OPERATING_HOURS_SQL,
+                        (employer_ref, establishment_ref, world_tick, world_tick),
+                    )
+                    schedule_rows = cur.fetchall()
+                    cur.execute(
+                        self._EXISTING_SHIFTS_SQL,
+                        (int(assignment.person_ref), world_tick, world_tick),
+                    )
+                    shift_rows = cur.fetchall()
+            return {
+                "assignment": assignment,
+                "employer_status": employer_status,
+                "employer_operating_hours": self._hours(schedule_rows),
+                "existing_shifts": self._shifts(shift_rows),
+            }
+        except BP33CivilianRosterReadError:
+            raise
+        except Exception as exc:
+            raise BP33CivilianRosterReadError(
+                "canonical BP03/BP04/BP33 roster data is unavailable or invalid"
+            ) from exc
+
+    @staticmethod
+    def _assignment(row: Any) -> tuple[EmploymentAssignment, str, str, str]:
+        if not isinstance(row, (tuple, list)) or len(row) != 14:
+            raise BP33CivilianRosterReadError("canonical employment row has an invalid shape")
+        (
+            employment_id, person_id, business_id, status, start_tick, occupation_id,
+            specialisation, career_level, skill_ids, qualification_refs,
+            template_id, weekly_hours, employer_status, establishment_id,
+        ) = row
+        if (
+            not isinstance(employment_id, str) or not employment_id.strip()
+            or type(person_id) is not int or person_id <= 0
+            or not isinstance(business_id, str) or not business_id.strip()
+            or status != "active"
+            or type(start_tick) is not int or start_tick < 0
+            or not isinstance(occupation_id, str) or not occupation_id.strip()
+            or not isinstance(specialisation, str) or not specialisation.strip()
+            or not isinstance(career_level, str) or not career_level.strip()
+            or not isinstance(template_id, str) or not template_id.strip()
+            or not isinstance(employer_status, str) or not employer_status.strip()
+            or not isinstance(establishment_id, str) or not establishment_id.strip()
+            or not isinstance(skill_ids, (tuple, list))
+            or not isinstance(qualification_refs, (tuple, list))
+            or any(not isinstance(x, str) or not x.strip() for x in (*skill_ids, *qualification_refs))
+            or isinstance(weekly_hours, bool)
+            or not isinstance(weekly_hours, (int, float))
+            or not 0 < float(weekly_hours) <= 80
+        ):
+            raise BP33CivilianRosterReadError("canonical employment row failed validation")
+        assignment = EmploymentAssignment(
+            assignment_id=employment_id,
+            person_ref=str(person_id),
+            employer_ref=business_id,
+            occupation_id=occupation_id,
+            specialisation=specialisation,
+            career_level=career_level,
+            skill_ids=tuple(skill_ids),
+            qualification_refs=tuple(qualification_refs),
+            schedule_template_id=template_id,
+            weekly_hours=float(weekly_hours),
+            start_tick=start_tick,
+            status="active",
+        )
+        return assignment, employer_status, business_id, establishment_id
+
+    @classmethod
+    def _hours(cls, rows: Any) -> dict[int, tuple[int, int]]:
+        if not isinstance(rows, (tuple, list)):
+            raise BP33CivilianRosterReadError("BP04 operating schedule result is invalid")
+        result: dict[int, tuple[int, int]] = {}
+        for row in rows:
+            if not isinstance(row, (tuple, list)) or len(row) != 4:
+                raise BP33CivilianRosterReadError("BP04 operating schedule row is invalid")
+            day_number, is_open, opens, closes = row
+            if type(day_number) is not int or not 0 <= day_number <= 6 or type(is_open) is not bool:
+                raise BP33CivilianRosterReadError("BP04 operating schedule day is invalid")
+            if not is_open:
+                continue
+            start, end = cls._minute(opens), cls._minute(closes)
+            if start is None or end is None or not 0 <= start < end <= 1440:
+                raise BP33CivilianRosterReadError("open BP04 schedule needs explicit same-day opening hours")
+            result[day_number + 1] = (start, end)
+        return result
+
+    @staticmethod
+    def _minute(value: Any) -> int | None:
+        if value is None:
+            return None
+        if isinstance(value, time):
+            if value.second or value.microsecond:
+                raise BP33CivilianRosterReadError("BP04 schedule precision must be whole minutes")
+            return value.hour * 60 + value.minute
+        if isinstance(value, str):
+            parts = value.split(":")
+            if len(parts) not in (2, 3):
+                raise BP33CivilianRosterReadError("BP04 schedule time is invalid")
+            try:
+                hour, minute = int(parts[0]), int(parts[1])
+                second = int(parts[2]) if len(parts) == 3 else 0
+            except ValueError as exc:
+                raise BP33CivilianRosterReadError("BP04 schedule time is invalid") from exc
+            if second != 0 or minute not in range(60) or hour not in range(25):
+                raise BP33CivilianRosterReadError("BP04 schedule time is invalid")
+            if hour == 24 and minute != 0:
+                raise BP33CivilianRosterReadError("24:00 is the only valid hour-24 time")
+            return hour * 60 + minute
+        raise BP33CivilianRosterReadError("BP04 schedule time has an unsupported type")
+
+    @staticmethod
+    def _shifts(rows: Any) -> tuple[WeeklyShift, ...]:
+        if not isinstance(rows, (tuple, list)):
+            raise BP33CivilianRosterReadError("BP33 existing shift result is invalid")
+        result = []
+        for row in rows:
+            if not isinstance(row, (tuple, list)) or len(row) != 9:
+                raise BP33CivilianRosterReadError("BP33 existing shift row is invalid")
+            shift_id, employment_id, person_id, employer_ref, day, start, end, from_tick, to_tick = row
+            if (
+                not isinstance(shift_id, str) or not shift_id.strip()
+                or not isinstance(employment_id, str) or not employment_id.strip()
+                or type(person_id) is not int or person_id <= 0
+                or not isinstance(employer_ref, str) or not employer_ref.strip()
+                or any(type(x) is not int for x in (day, start, end, from_tick))
+                or (to_tick is not None and type(to_tick) is not int)
+            ):
+                raise BP33CivilianRosterReadError("BP33 existing shift row failed validation")
+            result.append(WeeklyShift(
+                shift_id=shift_id,
+                assignment_id=employment_id,
+                person_ref=str(person_id),
+                employer_ref=employer_ref,
+                day_of_week=day,
+                start_minute=start,
+                end_minute=end,
+                effective_from_tick=from_tick,
+                effective_to_tick=to_tick,
+            ))
+        return tuple(result)
