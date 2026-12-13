@@ -64,6 +64,10 @@ DECLARE
   v_event_count integer;
   v_row_count integer;
 BEGIN
+  -- Enter the migration-defined ready/bootstrap state so BP03 may create a fixture person.
+  -- This is a disposable database only; no running world or tick advancement is simulated.
+  UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
+
   v_person_id := sw_people.create_person(
     'BP33','Fixture','bp33:writer:person:positive','test:bp33','disposable writer acceptance fixture'
   );
