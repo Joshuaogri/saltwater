@@ -10,10 +10,12 @@ on:
       - "db/proposals/0286_bp33_civilian_employment_start_writer.sql"
       - "db/proposals/0287_bp33_civilian_requisition_register.sql"
       - "db/proposals/0288_bp33_civilian_candidate_evidence.sql"
+      - "db/proposals/0289_bp33_civilian_weekly_shift_register.sql"
       - "tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql"
       - "tests/pkg001/bp33_civilian_employment_writer_acceptance.sql"
       - "tests/pkg001/bp33_civilian_requisition_acceptance.sql"
       - "tests/pkg001/bp33_civilian_candidate_evidence_acceptance.sql"
+      - "tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql"
       - "scripts/migrate.py"
       - ".github/workflows/bp33-civilian-postgres.yml"
   pull_request:
@@ -87,3 +89,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_requisition_acceptance.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0288_bp33_civilian_candidate_evidence.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_candidate_evidence_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0289_bp33_civilian_weekly_shift_register.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql
