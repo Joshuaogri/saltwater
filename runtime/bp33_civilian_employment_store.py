@@ -32,8 +32,8 @@ class PostgresCivilianEmploymentWriter:
     _SQL = """
         SELECT employment_id, employment_status, replayed
         FROM sw_hr.start_civilian_employment(
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            %s, %s::integer, %s, %s, %s, %s, %s, %s::bigint, %s::bigint, %s,
+            %s, %s, %s, %s, %s, %s, %s::text[], %s::text[], %s, %s::numeric
         )
     """
 
