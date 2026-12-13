@@ -445,3 +445,9 @@ These checks verify the bounded vacancy-generation and candidate-selection compo
 - [BP33 focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/49136381790): **SUCCESS**, including the supervisor hand-off and typed writer parameter tests.
 
 **Scope boundary:** this verifies one complete fictional NPC hiring transaction in disposable PostgreSQL. It does not materialise the 9,000-resident opening population, import the full employer registry, prove all 120 occupations against live employer demand, or complete BP33 as a whole. BP33 database proposals remain unapplied to production Neon.
+### BP03 living-person eligibility gate — 2026-12-13
+
+- [Disposable PostgreSQL end-to-end hiring acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49136943719): **SUCCESS** after adding a deceased BP03 NPC with otherwise valid occupation, skill, experience and qualification evidence to the fixture.
+- `PostgresBP33CandidateProfileProvider` now joins the effective BP03 claim view to `sw_people.population_state` and only returns people with `life_status=1`. A deceased person with valid historical claims/evidence is excluded before matching.
+- The same end-to-end test confirms the living NPC is the only candidate returned, receives the job through the controlled writer, and fills the requisition. This is a database-backed eligibility check, not merely a mocked unit test.
+- [BP33 focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/49136891797): **SUCCESS** for the profile-provider eligibility query tests.
