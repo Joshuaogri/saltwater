@@ -118,7 +118,7 @@ class PostgresBP33CivilianRequisitionLifecycleWriter:
     """Complete a vacancy only after its canonical BP33 employment exists."""
     _FILL_SQL = """
         SELECT requisition_id, requisition_status, replayed
-        FROM sw_hr.fill_civilian_requisition(%s,%s,%s,%s,%s,%s,%s,%s)
+        FROM sw_hr.fill_civilian_requisition(%s,%s,%s::bigint,%s::bigint,%s,%s,%s,%s)
     """
 
     def __init__(self, connect: Callable[[], Any]):
