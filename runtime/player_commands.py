@@ -525,28 +525,9 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
-        if action == "occupations" and len(args) not in {1, 2}:
-            return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_ARGUMENT_COUNT,
-                "Use hr occupations [sector-code].",
-                supplied_token=supplied,
-            ))
-        if len(args) != count and not (action == "occupations" and len(args) == 2):
+        if len(args) != count:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
-                supplied_token=supplied,
-            ))
-        if action == "occupations" and len(args) == 2 and args[1].upper() not in {
-            "GOV", "HEA", "EDU", "MAR", "TRA", "CON",
-            "MFG", "UTL", "RET", "PRO", "TEC", "FOD",
-        }:
-            return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_VALUE, "Unknown sector code. Use GOV HEA EDU MAR TRA CON MFG UTL RET PRO TEC or FOD.",
-                supplied_token=supplied,
-            ))
-        if action == "occupation" and not __import__("re").fullmatch(r"OCC-[A-Z]{3}-[0-9]{3}", args[1]):
-            return CommandParseResult(error=CommandParseError(
-                ParseErrorCode.INVALID_VALUE, "Use an exact occupation ID such as OCC-RET-001.",
                 supplied_token=supplied,
             ))
         if any(not value.strip() for value in args[1:]):
