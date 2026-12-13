@@ -7,7 +7,9 @@ on:
     paths:
       - "db/migrations/**"
       - "db/proposals/0285_bp33_civilian_assignment_attributes.sql"
+      - "db/proposals/0286_bp33_civilian_employment_start_writer.sql"
       - "tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql"
+      - "tests/pkg001/bp33_civilian_employment_writer_acceptance.sql"
       - "scripts/migrate.py"
       - ".github/workflows/bp33-civilian-postgres.yml"
   pull_request:
@@ -71,3 +73,5 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0285_bp33_civilian_assignment_attributes.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0286_bp33_civilian_employment_start_writer.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_employment_writer_acceptance.sql
