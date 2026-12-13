@@ -9,7 +9,10 @@ from runtime.bp33_civilian_employment_service import BP33CivilianEmploymentServi
 from runtime.bp33_civilian_employment_store import PostgresCivilianEmploymentWriter
 from runtime.bp33_civilian_employment_supervisor import BP33CivilianEmploymentSupervisor
 from runtime.bp33_civilian_requisition_matcher import BP33CivilianRequisitionMatcher
-from runtime.bp33_civilian_vacancy_generator import PostgresBP33CivilianVacancyGenerator
+from runtime.bp33_civilian_vacancy_generator import (
+    PostgresBP33CivilianVacancyGenerator,
+    staffing_demand_from_employee_band,
+)
 from runtime.bp33_civilian_requisition_postgres import (
     PostgresBP33CivilianQualificationVerifier,
     PostgresBP33CivilianRequisitionProvider,
@@ -53,6 +56,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
         read_connect=read_connect,
         command_connect=command_connect,
         authorize=authorize,
+        staffing_demand_for=staffing_demand_from_employee_band,
         actor_ref=director_actor_ref,
     )
 
