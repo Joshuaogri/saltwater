@@ -1,9 +1,8 @@
-"""Read-only BP03 civilian candidate profile adapter for BP33.
+"""Read-only BP03/BP33 civilian candidate profile adapter.
 
-Only current, confirmed, high-confidence BP03 occupation and skill claims are
-used. BP03 has no authoritative years-of-experience attribute in this schema,
-so this adapter deliberately returns years_experience=None. The matcher will
-not treat an unverified experience value as zero or infer it.
+BP03 supplies person identity, occupation and skill claims. BP33 supplies
+verified occupation-specific experience and qualification evidence. Unknown
+experience remains unknown; only verified evidence can satisfy career gates.
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ class BP33CandidateProfileError(RuntimeError):
 
 
 class PostgresBP33CandidateProfileProvider:
-    _SQL = """
+    _CLAIMS_SQL = """
         SELECT person_id, attribute_code, attribute_value, claim_status, confidence
         FROM sw_people.person_attribute_claim_current
         WHERE attribute_code IN ('occupation_ref', 'skill_ref')
@@ -25,6 +24,15 @@ class PostgresBP33CandidateProfileProvider:
           AND confidence >= %s
           AND effective_tick <= %s
         ORDER BY person_id, attribute_code, claim_id
+    """
+    _EVIDENCE_SQL = """
+        SELECT person_id, occupation_id, evidence_kind,
+               years_experience, qualification_ref
+        FROM sw_hr.civilian_candidate_evidence
+        WHERE occupation_id = %s
+          AND verification_status = 'verified'
+          AND decision_tick <= %s
+        ORDER BY person_id, evidence_kind, evidence_id
     """
 
     def __init__(self, connect: Callable[[], Any], *, minimum_confidence: float = 0.8):
@@ -45,13 +53,15 @@ class PostgresBP33CandidateProfileProvider:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(self._SQL, (self._minimum_confidence, world_tick))
-                    rows = cur.fetchall()
+                    cur.execute(self._CLAIMS_SQL, (self._minimum_confidence, world_tick))
+                    claim_rows = cur.fetchall()
+                    cur.execute(self._EVIDENCE_SQL, (occupation_id, world_tick))
+                    evidence_rows = cur.fetchall()
         except Exception as exc:
-            raise BP33CandidateProfileError("BP03 candidate claim lookup unavailable") from exc
+            raise BP33CandidateProfileError("BP03/BP33 candidate evidence lookup unavailable") from exc
 
         profiles: dict[int, dict[str, Any]] = {}
-        for row in rows:
+        for row in claim_rows:
             if not isinstance(row, (tuple, list)) or len(row) != 5:
                 raise BP33CandidateProfileError("BP03 returned a malformed attribute claim")
             person_id, code, value, status, confidence = row
@@ -59,10 +69,8 @@ class PostgresBP33CandidateProfileProvider:
                 raise BP33CandidateProfileError("BP03 returned a noncanonical person ID")
             if status != "confirmed" or not isinstance(confidence, (Real, Decimal)) or isinstance(confidence, bool) or confidence < self._minimum_confidence:
                 continue
-            profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set()})
+            profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set(), "qualification_refs": set()})
             if code == "occupation_ref":
-                # The schema stores sourced JSON. Accept only a direct string
-                # reference; do not infer identifiers from arbitrary objects.
                 if isinstance(value, str) and value == occupation_id:
                     profile["occupation_match"] = True
                 elif isinstance(value, Mapping) and value.get("occupation_id") == occupation_id:
@@ -74,11 +82,33 @@ class PostgresBP33CandidateProfileProvider:
                 if isinstance(skill, str) and skill.strip():
                     profile["skill_ids"].add(skill)
 
+        for row in evidence_rows:
+            if not isinstance(row, (tuple, list)) or len(row) != 5:
+                raise BP33CandidateProfileError("BP33 returned malformed candidate evidence")
+            person_id, evidence_occupation, kind, years, qualification_ref = row
+            if type(person_id) is not int or person_id <= 0 or evidence_occupation != occupation_id:
+                raise BP33CandidateProfileError("BP33 returned noncanonical candidate evidence")
+            profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set(), "qualification_refs": set()})
+            if kind == "experience":
+                if not isinstance(years, (Real, Decimal)) or isinstance(years, bool) or years < 0:
+                    raise BP33CandidateProfileError("BP33 returned invalid verified experience")
+                # Do not sum overlapping employment periods. The greatest verified
+                # occupation-specific duration is the conservative usable value.
+                current = profile.get("years_experience")
+                profile["years_experience"] = float(years) if current is None else max(current, float(years))
+            elif kind == "qualification":
+                if not isinstance(qualification_ref, str) or not qualification_ref.strip():
+                    raise BP33CandidateProfileError("BP33 returned an invalid verified qualification")
+                profile["qualification_refs"].add(qualification_ref)
+            else:
+                raise BP33CandidateProfileError("BP33 returned an unknown evidence kind")
+
         return tuple(
             {
                 "person_ref": profile["person_ref"],
                 "skill_ids": tuple(sorted(profile["skill_ids"])),
-                "years_experience": None,
+                "years_experience": profile.get("years_experience"),
+                "qualification_refs": tuple(sorted(profile["qualification_refs"])),
             }
             for person_id, profile in sorted(profiles.items())
             if profile.get("occupation_match") is True
