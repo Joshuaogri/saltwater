@@ -182,6 +182,34 @@ class BP33VacancyPlanningError(RuntimeError):
     pass
 
 
+def calculate_staffing_position(
+    *, employee_band: str, active_staff_count: int, open_vacancy_count: int,
+) -> Mapping[str, int] | None:
+    """Calculate a conservative staffing position from canonical BP04/BP33 counts.
+
+    The lower employee-band bound is the target. Active BP33 employments count
+    as assigned; open requisitions count as already being recruited for.
+    No midpoint, guessed headcount or duplicate vacancy is introduced.
+    """
+    match = re.fullmatch(r"(\\d+)-(\\d+)", employee_band) if isinstance(employee_band, str) else None
+    if match is None:
+        return None
+    target, ceiling = (int(value) for value in match.groups())
+    if target < 1 or ceiling < target:
+        return None
+    if type(active_staff_count) is not int or active_staff_count < 0:
+        raise BP33VacancyPlanningError("active_staff_count must be a non-negative integer")
+    if type(open_vacancy_count) is not int or open_vacancy_count < 0:
+        raise BP33VacancyPlanningError("open_vacancy_count must be a non-negative integer")
+    remaining = max(0, target - active_staff_count - open_vacancy_count)
+    return {
+        "staffing_target": target,
+        "assigned_staff": active_staff_count,
+        "open_vacancies": open_vacancy_count,
+        "remaining_need": remaining,
+    }
+
+
 def staffing_demand_from_employee_band(
     *, employee_band: str, staff_shift_patterns: tuple[str, ...],
     business_id: str | None = None, world_tick: int | None = None,
@@ -241,7 +269,20 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         raise BP33VacancyPlanningError("active_staff_count must be a non-negative integer")
     if type(open_vacancies) is not int or open_vacancies < 0:
         raise BP33VacancyPlanningError("open_vacancy_count must be a non-negative integer")
-    if active_staff + open_vacancies >= staffing_target:
+    position = calculate_staffing_position(
+        employee_band=str(employer.get("employee_band") or f"{staffing_target}-{staffing_target}"),
+        active_staff_count=active_staff,
+        open_vacancy_count=open_vacancies,
+    )
+    if position is None:
+        # Legacy direct callers may provide an explicit floor without a BP04 band.
+        position = {
+            "staffing_target": staffing_target,
+            "assigned_staff": active_staff,
+            "open_vacancies": open_vacancies,
+            "remaining_need": max(0, staffing_target - active_staff - open_vacancies),
+        }
+    if position["remaining_need"] <= 0:
         return None
     establishment_id = employer.get("establishment_id")
     if not isinstance(establishment_id, str) or not establishment_id.strip():
@@ -259,6 +300,7 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         "qualification_refs": (),
         "schedule_template_id": schedule_template_id,
         "weekly_hours": weekly_hours,
+        **position,
         "opened_tick": world_tick,
         "recorded_tick": world_tick,
         "source_ref": f"bp33:staffing-plan:{business_id}:{world_tick}",
@@ -351,12 +393,12 @@ class PostgresBP33CivilianVacancyGenerator:
                 "staff_shift_patterns": tuple(row[6] or ()),
                 "active_staff_count": row[7], "open_vacancy_count": row[8],
             }
-            # BP04 opening hours and shift patterns do not authorise a staffing
-            # level. Without an explicit NPC demand source, create no vacancy.
-            if self._staffing_demand_for is None:
-                continue
+            # The canonical employee-band minimum is the default target.
+            # A host may inject a stricter NPC Director policy, but no guessed
+            # midpoint or sector-wide headcount is used.
+            demand_provider = self._staffing_demand_for or staffing_demand_from_employee_band
             try:
-                demand = self._staffing_demand_for(
+                demand = demand_provider(
                     business_id=employer["business_id"], world_tick=world_tick,
                     employee_band=employer["employee_band"],
                     staff_shift_patterns=employer["staff_shift_patterns"],
@@ -396,4 +438,7 @@ class PostgresBP33CivilianVacancyGenerator:
         if not result or len(result) != 3 or result[0] != proposal["requisition_id"] or result[1] != "open" or type(result[2]) is not bool:
             raise BP33VacancyPlanningError("BP33 vacancy writer returned an invalid result")
         return {"status": "vacancy_opened", "opened": 0 if result[2] else 1,
-                "replayed": result[2], "requisition_id": result[0], "world_tick": world_tick}
+                "replayed": result[2], "requisition_id": result[0], "world_tick": world_tick,
+                "staffing_position": {key: proposal[key] for key in (
+                    "staffing_target", "assigned_staff", "open_vacancies", "remaining_need"
+                )}}
