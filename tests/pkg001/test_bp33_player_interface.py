@@ -101,9 +101,38 @@ class BP33HRPlayerTests(unittest.TestCase):
         self.assertFalse(denied_payroll.ok)
         self.assertIn("BP42 access denied", denied_payroll.message)
 
+    def test_civilian_occupation_catalogue_browse_and_details(self):
+        listing = self.interface.execute("hr occupations")
+        self.assertTrue(listing.ok, listing.message)
+        self.assertIn("120 of 120", listing.message)
+        self.assertIn("OCC-RET-001 | Retail assistant", listing.message)
+
+        sector = self.interface.execute("hr occupations MAR")
+        self.assertTrue(sector.ok, sector.message)
+        self.assertIn("10 of 120", sector.message)
+        self.assertIn("OCC-MAR-001 | Port operations officer", sector.message)
+        self.assertNotIn("OCC-RET-001", sector.message)
+
+        detail = self.interface.execute("hr occupation OCC-HEA-002")
+        self.assertTrue(detail.ok, detail.message)
+        self.assertIn("Registered nurse", detail.message)
+        self.assertIn("Regulated occupation: YES", detail.message)
+        self.assertIn("qualification references required", detail.message)
+
+    def test_civilian_occupation_catalogue_requires_bp42_read(self):
+        self.interface.set_bp42_authorizer(
+            lambda action, resource, purpose: False
+        )
+        result = self.interface.execute("hr occupations")
+        self.assertFalse(result.ok)
+        self.assertIn("BP42 access denied", result.message)
+
     def test_hr_command_grammar(self):
         commands = (
             "hr list",
+            "hr occupations",
+            "hr occupations RET",
+            "hr occupation OCC-RET-001",
             'hr leave LEAVE-1 EMP-1 annual APPROVED 1 10 AUTH-1 POLICY-1 "Approve leave"',
             "hr leave-show LEAVE-1",
             'hr cancel-leave LEAVE-1 AUTH-2 "Cancel leave"',
