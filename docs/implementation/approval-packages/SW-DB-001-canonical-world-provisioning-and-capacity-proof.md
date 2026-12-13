@@ -22,7 +22,7 @@ Neon remains the authoritative persistent game database. GitHub `main` remains t
 ## 2. Binding canon used by this package
 
 - One fictional sovereign city-state, one playable city and one jurisdiction: Saltwater.
-- Maximum 10,000 living people in total, including police.
+- Opening-phase admission ceiling of 10,000 living people, including police; not a permanent city limit. SW-CANON-002 governs long-term dynamic capacity.
 - Opening population: 9,000 residents + 500 police = 9,500 total.
 - Opening headroom: 500; do not silently fill it.
 - At least 10,000 distinct, coherent businesses.
@@ -34,7 +34,7 @@ Neon remains the authoritative persistent game database. GitHub `main` remains t
 - Preserve full meaning, provenance, chronology, uncertainty and history; compress structure, never meaning.
 - No hidden offender/accomplice reveal except the exact `bingo` trigger.
 
-Population-scope and foundational-geography canon are now resolved by SW-CANON-001 and the corresponding BP-02/BP-03 updates. BP-04 business category/site distribution remains a separate open design item and must not be silently invented by this package. The disposable fixture must use the adopted count formula and must label any business-category distribution as test-only.
+Population-scope and foundational-geography canon are resolved by SW-CANON-001 and the corresponding BP-02/BP-03 updates. SW-CANON-002 now supersedes the permanent 10,000-person ceiling: this package’s 10,000-person admission test remains valid only as an opening-phase capacity test; it is not evidence of a permanent lifetime cap. BP-04 business category/site distribution remains a separate open design item and must not be silently invented by this package. The disposable fixture must use the adopted count formula and must label any business-category distribution as test-only.
 
 ## 3. Existing platform and blockers
 
@@ -52,7 +52,7 @@ Population-scope and foundational-geography canon are now resolved by SW-CANON-0
 
 Audit the existing disposable proposals and define a versioned, domain-owned schema candidate for:
 - canonical person identity and effective-dated life/population state;
-- one authoritative population count ledger/projection with transactionally enforced 10,000 ceiling;
+- one authoritative population count ledger/projection with transactionally enforced opening-phase 10,000 ceiling, designed for later dynamic capacity;
 - canonical business identity and business lifecycle;
 - canonical geography references that do not invent geography;
 - typed person/business/spatial relationships and provenance;
