@@ -197,6 +197,7 @@ mcp_server = FastMCP(
     "Saltwater Player Bridge",
     stateless_http=True,
     json_response=True,
+    streamable_http_path="/",
 )
 
 
