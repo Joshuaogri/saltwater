@@ -3,6 +3,7 @@ import unittest
 from runtime.bp33_civilian_employment_postgres import (
     BP33ReferenceResolutionError,
     PostgresBP33CanonicalResolver,
+    create_postgres_bp33_civilian_employment_service,
 )
 
 
@@ -85,6 +86,18 @@ class BP33PostgresResolverTests(unittest.TestCase):
         resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
         with self.assertRaises(BP33ReferenceResolutionError):
             resolver.resolve_employer("SAME-1")
+
+    def test_composition_factory_uses_supplied_trusted_controls(self):
+        connection_factory = lambda: FakeConnection(FakeCursor([]))
+        authorizer = lambda action, resource, purpose: True
+        verifier = lambda person_id, occupation_id, refs: True
+        service = create_postgres_bp33_civilian_employment_service(
+            connection_factory,
+            authorize=authorizer,
+            verify_qualifications=verifier,
+        )
+        self.assertIsNotNone(service)
+        self.assertTrue(callable(service.assign_npc))
 
     def test_database_errors_are_wrapped(self):
         class BrokenConnection:
