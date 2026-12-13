@@ -34,7 +34,13 @@ def main() -> None:
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1"
+                "UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1"
+            )
+            cur.execute(
+                "UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND world_tick=0"
+            )
+            cur.execute(
+                "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false"
             )
             cur.execute(
                 """
