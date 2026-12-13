@@ -441,7 +441,7 @@ const oauthProvider = new OAuthProvider<Env>({
   requiredScopes: [REQUIRED_SCOPE],
   accessTokenTTL: 3600,
   refreshTokenTTL: 30 * 24 * 60 * 60,
-  resourceMetadata: { resource: workerEnv.MCP_RESOURCE },
+  resourceMetadata: { resource: (workerEnv as unknown as Env).MCP_RESOURCE },
   // Keep the previous private bearer credential working during the OAuth migration.
   resolveExternalToken: async ({ token, env }) => {
     const expectedToken = env.MCP_BRIDGE_TOKEN || "";
