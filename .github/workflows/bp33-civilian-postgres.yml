@@ -11,7 +11,13 @@ on:
       - "db/proposals/0287_bp33_civilian_requisition_register.sql"
       - "db/proposals/0288_bp33_civilian_candidate_evidence.sql"
       - "db/proposals/0289_bp33_civilian_weekly_shift_register.sql"
+      - "db/proposals/0291_bp04_business_employee_band.sql"
+      - "tests/pkg001/bp33_business_employee_band_acceptance.sql"
+      - "runtime/bp33_civilian_vacancy_generator.py"
+      - "tests/test_bp33_civilian_vacancy_generator.py"
       - "db/proposals/0290_bp04_organisation_operating_schedules.sql"
+      - "db/proposals/0291_bp04_business_employee_band.sql"
+      - "tests/pkg001/bp33_business_employee_band_acceptance.sql"
       - "tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql"
       - "tests/pkg001/bp33_civilian_employment_writer_acceptance.sql"
       - "tests/pkg001/bp33_civilian_requisition_acceptance.sql"
@@ -20,6 +26,8 @@ on:
       - "tests/pkg001/bp33_civilian_roster_read_port_fixture.sql"
       - "tests/pkg001/test_bp33_civilian_roster_postgres_integration.py"
       - "runtime/bp33_civilian_roster_postgres.py"
+      - "runtime/bp33_civilian_vacancy_generator.py"
+      - "tests/test_bp33_civilian_vacancy_generator.py"
       - "tests/test_bp33_civilian_roster_postgres.py"
       - "scripts/migrate.py"
       - ".github/workflows/bp33-civilian-postgres.yml"
@@ -103,6 +111,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0289_bp33_civilian_weekly_shift_register.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0290_bp04_organisation_operating_schedules.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0291_bp04_business_employee_band.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_business_employee_band_acceptance.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_roster_read_port_fixture.sql
           python -m unittest tests.test_bp33_civilian_roster_postgres -v
           python -m tests.pkg001.test_bp33_civilian_roster_postgres_integration
