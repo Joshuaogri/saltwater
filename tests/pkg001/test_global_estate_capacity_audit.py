@@ -66,6 +66,27 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   self.assertEqual(result["status"],"NOT_ASSESSED")
   self.assertEqual(result["opening_phase_population_admission_limit"],10000)
 
+ def test_citywide_capacity_fails_closed_without_authoritative_service_evidence(self):
+  summary=self.data["summary"]
+  assessment=summary["citywide_support_capacity_assessment"]
+  self.assertEqual(assessment["status"],"NOT_ASSESSED")
+  self.assertEqual(assessment["opening_phase_population_admission_limit"],10000)
+  self.assertIsNone(assessment["permanent_population_ceiling"])
+  self.assertEqual(assessment["admission_authority"],"NOT_AUTHORISED_BY_THIS_ASSESSMENT")
+  self.assertEqual(assessment["housing"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
+  self.assertEqual(assessment["facilities_and_services"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
+  self.assertEqual(assessment["transport_and_port_throughput"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
+
+ def test_citywide_capacity_uses_existing_building_services_assessment(self):
+  household=assess_household_capacity([{"unit_class":"dwelling","floor_area_m2":60}])
+  infrastructure={"status":"COVERAGE_RECORDS_ONLY_QUANTITATIVE_CITY_CAPACITY_UNKNOWN"}
+  facilities={"status":"SOURCE_NOT_SUPPLIED_NOT_ASSESSED"}
+  from runtime.global_estate_capacity_audit import assess_citywide_support_capacity
+  result=assess_citywide_support_capacity(household,infrastructure,facilities)
+  self.assertEqual(result["utilities"],infrastructure["status"])
+  self.assertEqual(result["status"],"NOT_ASSESSED")
+  self.assertEqual(result["opening_phase_population_admission_limit"],10000)
+
  def test_missing_facility_registry_is_explicitly_not_assessed(self):
   result=self.data["summary"]["facility_service_capacity_assessment"]
   self.assertEqual(result["status"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
