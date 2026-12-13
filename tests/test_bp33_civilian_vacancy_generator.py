@@ -218,6 +218,28 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             generator.run_cycle(world_tick=5)
         self.assertEqual(called, [])
 
+    def test_cycle_reports_staffing_position_for_each_scanned_employer(self):
+        read = Connection([
+            ("SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
+             "5-19", ["single_or_split_day"], 2, 1),
+            ("SWBIZ-000002", "retail_trade", "supermarket grocery retail", "active", "SWEST-000002",
+             "3-9", ["single_or_split_day"], 3, 0),
+        ])
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: Connection([("CIVREQ-SWBIZ-000001-5", "open", False)]),
+            authorize=lambda *args: True,
+            staffing_demand_for=lambda **kwargs: None,
+        )
+        result = generator.run_cycle(world_tick=5)
+        self.assertEqual(result["staffing_totals"], {
+            "employers_counted": 2, "staffing_target": 8,
+            "assigned_staff": 5, "open_vacancies": 1, "remaining_need": 3,
+        })
+        self.assertEqual(result["staffing_positions"][0]["business_id"], "SWBIZ-000001")
+        self.assertEqual(result["staffing_positions"][0]["remaining_need"], 2)
+        self.assertEqual(result["staffing_positions"][1]["remaining_need"], 0)
+
     def test_uses_canonical_employee_band_as_default_staffing_demand(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
