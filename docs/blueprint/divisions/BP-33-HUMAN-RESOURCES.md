@@ -135,3 +135,10 @@ Added `runtime/bp33_civilian_employment_service.py`. The service permits only an
 Focused GitHub Actions run 49116809301 passed: 34 BP33 tests, including seven new NPC Director service tests for the successful path and fail-closed cases (non-Director actor, missing BP03 person, missing BP04 employer, ambiguous employer identity, BP42 denial and failed BP32 qualification verification).
 
 This is a tested service boundary, not yet a live hiring cycle. The running Simulation Director does not yet supply canonical BP03/BP04 resolvers, a BP32 qualification verifier, or the trusted BP42 command-role database connection to this service. Proposals 0285/0286 remain unapplied in production; no Neon changes were made. Employee recurring rosters and BP37 conflict checks remain unimplemented.
+
+
+## Canonical BP03/BP04 reference resolver — 2026-12-13
+
+Added `runtime/bp33_civilian_employment_postgres.py`, a read-only resolver using the existing trusted PostgreSQL connection factory. It resolves BP03 integer person IDs and BP04 business/organisation IDs; retrieves a business's primary establishment; rejects cross-register ID ambiguity; and fails closed for unsupported organisation types. All SQL is parameterised SELECT-only. It does not create records, change roles, or write Neon.
+
+Focused GitHub Actions run 49116969061 passed: 41 BP33 tests, including seven resolver tests. The resolver and NPC Director service are tested independently; they are not yet composed into the live Simulation Director or production command runtime. The live integration still requires the approved BP33 schema proposals, trusted command-role connection, BP32 qualification verifier and canonical BP42 policy wiring.
