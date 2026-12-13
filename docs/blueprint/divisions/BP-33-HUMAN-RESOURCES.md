@@ -142,3 +142,10 @@ This is a tested service boundary, not yet a live hiring cycle. The running Simu
 Added `runtime/bp33_civilian_employment_postgres.py`, a read-only resolver using the existing trusted PostgreSQL connection factory. It resolves BP03 integer person IDs and BP04 business/organisation IDs; retrieves a business's primary establishment; rejects cross-register ID ambiguity; and fails closed for unsupported organisation types. All SQL is parameterised SELECT-only. It does not create records, change roles, or write Neon.
 
 Focused GitHub Actions run 49116969061 passed: 41 BP33 tests, including seven resolver tests. The resolver and NPC Director service are tested independently; they are not yet composed into the live Simulation Director or production command runtime. The live integration still requires the approved BP33 schema proposals, trusted command-role connection, BP32 qualification verifier and canonical BP42 policy wiring.
+
+
+## BP33 service composition factory — 2026-12-13
+
+Added `create_postgres_bp33_civilian_employment_service(...)` to the Postgres adapter module. It composes the read-only BP03/BP04 resolver and controlled BP33 writer over the same trusted connection factory while requiring the caller to inject BP42 authorisation and BP32 qualification verification. No role switching, new database layer, direct table DML or production writes are introduced.
+
+GitHub Actions run 49117072552 passed all 42 BP33 tests, including the composition-factory check. The resulting service is ready for a future authenticated NPC Director integration, but is not yet wired into the live Simulation Director. Production Neon remains unchanged.
