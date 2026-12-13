@@ -58,7 +58,7 @@ class PostgresBP33CivilianRosterReadPort:
         )
         SELECT * FROM eligible
         ORDER BY effective_from_tick, employment_id
-        OFFSET (%s % GREATEST((SELECT COUNT(*) FROM eligible), 1))
+        OFFSET MOD(%s, GREATEST((SELECT COUNT(*) FROM eligible), 1))
         LIMIT 1
     """
     _BUSINESS_OPERATING_HOURS_SQL = """
