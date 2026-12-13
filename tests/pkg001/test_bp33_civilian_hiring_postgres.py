@@ -117,6 +117,24 @@ def main() -> None:
                 """,
                 (deceased_person_id, "bp33:hiring:integration:deceased-person:death"),
             )
+            stale_person_id = seed_candidate(
+                cur, given_name="Mika",
+                source_ref="bp33:hiring:integration:superseded-evidence-person",
+                suffix="STALE",
+            )
+            cur.execute(
+                """
+                SELECT * FROM sw_hr.record_civilian_candidate_evidence(
+                  'BP33-HIRE-QUAL-STALE-REPLACEMENT',%s,'OCC-RET-001',
+                  'qualification',NULL,'CERT-RETAIL-OPS','rejected',
+                  'fixture:bp33:hiring:stale:qualification-replacement',
+                  'generated_fictional_canon',0,'npc-director:main',
+                  0,'npc-director:main','qualification evidence rejected by NPC HR',
+                  'BP33-HIRE-QUAL-STALE','bp33:hiring:stale:evidence:qualification-replacement'
+                )
+                """,
+                (stale_person_id,),
+            )
             person_id = seed_candidate(
                 cur, given_name="Nora",
                 source_ref="bp33:hiring:integration:person",
@@ -156,7 +174,12 @@ def main() -> None:
     candidate_profiles = profiles.candidates_for(
         requisition_id=requisition_id, occupation_id="OCC-RET-001", world_tick=0
     )
-    assert tuple(item["person_ref"] for item in candidate_profiles) == (str(person_id),), candidate_profiles
+    profiles_by_person = {item["person_ref"]: item for item in candidate_profiles}
+    assert set(profiles_by_person) == {str(person_id), str(stale_person_id)}, candidate_profiles
+    assert profiles_by_person[str(person_id)]["qualification_refs"] == ("CERT-RETAIL-OPS",)
+    assert profiles_by_person[str(stale_person_id)]["qualification_refs"] == (), candidate_profiles
+    assert verifier(stale_person_id, "OCC-RET-001", ("CERT-RETAIL-OPS",)) is False
+    assert verifier(person_id, "OCC-RET-001", ("CERT-RETAIL-OPS",)) is True
     matcher = BP33CivilianRequisitionMatcher(
         next_open_requisition=requisitions.next_open_requisition,
         candidates_for=profiles.candidates_for,
@@ -228,8 +251,8 @@ def main() -> None:
     idle = supervisor.run_cycle(world_tick=1)
     assert idle["status"] == "idle" and idle["assigned"] == 0, idle
     print(
-        "PASS: BP03 canonical NPC + sourced occupation/skills + verified BP33 experience/"
-        "qualification -> living-NPC-only candidate matching -> persisted employment -> filled vacancy; "
+        "PASS: BP03 canonical NPC + sourced occupation/skills + current BP33 experience/"
+        "qualification -> deceased and superseded-evidence exclusions -> persisted employment -> filled vacancy; "
         "second cycle idle, no duplicate hiring"
     )
 
