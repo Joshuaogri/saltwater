@@ -256,3 +256,17 @@ Added a small composition path for civilian hiring:
 The application factory now accepts optional `civilian_employment_read_connect` and `civilian_employment_command_connect` dependencies and composes the supervisor into the existing Simulation Director. It builds BP42 authorisation against that director's policy and adds narrowly scoped NPC Director grants for assignment and persistence. Supplying an already-built supervisor remains supported; the two connection factories cannot be combined with it.
 
 **Deployment conditions:** the read factory must use a least-privilege read-only role; the command factory must use `sw_game_command`. The application does not open either connection during composition. Production hiring remains disabled unless the host explicitly supplies both trusted factories and the proposal schemas are installed. Proposals 0285–0288 remain unapplied to production Neon; no production data was changed.
+
+
+## NPC Director employer vacancy generation — 2026-12-13
+
+Added a compact staffing planner in `runtime/bp33_civilian_vacancy_generator.py` and connected it to the existing BP33 hiring cycle. It uses the existing fictional BP04 business sector, primary establishment and weekly staff-shift patterns; counts active BP33 employees and open BP33 vacancies; and opens at most one new vacancy per active simulation cycle when the schedule-derived staffing target is not met.
+
+- One baseline occupation is mapped to each of the 15 existing BP04 business sectors. It reuses the 120-role BP33 catalogue, shared skills and existing specialisation list.
+- Staffing targets are deliberately simple: 3 for standard daytime businesses, 2 for appointment/on-call services, and 8 for continuous rotating operations.
+- BP04 schedule patterns map to the existing BP33 work-pattern templates. They do not create an employee roster or assert an individual shift assignment.
+- Only active existing BP04 businesses with a primary establishment and a known schedule pattern are considered. Unknown or inconsistent patterns are skipped rather than guessed.
+- The planner never creates employers or people. It creates one-seat vacancies through the controlled `sw_hr.open_civilian_requisition` function and uses deterministic IDs/idempotency keys.
+- BP42 separately authorizes the NPC Director's vacancy-opening action. The existing hiring matcher then processes the oldest eligible open vacancy in the same active simulation cycle.
+
+This is fictional NPC world simulation, not a real hiring service. The generator is opt-in with the BP33 supervisor and remains unavailable in production until proposals 0285–0288 are separately authorized and applied and the host supplies the restricted read/command connections. No Neon writes or imports were performed.
