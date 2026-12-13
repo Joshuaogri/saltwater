@@ -282,3 +282,16 @@ Civilian employment is now complemented by a small BP04 lifecycle planner. It ca
 Added `runtime/bp33_civilian_roster.py` as a compact BP33 domain layer for recurring employee shift slots. It validates explicit day/time intervals against an existing BP33 employment assignment, checks contracted weekly hours, rejects duplicate shift IDs and detects overlapping shifts for the same BP03 person across employers. Adjacent shifts are allowed. Effective tick ranges permit a successor roster to replace an earlier one without a false conflict. Rotating and flexible templates require explicit shift times; the system does not invent them.
 
 This is pure validation logic with focused tests in `tests/test_bp33_civilian_roster.py`; it creates no people, employers, employment records, BP37 events or database rows. It does not yet persist recurring rosters or expose roster-edit commands in the player interface. GitHub Actions run [49124604097](https://github.com/Joshuaogri/saltwater/actions/runs/49124604097) passed compilation and the complete focused BP33/player suite (**156 tests**). No Neon schema or production data was changed.
+
+## Civilian recurring employee shifts — proposal 0289
+
+Added `db/proposals/0289_bp33_civilian_weekly_shift_register.sql` as an additive proposal against the existing `sw_hr.employment` record.
+
+- Stores explicit recurring weekly slots against an existing employment ID; no duplicate person, employer or employment register.
+- Uses Monday–Sunday and same-day local minutes (start inclusive, end exclusive); templates never fabricate actual times.
+- Effective simulation-tick intervals allow future roster versions without overwriting prior history.
+- The controlled writer serializes roster writes per employee, checks active employment, contracted weekly hours and overlap across all of that employee's employers.
+- Shift and event records are append-only; identical requests replay idempotently. Direct table writes are revoked from game roles.
+- Disposable acceptance covers successful insert/replay, adjacent slots, overlap rejection, contracted-hours rejection, event uniqueness and least-privilege grants.
+
+**Status: proposal committed to GitHub; disposable PostgreSQL verification is running. NOT applied to Neon.** This is a storage boundary only. It does not yet expose player roster commands, a roster read adapter, automatic shift generation, attendance, or payroll integration.
