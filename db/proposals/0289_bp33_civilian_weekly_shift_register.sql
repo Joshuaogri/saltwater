@@ -66,8 +66,8 @@ CREATE TRIGGER employment_weekly_shift_event_immutable
   FOR EACH ROW EXECUTE FUNCTION sw_hr.reject_civilian_weekly_shift_mutation();
 
 CREATE FUNCTION sw_hr.record_civilian_weekly_shift(
-  p_shift_id text,p_employment_id text,p_day_of_week smallint,
-  p_start_minute smallint,p_end_minute smallint,
+  p_shift_id text,p_employment_id text,p_day_of_week integer,
+  p_start_minute integer,p_end_minute integer,
   p_effective_from_tick bigint,p_effective_to_tick bigint,
   p_recorded_tick bigint,p_actor_ref text,p_source_ref text,
   p_evidence_class text,p_idempotency_key text
@@ -175,7 +175,7 @@ GRANT SELECT ON sw_hr.employment_weekly_shift,sw_hr.employment_weekly_shift_even
 REVOKE ALL ON FUNCTION sw_hr.reject_civilian_weekly_shift_mutation()
   FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_hr.record_civilian_weekly_shift(
-  text,text,smallint,smallint,smallint,bigint,bigint,bigint,text,text,text,text
+  text,text,integer,integer,integer,bigint,bigint,bigint,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_hr.record_civilian_weekly_shift(
   text,text,smallint,smallint,smallint,bigint,bigint,bigint,text,text,text,text
