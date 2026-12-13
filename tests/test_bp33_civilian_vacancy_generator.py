@@ -179,7 +179,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
 
     def test_bp42_denial_prevents_vacancy_write(self):
         read = Connection([(
-            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
             "1-4", ["single_or_split_day"], 0, 0,
         )])
         called = []
