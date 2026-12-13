@@ -31,25 +31,42 @@ class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
 
     def test_selects_existing_eligible_candidate_deterministically(self):
         matcher = self.matcher([
-            {"person_ref": "BP03:PERSON:2", "years_experience": 4,
+            {"person_ref": "2", "years_experience": 4,
              "skill_ids": ["communication", "customer_service"]},
-            {"person_ref": "BP03:PERSON:1", "years_experience": 1,
+            {"person_ref": "1", "years_experience": 1,
              "skill_ids": ["communication", "customer_service"]},
         ])
         result = matcher.next_assignment(world_tick=25)
-        self.assertEqual(result["person_ref"], "BP03:PERSON:1")
+        self.assertEqual(result["person_ref"], "1")
         self.assertEqual(result["employer_ref"], "BUS-RET-001")
         self.assertEqual(result["start_tick"], 25)
-        self.assertEqual(result["idempotency_key"], "bp33:hire:REQ-RET-001:BP03:PERSON:1")
+        self.assertEqual(result["idempotency_key"], "bp33:hire:REQ-RET-001:1")
+
+    def test_qualification_verifier_receives_numeric_bp03_person_id(self):
+        calls = []
+        matcher = self.matcher(
+            [{"person_ref": "17", "years_experience": 0,
+              "skill_ids": ["communication", "customer_service"]}],
+            verify=lambda person_id, occupation, quals: calls.append(person_id) or True,
+        )
+        matcher.next_assignment(world_tick=1)
+        self.assertEqual(calls, [17])
+        self.assertIs(type(calls[0]), int)
+
+    def test_rejects_noncanonical_bp03_person_reference(self):
+        matcher = self.matcher([{"person_ref": "BP03:PERSON:1", "years_experience": 1,
+                                 "skill_ids": ["communication", "customer_service"]}])
+        with self.assertRaises(BP33RequisitionMatchingError):
+            matcher.next_assignment(world_tick=1)
 
     def test_rejects_missing_required_skills(self):
-        matcher = self.matcher([{"person_ref": "BP03:P1", "years_experience": 0,
+        matcher = self.matcher([{"person_ref": "1", "years_experience": 0,
                                  "skill_ids": ["communication"]}])
         self.assertIsNone(matcher.next_assignment(world_tick=1))
 
     def test_rejects_unverified_qualifications(self):
         req = dict(self.requisition, qualification_refs=("QUAL-1",))
-        matcher = self.matcher([{"person_ref": "BP03:P1", "years_experience": 0,
+        matcher = self.matcher([{"person_ref": "1", "years_experience": 0,
                                  "skill_ids": ["communication", "customer_service"]}],
                                verify=lambda *args: False, requisition=req)
         self.assertIsNone(matcher.next_assignment(world_tick=1))
@@ -69,8 +86,7 @@ class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
             matcher.next_assignment(world_tick=1)
 
     def test_no_open_requisition_is_idle(self):
-        matcher = self.matcher([], requisition=None)
-        # Explicit provider returns None for this case.
+        matcher = self.matcher([])
         matcher._next_requisition = lambda **kwargs: None
         self.assertIsNone(matcher.next_assignment(world_tick=1))
 
