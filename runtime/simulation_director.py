@@ -155,6 +155,24 @@ class SimulationDirector:
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
+                    "npc.employment.assign",
+                    "person:*",
+                    "bp33_civilian_hiring",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.employment.assign",
+                    "employer:*",
+                    "bp33_civilian_hiring",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.employment.persist",
+                    "employment:*",
+                    "bp33_civilian_hiring",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
                     "read",
                     "deployment:*",
                     "npc_patrol_input",
