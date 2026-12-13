@@ -96,4 +96,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_roster_read_port_fixture.sql
           python -m unittest tests.test_bp33_civilian_roster_postgres -v
-          python tests/pkg001/test_bp33_civilian_roster_postgres_integration.py
+          python -m tests.pkg001.test_bp33_civilian_roster_postgres_integration
