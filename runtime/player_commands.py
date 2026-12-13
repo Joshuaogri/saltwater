@@ -1019,6 +1019,7 @@ def parse_player_command(
             "list": (1, "hr list"),
             "occupations": (1, "hr occupations [sector-code]"),
             "occupation": (2, "hr occupation <occupation-id>"),
+            "roster": (3, "hr roster <employment-ref> <simulation-tick>"),
             "leave": (10, 'hr leave <leave-ref> <employment-ref> <category> <APPROVED|DECLINED> <start-tick> <end-tick> <authority-ref> <policy-ref> "<reason>"'),
             "leave-show": (2, "hr leave-show <leave-ref>"),
             "cancel-leave": (4, 'hr cancel-leave <leave-ref> <authority-ref> "<reason>"'),
@@ -1029,7 +1030,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use hr list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check.",
+                "Use hr list|occupations|occupation|roster|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -1044,6 +1045,17 @@ def parse_player_command(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
             ))
+        if action == "roster":
+            try:
+                roster_tick = int(args[2])
+                if roster_tick < 0:
+                    raise ValueError
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE,
+                    "Roster simulation tick must be a non-negative integer.",
+                    supplied_token=supplied,
+                ))
         if action == "occupations" and len(args) == 2 and args[1].upper() not in {
             "GOV", "HEA", "EDU", "MAR", "TRA", "CON",
             "MFG", "UTL", "RET", "PRO", "TEC", "FOD",
