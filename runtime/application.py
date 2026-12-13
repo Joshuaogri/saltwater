@@ -137,6 +137,7 @@ from runtime.bp36_postgres import BP36PostgresWriter
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp36_social_context import create_bp03_npc_source_authorizer
 from runtime.bp33_civilian_employment_composition import create_postgres_bp33_civilian_employment_supervisor
+from runtime.bp33_civilian_roster_store import PostgresCivilianRosterStore
 
 
 def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
@@ -727,6 +728,12 @@ def create_postgres_player_application(
         ),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
+    # BP33 roster inspection uses the separately supplied restricted read role.
+    # The player command never receives the roster writer or command connection.
+    if civilian_employment_read_connect is not None:
+        command_options["civilian_roster_store"] = PostgresCivilianRosterStore(
+            civilian_employment_read_connect
+        )
     command_options["case_port"] = PostgresCasePort(connect)
     if training_record_store is not None:
         command_options["training_record_store"] = training_record_store
