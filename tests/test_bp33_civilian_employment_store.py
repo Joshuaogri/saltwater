@@ -79,6 +79,10 @@ class BP33CivilianEmploymentStoreTests(unittest.TestCase):
         self.assertEqual(result.employment_status, "active")
         self.assertFalse(result.replayed)
         self.assertIn("sw_hr.start_civilian_employment", cursor.sql)
+        self.assertIn("%s::integer", cursor.sql)
+        self.assertIn("%s::bigint", cursor.sql)
+        self.assertIn("%s::text[]", cursor.sql)
+        self.assertIn("%s::numeric", cursor.sql)
         self.assertEqual(cursor.sql.count("%s"), 20)
         self.assertEqual(len(cursor.params), 20)
         self.assertEqual(cursor.params[16], [
