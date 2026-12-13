@@ -136,7 +136,7 @@ class PostgresBP33CivilianVacancyGenerator:
                 AND s.staff_shift_pattern <> 'none'
           )
         ORDER BY b.business_id
-        LIMIT 1
+        LIMIT 100
     """
     _OPEN_SQL = """
         SELECT requisition_id, requisition_status, replayed
@@ -164,20 +164,23 @@ class PostgresBP33CivilianVacancyGenerator:
             with self._read() as conn:
                 with conn.cursor() as cur:
                     cur.execute(self._EMPLOYER_SQL)
-                    row = cur.fetchone()
+                    rows = cur.fetchall()
         except Exception as exc:
             raise BP33VacancyPlanningError("BP04/BP33 staffing profile lookup unavailable") from exc
-        if row is None:
+        if not rows:
             return {"status": "idle", "opened": 0, "world_tick": world_tick}
-        if len(row) != 8:
-            raise BP33VacancyPlanningError("staffing profile returned an invalid record")
-        employer = {
-            "business_id": row[0], "sector": row[1], "business_status": row[2],
-            "establishment_id": row[3], "staff_shift_patterns": tuple(row[4] or ()),
-            "active_staff_count": row[5], "open_vacancy_count": row[6],
-        }
-        # SQL returns seven values after business_id? Keep a defensive shape check.
-        proposal = plan_civilian_vacancy(employer, world_tick=world_tick)
+        proposal = None
+        for row in rows:
+            if len(row) != 7:
+                raise BP33VacancyPlanningError("staffing profile returned an invalid record")
+            employer = {
+                "business_id": row[0], "sector": row[1], "business_status": row[2],
+                "establishment_id": row[3], "staff_shift_patterns": tuple(row[4] or ()),
+                "active_staff_count": row[5], "open_vacancy_count": row[6],
+            }
+            proposal = plan_civilian_vacancy(employer, world_tick=world_tick)
+            if proposal is not None:
+                break
         if proposal is None:
             return {"status": "no_vacancy_needed", "opened": 0, "world_tick": world_tick}
         if self._authorize("npc.employment.requisition.open",
