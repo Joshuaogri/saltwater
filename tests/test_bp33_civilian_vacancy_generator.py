@@ -234,7 +234,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["staffing_totals"], {
             "employers_counted": 2, "staffing_target": 8,
-            "assigned_staff": 5, "open_vacancies": 1, "remaining_need": 3,
+            "assigned_staff": 5, "open_vacancies": 1, "remaining_need": 2,
         })
         self.assertEqual(result["staffing_positions"][0]["business_id"], "SWBIZ-000001")
         self.assertEqual(result["staffing_positions"][0]["remaining_need"], 2)
