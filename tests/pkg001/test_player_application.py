@@ -156,6 +156,40 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
 
+    def test_factory_wires_bp33_roster_reader_to_restricted_read_connection(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        read_connect = Mock(name="bp33_restricted_read_connect")
+        command_connect = Mock(name="bp33_restricted_command_connect")
+        roster_store = Mock(name="bp33_roster_store")
+        with patch(
+            "runtime.application.PostgresCivilianRosterStore",
+            return_value=roster_store,
+        ) as roster_store_type, patch(
+            "runtime.application.create_postgres_bp33_civilian_employment_supervisor",
+        ) as supervisor_factory, patch(
+            "runtime.application.PlayerCommandInterface"
+        ) as commands_type:
+            create_postgres_player_application(
+                lambda: None,
+                profile,
+                civilian_employment_read_connect=read_connect,
+                civilian_employment_command_connect=command_connect,
+            )
+
+        roster_store_type.assert_called_once_with(read_connect)
+        self.assertIs(
+            commands_type.call_args.kwargs["civilian_roster_store"], roster_store
+        )
+        supervisor_factory.assert_called_once()
+        self.assertIs(
+            supervisor_factory.call_args.kwargs["read_connect"], read_connect
+        )
+        self.assertIs(
+            supervisor_factory.call_args.kwargs["command_connect"], command_connect
+        )
+
     def test_factory_composes_bp19_npc_source_gate_from_bp03_and_bp42(self):
         profile = PlayerProfile(
             "00000000-0000-4000-8000-000000000001", "Saltwater Player"
