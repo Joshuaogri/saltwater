@@ -17,6 +17,7 @@ from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, rend
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp02_player_road_navigation import PlayerRoadNavigationUnavailable
 from runtime.bp33_civilian_employment import OCCUPATIONS, OCCUPATION_BY_ID, SECTORS, SCHEDULE_TEMPLATES
+from runtime.bp33_civilian_roster_store import CivilianRosterStoreError
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
@@ -102,7 +103,8 @@ class PlayerCommandInterface:
                  bp41_mailbox: BP41MailboxService | None = None,
                  case_port: Any | None = None,
                  road_navigation: Any | None = None,
-                 road_travel: Any | None = None):
+                 road_travel: Any | None = None,
+                 civilian_roster_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -123,6 +125,7 @@ class PlayerCommandInterface:
         self.case_port = case_port
         self.road_navigation = road_navigation
         self.road_travel = road_travel
+        self.civilian_roster_store = civilian_roster_store
         self._bp42_authorize_context: ContextVar[
             Callable[[str, str, str], bool] | None
         ] = ContextVar("player_interface_bp42_authorizer", default=None)
@@ -1882,7 +1885,39 @@ class PlayerCommandInterface:
                     "Work-pattern templates are reusable patterns, not confirmed employee rosters or BP37 shift bookings.",
                 ]
                 return CommandResult(True, "\n".join(lines))
+            if action == "roster":
+                employment_ref, tick_text = arguments[1], arguments[2]
+                self._bp42_require(
+                    "bp33.hr.roster.read", f"employment:{employment_ref}",
+                    "bp33_hr:roster:read",
+                )
+                self._bp42_require(
+                    "read", f"employment:{employment_ref}",
+                    "bp33_hr:roster:employment",
+                )
+                if self.civilian_roster_store is None:
+                    return CommandResult(False, "BP33 persistent civilian roster reader is not connected.")
+                shifts = self.civilian_roster_store.list_for_employment(
+                    employment_ref, at_tick=int(tick_text)
+                )
+                if not shifts:
+                    return CommandResult(
+                        True, f"No active recurring civilian shifts for {employment_ref} at simulation tick {tick_text}."
+                    )
+                day_names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+                lines = [
+                    f"CIVILIAN WEEKLY ROSTER | {employment_ref} | simulation tick {tick_text}",
+                    "Times are Saltwater local simulation time; end times are exclusive.",
+                ]
+                for shift in shifts:
+                    start = f"{shift.start_minute // 60:02d}:{shift.start_minute % 60:02d}"
+                    end = "24:00" if shift.end_minute == 1440 else f"{shift.end_minute // 60:02d}:{shift.end_minute % 60:02d}"
+                    lines.append(
+                        f"{day_names[shift.day_of_week - 1]} | {start}–{end} | {shift.shift_id}"
+                    )
+                return CommandResult(True, "\n".join(lines))
             if action == "list":
+                self._bp42_require("list", "hr:register", "bp33_hr:list")            if action == "list":
                 self._bp42_require("list", "hr:register", "bp33_hr:list")
                 lines = []
                 for item in self._hr_leave_records.values():
@@ -2008,7 +2043,7 @@ class PlayerCommandInterface:
                 eligible = attendance_available_for_payroll(record)
                 return CommandResult(True, f"{record.attendance_ref}: {'VERIFIED INPUT AVAILABLE' if eligible else 'NOT AVAILABLE — attendance is not verified'}. BP33 does not calculate or post pay.")
             return CommandResult(False, "Unsupported HR action.")
-        except (HRError, PermissionError, KernelError, ValueError) as exc:
+        except (HRError, PermissionError, KernelError, ValueError, CivilianRosterStoreError) as exc:
             return CommandResult(False, str(exc))
 
     def _academy_command(self, arguments: tuple[str, ...]) -> CommandResult:
