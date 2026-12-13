@@ -17,7 +17,7 @@ def employer(**overrides):
     value = {
         "business_id": "SWBIZ-000001",
         "sector": "retail_trade",
-        "primary_activity": "supermarket grocery retail",
+        "primary_activity": None,
         "business_status": "active",
         "establishment_id": "SWEST-000001",
         "staff_shift_patterns": ("single_or_split_day", "weekday"),
@@ -63,7 +63,7 @@ class Connection:
 
 class BP33CivilianVacancyPlannerTests(unittest.TestCase):
     def test_builds_stable_entry_level_retail_vacancy_from_existing_business(self):
-        result = plan_civilian_vacancy(employer(), world_tick=100)
+        result = plan_civilian_vacancy(employer(primary_activity="supermarket grocery retail"), world_tick=100)
         self.assertEqual(result["requisition_id"], "CIVREQ-SWBIZ-000001-100")
         self.assertEqual(result["occupation_id"], "OCC-RET-001")
         self.assertEqual(result["role_title"], "Retail assistant")
@@ -138,7 +138,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             employer(business_status="temporarily_inactive"), world_tick=1
         ))
         self.assertIsNone(plan_civilian_vacancy(
-            employer(sector="unknown_sector"), world_tick=1
+            employer(sector="unknown_sector", primary_activity="unclassified local enterprise"), world_tick=1
         ))
         self.assertIsNone(plan_civilian_vacancy(
             employer(staff_shift_patterns=("weekday", "rotating_24_hour")), world_tick=1
