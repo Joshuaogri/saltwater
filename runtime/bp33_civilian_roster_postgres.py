@@ -188,13 +188,21 @@ class PostgresBP33CivilianRosterReadPort:
         if not isinstance(rows, (tuple, list)):
             raise BP33CivilianRosterReadError("BP04 operating schedule result is invalid")
         result: dict[int, tuple[int, int]] = {}
+        seen_days: set[int] = set()
         for row in rows:
             if not isinstance(row, (tuple, list)) or len(row) != 4:
                 raise BP33CivilianRosterReadError("BP04 operating schedule row is invalid")
             day_number, is_open, opens, closes = row
             if type(day_number) is not int or not 0 <= day_number <= 6 or type(is_open) is not bool:
                 raise BP33CivilianRosterReadError("BP04 operating schedule day is invalid")
+            if day_number in seen_days:
+                raise BP33CivilianRosterReadError(
+                    "BP04 operating schedule contains overlapping effective rows for one day"
+                )
+            seen_days.add(day_number)
             if not is_open:
+                if opens is not None or closes is not None:
+                    raise BP33CivilianRosterReadError("closed BP04 schedule day must not have opening hours")
                 continue
             start, end = cls._minute(opens), cls._minute(closes)
             if start is None or end is None or not 0 <= start < end <= 1440:
