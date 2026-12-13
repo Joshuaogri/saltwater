@@ -295,3 +295,16 @@ Added `db/proposals/0289_bp33_civilian_weekly_shift_register.sql` as an additive
 - Disposable acceptance covers successful insert/replay, adjacent slots, overlap rejection, contracted-hours rejection, event uniqueness and least-privilege grants.
 
 **Status: disposable PostgreSQL acceptance PASSED in GitHub Actions run `49125345624`; proposal committed to GitHub and NOT applied to Neon.** This is a storage boundary only. It does not yet expose player roster commands, a roster read adapter, automatic shift generation, attendance, or payroll integration.
+
+### Civilian roster persistence adapter
+
+Added `runtime/bp33_civilian_roster_store.py` as a thin adapter over proposal 0289.
+
+- Records one explicit `WeeklyShift` through the controlled database function using bound parameters; it performs no direct table DML.
+- Reads the current effective shifts for one employment at a supplied simulation tick and reconstructs the existing domain record.
+- Wraps database failures without exposing database error text and validates returned rows.
+- Six adapter tests cover bound writes, idempotent replay, safe errors, tick-scoped reads and input validation.
+
+GitHub Actions run `49125526324` passed compilation and the complete focused BP33/player suite: **162 tests passed in 0.074 seconds**. Disposable PostgreSQL schema/writer acceptance passed separately in run `49125345624`.
+
+**Boundary:** the adapter is not yet wired into the live Simulation Director or player command interface. Proposal 0289 remains unapplied to Neon; no production data or schema was changed. The next small step is a read-only player roster command plus an NPC Director-controlled roster creation path, gated behind the approved BP42 policy and the installed database function.
