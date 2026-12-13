@@ -95,7 +95,31 @@ def assess_facility_service_capacity(facilities=None, services=None):
     }
 
 
-def build_estate_capacity_audit(geography, world, businesses):
+def assess_citywide_support_capacity(household, infrastructure, facility_service):
+    """Summarise evidence readiness; never infer a population ceiling from proxies."""
+    utility_status = (infrastructure or {}).get("status", "SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
+    facility_status = (facility_service or {}).get("status", "SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
+    return {
+        "status": "NOT_ASSESSED",
+        "opening_phase_population_admission_limit": 10000,
+        "permanent_population_ceiling": None,
+        "housing": household.get("status", "SOURCE_NOT_SUPPLIED_NOT_ASSESSED"),
+        "utilities": utility_status,
+        "facilities_and_services": facility_status,
+        "transport_and_port_throughput": "SOURCE_NOT_SUPPLIED_NOT_ASSESSED",
+        "admission_authority": "NOT_AUTHORISED_BY_THIS_ASSESSMENT",
+        "reason": "Housing is an illustrative estimate, utility records lack quantitative supply and demand, the canonical citywide facility register is not supplied, and transport/port throughput is not assessed.",
+        "required_evidence": [
+            "authoritative facility and service register with units and operational availability",
+            "measured utility supply, demand and network bottleneck capacity",
+            "transport and port throughput with demand and operational constraints",
+            "staffing, geographic access and service utilisation evidence",
+        ],
+        "rule": "Do not raise the opening-phase admission limit or infer long-term population capacity until authoritative evidence is integrated and reviewed.",
+    }
+
+
+def build_estate_capacity_audit(geography, world, businesses, building_services=None):
     properties, buildings = world["properties"], world["buildings"]
     premises, units = world["premises"], world["units"]
     establishments = businesses["establishments"]
@@ -175,7 +199,7 @@ def main():
     root=Path(__file__).resolve().parents[1]
     def load(path): return _expand_columnar(load_json(root/path))
     geography=json.loads((root/"data/geography/saltwater-geography-v1.json").read_text(encoding="utf-8"))
-    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"))
+    building_services_path=root/"data/property/saltwater-building-services-v1.json"\n    building_services=load_json(building_services_path) if building_services_path.exists() else None\n    if building_services is not None: building_services=_expand_columnar(building_services)\n    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"),building_services)
     out=root/"data/property/saltwater-global-estate-capacity-audit-v1.json"
     doc=to_columnar_document(data);doc["schema"]="saltwater-global-estate-capacity-audit-columnar/1.0"
     out.write_text(json.dumps(doc,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n",encoding="utf-8")
