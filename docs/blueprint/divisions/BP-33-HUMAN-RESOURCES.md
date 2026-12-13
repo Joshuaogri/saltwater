@@ -270,3 +270,8 @@ Added a compact staffing planner in `runtime/bp33_civilian_vacancy_generator.py`
 - BP42 separately authorizes the NPC Director's vacancy-opening action. The existing hiring matcher then processes the oldest eligible open vacancy in the same active simulation cycle.
 
 This is fictional NPC world simulation, not a real hiring service. The generator is opt-in with the BP33 supervisor and remains unavailable in production until proposals 0285–0288 are separately authorized and applied and the host supplies the restricted read/command connections. No Neon writes or imports were performed.
+
+
+### BP04 business growth and lifecycle hand-off — 2026-12-13
+
+Civilian employment is now complemented by a small BP04 lifecycle planner. It can use explicit game-economy signals to propose a business expansion, temporary closure or reopening event. The planner does not infer closure from an empty workforce and does not create a person or business. Economy signal generation and the controlled BP04 event persistence adapter remain separate follow-up work; this module does not make business growth or closures live in the running game.
