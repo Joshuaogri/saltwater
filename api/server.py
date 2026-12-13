@@ -19,6 +19,7 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from runtime.player_activation import PostgresPlayerActivationService
 from runtime.player_command_runtime import PostgresPlayerCommandRuntime, PostgresPlayerContextResolver
@@ -240,14 +241,27 @@ allowed_origin = os.environ.get(
 ).strip()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[allowed_origin],
+    allow_origins=[allowed_origin, "https://chatgpt.com", "https://chat.openai.com"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 
-app.mount("/mcp", mcp_server.streamable_http_app())
+mcp_transport_security = TransportSecuritySettings(
+    allowed_hosts=[
+        "saltwater-player-api.onrender.com",
+        "saltwater-player-api.onrender.com:*",
+        "saltwater-player-api.vercel.app",
+        "saltwater-player-api.vercel.app:*",
+        "testserver",
+    ],
+    allowed_origins=["https://chatgpt.com", "https://chat.openai.com"],
+)
+app.mount(
+    "/mcp",
+    mcp_server.streamable_http_app(transport_security=mcp_transport_security),
+)
 
 
 @app.middleware("http")
