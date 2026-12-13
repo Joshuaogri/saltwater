@@ -169,3 +169,12 @@ The BP33 civilian employment supervisor is now an optional dependency of the exi
 GitHub Actions run 49117558494 passed 109 BP33, Simulation Director and player-application tests, including both application composition and invalid-injection checks.
 
 The supervisor remains opt-in. The current production host does not yet supply a BP33 requisition provider, BP33 restricted command-role connection, BP36 NPC Director credential-backed authorizer, or BP32 qualification verifier as one configured set. Therefore the default application does not run civilian hiring and no live employment writes are claimed. No production Neon changes were made.
+
+
+## Civilian requisition register proposal — 2026-12-13
+
+Added `db/proposals/0287_bp33_civilian_requisition_register.sql` and disposable acceptance test `tests/pkg001/bp33_civilian_requisition_acceptance.sql`. This is a one-seat vacancy register referencing existing BP04 businesses/organisations, with occupation, specialisation, career level, skill and qualification requirements, schedule template, hours, provenance and idempotency. The controlled opening writer accepts only an `npc-director:` actor, checks establishment/business consistency, and does not create an employer, person or employment record. It has no public direct-DML grant; only the controlled command role can execute the writer.
+
+The first disposable PostgreSQL run (49117846741) applied BP03/BP04 prerequisites and proposals 0285/0286 successfully, then caught a mismatch in the declared PostgreSQL function signature used by the 0287 grants. That signature was corrected in commit `7935bdb`, and the acceptance test's privilege-check signature was corrected in `999350f`. The corrected disposable verification run 49117926173 was still in progress at the time of this documentation update; 0287 is therefore **not yet marked verified**.
+
+This proposal has not been applied to production Neon. The requisition lifecycle still needs controlled fill/withdraw transitions and a candidate-matching provider before it can feed the Simulation Director's one-assignment-per-cycle supervisor.
