@@ -194,11 +194,22 @@ def _issue_player_session():
     )
 
 
+mcp_transport_security = TransportSecuritySettings(
+    allowed_hosts=[
+        "saltwater-player-api.onrender.com",
+        "saltwater-player-api.onrender.com:*",
+        "saltwater-player-api.vercel.app",
+        "saltwater-player-api.vercel.app:*",
+        "testserver",
+    ],
+    allowed_origins=["https://chatgpt.com", "https://chat.openai.com"],
+)
 mcp_server = FastMCP(
     "Saltwater Player Bridge",
     stateless_http=True,
     json_response=True,
     streamable_http_path="/",
+    transport_security=mcp_transport_security,
 )
 
 
@@ -248,20 +259,7 @@ app.add_middleware(
 )
 
 
-mcp_transport_security = TransportSecuritySettings(
-    allowed_hosts=[
-        "saltwater-player-api.onrender.com",
-        "saltwater-player-api.onrender.com:*",
-        "saltwater-player-api.vercel.app",
-        "saltwater-player-api.vercel.app:*",
-        "testserver",
-    ],
-    allowed_origins=["https://chatgpt.com", "https://chat.openai.com"],
-)
-app.mount(
-    "/mcp",
-    mcp_server.streamable_http_app(transport_security=mcp_transport_security),
-)
+app.mount("/mcp", mcp_server.streamable_http_app())
 
 
 @app.middleware("http")
