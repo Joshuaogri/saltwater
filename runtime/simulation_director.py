@@ -34,6 +34,7 @@ class DirectorCycleResult:
     investigation_supervision_result: object | None = None
     academy_recruitment_supervision_result: object | None = None
     civilian_employment_supervision_result: object | None = None
+    civilian_roster_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -63,6 +64,7 @@ class SimulationDirector:
         investigation_supervisor: object | None = None,
         academy_recruitment_supervisor: object | None = None,
         civilian_employment_supervisor: object | None = None,
+        civilian_roster_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
@@ -106,6 +108,13 @@ class SimulationDirector:
                 "civilian_employment_supervisor must provide run_cycle(world_tick=...)"
             )
         self.civilian_employment_supervisor = civilian_employment_supervisor
+        if civilian_roster_supervisor is not None and not callable(
+            getattr(civilian_roster_supervisor, "run_cycle", None)
+        ):
+            raise SimulationDirectorError(
+                "civilian_roster_supervisor must provide run_cycle(world_tick=...)"
+            )
+        self.civilian_roster_supervisor = civilian_roster_supervisor
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
@@ -152,6 +161,12 @@ class SimulationDirector:
                     "npc.employment.process",
                     "npc/simulation/civilian_employment",
                     "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.employment.roster",
+                    "employment:*",
+                    "bp33_civilian_roster",
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
@@ -416,6 +431,20 @@ class SimulationDirector:
                 )
             )
 
+        civilian_roster_supervision_result = None
+        if self.civilian_roster_supervisor is not None:
+            self.game_access_policy.require(
+                self.director_actor,
+                action="npc.employment.process",
+                resource="npc/simulation/civilian_employment",
+                purpose="simulation_cycle",
+            )
+            civilian_roster_supervision_result = (
+                self.civilian_roster_supervisor.run_cycle(
+                    world_tick=state.world_tick
+                )
+            )
+
         event_results = []
         schedules_dispatched = 0
         schedule_results = []
@@ -455,4 +484,5 @@ class SimulationDirector:
             investigation_supervision_result=investigation_supervision_result,
             academy_recruitment_supervision_result=academy_recruitment_supervision_result,
             civilian_employment_supervision_result=civilian_employment_supervision_result,
+            civilian_roster_supervision_result=civilian_roster_supervision_result,
         )
