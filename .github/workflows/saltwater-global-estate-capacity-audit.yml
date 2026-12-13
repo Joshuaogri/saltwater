@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'runtime/global_estate_capacity_audit.py'
+      - 'runtime/global_estate_capacity_audit.py'\n      - 'data/property/saltwater-building-services-v1.json.gz'
       - 'tests/pkg001/test_global_estate_capacity_audit.py'
       - '.github/workflows/saltwater-global-estate-capacity-audit.yml'
 permissions:
