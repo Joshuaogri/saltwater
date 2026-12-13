@@ -69,7 +69,8 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
 
     def test_staffing_target_uses_operating_shift_pattern(self):
         result = plan_civilian_vacancy(
-            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7),
+            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7,
+                     approved_staffing_target=8),
             world_tick=1,
         )
         self.assertIsNotNone(result)
