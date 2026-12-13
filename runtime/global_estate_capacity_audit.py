@@ -61,7 +61,8 @@ def build_estate_capacity_audit(geography, world, businesses):
     properties_with_buildings = {x["property_id"] for x in buildings}
     no_building = sum(1 for x in properties if x["property_id"] not in properties_with_buildings)
     district_rows = [{"district_id":k,**v} for k,v in sorted(by_district.items())]
-    household_capacity = assess_household_capacity(units)\n    summary = {
+    household_capacity = assess_household_capacity(units)
+    summary = {
       "district_count":len(geography["districts"]),
       "neighbourhood_count":len(geography["neighbourhoods"]),
       "mapped_land_extent_km2":(geography["coordinate_reference"]["extent"][2]-geography["coordinate_reference"]["extent"][0])*(geography["coordinate_reference"]["extent"][3]-geography["coordinate_reference"]["extent"][1])/1_000_000,
