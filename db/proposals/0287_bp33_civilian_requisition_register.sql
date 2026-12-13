@@ -98,6 +98,14 @@ BEGIN
     RAISE EXCEPTION 'BP33 civilian requisition payload is invalid';
   END IF;
 
+  IF p_establishment_id IS NOT NULL AND p_employer_business_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_property.establishment e
+       WHERE e.establishment_id=p_establishment_id
+         AND e.business_id=p_employer_business_id
+     )
+  THEN RAISE EXCEPTION 'BP33 establishment must belong to the requisition business'; END IF;
+
   PERFORM pg_advisory_xact_lock(hashtextextended('bp33-civilian-requisition',0));
 
   SELECT * INTO v_existing
@@ -140,7 +148,7 @@ $bp33$;
 
 REVOKE ALL ON sw_hr.civilian_requisition FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_hr.open_civilian_requisition(
-  text,text,text,text,text,text,text,text,text[],text[],text[],numeric,bigint,bigint,text,text,text,text
+  text,text,text,text,text,text,text,text,text[],text[],text,numeric,bigint,bigint,text,text,text,text
 ) FROM PUBLIC;
 GRANT SELECT ON sw_hr.civilian_requisition TO sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_hr.open_civilian_requisition(
