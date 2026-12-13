@@ -32,7 +32,7 @@ BEGIN
 
   BEGIN
     PERFORM * FROM sw_hr.start_civilian_employment(
-      'SW-EMP-TEST-INVALID',-999999,'MISSING-BUSINESS',NULL,NULL,'Test role','active',
+      'SW-EMP-TEST-INVALID',999999999,'MISSING-BUSINESS',NULL,NULL,'Test role','active',
       1,1,'test-source','test-actor','generated_fictional_canon','test-invalid-person',
       'OCC-GOV-001','general','entry',ARRAY[]::text[],ARRAY[]::text[],
       'standard_day',40
