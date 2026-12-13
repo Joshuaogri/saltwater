@@ -64,3 +64,21 @@ The existing BP33 runtime is connected to the text-first player interface throug
 Approved leave affects availability only during its simulation-tick interval; declined leave does not. Cancellation requires authority and preserves history. Worked attendance requires actual start/end ticks. Only verified attendance is exposed as a BP34 payroll input; BP33 does not calculate or post pay.
 
 Focused verification run `48557822018` passed compilation and both BP33 domain/player-interface suites. Records remain in-session only; no Neon write or durable restart persistence is claimed.
+
+
+---
+
+## Civilian occupations and assignment foundation — initial implementation
+
+The initial civilian employment foundation is implemented in `runtime/bp33_civilian_employment.py`.
+
+- Exactly 120 stable occupation IDs across 12 economic sectors.
+- Shared skill identifiers and sector-level specialisation options; no duplicated skill catalogue per occupation.
+- Five reusable career levels: entry, junior, experienced, senior and lead.
+- Regulated occupations require explicit qualification references at assignment time.
+- Six reusable work-pattern templates; actual tick-based schedules remain BP37-owned and are referenced by schedule ID.
+- Assignments reference existing BP03 person IDs and BP04 employer IDs. They do not create people, employers, vacancies or database rows.
+- Basic validation covers occupation/specialisation, skills, qualifications, employer type, hours, schedule references and duplicate active use of the same schedule.
+- Assignment closure preserves the original immutable assignment value and returns an ended version.
+
+Focused tests are in `tests/test_bp33_civilian_employment.py`. The catalogue and assignment module is a pure in-memory domain foundation. It is **not** yet a complete operational civilian employment service: BP03/BP04 reference resolution, BP37 schedule creation/conflict checking, vacancy management, NPC Director hiring decisions, BP33 durable employment records, contract/leave/attendance integration and BP34 payroll hand-off remain to be connected and verified. No Neon migration, seed, upload or production write is authorised or performed.
