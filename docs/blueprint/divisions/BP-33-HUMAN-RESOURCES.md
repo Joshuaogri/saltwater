@@ -350,3 +350,12 @@ Added `runtime/bp33_civilian_roster_supervisor.py` and composed it as an optiona
 GitHub Actions run `49126797979` passed compilation and the focused BP33/player suite: **179 tests passed in 0.089 seconds**.
 
 **Status:** NPC Director roster workflow and application composition are implemented and tested. Actual automatic plan supply remains gated on a trusted provider backed by authoritative employer operating hours, approved staffing demand and the employee's contract. No Neon migration or production data was applied; proposal 0289 remains GitHub-only.
+
+
+## Civilian roster read-port adapter — 2026-12-13
+
+Added `runtime/bp33_civilian_roster_plan_provider.py`, a small adapter between trusted, read-only BP33/BP04 data readers and the deterministic weekly roster planner. It accepts one existing active employment assignment, explicit employer status and daily operating-hour intervals, plus employee-wide existing shifts. It returns at most one validated plan for the current simulation tick.
+
+The adapter performs no SQL, opens no database connections, creates no staffing demand, and invents no operating hours or shift times. Missing hours or a non-fixed template produce no plan; malformed or unavailable canonical data fails closed. The trusted host must still provide the read callbacks using the restricted database role. It is not enabled by default and is not a claim of live roster generation.
+
+Focused GitHub Actions verification includes the adapter's fail-closed and deterministic-plan tests. Proposals 0019, 0285 and 0289 remain unapplied to production Neon; no production database changes were made.
