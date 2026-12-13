@@ -435,3 +435,13 @@ Verification after the candidate-selection and business employee-band changes:
 - [Disposable PostgreSQL schema acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49134691161): **success** for proposal 0291's employee-band field and constraint.
 
 These checks verify the bounded vacancy-generation and candidate-selection components. They do not prove the 10,000-business registry has been imported into the database or that the entire BP33 blueprint is complete.
+### End-to-end NPC hiring acceptance — 2026-12-13
+
+- [Disposable PostgreSQL BP33 hiring workflow](https://github.com/Joshuaogri/saltwater/actions/runs/49136701845): **SUCCESS**.
+- The workflow now applies the independent BP02 schema-only domain prefix (versions 1–2) and the global prerequisite migration prefix through BP03 migration 0055 in a disposable PostgreSQL database. It imports no BP02 geography records and performs no production Neon writes.
+- `tests/pkg001/test_bp33_civilian_hiring_postgres.py` exercises one complete database-backed path: existing canonical BP03 NPC -> confirmed, effective-dated BP03 occupation/skill claims -> verified BP33 occupation experience and qualification evidence -> open BP33 requisition -> candidate matcher -> BP42-authorised NPC Director employment service -> controlled employment-start function -> controlled requisition-fill function.
+- The test confirms the requisition is filled against the persisted employment and the next simulation cycle is idle, with no duplicate hire.
+- Proposals 0286 and 0287 now canonicalise skill and qualification arrays (sorted, unique) at both employment and requisition writers. This keeps exact requisition/employment matching stable regardless of input array order.
+- [BP33 focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/49136381790): **SUCCESS**, including the supervisor hand-off and typed writer parameter tests.
+
+**Scope boundary:** this verifies one complete fictional NPC hiring transaction in disposable PostgreSQL. It does not materialise the 9,000-resident opening population, import the full employer registry, prove all 120 occupations against live employer demand, or complete BP33 as a whole. BP33 database proposals remain unapplied to production Neon.
