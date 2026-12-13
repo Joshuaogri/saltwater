@@ -308,3 +308,17 @@ Added `runtime/bp33_civilian_roster_store.py` as a thin adapter over proposal 02
 GitHub Actions run `49125526324` passed compilation and the complete focused BP33/player suite: **162 tests passed in 0.074 seconds**. Disposable PostgreSQL schema/writer acceptance passed separately in run `49125345624`.
 
 **Boundary:** the adapter is not yet wired into the live Simulation Director or player command interface. Proposal 0289 remains unapplied to Neon; no production data or schema was changed. The next small step is a read-only player roster command plus an NPC Director-controlled roster creation path, gated behind the approved BP42 policy and the installed database function.
+
+### Player read-only civilian roster command
+
+Connected the existing roster store to the text-first player interface through an optional injected adapter.
+
+- New command: `hr roster <employment-ref> <simulation-tick>`.
+- Reads only the requested employment's shifts effective at that tick; it does not advance game time or mutate the roster.
+- BP42 checks both the roster-read grant and employment-record read before accessing the store.
+- Displays explicit Saltwater-local weekly times and shift IDs; reports an empty roster honestly when no shift is active.
+- If the persistent reader is not configured, the command reports that clearly rather than falling back to fabricated or in-memory shift data.
+
+GitHub Actions run `49125921584` passed compilation and the focused BP33/player suite: **165 tests passed in 0.084 seconds**.
+
+**Remaining integration:** the Simulation Director still needs a small authorised roster-planning hook to submit NPC-created explicit shifts through the controlled writer. The player command is read-only; players cannot create or alter NPC schedules. Proposal 0289 remains unapplied to Neon.
