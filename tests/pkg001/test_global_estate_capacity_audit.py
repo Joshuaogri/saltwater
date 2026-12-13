@@ -22,7 +22,7 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   self.assertEqual(result["units_with_unknown_or_missing_area"],0)
  def test_household_assessment_integrated_without_changing_unit_count(self):
   assessment=self.data["summary"]["household_capacity_assessment"]
-  self.assertEqual(assessment["eligible_dwelling_unit_count"],self.data["summary"]["household_eligible_dwelling_unit_count"])
+  self.assertEqual(assessment["eligible_dwelling_unit_count"],self.data["summary"]["units_by_class"]["dwelling"])
   self.assertEqual(assessment["status"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
   self.assertGreaterEqual(assessment["high_person_capacity_estimate"],assessment["planning_person_capacity_estimate"])
   self.assertGreaterEqual(assessment["planning_person_capacity_estimate"],assessment["low_person_capacity_estimate"])
