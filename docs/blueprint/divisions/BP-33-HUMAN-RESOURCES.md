@@ -114,3 +114,15 @@ An additive schema proposal is now recorded at `db/proposals/0285_bp33_civilian_
 Added `runtime/bp33_civilian_employment_store.py`, a deliberately thin adapter that calls only `sw_hr.start_civilian_employment(...)` with bound parameters. It performs no direct table DML, creates no identities, and returns the writer's employment ID/status/idempotent-replay result. Database errors are wrapped without exposing database message text.
 
 The adapter expects a trusted connection already operating as `sw_game_command`; it does not change database roles or bypass BP42. It is not yet composed into the live player command application because proposals 0285/0286 have not been installed in the production database and the authenticated NPC Director service-identity path still needs to be connected. The focused workflow compiled and tested the adapter in isolation successfully in GitHub Actions run 49116240856. This is an adapter milestone, not a claim that civilian hiring is live or durable in the running game.
+
+
+## Player-facing civilian occupation catalogue — 2026-12-13
+
+Added read-only BP33 catalogue browsing to the existing `hr` command, using the canonical 120-occupation catalogue (no duplicate catalogue or employer/person records):
+
+- `hr occupations` lists all 120 occupations grouped into the 12 sectors.
+- `hr occupations RET` filters to one sector by its stable sector code.
+- `hr occupation OCC-HEA-002` shows the occupation's specialisations, required skills, career levels, eligible employer types and regulated-qualification requirement.
+- Both catalogue actions require BP42 read permission for `catalogue:bp33:occupations`.
+
+GitHub Actions run 49116581992 passed: compile plus 27 BP33 domain/player tests, including sector filtering, occupation details and denied catalogue access. This exposes the catalogue in the player interface only; it does not yet create civilian jobs, resolve live BP03/BP04 references, or create recurring employee rosters.
