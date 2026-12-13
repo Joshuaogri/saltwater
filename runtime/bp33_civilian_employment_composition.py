@@ -54,6 +54,8 @@ def create_postgres_bp33_civilian_employment_supervisor(
         employment_id = getattr(result, "employment_id", None)
         if not isinstance(requisition_id, str) or not isinstance(employment_id, str):
             raise ValueError("persisted employment result lacks canonical vacancy references")
+        if authorize("npc.employment.persist", f"requisition:{requisition_id}", "bp33_civilian_hiring") is not True:
+            raise PermissionError("BP42 denied civilian vacancy closure")
         vacancy_lifecycle.fill(
             requisition_id=requisition_id,
             employment_id=employment_id,
