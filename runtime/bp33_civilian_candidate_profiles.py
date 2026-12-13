@@ -7,6 +7,8 @@ not treat an unverified experience value as zero or infer it.
 """
 from __future__ import annotations
 
+from decimal import Decimal
+from numbers import Real
 from typing import Any, Callable, Mapping
 
 
@@ -55,7 +57,7 @@ class PostgresBP33CandidateProfileProvider:
             person_id, code, value, status, confidence = row
             if type(person_id) is not int or person_id <= 0:
                 raise BP33CandidateProfileError("BP03 returned a noncanonical person ID")
-            if status != "confirmed" or type(confidence) not in (int, float) or confidence < self._minimum_confidence:
+            if status != "confirmed" or not isinstance(confidence, (Real, Decimal)) or isinstance(confidence, bool) or confidence < self._minimum_confidence:
                 continue
             profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set()})
             if code == "occupation_ref":
