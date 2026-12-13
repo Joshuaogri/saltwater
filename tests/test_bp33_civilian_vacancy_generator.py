@@ -130,7 +130,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(len(permissions), 1)
         self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
         self.assertIn("sw_property.business_daily_schedule", read.value.query)
-        self.assertIn("source_record->>'employee_band'", read.value.query)
+        self.assertIn("b.employee_band", read.value.query)
         self.assertNotIn("THEN 8", read.value.query)
         self.assertIn("OFFSET", read.value.query)
         self.assertEqual(read.value.params, (5,))
