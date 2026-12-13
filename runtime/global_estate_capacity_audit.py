@@ -12,6 +12,32 @@ GENERATOR = "SW-GLOBAL-ESTATE-CAPACITY-AUDIT-001"
 def _counts(rows, key):
     return dict(sorted(Counter(str(x.get(key) or "unspecified") for x in rows).items()))
 
+
+def assess_household_capacity(units):
+    """Return a transparent design estimate; never an admission or occupancy authority."""
+    eligible = [u for u in units if u.get("unit_class") == "dwelling" and u.get("canonical_status", "active") == "active"]
+    bands = [
+        ("under_30m2", 0, 30, 1, 1, 1),
+        ("30_to_44m2", 30, 45, 1, 2, 2),
+        ("45_to_69m2", 45, 70, 1, 2, 3),
+        ("70_to_99m2", 70, 100, 2, 3, 4),
+        ("100m2_plus", 100, None, 3, 4, 5),
+    ]
+    rows = []
+    for name, lower, upper, low, central, high in bands:
+        matching = [u for u in eligible if float(u.get("floor_area_m2") or 0) >= lower and (upper is None or float(u.get("floor_area_m2") or 0) < upper)]
+        rows.append({"area_band":name,"unit_count":len(matching),"low_persons_per_unit":low,"planning_persons_per_unit":central,"high_persons_per_unit":high})
+    return {
+        "status":"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY",
+        "eligible_dwelling_unit_count":len(eligible),
+        "units_with_unknown_or_missing_area":sum(1 for u in eligible if not u.get("floor_area_m2")),
+        "low_person_capacity_estimate":sum(x["unit_count"]*x["low_persons_per_unit"] for x in rows),
+        "planning_person_capacity_estimate":sum(x["unit_count"]*x["planning_persons_per_unit"] for x in rows),
+        "high_person_capacity_estimate":sum(x["unit_count"]*x["high_persons_per_unit"] for x in rows),
+        "area_bands":rows,
+        "assumptions":{"basis":"generated dwelling unit floor area only","low":"conservative illustrative occupancy by area band","planning":"central illustrative occupancy by area band","high":"upper illustrative occupancy by area band","exclusions":["unit suitability and condition","household composition and accessibility needs","utility and public-service capacity","actual occupancy and legal availability"],"authority":"not valid for population admission, resident allocation or claims of habitable capacity"},
+    }
+
 def build_estate_capacity_audit(geography, world, businesses):
     properties, buildings = world["properties"], world["buildings"]
     premises, units = world["premises"], world["units"]
@@ -35,13 +61,13 @@ def build_estate_capacity_audit(geography, world, businesses):
     properties_with_buildings = {x["property_id"] for x in buildings}
     no_building = sum(1 for x in properties if x["property_id"] not in properties_with_buildings)
     district_rows = [{"district_id":k,**v} for k,v in sorted(by_district.items())]
-    summary = {
+    household_capacity = assess_household_capacity(units)\n    summary = {
       "district_count":len(geography["districts"]),
       "neighbourhood_count":len(geography["neighbourhoods"]),
       "mapped_land_extent_km2":(geography["coordinate_reference"]["extent"][2]-geography["coordinate_reference"]["extent"][0])*(geography["coordinate_reference"]["extent"][3]-geography["coordinate_reference"]["extent"][1])/1_000_000,
       "property_site_count":len(properties),"building_count":len(buildings),
       "properties_without_buildings":no_building,"premises_count":len(premises),
-      "unit_count":len(units),"business_count":len(businesses["businesses"]),
+      "unit_count":len(units),"household_capacity_assessment":household_capacity,"business_count":len(businesses["businesses"]),
       "establishment_count":len(establishments),
       "building_footprint_area_m2":round(footprint,3),
       "gross_floor_area_m2":round(gfa,3),
