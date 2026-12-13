@@ -1,7 +1,7 @@
 import json,unittest
 from pathlib import Path
 from runtime.property_tenure_generator import _expand_columnar
-from runtime.global_estate_capacity_audit import build_estate_capacity_audit, assess_household_capacity
+from runtime.global_estate_capacity_audit import build_estate_capacity_audit, assess_household_capacity, assess_facility_service_capacity
 ROOT=Path(__file__).resolve().parents[2]
 def load(path): return _expand_columnar(json.loads((ROOT/path).read_text()))
 class GlobalEstateCapacityAuditTests(unittest.TestCase):
@@ -26,6 +26,32 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   self.assertEqual(assessment["status"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
   self.assertGreaterEqual(assessment["high_person_capacity_estimate"],assessment["planning_person_capacity_estimate"])
   self.assertGreaterEqual(assessment["planning_person_capacity_estimate"],assessment["low_person_capacity_estimate"])
+ def test_facility_and_service_capacity_keeps_units_and_availability_separate(self):
+  facilities=[
+   {"facility_type":"healthcare","facility_status":"active","availability_status":"available","capacity_value":80,"capacity_unit":"beds"},
+   {"facility_type":"healthcare","facility_status":"active","availability_status":"limited","capacity_value":20,"capacity_unit":"beds"},
+   {"facility_type":"transport_terminal","facility_status":"active","availability_status":"available","capacity_value":1200,"capacity_unit":"passengers_per_hour"},
+   {"facility_type":"healthcare","facility_status":"inactive","availability_status":"available","capacity_value":50,"capacity_unit":"beds"},
+  ]
+  services=[
+   {"service_type":"emergency_care","service_status":"active","availability_status":"available","capacity_value":20,"capacity_unit":"patients_per_hour"},
+   {"service_type":"public_transport","service_status":"active","availability_status":"limited","capacity_value":12,"capacity_unit":"vehicles"},
+  ]
+  result=assess_facility_service_capacity(facilities,services)
+  self.assertEqual(result["status"],"REGISTERED_CAPACITY_ONLY_NOT_CITYWIDE_POPULATION_CAPACITY")
+  beds=next(x for x in result["facilities_by_type_and_unit"] if x["capacity_unit"]=="beds")
+  self.assertEqual(beds["registered_capacity"],150)
+  self.assertEqual(beds["active_available_capacity"],80)
+  self.assertEqual(beds["active_limited_nominal_capacity"],20)
+  self.assertEqual(beds["active_available_record_count"],1)
+  self.assertEqual(result["services_by_type_and_unit"][0]["active_available_capacity"],20)
+
+ def test_missing_facility_registry_is_explicitly_not_assessed(self):
+  result=self.data["summary"]["facility_service_capacity_assessment"]
+  self.assertEqual(result["status"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
+  self.assertEqual(result["facility_count"],0)
+  self.assertEqual(result["service_count"],0)
+
  def test_building_free_site_count_uses_property_identity_not_difference(self):
   properties_with_buildings = {x["property_id"] for x in self.world["buildings"]}
   expected = sum(1 for x in self.world["properties"] if x["property_id"] not in properties_with_buildings)
