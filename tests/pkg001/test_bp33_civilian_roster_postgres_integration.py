@@ -38,11 +38,12 @@ def main() -> None:
     assignment = snapshot["assignment"]
 
     assert assignment.assignment_id == "BP33-ROSTER-READ-EMPLOYMENT"
+    assert assignment.employer_ref == "BP33-ROSTER-READ-ORGANISATION"
     assert assignment.person_ref.isdecimal()
     assert snapshot["employer_status"] == "active"
     assert snapshot["employer_operating_hours"] == {
-        1: (480, 1080), 2: (480, 1080), 3: (480, 1080),
-        4: (480, 1080), 5: (480, 1080),
+        1: (540, 1020), 2: (540, 1020), 3: (540, 1020),
+        4: (540, 1020), 5: (540, 1020),
     }
     assert len(snapshot["existing_shifts"]) == 5
     assert all(
@@ -64,7 +65,7 @@ def main() -> None:
         raise AssertionError("planner failed to detect the employee's existing cross-employer shift")
 
     print(
-        "PASS: PostgreSQL BP33 read adapter resolved canonical employment and BP04 hours, "
+        "PASS: PostgreSQL BP33 read adapter resolved organisation employment and BP04 organisation hours, "
         "loaded five employee-wide shifts, the player reader displayed the persisted five-shift roster, and the planner rejected the real overlap"
     )
 
