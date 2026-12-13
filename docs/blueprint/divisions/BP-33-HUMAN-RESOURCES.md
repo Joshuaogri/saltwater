@@ -197,3 +197,11 @@ Added `runtime/bp33_civilian_requisition_matcher.py`, a small deterministic matc
 The BP33 candidate matcher now requires `person_ref` to be the canonical positive decimal string form of the BP03 `person_id`. This matches the existing read-only `PostgresBP33CanonicalResolver`; descriptive references such as `BP03:PERSON:17` are rejected instead of reaching the resolver and failing later. The injected BP32 qualification verifier now receives the integer BP03 `person_id`, matching the BP33 employment service's verifier contract. Deterministic selection uses the numeric person ID as its final tie-break.
 
 This is a contract correction only. It does not claim a live BP03 candidate-profile provider or a civilian qualification registry exists. The existing BP03 attribute-claim model can hold occupation/skill claims, but does not by itself establish a verified years-of-experience profile. The existing BP32 runtime learner records are in-memory police training records, not a durable general civilian qualification source. The matcher therefore remains an injected integration boundary and must fail closed until authoritative candidate and qualification providers are supplied.
+
+
+
+## Read-only BP03 candidate profile adapter — 2026-12-13
+
+Added `runtime/bp33_civilian_candidate_profiles.py` as a read-only adapter over the existing BP03 `sw_people.person_attribute_claim_current` view. It returns only candidates with current, confirmed, high-confidence occupation claims and confirmed skill claims; disputed, reported and low-confidence claims are excluded. The matcher now passes the current simulation tick to this provider.
+
+Important limitation: BP03 migration 0055 has no authoritative years-of-experience attribute. The adapter therefore returns `years_experience=None`, never an invented value. The existing matcher rejects candidates whose experience cannot be established against the requisition's career-level minimum. This means the provider is connected as a safe read-only source, but it cannot yet produce a hireable candidate by itself. BP32's current learner/qualification records are police-training records and are not treated as general civilian qualifications. No BP03 claim data is created or modified by this adapter.
