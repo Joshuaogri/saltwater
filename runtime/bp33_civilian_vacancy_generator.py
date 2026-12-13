@@ -66,7 +66,8 @@ class BP33VacancyPlanningError(RuntimeError):
 
 
 def staffing_demand_from_employee_band(
-    employee_band: str, staff_shift_patterns: tuple[str, ...]
+    *, employee_band: str, staff_shift_patterns: tuple[str, ...],
+    business_id: str | None = None, world_tick: int | None = None,
 ) -> Mapping[str, Any] | None:
     """Use the canonical business employee-band floor, never guessed headcounts.
 
