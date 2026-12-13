@@ -17,13 +17,17 @@ class BP33CandidateProfileError(RuntimeError):
 
 class PostgresBP33CandidateProfileProvider:
     _CLAIMS_SQL = """
-        SELECT person_id, attribute_code, attribute_value, claim_status, confidence
-        FROM sw_people.person_attribute_claim_current
-        WHERE attribute_code IN ('occupation_ref', 'skill_ref')
-          AND claim_status = 'confirmed'
-          AND confidence >= %s
-          AND effective_tick <= %s
-        ORDER BY person_id, attribute_code, claim_id
+        SELECT claims.person_id, claims.attribute_code, claims.attribute_value,
+               claims.claim_status, claims.confidence
+        FROM sw_people.person_attribute_claim_current claims
+        JOIN sw_people.population_state population
+          ON population.person_id = claims.person_id
+         AND population.life_status = 1
+        WHERE claims.attribute_code IN ('occupation_ref', 'skill_ref')
+          AND claims.claim_status = 'confirmed'
+          AND claims.confidence >= %s
+          AND claims.effective_tick <= %s
+        ORDER BY claims.person_id, claims.attribute_code, claims.claim_id
     """
     _EVIDENCE_SQL = """
         SELECT person_id, occupation_id, evidence_kind,
