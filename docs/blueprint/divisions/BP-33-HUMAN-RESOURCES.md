@@ -228,3 +228,17 @@ Added `db/proposals/0288_bp33_civilian_candidate_evidence.sql` with a single com
 A disposable acceptance test covers verified experience, verified qualification, pending evidence, idempotent replay, immutable history, rejection of unknown BP03 people and restricted privileges. The proposal is added after 0287 in the disposable PostgreSQL workflow. It is not a production migration and has not been applied to Neon.
 
 **Integration remains pending:** the read-only candidate profile adapter and qualification verifier still need to consume this register, and the live NPC Director must be connected to its authenticated verification path. A recorded evidence reference is provenance, not proof that an external issuer has been contacted; the NPC Director's verified decision is the in-world authority. No hiring is claimed live.
+
+
+
+## Verified evidence connected to civilian vacancy matching — 2026-12-13
+
+The read-only candidate profile adapter now reads two canonical sources in one request cycle:
+- BP03 confirmed, high-confidence occupation and skill claims, effective by the current simulation tick.
+- BP33 candidate evidence records for the same occupation, limited to `verification_status='verified'` and decisions effective by the current simulation tick.
+
+The adapter supplies occupation-specific verified experience and qualification references to the deterministic requisition matcher. It uses the greatest verified experience value rather than summing potentially overlapping periods. Pending and rejected evidence cannot satisfy a requisition. Candidates with unknown experience are safely skipped for career levels requiring a minimum; the matcher no longer risks comparing `None` to a number. Required qualifications must be present in the candidate's verified BP33 evidence before the existing qualification-verifier callback is consulted.
+
+Focused verification: [GitHub Actions run 49119903645](https://github.com/Joshuaogri/saltwater/actions/runs/49119903645) — passed, including provider and matcher tests.
+
+**Remaining boundary:** this is tested code, not live hiring. The production application still needs the restricted read-only BP03/BP33 provider connection, requisition provider, BP32 qualification verifier, BP42 authorization and NPC Director provider wired together. Proposal 0288 remains unapplied to production Neon.
