@@ -11,7 +11,8 @@
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "agents": "0.35.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@cloudflare/workers-oauth-provider": "1.4.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261208.1",
