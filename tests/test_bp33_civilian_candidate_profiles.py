@@ -1,4 +1,5 @@
 import unittest
+from decimal import Decimal
 from contextlib import contextmanager
 
 from runtime.bp33_civilian_candidate_profiles import (
@@ -38,9 +39,9 @@ class Connection:
 class BP33CandidateProfileProviderTests(unittest.TestCase):
     def test_reads_confirmed_occupation_and_skill_claims_without_inventing_experience(self):
         conn = Connection([
-            (12, "occupation_ref", "OCC-RET-001", "confirmed", 0.99),
-            (12, "skill_ref", "communication", "confirmed", 0.95),
-            (12, "skill_ref", {"skill_id": "customer_service"}, "confirmed", 0.90),
+            (12, "occupation_ref", "OCC-RET-001", "confirmed", Decimal("0.99")),
+            (12, "skill_ref", "communication", "confirmed", Decimal("0.95")),
+            (12, "skill_ref", {"skill_id": "customer_service"}, "confirmed", Decimal("0.90")),
             (13, "occupation_ref", "OCC-HEA-001", "confirmed", 1.0),
             (14, "occupation_ref", "OCC-RET-001", "reported", 1.0),
             (15, "occupation_ref", "OCC-RET-001", "confirmed", 0.4),
