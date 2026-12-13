@@ -1917,7 +1917,6 @@ class PlayerCommandInterface:
                     )
                 return CommandResult(True, "\n".join(lines))
             if action == "list":
-                self._bp42_require("list", "hr:register", "bp33_hr:list")            if action == "list":
                 self._bp42_require("list", "hr:register", "bp33_hr:list")
                 lines = []
                 for item in self._hr_leave_records.values():
