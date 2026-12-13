@@ -1,5 +1,5 @@
 name: BP33 focused verification
-# Includes the compact civilian vacancy matching adapter and its deterministic acceptance tests.
+# Focused BP33 domain, NPC hiring, and explicit civilian roster planner verification.
 
 on:
   push:
