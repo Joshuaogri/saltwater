@@ -378,3 +378,10 @@ Added focused fake-connection tests for employment selection, schedule mapping, 
 
 
 The PostgreSQL adapter now also exposes `create_postgres_bp33_civilian_roster_plan_provider(connect)`, which composes the read port with the existing deterministic planner. The returned callable can be supplied to the application's existing optional `civilian_roster_plan_provider` parameter. It remains opt-in and must be constructed with a restricted read-only connection; no production connection or roster generation is enabled automatically.
+
+
+### End-to-end NPC Director acceptance — 2026-12-13
+
+Added a full pipeline test in `tests/pkg001/test_simulation_director.py`: canonical employment snapshot -> deterministic BP04-hours-constrained roster planner -> BP33 roster supervisor -> BP42 Director authorisation -> atomic roster-store call. It verifies five explicit shifts are handed to the writer with the fixed `npc-director:main` actor and current simulation tick. The test also verifies the Director's cycle-level employment-process authorisation. The first assertion run exposed a mismatch in the expected planner provenance string; the assertion was corrected to the actual deterministic provenance emitted by the planner.
+
+Latest BP33 focused run: **207 tests passed** in 0.098 seconds, including the Director pipeline test. This verifies the orchestration path with a test store; the separate disposable PostgreSQL workflow verifies the SQL reader and persistence primitives. Production application configuration remains opt-in and no production Neon roster writes have been enabled.
