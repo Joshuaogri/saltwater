@@ -205,3 +205,9 @@ This is a contract correction only. It does not claim a live BP03 candidate-prof
 Added `runtime/bp33_civilian_candidate_profiles.py` as a read-only adapter over the existing BP03 `sw_people.person_attribute_claim_current` view. It returns only candidates with current, confirmed, high-confidence occupation claims and confirmed skill claims; disputed, reported and low-confidence claims are excluded. The matcher now passes the current simulation tick to this provider.
 
 Important limitation: BP03 migration 0055 has no authoritative years-of-experience attribute. The adapter therefore returns `years_experience=None`, never an invented value. The existing matcher rejects candidates whose experience cannot be established against the requisition's career-level minimum. This means the provider is connected as a safe read-only source, but it cannot yet produce a hireable candidate by itself. BP32's current learner/qualification records are police-training records and are not treated as general civilian qualifications. No BP03 claim data is created or modified by this adapter.
+
+
+
+### BP03 PostgreSQL numeric decoding correction — 2026-12-13
+
+The BP03 candidate adapter now accepts PostgreSQL `numeric` confidence values decoded by common drivers as `Decimal`, as well as ordinary numeric values. The test fixture now uses `Decimal` values to exercise the actual database-driver representation. Boolean values remain invalid confidence values. This prevents valid high-confidence claims from being silently excluded by a Python type check.
