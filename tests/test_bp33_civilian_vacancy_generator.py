@@ -5,6 +5,7 @@ from runtime.bp33_civilian_vacancy_generator import (
     BP33VacancyPlanningError,
     PostgresBP33CivilianVacancyGenerator,
     plan_civilian_vacancy,
+    staffing_demand_from_employee_band,
 )
 
 
@@ -17,7 +18,7 @@ def employer(**overrides):
         "staff_shift_patterns": ("single_or_split_day", "weekday"),
         "active_staff_count": 0,
         "open_vacancy_count": 0,
-        "approved_staffing_target": 3,
+        "staffing_floor": 3,
         "approved_weekly_hours": 40,
     }
     value.update(overrides)
@@ -105,7 +106,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
     def test_opens_one_vacancy_through_controlled_writer(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
-            ["single_or_split_day", "weekday"], 0, 0,
+            "1-4", ["single_or_split_day", "weekday"], 0, 0,
         )])
         command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
         permissions = []
@@ -113,10 +114,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             read_connect=lambda: read,
             command_connect=lambda: command,
             authorize=lambda *args: permissions.append(args) or True,
-            staffing_demand_for=lambda **kwargs: {
-                "approved_staffing_target": 3,
-                "approved_weekly_hours": 40,
-            },
+            staffing_demand_for=staffing_demand_from_employee_band,
         )
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["status"], "vacancy_opened")
@@ -124,13 +122,15 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(len(permissions), 1)
         self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
         self.assertIn("sw_property.business_daily_schedule", read.value.query)
+        self.assertIn("source_record->>'employee_band'", read.value.query)
+        self.assertNotIn("THEN 8", read.value.query)
         self.assertIn("sw_hr.open_civilian_requisition", command.value.query)
         self.assertEqual(command.value.params[0], result["requisition_id"])
 
     def test_bp42_denial_prevents_vacancy_write(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
-            ["single_or_split_day"], 0, 0,
+            "1-4", ["single_or_split_day"], 0, 0,
         )])
         called = []
         generator = PostgresBP33CivilianVacancyGenerator(
