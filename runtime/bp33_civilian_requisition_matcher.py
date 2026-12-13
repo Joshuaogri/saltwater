@@ -61,7 +61,7 @@ class BP33CivilianRequisitionMatcher:
         except Exception as exc:
             raise BP33RequisitionMatchingError("BP03 candidate provider unavailable") from exc
 
-        eligible: list[tuple[int, str, Mapping[str, Any]]] = []
+        eligible: list[tuple[float, int, str, Mapping[str, Any]]] = []
         seen: set[str] = set()
         for candidate in candidates:
             if not isinstance(candidate, Mapping):
@@ -96,13 +96,19 @@ class BP33CivilianRequisitionMatcher:
                 raise BP33RequisitionMatchingError("BP32 qualification verification unavailable") from exc
             if not qualified:
                 continue
-            # Prefer the least overqualified eligible candidate; stable person_ref
-            # tie-break keeps repeated simulation cycles deterministic.
-            eligible.append((int(years - min_years), person_ref, candidate))
+            # Prefer the least overqualified eligible cohort. Rotate fairly
+            # within an equally qualified cohort by simulation tick so the
+            # lowest BP03 person ID is not permanently favoured.
+            eligible.append((float(years - min_years), int(person_ref), person_ref, candidate))
 
         if not eligible:
             return None
-        _, person_ref, candidate = min(eligible, key=lambda item: (item[0], int(item[1])))
+        best_surplus = min(item[0] for item in eligible)
+        best_cohort = sorted(
+            (item for item in eligible if item[0] == best_surplus),
+            key=lambda item: item[1],
+        )
+        _, _, person_ref, candidate = best_cohort[world_tick % len(best_cohort)]
         assignment_id = f"CIV-{req['requisition_id']}-{person_ref}"
         if len(assignment_id) > 160:
             raise BP33RequisitionMatchingError("derived employment reference exceeds storage limit")
