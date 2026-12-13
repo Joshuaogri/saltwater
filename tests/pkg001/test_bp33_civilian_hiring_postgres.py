@@ -56,6 +56,8 @@ def main() -> None:
                 ("occupation_ref", '"OCC-RET-001"', "occupation"),
                 ("skill_ref", '"communication"', "skill-communication"),
                 ("skill_ref", '"customer_service"', "skill-customer-service"),
+                ("skill_ref", '"teamwork"', "skill-teamwork"),
+                ("skill_ref", '"food_safety"', "skill-food-safety"),
             ):
                 cur.execute(
                     """
@@ -114,8 +116,9 @@ def main() -> None:
                 """,
                 (
                     requisition_id, "BP33-HIRING-EMPLOYER",
-                    "Retail Assistant", "OCC-RET-001", "general", "entry",
-                    ["communication"], ["CERT-RETAIL-OPS"],
+                    "Retail Assistant", "OCC-RET-001", "customer service", "entry",
+                    ["communication", "customer_service", "teamwork", "food_safety"],
+                    ["CERT-RETAIL-OPS"],
                     "standard_day", 40,
                 ),
             )
