@@ -13,6 +13,7 @@ on:
       - "db/proposals/0289_bp33_civilian_weekly_shift_register.sql"
       - "db/proposals/0291_bp04_business_employee_band.sql"
       - "tests/pkg001/bp33_business_employee_band_acceptance.sql"
+      - "tests/pkg001/test_bp33_vacancy_generator_postgres.py"
       - "runtime/bp33_civilian_vacancy_generator.py"
       - "tests/test_bp33_civilian_vacancy_generator.py"
       - "db/proposals/0290_bp04_organisation_operating_schedules.sql"
@@ -116,3 +117,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_roster_read_port_fixture.sql
           python -m unittest tests.test_bp33_civilian_roster_postgres -v
           python -m tests.pkg001.test_bp33_civilian_roster_postgres_integration
+          python -m tests.pkg001.test_bp33_vacancy_generator_postgres
