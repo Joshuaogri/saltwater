@@ -55,7 +55,8 @@ BEGIN
     operating_status,is_open,open_time,close_time,service_window,
     staff_shift_pattern,valid_from_tick,valid_to_tick,source_generator,source_dataset
   ) VALUES
-    ('BP33-ROSTER-ORG-MON','BP33-ROSTER-READ-ORGANISATION','monday',0,'open',true,'09:00','17:00','public_service','standard_day',1,NULL,'bp33-test','bp33:roster-read-fixture'),
+    ('BP33-ROSTER-ORG-MON','BP33-ROSTER-READ-ORGANISATION','monday',0,'open',true,'09:00','17:00','public_service','standard_day',1,19,'bp33-test','bp33:roster-read-fixture'),
+    ('BP33-ROSTER-ORG-MON-V2','BP33-ROSTER-READ-ORGANISATION','monday',0,'open',true,'10:00','16:00','public_service','standard_day',20,NULL,'bp33-test','bp33:roster-read-fixture'),
     ('BP33-ROSTER-ORG-TUE','BP33-ROSTER-READ-ORGANISATION','tuesday',1,'open',true,'09:00','17:00','public_service','standard_day',1,NULL,'bp33-test','bp33:roster-read-fixture'),
     ('BP33-ROSTER-ORG-WED','BP33-ROSTER-READ-ORGANISATION','wednesday',2,'open',true,'09:00','17:00','public_service','standard_day',1,NULL,'bp33-test','bp33:roster-read-fixture'),
     ('BP33-ROSTER-ORG-THU','BP33-ROSTER-READ-ORGANISATION','thursday',3,'open',true,'09:00','17:00','public_service','standard_day',1,NULL,'bp33-test','bp33:roster-read-fixture'),
