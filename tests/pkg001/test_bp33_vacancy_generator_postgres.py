@@ -82,22 +82,25 @@ def main() -> None:
     assert result["requisition_id"] == requisition_id, result
 
     replay = generator.run_cycle(world_tick=50)
-    assert replay["status"] == "vacancy_opened", replay
-    assert replay["opened"] == 0 and replay["replayed"] is True, replay
+    # Existing open vacancy is counted before planning; the second cycle does
+    # not call the writer or create a duplicate requisition.
+    assert replay["status"] == "no_vacancy_needed", replay
+    assert replay["opened"] == 0, replay
 
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT requisition_status,occupation_id,career_level,
-                       schedule_template_id,weekly_hours,actor_ref
+                SELECT count(*),min(requisition_status),min(occupation_id),
+                       min(career_level),min(schedule_template_id),
+                       min(weekly_hours),min(actor_ref)
                 FROM sw_hr.civilian_requisition
                 WHERE requisition_id=%s
                 """,
                 (requisition_id,),
             )
             row = cur.fetchone()
-    assert row == ("open","OCC-RET-001","entry","standard_day",40,"npc-director:main"), row
+    assert row == (1,"open","OCC-RET-001","entry","standard_day",40,"npc-director:main"), row
     print("PASS: actual BP04 business employee band and schedule produced one idempotent BP33 NPC vacancy in PostgreSQL")
 
 
