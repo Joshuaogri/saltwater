@@ -23,7 +23,7 @@ BEGIN
   END IF;
 
   SELECT has_function_privilege('sw_game_command',v_oid,'EXECUTE'),
-         has_function_privilege('public',v_oid,'EXECUTE'),
+         has_function_privilege(0::oid,v_oid,'EXECUTE'),
          has_function_privilege('sw_game_readonly',v_oid,'EXECUTE')
   INTO v_command_can_execute,v_public_can_execute,v_readonly_can_execute;
   IF NOT v_command_can_execute OR v_public_can_execute OR v_readonly_can_execute THEN
