@@ -1,0 +1,139 @@
+"""Tests for the read-only PostgreSQL BP33 roster adapter."""
+from __future__ import annotations
+
+import unittest
+from datetime import time
+
+from runtime.bp33_civilian_roster_postgres import (
+    BP33CivilianRosterReadError,
+    PostgresBP33CivilianRosterReadPort,
+)
+
+
+EMPLOYMENT_ROW = (
+    "EMP-100", 100, "BUS-100", "active", 1, "OCC-RET-001",
+    "customer service", "experienced",
+    ("communication", "customer_service", "teamwork", "food_safety"),
+    (), "standard_day", 40, "active", "EST-100",
+)
+SCHEDULE_ROWS = [
+    (0, True, time(8, 0), time(18, 0)),
+    (1, True, time(8, 0), time(18, 0)),
+    (2, True, time(8, 0), time(18, 0)),
+    (3, True, time(8, 0), time(18, 0)),
+    (4, True, time(8, 0), time(18, 0)),
+    (5, False, None, None),
+    (6, False, None, None),
+]
+
+
+class FakeCursor:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.executed = []
+        self.current = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, sql, params):
+        self.executed.append((sql, params))
+        self.current = self.responses.pop(0)
+
+    def fetchone(self):
+        return self.current
+
+    def fetchall(self):
+        return self.current
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return self._cursor
+
+
+class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
+    def test_reads_one_employment_and_explicit_bp04_hours(self):
+        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
+        port = PostgresBP33CivilianRosterReadPort(
+            lambda: FakeConnection(cursor)
+        )
+        snapshot = port(world_tick=10)
+        self.assertEqual(snapshot["assignment"].assignment_id, "EMP-100")
+        self.assertEqual(snapshot["assignment"].person_ref, "100")
+        self.assertEqual(snapshot["employer_status"], "active")
+        self.assertEqual(snapshot["employer_operating_hours"][1], (480, 1080))
+        self.assertEqual(snapshot["employer_operating_hours"][5], (480, 1080))
+        self.assertEqual(snapshot["existing_shifts"], ())
+        self.assertEqual(len(cursor.executed), 3)
+        self.assertTrue(all(sql.lstrip().upper().startswith("SELECT") for sql, _ in cursor.executed))
+        self.assertEqual(cursor.executed[0][1], (10, 10, 10))
+
+    def test_no_eligible_employment_returns_idle_without_more_queries(self):
+        cursor = FakeCursor([None])
+        port = PostgresBP33CivilianRosterReadPort(lambda: FakeConnection(cursor))
+        self.assertIsNone(port(world_tick=10))
+        self.assertEqual(len(cursor.executed), 1)
+
+    def test_reads_employee_wide_existing_shift_conflicts(self):
+        other_shift = (
+            "OTHER-SHIFT", "OTHER-EMP", 100, "BUS-OTHER",
+            1, 600, 660, 2, None,
+        )
+        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, [other_shift]])
+        snapshot = PostgresBP33CivilianRosterReadPort(
+            lambda: FakeConnection(cursor)
+        )(world_tick=10)
+        self.assertEqual(len(snapshot["existing_shifts"]), 1)
+        self.assertEqual(snapshot["existing_shifts"][0].person_ref, "100")
+        self.assertEqual(snapshot["existing_shifts"][0].employer_ref, "BUS-OTHER")
+
+    def test_inactive_business_status_is_preserved_for_planner_to_skip(self):
+        row = list(EMPLOYMENT_ROW)
+        row[12] = "inactive"
+        cursor = FakeCursor([tuple(row), SCHEDULE_ROWS, []])
+        snapshot = PostgresBP33CivilianRosterReadPort(
+            lambda: FakeConnection(cursor)
+        )(world_tick=10)
+        self.assertEqual(snapshot["employer_status"], "inactive")
+
+    def test_open_day_without_explicit_hours_fails_closed(self):
+        cursor = FakeCursor([EMPLOYMENT_ROW, [(0, True, None, None)], []])
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(
+                lambda: FakeConnection(cursor)
+            )(world_tick=10)
+
+    def test_invalid_employment_row_fails_closed(self):
+        cursor = FakeCursor([("EMP-100",)])
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(
+                lambda: FakeConnection(cursor)
+            )(world_tick=10)
+
+    def test_database_error_is_sanitised(self):
+        def unavailable():
+            raise OSError("private connection details")
+        with self.assertRaises(BP33CivilianRosterReadError) as raised:
+            PostgresBP33CivilianRosterReadPort(unavailable)(world_tick=10)
+        self.assertNotIn("private connection details", str(raised.exception))
+
+    def test_invalid_tick_rejected(self):
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(lambda: None)(world_tick=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
