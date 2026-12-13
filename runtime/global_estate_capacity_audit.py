@@ -143,6 +143,9 @@ def build_estate_capacity_audit(geography, world, businesses, building_services=
     no_building = sum(1 for x in properties if x["property_id"] not in properties_with_buildings)
     district_rows = [{"district_id":k,**v} for k,v in sorted(by_district.items())]
     household_capacity = assess_household_capacity(units)
+    infrastructure_capacity = ((building_services or {}).get("summary") or {}).get("infrastructure_capacity_assessment", {})
+    facility_service_capacity = assess_facility_service_capacity()
+    citywide_support_capacity = assess_citywide_support_capacity(household_capacity, infrastructure_capacity, facility_service_capacity)
     summary = {
       "district_count":len(geography["districts"]),
       "neighbourhood_count":len(geography["neighbourhoods"]),
@@ -150,7 +153,9 @@ def build_estate_capacity_audit(geography, world, businesses, building_services=
       "property_site_count":len(properties),"building_count":len(buildings),
       "properties_without_buildings":no_building,"premises_count":len(premises),
       "unit_count":len(units),"household_capacity_assessment":household_capacity,
-      "facility_service_capacity_assessment":assess_facility_service_capacity(),"business_count":len(businesses["businesses"]),
+      "infrastructure_capacity_assessment":infrastructure_capacity,
+      "facility_service_capacity_assessment":facility_service_capacity,
+      "citywide_support_capacity_assessment":citywide_support_capacity,"business_count":len(businesses["businesses"]),
       "establishment_count":len(establishments),
       "building_footprint_area_m2":round(footprint,3),
       "gross_floor_area_m2":round(gfa,3),
@@ -199,7 +204,9 @@ def main():
     root=Path(__file__).resolve().parents[1]
     def load(path): return _expand_columnar(load_json(root/path))
     geography=json.loads((root/"data/geography/saltwater-geography-v1.json").read_text(encoding="utf-8"))
-    building_services_path=root/"data/property/saltwater-building-services-v1.json"\n    building_services=load_json(building_services_path) if building_services_path.exists() else None\n    if building_services is not None: building_services=_expand_columnar(building_services)\n    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"),building_services)
+    building_services_path=root/"data/property/saltwater-building-services-v1.json"
+    building_services=load_json(building_services_path) if building_services_path.exists() else None
+    if building_services is not None: building_services=_expand_columnar(building_services)\n    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"),building_services)
     out=root/"data/property/saltwater-global-estate-capacity-audit-v1.json"
     doc=to_columnar_document(data);doc["schema"]="saltwater-global-estate-capacity-audit-columnar/1.0"
     out.write_text(json.dumps(doc,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n",encoding="utf-8")
