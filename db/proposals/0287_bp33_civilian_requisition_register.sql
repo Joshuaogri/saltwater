@@ -170,7 +170,7 @@ BEGIN
      OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
   THEN RAISE EXCEPTION 'invalid BP33 requisition fill transition'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('bp33-civilian-requisition',0));
-  SELECT * INTO v_req FROM sw_hr.civilian_requisition WHERE requisition_id=p_requisition_id FOR UPDATE;
+  SELECT cr.* INTO v_req FROM sw_hr.civilian_requisition cr WHERE cr.requisition_id=p_requisition_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP33 requisition not found'; END IF;
   IF v_req.requisition_status='filled'
      AND v_req.filled_employment_id=p_employment_id
@@ -178,7 +178,7 @@ BEGIN
   THEN RETURN QUERY SELECT v_req.requisition_id,v_req.requisition_status,true; RETURN; END IF;
   IF v_req.requisition_status<>'open' THEN RAISE EXCEPTION 'only an open BP33 requisition can be filled'; END IF;
   IF p_transition_tick<v_req.opened_tick THEN RAISE EXCEPTION 'fill tick precedes requisition opening'; END IF;
-  IF EXISTS (SELECT 1 FROM sw_hr.civilian_requisition WHERE lifecycle_idempotency_key=p_idempotency_key) THEN
+  IF EXISTS (SELECT 1 FROM sw_hr.civilian_requisition cr WHERE cr.lifecycle_idempotency_key=p_idempotency_key) THEN
     RAISE EXCEPTION 'BP33 requisition transition idempotency key already used';
   END IF;
   SELECT * INTO v_emp FROM sw_hr.employment WHERE employment_id=p_employment_id;
@@ -198,7 +198,7 @@ BEGIN
     filled_employment_id=p_employment_id,closed_tick=p_transition_tick,
     lifecycle_actor_ref=p_actor_ref,lifecycle_recorded_tick=p_recorded_tick,lifecycle_source_ref=p_source_ref,
     lifecycle_evidence_class=p_evidence_class,lifecycle_idempotency_key=p_idempotency_key
-  WHERE requisition_id=p_requisition_id;
+  WHERE civilian_requisition.requisition_id=p_requisition_id;
   RETURN QUERY SELECT p_requisition_id,'filled'::text,false;
 END
 $fill$;
