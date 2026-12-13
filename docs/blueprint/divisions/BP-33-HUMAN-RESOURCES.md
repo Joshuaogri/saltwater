@@ -100,3 +100,10 @@ An additive schema proposal is now recorded at `db/proposals/0285_bp33_civilian_
 - The writer stores the BP33 occupation and assignment attributes added by proposal 0285. Its work-pattern value is a reusable BP33 template, not a BP37 event ID or a live employee roster.
 - Disposable acceptance checks function security and rejection of an unknown BP03 person. A successful end-to-end fixture using a canonical BP03 person and BP04 employer is still required before claiming the writer fully verified.
 - Status: **PROPOSAL COMMITTED; DISPOSABLE WORKFLOW RUNNING; NOT APPLIED TO NEON.**
+
+### Writer validation update
+
+- The disposable writer workflow passed its initial security/fail-closed run: GitHub Actions run 49115055234.
+- The writer now explicitly rejects NULL employment status, evidence class, career level and schedule template values rather than relying on SQL three-valued logic or later table constraints.
+- The acceptance suite now adds disposable BP03 person and BP04 business fixtures, checks first employment creation, verifies an identical idempotent replay, and asserts exactly one employment row and one start event.
+- Positive-path verification is pending in GitHub Actions run 49115571080. No production Neon changes.
