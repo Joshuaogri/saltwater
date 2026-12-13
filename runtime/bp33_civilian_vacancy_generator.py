@@ -384,6 +384,11 @@ class PostgresBP33CivilianVacancyGenerator:
         if not rows:
             return {"status": "idle", "opened": 0, "world_tick": world_tick}
         proposal = None
+        staffing_positions = []
+        staffing_totals = {
+            "employers_counted": 0, "staffing_target": 0,
+            "assigned_staff": 0, "open_vacancies": 0, "remaining_need": 0,
+        }
         for row in rows:
             if len(row) != 9:
                 raise BP33VacancyPlanningError("staffing profile returned an invalid record")
@@ -393,6 +398,16 @@ class PostgresBP33CivilianVacancyGenerator:
                 "staff_shift_patterns": tuple(row[6] or ()),
                 "active_staff_count": row[7], "open_vacancy_count": row[8],
             }
+            position = calculate_staffing_position(
+                employee_band=str(employer["employee_band"] or ""),
+                active_staff_count=employer["active_staff_count"],
+                open_vacancy_count=employer["open_vacancy_count"],
+            )
+            if position is not None:
+                staffing_positions.append({"business_id": employer["business_id"], **position})
+                staffing_totals["employers_counted"] += 1
+                for key in ("staffing_target", "assigned_staff", "open_vacancies", "remaining_need"):
+                    staffing_totals[key] += position[key]
             # The canonical employee-band minimum is the default target.
             # A host may inject a stricter NPC Director policy, but no guessed
             # midpoint or sector-wide headcount is used.
@@ -414,7 +429,8 @@ class PostgresBP33CivilianVacancyGenerator:
             if proposal is not None:
                 break
         if proposal is None:
-            return {"status": "no_vacancy_needed", "opened": 0, "world_tick": world_tick}
+            return {"status": "no_vacancy_needed", "opened": 0, "world_tick": world_tick,
+                    "staffing_positions": staffing_positions, "staffing_totals": staffing_totals}
         if self._authorize("npc.employment.requisition.open",
                            f"employer:{proposal['employer_business_id']}",
                            "bp33_staffing_generation") is not True:
@@ -441,4 +457,4 @@ class PostgresBP33CivilianVacancyGenerator:
                 "replayed": result[2], "requisition_id": result[0], "world_tick": world_tick,
                 "staffing_position": {key: proposal[key] for key in (
                     "staffing_target", "assigned_staff", "open_vacancies", "remaining_need"
-                )}}
+                )}, "staffing_positions": staffing_positions, "staffing_totals": staffing_totals}
