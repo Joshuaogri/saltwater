@@ -93,14 +93,14 @@ def main() -> None:
                 """
                 SELECT count(*),min(requisition_status),min(occupation_id),
                        min(career_level),min(schedule_template_id),
-                       min(weekly_hours),min(actor_ref)
+                       min(weekly_hours),min(actor_ref),min(skill_ids)
                 FROM sw_hr.civilian_requisition
                 WHERE requisition_id=%s
                 """,
                 (requisition_id,),
             )
             row = cur.fetchone()
-    assert row == (1,"open","OCC-RET-001","entry","standard_day",40,"npc-director:main"), row
+    assert row == (1,"open","OCC-RET-001","entry","standard_day",40,"npc-director:main",["customer_service","communication","teamwork","food_safety"]), row
     print("PASS: actual BP04 business employee band and schedule produced one idempotent BP33 NPC vacancy in PostgreSQL")
 
 
