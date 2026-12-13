@@ -191,7 +191,7 @@ def calculate_staffing_position(
     as assigned; open requisitions count as already being recruited for.
     No midpoint, guessed headcount or duplicate vacancy is introduced.
     """
-    match = re.fullmatch(r"(\\d+)-(\\d+)", employee_band) if isinstance(employee_band, str) else None
+    match = re.fullmatch(r"(\d+)-(\d+)", employee_band) if isinstance(employee_band, str) else None
     if match is None:
         return None
     target, ceiling = (int(value) for value in match.groups())
