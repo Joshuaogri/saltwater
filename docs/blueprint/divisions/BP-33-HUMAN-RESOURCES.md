@@ -126,3 +126,12 @@ Added read-only BP33 catalogue browsing to the existing `hr` command, using the 
 - Both catalogue actions require BP42 read permission for `catalogue:bp33:occupations`.
 
 GitHub Actions run 49116581992 passed: compile plus 27 BP33 domain/player tests, including sector filtering, occupation details and denied catalogue access. This exposes the catalogue in the player interface only; it does not yet create civilian jobs, resolve live BP03/BP04 references, or create recurring employee rosters.
+
+
+## NPC Director civilian assignment service — 2026-12-13
+
+Added `runtime/bp33_civilian_employment_service.py`. The service permits only an NPC Director actor, checks BP42 authorisation for the person, employer and employment record, resolves an existing BP03 person and exactly one canonical BP04 business or organisation, verifies BP32 qualifications through an injected verifier, validates the assignment with the BP33 catalogue, and delegates persistence to the controlled BP33 writer. It creates no person, employer, qualification or roster and performs no direct SQL table writes.
+
+Focused GitHub Actions run 49116809301 passed: 34 BP33 tests, including seven new NPC Director service tests for the successful path and fail-closed cases (non-Director actor, missing BP03 person, missing BP04 employer, ambiguous employer identity, BP42 denial and failed BP32 qualification verification).
+
+This is a tested service boundary, not yet a live hiring cycle. The running Simulation Director does not yet supply canonical BP03/BP04 resolvers, a BP32 qualification verifier, or the trusted BP42 command-role database connection to this service. Proposals 0285/0286 remain unapplied in production; no Neon changes were made. Employee recurring rosters and BP37 conflict checks remain unimplemented.
