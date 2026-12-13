@@ -228,3 +228,19 @@ class PostgresBP33CivilianRosterReadPort:
                 effective_to_tick=to_tick,
             ))
         return tuple(result)
+
+
+def create_postgres_bp33_civilian_roster_plan_provider(
+    connect: Callable[[], Any],
+) -> Any:
+    """Compose the canonical SQL reader with the existing deterministic planner.
+
+    Pass the returned callable as the application's optional
+    civilian_roster_plan_provider. The connection must use the restricted
+    read-only role; this factory grants no write capability.
+    """
+    from runtime.bp33_civilian_roster_plan_provider import BP33CivilianRosterPlanProvider
+
+    return BP33CivilianRosterPlanProvider(
+        next_employment=PostgresBP33CivilianRosterReadPort(connect)
+    )
