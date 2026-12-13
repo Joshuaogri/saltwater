@@ -451,3 +451,15 @@ These checks verify the bounded vacancy-generation and candidate-selection compo
 - `PostgresBP33CandidateProfileProvider` now joins the effective BP03 claim view to `sw_people.population_state` and only returns people with `life_status=1`. A deceased person with valid historical claims/evidence is excluded before matching.
 - The same end-to-end test confirms the living NPC is the only candidate returned, receives the job through the controlled writer, and fills the requisition. This is a database-backed eligibility check, not merely a mocked unit test.
 - [BP33 focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/49136891797): **SUCCESS** for the profile-provider eligibility query tests.
+
+### Current civilian candidate evidence and supersession — 2026-12-13
+
+BP33 candidate profiles and the final qualification recheck now exclude any verified evidence record that has a successor recorded by the relevant simulation tick. A successor supersedes its predecessor when recorded, regardless of whether the new record is pending, verified or rejected; this prevents an old verified credential from remaining valid while its replacement is awaiting review or has been rejected. A successor recorded in a future tick does not rewrite earlier simulation history.
+
+- Candidate profile reads use the requested world tick and a bound `NOT EXISTS` successor check.
+- The final qualification verifier applies the same rule against the canonical current `sw_runtime.state.world_tick`.
+- The disposable PostgreSQL hiring acceptance now seeds an otherwise eligible living NPC whose verified qualification is superseded by a rejected record. That NPC retains their occupation and experience profile but has no current qualification and cannot satisfy the vacancy's qualification gate. The living NPC with current evidence is hired; the deceased NPC remains excluded.
+- Focused BP33 verification: [run 49137964062](https://github.com/Joshuaogri/saltwater/actions/runs/49137964062) — **SUCCESS**.
+- Disposable PostgreSQL hiring/schema acceptance: [run 49137964086](https://github.com/Joshuaogri/saltwater/actions/runs/49137964086) — **SUCCESS**. The evidence proposal and all prerequisite schemas were applied only to disposable PostgreSQL.
+
+No production Neon changes were made. This closes the stale-evidence qualification gap in the tested hiring path; it does not complete BP33's full 120-occupation employer coverage or opening-world population materialisation.
