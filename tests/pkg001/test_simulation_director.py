@@ -110,6 +110,63 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(self.schedule_calls, [])
         self.assertEqual(self.event_calls, [])
 
+    def test_bp33_civilian_employment_supervision_runs_inside_director_cycle(self):
+        self.start()
+        class Supervisor:
+            def __init__(self): self.ticks = []
+            def run_cycle(self, *, world_tick):
+                self.ticks.append(world_tick)
+                return {"status": "assigned", "assigned": 1, "world_tick": world_tick}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            civilian_employment_supervisor=supervisor,
+        )
+        result = director.run_cycle()
+        self.assertEqual(supervisor.ticks, [0])
+        self.assertEqual(
+            result.civilian_employment_supervision_result,
+            {"status": "assigned", "assigned": 1, "world_tick": 0},
+        )
+        decision = director.game_access_audit.records[-1]
+        self.assertTrue(decision.allowed)
+        self.assertEqual(decision.action, "npc.employment.process")
+        self.assertEqual(decision.resource, "npc/simulation/civilian_employment")
+
+    def test_bp33_civilian_employment_supervision_is_frozen_when_paused(self):
+        self.start()
+        class Supervisor:
+            def __init__(self): self.calls = 0
+            def run_cycle(self, *, world_tick): self.calls += 1; return {}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            civilian_employment_supervisor=supervisor,
+        )
+        self.kernel.transition(Lifecycle.PAUSED)
+        result = director.run_cycle()
+        self.assertEqual(supervisor.calls, 0)
+        self.assertIsNone(result.civilian_employment_supervision_result)
+
+    def test_bp42_denial_blocks_bp33_civilian_employment_supervision(self):
+        self.start()
+        class Supervisor:
+            def __init__(self): self.calls = 0
+            def run_cycle(self, *, world_tick): self.calls += 1; return {}
+        supervisor = Supervisor()
+        audit = InMemoryGameAccessAudit()
+        deny_all = GameAccessPolicy((), audit, policy_version="bp42-deny-bp33")
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            game_access_policy=deny_all,
+            director_actor=GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR),
+            civilian_employment_supervisor=supervisor,
+        )
+        with self.assertRaises(GameAccessError):
+            director.run_cycle()
+        self.assertEqual(supervisor.calls, 0)
+        self.assertFalse(audit.records[0].allowed)
+
     def test_bp12_supervision_runs_inside_authorised_director_cycle(self):
         self.start()
         class Supervisor:
