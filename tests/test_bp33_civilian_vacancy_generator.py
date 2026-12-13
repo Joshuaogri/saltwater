@@ -62,6 +62,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["schedule_template_id"], "standard_day")
         self.assertEqual(result["weekly_hours"], 40)
         self.assertEqual(result["career_level"], "entry")
+        self.assertEqual(result["skill_ids"], ("customer_service", "communication"))
         self.assertEqual(result["evidence_class"], "generated_fictional_canon")
 
     def test_staffing_target_uses_operating_shift_pattern(self):
