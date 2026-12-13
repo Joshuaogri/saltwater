@@ -18,7 +18,7 @@ def test_assignment_reuses_person_employer_and_schedule_references():
         employer_ref="BUSINESS-001", occupation_id=occupation.occupation_id,
         specialisation=occupation.specialisations[0], career_level="entry",
         skill_ids=occupation.minimum_skills, qualification_refs=(),
-        schedule_ref="SCHEDULE-001", weekly_hours=40, start_tick=10,
+        schedule_template_id="standard_day", weekly_hours=40, start_tick=10,
     )
     assert assignment.person_ref == "PERSON-001"
     assert assignment.employer_ref == "BUSINESS-001"
@@ -33,7 +33,7 @@ def test_regulated_occupation_requires_qualification_reference():
             employer_ref="HOSPITAL-001", occupation_id=occupation.occupation_id,
             specialisation=occupation.specialisations[0], career_level="experienced",
             skill_ids=occupation.minimum_skills, qualification_refs=(),
-            schedule_ref="SCHEDULE-002", weekly_hours=40, start_tick=1,
+            schedule_template_id="standard_day", weekly_hours=40, start_tick=1,
         )
     except AssignmentError as exc:
         assert "qualification" in str(exc)
@@ -48,7 +48,7 @@ def test_missing_skill_is_rejected():
             assignment_id="JOB-003", person_ref="PERSON-003",
             employer_ref="BUSINESS-003", occupation_id=occupation.occupation_id,
             specialisation=occupation.specialisations[0], career_level="entry",
-            skill_ids=(), qualification_refs=(), schedule_ref="SCHEDULE-003",
+            skill_ids=(), qualification_refs=(), schedule_template_id="standard_day",
             weekly_hours=20, start_tick=1,
         )
     except AssignmentError as exc:
@@ -57,29 +57,40 @@ def test_missing_skill_is_rejected():
         raise AssertionError("assignment accepted without required skills")
 
 
-def test_same_person_cannot_duplicate_same_active_schedule():
+def test_work_pattern_template_can_be_reused_without_claiming_roster_conflict():
     occupation = OCCUPATION_BY_ID["OCC-RET-001"]
     existing = create_assignment(
         assignment_id="JOB-004", person_ref="PERSON-004",
         employer_ref="BUSINESS-004", occupation_id=occupation.occupation_id,
         specialisation=occupation.specialisations[0], career_level="entry",
         skill_ids=occupation.minimum_skills, qualification_refs=(),
-        schedule_ref="SCHEDULE-004", weekly_hours=20, start_tick=1,
+        schedule_template_id="standard_day", weekly_hours=20, start_tick=1,
     )
+    second = create_assignment(
+        assignment_id="JOB-005", person_ref="PERSON-004",
+        employer_ref="BUSINESS-005", occupation_id=occupation.occupation_id,
+        specialisation=occupation.specialisations[0], career_level="entry",
+        skill_ids=occupation.minimum_skills, qualification_refs=(),
+        schedule_template_id="standard_day", weekly_hours=10, start_tick=2,
+        existing_assignments=(existing,),
+    )
+    assert second.schedule_template_id == "standard_day"
+
+
+def test_unknown_work_pattern_template_is_rejected():
+    occupation = OCCUPATION_BY_ID["OCC-RET-001"]
     try:
         create_assignment(
-            assignment_id="JOB-005", person_ref="PERSON-004",
+            assignment_id="JOB-005A", person_ref="PERSON-005",
             employer_ref="BUSINESS-005", occupation_id=occupation.occupation_id,
             specialisation=occupation.specialisations[0], career_level="entry",
             skill_ids=occupation.minimum_skills, qualification_refs=(),
-            schedule_ref="SCHEDULE-004", weekly_hours=10, start_tick=2,
-            existing_assignments=(existing,),
+            schedule_template_id="SCHEDULE-005", weekly_hours=10, start_tick=2,
         )
     except AssignmentError as exc:
-        assert "already has an active assignment" in str(exc)
+        assert "work-pattern template" in str(exc)
     else:
-        raise AssertionError("duplicate active schedule accepted")
-
+        raise AssertionError("unknown work-pattern template accepted")
 
 def test_assignment_can_be_closed_without_rewriting_history():
     occupation = OCCUPATION_BY_ID["OCC-RET-001"]
@@ -88,7 +99,7 @@ def test_assignment_can_be_closed_without_rewriting_history():
         employer_ref="BUSINESS-006", occupation_id=occupation.occupation_id,
         specialisation=occupation.specialisations[0], career_level="entry",
         skill_ids=occupation.minimum_skills, qualification_refs=(),
-        schedule_ref="SCHEDULE-006", weekly_hours=10, start_tick=5,
+        schedule_template_id="standard_day", weekly_hours=10, start_tick=5,
     )
     ended = close_assignment(assignment, end_tick=25)
     assert assignment.status == "active"
