@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "runtime/bp33_human_resources.py"
+      - "runtime/bp33_civilian_employment.py"
+      - "tests/test_bp33_civilian_employment.py"
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
       - "tests/pkg001/test_bp33_human_resources.py"
@@ -30,6 +32,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP33 HR workflow
-        run: python -m compileall -q runtime/bp33_human_resources.py runtime/player_commands.py runtime/player_interface.py
+        run: python -m compileall -q runtime/bp33_human_resources.py runtime/bp33_civilian_employment.py runtime/player_commands.py runtime/player_interface.py
       - name: Run BP33 domain and player tests
-        run: python -m unittest tests.pkg001.test_bp33_human_resources tests.pkg001.test_bp33_player_interface -v
+        run: python -m unittest tests.pkg001.test_bp33_human_resources tests.pkg001.test_bp33_player_interface tests.test_bp33_civilian_employment -v
