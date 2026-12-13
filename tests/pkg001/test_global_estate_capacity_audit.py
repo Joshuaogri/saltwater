@@ -1,7 +1,7 @@
 import json,unittest
 from pathlib import Path
 from runtime.property_tenure_generator import _expand_columnar
-from runtime.global_estate_capacity_audit import build_estate_capacity_audit
+from runtime.global_estate_capacity_audit import build_estate_capacity_audit, assess_household_capacity
 ROOT=Path(__file__).resolve().parents[2]
 def load(path): return _expand_columnar(json.loads((ROOT/path).read_text()))
 class GlobalEstateCapacityAuditTests(unittest.TestCase):
@@ -11,6 +11,21 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   cls.world=load("data/property/saltwater-property-world-v1.json")
   cls.businesses=load("data/business/saltwater-business-registry-v1.json")
   cls.data=build_estate_capacity_audit(cls.geo,cls.world,cls.businesses)
+ def test_household_capacity_is_an_estimate_not_authority(self):
+  sample=[{"unit_class":"dwelling","floor_area_m2":25},{"unit_class":"dwelling","floor_area_m2":40},{"unit_class":"dwelling","floor_area_m2":60},{"unit_class":"dwelling","floor_area_m2":85},{"unit_class":"dwelling","floor_area_m2":120},{"unit_class":"office","floor_area_m2":200}]
+  result=assess_household_capacity(sample)
+  self.assertEqual(result["eligible_dwelling_unit_count"],5)
+  self.assertEqual(result["low_person_capacity_estimate"],8)
+  self.assertEqual(result["planning_person_capacity_estimate"],12)
+  self.assertEqual(result["high_person_capacity_estimate"],15)
+  self.assertEqual(result["status"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
+  self.assertEqual(result["units_with_unknown_or_missing_area"],0)
+ def test_household_assessment_integrated_without_changing_unit_count(self):
+  assessment=self.data["summary"]["household_capacity_assessment"]
+  self.assertEqual(assessment["eligible_dwelling_unit_count"],self.data["summary"]["household_eligible_dwelling_unit_count"])
+  self.assertEqual(assessment["status"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
+  self.assertGreaterEqual(assessment["high_person_capacity_estimate"],assessment["planning_person_capacity_estimate"])
+  self.assertGreaterEqual(assessment["planning_person_capacity_estimate"],assessment["low_person_capacity_estimate"])
  def test_building_free_site_count_uses_property_identity_not_difference(self):
   properties_with_buildings = {x["property_id"] for x in self.world["buildings"]}
   expected = sum(1 for x in self.world["properties"] if x["property_id"] not in properties_with_buildings)
