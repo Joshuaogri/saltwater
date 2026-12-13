@@ -101,7 +101,7 @@ def main() -> None:
                 (requisition_id, requisition_id),
             )
             row = cur.fetchone()
-    assert row == (1,"open","OCC-RET-001","entry","standard_day",40,"npc-director:main",["customer_service","communication","teamwork","food_safety"]), row
+    assert row == (1,"open","OCC-RET-001","entry","standard_day",40,"npc-director:main",["communication","customer_service","food_safety","teamwork"]), row
     print("PASS: actual BP04 business employee band and schedule produced one idempotent BP33 NPC vacancy in PostgreSQL")
 
 
