@@ -152,32 +152,39 @@ class PostgresBP33CivilianVacancyGenerator:
     """Open one deterministic staffing vacancy per simulation cycle at most."""
 
     _EMPLOYER_SQL = """
-        SELECT b.business_id, b.sector, b.status, b.primary_establishment_id,
-               b.source_record->>'employee_band' AS employee_band,
-               ARRAY(
-                   SELECT DISTINCT s.staff_shift_pattern
-                   FROM sw_property.business_daily_schedule s
-                   WHERE s.business_id=b.business_id
-                     AND s.valid_to_tick IS NULL
-                     AND s.staff_shift_pattern <> 'none'
-                   ORDER BY s.staff_shift_pattern
-               ) AS shift_patterns,
-               (SELECT count(*)::int FROM sw_hr.employment e
-                WHERE e.employer_business_id=b.business_id
-                  AND e.employment_status='active') AS active_staff_count,
-               (SELECT count(*)::int FROM sw_hr.civilian_requisition r
-                WHERE r.employer_business_id=b.business_id
-                  AND r.requisition_status='open') AS open_vacancy_count
-        FROM sw_property.business b
-        WHERE b.status='active'
-          AND b.primary_establishment_id IS NOT NULL
-          AND EXISTS (
-              SELECT 1 FROM sw_property.business_daily_schedule s
-              WHERE s.business_id=b.business_id
-                AND s.valid_to_tick IS NULL
-                AND s.staff_shift_pattern <> 'none'
-          )
-        ORDER BY b.business_id
+        WITH eligible AS (
+            SELECT b.business_id, b.sector, b.status, b.primary_establishment_id,
+                   b.source_record->>'employee_band' AS employee_band,
+                   ARRAY(
+                       SELECT DISTINCT s.staff_shift_pattern
+                       FROM sw_property.business_daily_schedule s
+                       WHERE s.business_id=b.business_id
+                         AND s.valid_to_tick IS NULL
+                         AND s.staff_shift_pattern <> 'none'
+                       ORDER BY s.staff_shift_pattern
+                   ) AS shift_patterns,
+                   (SELECT count(*)::int FROM sw_hr.employment e
+                    WHERE e.employer_business_id=b.business_id
+                      AND e.employment_status='active') AS active_staff_count,
+                   (SELECT count(*)::int FROM sw_hr.civilian_requisition r
+                    WHERE r.employer_business_id=b.business_id
+                      AND r.requisition_status='open') AS open_vacancy_count
+            FROM sw_property.business b
+            WHERE b.status='active'
+              AND b.primary_establishment_id IS NOT NULL
+              AND EXISTS (
+                  SELECT 1 FROM sw_property.business_daily_schedule s
+                  WHERE s.business_id=b.business_id
+                    AND s.valid_to_tick IS NULL
+                    AND s.staff_shift_pattern <> 'none'
+              )
+        )
+        SELECT * FROM eligible
+        ORDER BY business_id
+        OFFSET (
+            MOD(%s, GREATEST(CEIL((SELECT COUNT(*) FROM eligible)::numeric / 100)::bigint, 1))
+            * 100
+        )
         LIMIT 100
     """
     _OPEN_SQL = """
@@ -209,7 +216,7 @@ class PostgresBP33CivilianVacancyGenerator:
         try:
             with self._read() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(self._EMPLOYER_SQL)
+                    cur.execute(self._EMPLOYER_SQL, (world_tick,))
                     rows = cur.fetchall()
         except Exception as exc:
             raise BP33VacancyPlanningError("BP04/BP33 staffing profile lookup unavailable") from exc
