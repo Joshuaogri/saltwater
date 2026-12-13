@@ -100,7 +100,7 @@ class BP33CivilianEmploymentServiceTests(unittest.TestCase):
 
     def test_rejects_unverified_qualification(self):
         svc, writer, _ = service(person=self.person, employer=self.employer, qualifications=False)
-        with self.assertRaisesRegex(CivilianHiringError, "BP32"):
+        with self.assertRaisesRegex(CivilianHiringError, "BP33"):
             svc.assign_npc(**request())
         self.assertEqual(writer.calls, [])
 
