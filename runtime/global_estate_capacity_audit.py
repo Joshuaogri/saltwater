@@ -71,7 +71,10 @@ def build_estate_capacity_audit(geography, world, businesses):
         {"finding_id":"ESTATE-003","severity":"high","finding":"The current mapped extent is 108 square kilometres and the road/parcel estate must be assessed for port expansion, freight yards, customs, airport/intermodal interchange, financial district and high-density mixed-use capacity.","evidence":{"mapped_land_extent_km2":summary["mapped_land_extent_km2"],"districts":summary["district_count"],"neighbourhoods":summary["neighbourhood_count"]},"required_response":"Develop an integrated land-use and transport expansion plan within the single contiguous city-state; do not create a second city or off-map playable territory."}
       ],
       "design_constraints":{
-        "population_cap":10000,
+        "opening_phase_population_cap":10000,
+        "permanent_population_ceiling":None,
+        "population_capacity_model":"dynamic_supported_capacity",
+        "population_capacity_status":"NOT_ASSESSED",
         "population_cap_does_not_limit":"business_entities, corporate scale, buildings, floor area, port throughput, cargo, vessel movements, passenger flows or transient activity",
         "one_city_only":True,"one_contiguous_city_state":True,
         "no_people_created":True,"no_geometry_mutated":True,
