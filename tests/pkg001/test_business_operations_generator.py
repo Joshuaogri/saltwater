@@ -50,7 +50,10 @@ class CanonicalBusinessOperationsTests(unittest.TestCase):
 
     def test_schedules_do_not_create_people_or_population(self):
         self.assertEqual(self.operations["summary"]["population_records_created"], 0)
-        self.assertEqual(self.operations["city_population_hard_cap"], 10000)
+        self.assertEqual(self.operations["opening_phase_population_admission_limit"], 10000)
+        self.assertIsNone(self.operations["permanent_population_ceiling"])
+        self.assertEqual(self.operations["population_capacity_model"], "dynamic_supported_capacity")
+        self.assertEqual(self.operations["population_capacity_status"], "NOT_ASSESSED")
 
     def test_all_days_are_present_for_every_business(self):
         grouped = {}
