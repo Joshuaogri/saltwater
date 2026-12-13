@@ -127,12 +127,65 @@ class BP33HRPlayerTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("BP42 access denied", result.message)
 
+
+    def test_read_only_civilian_roster_command_uses_authorised_store_and_simulation_tick(self):
+        from runtime.bp33_civilian_roster import WeeklyShift
+
+        class FakeRosterStore:
+            def __init__(self):
+                self.request = None
+
+            def list_for_employment(self, employment_id, *, at_tick):
+                self.request = (employment_id, at_tick)
+                return (
+                    WeeklyShift(
+                        shift_id="SHIFT-ROSTER-1",
+                        assignment_id=employment_id,
+                        person_ref="42",
+                        employer_ref="BIZ-1",
+                        day_of_week=1,
+                        start_minute=540,
+                        end_minute=1020,
+                        effective_from_tick=5,
+                    ),
+                )
+
+        store = FakeRosterStore()
+        self.interface.civilian_roster_store = store
+        result = self.interface.execute("hr roster EMP-ROSTER-1 12")
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(store.request, ("EMP-ROSTER-1", 12))
+        self.assertIn("Monday | 09:00–17:00 | SHIFT-ROSTER-1", result.message)
+        self.assertIn("simulation tick 12", result.message)
+
+    def test_civilian_roster_command_requires_bp42_and_connected_store(self):
+        denied_store = type("Store", (), {
+            "list_for_employment": lambda self, employment_id, *, at_tick: self.fail("must not read")
+        })()
+        self.interface.civilian_roster_store = denied_store
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: False)
+        denied = self.interface.execute("hr roster EMP-PRIVATE 12")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42 access denied", denied.message)
+
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.interface.civilian_roster_store = None
+        unavailable = self.interface.execute("hr roster EMP-PRIVATE 12")
+        self.assertFalse(unavailable.ok)
+        self.assertIn("reader is not connected", unavailable.message)
+
+    def test_civilian_roster_command_parser_validates_tick(self):
+        self.assertTrue(parse_player_command("hr roster EMP-1 0").ok)
+        self.assertFalse(parse_player_command("hr roster EMP-1 -1").ok)
+        self.assertFalse(parse_player_command("hr roster EMP-1 tomorrow").ok)
+
     def test_hr_command_grammar(self):
         commands = (
             "hr list",
             "hr occupations",
             "hr occupations RET",
             "hr occupation OCC-RET-001",
+            "hr roster EMP-1 12",
             'hr leave LEAVE-1 EMP-1 annual APPROVED 1 10 AUTH-1 POLICY-1 "Approve leave"',
             "hr leave-show LEAVE-1",
             'hr cancel-leave LEAVE-1 AUTH-2 "Cancel leave"',
