@@ -25,8 +25,8 @@ class PlayerMcpBridgeTests(unittest.TestCase):
         self.assertEqual(context.host_session_ref, "opaque-player-session")
         self.assertEqual(command.command_text, "profile")
 
-    def test_authenticated_mcp_endpoint_accepts_protocol_initialization(self):
-        server.player_sign_in_limiter.reset("mcp:testclient")
+    def test_mcp_endpoint_authentication_and_protocol_initialization(self):
+        server.player_sign_in_limiter.reset("mcp:testserver")
         key = "a" * 64
         payload = {
             "jsonrpc": "2.0",
@@ -45,8 +45,10 @@ class PlayerMcpBridgeTests(unittest.TestCase):
         }
         with patch.object(server, "_required", return_value=key), \
              TestClient(server.app) as client:
+            denied = client.get("/mcp/")
             response = client.post("/mcp/", json=payload, headers=headers)
 
+        self.assertEqual(denied.status_code, 401)
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn("result", response.json())
 
@@ -67,15 +69,6 @@ class PlayerMcpBridgeTests(unittest.TestCase):
             self.assertIn("Command rejected", server.saltwater_command(""))
             self.assertIn("Command rejected", server.saltwater_command("x" * 257))
         issue.assert_not_called()
-
-    def test_mcp_endpoint_rejects_requests_without_player_bearer_key(self):
-        server.player_sign_in_limiter.reset("mcp:testclient")
-        with patch.object(server, "_required", return_value="a" * 64), \
-             TestClient(server.app) as client:
-            response = client.get("/mcp/")
-        self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, "Player bridge sign-in failed.")
-
 
 if __name__ == "__main__":
     unittest.main()

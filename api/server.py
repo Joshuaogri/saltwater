@@ -197,9 +197,9 @@ def _issue_player_session():
 mcp_transport_security = TransportSecuritySettings(
     allowed_hosts=[
         "saltwater-player-api.onrender.com",
-        "saltwater-player-api.onrender.com:*",
+        "saltwater-player-api.onrender.com:443",
         "saltwater-player-api.vercel.app",
-        "saltwater-player-api.vercel.app:*",
+        "saltwater-player-api.vercel.app:443",
         "testserver",
     ],
     allowed_origins=["https://chatgpt.com", "https://chat.openai.com"],
