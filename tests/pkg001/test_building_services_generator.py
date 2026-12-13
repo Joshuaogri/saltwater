@@ -67,6 +67,20 @@ class BuildingServicesTests(unittest.TestCase):
         self.assertEqual(self.data["summary"]["financial_postings_created"], 0)
         self.assertEqual(self.data["summary"]["population_records_created"], 0)
 
+
+    def test_infrastructure_capacity_is_not_overclaimed(self):
+        assessment = self.data["summary"]["infrastructure_capacity_assessment"]
+        self.assertEqual(assessment["status"], "COVERAGE_RECORDS_ONLY_QUANTITATIVE_CITY_CAPACITY_UNKNOWN")
+        self.assertEqual(assessment["quantitative_supply_capacity"], "NOT_RECORDED")
+        self.assertEqual(assessment["demand_or_consumption_readings"], "NOT_RECORDED")
+        self.assertEqual(assessment["utility_coverage"]["potable_water"]["connection_count"], 420)
+        self.assertEqual(assessment["utility_coverage"]["electricity"]["connected_and_available_count"], 420)
+
+    def test_population_limit_is_opening_phase_only(self):
+        self.assertEqual(self.data["opening_phase_population_admission_limit"], 10000)
+        self.assertIsNone(self.data["permanent_population_ceiling"])
+        self.assertEqual(self.data["population_capacity_status"], "NOT_ASSESSED")
+
     def test_columnar_output_preserves_entity_counts(self):
         doc = to_columnar_document(self.data)
         doc["schema"] = "saltwater-building-services-columnar/1.0"
