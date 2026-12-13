@@ -115,7 +115,7 @@ jobs:
             tests: "tests.pkg001.test_bp32_training"
           - name: human-resources
             # BP33 leave decisions, actual attendance and verified payroll inputs.
-            tests: "tests.pkg001.test_bp33_human_resources"
+            tests: "tests.pkg001.test_bp33_human_resources tests.test_bp33_civilian_employment"
           - name: time-and-scheduling
             # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
             tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
