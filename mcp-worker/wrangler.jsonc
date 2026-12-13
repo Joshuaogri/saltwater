@@ -7,5 +7,11 @@
   "workers_dev": true,
   "observability": {
     "enabled": true
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "5ee5c4b9c72e4eaf8153d93fc72585a5"
+    }
+  ]
 }
