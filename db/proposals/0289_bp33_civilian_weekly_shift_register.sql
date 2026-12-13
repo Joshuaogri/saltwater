@@ -124,7 +124,7 @@ BEGIN
     RETURN;
   END IF;
 
-  IF EXISTS(SELECT 1 FROM sw_hr.employment_weekly_shift WHERE shift_id=p_shift_id) THEN
+  IF EXISTS(SELECT 1 FROM sw_hr.employment_weekly_shift AS existing_shift WHERE existing_shift.shift_id=p_shift_id) THEN
     RAISE EXCEPTION 'BP33 weekly shift ID already exists under another request';
   END IF;
 
