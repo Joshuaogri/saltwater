@@ -1,0 +1,79 @@
+import unittest
+
+from runtime.bp33_civilian_requisition_matcher import (
+    BP33CivilianRequisitionMatcher,
+    BP33RequisitionMatchingError,
+)
+
+
+class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
+    def setUp(self):
+        self.requisition = {
+            "requisition_id": "REQ-RET-001",
+            "requisition_status": "open",
+            "employer_ref": "BUS-RET-001",
+            "role_title": "Retail assistant",
+            "occupation_id": "OCC-RET-001",
+            "specialisation": "customer service",
+            "career_level": "entry",
+            "skill_ids": ("communication", "customer_service"),
+            "qualification_refs": (),
+            "schedule_template_id": "standard_day",
+            "weekly_hours": 40,
+        }
+
+    def matcher(self, candidates, *, verify=lambda person, occupation, quals: True, requisition=None):
+        return BP33CivilianRequisitionMatcher(
+            next_open_requisition=lambda **kwargs: self.requisition if requisition is None else requisition,
+            candidates_for=lambda **kwargs: candidates,
+            verify_qualifications=verify,
+        )
+
+    def test_selects_existing_eligible_candidate_deterministically(self):
+        matcher = self.matcher([
+            {"person_ref": "BP03:PERSON:2", "years_experience": 4,
+             "skill_ids": ["communication", "customer_service"]},
+            {"person_ref": "BP03:PERSON:1", "years_experience": 1,
+             "skill_ids": ["communication", "customer_service"]},
+        ])
+        result = matcher.next_assignment(world_tick=25)
+        self.assertEqual(result["person_ref"], "BP03:PERSON:1")
+        self.assertEqual(result["employer_ref"], "BUS-RET-001")
+        self.assertEqual(result["start_tick"], 25)
+        self.assertEqual(result["idempotency_key"], "bp33:hire:REQ-RET-001:BP03:PERSON:1")
+
+    def test_rejects_missing_required_skills(self):
+        matcher = self.matcher([{"person_ref": "BP03:P1", "years_experience": 0,
+                                 "skill_ids": ["communication"]}])
+        self.assertIsNone(matcher.next_assignment(world_tick=1))
+
+    def test_rejects_unverified_qualifications(self):
+        req = dict(self.requisition, qualification_refs=("QUAL-1",))
+        matcher = self.matcher([{"person_ref": "BP03:P1", "years_experience": 0,
+                                 "skill_ids": ["communication", "customer_service"]}],
+                               verify=lambda *args: False, requisition=req)
+        self.assertIsNone(matcher.next_assignment(world_tick=1))
+
+    def test_candidate_provider_failure_fails_closed(self):
+        matcher = BP33CivilianRequisitionMatcher(
+            next_open_requisition=lambda **kwargs: self.requisition,
+            candidates_for=lambda **kwargs: (_ for _ in ()).throw(RuntimeError("offline")),
+            verify_qualifications=lambda *args: True,
+        )
+        with self.assertRaises(BP33RequisitionMatchingError):
+            matcher.next_assignment(world_tick=1)
+
+    def test_invalid_requisition_fails_closed(self):
+        matcher = self.matcher([], requisition={"requisition_status": "closed"})
+        with self.assertRaises(BP33RequisitionMatchingError):
+            matcher.next_assignment(world_tick=1)
+
+    def test_no_open_requisition_is_idle(self):
+        matcher = self.matcher([], requisition=None)
+        # Explicit provider returns None for this case.
+        matcher._next_requisition = lambda **kwargs: None
+        self.assertIsNone(matcher.next_assignment(world_tick=1))
+
+
+if __name__ == "__main__":
+    unittest.main()
