@@ -93,7 +93,7 @@ def main() -> None:
                 """
                 SELECT count(*),min(requisition_status),min(occupation_id),
                        min(career_level),min(schedule_template_id),
-                       min(weekly_hours),min(actor_ref),min(skill_ids)
+                       min(weekly_hours),min(actor_ref),(array_agg(skill_ids))[1]
                 FROM sw_hr.civilian_requisition
                 WHERE requisition_id=%s
                 """,
