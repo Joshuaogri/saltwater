@@ -7,6 +7,16 @@ from dataclasses import dataclass
 from typing import Iterable
 
 CAREER_LEVELS = ("entry", "junior", "experienced", "senior", "lead")
+
+# Reusable patterns only; BP37 creates and owns the actual tick-based schedule.
+SCHEDULE_TEMPLATES = {
+    "standard_day": {"days": (1, 2, 3, 4, 5), "start_hour": 9, "end_hour": 17},
+    "early_shift": {"days": (1, 2, 3, 4, 5), "start_hour": 6, "end_hour": 14},
+    "late_shift": {"days": (1, 2, 3, 4, 5), "start_hour": 14, "end_hour": 22},
+    "rotating_shift": {"days": (1, 2, 3, 4, 5, 6, 7), "start_hour": None, "end_hour": None},
+    "part_time": {"days": (1, 2, 3), "start_hour": 9, "end_hour": 15},
+    "flexible": {"days": (1, 2, 3, 4, 5), "start_hour": None, "end_hour": None},
+}
 LEVEL_MIN_YEARS = {"entry": 0, "junior": 1, "experienced": 3, "senior": 6, "lead": 9}
 
 # Reusable skills are deliberately broad; occupations reference these IDs rather
