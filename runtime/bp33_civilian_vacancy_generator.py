@@ -154,7 +154,7 @@ class PostgresBP33CivilianVacancyGenerator:
     _EMPLOYER_SQL = """
         WITH eligible AS (
             SELECT b.business_id, b.sector, b.status, b.primary_establishment_id,
-                   b.source_record->>'employee_band' AS employee_band,
+                   b.employee_band,
                    ARRAY(
                        SELECT DISTINCT s.staff_shift_pattern
                        FROM sw_property.business_daily_schedule s
