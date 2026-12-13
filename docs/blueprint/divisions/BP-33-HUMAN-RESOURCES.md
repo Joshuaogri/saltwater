@@ -429,3 +429,9 @@ Proposal 0291 and a schema acceptance check now verify that `sw_property.busines
 ### Fair NPC candidate selection — 2026-12-13
 
 Candidate matching continues to prioritise the least overqualified eligible experience cohort and requires confirmed BP03 occupation/skill claims plus verified BP33 civilian qualification evidence. Within an equally qualified cohort, selection rotates by simulation tick in stable BP03 person-ID order. This avoids permanently favouring the lowest person ID while keeping same-tick retries deterministic. Person references with leading zeros are rejected as noncanonical. Civilian qualification checks are BP33-owned; BP32 is not the police qualification authority for civilian jobs.
+Verification after the candidate-selection and business employee-band changes:
+- [BP33 focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/49135098338): **214 tests passed**.
+- [Disposable PostgreSQL vacancy generation](https://github.com/Joshuaogri/saltwater/actions/runs/49135098375): **success**; actual BP04 business and schedule produced one persisted BP33 requisition, and a repeated cycle did not create a duplicate.
+- [Disposable PostgreSQL schema acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49134691161): **success** for proposal 0291's employee-band field and constraint.
+
+These checks verify the bounded vacancy-generation and candidate-selection components. They do not prove the 10,000-business registry has been imported into the database or that the entire BP33 blueprint is complete.
