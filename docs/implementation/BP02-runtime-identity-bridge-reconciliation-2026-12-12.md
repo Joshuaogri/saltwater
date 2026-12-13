@@ -79,3 +79,18 @@ No production Neon writes, migrations, imports, permissions changes, or data del
 The baseline observations above were recorded before the selective player-travel integration. The runtime branch now has the SW-UNS registry and BP03 person-residence, individual-simulation, routine and movement foundations applied through migrations 0048, 0049, 0050, 0052, 0053 and 0057. These changes are recorded in [BP02–BP03 Player Road Travel Runtime Integration](BP02-BP03-player-road-travel-runtime-integration-2026-12-12.md). Migration 0051 remains deferred pending BP04 property/unit relations.
 
 This selective integration does **not** apply migration 0056 and does not establish that the BP02 operational source tables and `sw_geo.entity/version` are fully reconciled through the identity map. The BP02-to-runtime identity bridge remains a separate outstanding task. The default `saltwater` branch remains untouched by the runtime-branch migrations.
+
+
+## Independent runtime identity bridge validation — 2026-12-13
+
+The separate BP02 domain-migration path in `db/domain-migrations/bp02/0003_runtime_identity_bridge.sql` has now been validated against the accepted operational geography and the exact existing global foundation migrations in disposable PostgreSQL 18.7. This is not migration 0056 and does not remove the separate compatibility constraints documented above for 0056.
+
+- GitHub Actions run [49108189242](https://github.com/Joshuaogri/saltwater/actions/runs/49108189242), commit `ea9ecc1000e1cd0d5c9d039e72af44a36ce9699c`: **PASS**.
+- Disposable sequence: BP02 domain migrations through version 2 and accepted geography/archive import; then global migrations `0001_foundation.sql`, `0040_game_execution_roles.sql`, `0041_runtime_population_foundation.sql`; then BP02 domain migration `0003_runtime_identity_bridge.sql`.
+- Identity map: **4,914 rows**; resolver check passed; 100 sampled geography resolutions returned 100 resolved and zero unresolved.
+- Measured disposable database growth: exact global foundation `0041` step **0.950 MB**; BP02 runtime identity bridge **2.916 MB**. BP02 schema through version 2 measured **0.598 MB**. These are disposable PostgreSQL measurements, not a production Neon import estimate.
+- Reapplying the BP02 migration and accepted geography/archive import produced **0 bytes** additional database growth.
+- The runtime Neon branch already has the independent `sw_runtime.bp02_identity_map` and resolver, with 4,914 rows and a successful district lookup, verified by read-only inspection.
+- The production/default Neon branch still lacks the `sw_runtime` bridge schema and resolver. No production migration, import, permission change or other write was performed (**0 MB uploaded to production**).
+
+**Current boundary:** the independent bridge implementation and migration sequence are verified in disposable PostgreSQL, and the runtime Neon branch is bridged. The production/default branch is not bridged. BP02 must not be described as fully integrated across both Neon branches. Any production operation remains separately gated by explicit user approval after a measured MB estimate for the exact proposed production change.
