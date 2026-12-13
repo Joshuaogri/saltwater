@@ -30,13 +30,19 @@ class PostgresBP33CandidateProfileProvider:
         ORDER BY claims.person_id, claims.attribute_code, claims.claim_id
     """
     _EVIDENCE_SQL = """
-        SELECT person_id, occupation_id, evidence_kind,
-               years_experience, qualification_ref
-        FROM sw_hr.civilian_candidate_evidence
-        WHERE occupation_id = %s
-          AND verification_status = 'verified'
-          AND decision_tick <= %s
-        ORDER BY person_id, evidence_kind, evidence_id
+        SELECT evidence.person_id, evidence.occupation_id, evidence.evidence_kind,
+               evidence.years_experience, evidence.qualification_ref
+        FROM sw_hr.civilian_candidate_evidence evidence
+        WHERE evidence.occupation_id = %s
+          AND evidence.verification_status = 'verified'
+          AND evidence.decision_tick <= %s
+          AND NOT EXISTS (
+              SELECT 1
+              FROM sw_hr.civilian_candidate_evidence successor
+              WHERE successor.supersedes_evidence_id = evidence.evidence_id
+                AND successor.recorded_tick <= %s
+          )
+        ORDER BY evidence.person_id, evidence.evidence_kind, evidence.evidence_id
     """
 
     def __init__(self, connect: Callable[[], Any], *, minimum_confidence: float = 0.8):
@@ -59,7 +65,7 @@ class PostgresBP33CandidateProfileProvider:
                 with conn.cursor() as cur:
                     cur.execute(self._CLAIMS_SQL, (self._minimum_confidence, world_tick))
                     claim_rows = cur.fetchall()
-                    cur.execute(self._EVIDENCE_SQL, (occupation_id, world_tick))
+                    cur.execute(self._EVIDENCE_SQL, (occupation_id, world_tick, world_tick))
                     evidence_rows = cur.fetchall()
         except Exception as exc:
             raise BP33CandidateProfileError("BP03/BP33 candidate evidence lookup unavailable") from exc
