@@ -232,7 +232,7 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(len(shifts), 5)
         self.assertEqual(metadata["actor_ref"], "npc-director:main")
         self.assertEqual(metadata["recorded_tick"], 0)
-        self.assertEqual(metadata["source_ref"], "BP33:approved-roster:EMP-E2E-1")
+        self.assertEqual(metadata["source_ref"], "bp33:bp04-hours+template:EMP-E2E-1:0")
         decisions = director.game_access_audit.records
         self.assertTrue(any(
             item.allowed and item.action == "npc.employment.process"
