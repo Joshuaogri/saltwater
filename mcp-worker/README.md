@@ -8,27 +8,42 @@ ChatGPT → Cloudflare Worker → existing Render Player API → existing Saltwa
 
 The Worker does not connect to Neon, create schemas, run migrations, or implement game logic. It bootstraps the configured player through the existing API, then submits the command through the existing authenticated player command endpoint.
 
-## Cloudflare Worker secrets
+## Cloudflare Worker configuration
+
+Set `MCP_RESOURCE` in `wrangler.jsonc` to the exact public MCP URL:
+
+`https://saltwater.ogrijoshua.workers.dev/mcp`
+
+Bind the existing Cloudflare KV namespace as `OAUTH_KV`. The Worker uses it for OAuth grants/tokens and short-lived failed-login counters.
 
 Configure these as encrypted Worker secrets. Never commit them or place them in source files:
 
-- `MCP_BRIDGE_TOKEN`: a separate random bearer token for the ChatGPT-to-Worker connection. Use at least 32 characters.
+- `SALTWATER_LOGIN_PASSPHRASE`: a unique, high-entropy private passphrase of at least 32 characters. It is used only for the browser sign-in and signing short-lived login cookies.
 - `SALTWATER_PLAYER_ACCESS_KEY`: the existing player access key already configured on the Render Player API.
+- `MCP_BRIDGE_TOKEN`: the previous private bearer credential, retained temporarily for compatibility with an existing client during OAuth migration. It must be a separate random value of at least 32 characters.
 
-The two values serve different purposes. Do not reuse the same token.
+The login passphrase, player API key and legacy bridge token serve different purposes. Do not reuse them.
 
-## Deploy from GitHub
+## OAuth flow
 
-Connect repository `Joshuaogri/saltwater` to Cloudflare Workers Builds and set the Worker root directory to `mcp-worker`. Keep the production branch set to `main`. Cloudflare detects `wrangler.jsonc` and deploys the Worker from this directory.
+1. The MCP client discovers the Worker OAuth metadata and registers through `/oauth/register`.
+2. The browser opens `/authorize` and the user signs in with the private passphrase.
+3. A short-lived signed, HttpOnly, Secure, SameSite=Lax session cookie is issued.
+4. The user reviews the requesting client's identity, redirect hostname and requested permission, then explicitly approves or denies access.
+5. The provider issues resource-bound OAuth access and refresh tokens. MCP requests to `/mcp` are validated by the OAuth provider.
+6. The existing `saltwater_command` tool continues to use the existing Player API bootstrap and command endpoints.
 
-After the first deployment, add both encrypted secrets in the Worker Settings → Variables and Secrets page, then redeploy.
+Failed passphrase attempts are counted per Cloudflare client IP in KV, with a 15-minute window and a five-failure threshold. KV counters are best-effort rate limiting; the passphrase should remain high entropy.
 
 ## Endpoints
 
-- MCP: `https://<worker-name>.<account-subdomain>.workers.dev/mcp`
-- Health: `https://<worker-name>.<account-subdomain>.workers.dev/healthz`
+- MCP: `https://saltwater.ogrijoshua.workers.dev/mcp`
+- Health: `https://saltwater.ogrijoshua.workers.dev/healthz`
+- Authorization: `/authorize`
+- Token: `/oauth/token`
+- Client registration: `/oauth/register`
 
-The MCP endpoint requires `Authorization: Bearer <MCP_BRIDGE_TOKEN>`. The health endpoint reveals only Worker availability and does not test or expose the upstream API.
+The health endpoint reveals only Worker availability and does not test or expose the upstream API.
 
 ## Limits and behaviour
 
@@ -37,5 +52,4 @@ The MCP endpoint requires `Authorization: Bearer <MCP_BRIDGE_TOKEN>`. The health
 - Upstream credentials and session tokens are never returned to the MCP client.
 - The first command can be slower if the free Render API has spun down and needs to wake.
 - No scheduled keep-alive requests are used.
-
-<!-- Cloudflare rebuild trigger: 2026-12-13 -->
+- Render and Neon are not modified by this Worker integration.
