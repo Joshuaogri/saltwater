@@ -404,4 +404,10 @@ The BP33 reader now selects either the existing BP04 business schedule or the BP
 
 Added fake-reader coverage for organisation employment and updated the disposable PostgreSQL fixture to create an organisation, its explicit weekly schedule and a BP33 organisation employment record. The disposable PostgreSQL workflow applies proposal 0290 only in its temporary database before exercising the full reader and overlap checks.
 
-**Deployment boundary:** proposal 0290 is a GitHub proposal, not a production migration. It has not been applied to Neon. Business schedule support remains unchanged. 
+**Deployment boundary:** proposal 0290 is a GitHub proposal, not a production migration. It has not been applied to Neon. Business schedule support remains unchanged.
+
+## NPC civilian hiring and staffing-demand boundary — 2026-12-13
+
+Civilian employers, applicants, employees and HR decision-makers are NPCs. The NPC Director owns vacancy generation, candidate matching, qualification checks, hiring, employment persistence and vacancy closure; the player does not operate civilian HR.
+
+The vacancy generator no longer treats opening hours or shift patterns as proof of how many workers an employer needs. It requires an explicit trusted NPC staffing-demand provider to supply an approved headcount target and weekly hours. No demand provider is currently composed into the application, so the generator safely opens no speculative vacancies. Existing approved open requisitions can still be matched and filled by the NPC Director. This avoids inventing staffing levels such as arbitrary per-business headcounts. A canonical demand source remains a separate integration requirement; no production Neon change is involved.
