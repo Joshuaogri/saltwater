@@ -149,3 +149,14 @@ Focused GitHub Actions run 49116969061 passed: 41 BP33 tests, including seven re
 Added `create_postgres_bp33_civilian_employment_service(...)` to the Postgres adapter module. It composes the read-only BP03/BP04 resolver and controlled BP33 writer over the same trusted connection factory while requiring the caller to inject BP42 authorisation and BP32 qualification verification. No role switching, new database layer, direct table DML or production writes are introduced.
 
 GitHub Actions run 49117072552 passed all 42 BP33 tests, including the composition-factory check. The resulting service is ready for a future authenticated NPC Director integration, but is not yet wired into the live Simulation Director. Production Neon remains unchanged.
+
+
+## Simulation Director hiring-cycle integration — 2026-12-13
+
+Added `runtime/bp33_civilian_employment_supervisor.py`, a bounded supervisor that asks an injected NPC Director requisition provider for at most one assignment candidate per simulation cycle. It fixes the actor identity to the configured `npc-director:` reference (the queue cannot spoof a player or another actor), and delegates all assignment validation, BP03/BP04 resolution, BP32 qualification verification, BP42 checks and persistence to the existing BP33 employment service.
+
+Extended `runtime/simulation_director.py` with an optional BP33 supervisor hook. When configured, the Director requires the explicit BP42 `npc.employment.process` permission before running it. The hook runs only during an active simulation with the player present; paused/stopped cycles do not process civilian hiring. It does not advance time or create vacancies, people, employers or rosters.
+
+GitHub Actions run 49117330879 passed all 65 BP33 and Simulation Director tests, including active-cycle execution, pause freeze, BP42 denial, queue identity protection and fail-closed queue errors.
+
+**Integration status:** the shared Simulation Director now supports the BP33 hiring supervisor, but the production application has not yet supplied a durable requisition queue/provider or composed the trusted BP33 service with the real BP42 service-principal credential resolver and BP32 qualification store. Therefore no civilian hiring is yet claimed to occur in the live running game. Production Neon remains unchanged; proposals 0285/0286 remain unapplied.
