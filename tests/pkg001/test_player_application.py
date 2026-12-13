@@ -239,6 +239,30 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         gate = commands_type.call_args.kwargs["npc_source_authorizer"]
         self.assertIs(gate("npc:person-42", "SW-INFO:PUBLIC-01", 1), False)
 
+    def test_factory_wires_bp33_civilian_supervisor_to_shared_director(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        class Supervisor:
+            def run_cycle(self, *, world_tick):
+                return {"status": "idle", "world_tick": world_tick}
+        supervisor = Supervisor()
+        result = create_postgres_player_application(
+            lambda: None, profile,
+            civilian_employment_supervisor=supervisor,
+        )
+        self.assertIs(result.civilian_employment_supervisor, supervisor)
+        self.assertIs(
+            result.simulation_director.civilian_employment_supervisor,
+            supervisor,
+        )
+
+    def test_factory_rejects_invalid_bp33_civilian_supervisor(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaisesRegex(TypeError, "civilian_employment_supervisor"):
+            create_postgres_player_application(
+                lambda: None, profile,
+                civilian_employment_supervisor=object(),
+            )
+
     def test_factory_composes_bp16_npc_assignment_start_and_result_lifecycle(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         connect = lambda: None
