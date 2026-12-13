@@ -9,6 +9,7 @@ from runtime.bp33_civilian_employment_service import BP33CivilianEmploymentServi
 from runtime.bp33_civilian_employment_store import PostgresCivilianEmploymentWriter
 from runtime.bp33_civilian_employment_supervisor import BP33CivilianEmploymentSupervisor
 from runtime.bp33_civilian_requisition_matcher import BP33CivilianRequisitionMatcher
+from runtime.bp33_civilian_vacancy_generator import PostgresBP33CivilianVacancyGenerator
 from runtime.bp33_civilian_requisition_postgres import (
     PostgresBP33CivilianQualificationVerifier,
     PostgresBP33CivilianRequisitionProvider,
@@ -48,6 +49,19 @@ def create_postgres_bp33_civilian_employment_supervisor(
         verify_qualifications=PostgresBP33CivilianQualificationVerifier(read_connect),
     )
     vacancy_lifecycle = PostgresBP33CivilianRequisitionLifecycleWriter(command_connect)
+    vacancy_generator = PostgresBP33CivilianVacancyGenerator(
+        read_connect=read_connect,
+        command_connect=command_connect,
+        authorize=authorize,
+        actor_ref=director_actor_ref,
+    )
+
+    def next_assignment(*, world_tick: int) -> Any:
+        # At most one new vacancy per active game cycle, then process the oldest
+        # eligible open vacancy. Existing vacancies are still processed if none
+        # of the employers currently needs another worker.
+        vacancy_generator.run_cycle(world_tick=world_tick)
+        return matcher.next_assignment(world_tick=world_tick)
 
     def complete_assignment(*, candidate: dict[str, Any], result: Any, world_tick: int) -> None:
         requisition_id = candidate.get("requisition_id")
@@ -66,7 +80,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
 
     return BP33CivilianEmploymentSupervisor(
         employment_service=employment_service,
-        next_assignment=matcher.next_assignment,
+        next_assignment=next_assignment,
         director_actor_ref=director_actor_ref,
         complete_assignment=complete_assignment,
     )
