@@ -105,6 +105,42 @@ class CivilianRosterStoreTests(unittest.TestCase):
                 idempotency_key="key",
             )
 
+    def test_record_roster_uses_one_transaction_for_all_explicit_shifts(self):
+        class RosterCursor(FakeCursor):
+            def fetchone(self):
+                return (self.executed[1][0], False)
+        cursor = RosterCursor()
+        connections = []
+        def connect():
+            connection = FakeConnection(cursor)
+            connections.append(connection)
+            return connection
+        second = WeeklyShift(
+            shift_id="SHIFT-002", assignment_id="EMP-001",
+            person_ref="42", employer_ref="BIZ-001",
+            day_of_week=2, start_minute=540, end_minute=1020,
+            effective_from_tick=10,
+        )
+        store = PostgresCivilianRosterStore(connect)
+        results = store.record_roster(
+            (self.shift, second), recorded_tick=12,
+            actor_ref="npc-director:main", source_ref="game:roster:1",
+            evidence_class="generated_fictional_canon",
+            idempotency_key_prefix="bp33:roster:EMP-001",
+        )
+        self.assertEqual([item.shift_id for item in results], ["SHIFT-001", "SHIFT-002"])
+        self.assertEqual(len(connections), 1)
+        self.assertEqual(cursor.executed[1][-1], "bp33:roster:EMP-001:SHIFT-002")
+
+    def test_record_roster_rejects_invalid_prefix_before_database_access(self):
+        store = PostgresCivilianRosterStore(lambda: self.fail("database should not be called"))
+        with self.assertRaises(ValueError):
+            store.record_roster(
+                (self.shift,), recorded_tick=12, actor_ref="npc-director:main",
+                source_ref="game:roster:1", evidence_class="generated_fictional_canon",
+                idempotency_key_prefix="x" * 160,
+            )
+
     def test_list_reads_only_current_effective_shifts_and_maps_refs(self):
         row = ("SHIFT-001", "EMP-001", 42, "BIZ-001", 1, 540, 1020, 10, None)
         cursor = FakeCursor(rows=[row])
