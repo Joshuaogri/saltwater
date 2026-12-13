@@ -880,3 +880,16 @@ The canonical tenure generator now creates 8 independent head-lessee organisatio
 ## 2026-11-28 operational hours, capacity and actual availability — AC-D03 PASS
 
 Migrations 0035–0036 add separate event-derived operational state for facilities/services and businesses/establishments. Published business opening hours and BP37 timetable references are schedule information only; they do not prove that a business or service is actually open. Without an operational observation, actual status is unknown. Explicit opening/activation, closure/suspension, temporary closure, restoration/reopening, availability and capacity events establish actual state while preserving the declared schedule and profile. Event payload validation requires explicit actual status, temporary-closure state and capacity units; event histories are immutable. Disposable PostgreSQL 16/18 acceptance covers seven facility/provider classes and seven business sectors, including temporary closure, restoration, capacity change, invalid events and append-only history. [Workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870) passed. AC-D03 is PASS; this does not close the remaining BP04 criteria.
+
+
+## NPC business growth and operating lifecycle planner — 2026-12-13
+
+Added `runtime/bp04_business_lifecycle.py`, a small rules module that converts explicit NPC economy signals into at most one proposed append-only BP04 operational event:
+
+- Sustained demand plus a fully staffed employee-position capacity can propose a bounded 25% capacity increase (minimum one position).
+- Sustained low demand plus high operating costs can propose a temporary closure.
+- A temporarily closed business can reopen after sustained recovery.
+- No automatic permanent closure is generated. Missing staff, unknown operating status, opening schedules or missing economy signals never imply failure.
+- Proposals reference existing BP04 business and establishment IDs and carry deterministic idempotency keys. They do not create businesses or people or mutate the canonical BP04 business registry.
+
+The planner expects demand/cost indices and consecutive-cycle counters from a future economy model; those signals are not fabricated by this module. This is a tested planning foundation, not yet a live economy or database event writer. The existing BP04 append-only event table remains authoritative for persisted operational state. No Neon changes were made.
