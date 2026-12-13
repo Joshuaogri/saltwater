@@ -178,13 +178,13 @@ REVOKE ALL ON FUNCTION sw_hr.record_civilian_weekly_shift(
   text,text,integer,integer,integer,bigint,bigint,bigint,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_hr.record_civilian_weekly_shift(
-  text,text,smallint,smallint,smallint,bigint,bigint,bigint,text,text,text,text
+  text,text,integer,integer,integer,bigint,bigint,bigint,text,text,text,text
 ) TO sw_game_command;
 
 COMMENT ON TABLE sw_hr.employment_weekly_shift IS
   'BP33 explicit recurring weekly shift slots for an existing civilian employment. Times are local simulation-week minutes; effective periods are simulation ticks. Append-only; no shift times are inferred from a reusable work-pattern template.';
 COMMENT ON FUNCTION sw_hr.record_civilian_weekly_shift(
-  text,text,smallint,smallint,smallint,bigint,bigint,bigint,text,text,text,text
+  text,text,integer,integer,integer,bigint,bigint,bigint,text,text,text,text
 ) IS 'Controlled, idempotent BP33 shift writer. Checks active canonical employment, contracted weekly hours and employee-wide overlapping slots; command role only.';
 
 COMMIT;
