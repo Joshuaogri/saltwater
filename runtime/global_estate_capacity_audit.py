@@ -38,6 +38,63 @@ def assess_household_capacity(units):
         "assumptions":{"basis":"generated dwelling unit floor area only","low":"conservative illustrative occupancy by area band","planning":"central illustrative occupancy by area band","high":"upper illustrative occupancy by area band","exclusions":["unit suitability and condition","household composition and accessibility needs","utility and public-service capacity","actual occupancy and legal availability"],"authority":"not valid for population admission, resident allocation or claims of habitable capacity"},
     }
 
+def assess_facility_service_capacity(facilities=None, services=None):
+    """Aggregate registered capacities without mixing units or implying citywide sufficiency."""
+    facilities = list(facilities or [])
+    services = list(services or [])
+
+    def aggregate(rows, type_key):
+        grouped = defaultdict(lambda: {
+            "record_count": 0, "active_available_record_count": 0,
+            "active_limited_record_count": 0, "registered_capacity": 0.0,
+            "active_available_capacity": 0.0, "active_limited_nominal_capacity": 0.0,
+            "missing_capacity_record_count": 0,
+        })
+        for row in rows:
+            kind = str(row.get(type_key) or "unspecified")
+            unit = str(row.get("capacity_unit") or "unspecified")
+            bucket = grouped[(kind, unit)]
+            bucket["record_count"] += 1
+            value = row.get("capacity_value")
+            numeric = isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+            if numeric:
+                bucket["registered_capacity"] += float(value)
+            else:
+                bucket["missing_capacity_record_count"] += 1
+            active = row.get("facility_status" if type_key == "facility_type" else "service_status") == "active"
+            availability = row.get("availability_status")
+            if active and availability == "available":
+                bucket["active_available_record_count"] += 1
+                if numeric:
+                    bucket["active_available_capacity"] += float(value)
+            elif active and availability == "limited":
+                bucket["active_limited_record_count"] += 1
+                if numeric:
+                    bucket["active_limited_nominal_capacity"] += float(value)
+        return [
+            {"type": kind, "capacity_unit": unit, **values}
+            for (kind, unit), values in sorted(grouped.items())
+        ]
+
+    facility_rows = aggregate(facilities, "facility_type")
+    service_rows = aggregate(services, "service_type")
+    has_records = bool(facilities or services)
+    return {
+        "status": "REGISTERED_CAPACITY_ONLY_NOT_CITYWIDE_POPULATION_CAPACITY" if has_records else "SOURCE_NOT_SUPPLIED_NOT_ASSESSED",
+        "facility_count": len(facilities),
+        "service_count": len(services),
+        "facilities_by_type_and_unit": facility_rows,
+        "services_by_type_and_unit": service_rows,
+        "limitations": [
+            "facility and service capacities are kept separate to avoid double counting",
+            "different capacity units are never combined",
+            "limited availability has no quantified derating and is not treated as fully available",
+            "registered capacity does not establish demand, utilisation, geographic access, staffing or citywide sufficiency",
+            "not valid as a population admission limit",
+        ],
+    }
+
+
 def build_estate_capacity_audit(geography, world, businesses):
     properties, buildings = world["properties"], world["buildings"]
     premises, units = world["premises"], world["units"]
@@ -68,7 +125,8 @@ def build_estate_capacity_audit(geography, world, businesses):
       "mapped_land_extent_km2":(geography["coordinate_reference"]["extent"][2]-geography["coordinate_reference"]["extent"][0])*(geography["coordinate_reference"]["extent"][3]-geography["coordinate_reference"]["extent"][1])/1_000_000,
       "property_site_count":len(properties),"building_count":len(buildings),
       "properties_without_buildings":no_building,"premises_count":len(premises),
-      "unit_count":len(units),"household_capacity_assessment":household_capacity,"business_count":len(businesses["businesses"]),
+      "unit_count":len(units),"household_capacity_assessment":household_capacity,
+      "facility_service_capacity_assessment":assess_facility_service_capacity(),"business_count":len(businesses["businesses"]),
       "establishment_count":len(establishments),
       "building_footprint_area_m2":round(footprint,3),
       "gross_floor_area_m2":round(gfa,3),
