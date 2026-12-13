@@ -75,7 +75,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
 
     def test_does_not_open_duplicate_or_unneeded_vacancies(self):
         self.assertIsNone(plan_civilian_vacancy(
-            employer(active_staff_count=2), world_tick=1
+            employer(active_staff_count=3), world_tick=1
         ))
         self.assertIsNone(plan_civilian_vacancy(
             employer(open_vacancy_count=3), world_tick=1
