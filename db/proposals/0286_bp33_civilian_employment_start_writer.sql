@@ -79,7 +79,7 @@ BEGIN
        p_employer_organisation_id,p_establishment_id,btrim(p_role_title),
        p_employment_status,p_effective_from_tick,p_recorded_tick,
        btrim(p_source_ref),btrim(p_actor_ref),p_evidence_class,p_occupation_id,
-       btrim(p_specialisation),p_career_level,p_skill_ids,p_qualification_refs,
+       btrim(p_specialisation),p_career_level,ARRAY(SELECT DISTINCT skill FROM unnest(p_skill_ids) AS skills(skill) ORDER BY skill),ARRAY(SELECT DISTINCT qualification FROM unnest(p_qualification_refs) AS qualifications(qualification) ORDER BY qualification),
        p_schedule_template_id,p_weekly_hours)
     THEN
       RAISE EXCEPTION 'BP33 civilian employment idempotency conflict';
@@ -114,7 +114,7 @@ BEGIN
     p_employment_id,p_person_id,p_employer_business_id,p_employer_organisation_id,p_establishment_id,
     btrim(p_role_title),p_employment_status,p_effective_from_tick,p_recorded_tick,btrim(p_source_ref),
     btrim(p_actor_ref),p_evidence_class,p_idempotency_key,p_occupation_id,btrim(p_specialisation),
-    p_career_level,p_skill_ids,p_qualification_refs,p_schedule_template_id,p_weekly_hours
+    p_career_level,ARRAY(SELECT DISTINCT skill FROM unnest(p_skill_ids) AS skills(skill) ORDER BY skill),ARRAY(SELECT DISTINCT qualification FROM unnest(p_qualification_refs) AS qualifications(qualification) ORDER BY qualification),p_schedule_template_id,p_weekly_hours
   );
 
   RETURN QUERY SELECT p_employment_id,p_employment_status,false;
