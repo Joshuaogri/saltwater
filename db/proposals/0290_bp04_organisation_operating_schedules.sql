@@ -21,8 +21,8 @@ CREATE TABLE sw_property.organisation_daily_schedule (
   valid_to_tick bigint,
   source_generator text NOT NULL,
   source_dataset text NOT NULL,
-  UNIQUE (organisation_id, day_number),
-  CHECK (valid_to_tick IS NULL OR valid_to_tick >= valid_from_tick),
+  UNIQUE (organisation_id, day_number, valid_from_tick),
+  CHECK (valid_to_tick IS NULL OR valid_to_tick > valid_from_tick),
   CHECK (
     (is_open AND open_time IS NOT NULL AND close_time IS NOT NULL)
     OR (NOT is_open AND open_time IS NULL AND close_time IS NULL)
