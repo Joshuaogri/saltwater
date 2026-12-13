@@ -211,3 +211,20 @@ Important limitation: BP03 migration 0055 has no authoritative years-of-experien
 ### BP03 PostgreSQL numeric decoding correction — 2026-12-13
 
 The BP03 candidate adapter now accepts PostgreSQL `numeric` confidence values decoded by common drivers as `Decimal`, as well as ordinary numeric values. The test fixture now uses `Decimal` values to exercise the actual database-driver representation. Boolean values remain invalid confidence values. This prevents valid high-confidence claims from being silently excluded by a Python type check.
+
+
+
+## Civilian candidate experience and qualification evidence — proposal 0288
+
+Added `db/proposals/0288_bp33_civilian_candidate_evidence.sql` with a single compact BP33 evidence register for both occupation-specific experience and civilian qualifications. It references existing BP03 person IDs; it creates no identities and does not treat police training as a universal civilian credential source.
+
+- Experience records carry a bounded years value and occupation ID.
+- Qualification records carry a qualification reference and occupation ID.
+- Evidence can be pending, verified or rejected. Only verified evidence is eligible for future candidate matching.
+- Verification decisions require an NPC Director actor, a decision tick and a reason; every record retains an evidence reference and provenance class.
+- The register is append-only. Corrections use a new superseding evidence record rather than editing history.
+- A controlled idempotent writer is executable by the game command role; direct table inserts and public access are not granted.
+
+A disposable acceptance test covers verified experience, verified qualification, pending evidence, idempotent replay, immutable history, rejection of unknown BP03 people and restricted privileges. The proposal is added after 0287 in the disposable PostgreSQL workflow. It is not a production migration and has not been applied to Neon.
+
+**Integration remains pending:** the read-only candidate profile adapter and qualification verifier still need to consume this register, and the live NPC Director must be connected to its authenticated verification path. A recorded evidence reference is provenance, not proof that an external issuer has been contacted; the NPC Director's verified decision is the in-world authority. No hiring is claimed live.
