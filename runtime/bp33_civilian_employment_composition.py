@@ -1,0 +1,53 @@
+"""Small PostgreSQL composition for BP33 civilian NPC hiring."""
+from __future__ import annotations
+
+from typing import Any, Callable
+
+from runtime.bp33_civilian_candidate_profiles import PostgresBP33CandidateProfileProvider
+from runtime.bp33_civilian_employment_postgres import PostgresBP33CanonicalResolver
+from runtime.bp33_civilian_employment_service import BP33CivilianEmploymentService
+from runtime.bp33_civilian_employment_store import PostgresCivilianEmploymentWriter
+from runtime.bp33_civilian_employment_supervisor import BP33CivilianEmploymentSupervisor
+from runtime.bp33_civilian_requisition_matcher import BP33CivilianRequisitionMatcher
+from runtime.bp33_civilian_requisition_postgres import (
+    PostgresBP33CivilianQualificationVerifier,
+    PostgresBP33CivilianRequisitionProvider,
+)
+
+
+def create_postgres_bp33_civilian_employment_supervisor(
+    *,
+    read_connect: Callable[[], Any],
+    command_connect: Callable[[], Any],
+    authorize: Callable[[str, str, str], bool],
+    director_actor_ref: str = "npc-director:main",
+) -> BP33CivilianEmploymentSupervisor:
+    """Compose one bounded hiring cycle from restricted read and command ports.
+
+    read_connect must use a least-privilege BP03/BP04/BP33 read-only role.
+    command_connect must use the restricted sw_game_command role for the BP33
+    SECURITY DEFINER writer. BP42 authorization is supplied by the trusted host.
+    """
+    if not callable(read_connect) or not callable(command_connect) or not callable(authorize):
+        raise TypeError("read, command and BP42 authorization dependencies are required")
+    resolver = PostgresBP33CanonicalResolver(read_connect)
+    writer = PostgresCivilianEmploymentWriter(command_connect)
+    employment_service = BP33CivilianEmploymentService(
+        writer=writer,
+        resolve_person=resolver.resolve_person,
+        resolve_employer=resolver.resolve_employer,
+        authorize=authorize,
+        verify_qualifications=PostgresBP33CivilianQualificationVerifier(read_connect),
+    )
+    requisitions = PostgresBP33CivilianRequisitionProvider(read_connect)
+    candidates = PostgresBP33CandidateProfileProvider(read_connect)
+    matcher = BP33CivilianRequisitionMatcher(
+        next_open_requisition=requisitions.next_open_requisition,
+        candidates_for=candidates.candidates_for,
+        verify_qualifications=PostgresBP33CivilianQualificationVerifier(read_connect),
+    )
+    return BP33CivilianEmploymentSupervisor(
+        employment_service=employment_service,
+        next_assignment=matcher.next_assignment,
+        director_actor_ref=director_actor_ref,
+    )
