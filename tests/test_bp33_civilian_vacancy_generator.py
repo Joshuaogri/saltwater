@@ -195,7 +195,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
 
     def test_does_not_invent_vacancies_without_explicit_npc_staffing_demand(self):
         read = Connection([(
-            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
             "1-4", ["single_or_split_day"], 0, 0,
         )])
         command_calls = []
