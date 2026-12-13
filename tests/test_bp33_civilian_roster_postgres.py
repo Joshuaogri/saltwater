@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import time
+from decimal import Decimal
 
 from runtime.bp33_civilian_roster_postgres import (
     BP33CivilianRosterReadError,
@@ -14,7 +15,7 @@ EMPLOYMENT_ROW = (
     "EMP-100", 100, "BUS-100", "active", 1, "OCC-RET-001",
     "customer service", "experienced",
     ("communication", "customer_service", "teamwork", "food_safety"),
-    (), "standard_day", 40, "active", "EST-100",
+    (), "standard_day", Decimal("40.00"), "active", "EST-100",
 )
 SCHEDULE_ROWS = [
     (0, True, time(8, 0), time(18, 0)),
