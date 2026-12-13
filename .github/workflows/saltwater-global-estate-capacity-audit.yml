@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'runtime/global_estate_capacity_audit.py'\n      - 'data/property/saltwater-building-services-v1.json.gz'
+      - 'runtime/global_estate_capacity_audit.py'
+      - 'data/property/saltwater-building-services-v1.json.gz'
       - 'tests/pkg001/test_global_estate_capacity_audit.py'
       - '.github/workflows/saltwater-global-estate-capacity-audit.yml'
 permissions:
@@ -30,6 +31,11 @@ jobs:
         run: gzip -dc data/property/saltwater-property-world-v1.json.gz > data/property/saltwater-property-world-v1.json
       - name: Restore compressed business registry source
         run: gzip -dc data/business/saltwater-business-registry-v1.json.gz > data/business/saltwater-business-registry-v1.json
+      - name: Restore existing building services assessment when available
+        run: |
+          if [ -f data/property/saltwater-building-services-v1.json.gz ]; then
+            gzip -dc data/property/saltwater-building-services-v1.json.gz > data/property/saltwater-building-services-v1.json
+          fi
       - name: Generate global estate capacity audit
         run: python -m runtime.global_estate_capacity_audit
       - name: Run estate audit regression tests
