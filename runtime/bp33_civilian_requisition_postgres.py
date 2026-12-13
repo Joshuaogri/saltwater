@@ -1,0 +1,114 @@
+"""Read-only BP33 open civilian requisition provider."""
+from __future__ import annotations
+
+from decimal import Decimal
+from numbers import Real
+from typing import Any, Callable, Mapping
+
+
+class BP33RequisitionProviderError(RuntimeError):
+    pass
+
+
+class PostgresBP33CivilianRequisitionProvider:
+    _SQL = """
+        SELECT requisition_id, employer_business_id, employer_organisation_id,
+               role_title, occupation_id, specialisation, career_level,
+               skill_ids, qualification_refs, schedule_template_id, weekly_hours,
+               requisition_status
+        FROM sw_hr.civilian_requisition
+        WHERE requisition_status = 'open' AND opened_tick <= %s
+        ORDER BY opened_tick, requisition_id
+        LIMIT 1
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted read-only PostgreSQL connection factory")
+        self._connect = connect
+
+    def next_open_requisition(self, *, world_tick: int) -> Mapping[str, Any] | None:
+        if type(world_tick) is not int or world_tick < 0:
+            raise BP33RequisitionProviderError("world_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(self._SQL, (world_tick,))
+                    row = cur.fetchone()
+        except Exception as exc:
+            raise BP33RequisitionProviderError("BP33 open requisition lookup unavailable") from exc
+        if row is None:
+            return None
+        if not isinstance(row, (tuple, list)) or len(row) != 12:
+            raise BP33RequisitionProviderError("BP33 returned a malformed requisition")
+        (requisition_id, business_id, organisation_id, role_title, occupation_id,
+         specialisation, career_level, skills, qualifications, schedule_template_id,
+         weekly_hours, status) = row
+        if (not isinstance(requisition_id, str) or not requisition_id.strip()
+            or (business_id is None) == (organisation_id is None)
+            or not isinstance(business_id if business_id is not None else organisation_id, str)
+            or not all(isinstance(value, str) and value.strip() for value in
+                (role_title, occupation_id, specialisation, career_level, schedule_template_id))
+            or status != "open"):
+            raise BP33RequisitionProviderError("BP33 requisition identity or state is invalid")
+        if not isinstance(skills, (tuple, list)) or not isinstance(qualifications, (tuple, list)):
+            raise BP33RequisitionProviderError("BP33 requisition skill and qualification arrays are invalid")
+        if any(not isinstance(x, str) or not x.strip() for x in (*skills, *qualifications)):
+            raise BP33RequisitionProviderError("BP33 requisition contains invalid requirements")
+        if not isinstance(weekly_hours, (Real, Decimal)) or isinstance(weekly_hours, bool) or not 0 < weekly_hours <= 80:
+            raise BP33RequisitionProviderError("BP33 requisition weekly hours are invalid")
+        return {
+            "requisition_id": requisition_id,
+            "employer_ref": business_id if business_id is not None else organisation_id,
+            "role_title": role_title,
+            "occupation_id": occupation_id,
+            "specialisation": specialisation,
+            "career_level": career_level,
+            "skill_ids": tuple(skills),
+            "qualification_refs": tuple(qualifications),
+            "schedule_template_id": schedule_template_id,
+            "weekly_hours": float(weekly_hours),
+            "requisition_status": status,
+        }
+
+
+class PostgresBP33CivilianQualificationVerifier:
+    """Re-check that each required civilian credential is verified in BP33.
+
+    BP32 is the police academy qualification authority; civilian credentials
+    are verified in BP33's own evidence register and must not be conflated.
+    """
+    _SQL = """
+        SELECT count(DISTINCT qualification_ref)
+        FROM sw_hr.civilian_candidate_evidence
+        WHERE person_id = %s
+          AND occupation_id = %s
+          AND evidence_kind = 'qualification'
+          AND verification_status = 'verified'
+          AND qualification_ref = ANY(%s)
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted read-only PostgreSQL connection factory")
+        self._connect = connect
+
+    def __call__(self, person_id: int, occupation_id: str, qualification_refs: tuple[str, ...]) -> bool:
+        if type(person_id) is not int or person_id <= 0:
+            return False
+        if not isinstance(occupation_id, str) or not occupation_id.strip():
+            return False
+        if not isinstance(qualification_refs, tuple) or any(
+            not isinstance(ref, str) or not ref.strip() for ref in qualification_refs
+        ):
+            return False
+        if not qualification_refs:
+            return True
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(self._SQL, (person_id, occupation_id, list(qualification_refs)))
+                    row = cur.fetchone()
+        except Exception as exc:
+            raise BP33RequisitionProviderError("BP33 civilian qualification verification unavailable") from exc
+        return bool(row and type(row[0]) is int and row[0] == len(set(qualification_refs)))
