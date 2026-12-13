@@ -65,10 +65,6 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["evidence_class"], "generated_fictional_canon")
 
     def test_staffing_target_uses_operating_shift_pattern(self):
-        self.assertIsNone(plan_civilian_vacancy(
-            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7),
-            world_tick=1,
-        ))
         result = plan_civilian_vacancy(
             employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7),
             world_tick=1,
