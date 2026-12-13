@@ -89,6 +89,12 @@ class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
         with self.assertRaises(BP33RequisitionMatchingError):
             matcher.next_assignment(world_tick=1)
 
+    def test_rejects_noncanonical_leading_zero_person_reference(self):
+        matcher = self.matcher([{"person_ref": "01", "years_experience": 1,
+                                 "skill_ids": ["communication", "customer_service"]}])
+        with self.assertRaises(BP33RequisitionMatchingError):
+            matcher.next_assignment(world_tick=1)
+
     def test_rejects_missing_required_skills(self):
         matcher = self.matcher([{"person_ref": "1", "years_experience": 0,
                                  "skill_ids": ["communication"]}])
