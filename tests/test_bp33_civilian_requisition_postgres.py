@@ -6,6 +6,7 @@ from runtime.bp33_civilian_requisition_postgres import (
     BP33RequisitionProviderError,
     PostgresBP33CivilianQualificationVerifier,
     PostgresBP33CivilianRequisitionProvider,
+    PostgresBP33CivilianRequisitionLifecycleWriter,
 )
 
 
@@ -71,6 +72,16 @@ class BP33CivilianPostgresProviderTests(unittest.TestCase):
             raise RuntimeError("offline")
         with self.assertRaises(BP33RequisitionProviderError):
             PostgresBP33CivilianRequisitionProvider(fail).next_open_requisition(world_tick=1)
+
+    def test_fills_vacancy_through_controlled_lifecycle_function(self):
+        conn = Connection(("REQ-1", "filled", False))
+        replayed = PostgresBP33CivilianRequisitionLifecycleWriter(lambda: conn).fill(
+            requisition_id="REQ-1", employment_id="EMP-1", world_tick=30,
+            actor_ref="npc-director:main", idempotency_key="bp33:fill:REQ-1:EMP-1",
+        )
+        self.assertFalse(replayed)
+        self.assertIn("sw_hr.fill_civilian_requisition", conn.value.query)
+        self.assertEqual(conn.value.params[0:3], ("REQ-1", "EMP-1", 30))
 
     def test_verifies_all_requested_bp33_civilian_credentials(self):
         conn = Connection(count=2)
