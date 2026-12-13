@@ -27,6 +27,7 @@ from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.bp11_readiness_adapters import PostgresBP11Readiness
 from runtime.bp11_recovery import PostgresBP11RecoveryReader
 from runtime.simulation_director import SimulationDirector
+from runtime.bp33_civilian_roster_postgres import create_postgres_bp33_civilian_roster_plan_provider
 from runtime.bp16_npc_task_result_service import PostgresBP16NPCTaskResultService
 from runtime.event_engine import HandlerSpec, HandlerReceipt
 
@@ -196,7 +197,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         )
         read_connect = Mock(name="bp33_restricted_read_connect")
         command_connect = Mock(name="bp33_restricted_command_connect")
-        provider = Mock(name="npc_director_roster_plan_provider")
+        provider = create_postgres_bp33_civilian_roster_plan_provider(read_connect)
         employment_supervisor = Mock(name="bp33_employment_supervisor")
         roster_store = Mock(name="bp33_roster_command_store")
         roster_supervisor = Mock(name="bp33_roster_supervisor")
@@ -227,6 +228,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(
             roster_supervisor_type.call_args.kwargs["next_roster"], provider
         )
+        self.assertTrue(callable(roster_supervisor_type.call_args.kwargs["next_roster"]))
         self.assertIs(
             result.simulation_director.civilian_roster_supervisor,
             roster_supervisor,
