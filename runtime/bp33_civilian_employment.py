@@ -148,7 +148,7 @@ class EmploymentAssignment:
     career_level: str
     skill_ids: tuple[str, ...]
     qualification_refs: tuple[str, ...]
-    schedule_ref: str               # existing BP37 schedule ID
+    schedule_template_id: str      # reusable BP33 pattern; not a BP37 event ID
     weekly_hours: float
     start_tick: int
     end_tick: int | None = None
@@ -160,7 +160,7 @@ class AssignmentError(ValueError):
 def create_assignment(*, assignment_id: str, person_ref: str, employer_ref: str,
                       occupation_id: str, specialisation: str, career_level: str,
                       skill_ids: Iterable[str], qualification_refs: Iterable[str],
-                      schedule_ref: str, weekly_hours: float, start_tick: int,
+                      schedule_template_id: str, weekly_hours: float, start_tick: int,
                       existing_assignments: Iterable[EmploymentAssignment] = (),
                       employer_type: str = "business",
                       employer_exists: bool = True,
@@ -168,7 +168,7 @@ def create_assignment(*, assignment_id: str, person_ref: str, employer_ref: str,
     """Validate a new civilian job without persisting or creating referenced entities."""
     required = {
         "assignment_id": assignment_id, "person_ref": person_ref,
-        "employer_ref": employer_ref, "schedule_ref": schedule_ref,
+        "employer_ref": employer_ref, "schedule_template_id": schedule_template_id,
     }
     if any(not isinstance(value, str) or not value.strip() for value in required.values()):
         raise AssignmentError("assignment, person, employer and schedule references are required")
@@ -183,6 +183,8 @@ def create_assignment(*, assignment_id: str, person_ref: str, employer_ref: str,
         raise AssignmentError("specialisation is not valid for this occupation")
     if career_level not in occupation.career_levels:
         raise AssignmentError("invalid career level")
+    if schedule_template_id not in SCHEDULE_TEMPLATES:
+        raise AssignmentError("unknown work-pattern template")
     if type(start_tick) is not int or start_tick < 0:
         raise AssignmentError("start_tick must be a non-negative simulation tick")
     if not isinstance(weekly_hours, (int, float)) or not 0 < weekly_hours <= 80:
@@ -204,18 +206,14 @@ def create_assignment(*, assignment_id: str, person_ref: str, employer_ref: str,
         employer_ref=employer_ref.strip(), occupation_id=occupation_id,
         specialisation=specialisation, career_level=career_level,
         skill_ids=skills, qualification_refs=qualifications,
-        schedule_ref=schedule_ref.strip(), weekly_hours=float(weekly_hours),
+        schedule_template_id=schedule_template_id, weekly_hours=float(weekly_hours),
         start_tick=start_tick,
     )
     for current in existing_assignments:
-        if current.person_ref != candidate.person_ref or current.status != "active":
-            continue
-        # A schedule conflict must be established by the BP37 schedule owner.
-        # This conservative overlap check prevents duplicate open-ended jobs;
-        # exact shift/day conflict checks are delegated to BP37.
-        if current.end_tick is None or current.end_tick > start_tick:
-            if current.schedule_ref == candidate.schedule_ref:
-                raise AssignmentError("person already has an active assignment on this schedule")
+        if current.assignment_id == candidate.assignment_id:
+            raise AssignmentError("assignment ID already exists")
+    # A reusable work-pattern template is not a roster. Do not infer shift
+    # conflicts from template equality; those require a future BP37 roster owner.
     return candidate
 
 def close_assignment(assignment: EmploymentAssignment, *, end_tick: int) -> EmploymentAssignment:
