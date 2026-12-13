@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 
 from runtime.bp33_civilian_employment_composition import (
     create_postgres_bp33_civilian_employment_supervisor,
@@ -37,6 +38,21 @@ class BP33CivilianEmploymentCompositionTests(unittest.TestCase):
         self.assertEqual(auth_calls, [])
         self.assertEqual(supervisor._actor_ref, "npc-director:main")
         self.assertTrue(callable(supervisor._next_assignment))
+
+    def test_bp42_denial_blocks_vacancy_closure(self):
+        calls = []
+        supervisor = create_postgres_bp33_civilian_employment_supervisor(
+            read_connect=lambda: (_ for _ in ()).throw(AssertionError("read must not occur")),
+            command_connect=lambda: (_ for _ in ()).throw(AssertionError("write must not occur")),
+            authorize=lambda action, resource, purpose: calls.append((action, resource, purpose)) or False,
+        )
+        with self.assertRaises(PermissionError):
+            supervisor._complete_assignment(
+                candidate={"requisition_id": "REQ-1"},
+                result=SimpleNamespace(employment_id="EMP-1"),
+                world_tick=10,
+            )
+        self.assertEqual(calls, [("npc.employment.persist", "requisition:REQ-1", "bp33_civilian_hiring")])
 
     def test_requires_explicit_trusted_dependencies(self):
         with self.assertRaises(TypeError):
