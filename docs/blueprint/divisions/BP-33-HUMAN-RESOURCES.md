@@ -275,3 +275,10 @@ This is fictional NPC world simulation, not a real hiring service. The generator
 ### BP04 business growth and lifecycle hand-off — 2026-12-13
 
 Civilian employment is now complemented by a small BP04 lifecycle planner. It can use explicit game-economy signals to propose a business expansion, temporary closure or reopening event. The planner does not infer closure from an empty workforce and does not create a person or business. Economy signal generation and the controlled BP04 event persistence adapter remain separate follow-up work; this module does not make business growth or closures live in the running game.
+
+
+## Explicit civilian weekly roster validation — 2026-12-13
+
+Added `runtime/bp33_civilian_roster.py` as a compact BP33 domain layer for recurring employee shift slots. It validates explicit day/time intervals against an existing BP33 employment assignment, checks contracted weekly hours, rejects duplicate shift IDs and detects overlapping shifts for the same BP03 person across employers. Adjacent shifts are allowed. Effective tick ranges permit a successor roster to replace an earlier one without a false conflict. Rotating and flexible templates require explicit shift times; the system does not invent them.
+
+This is pure validation logic with focused tests in `tests/test_bp33_civilian_roster.py`; it creates no people, employers, employment records, BP37 events or database rows. It does not yet persist recurring rosters or expose roster-edit commands in the player interface. The focused BP33 workflow now compiles and runs these tests. No Neon schema or production data was changed.
