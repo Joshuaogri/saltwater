@@ -132,6 +132,8 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertIn("sw_property.business_daily_schedule", read.value.query)
         self.assertIn("source_record->>'employee_band'", read.value.query)
         self.assertNotIn("THEN 8", read.value.query)
+        self.assertIn("OFFSET", read.value.query)
+        self.assertEqual(read.value.params, (5,))
         self.assertIn("sw_hr.open_civilian_requisition", command.value.query)
         self.assertEqual(command.value.params[0], result["requisition_id"])
 
