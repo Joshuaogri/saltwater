@@ -8,6 +8,7 @@ from decimal import Decimal
 from runtime.bp33_civilian_roster_postgres import (
     BP33CivilianRosterReadError,
     PostgresBP33CivilianRosterReadPort,
+    create_postgres_bp33_civilian_roster_plan_provider,
 )
 
 
@@ -81,6 +82,17 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertEqual(len(cursor.executed), 3)
         self.assertTrue(all(sql.lstrip().upper().startswith("SELECT") for sql, _ in cursor.executed))
         self.assertEqual(cursor.executed[0][1], (10, 10, 10))
+
+
+    def test_factory_composes_postgres_reader_with_explicit_planner(self):
+        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
+        provider = create_postgres_bp33_civilian_roster_plan_provider(
+            lambda: FakeConnection(cursor)
+        )
+        plan = provider(world_tick=10)
+        self.assertEqual(plan["assignment"].assignment_id, "EMP-100")
+        self.assertEqual(len(plan["shifts"]), 5)
+        self.assertEqual(plan["shifts"][0].start_minute, 540)
 
     def test_no_eligible_employment_returns_idle_without_more_queries(self):
         cursor = FakeCursor([None])
