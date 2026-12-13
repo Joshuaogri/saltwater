@@ -107,3 +107,10 @@ An additive schema proposal is now recorded at `db/proposals/0285_bp33_civilian_
 - The writer now explicitly rejects NULL employment status, evidence class, career level and schedule template values rather than relying on SQL three-valued logic or later table constraints.
 - The acceptance suite now adds disposable BP03 person and BP04 business fixtures, checks first employment creation, verifies an identical idempotent replay, and asserts exactly one employment row and one start event.
 - Positive-path verification passed in GitHub Actions run 49115764607, including one-row/one-event idempotency checks. No production Neon changes.
+
+
+## Civilian employment runtime adapter — 2026-12-13
+
+Added `runtime/bp33_civilian_employment_store.py`, a deliberately thin adapter that calls only `sw_hr.start_civilian_employment(...)` with bound parameters. It performs no direct table DML, creates no identities, and returns the writer's employment ID/status/idempotent-replay result. Database errors are wrapped without exposing database message text.
+
+The adapter expects a trusted connection already operating as `sw_game_command`; it does not change database roles or bypass BP42. It is not yet composed into the live player command application because proposals 0285/0286 have not been installed in the production database and the authenticated NPC Director service-identity path still needs to be connected. The focused workflow now compiles and tests the adapter in isolation. This is an adapter milestone, not a claim that civilian hiring is live or durable in the running game.
