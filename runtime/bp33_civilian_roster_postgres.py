@@ -8,6 +8,8 @@ reader exists for them.
 from __future__ import annotations
 
 from datetime import time
+from decimal import Decimal
+import math
 from typing import Any, Callable
 
 from runtime.bp33_civilian_employment import EmploymentAssignment
@@ -132,7 +134,8 @@ class PostgresBP33CivilianRosterReadPort:
             or not isinstance(qualification_refs, (tuple, list))
             or any(not isinstance(x, str) or not x.strip() for x in (*skill_ids, *qualification_refs))
             or isinstance(weekly_hours, bool)
-            or not isinstance(weekly_hours, (int, float))
+            or not isinstance(weekly_hours, (int, float, Decimal))
+            or not math.isfinite(float(weekly_hours))
             or not 0 < float(weekly_hours) <= 80
         ):
             raise BP33CivilianRosterReadError("canonical employment row failed validation")
