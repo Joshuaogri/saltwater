@@ -9,7 +9,11 @@
 
 This record closes the population-scope and foundational geography questions previously left open in BP-02 and BP-03. It does not alter the fixed BP-01–BP-44 structure, authorize production Neon writes, or claim that a map/database seed has been implemented.
 
-## 1. Population count and 10,000-person cap
+
+
+> **Supersession notice (SW-CANON-002):** The 10,000-person hard ceiling in Section 1 is retained only as the initial opening-phase admission limit. It is not Saltwater's permanent population ceiling. The exact opening target of 9,500 and the distinct-person counting rules remain in force. Long-term growth and expandable capacity are governed by [SW-CANON-002 — Scalable Primate-City Growth](SW-CANON-002-scalable-primate-city-growth.md).
+
+## 1. Population count and 10,000-person opening-phase limit
 
 ### 1.1 Binding count formula
 
