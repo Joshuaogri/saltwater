@@ -77,15 +77,25 @@ class PostgresBP33CivilianQualificationVerifier:
 
     BP32 is the police academy qualification authority; civilian credentials
     are verified in BP33's own evidence register and must not be conflated.
+    A recorded successor supersedes its predecessor from the successor's
+    recorded simulation tick, irrespective of the successor's decision status.
     """
     _SQL = """
-        SELECT count(DISTINCT qualification_ref)
-        FROM sw_hr.civilian_candidate_evidence
-        WHERE person_id = %s
-          AND occupation_id = %s
-          AND evidence_kind = 'qualification'
-          AND verification_status = 'verified'
-          AND qualification_ref = ANY(%s)
+        SELECT count(DISTINCT evidence.qualification_ref)
+        FROM sw_hr.civilian_candidate_evidence evidence
+        CROSS JOIN sw_runtime.state runtime
+        WHERE runtime.singleton = true
+          AND evidence.person_id = %s
+          AND evidence.occupation_id = %s
+          AND evidence.evidence_kind = 'qualification'
+          AND evidence.verification_status = 'verified'
+          AND evidence.qualification_ref = ANY(%s)
+          AND NOT EXISTS (
+              SELECT 1
+              FROM sw_hr.civilian_candidate_evidence successor
+              WHERE successor.supersedes_evidence_id = evidence.evidence_id
+                AND successor.recorded_tick <= runtime.world_tick
+          )
     """
 
     def __init__(self, connect: Callable[[], Any]):
