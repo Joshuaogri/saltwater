@@ -79,7 +79,13 @@ class BP33CivilianRequisitionMatcher:
                 continue
             seen.add(person_ref)
             years = candidate.get("years_experience")
+            # Unknown experience is not zero and cannot satisfy a career-level gate.
             if type(years) not in (int, float) or years < min_years:
+                continue
+            verified_candidate_quals = set(self._string_tuple(
+                candidate.get("qualification_refs", ()), "candidate qualification_refs"
+            ))
+            if not set(required_quals).issubset(verified_candidate_quals):
                 continue
             skills = set(self._string_tuple(candidate.get("skill_ids", ()), "candidate skill_ids"))
             if not set(required_skills).issubset(skills):
