@@ -1,6 +1,5 @@
 """Tests for the authenticated ChatGPT MCP command bridge."""
 import unittest
-from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -45,7 +44,8 @@ class PlayerMcpBridgeTests(unittest.TestCase):
 
     def test_mcp_endpoint_rejects_requests_without_player_bearer_key(self):
         server.player_sign_in_limiter.reset("mcp:testclient")
-        with TestClient(server.app) as client:
+        with patch.object(server, "_required", return_value="a" * 64), \
+             TestClient(server.app) as client:
             response = client.get("/mcp/")
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.text, "Player bridge sign-in failed.")
