@@ -1,3 +1,5 @@
+import unittest
+
 from runtime.bp33_civilian_employment import (
     AssignmentError, OCCUPATIONS, OCCUPATION_BY_ID, SKILLS,
     create_assignment, close_assignment,
@@ -105,3 +107,26 @@ def test_assignment_can_be_closed_without_rewriting_history():
     assert assignment.status == "active"
     assert ended.status == "ended"
     assert ended.end_tick == 25
+
+
+class CivilianEmploymentTests(unittest.TestCase):
+    def test_catalogue_has_120_unique_occupations_across_12_sectors(self):
+        test_catalogue_has_120_unique_occupations_across_12_sectors()
+
+    def test_assignment_reuses_person_employer_and_work_pattern_template(self):
+        test_assignment_reuses_person_employer_and_work_pattern_template()
+
+    def test_regulated_occupation_requires_qualification_reference(self):
+        test_regulated_occupation_requires_qualification_reference()
+
+    def test_missing_skill_is_rejected(self):
+        test_missing_skill_is_rejected()
+
+    def test_work_pattern_template_can_be_reused_without_claiming_roster_conflict(self):
+        test_work_pattern_template_can_be_reused_without_claiming_roster_conflict()
+
+    def test_unknown_work_pattern_template_is_rejected(self):
+        test_unknown_work_pattern_template_is_rejected()
+
+    def test_assignment_can_be_closed_without_rewriting_history(self):
+        test_assignment_can_be_closed_without_rewriting_history()
