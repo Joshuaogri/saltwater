@@ -1,6 +1,12 @@
 name: Saltwater Business Operations Schedule Build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/business_operations_generator.py"
+      - "tests/pkg001/test_business_operations_generator.py"
+      - ".github/workflows/saltwater-business-operations-build.yml"
 permissions:
   contents: write
 concurrency:
