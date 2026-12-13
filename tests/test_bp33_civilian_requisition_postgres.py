@@ -20,7 +20,7 @@ class Cursor:
         self.query, self.params = query, params
 
     def fetchone(self):
-        return (self.count,) if "count(DISTINCT qualification_ref)" in self.query else self.row
+        return (self.count,) if "count(DISTINCT evidence.qualification_ref)" in self.query else self.row
 
 
 class Connection:
