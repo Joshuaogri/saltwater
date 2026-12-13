@@ -8,6 +8,7 @@ import psycopg
 from runtime.bp33_civilian_roster_postgres import PostgresBP33CivilianRosterReadPort
 from runtime.bp33_civilian_roster_planner import plan_explicit_weekly_roster
 from runtime.bp33_civilian_roster import RosterError
+from runtime.bp33_civilian_roster_store import PostgresCivilianRosterStore
 
 
 def main() -> None:
@@ -18,6 +19,21 @@ def main() -> None:
     port = PostgresBP33CivilianRosterReadPort(
         lambda: psycopg.connect(database_url)
     )
+    # Player-facing roster inspection uses the separately restricted read adapter.
+    player_roster_store = PostgresCivilianRosterStore(
+        lambda: psycopg.connect(database_url)
+    )
+    visible_roster = player_roster_store.list_for_employment(
+        "BP33-FIXTURE-EMPLOYMENT", at_tick=12
+    )
+    assert len(visible_roster) == 5
+    assert {shift.day_of_week for shift in visible_roster} == {1, 2, 3, 4}
+    assert any(
+        shift.day_of_week == 1 and shift.start_minute == 1020
+        and shift.end_minute == 1080
+        for shift in visible_roster
+    )
+
     snapshot = port(world_tick=12)
     assignment = snapshot["assignment"]
 
@@ -49,7 +65,7 @@ def main() -> None:
 
     print(
         "PASS: PostgreSQL BP33 read adapter resolved canonical employment and BP04 hours, "
-        "loaded five employee-wide shifts, and the planner rejected the real overlap"
+        "loaded five employee-wide shifts, the player reader displayed the persisted five-shift roster, and the planner rejected the real overlap"
     )
 
 
