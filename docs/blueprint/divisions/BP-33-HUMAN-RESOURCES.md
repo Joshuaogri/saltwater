@@ -160,3 +160,12 @@ Extended `runtime/simulation_director.py` with an optional BP33 supervisor hook.
 GitHub Actions run 49117330879 passed all 65 BP33 and Simulation Director tests, including active-cycle execution, pause freeze, BP42 denial, queue identity protection and fail-closed queue errors.
 
 **Integration status:** the shared Simulation Director now supports the BP33 hiring supervisor, but the production application has not yet supplied a durable requisition queue/provider or composed the trusted BP33 service with the real BP42 service-principal credential resolver and BP32 qualification store. Therefore no civilian hiring is yet claimed to occur in the live running game. Production Neon remains unchanged; proposals 0285/0286 remain unapplied.
+
+
+## Trusted application composition — 2026-12-13
+
+The BP33 civilian employment supervisor is now an optional dependency of the existing `create_postgres_player_application(...)` composition root. When a trusted host supplies a supervisor, the application exposes it on `PostgresPlayerApplication` and passes that exact instance to the existing shared Simulation Director. Invalid supervisor objects are rejected during composition. No second director or separate application runtime is created.
+
+GitHub Actions run 49117558494 passed 109 BP33, Simulation Director and player-application tests, including both application composition and invalid-injection checks.
+
+The supervisor remains opt-in. The current production host does not yet supply a BP33 requisition provider, BP33 restricted command-role connection, BP36 NPC Director credential-backed authorizer, or BP32 qualification verifier as one configured set. Therefore the default application does not run civilian hiring and no live employment writes are claimed. No production Neon changes were made.
