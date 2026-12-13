@@ -112,3 +112,39 @@ class PostgresBP33CivilianQualificationVerifier:
         except Exception as exc:
             raise BP33RequisitionProviderError("BP33 civilian qualification verification unavailable") from exc
         return bool(row and type(row[0]) is int and row[0] == len(set(qualification_refs)))
+
+
+class PostgresBP33CivilianRequisitionLifecycleWriter:
+    """Complete a vacancy only after its canonical BP33 employment exists."""
+    _FILL_SQL = """
+        SELECT requisition_id, requisition_status, replayed
+        FROM sw_hr.fill_civilian_requisition(%s,%s,%s,%s,%s,%s,%s,%s)
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted sw_game_command connection factory")
+        self._connect = connect
+
+    def fill(self, *, requisition_id: str, employment_id: str, world_tick: int,
+             actor_ref: str, idempotency_key: str) -> bool:
+        if (not isinstance(requisition_id, str) or not requisition_id.strip()
+            or not isinstance(employment_id, str) or not employment_id.strip()
+            or type(world_tick) is not int or world_tick < 0
+            or not isinstance(actor_ref, str) or not actor_ref.startswith("npc-director:")
+            or not isinstance(idempotency_key, str) or not idempotency_key.strip()):
+            raise BP33RequisitionProviderError("invalid BP33 vacancy fill request")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(self._FILL_SQL, (
+                        requisition_id, employment_id, world_tick, world_tick,
+                        actor_ref, f"bp33:requisition:{requisition_id}",
+                        "gameplay_action", idempotency_key,
+                    ))
+                    row = cur.fetchone()
+        except Exception as exc:
+            raise BP33RequisitionProviderError("BP33 requisition fill transition unavailable") from exc
+        if not row or len(row) != 3 or row[0] != requisition_id or row[1] != "filled" or type(row[2]) is not bool:
+            raise BP33RequisitionProviderError("BP33 requisition fill transition returned an invalid result")
+        return row[2]
