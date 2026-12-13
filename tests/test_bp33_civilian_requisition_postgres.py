@@ -90,6 +90,8 @@ class BP33CivilianPostgresProviderTests(unittest.TestCase):
         self.assertTrue(verifier(12, "OCC-RET-001", ("CERT-1", "CERT-2")))
         self.assertEqual(conn.value.params, (12, "OCC-RET-001", ["CERT-1", "CERT-2"]))
         self.assertIn("verification_status = 'verified'", conn.value.query)
+        self.assertIn("successor.supersedes_evidence_id = evidence.evidence_id", conn.value.query)
+        self.assertIn("successor.recorded_tick <= runtime.world_tick", conn.value.query)
 
     def test_does_not_use_bp32_police_awards_for_civilian_credential_check(self):
         conn = Connection(count=0)
