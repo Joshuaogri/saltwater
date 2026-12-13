@@ -1,7 +1,8 @@
-"""Deterministic BP33 vacancy-to-existing-NPC candidate matching.
+"""Deterministic BP33 vacancy-to-existing-BP03-person candidate matching.
 
 Candidate and requisition providers are injected read-only adapters. BP03 remains
-the identity source and BP32 remains the qualification authority.
+the identity source and BP32 remains the qualification authority. Candidate
+person_ref values are canonical decimal BP03 person_id strings.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ class BP33CivilianRequisitionMatcher:
         *,
         next_open_requisition: Callable[..., Mapping[str, Any] | None],
         candidates_for: Callable[..., Iterable[Mapping[str, Any]]],
-        verify_qualifications: Callable[[str, str, tuple[str, ...]], bool],
+        verify_qualifications: Callable[[int, str, tuple[str, ...]], bool],
     ) -> None:
         if not callable(next_open_requisition) or not callable(candidates_for) or not callable(verify_qualifications):
             raise TypeError("requisition, candidate and qualification providers are required")
@@ -65,17 +66,25 @@ class BP33CivilianRequisitionMatcher:
             if not isinstance(candidate, Mapping):
                 raise BP33RequisitionMatchingError("candidate provider returned a non-record")
             person_ref = candidate.get("person_ref")
-            years = candidate.get("years_experience")
-            if not isinstance(person_ref, str) or not person_ref.strip() or person_ref in seen:
+            if (
+                not isinstance(person_ref, str)
+                or not person_ref.isdecimal()
+                or int(person_ref) <= 0
+            ):
+                raise BP33RequisitionMatchingError(
+                    "candidate person_ref must be a canonical positive BP03 person_id string"
+                )
+            if person_ref in seen:
                 continue
             seen.add(person_ref)
+            years = candidate.get("years_experience")
             if type(years) not in (int, float) or years < min_years:
                 continue
             skills = set(self._string_tuple(candidate.get("skill_ids", ()), "candidate skill_ids"))
             if not set(required_skills).issubset(skills):
                 continue
             try:
-                qualified = self._verify(person_ref, req["occupation_id"], required_quals) is True
+                qualified = self._verify(int(person_ref), req["occupation_id"], required_quals) is True
             except Exception as exc:
                 raise BP33RequisitionMatchingError("BP32 qualification verification unavailable") from exc
             if not qualified:
@@ -86,7 +95,7 @@ class BP33CivilianRequisitionMatcher:
 
         if not eligible:
             return None
-        _, person_ref, candidate = min(eligible, key=lambda item: (item[0], item[1]))
+        _, person_ref, candidate = min(eligible, key=lambda item: (item[0], int(item[1])))
         assignment_id = f"CIV-{req['requisition_id']}-{person_ref}"
         if len(assignment_id) > 160:
             raise BP33RequisitionMatchingError("derived employment reference exceeds storage limit")
