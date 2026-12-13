@@ -375,3 +375,6 @@ Added `runtime/bp33_civilian_roster_postgres.py` to supply the existing roster p
 Added focused fake-connection tests for employment selection, schedule mapping, employee-wide conflict reads, inactive employer preservation, malformed data and safe database errors. The BP33 focused workflow now compiles and runs these tests.
 
 **Boundary:** this adapter requires the BP03/BP04/BP33 schema chain and proposals 0285/0289 to be installed in the target database. It is not connected to the production Neon branch, and no Neon schema or data has been changed. Employer opening hours constrain possible shift times; they do not establish approved staffing demand or prove an individual employee's actual work pattern.
+
+
+The PostgreSQL adapter now also exposes `create_postgres_bp33_civilian_roster_plan_provider(connect)`, which composes the read port with the existing deterministic planner. The returned callable can be supplied to the application's existing optional `civilian_roster_plan_provider` parameter. It remains opt-in and must be constructed with a restricted read-only connection; no production connection or roster generation is enabled automatically.
