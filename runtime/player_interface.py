@@ -16,6 +16,7 @@ from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp02_player_road_navigation import PlayerRoadNavigationUnavailable
+from runtime.bp33_civilian_employment import OCCUPATIONS, OCCUPATION_BY_ID, SECTORS, SCHEDULE_TEMPLATES
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
@@ -1841,6 +1842,46 @@ class PlayerCommandInterface:
         """Simple BP33 leave and actual-attendance register."""
         action = arguments[0]
         try:
+            if action in {"occupations", "occupation"}:
+                self._bp42_require(
+                    "read", "catalogue:bp33:occupations",
+                    "bp33_hr:occupation_catalogue",
+                )
+                if action == "occupations":
+                    sector_id = arguments[1].upper() if len(arguments) > 1 else None
+                    selected = tuple(
+                        item for item in OCCUPATIONS
+                        if sector_id is None or item.sector_id == sector_id
+                    )
+                    lines = [
+                        f"CIVILIAN OCCUPATIONS | {len(selected)} of {len(OCCUPATIONS)}"
+                        + (f" | sector {sector_id}" if sector_id else " | all sectors"),
+                    ]
+                    for sector_id_item, sector_name, *_ in SECTORS:
+                        sector_items = [item for item in selected if item.sector_id == sector_id_item]
+                        if sector_items:
+                            lines.append(f"\n{sector_id_item} — {sector_name}")
+                            lines.extend(
+                                f"{item.occupation_id} | {item.title}"
+                                for item in sector_items
+                            )
+                    lines.append("\nUse hr occupation <occupation-id> for skills, specialisations, qualifications and career levels.")
+                    return CommandResult(True, "\n".join(lines))
+                occupation = OCCUPATION_BY_ID.get(arguments[1])
+                if occupation is None:
+                    return CommandResult(False, "Occupation not found. Use hr occupations.")
+                lines = [
+                    f"{occupation.title} | {occupation.occupation_id}",
+                    f"Sector: {occupation.sector_name} ({occupation.sector_id})",
+                    f"Specialisations: {', '.join(occupation.specialisations)}",
+                    f"Required skills: {', '.join(occupation.minimum_skills)}",
+                    f"Career levels: {', '.join(occupation.career_levels)}",
+                    f"Eligible employer types: {', '.join(occupation.employer_types)}",
+                    f"Regulated occupation: {'YES — qualification references required' if occupation.regulated else 'No special regulated-qualification gate in this catalogue'}",
+                    f"Work-pattern templates: {', '.join(SCHEDULE_TEMPLATES)}",
+                    "Work-pattern templates are reusable patterns, not confirmed employee rosters or BP37 shift bookings.",
+                ]
+                return CommandResult(True, "\n".join(lines))
             if action == "list":
                 self._bp42_require("list", "hr:register", "bp33_hr:list")
                 lines = []
