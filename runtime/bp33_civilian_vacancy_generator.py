@@ -40,6 +40,24 @@ SHIFT_TEMPLATE = {
     "none": None,
 }
 
+ROLE_SKILLS = {
+    "retail_trade": ("customer_service", "communication"),
+    "food_hospitality": ("food_safety", "teamwork"),
+    "professional_services": ("communication", "recordkeeping"),
+    "transport_logistics": ("logistics", "recordkeeping"),
+    "manufacturing": ("technical_maintenance", "safety_awareness"),
+    "construction_property": ("construction_safety", "problem_solving"),
+    "finance_insurance": ("numeracy", "financial_controls"),
+    "health_wellness": ("clinical_care", "communication"),
+    "education_training": ("teaching", "communication"),
+    "creative_entertainment": ("digital_literacy", "communication"),
+    "personal_services": ("customer_service", "teamwork"),
+    "maritime_trade": ("maritime_safety", "logistics"),
+    "technology_communications": ("digital_literacy", "problem_solving"),
+    "food_production": ("environmental_practice", "safety_awareness"),
+    "wholesale_trade": ("logistics", "recordkeeping"),
+}
+
 
 class BP33VacancyPlanningError(RuntimeError):
     pass
@@ -95,7 +113,7 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         "occupation_id": occupation_id,
         "specialisation": occupation.specialisations[0],
         "career_level": "entry",
-        "skill_ids": occupation.minimum_skills,
+        "skill_ids": ROLE_SKILLS[sector],
         "qualification_refs": (),
         "schedule_template_id": schedule_template_id,
         "weekly_hours": weekly_hours,
