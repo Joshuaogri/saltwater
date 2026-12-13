@@ -18,6 +18,8 @@ on:
       - "tests/pkg001/test_bp33_vacancy_generator_postgres.py"
       - "tests/pkg001/test_bp33_civilian_hiring_postgres.py"
       - "runtime/bp33_civilian_vacancy_generator.py"
+      - "runtime/bp33_civilian_employment_supervisor.py"
+      - "tests/test_bp33_civilian_employment_supervisor.py"
       - "tests/test_bp33_civilian_vacancy_generator.py"
       - "db/proposals/0290_bp04_organisation_operating_schedules.sql"
       - "db/proposals/0291_bp04_business_employee_band.sql"
