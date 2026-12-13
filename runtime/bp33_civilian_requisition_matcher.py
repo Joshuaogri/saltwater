@@ -55,7 +55,8 @@ class BP33CivilianRequisitionMatcher:
 
         try:
             candidates = tuple(self._candidates_for(
-                requisition_id=req["requisition_id"], occupation_id=req["occupation_id"]
+                requisition_id=req["requisition_id"], occupation_id=req["occupation_id"],
+                world_tick=world_tick,
             ))
         except Exception as exc:
             raise BP33RequisitionMatchingError("BP03 candidate provider unavailable") from exc
