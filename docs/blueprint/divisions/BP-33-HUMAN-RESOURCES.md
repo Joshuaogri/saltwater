@@ -411,3 +411,11 @@ Added fake-reader coverage for organisation employment and updated the disposabl
 Civilian employers, applicants, employees and HR decision-makers are NPCs. The NPC Director owns vacancy generation, candidate matching, qualification checks, hiring, employment persistence and vacancy closure; the player does not operate civilian HR.
 
 The vacancy generator no longer treats opening hours or shift patterns as proof of how many workers an employer needs. It requires an explicit trusted NPC staffing-demand provider to supply an approved headcount target and weekly hours. No demand provider is currently composed into the application, so the generator safely opens no speculative vacancies. Existing approved open requisitions can still be matched and filled by the NPC Director. This avoids inventing staffing levels such as arbitrary per-business headcounts. A canonical demand source remains a separate integration requirement; no production Neon change is involved.
+
+## Canonical employer staffing demand integration — 2026-12-13
+
+The NPC Director vacancy generator now reads the existing BP04 business source record's canonical `employee_band` (for example `1-4`, `5-19`, `20-99`, or `100-499`). It uses only the lower bound as a minimum staffing floor; it does not convert the band into an invented exact headcount. The previous SQL-side fixed targets based on opening patterns have been removed.
+
+The production composition supplies this deterministic adapter to the generator. A vacancy is eligible only when active employees plus open vacancies are below the canonical band floor. The adapter supplies 40 contracted weekly hours only for the existing fixed standard-day work pattern (the BP33 template is 09:00–17:00, Monday–Friday). Rotating, on-call, appointment-only, malformed, or unknown patterns remain idle until explicit contract hours exist; no hours are guessed.
+
+This uses the existing BP04 business registry source record and BP33 catalogue/template, with no new database table, people, employers, or Neon changes. It opens at most one requisition per simulation cycle and still requires BP42 authorisation. The NPC Director then matches only existing canonical BP03 people against the open requisition.
