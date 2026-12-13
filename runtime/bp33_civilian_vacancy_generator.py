@@ -1,8 +1,9 @@
 """Compact deterministic NPC Director staffing planner for fictional Saltwater employers.
 
-Reads existing BP04 businesses and operating patterns. It proposes at most one
-vacancy per simulation cycle, only when active staff plus open vacancies are
-below a small schedule-derived staffing target. It never creates people or employers.
+Reads existing BP04 businesses and operating patterns. A trusted NPC staffing
+demand provider must supply an approved headcount target and weekly hours;
+opening schedules alone are not evidence of staffing demand. It never creates
+people or employers.
 """
 from __future__ import annotations
 
@@ -87,12 +88,12 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         # Inconsistent or unknown weekly shift patterns are not guessed.
         return None
     schedule_template_id = next(iter(mapped))
-    if schedule_template_id == "rotating_shift":
-        staffing_target, weekly_hours = 8, 40
-    elif schedule_template_id == "flexible":
-        staffing_target, weekly_hours = 2, 24
-    else:
-        staffing_target, weekly_hours = 3, 40
+    staffing_target = employer.get("approved_staffing_target")
+    weekly_hours = employer.get("approved_weekly_hours")
+    if type(staffing_target) is not int or staffing_target < 0:
+        return None
+    if type(weekly_hours) not in (int, float) or not 0 < weekly_hours <= 80:
+        return None
     active_staff = employer.get("active_staff_count")
     open_vacancies = employer.get("open_vacancy_count")
     if type(active_staff) is not int or active_staff < 0:
@@ -182,6 +183,7 @@ class PostgresBP33CivilianVacancyGenerator:
 
     def __init__(self, *, read_connect: Callable[[], Any], command_connect: Callable[[], Any],
                  authorize: Callable[[str, str, str], bool],
+                 staffing_demand_for: Callable[..., Mapping[str, Any] | None] | None = None,
                  actor_ref: str = "npc-director:main"):
         if not all(callable(x) for x in (read_connect, command_connect, authorize)):
             raise TypeError("trusted read, command and BP42 authorization dependencies are required")
@@ -189,7 +191,10 @@ class PostgresBP33CivilianVacancyGenerator:
             raise TypeError("actor_ref must identify the fictional NPC Director")
         self._read = read_connect
         self._command = command_connect
+        if staffing_demand_for is not None and not callable(staffing_demand_for):
+            raise TypeError("staffing_demand_for must be a trusted NPC staffing-demand provider")
         self._authorize = authorize
+        self._staffing_demand_for = staffing_demand_for
         self._actor = actor_ref
 
     def run_cycle(self, *, world_tick: int) -> Mapping[str, Any]:
@@ -213,6 +218,21 @@ class PostgresBP33CivilianVacancyGenerator:
                 "establishment_id": row[3], "staff_shift_patterns": tuple(row[4] or ()),
                 "active_staff_count": row[5], "open_vacancy_count": row[6],
             }
+            # BP04 opening hours and shift patterns do not authorise a staffing
+            # level. Without an explicit NPC demand source, create no vacancy.
+            if self._staffing_demand_for is None:
+                continue
+            try:
+                demand = self._staffing_demand_for(
+                    business_id=employer["business_id"], world_tick=world_tick
+                )
+            except Exception as exc:
+                raise BP33VacancyPlanningError("NPC employer staffing demand is unavailable") from exc
+            if demand is None:
+                continue
+            if not isinstance(demand, Mapping):
+                raise BP33VacancyPlanningError("NPC employer staffing demand must be a record")
+            employer.update(demand)
             proposal = plan_civilian_vacancy(employer, world_tick=world_tick)
             if proposal is not None:
                 break
