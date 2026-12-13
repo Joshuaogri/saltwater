@@ -191,6 +191,7 @@ class PostgresPlayerApplication:
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
     academy_recruitment_supervisor: Any | None = None
+    civilian_employment_supervisor: Any | None = None
     social_context: BP36PostgresWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
 
@@ -454,6 +455,7 @@ def create_postgres_player_application(
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
     academy_recruitment_supervisor: Any | None = None,
+    civilian_employment_supervisor: Any | None = None,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -507,6 +509,10 @@ def create_postgres_player_application(
         getattr(academy_recruitment_supervisor, "run_cycle", None)
     ):
         raise TypeError("academy_recruitment_supervisor must provide run_cycle(world_tick=...)")
+    if civilian_employment_supervisor is not None and not callable(
+        getattr(civilian_employment_supervisor, "run_cycle", None)
+    ):
+        raise TypeError("civilian_employment_supervisor must provide run_cycle(world_tick=...)")
     if (academy_supervisor_person_id_for_application is not None
             and not callable(academy_supervisor_person_id_for_application)):
         raise TypeError("academy supervisor resolver must be a trusted callable")
@@ -888,6 +894,7 @@ def create_postgres_player_application(
         incident_supervisor=incident_supervisor,
         investigation_supervisor=npc_investigation_supervisor,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
+        civilian_employment_supervisor=civilian_employment_supervisor,
         bp41_mailbox=bp41_mailbox,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
@@ -942,6 +949,7 @@ def create_postgres_player_application(
         npc_investigation_supervisor=npc_investigation_supervisor,
         npc_investigation_task_service=npc_investigation_task_service,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
+        civilian_employment_supervisor=civilian_employment_supervisor,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
