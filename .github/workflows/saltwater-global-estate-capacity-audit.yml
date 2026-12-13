@@ -1,6 +1,12 @@
 name: Saltwater Global Estate Capacity Audit
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'runtime/global_estate_capacity_audit.py'
+      - 'tests/pkg001/test_global_estate_capacity_audit.py'
+      - '.github/workflows/saltwater-global-estate-capacity-audit.yml'
 permissions:
   contents: write
 concurrency:
