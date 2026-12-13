@@ -98,7 +98,10 @@ def build_business_operations(source: dict, registry: dict | None = None) -> dic
         "generator": GENERATOR,
         "effective_tick": 0,
         "city": "Saltwater",
-        "city_population_hard_cap": 10000,
+        "opening_phase_population_admission_limit": 10000,
+        "permanent_population_ceiling": None,
+        "population_capacity_model": "dynamic_supported_capacity",
+        "population_capacity_status": "NOT_ASSESSED",
         "summary": {
             "business_count": len(registry["businesses"]),
             "establishment_count": len(registry["establishments"]),
