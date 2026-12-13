@@ -13,6 +13,8 @@ on:
       - "runtime/bp33_civilian_employment_postgres.py"
       - "runtime/bp33_civilian_employment_supervisor.py"
       - "runtime/bp33_civilian_requisition_matcher.py"
+      - "runtime/bp33_civilian_candidate_profiles.py"
+      - "tests/test_bp33_civilian_candidate_profiles.py"
       - "tests/test_bp33_civilian_requisition_matcher.py"
       - "runtime/simulation_director.py"
       - "runtime/application.py"
@@ -47,6 +49,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP33 HR workflow
-        run: python -m compileall -q runtime/bp33_human_resources.py runtime/bp33_civilian_employment.py runtime/bp33_civilian_employment_store.py runtime/bp33_civilian_employment_service.py runtime/bp33_civilian_employment_postgres.py runtime/bp33_civilian_employment_supervisor.py runtime/bp33_civilian_requisition_matcher.py runtime/simulation_director.py runtime/application.py runtime/player_commands.py runtime/player_interface.py
+        run: python -m compileall -q runtime/bp33_human_resources.py runtime/bp33_civilian_employment.py runtime/bp33_civilian_employment_store.py runtime/bp33_civilian_employment_service.py runtime/bp33_civilian_employment_postgres.py runtime/bp33_civilian_employment_supervisor.py runtime/bp33_civilian_requisition_matcher.py runtime/bp33_civilian_candidate_profiles.py runtime/simulation_director.py runtime/application.py runtime/player_commands.py runtime/player_interface.py
       - name: Run BP33 domain and player tests
-        run: python -m unittest tests.pkg001.test_bp33_human_resources tests.pkg001.test_bp33_player_interface tests.test_bp33_civilian_employment tests.test_bp33_civilian_employment_store tests.test_bp33_civilian_employment_service tests.test_bp33_civilian_employment_postgres tests.test_bp33_civilian_employment_supervisor tests.test_bp33_civilian_requisition_matcher tests.pkg001.test_simulation_director tests.pkg001.test_player_application -v
+        run: python -m unittest tests.pkg001.test_bp33_human_resources tests.pkg001.test_bp33_player_interface tests.test_bp33_civilian_employment tests.test_bp33_civilian_employment_store tests.test_bp33_civilian_employment_service tests.test_bp33_civilian_employment_postgres tests.test_bp33_civilian_employment_supervisor tests.test_bp33_civilian_requisition_matcher tests.test_bp33_civilian_candidate_profiles tests.pkg001.test_simulation_director tests.pkg001.test_player_application -v
