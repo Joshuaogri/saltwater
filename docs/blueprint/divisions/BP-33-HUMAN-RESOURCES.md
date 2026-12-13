@@ -463,3 +463,17 @@ BP33 candidate profiles and the final qualification recheck now exclude any veri
 - Disposable PostgreSQL hiring/schema acceptance: [run 49137964086](https://github.com/Joshuaogri/saltwater/actions/runs/49137964086) — **SUCCESS**. The evidence proposal and all prerequisite schemas were applied only to disposable PostgreSQL.
 
 No production Neon changes were made. This closes the stale-evidence qualification gap in the tested hiring path; it does not complete BP33's full 120-occupation employer coverage or opening-world population materialisation.
+
+
+### Vacancy requirements use the canonical occupation catalogue — 2026-12-13
+
+Removed the separate hard-coded sector-to-skill list from the NPC vacancy generator. Each generated vacancy now takes its required skill IDs directly from the selected occupation's `minimum_skills` in the 120-occupation catalogue. This prevents a vacancy from advertising fewer skills than the catalogue requires for that occupation.
+
+- The existing 15 sector-to-baseline-occupation mappings remain compact and unchanged; this step does not pretend every employer has demand for all 120 occupations.
+- Unit coverage checks every one of the 15 mapped roles and confirms its vacancy carries the full catalogue minimum-skill set.
+- The disposable PostgreSQL vacancy acceptance now checks the persisted, canonicalised skill array as well as the occupation, career level, schedule, hours and NPC Director provenance.
+- [BP33 disposable PostgreSQL acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49138784935): **SUCCESS**; actual BP04 business and schedule produced one persisted vacancy with all four catalogue-required retail skills. A repeated cycle did not create a duplicate.
+- [Saltwater fast feedback](https://github.com/Joshuaogri/saltwater/actions/runs/49138785133): **SUCCESS**.
+- [BP11 disposable PostgreSQL acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49138785335): **SUCCESS**.
+
+This is a catalogue-consistency improvement, not full employer-to-occupation coverage. Sector-to-specific-role matching still uses one conservative baseline role per sector until canonical employer activity data supports more specific role demand. No production Neon changes were made.
