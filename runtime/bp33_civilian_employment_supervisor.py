@@ -59,11 +59,16 @@ class BP33CivilianEmploymentSupervisor:
             raise BP33CivilianEmploymentSupervisorError(
                 "Hiring queue cannot override the NPC Director identity"
             )
+        # Requisition identity belongs to the hiring queue/lifecycle boundary,
+        # not to the employment-start service. Keep it on the original candidate
+        # for the post-persistence vacancy-completion callback.
+        service_payload = dict(payload)
+        service_payload.pop("requisition_id", None)
         try:
             result = self._service.assign_npc(
                 actor_kind="npc_director",
                 actor_ref=self._actor_ref,
-                **payload,
+                **service_payload,
             )
         except Exception as exc:
             raise BP33CivilianEmploymentSupervisorError(
