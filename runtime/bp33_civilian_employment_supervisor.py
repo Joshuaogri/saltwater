@@ -19,6 +19,7 @@ class BP33CivilianEmploymentSupervisor:
         employment_service: Any,
         next_assignment: Callable[..., Mapping[str, Any] | None],
         director_actor_ref: str,
+        complete_assignment: Callable[..., Any] | None = None,
     ) -> None:
         if not callable(getattr(employment_service, "assign_npc", None)):
             raise TypeError("employment_service must expose assign_npc")
@@ -32,7 +33,10 @@ class BP33CivilianEmploymentSupervisor:
             raise ValueError("a canonical NPC Director actor reference is required")
         self._service = employment_service
         self._next_assignment = next_assignment
+        if complete_assignment is not None and not callable(complete_assignment):
+            raise TypeError("complete_assignment must be callable when supplied")
         self._actor_ref = director_actor_ref
+        self._complete_assignment = complete_assignment
 
     def run_cycle(self, *, world_tick: int) -> dict[str, Any]:
         if type(world_tick) is not int or world_tick < 0:
@@ -65,6 +69,13 @@ class BP33CivilianEmploymentSupervisor:
             raise BP33CivilianEmploymentSupervisorError(
                 "Civilian NPC assignment was rejected or could not be persisted"
             ) from exc
+        if self._complete_assignment is not None:
+            try:
+                self._complete_assignment(candidate=candidate, result=result, world_tick=world_tick)
+            except Exception as exc:
+                raise BP33CivilianEmploymentSupervisorError(
+                    "Employment was persisted but its vacancy could not be closed; retry is safe"
+                ) from exc
         return {
             "world_tick": world_tick,
             "status": "assigned",
