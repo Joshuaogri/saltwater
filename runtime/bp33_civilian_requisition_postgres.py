@@ -84,7 +84,7 @@ class PostgresBP33CivilianQualificationVerifier:
         SELECT count(DISTINCT evidence.qualification_ref)
         FROM sw_hr.civilian_candidate_evidence evidence
         CROSS JOIN sw_runtime.state runtime
-        WHERE runtime.singleton = true
+        WHERE runtime.singleton = 1
           AND evidence.person_id = %s
           AND evidence.occupation_id = %s
           AND evidence.evidence_kind = 'qualification'
