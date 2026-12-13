@@ -322,3 +322,17 @@ Connected the existing roster store to the text-first player interface through a
 GitHub Actions run `49125921584` passed compilation and the focused BP33/player suite: **165 tests passed in 0.084 seconds**.
 
 **Remaining integration:** the Simulation Director still needs a small authorised roster-planning hook to submit NPC-created explicit shifts through the controlled writer. The player command is read-only; players cannot create or alter NPC schedules. Proposal 0289 remains unapplied to Neon.
+
+### Player roster inspection composition
+
+The existing PostgreSQL player application now composes `PostgresCivilianRosterStore` using only the separately supplied BP33 restricted read connection. The player command receives the reader adapter; it does not receive the command connection or a shift-writing capability.
+
+- Player command: `hr roster <employment-ref> <simulation-tick>`.
+- BP42 checks are required for both the BP33 roster-read purpose and the named employment record before the store is called.
+- Results are limited to shifts effective at the requested simulation tick and are displayed Monday–Sunday in Saltwater local simulation time.
+- If BP33's restricted read connection is not configured, the command reports that the reader is unavailable; it does not silently fall back to unrestricted access.
+- Composition test confirms the player reader uses the restricted read connection while the existing NPC hiring supervisor retains the separate command connection.
+
+GitHub Actions run `49126163147` passed compilation and the focused BP33/player suite: **166 tests passed in 0.095 seconds**.
+
+**Remaining boundary:** no NPC shift-creation cycle has been enabled. The NPC Director still needs a trusted source of explicit shift plans grounded in employer opening hours, contract hours and staffing demand. No shift times are fabricated from generic templates. Proposal 0289 remains unapplied to Neon.
