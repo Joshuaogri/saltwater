@@ -394,3 +394,14 @@ The disposable PostgreSQL acceptance was extended to exercise `PostgresCivilianR
 Strengthened `tests/pkg001/test_player_application.py`: the application composition test now constructs the actual `create_postgres_bp33_civilian_roster_plan_provider(read_connect)` adapter rather than passing a mock provider. It verifies the application passes that real provider callable into the BP33 roster supervisor, gives the supervisor the separate command connection for writes, and attaches the supervisor to the existing shared Simulation Director. Composition remains lazy; the read connection is not opened during application construction.
 
 GitHub Actions run [49130752749](https://github.com/Joshuaogri/saltwater/actions/runs/49130752749) passed the complete BP33 focused suite: **207 tests passed in 0.071 seconds**. This closes the code-level application-composition test gap. It does not enable production roster generation: host configuration and proposal installation remain explicit deployment gates, and Neon remains untouched.
+
+
+### BP04 organisation operating-hours bridge — 2026-12-13
+
+Added proposal `db/proposals/0290_bp04_organisation_operating_schedules.sql` and extended the existing read-only BP33 PostgreSQL roster adapter to resolve organisation-employed civilians. The new BP04 register stores one explicit weekly schedule per organisation/day with effective ticks, operating status, open/closed state, whole-day opening/closing times and source provenance.
+
+The BP33 reader now selects either the existing BP04 business schedule or the new organisation schedule based on the canonical employment employer reference. Both paths feed the same deterministic planner and existing roster supervisor; no second planner or roster writer was introduced. Missing/inactive status, missing hours, invalid times and malformed records still fail closed. Organisation-level hours are only a planning constraint; they are not treated as facility-specific hours, approved staffing demand or actual individual shifts.
+
+Added fake-reader coverage for organisation employment and updated the disposable PostgreSQL fixture to create an organisation, its explicit weekly schedule and a BP33 organisation employment record. The disposable PostgreSQL workflow applies proposal 0290 only in its temporary database before exercising the full reader and overlap checks.
+
+**Deployment boundary:** proposal 0290 is a GitHub proposal, not a production migration. It has not been applied to Neon. Business schedule support remains unchanged. 
