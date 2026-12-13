@@ -42,6 +42,36 @@ class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
         self.assertEqual(result["start_tick"], 25)
         self.assertEqual(result["idempotency_key"], "bp33:hire:REQ-RET-001:1")
 
+    def test_equal_fit_candidates_rotate_by_simulation_tick(self):
+        candidates = [
+            {"person_ref": "9", "years_experience": 1,
+             "skill_ids": ["communication", "customer_service"]},
+            {"person_ref": "2", "years_experience": 1,
+             "skill_ids": ["communication", "customer_service"]},
+            {"person_ref": "5", "years_experience": 1,
+             "skill_ids": ["communication", "customer_service"]},
+        ]
+        matcher = self.matcher(candidates)
+        self.assertEqual(matcher.next_assignment(world_tick=0)["person_ref"], "2")
+        self.assertEqual(matcher.next_assignment(world_tick=1)["person_ref"], "5")
+        self.assertEqual(matcher.next_assignment(world_tick=2)["person_ref"], "9")
+        self.assertEqual(matcher.next_assignment(world_tick=3)["person_ref"], "2")
+        # Replaying the same tick produces the same candidate and idempotency key.
+        first = matcher.next_assignment(world_tick=1)
+        replay = matcher.next_assignment(world_tick=1)
+        self.assertEqual(first, replay)
+
+    def test_best_fit_experience_cohort_takes_priority_over_rotation(self):
+        candidates = [
+            {"person_ref": "1", "years_experience": 4,
+             "skill_ids": ["communication", "customer_service"]},
+            {"person_ref": "2", "years_experience": 0,
+             "skill_ids": ["communication", "customer_service"]},
+        ]
+        matcher = self.matcher(candidates)
+        self.assertEqual(matcher.next_assignment(world_tick=0)["person_ref"], "2")
+        self.assertEqual(matcher.next_assignment(world_tick=999)["person_ref"], "2")
+
     def test_qualification_verifier_receives_numeric_bp03_person_id(self):
         calls = []
         matcher = self.matcher(
