@@ -4,6 +4,8 @@ from contextlib import contextmanager
 from runtime.bp33_civilian_employment import OCCUPATION_BY_ID
 from runtime.bp33_civilian_vacancy_generator import (
     SECTOR_ROLE,
+    ACTIVITY_ROLE_RULES,
+    occupation_for_business_activity,
     BP33VacancyPlanningError,
     PostgresBP33CivilianVacancyGenerator,
     plan_civilian_vacancy,
@@ -15,6 +17,7 @@ def employer(**overrides):
     value = {
         "business_id": "SWBIZ-000001",
         "sector": "retail_trade",
+        "primary_activity": "supermarket grocery retail",
         "business_status": "active",
         "establishment_id": "SWEST-000001",
         "staff_shift_patterns": ("single_or_split_day", "weekday"),
@@ -84,6 +87,26 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
                     set(result["skill_ids"])
                 ))
 
+
+    def test_primary_activity_selects_specific_occupation_within_same_sector(self):
+        self.assertEqual(occupation_for_business_activity(
+            "restaurant and catering services", "retail_trade"), "OCC-RET-004")
+        self.assertEqual(occupation_for_business_activity(
+            "hair salon services", "retail_trade"), "OCC-RET-009")
+        self.assertEqual(occupation_for_business_activity(
+            "pharmacy and medicine dispensing", "health_wellness"), "OCC-HEA-004")
+
+    def test_unknown_activity_uses_safe_existing_sector_default(self):
+        self.assertEqual(occupation_for_business_activity(
+            "unclassified local enterprise", "retail_trade"), SECTOR_ROLE["retail_trade"])
+        self.assertIsNone(occupation_for_business_activity(
+            "unclassified local enterprise", "unknown"))
+
+    def test_activity_rules_only_reference_existing_catalogue_occupations(self):
+        self.assertGreaterEqual(len(ACTIVITY_ROLE_RULES), 100)
+        for _, occupation_id in ACTIVITY_ROLE_RULES:
+            self.assertIn(occupation_id, OCCUPATION_BY_ID)
+
     def test_canonical_employee_band_supplies_only_its_minimum_floor(self):
         demand = staffing_demand_from_employee_band(
             employee_band="5-19",
@@ -129,7 +152,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
 
     def test_opens_one_vacancy_through_controlled_writer(self):
         read = Connection([(
-            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
             "1-4", ["single_or_split_day", "weekday"], 0, 0,
         )])
         command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
@@ -147,6 +170,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
         self.assertIn("sw_property.business_daily_schedule", read.value.query)
         self.assertIn("b.employee_band", read.value.query)
+        self.assertIn("b.primary_activity", read.value.query)
         self.assertNotIn("THEN 8", read.value.query)
         self.assertIn("OFFSET", read.value.query)
         self.assertEqual(read.value.params, (5,))
