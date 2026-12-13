@@ -37,3 +37,5 @@ The MCP endpoint requires `Authorization: Bearer <MCP_BRIDGE_TOKEN>`. The health
 - Upstream credentials and session tokens are never returned to the MCP client.
 - The first command can be slower if the free Render API has spun down and needs to wake.
 - No scheduled keep-alive requests are used.
+
+<!-- Cloudflare rebuild trigger: 2026-12-13 -->
