@@ -103,7 +103,7 @@ class BP33CivilianEmploymentService:
         skills = tuple(skill_ids)
         qualifications = tuple(qualification_refs)
         if not self._verify_qualifications(person.person_id, occupation_id, qualifications):
-            raise CivilianHiringError("BP32 qualification verification failed.")
+            raise CivilianHiringError("BP33 civilian qualification verification failed.")
 
         try:
             candidate = create_assignment(
