@@ -8,8 +8,6 @@ on:
       - "db/migrations/**"
       - "scripts/migrate.py"
       - "tests/database/**"
-      - "db/proposals/0285_bp33_civilian_assignment_attributes.sql"
-      - "tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql"
       - ".github/workflows/database-validation.yml"
   pull_request:
     paths:
@@ -195,9 +193,3 @@ jobs:
         run: python -m unittest discover -s tests/database -v
       - name: Run Python runtime-kernel tests
         run: python -m unittest discover -s tests/pkg001 -p "test_runtime_kernel.py" -v
-      - name: Apply BP33 civilian assignment extension to disposable PostgreSQL only
-        env:
-          PGPASSWORD: test-only-password
-        run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0285_bp33_civilian_assignment_attributes.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql
