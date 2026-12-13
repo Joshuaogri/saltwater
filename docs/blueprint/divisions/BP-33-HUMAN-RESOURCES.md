@@ -336,3 +336,17 @@ The existing PostgreSQL player application now composes `PostgresCivilianRosterS
 GitHub Actions run `49126163147` passed compilation and the focused BP33/player suite: **166 tests passed in 0.095 seconds**.
 
 **Remaining boundary:** no NPC shift-creation cycle has been enabled. The NPC Director still needs a trusted source of explicit shift plans grounded in employer opening hours, contract hours and staffing demand. No shift times are fabricated from generic templates. Proposal 0289 remains unapplied to Neon.
+
+### NPC Director explicit civilian roster workflow
+
+Added `runtime/bp33_civilian_roster_supervisor.py` and composed it as an optional supervisor in the shared Simulation Director.
+
+- The provider must return an existing `EmploymentAssignment` plus explicit `WeeklyShift` entries, source reference, evidence class and idempotency-key prefix. It may return no plan; the Director then records nothing.
+- The supervisor processes at most one complete roster plan per simulation cycle. It rejects backdated shifts, invalid or inactive assignments, invalid slots, internal overlaps and hours above the employee's contracted weekly total.
+- BP42 authorizes the simulation-cycle activity and the specific employment roster write. The Director identity and recorded simulation tick are fixed by the trusted supervisor; the provider cannot spoof them.
+- `PostgresCivilianRosterStore.record_roster` writes every slot through the controlled database function on one connection/transaction. Any rejected slot aborts the complete roster write. The database remains the final authority for cross-employer conflicts and active employment.
+- The application accepts an optional trusted `civilian_roster_plan_provider`. It is intentionally not enabled by default: no provider is allowed to infer real shift times from generic templates or fabricate employer hours/demand.
+
+GitHub Actions run `49126797979` passed compilation and the focused BP33/player suite: **179 tests passed in 0.089 seconds**.
+
+**Status:** NPC Director roster workflow and application composition are implemented and tested. Actual automatic plan supply remains gated on a trusted provider backed by authoritative employer operating hours, approved staffing demand and the employee's contract. No Neon migration or production data was applied; proposal 0289 remains GitHub-only.
