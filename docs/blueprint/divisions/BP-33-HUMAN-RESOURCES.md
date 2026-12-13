@@ -359,3 +359,19 @@ Added `runtime/bp33_civilian_roster_plan_provider.py`, a small adapter between t
 The adapter performs no SQL, opens no database connections, creates no staffing demand, and invents no operating hours or shift times. Missing hours or a non-fixed template produce no plan; malformed or unavailable canonical data fails closed. The trusted host must still provide the read callbacks using the restricted database role. It is not enabled by default and is not a claim of live roster generation.
 
 Focused GitHub Actions verification includes the adapter's fail-closed and deterministic-plan tests. Proposals 0019, 0285 and 0289 remain unapplied to production Neon; no production database changes were made.
+
+
+### Read-only PostgreSQL roster source adapter — 2026-12-13
+
+Added `runtime/bp33_civilian_roster_postgres.py` to supply the existing roster plan provider from canonical records without requiring the host to write SQL callbacks.
+
+- Selects one active civilian employment that has no current/future weekly roster, joined to its canonical BP03 person and BP04 business.
+- Reads effective-dated BP04 business opening hours from `sw_property.business_daily_schedule`; closed days are not treated as open, and missing or malformed opening times fail closed.
+- Reads all current/future effective BP33 shifts for that person across employers so the planner can reject conflicts.
+- Uses only parameter-bound SELECT statements and a trusted connection factory; it creates no employment, staffing demand, shifts or other records.
+- Organisation employers are deliberately not auto-scheduled until a matching BP04 organisation operating-hours reader exists.
+- The existing application's optional `civilian_roster_plan_provider` can receive this adapter; it remains opt-in and does not enable production scheduling by itself.
+
+Added focused fake-connection tests for employment selection, schedule mapping, employee-wide conflict reads, inactive employer preservation, malformed data and safe database errors. The BP33 focused workflow now compiles and runs these tests.
+
+**Boundary:** this adapter requires the BP03/BP04/BP33 schema chain and proposals 0285/0289 to be installed in the target database. It is not connected to the production Neon branch, and no Neon schema or data has been changed. Employer opening hours constrain possible shift times; they do not establish approved staffing demand or prove an individual employee's actual work pattern.
