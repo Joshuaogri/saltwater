@@ -212,17 +212,17 @@ def saltwater_command(command_text: str) -> str:
     if not isinstance(command_text, str) or not command_text.strip() or len(command_text) > 256:
         return "Command rejected: enter one valid Saltwater command."
     try:
+        command = HostCommandRequest(command_text)
         session = _issue_player_session()
         context = TrustedHostContext(
             host_session_ref=session.credential,
             expires_at=datetime.now(timezone.utc) + timedelta(minutes=2),
         )
-        result = _adapter().execute(
-            context,
-            HostCommandRequest(command_text),
-        )
+        result = _adapter().execute(context, command)
         prefix = "Saltwater: " if result.ok else "Command rejected: "
         return prefix + str(result.message)
+    except ValueError:
+        return "Command rejected: enter one supported Saltwater command."
     except Exception:
         return "Command unavailable."
 
