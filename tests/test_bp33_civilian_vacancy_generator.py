@@ -103,7 +103,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             "unclassified local enterprise", "unknown"))
 
     def test_activity_rules_only_reference_existing_catalogue_occupations(self):
-        self.assertGreaterEqual(len(ACTIVITY_ROLE_RULES), 100)
+        self.assertEqual(len(ACTIVITY_ROLE_RULES), 120)
         for _, occupation_id in ACTIVITY_ROLE_RULES:
             self.assertIn(occupation_id, OCCUPATION_BY_ID)
 
