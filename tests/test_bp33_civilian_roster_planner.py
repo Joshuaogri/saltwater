@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from runtime.bp33_civilian_employment import OCCUPATION_BY_ID, create_assignment
 from runtime.bp33_civilian_roster import WeeklyShift, RosterError
@@ -10,7 +11,7 @@ from runtime.bp33_civilian_roster_planner import (
 
 def employment(*, template="standard_day", hours=40, status="active", start_tick=0):
     occupation = OCCUPATION_BY_ID["OCC-RET-001"]
-    return create_assignment(
+    result = create_assignment(
         assignment_id="EMP-ROSTER-1",
         person_ref="NPC-101",
         employer_ref="SWBIZ-1",
@@ -23,6 +24,7 @@ def employment(*, template="standard_day", hours=40, status="active", start_tick
         weekly_hours=hours,
         start_tick=start_tick,
     )
+    return replace(result, status=status)
 
 
 def weekdays(open_minute=480, close_minute=1080):
