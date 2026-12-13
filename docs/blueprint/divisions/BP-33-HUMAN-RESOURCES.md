@@ -505,3 +505,5 @@ Implemented a compact staffing-position calculation in `runtime/bp33_civilian_va
 
 No new tables, employer records, civilian identities or guessed sector-wide staffing totals were added. No production Neon changes. Full-population employment allocation remains separate.
 
+The bounded vacancy-generation cycle also returns a staffing-position row for every employer in the current 100-employer batch, plus aggregate totals for that batch. Each row reports target, active assigned staff, open vacancies and remaining need. This is a live read/calculation over the existing BP04/BP33 records; it does not claim a full-city result when the cycle is processing only one batch.
+
