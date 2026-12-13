@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hmac
 import os
+from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
 from threading import Lock
@@ -17,6 +18,7 @@ import psycopg
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from mcp.server.fastmcp import FastMCP
 
 from runtime.player_activation import PostgresPlayerActivationService
 from runtime.player_command_runtime import PostgresPlayerCommandRuntime, PostgresPlayerContextResolver
@@ -166,7 +168,72 @@ def _adapter() -> TrustedPlayerHostAdapter:
     return TrustedPlayerHostAdapter(_BearerCredentialProvider(), runtime)
 
 
-app = FastAPI(title="Saltwater Player API", docs_url=None, redoc_url=None)
+def _issue_player_session():
+    """Issue a normal game session for the one configured Saltwater player."""
+    player_id = UUID(_required("SALTWATER_PLAYER_ID"))
+    principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT person_id
+                FROM sw_player.identity_binding
+                WHERE player_id=%s AND principal_id=%s
+                """,
+                (player_id, principal_id),
+            )
+            binding = cur.fetchone()
+
+    if binding is None:
+        return PostgresPlayerActivationService(_connect).activate(
+            principal_id, player_id
+        ).session
+    return PostgresSessionLifecycle(_connect).issue(
+        principal_id, active_person_id=int(binding[0])
+    )
+
+
+mcp_server = FastMCP(
+    "Saltwater Player Bridge",
+    stateless_http=True,
+    json_response=True,
+)
+
+
+@mcp_server.tool(
+    name="saltwater_command",
+    description=(
+        "Execute one Saltwater player command through the existing authenticated "
+        "player runtime. Commands are limited to the configured player and retain "
+        "the game's normal authorization and audit checks."
+    ),
+)
+def saltwater_command(command_text: str) -> str:
+    if not isinstance(command_text, str) or not command_text.strip() or len(command_text) > 256:
+        return "Command rejected: enter one valid Saltwater command."
+    try:
+        session = _issue_player_session()
+        context = TrustedHostContext(
+            host_session_ref=session.credential,
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=2),
+        )
+        result = _adapter().execute(
+            context,
+            HostCommandRequest(command_text),
+        )
+        prefix = "Saltwater: " if result.ok else "Command rejected: "
+        return prefix + str(result.message)
+    except Exception:
+        return "Command unavailable."
+
+
+@asynccontextmanager
+async def _app_lifespan(_app):
+    async with mcp_server.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Saltwater Player API", docs_url=None, redoc_url=None, lifespan=_app_lifespan)
 allowed_origin = os.environ.get(
     "SALTWATER_ALLOWED_ORIGIN", "https://joshuaogri.github.io"
 ).strip()
@@ -179,6 +246,9 @@ app.add_middleware(
 )
 
 
+app.mount("/mcp", mcp_server.streamable_http_app())
+
+
 @app.middleware("http")
 async def no_store_headers(request, call_next):
     response = await call_next(request)
@@ -186,6 +256,32 @@ async def no_store_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
+
+
+@app.middleware("http")
+async def authenticate_mcp_bridge(request, call_next):
+    if request.url.path == "/mcp" or request.url.path.startswith("/mcp/"):
+        client_key = request.client.host if request.client else "unknown-client"
+        permitted, retry_after = player_sign_in_limiter.check(f"mcp:{client_key}")
+        if not permitted:
+            return Response(
+                content="MCP sign-in temporarily limited.",
+                status_code=429,
+                headers={"Retry-After": str(retry_after)},
+            )
+        authorization = request.headers.get("authorization", "")
+        supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
+        try:
+            expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
+        except RuntimeError:
+            return Response(content="Player bridge unavailable.", status_code=503)
+        if len(expected) < 13:
+            return Response(content="Player bridge unavailable.", status_code=503)
+        if not supplied or not hmac.compare_digest(supplied, expected):
+            player_sign_in_limiter.record_failure(f"mcp:{client_key}")
+            return Response(content="Player bridge sign-in failed.", status_code=401)
+        player_sign_in_limiter.reset(f"mcp:{client_key}")
+    return await call_next(request)
 
 
 @app.get("/health")
