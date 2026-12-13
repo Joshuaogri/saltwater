@@ -45,6 +45,10 @@ def main() -> None:
         1: (540, 1020), 2: (540, 1020), 3: (540, 1020),
         4: (540, 1020), 5: (540, 1020),
     }
+    # The second Monday schedule version becomes effective at tick 20;
+    # the earlier version remains the correct result at tick 12.
+    later_snapshot = port(world_tick=20)
+    assert later_snapshot["employer_operating_hours"][1] == (600, 960)
     assert len(snapshot["existing_shifts"]) == 5
     assert all(
         shift.person_ref == assignment.person_ref
