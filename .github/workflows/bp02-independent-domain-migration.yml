@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/bp02-independent-domain-migration.yml"
       - "db/domain-migrations/bp02/**"
+      - "db/migrations/0001_foundation.sql"
+      - "db/migrations/0040_game_execution_roles.sql"
+      - "db/migrations/0041_runtime_population_foundation.sql"
       - "scripts/migrate_bp02.py"
       - "runtime/bp02_operational_geography_package.py"
       - "runtime/bp02_operational_geography_importer.py"
@@ -80,7 +83,8 @@ jobs:
           echo "database_bytes_after_bp02_schema=$after_schema"
           echo "bp02_schema_growth_bytes=$((after_schema-BP02_BASELINE))"
           psql -X -v ON_ERROR_STOP=1 -c "SELECT version,migration_name,checksum_sha256 FROM sw_geo.bp02_schema_migration;"
-          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_ops.schema_migration') IS NULL;")" = "t"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_ops.schema_migration;")" = "1"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT version FROM sw_ops.schema_migration;")" = "1"
       - name: Import accepted operational geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Import and measure archive payload
@@ -92,11 +96,31 @@ jobs:
           echo "database_bytes_after_archive=$after"
           echo "bp02_archive_insert_growth_bytes=$((after-before))"
           psql -X -v ON_ERROR_STOP=1 -f tests/pkg001/bp02_geography_archive_acceptance.sql
-      - name: Create disposable spatial/runtime foundation fixture
-        run: psql -X -v ON_ERROR_STOP=1 -f tests/pkg001/bp02_runtime_identity_bridge_foundation.sql
+      - name: Apply the exact existing global foundation migrations in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          before=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          psql -X -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -X -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
+          psql -X -v ON_ERROR_STOP=1 -f db/migrations/0041_runtime_population_foundation.sql
+          after=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_before_exact_foundation=$before"
+          echo "database_bytes_after_exact_foundation=$after"
+          echo "exact_foundation_growth_bytes=$((after-before))"
+          echo "exact_foundation_growth_mb=$(awk "BEGIN {printf \"%.3f\", ($after-$before)/1000000}")"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_runtime.state WHERE singleton=1 AND state=0 AND player_present=false AND bootstrap_open=true;")" = "1"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_geo.entity WHERE entity_code='saltwater-city' AND kind=2;")" = "1"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.simulation_event;")" = "0"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.event_type;")" = "13"
       - name: Apply BP02 runtime identity bridge
         run: |
+          before=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          after=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_before_identity_bridge=$before"
+          echo "database_bytes_after_identity_bridge=$after"
+          echo "identity_bridge_growth_bytes=$((after-before))"
+          echo "identity_bridge_growth_mb=$(awk "BEGIN {printf \"%.3f\", ($after-$before)/1000000}")"
           psql -X -v ON_ERROR_STOP=1 -c "SELECT count(*) AS identity_map_rows FROM sw_runtime.bp02_identity_map;"
           test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_runtime.bp02_identity_map;")" = "4914"
           test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT sw_runtime.resolve_bp02_location('bp02:bp02_district:SW-D01') IS NOT NULL;")" = "t"
