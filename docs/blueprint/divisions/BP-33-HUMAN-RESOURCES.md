@@ -369,7 +369,7 @@ Added `runtime/bp33_civilian_roster_postgres.py` to supply the existing roster p
 - Reads effective-dated BP04 business opening hours from `sw_property.business_daily_schedule`; closed days are not treated as open, and missing or malformed opening times fail closed.
 - Reads all current/future effective BP33 shifts for that person across employers so the planner can reject conflicts.
 - Uses only parameter-bound SELECT statements and a trusted connection factory; it creates no employment, staffing demand, shifts or other records.
-- Organisation employers are deliberately not auto-scheduled until a matching BP04 organisation operating-hours reader exists.
+- Organisation employers can use the BP04 organisation-level weekly operating-hours proposal through the read-only BP33 adapter. The proposal remains GitHub-only until separately authorised for production.
 - The existing application's optional `civilian_roster_plan_provider` can receive this adapter; it remains opt-in and does not enable production scheduling by itself.
 
 Added focused fake-connection tests for employment selection, schedule mapping, employee-wide conflict reads, inactive employer preservation, malformed data and safe database errors. The BP33 focused workflow now compiles and runs these tests.
@@ -400,7 +400,7 @@ GitHub Actions run [49130752749](https://github.com/Joshuaogri/saltwater/actions
 
 Added proposal `db/proposals/0290_bp04_organisation_operating_schedules.sql` and extended the existing read-only BP33 PostgreSQL roster adapter to resolve organisation-employed civilians. The new BP04 register stores one explicit weekly schedule per organisation/day with effective ticks, operating status, open/closed state, whole-day opening/closing times and source provenance.
 
-The BP33 reader now selects either the existing BP04 business schedule or the new organisation schedule based on the canonical employment employer reference. Both paths feed the same deterministic planner and existing roster supervisor; no second planner or roster writer was introduced. Missing/inactive status, missing hours, invalid times and malformed records still fail closed. Organisation-level hours are only a planning constraint; they are not treated as facility-specific hours, approved staffing demand or actual individual shifts.
+The BP33 reader now selects either the existing BP04 business schedule or the BP04 organisation-level schedule based on the canonical employment employer reference. Proposal 0290 is tested on disposable PostgreSQL only. Its effective-dated uniqueness permits a new weekly schedule version, while the reader fails closed if overlapping effective rows produce duplicate weekdays. Both paths feed the same deterministic planner and existing roster supervisor; no second planner or roster writer was introduced. Missing/inactive status, missing hours, invalid times and malformed records still fail closed. Organisation-level hours are only a planning constraint; they are not treated as facility-specific hours, approved staffing demand or actual individual shifts.
 
 Added fake-reader coverage for organisation employment and updated the disposable PostgreSQL fixture to create an organisation, its explicit weekly schedule and a BP33 organisation employment record. The disposable PostgreSQL workflow applies proposal 0290 only in its temporary database before exercising the full reader and overlap checks.
 
