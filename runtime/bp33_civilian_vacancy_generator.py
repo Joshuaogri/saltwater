@@ -11,8 +11,7 @@ from typing import Any, Callable, Mapping
 
 from runtime.bp33_civilian_employment import OCCUPATION_BY_ID
 
-# One suitable baseline role per BP04 business sector. Specific roles can be
-# added later from primary_activity without changing the staffing engine.
+# Safe sector defaults preserve existing employers with missing activity data.
 SECTOR_ROLE = {
     "retail_trade": "OCC-RET-001",
     "food_hospitality": "OCC-RET-004",
@@ -30,6 +29,123 @@ SECTOR_ROLE = {
     "food_production": "OCC-FOD-001",
     "wholesale_trade": "OCC-TRA-009",
 }
+
+# Specific BP04 primary_activity text takes precedence over the broad sector.
+# Ordered rules keep matching transparent; unfamiliar activity uses SECTOR_ROLE.
+ACTIVITY_ROLE_RULES = (
+    (("supermarket", "grocery", "convenience store", "retail shop", "department store"), "OCC-RET-001"),
+    (("shop management", "retail management", "store management"), "OCC-RET-002"),
+    (("cashier", "checkout", "point of sale"), "OCC-RET-003"),
+    (("restaurant", "catering", "food service", "commercial kitchen", "cafe"), "OCC-RET-004"),
+    (("waiter", "waiting staff", "table service", "bar service"), "OCC-RET-005"),
+    (("hotel reception", "guest reception", "front desk"), "OCC-RET-006"),
+    (("hotel management", "hotel operation", "lodging"), "OCC-RET-007"),
+    (("housekeeping", "hotel cleaning", "accommodation cleaning"), "OCC-RET-008"),
+    (("hairdresser", "hair salon", "barber", "beauty salon"), "OCC-RET-009"),
+    (("customer contact centre", "call centre", "customer support"), "OCC-RET-010"),
+    (("general practice", "medical clinic", "hospital", "primary healthcare"), "OCC-HEA-001"),
+    (("nursing", "nurse", "ward care"), "OCC-HEA-002"),
+    (("midwifery", "maternity care"), "OCC-HEA-003"),
+    (("pharmacy", "pharmaceutical dispensing"), "OCC-HEA-004"),
+    (("dental", "dentist"), "OCC-HEA-005"),
+    (("medical laboratory", "clinical laboratory", "diagnostic laboratory"), "OCC-HEA-006"),
+    (("radiology", "medical imaging", "radiography"), "OCC-HEA-007"),
+    (("physiotherapy", "physical rehabilitation"), "OCC-HEA-008"),
+    (("social work", "community support services"), "OCC-HEA-009"),
+    (("residential care", "care home", "home care", "care assistant"), "OCC-HEA-010"),
+    (("primary school", "elementary school"), "OCC-EDU-001"),
+    (("secondary school", "high school"), "OCC-EDU-002"),
+    (("university", "higher education", "tertiary education", "lecturing"), "OCC-EDU-003"),
+    (("scientific research", "research institute", "research laboratory"), "OCC-EDU-004"),
+    (("laboratory testing", "laboratory technician"), "OCC-EDU-005"),
+    (("school administration", "education administration"), "OCC-EDU-006"),
+    (("library", "librarian", "information services"), "OCC-EDU-007"),
+    (("vocational training", "skills training", "technical training"), "OCC-EDU-008"),
+    (("student counselling", "education counselling"), "OCC-EDU-009"),
+    (("research assistance", "research support"), "OCC-EDU-010"),
+    (("port operations", "port terminal", "harbour operations"), "OCC-MAR-001"),
+    (("ship operation", "shipping vessel", "vessel command"), "OCC-MAR-002"),
+    (("deck operations", "marine navigation"), "OCC-MAR-003"),
+    (("marine engineering", "ship engine"), "OCC-MAR-004"),
+    (("cargo surveying", "cargo inspection"), "OCC-MAR-005"),
+    (("ship agency", "vessel agency"), "OCC-MAR-006"),
+    (("stevedoring", "cargo loading", "dock labour"), "OCC-MAR-007"),
+    (("customs brokerage", "customs clearance"), "OCC-MAR-008"),
+    (("vessel traffic", "port traffic control"), "OCC-MAR-009"),
+    (("marine safety inspection", "port safety inspection"), "OCC-MAR-010"),
+    (("bus passenger transport", "bus operator", "public bus"), "OCC-TRA-001"),
+    (("taxi", "private hire", "ride service"), "OCC-TRA-002"),
+    (("road freight", "truck transport", "haulage"), "OCC-TRA-003"),
+    (("rail transport", "train operation"), "OCC-TRA-004"),
+    (("fleet management", "vehicle fleet"), "OCC-TRA-005"),
+    (("logistics coordination", "supply chain coordination"), "OCC-TRA-006"),
+    (("warehouse", "storage and distribution"), "OCC-TRA-007"),
+    (("dispatch centre", "transport dispatch"), "OCC-TRA-008"),
+    (("freight forwarding", "freight brokerage"), "OCC-TRA-009"),
+    (("vehicle repair", "motor mechanic", "automotive maintenance"), "OCC-TRA-010"),
+    (("architecture", "architectural design"), "OCC-CON-001"),
+    (("civil engineering", "infrastructure engineering"), "OCC-CON-002"),
+    (("quantity surveying", "construction cost consultancy"), "OCC-CON-003"),
+    (("electrical installation", "electrician", "electrical contracting"), "OCC-CON-004"),
+    (("plumbing", "plumber"), "OCC-CON-005"),
+    (("carpentry", "joinery"), "OCC-CON-006"),
+    (("masonry", "bricklaying", "stonework"), "OCC-CON-007"),
+    (("construction management", "building contractor"), "OCC-CON-008"),
+    (("building inspection", "building control"), "OCC-CON-009"),
+    (("property management", "real estate management"), "OCC-CON-010"),
+    (("mechanical engineering", "industrial machinery engineering"), "OCC-MFG-001"),
+    (("electrical equipment engineering", "industrial electrical engineering"), "OCC-MFG-002"),
+    (("factory supervision", "production management"), "OCC-MFG-003"),
+    (("welding", "metal fabrication"), "OCC-MFG-004"),
+    (("machining", "precision machining"), "OCC-MFG-005"),
+    (("quality assurance", "product testing", "quality control"), "OCC-MFG-006"),
+    (("industrial design", "product design"), "OCC-MFG-007"),
+    (("factory maintenance", "industrial maintenance"), "OCC-MFG-008"),
+    (("manufacturing", "factory production", "assembly line"), "OCC-MFG-009"),
+    (("production planning", "manufacturing supply planning"), "OCC-MFG-010"),
+    (("accounting", "bookkeeping", "accountancy"), "OCC-PRO-001"),
+    (("banking", "bank branch", "deposit services"), "OCC-PRO-002"),
+    (("financial analysis", "investment analysis"), "OCC-PRO-003"),
+    (("legal practice", "law firm", "solicitor", "barrister"), "OCC-PRO-004"),
+    (("paralegal", "legal support"), "OCC-PRO-005"),
+    (("audit", "external assurance", "internal audit"), "OCC-PRO-006"),
+    (("insurance", "underwriting", "insurance claims"), "OCC-PRO-007"),
+    (("human resources", "personnel services", "recruitment agency"), "OCC-PRO-008"),
+    (("management consultancy", "business consulting"), "OCC-PRO-009"),
+    (("company secretarial", "corporate governance services"), "OCC-PRO-010"),
+    (("software development", "software engineering", "application development"), "OCC-TEC-001"),
+    (("systems administration", "server administration"), "OCC-TEC-002"),
+    (("cybersecurity", "information security"), "OCC-TEC-003"),
+    (("data analytics", "data analysis services"), "OCC-TEC-004"),
+    (("telecommunications", "telecom network"), "OCC-TEC-005"),
+    (("network installation", "computer networking"), "OCC-TEC-006"),
+    (("journalism", "news publishing", "news agency"), "OCC-TEC-007"),
+    (("graphic design", "visual communication design"), "OCC-TEC-008"),
+    (("broadcasting", "radio production", "television production"), "OCC-TEC-009"),
+    (("it support", "computer repair", "technical support"), "OCC-TEC-010"),
+    (("agricultural production", "crop farming", "farm operations"), "OCC-FOD-001"),
+    (("farm management", "agricultural estate"), "OCC-FOD-002"),
+    (("fisheries", "fish farming", "aquaculture"), "OCC-FOD-003"),
+    (("food processing", "food technology", "food manufacturing"), "OCC-FOD-004"),
+    (("food safety inspection", "food standards inspection"), "OCC-FOD-005"),
+    (("environmental science", "environmental consultancy"), "OCC-FOD-006"),
+    (("waste collection", "waste management", "recycling"), "OCC-FOD-007"),
+    (("landscaping", "urban horticulture", "parks horticulture"), "OCC-FOD-008"),
+    (("veterinary", "animal health"), "OCC-FOD-009"),
+    (("environmental monitoring", "environmental field services"), "OCC-FOD-010"),
+)
+
+
+def occupation_for_business_activity(primary_activity: Any, sector: str) -> str | None:
+    """Resolve an employer activity to an existing BP33 catalogue occupation."""
+    if isinstance(primary_activity, str):
+        activity = re.sub(r"[^a-z0-9]+", " ", primary_activity.casefold()).strip()
+        for phrases, occupation_id in ACTIVITY_ROLE_RULES:
+            for phrase in phrases:
+                normalized = re.sub(r"[^a-z0-9]+", " ", phrase.casefold()).strip()
+                if normalized in activity:
+                    return occupation_id
+    return SECTOR_ROLE.get(sector)
 
 # BP04 operating generator values are translated to BP33 reusable work patterns.
 SHIFT_TEMPLATE = {
@@ -75,11 +191,12 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         raise BP33VacancyPlanningError("employer profile must be a record")
     business_id = employer.get("business_id")
     sector = employer.get("sector")
+    primary_activity = employer.get("primary_activity")
     if not isinstance(business_id, str) or not business_id.strip():
         raise BP33VacancyPlanningError("existing BP04 business_id is required")
     if employer.get("business_status") != "active":
         return None
-    occupation_id = SECTOR_ROLE.get(sector)
+    occupation_id = occupation_for_business_activity(primary_activity, sector)
     if occupation_id is None:
         return None
     occupation = OCCUPATION_BY_ID[occupation_id]
@@ -135,7 +252,7 @@ class PostgresBP33CivilianVacancyGenerator:
 
     _EMPLOYER_SQL = """
         WITH eligible AS (
-            SELECT b.business_id, b.sector, b.status, b.primary_establishment_id,
+            SELECT b.business_id, b.sector, b.primary_activity, b.status, b.primary_establishment_id,
                    b.employee_band,
                    ARRAY(
                        SELECT DISTINCT s.staff_shift_pattern
@@ -206,13 +323,13 @@ class PostgresBP33CivilianVacancyGenerator:
             return {"status": "idle", "opened": 0, "world_tick": world_tick}
         proposal = None
         for row in rows:
-            if len(row) != 8:
+            if len(row) != 9:
                 raise BP33VacancyPlanningError("staffing profile returned an invalid record")
             employer = {
-                "business_id": row[0], "sector": row[1], "business_status": row[2],
-                "establishment_id": row[3], "employee_band": row[4],
-                "staff_shift_patterns": tuple(row[5] or ()),
-                "active_staff_count": row[6], "open_vacancy_count": row[7],
+                "business_id": row[0], "sector": row[1], "primary_activity": row[2],
+                "business_status": row[3], "establishment_id": row[4], "employee_band": row[5],
+                "staff_shift_patterns": tuple(row[6] or ()),
+                "active_staff_count": row[7], "open_vacancy_count": row[8],
             }
             # BP04 opening hours and shift patterns do not authorise a staffing
             # level. Without an explicit NPC demand source, create no vacancy.
