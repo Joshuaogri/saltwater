@@ -24,12 +24,14 @@ BEGIN
         occupation_id IS NULL OR (
           occupation_id ~ '^OCC-[A-Z]{3}-[0-9]{3}$'
           AND specialisation IS NOT NULL AND length(trim(specialisation)) BETWEEN 1 AND 120
+          AND career_level IS NOT NULL
           AND career_level IN ('entry','junior','experienced','senior','lead')
+          AND schedule_template_id IS NOT NULL
           AND schedule_template_id IN (
             'standard_day','early_shift','late_shift',
             'rotating_shift','part_time','flexible'
           )
-          AND weekly_hours > 0 AND weekly_hours <= 80
+          AND weekly_hours IS NOT NULL AND weekly_hours > 0 AND weekly_hours <= 80
         )
       );
   END IF;
