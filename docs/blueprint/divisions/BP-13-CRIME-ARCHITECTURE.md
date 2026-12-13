@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person and officer is an NPC controlled by the NPC Director.  
-**Status:** COMPLETE — agreed simple classification scope and 100-case acceptance verified; criterion-to-test reconciliation recorded  
+**Status:** COMPLETE — agreed simple classification scope, 100-case acceptance and criterion-to-test reconciliation verified in CI  
 **Production database:** Unchanged; Neon is not used.
 
 ## Purpose
@@ -89,7 +89,7 @@ BP13 acceptance verifies selectable catalogue integrity, NPC Director classifica
 
 The 100 cases are a deterministic classification acceptance fixture, not 100 new BP14 occurrence templates. Existing 1,600 BP14 archetypes remain unchanged.
 
-**Latest verification:** The original fast-feedback run [48209329888](https://github.com/Joshuaogri/saltwater/actions/runs/48209329888) passed the existing 30/30-job suite before the new 100-case test was added. The 100-case acceptance and criterion mapping are now committed on main; a fresh fast-feedback run is required before this completion record is treated as CI-verified. No production Neon activation or write is part of BP13.
+**Latest verification:** Saltwater fast-feedback run [49138888829](https://github.com/Joshuaogri/saltwater/actions/runs/49138888829) passed all 30/30 jobs on commit `51444006e38e619c7aaafe12139af57e6e3e3a51`, including compilation, the focused BP13 crime-classification group and the BP14 crime/hidden-truth regression group. The 100-case BP13 fixture and all ten criterion-to-test mappings are therefore CI-verified at the current main-branch commit. BP11 disposable PostgreSQL acceptance [49138888815](https://github.com/Joshuaogri/saltwater/actions/runs/49138888815) also passed. No production Neon activation or write is part of BP13.
 
 Source references: UNODC, *International Classification of Crime for Statistical Purposes*, Version 1.0 (2015), Part Two, pp. 23–31; UNSD Classification Registry confirms 11 Level 1 sections, 63 Level 2 divisions, 162 Level 3 groups and 229 Level 4 classes. The ICCS is a behavioural statistical classification, not a national legal code. Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
 
