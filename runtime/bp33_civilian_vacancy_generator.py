@@ -7,6 +7,7 @@ people or employers.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Mapping
 
 from runtime.bp33_civilian_employment import OCCUPATION_BY_ID
@@ -64,6 +65,27 @@ class BP33VacancyPlanningError(RuntimeError):
     pass
 
 
+def staffing_demand_from_employee_band(
+    employee_band: str, staff_shift_patterns: tuple[str, ...]
+) -> Mapping[str, Any] | None:
+    """Use the canonical business employee-band floor, never guessed headcounts.
+
+    Only the fixed standard-day template has an explicit 40-hour week. Rotating
+    and flexible patterns remain idle until an employer-specific hours plan exists.
+    """
+    match = re.fullmatch(r"(\\d+)-(\\d+)", employee_band) if isinstance(employee_band, str) else None
+    if match is None:
+        return None
+    floor, ceiling = (int(value) for value in match.groups())
+    if floor < 1 or ceiling < floor:
+        return None
+    if not staff_shift_patterns or any(
+        value not in {"single_or_split_day", "weekday"} for value in staff_shift_patterns
+    ):
+        return None
+    return {"staffing_floor": floor, "approved_weekly_hours": 40}
+
+
 def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> dict[str, Any] | None:
     if type(world_tick) is not int or world_tick < 0:
         raise BP33VacancyPlanningError("world_tick must be a non-negative integer")
@@ -88,9 +110,9 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         # Inconsistent or unknown weekly shift patterns are not guessed.
         return None
     schedule_template_id = next(iter(mapped))
-    staffing_target = employer.get("approved_staffing_target")
+    staffing_target = employer.get("staffing_floor")
     weekly_hours = employer.get("approved_weekly_hours")
-    if type(staffing_target) is not int or staffing_target < 0:
+    if type(staffing_target) is not int or staffing_target < 1:
         return None
     if type(weekly_hours) not in (int, float) or not 0 < weekly_hours <= 80:
         return None
@@ -154,23 +176,6 @@ class PostgresBP33CivilianVacancyGenerator:
                 AND s.valid_to_tick IS NULL
                 AND s.staff_shift_pattern <> 'none'
           )
-          AND (
-              (SELECT count(*) FROM sw_hr.employment e
-               WHERE e.employer_business_id=b.business_id
-                 AND e.employment_status='active')
-              +
-              (SELECT count(*) FROM sw_hr.civilian_requisition r
-               WHERE r.employer_business_id=b.business_id
-                 AND r.requisition_status='open')
-          ) < CASE
-                WHEN EXISTS (SELECT 1 FROM sw_property.business_daily_schedule s
-                             WHERE s.business_id=b.business_id AND s.valid_to_tick IS NULL
-                               AND s.staff_shift_pattern='rotating_24_hour') THEN 8
-                WHEN EXISTS (SELECT 1 FROM sw_property.business_daily_schedule s
-                             WHERE s.business_id=b.business_id AND s.valid_to_tick IS NULL
-                               AND s.staff_shift_pattern IN ('on_call','scheduled')) THEN 2
-                ELSE 3
-              END
         ORDER BY b.business_id
         LIMIT 100
     """
@@ -211,12 +216,13 @@ class PostgresBP33CivilianVacancyGenerator:
             return {"status": "idle", "opened": 0, "world_tick": world_tick}
         proposal = None
         for row in rows:
-            if len(row) != 7:
+            if len(row) != 8:
                 raise BP33VacancyPlanningError("staffing profile returned an invalid record")
             employer = {
                 "business_id": row[0], "sector": row[1], "business_status": row[2],
-                "establishment_id": row[3], "staff_shift_patterns": tuple(row[4] or ()),
-                "active_staff_count": row[5], "open_vacancy_count": row[6],
+                "establishment_id": row[3], "employee_band": row[4],
+                "staff_shift_patterns": tuple(row[5] or ()),
+                "active_staff_count": row[6], "open_vacancy_count": row[7],
             }
             # BP04 opening hours and shift patterns do not authorise a staffing
             # level. Without an explicit NPC demand source, create no vacancy.
@@ -224,7 +230,9 @@ class PostgresBP33CivilianVacancyGenerator:
                 continue
             try:
                 demand = self._staffing_demand_for(
-                    business_id=employer["business_id"], world_tick=world_tick
+                    business_id=employer["business_id"], world_tick=world_tick,
+                    employee_band=employer["employee_band"],
+                    staff_shift_patterns=employer["staff_shift_patterns"],
                 )
             except Exception as exc:
                 raise BP33VacancyPlanningError("NPC employer staffing demand is unavailable") from exc
