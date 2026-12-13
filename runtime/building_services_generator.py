@@ -259,7 +259,8 @@ def build_building_services(world: dict, tenure: dict) -> dict:
         "permanent_population_ceiling": None,
         "population_capacity_model": "dynamic_supported_capacity",
         "population_capacity_status": "NOT_ASSESSED",
-        "summary": {\n            "infrastructure_capacity_assessment": infrastructure_capacity_assessment,
+        "summary": {
+            "infrastructure_capacity_assessment": infrastructure_capacity_assessment,
             "property_count": len(properties),
             "building_count": len(buildings),
             "utility_provider_count": len(providers),
