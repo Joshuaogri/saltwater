@@ -490,3 +490,18 @@ Completed the simple employer matching gap without adding another catalogue or d
 - The disposable PostgreSQL workflow continues to verify the BP04/BP33 schema and writer path; this change does not apply proposals or data to production Neon.
 
 **Item status: IMPLEMENTED AND FOCUSED-TEST VERIFIED.** This closes the code-level employer-activity-to-occupation matching gap. It does not claim that the full 10,000-business registry has been imported or that every source activity description has been individually reviewed. Remaining population materialisation and production activation remain separate BP33 scope.
+
+## Simple employer staffing demand — 2026-12-13
+
+Implemented a compact staffing-position calculation in `runtime/bp33_civilian_vacancy_generator.py`, using existing BP04 employee bands and BP33 employment/requisition counts.
+
+- **Target:** lower bound of the employer's canonical employee band (for example, `5-19` means a conservative target of 5, not an invented midpoint).
+- **Assigned:** count of active BP33 employment records for that employer.
+- **Already recruiting:** count of open BP33 requisitions.
+- **Still required:** `max(0, target - assigned - open requisitions)`.
+- The NPC Director opens at most one vacancy per employer per simulation cycle, only when remaining need is positive and existing work-pattern rules can safely determine hours.
+- The default policy uses the canonical employee-band minimum; an injected NPC Director policy may override it. Unknown bands and unsupported shift patterns fail closed.
+- Vacancy results expose all four staffing-position values for audit/debugging.
+
+No new tables, employer records, civilian identities or guessed sector-wide staffing totals were added. No production Neon changes. Full-population employment allocation remains separate.
+
