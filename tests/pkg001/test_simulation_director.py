@@ -16,6 +16,9 @@ from runtime.scheduling import (
     InMemoryScheduleStore, ScheduleDefinition, ScheduleExecutionResult, TickScheduler,
 )
 from runtime.simulation_director import SimulationDirector, SimulationDirectorError
+from runtime.bp33_civilian_employment import EmploymentAssignment
+from runtime.bp33_civilian_roster_supervisor import BP33CivilianRosterSupervisor
+from runtime.bp33_civilian_roster_plan_provider import BP33CivilianRosterPlanProvider
 
 
 class SimulationDirectorTests(unittest.TestCase):
@@ -166,6 +169,75 @@ class SimulationDirectorTests(unittest.TestCase):
             director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
         self.assertFalse(audit.records[0].allowed)
+
+
+    def test_bp33_postgres_provider_pipeline_runs_through_director_and_bp42(self):
+        self.start()
+        assignment = EmploymentAssignment(
+            assignment_id="EMP-E2E-1", person_ref="100", employer_ref="BUS-100",
+            occupation_id="OCC-ADM-001", specialisation="Administration",
+            career_level="experienced", skill_ids=(), qualification_refs=(),
+            schedule_template_id="standard_day", weekly_hours=40,
+            start_tick=0, status="active",
+        )
+        snapshot = {
+            "assignment": assignment,
+            "employer_status": "active",
+            "employer_operating_hours": {
+                1: (480, 1020), 2: (480, 1020), 3: (480, 1020),
+                4: (480, 1020), 5: (480, 1020),
+            },
+            "existing_shifts": (),
+        }
+        provider = BP33CivilianRosterPlanProvider(
+            next_employment=lambda **kwargs: snapshot
+        )
+
+        class Store:
+            def __init__(self): self.calls = []
+            def record_roster(self, shifts, **kwargs):
+                self.calls.append((shifts, kwargs))
+                return tuple(type("Result", (), {"replayed": False})() for _ in shifts)
+
+        store = Store()
+        holder = {}
+        def authorize(action, resource, purpose):
+            director = holder.get("director")
+            if director is None:
+                return False
+            try:
+                director.game_access_policy.require(
+                    director.director_actor,
+                    action=action, resource=resource, purpose=purpose,
+                )
+                return True
+            except (TypeError, ValueError, RuntimeError):
+                return False
+
+        supervisor = BP33CivilianRosterSupervisor(
+            roster_store=store, next_roster=provider, authorize=authorize
+        )
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            civilian_roster_supervisor=supervisor,
+        )
+        holder["director"] = director
+
+        result = director.run_cycle()
+
+        self.assertEqual(result.civilian_roster_supervision_result["status"], "recorded")
+        self.assertEqual(result.civilian_roster_supervision_result["shifts_recorded"], 5)
+        self.assertEqual(len(store.calls), 1)
+        shifts, metadata = store.calls[0]
+        self.assertEqual(len(shifts), 5)
+        self.assertEqual(metadata["actor_ref"], "npc-director:main")
+        self.assertEqual(metadata["recorded_tick"], 0)
+        self.assertEqual(metadata["source_ref"], "BP33:approved-roster:EMP-E2E-1")
+        decisions = director.game_access_audit.records
+        self.assertTrue(any(
+            item.allowed and item.action == "npc.employment.process"
+            for item in decisions
+        ))
 
     def test_bp33_civilian_roster_supervision_runs_inside_director_cycle(self):
         self.start()
