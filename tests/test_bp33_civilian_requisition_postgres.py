@@ -81,6 +81,7 @@ class BP33CivilianPostgresProviderTests(unittest.TestCase):
         )
         self.assertFalse(replayed)
         self.assertIn("sw_hr.fill_civilian_requisition", conn.value.query)
+        self.assertIn("%s::bigint", conn.value.query)
         self.assertEqual(conn.value.params[0:3], ("REQ-1", "EMP-1", 30))
 
     def test_verifies_all_requested_bp33_civilian_credentials(self):
