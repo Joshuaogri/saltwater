@@ -101,7 +101,6 @@ def plan_business_lifecycle_event(
         return None
     transition_key = f"sw-biz-cycle:{business_id}:{tick}:{event_type}"
     return {
-        "event_id": f"SWBIZ-EVENT-{business_id}-{tick}-{event_type}",
         "business_id": business_id,
         "establishment_id": establishment_id,
         "event_type": event_type,
