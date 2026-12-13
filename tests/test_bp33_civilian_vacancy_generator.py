@@ -1,7 +1,9 @@
 import unittest
 from contextlib import contextmanager
 
+from runtime.bp33_civilian_employment import OCCUPATION_BY_ID
 from runtime.bp33_civilian_vacancy_generator import (
+    SECTOR_ROLE,
     BP33VacancyPlanningError,
     PostgresBP33CivilianVacancyGenerator,
     plan_civilian_vacancy,
@@ -65,8 +67,22 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["schedule_template_id"], "standard_day")
         self.assertEqual(result["weekly_hours"], 40)
         self.assertEqual(result["career_level"], "entry")
-        self.assertEqual(result["skill_ids"], ("customer_service", "communication"))
+        self.assertEqual(result["skill_ids"], OCCUPATION_BY_ID["OCC-RET-001"].minimum_skills)
         self.assertEqual(result["evidence_class"], "generated_fictional_canon")
+
+    def test_every_sector_vacancy_uses_the_catalogue_minimum_skills(self):
+        self.assertEqual(len(SECTOR_ROLE), 15)
+        for sector, occupation_id in SECTOR_ROLE.items():
+            with self.subTest(sector=sector, occupation_id=occupation_id):
+                occupation = OCCUPATION_BY_ID[occupation_id]
+                result = plan_civilian_vacancy(
+                    employer(sector=sector), world_tick=100
+                )
+                self.assertIsNotNone(result)
+                self.assertEqual(result["skill_ids"], occupation.minimum_skills)
+                self.assertTrue(set(occupation.minimum_skills).issubset(
+                    set(result["skill_ids"])
+                ))
 
     def test_canonical_employee_band_supplies_only_its_minimum_floor(self):
         demand = staffing_demand_from_employee_band(
