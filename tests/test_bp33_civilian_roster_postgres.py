@@ -16,7 +16,7 @@ EMPLOYMENT_ROW = (
     "EMP-100", 100, "BUS-100", "active", 1, "OCC-RET-001",
     "customer service", "experienced",
     ("communication", "customer_service", "teamwork", "food_safety"),
-    (), "standard_day", Decimal("40.00"), "active", "EST-100",
+    (), "standard_day", Decimal("40.00"), "active", "EST-100", "business",
 )
 SCHEDULE_ROWS = [
     (0, True, time(8, 0), time(18, 0)),
@@ -76,6 +76,7 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertEqual(snapshot["assignment"].assignment_id, "EMP-100")
         self.assertEqual(snapshot["assignment"].person_ref, "100")
         self.assertEqual(snapshot["employer_status"], "active")
+        self.assertEqual(snapshot["assignment"].employer_ref, "BUS-100")
         self.assertEqual(snapshot["employer_operating_hours"][1], (480, 1080))
         self.assertEqual(snapshot["employer_operating_hours"][5], (480, 1080))
         self.assertEqual(snapshot["existing_shifts"], ())
@@ -83,6 +84,31 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertTrue(all(sql.lstrip().upper().startswith("SELECT") for sql, _ in cursor.executed))
         self.assertEqual(cursor.executed[0][1], (10, 10, 10))
 
+
+    def test_reads_organisation_employment_and_bp04_organisation_hours(self):
+        organisation_row = (
+            "EMP-ORG-1", 101, "ORG-100", "active", 2, "OCC-ADM-001",
+            "administration", "experienced", ("communication",), (),
+            "standard_day", Decimal("40.00"), "active", None, "organisation",
+        )
+        organisation_hours = [
+            (0, True, time(9, 0), time(17, 0)),
+            (1, True, time(9, 0), time(17, 0)),
+            (2, True, time(9, 0), time(17, 0)),
+            (3, True, time(9, 0), time(17, 0)),
+            (4, True, time(9, 0), time(17, 0)),
+            (5, False, None, None),
+            (6, False, None, None),
+        ]
+        cursor = FakeCursor([organisation_row, organisation_hours, []])
+        snapshot = PostgresBP33CivilianRosterReadPort(
+            lambda: FakeConnection(cursor)
+        )(world_tick=10)
+        self.assertEqual(snapshot["assignment"].employer_ref, "ORG-100")
+        self.assertEqual(snapshot["employer_status"], "active")
+        self.assertEqual(snapshot["employer_operating_hours"][1], (540, 1020))
+        self.assertIn("organisation_daily_schedule", cursor.executed[1][0])
+        self.assertEqual(cursor.executed[1][1], ("ORG-100", 10, 10))
 
     def test_factory_composes_postgres_reader_with_explicit_planner(self):
         cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
