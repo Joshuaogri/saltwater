@@ -9,7 +9,7 @@ DECLARE
   v_count integer;
   v_failed boolean;
 BEGIN
-  v_oid:=to_regprocedure('sw_hr.record_civilian_weekly_shift(text,text,smallint,smallint,smallint,bigint,bigint,bigint,text,text,text,text)');
+  v_oid:=to_regprocedure('sw_hr.record_civilian_weekly_shift(text,text,integer,integer,integer,bigint,bigint,bigint,text,text,text,text)');
   IF v_oid IS NULL THEN RAISE EXCEPTION 'BP33 weekly shift writer is missing'; END IF;
   IF NOT has_function_privilege('sw_game_command',v_oid,'EXECUTE')
      OR has_function_privilege(0::oid,v_oid,'EXECUTE')
