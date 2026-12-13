@@ -242,3 +242,17 @@ The adapter supplies occupation-specific verified experience and qualification r
 Focused verification: [GitHub Actions run 49119903645](https://github.com/Joshuaogri/saltwater/actions/runs/49119903645) — passed, including provider and matcher tests.
 
 **Remaining boundary:** this is tested code, not live hiring. The production application still needs the restricted read-only BP03/BP33 provider connection, requisition provider, BP32 qualification verifier, BP42 authorization and NPC Director provider wired together. Proposal 0288 remains unapplied to production Neon.
+
+
+## PostgreSQL requisition-to-hire composition — 2026-12-13
+
+Added a small composition path for civilian hiring:
+- `PostgresBP33CivilianRequisitionProvider` reads one open requisition due by the current simulation tick from the BP33 register.
+- `PostgresBP33CandidateProfileProvider` reads BP03 occupation/skill claims and BP33 verified experience/credentials.
+- `PostgresBP33CivilianQualificationVerifier` rechecks civilian credentials against BP33's verified evidence register. BP32 police-academy awards are deliberately not treated as the civilian credential authority.
+- BP04 employer and BP03 person resolution use the restricted read connection; the controlled BP33 employment writer and vacancy-fill transition use the separate `sw_game_command` connection.
+- The matcher passes the requisition ID through the assignment. After employment persistence succeeds, the supervisor invokes the controlled `fill_civilian_requisition` transition. If vacancy closure fails after employment persistence, the supervisor reports a safe retry; the employment writer and vacancy transition are idempotent.
+
+The application factory now accepts optional `civilian_employment_read_connect` and `civilian_employment_command_connect` dependencies and composes the supervisor into the existing Simulation Director. It builds BP42 authorisation against that director's policy and adds narrowly scoped NPC Director grants for assignment and persistence. Supplying an already-built supervisor remains supported; the two connection factories cannot be combined with it.
+
+**Deployment conditions:** the read factory must use a least-privilege read-only role; the command factory must use `sw_game_command`. The application does not open either connection during composition. Production hiring remains disabled unless the host explicitly supplies both trusted factories and the proposal schemas are installed. Proposals 0285–0288 remain unapplied to production Neon; no production data was changed.
