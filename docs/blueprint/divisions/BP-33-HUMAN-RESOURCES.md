@@ -294,4 +294,4 @@ Added `db/proposals/0289_bp33_civilian_weekly_shift_register.sql` as an additive
 - Shift and event records are append-only; identical requests replay idempotently. Direct table writes are revoked from game roles.
 - Disposable acceptance covers successful insert/replay, adjacent slots, overlap rejection, contracted-hours rejection, event uniqueness and least-privilege grants.
 
-**Status: proposal committed to GitHub; disposable PostgreSQL verification is running. NOT applied to Neon.** This is a storage boundary only. It does not yet expose player roster commands, a roster read adapter, automatic shift generation, attendance, or payroll integration.
+**Status: disposable PostgreSQL acceptance PASSED in GitHub Actions run `49125345624`; proposal committed to GitHub and NOT applied to Neon.** This is a storage boundary only. It does not yet expose player roster commands, a roster read adapter, automatic shift generation, attendance, or payroll integration.
