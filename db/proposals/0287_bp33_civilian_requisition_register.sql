@@ -33,6 +33,10 @@ CREATE TABLE sw_hr.civilian_requisition (
   filled_employment_id text REFERENCES sw_hr.employment(employment_id)
     DEFERRABLE INITIALLY DEFERRED,
   closed_tick bigint,
+  lifecycle_actor_ref text,
+  lifecycle_source_ref text,
+  lifecycle_evidence_class text,
+  lifecycle_idempotency_key text UNIQUE,
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (num_nonnulls(employer_business_id,employer_organisation_id)=1),
   CHECK ((requisition_status='filled')=(filled_employment_id IS NOT NULL)),
@@ -145,6 +149,99 @@ BEGIN
   RETURN QUERY SELECT p_requisition_id,'open'::text,false;
 END
 $bp33$;
+
+CREATE FUNCTION sw_hr.fill_civilian_requisition(
+  p_requisition_id text,p_employment_id text,p_transition_tick bigint,
+  p_recorded_tick bigint,p_actor_ref text,p_source_ref text,
+  p_evidence_class text,p_idempotency_key text
+) RETURNS TABLE(requisition_id text,requisition_status text,replayed boolean)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_hr
+AS $fill$
+DECLARE v_req sw_hr.civilian_requisition%ROWTYPE; v_emp sw_hr.employment%ROWTYPE;
+BEGIN
+  IF p_requisition_id IS NULL OR p_employment_id IS NULL
+     OR p_transition_tick IS NULL OR p_transition_tick<0
+     OR p_recorded_tick IS NULL OR p_recorded_tick<0
+     OR p_actor_ref IS NULL OR p_actor_ref NOT LIKE 'npc-director:%'
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0
+     OR p_evidence_class IS NULL OR p_evidence_class NOT IN ('source_documented','generated_fictional_canon','gameplay_action')
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+  THEN RAISE EXCEPTION 'invalid BP33 requisition fill transition'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('bp33-civilian-requisition',0));
+  SELECT * INTO v_req FROM sw_hr.civilian_requisition WHERE requisition_id=p_requisition_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'BP33 requisition not found'; END IF;
+  IF v_req.requisition_status='filled'
+     AND v_req.filled_employment_id=p_employment_id
+     AND v_req.lifecycle_idempotency_key=p_idempotency_key
+  THEN RETURN QUERY SELECT v_req.requisition_id,v_req.requisition_status,true; RETURN; END IF;
+  IF v_req.requisition_status<>'open' THEN RAISE EXCEPTION 'only an open BP33 requisition can be filled'; END IF;
+  IF p_transition_tick<v_req.opened_tick THEN RAISE EXCEPTION 'fill tick precedes requisition opening'; END IF;
+  IF EXISTS (SELECT 1 FROM sw_hr.civilian_requisition WHERE lifecycle_idempotency_key=p_idempotency_key) THEN
+    RAISE EXCEPTION 'BP33 requisition transition idempotency key already used';
+  END IF;
+  SELECT * INTO v_emp FROM sw_hr.employment WHERE employment_id=p_employment_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'BP33 employment record not found'; END IF;
+  IF v_emp.employer_business_id IS DISTINCT FROM v_req.employer_business_id
+     OR v_emp.employer_organisation_id IS DISTINCT FROM v_req.employer_organisation_id
+     OR v_emp.occupation_id IS DISTINCT FROM v_req.occupation_id
+     OR v_emp.specialisation IS DISTINCT FROM v_req.specialisation
+     OR v_emp.career_level IS DISTINCT FROM v_req.career_level
+     OR v_emp.skill_ids IS DISTINCT FROM v_req.skill_ids
+     OR v_emp.qualification_refs IS DISTINCT FROM v_req.qualification_refs
+     OR v_emp.schedule_template_id IS DISTINCT FROM v_req.schedule_template_id
+     OR v_emp.weekly_hours IS DISTINCT FROM v_req.weekly_hours
+     OR v_emp.role_title IS DISTINCT FROM v_req.role_title
+  THEN RAISE EXCEPTION 'BP33 employment does not satisfy this requisition'; END IF;
+  UPDATE sw_hr.civilian_requisition SET requisition_status='filled',
+    filled_employment_id=p_employment_id,closed_tick=p_transition_tick,
+    lifecycle_actor_ref=p_actor_ref,lifecycle_source_ref=p_source_ref,
+    lifecycle_evidence_class=p_evidence_class,lifecycle_idempotency_key=p_idempotency_key
+  WHERE requisition_id=p_requisition_id;
+  RETURN QUERY SELECT p_requisition_id,'filled'::text,false;
+END
+$fill$;
+
+CREATE FUNCTION sw_hr.withdraw_civilian_requisition(
+  p_requisition_id text,p_transition_tick bigint,p_recorded_tick bigint,
+  p_actor_ref text,p_source_ref text,p_evidence_class text,p_idempotency_key text
+) RETURNS TABLE(requisition_id text,requisition_status text,replayed boolean)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_hr
+AS $withdraw$
+DECLARE v_req sw_hr.civilian_requisition%ROWTYPE;
+BEGIN
+  IF p_requisition_id IS NULL OR p_transition_tick IS NULL OR p_transition_tick<0
+     OR p_recorded_tick IS NULL OR p_recorded_tick<0
+     OR p_actor_ref IS NULL OR p_actor_ref NOT LIKE 'npc-director:%'
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0
+     OR p_evidence_class IS NULL OR p_evidence_class NOT IN ('source_documented','generated_fictional_canon','gameplay_action')
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+  THEN RAISE EXCEPTION 'invalid BP33 requisition withdrawal transition'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('bp33-civilian-requisition',0));
+  SELECT * INTO v_req FROM sw_hr.civilian_requisition WHERE requisition_id=p_requisition_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'BP33 requisition not found'; END IF;
+  IF v_req.requisition_status='withdrawn'
+     AND v_req.lifecycle_idempotency_key=p_idempotency_key
+  THEN RETURN QUERY SELECT v_req.requisition_id,v_req.requisition_status,true; RETURN; END IF;
+  IF v_req.requisition_status<>'open' THEN RAISE EXCEPTION 'only an open BP33 requisition can be withdrawn'; END IF;
+  IF p_transition_tick<v_req.opened_tick THEN RAISE EXCEPTION 'withdrawal tick precedes requisition opening'; END IF;
+  IF EXISTS (SELECT 1 FROM sw_hr.civilian_requisition WHERE lifecycle_idempotency_key=p_idempotency_key) THEN
+    RAISE EXCEPTION 'BP33 requisition transition idempotency key already used';
+  END IF;
+  UPDATE sw_hr.civilian_requisition SET requisition_status='withdrawn',
+    closed_tick=p_transition_tick,lifecycle_actor_ref=p_actor_ref,
+    lifecycle_source_ref=p_source_ref,lifecycle_evidence_class=p_evidence_class,
+    lifecycle_idempotency_key=p_idempotency_key
+  WHERE requisition_id=p_requisition_id;
+  RETURN QUERY SELECT p_requisition_id,'withdrawn'::text,false;
+END
+$withdraw$;
+
+REVOKE ALL ON FUNCTION sw_hr.fill_civilian_requisition(text,text,bigint,bigint,text,text,text,text) FROM PUBLIC,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_hr.withdraw_civilian_requisition(text,bigint,bigint,text,text,text,text) FROM PUBLIC,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_hr.fill_civilian_requisition(text,text,bigint,bigint,text,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_hr.withdraw_civilian_requisition(text,bigint,bigint,text,text,text,text) TO sw_game_command;
 
 REVOKE ALL ON sw_hr.civilian_requisition FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_hr.open_civilian_requisition(
