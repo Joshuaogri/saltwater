@@ -17,6 +17,8 @@ def employer(**overrides):
         "staff_shift_patterns": ("single_or_split_day", "weekday"),
         "active_staff_count": 0,
         "open_vacancy_count": 0,
+        "approved_staffing_target": 3,
+        "approved_weekly_hours": 40,
     }
     value.update(overrides)
     return value
@@ -110,6 +112,10 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             read_connect=lambda: read,
             command_connect=lambda: command,
             authorize=lambda *args: permissions.append(args) or True,
+            staffing_demand_for=lambda **kwargs: {
+                "approved_staffing_target": 3,
+                "approved_weekly_hours": 40,
+            },
         )
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["status"], "vacancy_opened")
@@ -130,10 +136,30 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             read_connect=lambda: read,
             command_connect=lambda: called.append(True),
             authorize=lambda *args: False,
+            staffing_demand_for=lambda **kwargs: {
+                "approved_staffing_target": 3,
+                "approved_weekly_hours": 40,
+            },
         )
         with self.assertRaises(PermissionError):
             generator.run_cycle(world_tick=5)
         self.assertEqual(called, [])
+
+    def test_does_not_invent_vacancies_without_explicit_npc_staffing_demand(self):
+        read = Connection([(
+            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            ["single_or_split_day"], 0, 0,
+        )])
+        command_calls = []
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: command_calls.append(True),
+            authorize=lambda *args: True,
+        )
+        result = generator.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "no_vacancy_needed")
+        self.assertEqual(result["opened"], 0)
+        self.assertEqual(command_calls, [])
 
     def test_idle_when_no_employer_needs_staff(self):
         generator = PostgresBP33CivilianVacancyGenerator(
