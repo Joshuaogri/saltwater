@@ -1,0 +1,151 @@
+import unittest
+from contextlib import contextmanager
+
+from runtime.bp33_civilian_vacancy_generator import (
+    BP33VacancyPlanningError,
+    PostgresBP33CivilianVacancyGenerator,
+    plan_civilian_vacancy,
+)
+
+
+def employer(**overrides):
+    value = {
+        "business_id": "SWBIZ-000001",
+        "sector": "retail_trade",
+        "business_status": "active",
+        "establishment_id": "SWEST-000001",
+        "staff_shift_patterns": ("single_or_split_day", "weekday"),
+        "active_staff_count": 0,
+        "open_vacancy_count": 0,
+    }
+    value.update(overrides)
+    return value
+
+
+class Cursor:
+    def __init__(self, rows=()):
+        self.rows = rows
+        self.query = None
+        self.params = None
+
+    def execute(self, query, params=()):
+        self.query, self.params = query, params
+
+    def fetchall(self):
+        return self.rows
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
+
+class Connection:
+    def __init__(self, rows=()):
+        self.value = Cursor(rows)
+
+    @contextmanager
+    def cursor(self):
+        yield self.value
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class BP33CivilianVacancyPlannerTests(unittest.TestCase):
+    def test_builds_stable_entry_level_retail_vacancy_from_existing_business(self):
+        result = plan_civilian_vacancy(employer(), world_tick=100)
+        self.assertEqual(result["requisition_id"], "CIVREQ-SWBIZ-000001-100")
+        self.assertEqual(result["occupation_id"], "OCC-RET-001")
+        self.assertEqual(result["role_title"], "Retail assistant")
+        self.assertEqual(result["schedule_template_id"], "standard_day")
+        self.assertEqual(result["weekly_hours"], 40)
+        self.assertEqual(result["career_level"], "entry")
+        self.assertEqual(result["evidence_class"], "generated_fictional_canon")
+
+    def test_staffing_target_uses_operating_shift_pattern(self):
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7),
+            world_tick=1,
+        ))
+        result = plan_civilian_vacancy(
+            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7),
+            world_tick=1,
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result["schedule_template_id"], "rotating_shift")
+        self.assertEqual(result["weekly_hours"], 40)
+
+    def test_does_not_open_duplicate_or_unneeded_vacancies(self):
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(active_staff_count=2), world_tick=1
+        ))
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(open_vacancy_count=3), world_tick=1
+        ))
+
+    def test_skips_inactive_unknown_or_ambiguous_business_profiles(self):
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(business_status="temporarily_inactive"), world_tick=1
+        ))
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(sector="unknown_sector"), world_tick=1
+        ))
+        self.assertIsNone(plan_civilian_vacancy(
+            employer(staff_shift_patterns=("weekday", "rotating_24_hour")), world_tick=1
+        ))
+
+    def test_rejects_invalid_tick_and_staffing_counts(self):
+        with self.assertRaises(BP33VacancyPlanningError):
+            plan_civilian_vacancy(employer(), world_tick=-1)
+        with self.assertRaises(BP33VacancyPlanningError):
+            plan_civilian_vacancy(employer(active_staff_count=True), world_tick=1)
+
+    def test_opens_one_vacancy_through_controlled_writer(self):
+        read = Connection([(
+            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            ["single_or_split_day", "weekday"], 0, 0,
+        )])
+        command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
+        permissions = []
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: command,
+            authorize=lambda *args: permissions.append(args) or True,
+        )
+        result = generator.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "vacancy_opened")
+        self.assertEqual(result["opened"], 1)
+        self.assertEqual(len(permissions), 1)
+        self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
+        self.assertIn("sw_property.business_daily_schedule", read.value.query)
+        self.assertIn("sw_hr.open_civilian_requisition", command.value.query)
+        self.assertEqual(command.value.params[0], result["requisition_id"])
+
+    def test_bp42_denial_prevents_vacancy_write(self):
+        read = Connection([(
+            "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
+            ["single_or_split_day"], 0, 0,
+        )])
+        called = []
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: called.append(True),
+            authorize=lambda *args: False,
+        )
+        with self.assertRaises(PermissionError):
+            generator.run_cycle(world_tick=5)
+        self.assertEqual(called, [])
+
+    def test_idle_when_no_employer_needs_staff(self):
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: Connection(),
+            command_connect=lambda: (_ for _ in ()).throw(AssertionError("no vacancy write")),
+            authorize=lambda *args: True,
+        )
+        self.assertEqual(generator.run_cycle(world_tick=1)["status"], "idle")
+
+
+if __name__ == "__main__":
+    unittest.main()
