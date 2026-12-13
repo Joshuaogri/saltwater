@@ -1,9 +1,9 @@
 """Read-only PostgreSQL adapter for BP33 civilian roster planning.
 
-Uses the canonical BP03 person reference, BP04 business and opening schedule,
+Uses canonical BP03 people, BP04 business or organisation operating hours,
 and BP33 employment/weekly-shift registers. It never writes or invents records.
-Organisation employers remain unscheduled until an equivalent BP04 schedule
-reader exists for them.
+Organisation hours are organisation-level constraints, not facility-specific
+hours or approved staffing demand.
 """
 from __future__ import annotations
 
@@ -22,22 +22,32 @@ class BP33CivilianRosterReadError(RuntimeError):
 
 class PostgresBP33CivilianRosterReadPort:
     _NEXT_EMPLOYMENT_SQL = """
-        SELECT e.employment_id, e.person_id, e.employer_business_id,
+        SELECT e.employment_id, e.person_id,
+               COALESCE(e.employer_business_id, e.employer_organisation_id) AS employer_ref,
                e.employment_status, e.effective_from_tick, e.occupation_id,
                e.specialisation, e.career_level, e.skill_ids,
                e.qualification_refs, e.schedule_template_id, e.weekly_hours,
-               b.status AS employer_status,
-               COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id
+               COALESCE(b.status, o.status) AS employer_status,
+               COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id,
+               CASE WHEN e.employer_business_id IS NOT NULL
+                    THEN 'business' ELSE 'organisation' END AS employer_kind
         FROM sw_hr.employment e
-        JOIN sw_property.business b
+        LEFT JOIN sw_property.business b
           ON b.business_id = e.employer_business_id
+        LEFT JOIN sw_property.organisation o
+          ON o.organisation_id = e.employer_organisation_id
         JOIN sw_people.person p
           ON p.person_id = e.person_id
         WHERE e.employment_status = 'active'
           AND e.effective_from_tick <= %s
           AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
           AND e.occupation_id IS NOT NULL
-          AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL
+          AND (
+            (e.employer_business_id IS NOT NULL
+             AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL)
+            OR e.employer_organisation_id IS NOT NULL
+          )
+          AND COALESCE(b.status, o.status) IS NOT NULL
           AND NOT EXISTS (
             SELECT 1
             FROM sw_hr.employment_weekly_shift existing
@@ -47,12 +57,20 @@ class PostgresBP33CivilianRosterReadPort:
         ORDER BY e.effective_from_tick, e.employment_id
         LIMIT 1
     """
-    _OPERATING_HOURS_SQL = """
+    _BUSINESS_OPERATING_HOURS_SQL = """
         SELECT day_number, is_open_to_customers,
                customer_open_time, customer_close_time
         FROM sw_property.business_daily_schedule
         WHERE business_id = %s
           AND establishment_id = %s
+          AND valid_from_tick <= %s
+          AND (valid_to_tick IS NULL OR valid_to_tick >= %s)
+        ORDER BY day_number
+    """
+    _ORGANISATION_OPERATING_HOURS_SQL = """
+        SELECT day_number, is_open, open_time, close_time
+        FROM sw_property.organisation_daily_schedule
+        WHERE organisation_id = %s
           AND valid_from_tick <= %s
           AND (valid_to_tick IS NULL OR valid_to_tick >= %s)
         ORDER BY day_number
@@ -85,11 +103,17 @@ class PostgresBP33CivilianRosterReadPort:
                     row = cur.fetchone()
                     if row is None:
                         return None
-                    assignment, employer_status, employer_ref, establishment_ref = self._assignment(row)
-                    cur.execute(
-                        self._OPERATING_HOURS_SQL,
-                        (employer_ref, establishment_ref, world_tick, world_tick),
-                    )
+                    assignment, employer_status, employer_ref, establishment_ref, employer_kind = self._assignment(row)
+                    if employer_kind == "business":
+                        cur.execute(
+                            self._BUSINESS_OPERATING_HOURS_SQL,
+                            (employer_ref, establishment_ref, world_tick, world_tick),
+                        )
+                    else:
+                        cur.execute(
+                            self._ORGANISATION_OPERATING_HOURS_SQL,
+                            (employer_ref, world_tick, world_tick),
+                        )
                     schedule_rows = cur.fetchall()
                     cur.execute(
                         self._EXISTING_SHIFTS_SQL,
@@ -110,18 +134,18 @@ class PostgresBP33CivilianRosterReadPort:
             ) from exc
 
     @staticmethod
-    def _assignment(row: Any) -> tuple[EmploymentAssignment, str, str, str]:
-        if not isinstance(row, (tuple, list)) or len(row) != 14:
+    def _assignment(row: Any) -> tuple[EmploymentAssignment, str, str, str | None, str]:
+        if not isinstance(row, (tuple, list)) or len(row) != 15:
             raise BP33CivilianRosterReadError("canonical employment row has an invalid shape")
         (
-            employment_id, person_id, business_id, status, start_tick, occupation_id,
+            employment_id, person_id, employer_ref, status, start_tick, occupation_id,
             specialisation, career_level, skill_ids, qualification_refs,
-            template_id, weekly_hours, employer_status, establishment_id,
+            template_id, weekly_hours, employer_status, establishment_id, employer_kind,
         ) = row
         if (
             not isinstance(employment_id, str) or not employment_id.strip()
             or type(person_id) is not int or person_id <= 0
-            or not isinstance(business_id, str) or not business_id.strip()
+            or not isinstance(employer_ref, str) or not employer_ref.strip()
             or status != "active"
             or type(start_tick) is not int or start_tick < 0
             or not isinstance(occupation_id, str) or not occupation_id.strip()
@@ -129,7 +153,11 @@ class PostgresBP33CivilianRosterReadPort:
             or not isinstance(career_level, str) or not career_level.strip()
             or not isinstance(template_id, str) or not template_id.strip()
             or not isinstance(employer_status, str) or not employer_status.strip()
-            or not isinstance(establishment_id, str) or not establishment_id.strip()
+            or employer_kind not in ("business", "organisation")
+            or (employer_kind == "business" and (
+                not isinstance(establishment_id, str) or not establishment_id.strip()
+            ))
+            or (employer_kind == "organisation" and establishment_id is not None)
             or not isinstance(skill_ids, (tuple, list))
             or not isinstance(qualification_refs, (tuple, list))
             or any(not isinstance(x, str) or not x.strip() for x in (*skill_ids, *qualification_refs))
@@ -142,7 +170,7 @@ class PostgresBP33CivilianRosterReadPort:
         assignment = EmploymentAssignment(
             assignment_id=employment_id,
             person_ref=str(person_id),
-            employer_ref=business_id,
+            employer_ref=employer_ref,
             occupation_id=occupation_id,
             specialisation=specialisation,
             career_level=career_level,
@@ -153,7 +181,7 @@ class PostgresBP33CivilianRosterReadPort:
             start_tick=start_tick,
             status="active",
         )
-        return assignment, employer_status, business_id, establishment_id
+        return assignment, employer_status, employer_ref, establishment_id, employer_kind
 
     @classmethod
     def _hours(cls, rows: Any) -> dict[int, tuple[int, int]]:
