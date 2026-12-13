@@ -222,6 +222,32 @@ def build_building_services(world: dict, tenure: dict) -> dict:
                 "financial_postings_created": 0,
             })
 
+    utility_coverage = {}
+    for utility_type in sorted({x["utility_type"] for x in connections}):
+        rows = [x for x in connections if x["utility_type"] == utility_type]
+        utility_coverage[utility_type] = {
+            "connection_count": len(rows),
+            "connected_and_available_count": sum(1 for x in rows if x.get("connection_state") == "connected_and_available"),
+            "capacity_bands": dict(sorted(__import__("collections").Counter(x.get("connection_capacity_band", "unknown") for x in rows).items())),
+        }
+    system_coverage = {}
+    for system_type in sorted({x["system_type"] for x in systems}):
+        rows = [x for x in systems if x["system_type"] == system_type]
+        system_coverage[system_type] = {
+            "system_count": len(rows),
+            "operational_record_count": sum(1 for x in rows if x.get("system_status") == "operational"),
+            "capacity_bands": dict(sorted(__import__("collections").Counter(x.get("capacity_band", "unknown") for x in rows).items())),
+        }
+    infrastructure_capacity_assessment = {
+        "status": "COVERAGE_RECORDS_ONLY_QUANTITATIVE_CITY_CAPACITY_UNKNOWN",
+        "utility_coverage": utility_coverage,
+        "building_system_coverage": system_coverage,
+        "quantitative_supply_capacity": "NOT_RECORDED",
+        "demand_or_consumption_readings": "NOT_RECORDED",
+        "network_throughput_and_bottleneck_model": "NOT_ASSESSED",
+        "authority": "not valid for population admission or a claim that utility supply can support additional residents",
+    }
+
     body = {
         "schema": "saltwater-building-services/1.0",
         "dataset_id": "SW-BUILDING-SERVICES-V1",
@@ -229,8 +255,11 @@ def build_building_services(world: dict, tenure: dict) -> dict:
         "generator": GENERATOR,
         "effective_tick": 0,
         "city": "Saltwater",
-        "city_population_hard_cap": 10000,
-        "summary": {
+        "opening_phase_population_admission_limit": 10000,
+        "permanent_population_ceiling": None,
+        "population_capacity_model": "dynamic_supported_capacity",
+        "population_capacity_status": "NOT_ASSESSED",
+        "summary": {\n            "infrastructure_capacity_assessment": infrastructure_capacity_assessment,
             "property_count": len(properties),
             "building_count": len(buildings),
             "utility_provider_count": len(providers),
