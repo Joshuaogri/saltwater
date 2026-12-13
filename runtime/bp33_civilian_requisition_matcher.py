@@ -44,7 +44,9 @@ class BP33CivilianRequisitionMatcher:
                     "specialisation", "career_level", "schedule_template_id")
         if any(not isinstance(req.get(key), str) or not req[key].strip() for key in required):
             raise BP33RequisitionMatchingError("requisition is missing required canonical fields")
-        if type(req.get("weekly_hours")) not in (int, float) or not 0 < req["weekly_hours"] <= 80:\n            raise BP33RequisitionMatchingError("requisition weekly_hours is invalid")\n        required_skills = self._string_tuple(req.get("skill_ids", ()), "requisition skill_ids")
+        if type(req.get("weekly_hours")) not in (int, float) or not 0 < req["weekly_hours"] <= 80:
+            raise BP33RequisitionMatchingError("requisition weekly_hours is invalid")
+        required_skills = self._string_tuple(req.get("skill_ids", ()), "requisition skill_ids")
         required_quals = self._string_tuple(req.get("qualification_refs", ()), "requisition qualification_refs")
         min_years = LEVEL_MIN_YEARS.get(req["career_level"])
         if min_years is None:
