@@ -19,6 +19,7 @@ on:
       - "tests/pkg001/bp33_civilian_roster_read_port_fixture.sql"
       - "tests/pkg001/test_bp33_civilian_roster_postgres_integration.py"
       - "runtime/bp33_civilian_roster_postgres.py"
+      - "tests/test_bp33_civilian_roster_postgres.py"
       - "scripts/migrate.py"
       - ".github/workflows/bp33-civilian-postgres.yml"
   pull_request:
