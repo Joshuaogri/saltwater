@@ -110,6 +110,22 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertIn("organisation_daily_schedule", cursor.executed[1][0])
         self.assertEqual(cursor.executed[1][1], ("ORG-100", 10, 10))
 
+    def test_organisation_schedule_rejects_duplicate_effective_weekday(self):
+        organisation_row = (
+            "EMP-ORG-1", 101, "ORG-100", "active", 2, "OCC-ADM-001",
+            "administration", "experienced", ("communication",), (),
+            "standard_day", Decimal("40.00"), "active", None, "organisation",
+        )
+        duplicate_day = [
+            (0, True, time(9, 0), time(17, 0)),
+            (0, True, time(10, 0), time(16, 0)),
+        ]
+        cursor = FakeCursor([organisation_row, duplicate_day, []])
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(
+                lambda: FakeConnection(cursor)
+            )(world_tick=10)
+
     def test_factory_composes_postgres_reader_with_explicit_planner(self):
         cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
         provider = create_postgres_bp33_civilian_roster_plan_provider(
