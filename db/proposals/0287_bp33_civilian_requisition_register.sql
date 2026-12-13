@@ -34,6 +34,7 @@ CREATE TABLE sw_hr.civilian_requisition (
     DEFERRABLE INITIALLY DEFERRED,
   closed_tick bigint,
   lifecycle_actor_ref text,
+  lifecycle_recorded_tick bigint,
   lifecycle_source_ref text,
   lifecycle_evidence_class text,
   lifecycle_idempotency_key text UNIQUE,
@@ -195,7 +196,7 @@ BEGIN
   THEN RAISE EXCEPTION 'BP33 employment does not satisfy this requisition'; END IF;
   UPDATE sw_hr.civilian_requisition SET requisition_status='filled',
     filled_employment_id=p_employment_id,closed_tick=p_transition_tick,
-    lifecycle_actor_ref=p_actor_ref,lifecycle_source_ref=p_source_ref,
+    lifecycle_actor_ref=p_actor_ref,lifecycle_recorded_tick=p_recorded_tick,lifecycle_source_ref=p_source_ref,
     lifecycle_evidence_class=p_evidence_class,lifecycle_idempotency_key=p_idempotency_key
   WHERE requisition_id=p_requisition_id;
   RETURN QUERY SELECT p_requisition_id,'filled'::text,false;
@@ -230,7 +231,7 @@ BEGIN
     RAISE EXCEPTION 'BP33 requisition transition idempotency key already used';
   END IF;
   UPDATE sw_hr.civilian_requisition SET requisition_status='withdrawn',
-    closed_tick=p_transition_tick,lifecycle_actor_ref=p_actor_ref,
+    closed_tick=p_transition_tick,lifecycle_actor_ref=p_actor_ref,lifecycle_recorded_tick=p_recorded_tick,
     lifecycle_source_ref=p_source_ref,lifecycle_evidence_class=p_evidence_class,
     lifecycle_idempotency_key=p_idempotency_key
   WHERE requisition_id=p_requisition_id;
