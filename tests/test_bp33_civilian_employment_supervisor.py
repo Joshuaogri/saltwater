@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 
 from runtime.bp33_civilian_employment_supervisor import (
     BP33CivilianEmploymentSupervisor,
@@ -12,7 +13,7 @@ class FakeEmploymentService:
 
     def assign_npc(self, **kwargs):
         self.calls.append(kwargs)
-        return {"employment_id": kwargs["assignment_id"], "replayed": False}
+        return SimpleNamespace(employment_id=kwargs["assignment_id"], replayed=False)
 
 
 def candidate():
@@ -63,6 +64,34 @@ class BP33CivilianEmploymentSupervisorTests(unittest.TestCase):
         self.assertEqual(len(service.calls), 1)
         self.assertEqual(service.calls[0]["actor_kind"], "npc_director")
         self.assertEqual(service.calls[0]["actor_ref"], "npc-director:main")
+
+    def test_completes_vacancy_only_after_employment_persistence(self):
+        service = FakeEmploymentService()
+        completed = []
+        supervisor = BP33CivilianEmploymentSupervisor(
+            employment_service=service,
+            next_assignment=lambda **kwargs: candidate(),
+            director_actor_ref="npc-director:main",
+            complete_assignment=lambda **kwargs: completed.append(kwargs),
+        )
+        result = supervisor.run_cycle(world_tick=12)
+        self.assertEqual(result["status"], "assigned")
+        self.assertEqual(len(completed), 1)
+        self.assertEqual(completed[0]["candidate"]["assignment_id"], "EMP-QUEUE-1")
+        self.assertEqual(completed[0]["result"].employment_id, "EMP-QUEUE-1")
+        self.assertEqual(completed[0]["world_tick"], 12)
+
+    def test_reports_persisted_employment_when_vacancy_close_fails_for_safe_retry(self):
+        service = FakeEmploymentService()
+        supervisor = BP33CivilianEmploymentSupervisor(
+            employment_service=service,
+            next_assignment=lambda **kwargs: candidate(),
+            director_actor_ref="npc-director:main",
+            complete_assignment=lambda **kwargs: (_ for _ in ()).throw(RuntimeError("offline")),
+        )
+        with self.assertRaisesRegex(BP33CivilianEmploymentSupervisorError, "retry is safe"):
+            supervisor.run_cycle(world_tick=12)
+        self.assertEqual(len(service.calls), 1)
 
     def test_queue_cannot_spoof_director_identity(self):
         service = FakeEmploymentService()
