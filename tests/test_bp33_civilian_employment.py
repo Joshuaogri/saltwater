@@ -11,7 +11,7 @@ def test_catalogue_has_120_unique_occupations_across_12_sectors():
     assert all(item.specialisations and item.minimum_skills for item in OCCUPATIONS)
 
 
-def test_assignment_reuses_person_employer_and_schedule_references():
+def test_assignment_reuses_person_employer_and_work_pattern_template():
     occupation = OCCUPATION_BY_ID["OCC-RET-001"]
     assignment = create_assignment(
         assignment_id="JOB-001", person_ref="PERSON-001",
