@@ -56,6 +56,7 @@ async function executeSaltwaterCommand(
     return "Saltwater command service is not configured.";
   }
 
+  let stage = "bootstrap_fetch";
   try {
     const bootstrapResponse = await fetch(`${API_BASE}/api/player/bootstrap`, {
       method: "POST",
@@ -68,6 +69,7 @@ async function executeSaltwaterCommand(
       return "Saltwater sign-in is temporarily unavailable. Try again shortly.";
     }
 
+    stage = "bootstrap_json";
     const bootstrap = await bootstrapResponse.json() as BootstrapResponse;
     if (
       bootstrap.ok !== true ||
@@ -78,6 +80,7 @@ async function executeSaltwaterCommand(
       return "Saltwater could not issue a player session.";
     }
 
+    stage = "command_fetch";
     const commandResponse = await fetch(`${API_BASE}/api/player/command`, {
       method: "POST",
       headers: {
@@ -92,6 +95,7 @@ async function executeSaltwaterCommand(
       return "Saltwater command service is temporarily unavailable.";
     }
 
+    stage = "command_json";
     const result = await commandResponse.json() as CommandResponse;
     const message = typeof result.message === "string"
       ? result.message.slice(0, 2000)
@@ -101,8 +105,8 @@ async function executeSaltwaterCommand(
       ? `Saltwater: ${message}`
       : `Command rejected: ${message}`;
   } catch {
-    // Do not return upstream exception text or credentials to the MCP client.
-    return "Saltwater command service is temporarily unavailable. The API may be waking from idle.";
+    // Return only a fixed stage code; never expose exception text or credentials.
+    return `Saltwater connection failed at ${stage}. Retry once; if it repeats, inspect the Worker invocation log.`;
   }
 }
 
