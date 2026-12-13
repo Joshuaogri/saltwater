@@ -12,6 +12,7 @@ from runtime.bp33_civilian_requisition_matcher import BP33CivilianRequisitionMat
 from runtime.bp33_civilian_requisition_postgres import (
     PostgresBP33CivilianQualificationVerifier,
     PostgresBP33CivilianRequisitionProvider,
+    PostgresBP33CivilianRequisitionLifecycleWriter,
 )
 
 
@@ -46,8 +47,24 @@ def create_postgres_bp33_civilian_employment_supervisor(
         candidates_for=candidates.candidates_for,
         verify_qualifications=PostgresBP33CivilianQualificationVerifier(read_connect),
     )
+    vacancy_lifecycle = PostgresBP33CivilianRequisitionLifecycleWriter(command_connect)
+
+    def complete_assignment(*, candidate: dict[str, Any], result: Any, world_tick: int) -> None:
+        requisition_id = candidate.get("requisition_id")
+        employment_id = getattr(result, "employment_id", None)
+        if not isinstance(requisition_id, str) or not isinstance(employment_id, str):
+            raise ValueError("persisted employment result lacks canonical vacancy references")
+        vacancy_lifecycle.fill(
+            requisition_id=requisition_id,
+            employment_id=employment_id,
+            world_tick=world_tick,
+            actor_ref=director_actor_ref,
+            idempotency_key=f"bp33:fill:{requisition_id}:{employment_id}",
+        )
+
     return BP33CivilianEmploymentSupervisor(
         employment_service=employment_service,
         next_assignment=matcher.next_assignment,
         director_actor_ref=director_actor_ref,
+        complete_assignment=complete_assignment,
     )
