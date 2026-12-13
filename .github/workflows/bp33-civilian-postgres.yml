@@ -26,6 +26,12 @@ on:
   pull_request:
     paths:
       - "db/migrations/**"
+      - "db/proposals/0290_bp04_organisation_operating_schedules.sql"
+      - "db/proposals/0289_bp33_civilian_weekly_shift_register.sql"
+      - "tests/pkg001/bp33_civilian_roster_read_port_fixture.sql"
+      - "tests/pkg001/test_bp33_civilian_roster_postgres_integration.py"
+      - "runtime/bp33_civilian_roster_postgres.py"
+      - "tests/test_bp33_civilian_roster_postgres.py"
       - "db/proposals/0285_bp33_civilian_assignment_attributes.sql"
       - "db/proposals/0286_bp33_civilian_employment_start_writer.sql"
       - "db/proposals/0287_bp33_civilian_requisition_register.sql"
