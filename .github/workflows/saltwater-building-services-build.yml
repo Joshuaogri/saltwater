@@ -1,6 +1,12 @@
 name: Saltwater Building Systems and Utilities Build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'runtime/building_services_generator.py'
+      - 'tests/pkg001/test_building_services_generator.py'
+      - '.github/workflows/saltwater-building-services-build.yml'
 permissions:
   contents: write
 concurrency:
