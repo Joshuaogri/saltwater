@@ -126,8 +126,8 @@ BEGIN
        IS DISTINCT FROM
        ROW(p_requisition_id,p_employer_business_id,p_employer_organisation_id,
            p_establishment_id,p_role_title,p_occupation_id,p_specialisation,
-           p_career_level,coalesce(p_skill_ids,'{}'::text[]),
-           coalesce(p_qualification_refs,'{}'::text[]),p_schedule_template_id,
+           p_career_level,ARRAY(SELECT DISTINCT skill FROM unnest(coalesce(p_skill_ids,'{}'::text[])) AS skills(skill) ORDER BY skill),
+           ARRAY(SELECT DISTINCT qualification FROM unnest(coalesce(p_qualification_refs,'{}'::text[])) AS qualifications(qualification) ORDER BY qualification),p_schedule_template_id,
            p_weekly_hours,p_opened_tick,p_actor_ref,p_source_ref,p_evidence_class)
     THEN RAISE EXCEPTION 'BP33 requisition idempotency key reused with changed payload'; END IF;
     RETURN QUERY SELECT v_existing.requisition_id,v_existing.requisition_status,true;
@@ -142,7 +142,7 @@ BEGIN
   ) VALUES (
     p_requisition_id,p_employer_business_id,p_employer_organisation_id,p_establishment_id,
     trim(p_role_title),p_occupation_id,trim(p_specialisation),p_career_level,
-    coalesce(p_skill_ids,'{}'::text[]),coalesce(p_qualification_refs,'{}'::text[]),
+    ARRAY(SELECT DISTINCT skill FROM unnest(coalesce(p_skill_ids,'{}'::text[])) AS skills(skill) ORDER BY skill),ARRAY(SELECT DISTINCT qualification FROM unnest(coalesce(p_qualification_refs,'{}'::text[])) AS qualifications(qualification) ORDER BY qualification),
     p_schedule_template_id,p_weekly_hours,p_opened_tick,p_recorded_tick,p_actor_ref,
     trim(p_source_ref),p_evidence_class,trim(p_idempotency_key)
   );
