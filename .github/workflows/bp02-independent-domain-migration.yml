@@ -83,8 +83,8 @@ jobs:
           echo "database_bytes_after_bp02_schema=$after_schema"
           echo "bp02_schema_growth_bytes=$((after_schema-BP02_BASELINE))"
           psql -X -v ON_ERROR_STOP=1 -c "SELECT version,migration_name,checksum_sha256 FROM sw_geo.bp02_schema_migration;"
-          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_ops.schema_migration;")" = "1"
-          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT version FROM sw_ops.schema_migration;")" = "1"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_geo.bp02_schema_migration;")" = "2"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT max(version) FROM sw_geo.bp02_schema_migration;")" = "2"
       - name: Import accepted operational geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Import and measure archive payload
