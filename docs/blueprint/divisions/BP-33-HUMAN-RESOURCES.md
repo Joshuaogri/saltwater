@@ -477,3 +477,16 @@ Removed the separate hard-coded sector-to-skill list from the NPC vacancy genera
 - [BP11 disposable PostgreSQL acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/49138785335): **SUCCESS**.
 
 This is a catalogue-consistency improvement, not full employer-to-occupation coverage. Sector-to-specific-role matching still uses one conservative baseline role per sector until canonical employer activity data supports more specific role demand. No production Neon changes were made.
+
+### Employer activity-to-occupation matching — 2026-12-13
+
+Completed the simple employer matching gap without adding another catalogue or database table. The existing vacancy generator now reads BP04 `business.primary_activity` alongside the existing sector and resolves the activity through 120 transparent, deterministic phrase rules—one for each occupation in the existing 12-sector BP33 catalogue. Examples include restaurant activity → Chef, hair salon → Hairdresser, pharmacy → Pharmacist, port operations → Port operations officer, and software development → Software developer.
+
+- Activity-specific matches take precedence over broad sector defaults.
+- Missing or unfamiliar activity descriptions safely fall back to the existing sector baseline; unsupported sectors produce no vacancy.
+- Generated vacancies continue to inherit the selected occupation's canonical minimum skills, specialisation and stable occupation ID.
+- No employer, person, occupation, skill or database table is created by the matcher.
+- The BP33 focused workflow on the resulting main-branch revision passed compilation and **219 tests**.
+- The disposable PostgreSQL workflow continues to verify the BP04/BP33 schema and writer path; this change does not apply proposals or data to production Neon.
+
+**Item status: IMPLEMENTED AND FOCUSED-TEST VERIFIED.** This closes the code-level employer-activity-to-occupation matching gap. It does not claim that the full 10,000-business registry has been imported or that every source activity description has been individually reviewed. Remaining population materialisation and production activation remain separate BP33 scope.
