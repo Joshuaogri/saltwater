@@ -139,7 +139,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("standards", "Manage fictional professional-standards complaints and findings", "BP-31 Professional Standards", CommandClass.DOMAIN_MUTATION, "list|create|show|allegation|source|status|finding|outcome"),
     _definition("academy", "Explore and participate in the Saltwater Police Academy", "BP-32 Police Academy", CommandClass.DOMAIN_MUTATION, "schools|courses|cadres|mandatory|practicals|recruit progression|simulator exercises"),
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
-    _definition("hr", "Manage fictional employment leave and attendance records", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
+    _definition("hr", "Browse civilian occupations and manage employment leave and attendance", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "occupations [sector-code]|occupation <occupation-id>|list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
     _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
@@ -525,9 +525,28 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
-        if len(args) != count:
+        if action == "occupations" and len(args) not in {1, 2}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                "Use hr occupations [sector-code].",
+                supplied_token=supplied,
+            ))
+        if len(args) != count and not (action == "occupations" and len(args) == 2):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if action == "occupations" and len(args) == 2 and args[1].upper() not in {
+            "GOV", "HEA", "EDU", "MAR", "TRA", "CON",
+            "MFG", "UTL", "RET", "PRO", "TEC", "FOD",
+        }:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown sector code. Use GOV HEA EDU MAR TRA CON MFG UTL RET PRO TEC or FOD.",
+                supplied_token=supplied,
+            ))
+        if action == "occupation" and not __import__("re").fullmatch(r"OCC-[A-Z]{3}-[0-9]{3}", args[1]):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Use an exact occupation ID such as OCC-RET-001.",
                 supplied_token=supplied,
             ))
         if any(not value.strip() for value in args[1:]):
@@ -1017,6 +1036,8 @@ def parse_player_command(
         action = args[0] if args else ""
         expected = {
             "list": (1, "hr list"),
+            "occupations": (1, "hr occupations [sector-code]"),
+            "occupation": (2, "hr occupation <occupation-id>"),
             "leave": (10, 'hr leave <leave-ref> <employment-ref> <category> <APPROVED|DECLINED> <start-tick> <end-tick> <authority-ref> <policy-ref> "<reason>"'),
             "leave-show": (2, "hr leave-show <leave-ref>"),
             "cancel-leave": (4, 'hr cancel-leave <leave-ref> <authority-ref> "<reason>"'),
