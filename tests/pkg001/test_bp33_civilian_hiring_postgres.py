@@ -113,7 +113,7 @@ def main() -> None:
                 )
                 """,
                 (
-                    requisition_id, "BP33-HIRING-EMPLOYER", None,
+                    requisition_id, "BP33-HIRING-EMPLOYER",
                     "Retail Assistant", "OCC-RET-001", "general", "entry",
                     ["communication"], ["CERT-RETAIL-OPS"],
                     "standard_day", 40,
