@@ -39,21 +39,21 @@ BEGIN
      OR (p_employer_organisation_id IS NOT NULL AND length(btrim(p_employer_organisation_id)) NOT BETWEEN 1 AND 160)
      OR (p_establishment_id IS NOT NULL AND length(btrim(p_establishment_id)) NOT BETWEEN 1 AND 160)
      OR p_role_title IS NULL OR length(btrim(p_role_title)) NOT BETWEEN 1 AND 200
-     OR p_employment_status NOT IN ('future','active')
+     OR p_employment_status IS NULL OR p_employment_status NOT IN ('future','active')
      OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
      OR p_recorded_tick IS NULL OR p_recorded_tick<0
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
      OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 200
-     OR p_evidence_class NOT IN ('source_documented','generated_fictional_canon','gameplay_action')
+     OR p_evidence_class IS NULL OR p_evidence_class NOT IN ('source_documented','generated_fictional_canon','gameplay_action')
      OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
      OR p_occupation_id IS NULL OR p_occupation_id !~ '^OCC-[A-Z]{3}-[0-9]{3}$'
      OR p_specialisation IS NULL OR length(btrim(p_specialisation)) NOT BETWEEN 1 AND 120
-     OR p_career_level NOT IN ('entry','junior','experienced','senior','lead')
+     OR p_career_level IS NULL OR p_career_level NOT IN ('entry','junior','experienced','senior','lead')
      OR p_skill_ids IS NULL OR array_position(p_skill_ids,NULL) IS NOT NULL
      OR cardinality(p_skill_ids)<>cardinality(ARRAY(SELECT DISTINCT x FROM unnest(p_skill_ids) x))
      OR p_qualification_refs IS NULL OR array_position(p_qualification_refs,NULL) IS NOT NULL
      OR cardinality(p_qualification_refs)<>cardinality(ARRAY(SELECT DISTINCT x FROM unnest(p_qualification_refs) x))
-     OR p_schedule_template_id NOT IN ('standard_day','early_shift','late_shift','rotating_shift','part_time','flexible')
+     OR p_schedule_template_id IS NULL OR p_schedule_template_id NOT IN ('standard_day','early_shift','late_shift','rotating_shift','part_time','flexible')
      OR p_weekly_hours IS NULL OR p_weekly_hours<=0 OR p_weekly_hours>80
   THEN
     RAISE EXCEPTION 'invalid BP33 civilian employment start request';
