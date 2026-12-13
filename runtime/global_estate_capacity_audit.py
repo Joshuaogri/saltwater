@@ -206,7 +206,9 @@ def main():
     geography=json.loads((root/"data/geography/saltwater-geography-v1.json").read_text(encoding="utf-8"))
     building_services_path=root/"data/property/saltwater-building-services-v1.json"
     building_services=load_json(building_services_path) if building_services_path.exists() else None
-    if building_services is not None: building_services=_expand_columnar(building_services)\n    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"),building_services)
+    if building_services is not None:
+        building_services = _expand_columnar(building_services)
+    data=build_estate_capacity_audit(geography,load("data/property/saltwater-property-world-v1.json"),load("data/business/saltwater-business-registry-v1.json"),building_services)
     out=root/"data/property/saltwater-global-estate-capacity-audit-v1.json"
     doc=to_columnar_document(data);doc["schema"]="saltwater-global-estate-capacity-audit-columnar/1.0"
     out.write_text(json.dumps(doc,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n",encoding="utf-8")
