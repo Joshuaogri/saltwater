@@ -12,7 +12,7 @@ LEVEL_MIN_YEARS = {"entry": 0, "junior": 1, "experienced": 3, "senior": 6, "lead
 # Reusable skills are deliberately broad; occupations reference these IDs rather
 # than creating a new skill definition for every job.
 SKILLS = {
-    "communication", "customer_service", "digital_literacy", " numeracy",
+    "communication", "customer_service", "digital_literacy", "numeracy",
     "recordkeeping", "teamwork", "problem_solving", "leadership",
     "safety_awareness", "driving", "technical_maintenance", "data_analysis",
     "clinical_care", "teaching", "legal_compliance", "financial_controls",
