@@ -22,39 +22,43 @@ class BP33CivilianRosterReadError(RuntimeError):
 
 class PostgresBP33CivilianRosterReadPort:
     _NEXT_EMPLOYMENT_SQL = """
-        SELECT e.employment_id, e.person_id,
-               COALESCE(e.employer_business_id, e.employer_organisation_id) AS employer_ref,
-               e.employment_status, e.effective_from_tick, e.occupation_id,
-               e.specialisation, e.career_level, e.skill_ids,
-               e.qualification_refs, e.schedule_template_id, e.weekly_hours,
-               COALESCE(b.status, o.status) AS employer_status,
-               COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id,
-               CASE WHEN e.employer_business_id IS NOT NULL
-                    THEN 'business' ELSE 'organisation' END AS employer_kind
-        FROM sw_hr.employment e
-        LEFT JOIN sw_property.business b
-          ON b.business_id = e.employer_business_id
-        LEFT JOIN sw_property.organisation o
-          ON o.organisation_id = e.employer_organisation_id
-        JOIN sw_people.person p
-          ON p.person_id = e.person_id
-        WHERE e.employment_status = 'active'
-          AND e.effective_from_tick <= %s
-          AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
-          AND e.occupation_id IS NOT NULL
-          AND (
-            (e.employer_business_id IS NOT NULL
-             AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL)
-            OR e.employer_organisation_id IS NOT NULL
-          )
-          AND COALESCE(b.status, o.status) IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1
-            FROM sw_hr.employment_weekly_shift existing
-            WHERE existing.employment_id = e.employment_id
-              AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick > %s)
-          )
-        ORDER BY e.effective_from_tick, e.employment_id
+        WITH eligible AS (
+            SELECT e.employment_id, e.person_id,
+                   COALESCE(e.employer_business_id, e.employer_organisation_id) AS employer_ref,
+                   e.employment_status, e.effective_from_tick, e.occupation_id,
+                   e.specialisation, e.career_level, e.skill_ids,
+                   e.qualification_refs, e.schedule_template_id, e.weekly_hours,
+                   COALESCE(b.status, o.status) AS employer_status,
+                   COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id,
+                   CASE WHEN e.employer_business_id IS NOT NULL
+                        THEN 'business' ELSE 'organisation' END AS employer_kind
+            FROM sw_hr.employment e
+            LEFT JOIN sw_property.business b
+              ON b.business_id = e.employer_business_id
+            LEFT JOIN sw_property.organisation o
+              ON o.organisation_id = e.employer_organisation_id
+            JOIN sw_people.person p
+              ON p.person_id = e.person_id
+            WHERE e.employment_status = 'active'
+              AND e.effective_from_tick <= %s
+              AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
+              AND e.occupation_id IS NOT NULL
+              AND (
+                (e.employer_business_id IS NOT NULL
+                 AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL)
+                OR e.employer_organisation_id IS NOT NULL
+              )
+              AND COALESCE(b.status, o.status) IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1
+                FROM sw_hr.employment_weekly_shift existing
+                WHERE existing.employment_id = e.employment_id
+                  AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick > %s)
+              )
+        )
+        SELECT * FROM eligible
+        ORDER BY effective_from_tick, employment_id
+        OFFSET (%s % GREATEST((SELECT COUNT(*) FROM eligible), 1))
         LIMIT 1
     """
     _BUSINESS_OPERATING_HOURS_SQL = """
@@ -99,7 +103,7 @@ class PostgresBP33CivilianRosterReadPort:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(self._NEXT_EMPLOYMENT_SQL, (world_tick, world_tick, world_tick))
+                    cur.execute(self._NEXT_EMPLOYMENT_SQL, (world_tick, world_tick, world_tick, world_tick))
                     row = cur.fetchone()
                     if row is None:
                         return None
