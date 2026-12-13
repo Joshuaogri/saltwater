@@ -8,9 +8,11 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from runtime.bp33_civilian_employment_service import (
+    BP33CivilianEmploymentService,
     CanonicalEmployer,
     CanonicalPerson,
 )
+from runtime.bp33_civilian_employment_store import PostgresCivilianEmploymentWriter
 
 
 class BP33ReferenceResolutionError(RuntimeError):
@@ -117,3 +119,25 @@ class PostgresBP33CanonicalResolver:
                 employer_type=mapped_type,
             )
         return None
+
+
+def create_postgres_bp33_civilian_employment_service(
+    connect: Callable[[], Any],
+    *,
+    authorize: Callable[[str, str, str], bool],
+    verify_qualifications: Callable[[int, str, tuple[str, ...]], bool],
+) -> BP33CivilianEmploymentService:
+    """Compose canonical resolvers and the controlled writer over one trusted factory.
+
+    BP42 authorisation and BP32 qualification verification remain injected
+    application-owned controls; this factory cannot invent or bypass either.
+    """
+    resolver = PostgresBP33CanonicalResolver(connect)
+    writer = PostgresCivilianEmploymentWriter(connect)
+    return BP33CivilianEmploymentService(
+        writer=writer,
+        resolve_person=resolver.resolve_person,
+        resolve_employer=resolver.resolve_employer,
+        authorize=authorize,
+        verify_qualifications=verify_qualifications,
+    )
