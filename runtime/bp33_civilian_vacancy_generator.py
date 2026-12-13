@@ -1,9 +1,8 @@
 """Compact deterministic NPC Director staffing planner for fictional Saltwater employers.
 
-Reads existing BP04 businesses and operating patterns. A trusted NPC staffing
-demand provider must supply an approved headcount target and weekly hours;
-opening schedules alone are not evidence of staffing demand. It never creates
-people or employers.
+Reads canonical BP04 business employee bands and BP04 operating patterns.
+Only a band minimum and an explicit fixed BP33 work template can create demand.
+It never creates people or employers.
 """
 from __future__ import annotations
 
@@ -74,7 +73,7 @@ def staffing_demand_from_employee_band(
     Only the fixed standard-day template has an explicit 40-hour week. Rotating
     and flexible patterns remain idle until an employer-specific hours plan exists.
     """
-    match = re.fullmatch(r"(\\d+)-(\\d+)", employee_band) if isinstance(employee_band, str) else None
+    match = re.fullmatch(r"(\d+)-(\d+)", employee_band) if isinstance(employee_band, str) else None
     if match is None:
         return None
     floor, ceiling = (int(value) for value in match.groups())
