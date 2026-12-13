@@ -68,15 +68,23 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["skill_ids"], ("customer_service", "communication"))
         self.assertEqual(result["evidence_class"], "generated_fictional_canon")
 
-    def test_staffing_target_uses_operating_shift_pattern(self):
-        result = plan_civilian_vacancy(
-            employer(staff_shift_patterns=("rotating_24_hour",), active_staff_count=7,
-                     approved_staffing_target=8),
-            world_tick=1,
+    def test_canonical_employee_band_supplies_only_its_minimum_floor(self):
+        demand = staffing_demand_from_employee_band(
+            employee_band="5-19",
+            staff_shift_patterns=("single_or_split_day", "weekday"),
         )
-        self.assertIsNotNone(result)
-        self.assertEqual(result["schedule_template_id"], "rotating_shift")
-        self.assertEqual(result["weekly_hours"], 40)
+        self.assertEqual(demand, {"staffing_floor": 5, "approved_weekly_hours": 40})
+        self.assertIsNone(staffing_demand_from_employee_band(
+            employee_band="unknown", staff_shift_patterns=("weekday",)
+        ))
+        self.assertIsNone(staffing_demand_from_employee_band(
+            employee_band="19-5", staff_shift_patterns=("weekday",)
+        ))
+
+    def test_rotating_shift_does_not_invent_contract_hours(self):
+        self.assertIsNone(staffing_demand_from_employee_band(
+            employee_band="5-19", staff_shift_patterns=("rotating_24_hour",)
+        ))
 
     def test_does_not_open_duplicate_or_unneeded_vacancies(self):
         self.assertIsNone(plan_civilian_vacancy(
@@ -137,10 +145,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             read_connect=lambda: read,
             command_connect=lambda: called.append(True),
             authorize=lambda *args: False,
-            staffing_demand_for=lambda **kwargs: {
-                "approved_staffing_target": 3,
-                "approved_weekly_hours": 40,
-            },
+            staffing_demand_for=staffing_demand_from_employee_band,
         )
         with self.assertRaises(PermissionError):
             generator.run_cycle(world_tick=5)
@@ -149,7 +154,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
     def test_does_not_invent_vacancies_without_explicit_npc_staffing_demand(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "active", "SWEST-000001",
-            ["single_or_split_day"], 0, 0,
+            "1-4", ["single_or_split_day"], 0, 0,
         )])
         command_calls = []
         generator = PostgresBP33CivilianVacancyGenerator(
