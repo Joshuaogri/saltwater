@@ -135,6 +135,23 @@ class PostgresBP33CivilianVacancyGenerator:
                 AND s.valid_to_tick IS NULL
                 AND s.staff_shift_pattern <> 'none'
           )
+          AND (
+              (SELECT count(*) FROM sw_hr.employment e
+               WHERE e.employer_business_id=b.business_id
+                 AND e.employment_status='active')
+              +
+              (SELECT count(*) FROM sw_hr.civilian_requisition r
+               WHERE r.employer_business_id=b.business_id
+                 AND r.requisition_status='open')
+          ) < CASE
+                WHEN EXISTS (SELECT 1 FROM sw_property.business_daily_schedule s
+                             WHERE s.business_id=b.business_id AND s.valid_to_tick IS NULL
+                               AND s.staff_shift_pattern='rotating_24_hour') THEN 8
+                WHEN EXISTS (SELECT 1 FROM sw_property.business_daily_schedule s
+                             WHERE s.business_id=b.business_id AND s.valid_to_tick IS NULL
+                               AND s.staff_shift_pattern IN ('on_call','scheduled')) THEN 2
+                ELSE 3
+              END
         ORDER BY b.business_id
         LIMIT 100
     """
