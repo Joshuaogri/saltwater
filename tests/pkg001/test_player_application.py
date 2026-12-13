@@ -190,6 +190,58 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             supervisor_factory.call_args.kwargs["command_connect"], command_connect
         )
 
+    def test_factory_composes_optional_bp33_npc_roster_supervisor(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        read_connect = Mock(name="bp33_restricted_read_connect")
+        command_connect = Mock(name="bp33_restricted_command_connect")
+        provider = Mock(name="npc_director_roster_plan_provider")
+        employment_supervisor = Mock(name="bp33_employment_supervisor")
+        roster_store = Mock(name="bp33_roster_command_store")
+        roster_supervisor = Mock(name="bp33_roster_supervisor")
+        with patch(
+            "runtime.application.PostgresCivilianRosterStore",
+            return_value=roster_store,
+        ) as store_type, patch(
+            "runtime.application.BP33CivilianRosterSupervisor",
+            return_value=roster_supervisor,
+        ) as roster_supervisor_type, patch(
+            "runtime.application.create_postgres_bp33_civilian_employment_supervisor",
+            return_value=employment_supervisor,
+        ), patch("runtime.application.PlayerCommandInterface"):
+            result = create_postgres_player_application(
+                lambda: None,
+                profile,
+                civilian_employment_read_connect=read_connect,
+                civilian_employment_command_connect=command_connect,
+                civilian_roster_plan_provider=provider,
+            )
+
+        store_type.assert_any_call(read_connect)
+        store_type.assert_any_call(command_connect)
+        roster_supervisor_type.assert_called_once()
+        self.assertIs(
+            roster_supervisor_type.call_args.kwargs["roster_store"], roster_store
+        )
+        self.assertIs(
+            roster_supervisor_type.call_args.kwargs["next_roster"], provider
+        )
+        self.assertIs(
+            result.simulation_director.civilian_roster_supervisor,
+            roster_supervisor,
+        )
+
+    def test_factory_rejects_bp33_roster_provider_without_read_connection(self):
+        profile = PlayerProfile(
+            "00000000-0000-4000-8000-000000000001", "Saltwater Player"
+        )
+        with self.assertRaisesRegex(ValueError, "require civilian_employment_read_connect"):
+            create_postgres_player_application(
+                lambda: None, profile,
+                civilian_roster_plan_provider=lambda **kwargs: None,
+            )
+
     def test_factory_composes_bp19_npc_source_gate_from_bp03_and_bp42(self):
         profile = PlayerProfile(
             "00000000-0000-4000-8000-000000000001", "Saltwater Player"
