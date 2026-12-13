@@ -41,10 +41,10 @@ class BP33CivilianRequisitionMatcher:
             raise BP33RequisitionMatchingError("provider must return one open canonical requisition")
 
         required = ("requisition_id", "employer_ref", "role_title", "occupation_id",
-                    "specialisation", "career_level", "schedule_template_id", "weekly_hours")
+                    "specialisation", "career_level", "schedule_template_id")
         if any(not isinstance(req.get(key), str) or not req[key].strip() for key in required):
             raise BP33RequisitionMatchingError("requisition is missing required canonical fields")
-        required_skills = self._string_tuple(req.get("skill_ids", ()), "requisition skill_ids")
+        if type(req.get("weekly_hours")) not in (int, float) or not 0 < req["weekly_hours"] <= 80:\n            raise BP33RequisitionMatchingError("requisition weekly_hours is invalid")\n        required_skills = self._string_tuple(req.get("skill_ids", ()), "requisition skill_ids")
         required_quals = self._string_tuple(req.get("qualification_refs", ()), "requisition qualification_refs")
         min_years = LEVEL_MIN_YEARS.get(req["career_level"])
         if min_years is None:
