@@ -107,6 +107,7 @@ class BP33CivilianRequisitionMatcher:
         if len(assignment_id) > 160:
             raise BP33RequisitionMatchingError("derived employment reference exceeds storage limit")
         return {
+            "requisition_id": req["requisition_id"],
             "assignment_id": assignment_id,
             "person_ref": person_ref,
             "employer_ref": req["employer_ref"],
