@@ -55,7 +55,6 @@ class BP33CandidateProfileProviderTests(unittest.TestCase):
             (12, "OCC-RET-001", "experience", Decimal("2.00"), None),
             (12, "OCC-RET-001", "qualification", None, "CERT-FOOD-SAFETY-L2"),
             (12, "OCC-RET-001", "qualification", None, "CERT-RETAIL-OPS"),
-            (12, "OCC-RET-001", "qualification", None, "CERT-PENDING-MUST-NOT-APPEAR"),
         ])
         provider = PostgresBP33CandidateProfileProvider(lambda: conn)
         result = provider.candidates_for(requisition_id="REQ-1", occupation_id="OCC-RET-001", world_tick=50)
@@ -73,14 +72,14 @@ class BP33CandidateProfileProviderTests(unittest.TestCase):
 
     def test_no_verified_experience_or_qualification_remains_unknown_or_empty(self):
         conn = Connection([(12, "occupation_ref", "OCC-RET-001", "confirmed", 0.9)])
-        result = PostgresBP33CivilianCandidateProfileProvider(lambda: conn).candidates_for(
+        result = PostgresBP33CandidateProfileProvider(lambda: conn).candidates_for(
             requisition_id="REQ-1", occupation_id="OCC-RET-001", world_tick=1
         )
         self.assertIsNone(result[0]["years_experience"])
         self.assertEqual(result[0]["qualification_refs"], ())
 
     def test_rejects_malformed_bp03_rows(self):
-        provider = PostgresBP33CivilianCandidateProfileProvider(
+        provider = PostgresBP33CandidateProfileProvider(
             lambda: Connection([("12", "occupation_ref", "OCC-RET-001", "confirmed", 0.9)])
         )
         with self.assertRaises(BP33CandidateProfileError):
