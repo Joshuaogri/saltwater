@@ -16,6 +16,8 @@ on:
       - "db/migrations/**"
       - "scripts/migrate.py"
       - "tests/database/**"
+      - "db/proposals/0285_bp33_civilian_assignment_attributes.sql"
+      - "tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql"
       - ".github/workflows/database-validation.yml"
   workflow_dispatch:
 
