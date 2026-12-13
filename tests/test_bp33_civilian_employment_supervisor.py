@@ -18,6 +18,7 @@ class FakeEmploymentService:
 
 def candidate():
     return dict(
+        requisition_id="REQ-QUEUE-1",
         assignment_id="EMP-QUEUE-1",
         person_ref="101",
         employer_ref="BUS-1",
@@ -64,6 +65,19 @@ class BP33CivilianEmploymentSupervisorTests(unittest.TestCase):
         self.assertEqual(len(service.calls), 1)
         self.assertEqual(service.calls[0]["actor_kind"], "npc_director")
         self.assertEqual(service.calls[0]["actor_ref"], "npc-director:main")
+
+    def test_requisition_metadata_stays_with_supervisor_and_completion_callback(self):
+        service = FakeEmploymentService()
+        completed = []
+        supervisor = BP33CivilianEmploymentSupervisor(
+            employment_service=service,
+            next_assignment=lambda **kwargs: candidate(),
+            director_actor_ref="npc-director:main",
+            complete_assignment=lambda **kwargs: completed.append(kwargs),
+        )
+        supervisor.run_cycle(world_tick=12)
+        self.assertNotIn("requisition_id", service.calls[0])
+        self.assertEqual(completed[0]["candidate"]["requisition_id"], "REQ-QUEUE-1")
 
     def test_completes_vacancy_only_after_employment_persistence(self):
         service = FakeEmploymentService()
