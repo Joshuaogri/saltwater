@@ -388,3 +388,9 @@ Latest BP33 focused run: **207 tests passed** in 0.098 seconds, including the Di
 
 
 The disposable PostgreSQL acceptance was extended to exercise `PostgresCivilianRosterStore.list_for_employment(...)` against the five shifts persisted by the BP33 weekly-shift acceptance fixture. It confirms the player-facing roster read adapter returns the actual stored week, while the separate NPC planner read still detects the employee-wide cross-employer conflict. Latest disposable PostgreSQL run: **49130265913 — success**.
+
+### Application composition with the real PostgreSQL roster provider — 2026-12-13
+
+Strengthened `tests/pkg001/test_player_application.py`: the application composition test now constructs the actual `create_postgres_bp33_civilian_roster_plan_provider(read_connect)` adapter rather than passing a mock provider. It verifies the application passes that real provider callable into the BP33 roster supervisor, gives the supervisor the separate command connection for writes, and attaches the supervisor to the existing shared Simulation Director. Composition remains lazy; the read connection is not opened during application construction.
+
+GitHub Actions run [49130752749](https://github.com/Joshuaogri/saltwater/actions/runs/49130752749) passed the complete BP33 focused suite: **207 tests passed in 0.071 seconds**. This closes the code-level application-composition test gap. It does not enable production roster generation: host configuration and proposal installation remain explicit deployment gates, and Neon remains untouched.
