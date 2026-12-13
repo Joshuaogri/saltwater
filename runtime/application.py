@@ -138,6 +138,7 @@ from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp36_social_context import create_bp03_npc_source_authorizer
 from runtime.bp33_civilian_employment_composition import create_postgres_bp33_civilian_employment_supervisor
 from runtime.bp33_civilian_roster_store import PostgresCivilianRosterStore
+from runtime.bp33_civilian_roster_supervisor import BP33CivilianRosterSupervisor
 
 
 def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
@@ -460,6 +461,7 @@ def create_postgres_player_application(
     civilian_employment_supervisor: Any | None = None,
     civilian_employment_read_connect: Callable[[], Any] | None = None,
     civilian_employment_command_connect: Callable[[], Any] | None = None,
+    civilian_roster_plan_provider: Callable[..., Any] | None = None,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -926,6 +928,29 @@ def create_postgres_player_application(
             authorize=authorize_bp33_civilian_employment,
             director_actor_ref="npc-director:main",
         )
+        if civilian_roster_plan_provider is not None:
+            if not callable(civilian_roster_plan_provider):
+                raise TypeError("civilian_roster_plan_provider must be a trusted callable")
+            if civilian_employment_command_connect is None:
+                raise ValueError(
+                    "BP33 roster plans require the restricted civilian employment command connection"
+                )
+            civilian_roster_supervisor = BP33CivilianRosterSupervisor(
+                roster_store=PostgresCivilianRosterStore(
+                    civilian_employment_command_connect
+                ),
+                next_roster=civilian_roster_plan_provider,
+                authorize=authorize_bp33_civilian_employment,
+                director_actor_ref="npc-director:main",
+            )
+        else:
+            civilian_roster_supervisor = None
+    else:
+        if civilian_roster_plan_provider is not None:
+            raise ValueError(
+                "BP33 roster plans require civilian_employment_read_connect"
+            )
+        civilian_roster_supervisor = None
 
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
@@ -934,6 +959,7 @@ def create_postgres_player_application(
         investigation_supervisor=npc_investigation_supervisor,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
+        civilian_roster_supervisor=civilian_roster_supervisor,
         bp41_mailbox=bp41_mailbox,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
