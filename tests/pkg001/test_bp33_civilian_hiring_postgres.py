@@ -22,6 +22,68 @@ from runtime.bp33_civilian_requisition_postgres import (
 from runtime.bp33_civilian_employment_supervisor import BP33CivilianEmploymentSupervisor
 
 
+def seed_candidate(cur, *, given_name: str, source_ref: str, suffix: str) -> int:
+    cur.execute(
+        """
+        SELECT sw_people.create_person(
+          %s,'Candidate',%s,'npc-director:main',
+          'disposable BP33 candidate profile acceptance'
+        )
+        """,
+        (given_name, source_ref),
+    )
+    person_id = cur.fetchone()[0]
+    cur.execute(
+        "SELECT last_event_id FROM sw_people.person WHERE person_id=%s",
+        (person_id,),
+    )
+    source_event_id = cur.fetchone()[0]
+    for code, value, label in (
+        ("occupation_ref", '"OCC-RET-001"', "occupation"),
+        ("skill_ref", '"communication"', "skill-communication"),
+        ("skill_ref", '"customer_service"', "skill-customer-service"),
+        ("skill_ref", '"teamwork"', "skill-teamwork"),
+        ("skill_ref", '"food_safety"', "skill-food-safety"),
+    ):
+        cur.execute(
+            """
+            SELECT sw_people.record_person_attribute_claim(
+              %s,%s,%s::jsonb,'confirmed',0.99,0,%s,NULL,%s,
+              'npc-director:main','disposable verified candidate profile'
+            )
+            """,
+            (person_id, code, value, source_event_id,
+             f"bp33:hiring:{suffix}:claim:{label}"),
+        )
+    cur.execute(
+        """
+        SELECT * FROM sw_hr.record_civilian_candidate_evidence(
+          %s,%s,'OCC-RET-001','experience',1.0,NULL,'verified',%s,
+          'generated_fictional_canon',0,'npc-director:main',
+          0,'npc-director:main','disposable verified occupation experience',
+          NULL,%s
+        )
+        """,
+        (f"BP33-HIRE-EXP-{suffix}", person_id,
+         f"fixture:bp33:hiring:{suffix}:experience",
+         f"bp33:hiring:{suffix}:evidence:experience"),
+    )
+    cur.execute(
+        """
+        SELECT * FROM sw_hr.record_civilian_candidate_evidence(
+          %s,%s,'OCC-RET-001','qualification',NULL,'CERT-RETAIL-OPS',
+          'verified',%s,'generated_fictional_canon',0,'npc-director:main',
+          0,'npc-director:main','disposable verified civilian qualification',
+          NULL,%s
+        )
+        """,
+        (f"BP33-HIRE-QUAL-{suffix}", person_id,
+         f"fixture:bp33:hiring:{suffix}:qualification",
+         f"bp33:hiring:{suffix}:evidence:qualification"),
+    )
+    return person_id
+
+
 def main() -> None:
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
@@ -42,65 +104,23 @@ def main() -> None:
             cur.execute(
                 "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false"
             )
-            cur.execute(
-                """
-                SELECT sw_people.create_person(
-                  'Nora','Candidate',%s,'npc-director:main',
-                  'disposable end-to-end BP33 hiring acceptance'
-                )
-                """,
-                (person_source,),
-            )
-            person_id = cur.fetchone()[0]
-            cur.execute(
-                "SELECT last_event_id FROM sw_people.person WHERE person_id=%s",
-                (person_id,),
-            )
-            source_event_id = cur.fetchone()[0]
-
-            for code, value, suffix in (
-                ("occupation_ref", '"OCC-RET-001"', "occupation"),
-                ("skill_ref", '"communication"', "skill-communication"),
-                ("skill_ref", '"customer_service"', "skill-customer-service"),
-                ("skill_ref", '"teamwork"', "skill-teamwork"),
-                ("skill_ref", '"food_safety"', "skill-food-safety"),
-            ):
-                cur.execute(
-                    """
-                    SELECT sw_people.record_person_attribute_claim(
-                      %s,%s,%s::jsonb,'confirmed',0.99,0,%s,NULL,%s,
-                      'npc-director:main','disposable verified candidate profile'
-                    )
-                    """,
-                    (
-                        person_id, code, value, source_event_id,
-                        f"bp33:hiring:claim:{suffix}",
-                    ),
-                )
-
-            cur.execute(
-                """
-                SELECT * FROM sw_hr.record_civilian_candidate_evidence(
-                  'BP33-HIRE-EXP',%s,'OCC-RET-001','experience',1.0,NULL,
-                  'verified','fixture:bp33:hiring:experience',
-                  'generated_fictional_canon',0,'npc-director:main',
-                  0,'npc-director:main','disposable verified occupation experience',
-                  NULL,'bp33:hiring:evidence:experience'
-                )
-                """,
-                (person_id,),
+            deceased_person_id = seed_candidate(
+                cur, given_name="Dara",
+                source_ref="bp33:hiring:integration:deceased-person",
+                suffix="DECEASED",
             )
             cur.execute(
                 """
-                SELECT * FROM sw_hr.record_civilian_candidate_evidence(
-                  'BP33-HIRE-QUAL',%s,'OCC-RET-001','qualification',NULL,
-                  'CERT-RETAIL-OPS','verified','fixture:bp33:hiring:qualification',
-                  'generated_fictional_canon',0,'npc-director:main',
-                  0,'npc-director:main','disposable verified civilian qualification',
-                  NULL,'bp33:hiring:evidence:qualification'
+                SELECT sw_people.record_person_death(
+                  %s,%s,'npc-director:main','deceased NPC exclusion fixture'
                 )
                 """,
-                (person_id,),
+                (deceased_person_id, "bp33:hiring:integration:deceased-person:death"),
+            )
+            person_id = seed_candidate(
+                cur, given_name="Nora",
+                source_ref="bp33:hiring:integration:person",
+                suffix="LIVING",
             )
 
             cur.execute(
@@ -133,6 +153,10 @@ def main() -> None:
     verifier = PostgresBP33CivilianQualificationVerifier(connect)
     requisitions = PostgresBP33CivilianRequisitionProvider(connect)
     profiles = PostgresBP33CandidateProfileProvider(connect)
+    candidate_profiles = profiles.candidates_for(
+        requisition_id=requisition_id, occupation_id="OCC-RET-001", world_tick=0
+    )
+    assert tuple(item["person_ref"] for item in candidate_profiles) == (str(person_id),), candidate_profiles
     matcher = BP33CivilianRequisitionMatcher(
         next_open_requisition=requisitions.next_open_requisition,
         candidates_for=profiles.candidates_for,
@@ -205,7 +229,7 @@ def main() -> None:
     assert idle["status"] == "idle" and idle["assigned"] == 0, idle
     print(
         "PASS: BP03 canonical NPC + sourced occupation/skills + verified BP33 experience/"
-        "qualification -> matched requisition -> persisted employment -> filled vacancy; "
+        "qualification -> living-NPC-only candidate matching -> persisted employment -> filled vacancy; "
         "second cycle idle, no duplicate hiring"
     )
 
