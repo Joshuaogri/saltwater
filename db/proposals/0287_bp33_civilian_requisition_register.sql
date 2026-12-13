@@ -152,13 +152,13 @@ REVOKE ALL ON FUNCTION sw_hr.open_civilian_requisition(
 ) FROM PUBLIC;
 GRANT SELECT ON sw_hr.civilian_requisition TO sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_hr.open_civilian_requisition(
-  text,text,text,text,text,text,text,text,text[],text[],text[],numeric,bigint,bigint,text,text,text,text
+  text,text,text,text,text,text,text,text,text[],text[],text,numeric,bigint,bigint,text,text,text,text
 ) TO sw_game_command;
 
 COMMENT ON TABLE sw_hr.civilian_requisition IS
   'One-seat BP33 civilian vacancy/requisition records. References existing BP04 employers; does not create people, employers or employment records.';
 COMMENT ON FUNCTION sw_hr.open_civilian_requisition(
-  text,text,text,text,text,text,text,text,text[],text[],text[],numeric,bigint,bigint,text,text,text,text
+  text,text,text,text,text,text,text,text,text[],text[],text,numeric,bigint,bigint,text,text,text,text
 ) IS
   'Controlled NPC Director requisition writer. Idempotent open only; filling/withdrawal requires a separate controlled transition.';
 
