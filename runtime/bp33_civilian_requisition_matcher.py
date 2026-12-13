@@ -1,8 +1,8 @@
 """Deterministic BP33 vacancy-to-existing-BP03-person candidate matching.
 
 Candidate and requisition providers are injected read-only adapters. BP03 remains
-the identity source and BP32 remains the qualification authority. Candidate
-person_ref values are canonical decimal BP03 person_id strings.
+the identity source and BP33's verified civilian evidence register is the
+qualification authority. Candidate person_ref values are canonical decimal BP03 person_id strings.
 """
 from __future__ import annotations
 
@@ -71,6 +71,7 @@ class BP33CivilianRequisitionMatcher:
                 not isinstance(person_ref, str)
                 or not person_ref.isdecimal()
                 or int(person_ref) <= 0
+                or str(int(person_ref)) != person_ref
             ):
                 raise BP33RequisitionMatchingError(
                     "candidate person_ref must be a canonical positive BP03 person_id string"
@@ -93,7 +94,7 @@ class BP33CivilianRequisitionMatcher:
             try:
                 qualified = self._verify(int(person_ref), req["occupation_id"], required_quals) is True
             except Exception as exc:
-                raise BP33RequisitionMatchingError("BP32 qualification verification unavailable") from exc
+                raise BP33RequisitionMatchingError("BP33 civilian qualification verification unavailable") from exc
             if not qualified:
                 continue
             # Prefer the least overqualified eligible cohort. Rotate fairly
