@@ -136,6 +136,7 @@ from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
 from runtime.bp36_postgres import BP36PostgresWriter
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp36_social_context import create_bp03_npc_source_authorizer
+from runtime.bp33_civilian_employment_composition import create_postgres_bp33_civilian_employment_supervisor
 
 
 def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
@@ -456,6 +457,8 @@ def create_postgres_player_application(
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
     academy_recruitment_supervisor: Any | None = None,
     civilian_employment_supervisor: Any | None = None,
+    civilian_employment_read_connect: Callable[[], Any] | None = None,
+    civilian_employment_command_connect: Callable[[], Any] | None = None,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -505,6 +508,14 @@ def create_postgres_player_application(
         raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
     if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
         raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
+    if (civilian_employment_read_connect is None) != (civilian_employment_command_connect is None):
+        raise ValueError("BP33 civilian hiring requires both restricted read and command connection factories")
+    if civilian_employment_read_connect is not None and civilian_employment_supervisor is not None:
+        raise ValueError("supply either a BP33 supervisor or its read/command connections, not both")
+    if civilian_employment_read_connect is not None and (
+        not callable(civilian_employment_read_connect) or not callable(civilian_employment_command_connect)
+    ):
+        raise TypeError("BP33 civilian read and command connections must be trusted callables")
     if academy_recruitment_supervisor is not None and not callable(
         getattr(academy_recruitment_supervisor, "run_cycle", None)
     ):
@@ -888,6 +899,27 @@ def create_postgres_player_application(
         )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
+    if civilian_employment_read_connect is not None:
+        def authorize_bp33_civilian_employment(action: str, resource: str, purpose: str) -> bool:
+            director = simulation_director_holder["director"]
+            if director is None:
+                return False
+            try:
+                director.game_access_policy.require(
+                    director.director_actor,
+                    action=action, resource=resource, purpose=purpose,
+                )
+                return True
+            except (TypeError, ValueError, RuntimeError):
+                return False
+
+        civilian_employment_supervisor = create_postgres_bp33_civilian_employment_supervisor(
+            read_connect=civilian_employment_read_connect,
+            command_connect=civilian_employment_command_connect,
+            authorize=authorize_bp33_civilian_employment,
+            director_actor_ref="npc-director:main",
+        )
+
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
