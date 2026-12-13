@@ -893,3 +893,15 @@ Added `runtime/bp04_business_lifecycle.py`, a small rules module that converts e
 - Proposals reference existing BP04 business and establishment IDs and carry deterministic idempotency keys. They do not create businesses or people or mutate the canonical BP04 business registry.
 
 The planner expects demand/cost indices and consecutive-cycle counters from a future economy model; those signals are not fabricated by this module. This is a tested planning foundation, not yet a live economy or database event writer. The existing BP04 append-only event table remains authoritative for persisted operational state. No Neon changes were made.
+
+
+## BP04 NPC business lifecycle event persistence seam
+
+The lifecycle planner now has a controlled persistence adapter and a matching SQL proposal:
+
+- `runtime/bp04_business_lifecycle_store.py` invokes only `sw_property.record_business_operational_event(...)`; it performs no direct table DML.
+- `db/proposals/0289_bp04_business_lifecycle_writer.sql` is an additive, idempotent, restricted-role writer for temporary closure, reopening and capacity-change events. The existing BP04 trigger remains the final payload and business/establishment validator.
+- The service requires NPC Director attribution and a positive BP42 `npc.business.lifecycle.persist` decision before planning or writing.
+- Focused tests verify the service boundary, no-op behaviour, denial and BP42 outage fail-closed behaviour.
+
+**Scope boundary:** this is not yet live in the player application. The SQL is a proposal and has not been applied to Neon. No economy signals, customer transactions, revenue or costs are fabricated by this adapter. The service still requires a future canonical signal provider and host composition.
