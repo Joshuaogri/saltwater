@@ -10,6 +10,7 @@ from runtime.bp33_civilian_vacancy_generator import (
     PostgresBP33CivilianVacancyGenerator,
     plan_civilian_vacancy,
     staffing_demand_from_employee_band,
+    calculate_staffing_position,
 )
 
 
@@ -107,6 +108,26 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         for _, occupation_id in ACTIVITY_ROLE_RULES:
             self.assertIn(occupation_id, OCCUPATION_BY_ID)
 
+    def test_staffing_position_counts_target_assigned_and_open_vacancies(self):
+        self.assertEqual(calculate_staffing_position(
+            employee_band="5-19", active_staff_count=2, open_vacancy_count=1,
+        ), {
+            "staffing_target": 5, "assigned_staff": 2,
+            "open_vacancies": 1, "remaining_need": 2,
+        })
+        self.assertEqual(calculate_staffing_position(
+            employee_band="5-19", active_staff_count=8, open_vacancy_count=0,
+        )["remaining_need"], 0)
+        self.assertIsNone(calculate_staffing_position(
+            employee_band="unknown", active_staff_count=0, open_vacancy_count=0,
+        ))
+
+    def test_staffing_position_rejects_invalid_counts(self):
+        with self.assertRaises(BP33VacancyPlanningError):
+            calculate_staffing_position(
+                employee_band="5-19", active_staff_count=-1, open_vacancy_count=0,
+            )
+
     def test_canonical_employee_band_supplies_only_its_minimum_floor(self):
         demand = staffing_demand_from_employee_band(
             employee_band="5-19",
@@ -166,6 +187,10 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["status"], "vacancy_opened")
         self.assertEqual(result["opened"], 1)
+        self.assertEqual(result["staffing_position"], {
+            "staffing_target": 1, "assigned_staff": 0,
+            "open_vacancies": 0, "remaining_need": 1,
+        })
         self.assertEqual(len(permissions), 1)
         self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
         self.assertIn("sw_property.business_daily_schedule", read.value.query)
@@ -193,21 +218,21 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             generator.run_cycle(world_tick=5)
         self.assertEqual(called, [])
 
-    def test_does_not_invent_vacancies_without_explicit_npc_staffing_demand(self):
+    def test_uses_canonical_employee_band_as_default_staffing_demand(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
             "1-4", ["single_or_split_day"], 0, 0,
         )])
-        command_calls = []
+        command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: read,
-            command_connect=lambda: command_calls.append(True),
+            command_connect=lambda: command,
             authorize=lambda *args: True,
         )
         result = generator.run_cycle(world_tick=5)
-        self.assertEqual(result["status"], "no_vacancy_needed")
-        self.assertEqual(result["opened"], 0)
-        self.assertEqual(command_calls, [])
+        self.assertEqual(result["status"], "vacancy_opened")
+        self.assertEqual(result["staffing_position"]["staffing_target"], 1)
+        self.assertEqual(result["staffing_position"]["remaining_need"], 1)
 
     def test_idle_when_no_employer_needs_staff(self):
         generator = PostgresBP33CivilianVacancyGenerator(
