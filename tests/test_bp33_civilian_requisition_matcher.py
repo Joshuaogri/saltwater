@@ -64,6 +64,35 @@ class BP33CivilianRequisitionMatcherTests(unittest.TestCase):
                                  "skill_ids": ["communication"]}])
         self.assertIsNone(matcher.next_assignment(world_tick=1))
 
+    def test_rejects_candidate_with_unknown_experience_without_crashing(self):
+        matcher = self.matcher([{"person_ref": "1", "years_experience": None,
+                                 "skill_ids": ["communication", "customer_service"]}])
+        self.assertIsNone(matcher.next_assignment(world_tick=1))
+
+    def test_requires_verified_bp33_qualification_evidence_before_external_check(self):
+        req = dict(self.requisition, qualification_refs=("CERT-1",))
+        calls = []
+        matcher = self.matcher(
+            [{"person_ref": "1", "years_experience": 0,
+              "skill_ids": ["communication", "customer_service"],
+              "qualification_refs": ()}],
+            verify=lambda *args: calls.append(args) or True, requisition=req,
+        )
+        self.assertIsNone(matcher.next_assignment(world_tick=1))
+        self.assertEqual(calls, [])
+
+    def test_accepts_verified_candidate_qualification_then_external_verification(self):
+        req = dict(self.requisition, qualification_refs=("CERT-1",))
+        calls = []
+        matcher = self.matcher(
+            [{"person_ref": "1", "years_experience": 0,
+              "skill_ids": ["communication", "customer_service"],
+              "qualification_refs": ["CERT-1"]}],
+            verify=lambda *args: calls.append(args) or True, requisition=req,
+        )
+        self.assertEqual(matcher.next_assignment(world_tick=1)["person_ref"], "1")
+        self.assertEqual(calls, [(1, "OCC-RET-001", ("CERT-1",))])
+
     def test_rejects_unverified_qualifications(self):
         req = dict(self.requisition, qualification_refs=("QUAL-1",))
         matcher = self.matcher([{"person_ref": "1", "years_experience": 0,
