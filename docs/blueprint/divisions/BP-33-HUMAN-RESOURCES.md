@@ -91,3 +91,12 @@ The 120-occupation catalogue and assignment rules are a domain foundation only. 
 An additive schema proposal is now recorded at `db/proposals/0285_bp33_civilian_assignment_attributes.sql`. It extends the existing `sw_hr.employment` record with the catalogue ID, specialisation, career level, reusable skill and qualification references, work-pattern template and contracted weekly hours. It deliberately does not create another employment table or mislabel a BP37 due-event as a work roster.
 
 **Proposal status: DISPOSABLE TEST PASSED; NOT APPLIED TO NEON.** GitHub Actions run `49113784587` applied the prerequisite migration prefix through 0049, applied this proposal to disposable PostgreSQL, and passed the schema acceptance assertions. No production database was changed. The proposal does not establish a complete occupation-catalogue foreign key, a recurring roster, shift-conflict detection, or a live BP03/BP04 resolver. Those remain explicit integration work. Existing BP33 compact HR completion status is separate from this new civilian employment extension.
+
+## Civilian employment start writer — proposal 0286
+
+- Added `db/proposals/0286_bp33_civilian_employment_start_writer.sql` as an additive proposal only.
+- The controlled `sw_hr.start_civilian_employment(...)` function writes to the existing canonical `sw_hr.employment` table and requires an existing BP03 person and BP04 business or organisation.
+- The writer is idempotent, uses a fixed `SECURITY DEFINER` search path, and grants execution only to `sw_game_command`; direct table writes remain revoked from the game roles.
+- The writer stores the BP33 occupation and assignment attributes added by proposal 0285. Its work-pattern value is a reusable BP33 template, not a BP37 event ID or a live employee roster.
+- Disposable acceptance checks function security and rejection of an unknown BP03 person. A successful end-to-end fixture using a canonical BP03 person and BP04 employer is still required before claiming the writer fully verified.
+- Status: **PROPOSAL COMMITTED; DISPOSABLE WORKFLOW RUNNING; NOT APPLIED TO NEON.**
