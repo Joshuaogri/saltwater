@@ -898,7 +898,7 @@ test("BP05 PostgreSQL succession cycle freezes the first eligible service-year s
     projection:{retirementDue:false,completedServiceYears:personnelId==="P-5"?33:34}})};
   const service=new PostgresChiefSelectionCycleService(db,reader,{status:async()=>({worldTick:tick})},"assessor-1");
   const cycle=await service.openForCurrentOutgoingTerm();
-  assert.match(cycle,/^[0-9a-f-]{36}$/);
+  assert.equal(cycle,"12bdc17a-12c9-56d8-b85a-452a4c9fe220");
   assert.deepEqual(stored.map(row=>row.personnel_id),["P-1","P-2","P-3"]);
   assert.equal(stored[0].service_year,35);
 });
