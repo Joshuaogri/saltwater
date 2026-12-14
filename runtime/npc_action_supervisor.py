@@ -47,7 +47,7 @@ class NPCActionSupervisor:
         self,
         event_engine: EventEngine,
         npc_provider: Callable[[int], Iterable[NPCActionSubject]],
-        prerequisite_check: Callable[[NPCActionSubject, str], bool],
+        prerequisite_check: Callable[[NPCActionSubject, int, str], bool],
         action_executor: Callable[[str, NPCActionDefinition, int], HandlerReceipt],
         *,
         max_npcs_per_cycle: int = 25,
@@ -63,6 +63,7 @@ class NPCActionSupervisor:
         self.prerequisite_check = prerequisite_check
         self.action_executor = action_executor
         self.max_npcs_per_cycle = max_npcs_per_cycle
+        self._subjects_by_ref: dict[str, NPCActionSubject] = {}
         self.event_engine.register(HandlerSpec(
             owner_domain=self.OWNER_DOMAIN,
             handler_key=self.HANDLER_KEY,
@@ -81,6 +82,15 @@ class NPCActionSupervisor:
         action = NPC_ACTION_BY_ID.get(work.source_ref)
         if action is None:
             return HandlerReceipt(False, error_code="unknown_action_id",
+                                  retry_after_tick=world_tick, retryable=False)
+        subject = self._subjects_by_ref.get(work.actor_ref)
+        if subject is None:
+            return HandlerReceipt(False, error_code="npc_subject_unavailable",
+                                  retry_after_tick=world_tick, retryable=False)
+        # Recheck at execution: queued work cannot outlive its conditions.
+        if not all(self.prerequisite_check(subject, world_tick, requirement) is True
+                   for requirement in action.prerequisites):
+            return HandlerReceipt(False, error_code="npc_action_prerequisite_changed",
                                   retry_after_tick=world_tick, retryable=False)
         return self.action_executor(work.actor_ref, action, world_tick)
 
@@ -103,6 +113,7 @@ class NPCActionSupervisor:
             if (not isinstance(subject, NPCActionSubject) or not subject.npc_ref
                     or not subject.role):
                 raise ValueError("NPC provider returned an invalid subject")
+            self._subjects_by_ref[subject.npc_ref] = subject
             candidates = {
                 action.action_id: action
                 for role in subject.eligible_roles
@@ -110,7 +121,7 @@ class NPCActionSupervisor:
             }
             eligible = tuple(
                 action for action in candidates.values()
-                if all(self.prerequisite_check(subject, requirement)
+                if all(self.prerequisite_check(subject, world_tick, requirement)
                        is True for requirement in action.prerequisites)
             )
             if not eligible:
