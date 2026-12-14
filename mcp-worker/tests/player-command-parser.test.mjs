@@ -166,48 +166,47 @@ function authFixture({grants=[],principalKind="player",principalStatus="active",
   );
   return {service,records};
 }
-test("BP42 authorization defaults to deny and honours explicit grants", () => {
+test("BP42 authorization defaults to deny and honours explicit grants", async () => {
   const {service,records}=authFixture({grants:[{action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow",role:"dispatcher"}]});
-  const denied=service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"});
-  assert.equal(denied.allowed,true);
-  assert.equal(denied.reason,"explicit_allow");
+  const allowed=await service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"});
+  assert.equal(allowed.allowed,true);
+  assert.equal(allowed.reason,"explicit_allow");
   assert.equal(records.length,1);
-  const noGrant=service.decide({credential:"valid",action:"case.write",resource:"case/42",purpose:"casework"});
+  const noGrant=await service.decide({credential:"valid",action:"case.write",resource:"case/42",purpose:"casework"});
   assert.equal(noGrant.allowed,false);
   assert.equal(noGrant.reason,"no_matching_grant");
 });
-test("BP42 explicit deny overrides allow and expired grants do not match", () => {
+test("BP42 explicit deny overrides allow and expired grants do not match", async () => {
   const grants=[
     {action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow"},
     {action:"case.read",resourcePattern:"case/42",purpose:"casework",effect:"deny"}
   ];
   const {service}=authFixture({grants});
-  assert.equal(service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"}).reason,"explicit_deny");
+  assert.equal((await service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"})).reason,"explicit_deny");
   const expired=authFixture({grants:[{action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow",expiresAt:new Date("2026-01-02T00:00:00Z")}]});
-  assert.equal(expired.service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework",now:new Date("2026-02-01T00:00:00Z")}).reason,"no_matching_grant");
+  assert.equal((await expired.service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework",now:new Date("2026-02-01T00:00:00Z")})).reason,"no_matching_grant");
 });
-test("BP42 hidden truth requires player principal and exact bingo trigger", () => {
+test("BP42 hidden truth requires player principal and exact bingo trigger", async () => {
   const grants=[{action:"reveal_hidden_truth",resourcePattern:"hidden_truth/*",purpose:"player-request",effect:"allow"}];
   const {service}=authFixture({grants});
-  assert.equal(service.decide({credential:"valid",action:"read",resource:"hidden_truth/case-1",purpose:"player-request"}).reason,"hidden_truth_requires_exact_player_trigger");
-  assert.equal(service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"Bingo"}).allowed,false);
-  assert.equal(service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"}).allowed,true);
+  assert.equal((await service.decide({credential:"valid",action:"read",resource:"hidden_truth/case-1",purpose:"player-request"})).reason,"hidden_truth_requires_exact_player_trigger");
+  assert.equal((await service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"Bingo"})).allowed,false);
+  assert.equal((await service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"})).allowed,true);
   const officer=authFixture({grants,principalKind:"officer"});
-  assert.equal(officer.service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"}).allowed,false);
+  assert.equal((await officer.service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"})).allowed,false);
 });
-test("BP42 session, step-up and audit failures fail closed", () => {
+test("BP42 session, step-up and audit failures fail closed", async () => {
   const grants=[{action:"sensitive.read",resourcePattern:"record/*",purpose:"review",effect:"allow"}];
   const weak=authFixture({grants});
-  assert.equal(weak.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"}).reason,"step_up_authentication_required");
-  const invalid=weak.service.decide({credential:"bad",action:"sensitive.read",resource:"record/1",purpose:"review"});
+  assert.equal((await weak.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"})).reason,"step_up_authentication_required");
+  const invalid=await weak.service.decide({credential:"bad",action:"sensitive.read",resource:"record/1",purpose:"review"});
   assert.equal(invalid.reason,"invalid_or_unverifiable_session");
   const brokenAudit=authFixture({grants,auditFails:true});
-  const result=brokenAudit.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"});
+  const result=await brokenAudit.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"});
   assert.equal(result.allowed,false);
   assert.equal(result.reason,"audit_unavailable");
 });
-
-test("BP42 grant-provider failures fail closed and are audited", () => {
+test("BP42 grant-provider failures fail closed and are audited", async () => {
   const records=[];
   const service=new PlayerAuthorizationService(
     {verify:()=>({sessionId:"s",principalId:"p",principalKind:"player",principalStatus:"active",sessionStatus:"active",
@@ -216,28 +215,26 @@ test("BP42 grant-provider failures fail closed and are audited", () => {
     {append:r=>records.push(r)},
     {matching:()=>{throw new Error("policy store offline");}}
   );
-  const result=service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
+  const result=await service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
   assert.equal(result.allowed,false);
   assert.equal(result.reason,"policy_provider_unavailable");
   assert.equal(records.length,1);
   assert.equal(records[0].reason,"policy_provider_unavailable");
 });
-
-test("BP42 field projections expose only individually authorized fields", () => {
+test("BP42 field projections expose only individually authorized fields", async () => {
   const grants=[{action:"person.read",resourcePattern:"person/1/field/public_name",purpose:"display",effect:"allow"}];
   const {service}=authFixture({grants});
-  assert.deepEqual(service.filterFields("valid",{public_name:"NPC",salary:5000},{action:"person.read",resource:"person/1",purpose:"display"}),{public_name:"NPC"});
-  assert.deepEqual(service.requireFields("valid",["public_name"],{action:"person.read",resource:"person/1",purpose:"display"}),["public_name"]);
-  assert.throws(()=>service.requireFields("valid",["salary"],{action:"person.read",resource:"person/1",purpose:"display"}),/BP42 denied field access/);
-  assert.throws(()=>service.filterFields("valid",{"bad-name":"value"},{action:"person.read",resource:"person/1",purpose:"display"}),/canonical identifiers/);
+  assert.deepEqual(await service.filterFields("valid",{public_name:"NPC",salary:5000},{action:"person.read",resource:"person/1",purpose:"display"}),{public_name:"NPC"});
+  assert.deepEqual(await service.requireFields("valid",["public_name"],{action:"person.read",resource:"person/1",purpose:"display"}),["public_name"]);
+  await assert.rejects(service.requireFields("valid",["salary"],{action:"person.read",resource:"person/1",purpose:"display"}),/BP42 denied field access/);
+  await assert.rejects(service.filterFields("valid",{"bad-name":"value"},{action:"person.read",resource:"person/1",purpose:"display"}),/canonical identifiers/);
 });
-
-test("BP42 invalid grant-provider return values fail closed", () => {
+test("BP42 invalid grant-provider return values fail closed", async () => {
   const session={sessionId:"s",principalId:"p",principalKind:"player",principalStatus:"active",sessionStatus:"active",
     issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
     roles:new Set(),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"};
   const service=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},{matching:()=>null});
-  const result=service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
+  const result=await service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
   assert.equal(result.allowed,false);
   assert.equal(result.reason,"policy_provider_unavailable");
 });
