@@ -18,6 +18,7 @@ import { PostgresRecruitmentService, RecruitmentError } from "../.test-build/pla
 import { PostgresPlayerChiefRenewalService, ChiefRenewalDecisionError } from "../.test-build/player-chief-renewal.js";
 import { FOUNDATIONAL_CANON, validateFoundationalCanon } from "../.test-build/player-foundations.js";
 import { PostgresPlayerActivationService, PlayerActivationError } from "../.test-build/player-activation.js";
+import { createPostgresPlayerRuntime } from "../.test-build/postgres-player-runtime.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -764,4 +765,18 @@ test("PostgreSQL player activation rolls back when identity binding is absent", 
   ),PlayerActivationError);
   assert.equal(committed,false);
   assert.equal(rolledBack,true);
+});
+
+test("PostgreSQL player runtime composition requires an application factory and remains lazy", () => {
+  let clients=0;
+  const clientFactory=()=>{clients++;throw new Error("database should not connect during composition");};
+  assert.throws(()=>createPostgresPlayerRuntime({connectionString:"postgres://test"},null),/complete PlayerApplicationFactory/);
+  const composed=createPostgresPlayerRuntime({connectionString:"postgres://test"},{create:()=>({
+    profile:{playerId:"player-1"},execute:()=>({ok:true,message:"ok"})
+  })},{clientFactory,policyVersion:"bp42-v1"});
+  assert.equal(composed.authorization instanceof PlayerAuthorizationService,true);
+  assert.equal(composed.sessionLifecycle!==null,true);
+  assert.equal(composed.activation!==null,true);
+  assert.equal(composed.runtime!==null,true);
+  assert.equal(clients,0);
 });
