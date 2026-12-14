@@ -74,6 +74,7 @@ from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPCActionDefinition
+from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
@@ -517,9 +518,11 @@ def create_postgres_player_application(
         raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
     if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
         raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
-    npc_action_callbacks = (npc_action_subject_provider, npc_action_prerequisite_check, npc_action_executor)
+    npc_action_callbacks = (npc_action_prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
-        raise ValueError("NPC action runtime requires subject, prerequisite and executor callbacks together")
+        raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
+    if npc_action_subject_provider is not None and not callable(npc_action_subject_provider):
+        raise TypeError("npc_action_subject_provider must be a trusted callable")
     if all(value is not None for value in npc_action_callbacks) and event_authorizer is None:
         raise ValueError("NPC action runtime requires the existing authorised event engine")
     if type(npc_action_max_npcs_per_cycle) is not int or not 1 <= npc_action_max_npcs_per_cycle <= 100:
@@ -967,8 +970,10 @@ def create_postgres_player_application(
 
     npc_action_supervisor = None
     if all(value is not None for value in npc_action_callbacks):
+        population_reader = PostgresNPCActionPopulationReader(connect)
+        subject_provider = npc_action_subject_provider or population_reader.provide
         npc_action_supervisor = NPCActionSupervisor(
-            event_engine, npc_action_subject_provider, npc_action_prerequisite_check,
+            event_engine, subject_provider, npc_action_prerequisite_check,
             npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
         )
 
