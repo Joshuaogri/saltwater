@@ -217,16 +217,25 @@ export function createChiefSelectionDomainHandler(
       if(action==="selection") {
         await context.bp05RequireSelectionRead();
         await service.openForCurrentOutgoingTerm();
+        const current=await service.currentCycle();
+        if(current) for(const row of current.shortlist) {
+          await context.bp42Require("bp05.chief.selection.candidate.read",`personnel:${row.personnel_id}`,"chief_succession");
+        }
         return Object.freeze({ok:true,message:await service.renderCurrentCycle()});
       }
       if(action==="interview") {
         const personnelId=args[1];
         if(!personnelId) return Object.freeze({ok:false,message:"A shortlisted personnel ID is required."});
         const scores=args.slice(2).map(value=>Number(value));
+        await context.bp05RequireSelectionRead();
+        const current=await service.currentCycle();
+        if(current) for(const row of current.shortlist) {
+          await context.bp42Require("bp05.chief.selection.candidate.read",`personnel:${row.personnel_id}`,"chief_succession");
+        }
         await context.bp42Require("bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment");
         await context.bp42Require("bp05.chief.selection.candidate.read",`personnel:${personnelId}`,"chief_succession_assessment");
         const assessmentId=await service.recordInterview(personnelId,scores);
-        return Object.freeze({ok:true,message:`Chief interview assessment ${assessmentId} recorded.`});
+        return Object.freeze({ok:true,message:`Interview assessment ${assessmentId} recorded.\n${await service.renderCurrentCycle()}`});
       }
       return Object.freeze({ok:false,message:"Chief appointment service is not connected."});
     } catch(error) {
