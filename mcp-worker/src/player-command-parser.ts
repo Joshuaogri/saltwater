@@ -417,7 +417,7 @@ function validateAdditionalCommand(
   } else if (token === "chief") {
     if (action === "interview") {
       if (!UUID_PATTERN.test(args[1])) return invalid("Interview personnel ID must be a UUID.");
-      if (args.slice(2).some(v=>!/^\d+$/.test(v) || Number(v)<0 || Number(v)>100)) return invalid("All six interview scores must be whole numbers from 0 to 100.");
+      if (args.slice(2).some(v=>!/^[+-]?\d+$/.test(v) || Number(v)<0 || Number(v)>100)) return invalid("All six interview scores must be whole numbers from 0 to 100.");
     }
   } else if (token === "training") {
     if (blank(args.slice(1))) return invalid("Training command values cannot be blank.");
