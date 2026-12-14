@@ -87,6 +87,15 @@ class NPCActionSupervisorTests(unittest.TestCase):
         result = self.supervisor().run_cycle(world_tick=0)
         self.assertEqual(result.actions_queued, 1)
 
+    def test_bounded_cycle_rotates_through_later_npcs(self):
+        self.subjects = tuple(NPCActionSubject(f"person:{i}", "resident") for i in range(3))
+        supervisor = self.supervisor(limit=1)
+        first = supervisor.run_cycle(world_tick=0)
+        second = supervisor.run_cycle(world_tick=1)
+        self.assertNotEqual(first.event_ids, second.event_ids)
+        self.assertEqual(first.considered_npcs, 1)
+        self.assertEqual(second.considered_npcs, 1)
+
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
         result = self.supervisor().run_cycle(world_tick=0)
