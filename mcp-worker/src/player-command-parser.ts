@@ -296,6 +296,11 @@ Object.assign(ACTION_COUNTS, {
 });
 Object.freeze(ACTION_COUNTS);
 
+function parsePythonInteger(value: string): bigint | null {
+  if (!/^[+-]?\\d+$/.test(value)) return null;
+  try { return BigInt(value); } catch { return null; }
+}
+
 function isJsonObject(value: string): boolean {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -448,8 +453,8 @@ function validateAdditionalCommand(
   } else if (token === "finance") {
     if(blank(args.slice(1))) return invalid("Finance command values cannot be blank.");
     if(action==="budget"){
-      const amount=Number(args[3]),start=Number(args[5]),end=args[6]==="-"?null:Number(args[6]);
-      if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(start)||start<0||(end!==null&&(!Number.isSafeInteger(end)||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
+      const amount=parsePythonInteger(args[3]),start=parsePythonInteger(args[5]),end=args[6]==="-"?null:parsePythonInteger(args[6]);
+      if(amount===null||start===null||amount<0n||start<0n||(end!==null&&(end===null||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
     }
     if(action==="commit" && (!/^\d+$/.test(args[3])||Number(args[3])<=0)) return invalid("Commitment amount must be a positive integer minor-unit value.");
     if(action==="close"){const e=allowedValue(args,2,["SETTLED","CANCELLED"],"Commitment outcome must be SETTLED or CANCELLED.",suppliedToken);if(e)return e;}
