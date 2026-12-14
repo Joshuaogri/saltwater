@@ -6,7 +6,8 @@
   "scripts": {
     "check": "tsc --noEmit",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:parser": "rm -rf .test-build && tsc --noEmit false --outDir .test-build && node --test tests/*.test.mjs; result=$?; rm -rf .test-build; exit $result"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
