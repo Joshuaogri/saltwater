@@ -3,6 +3,8 @@ import unittest
 from runtime.event_engine import EventEngine, HandlerReceipt, InMemoryEventWorkStore
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
+from runtime.scheduling import InMemoryScheduleStore, TickScheduler
+from runtime.simulation_director import SimulationDirector
 
 
 class NPCActionSupervisorTests(unittest.TestCase):
@@ -65,6 +67,20 @@ class NPCActionSupervisorTests(unittest.TestCase):
         second = supervisor.run_cycle(world_tick=0)
         self.assertEqual(first.event_ids, second.event_ids)
         self.assertEqual(second.actions_queued, 2)
+
+    def test_shared_simulation_director_selects_and_dispatches_npc_action(self):
+        self.subjects = (NPCActionSubject("person:2001", "police_officer"),)
+        supervisor = self.supervisor()
+        scheduler = TickScheduler(self.kernel, InMemoryScheduleStore(), {})
+        director = SimulationDirector(
+            self.kernel, scheduler, self.engine,
+            npc_action_supervisor=supervisor,
+        )
+        result = director.run_cycle()
+        self.assertEqual(result.npc_action_supervision_result.actions_queued, 1)
+        self.assertEqual(len(result.event_results), 1)
+        self.assertEqual(result.event_results[0].status, "completed")
+        self.assertEqual(len(self.executed), 1)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
