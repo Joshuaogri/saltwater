@@ -836,3 +836,44 @@ test("BP05 Chief selection rejects duplicate identities and incomplete shortlist
   assert.throws(()=>selectChief([{personnelId:"P-1",serviceNumber:"S1",serviceYear:36,rankOrder:9}]),/service_year/);
   assert.throws(()=>selectChief([{personnelId:"P-1",serviceNumber:"S1",serviceYear:35,rankOrder:9,interviewMetrics:{bad:1}}]),/must contain exactly/);
 });
+
+test("end-to-end TypeScript PostgreSQL runtime authenticates and executes a player help command", async () => {
+  const playerId="123e4567-e89b-12d3-a456-426614174001";
+  const principalId="123e4567-e89b-12d3-a456-426614174000";
+  const sessionId="123e4567-e89b-12d3-a456-426614174002";
+  const calls=[];
+  const clientFactory=()=>{
+    const client={connect:async()=>{},end:async()=>{},query:async(sql,parameters=[])=>{
+      calls.push({sql,parameters});
+      if(sql.includes("FROM sw_auth.session")) return {rows:[{
+        session_id:sessionId,principal_id:principalId,principal_kind:"player",principal_status:"active",
+        session_status:"active",issued_at:"2026-01-01T00:00:00Z",expires_at:"2027-01-01T00:00:00Z",
+        active_person_id:77,principal_person_id:77,authentication_strength:"standard",
+        policy_version:"bp42-v1",correlation_id:"corr-1",policy_active:true
+      }]};
+      if(sql.includes("FROM sw_auth.principal_role")) return {rows:[]};
+      if(sql.includes("FROM sw_player.identity_binding")) return {rows:[{
+        player_id:playerId,bound_person_id:77,principal_person_id:77,display_name:"Player",
+        career_id:null,career_stage:null,career_status:null,service_status:null
+      }]};
+      if(sql.includes("matching_permission_grants")) return {rows:[{
+        grant_id:"g1",action:"player.command.help",resource_pattern:`player:${playerId}`,
+        purpose:"gameplay",effect:"allow",principal_id:principalId,principal_kind:"player",
+        role_code:null,expires_at:null
+      }]};
+      return {rows:[]};
+    }};
+    return client;
+  };
+  const handlers=new Map(REQUIRED_PLAYER_DOMAIN_TOKENS.map(token=>[token,async()=>({ok:true,message:"domain handler"})]));
+  const applicationFactory=new PostgresPlayerApplicationFactory(
+    {query:async()=>({rows:[]}),transaction:async operation=>operation({query:async()=>({rows:[]})})},
+    handlers,()=> "hidden truth"
+  );
+  const composed=createPostgresPlayerRuntime({connectionString:"postgres://test"},applicationFactory,{clientFactory,policyVersion:"bp42-v1"});
+  const result=await composed.runtime.execute("opaque-player-credential","help");
+  assert.equal(result.ok,true);
+  assert.match(result.message,/Saltwater commands/);
+  assert.equal(calls.some(x=>x.sql.includes("INSERT INTO sw_auth.audit")),true);
+  assert.equal(calls.some(x=>x.parameters.some(value=>String(value).includes("opaque-player-credential"))),false);
+});
