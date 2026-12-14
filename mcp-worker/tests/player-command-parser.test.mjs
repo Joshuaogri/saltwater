@@ -231,3 +231,13 @@ test("BP42 field projections expose only individually authorized fields", () => 
   assert.throws(()=>service.requireFields("valid",["salary"],{action:"person.read",resource:"person/1",purpose:"display"}),/BP42 denied field access/);
   assert.throws(()=>service.filterFields("valid",{"bad-name":"value"},{action:"person.read",resource:"person/1",purpose:"display"}),/canonical identifiers/);
 });
+
+test("BP42 invalid grant-provider return values fail closed", () => {
+  const session={sessionId:"s",principalId:"p",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"};
+  const service=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},{matching:()=>null});
+  const result=service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
+  assert.equal(result.allowed,false);
+  assert.equal(result.reason,"policy_provider_unavailable");
+});
