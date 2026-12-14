@@ -951,7 +951,7 @@ test("BP05 Chief selection handler applies BP42 checks before opening cycle and 
   assert.deepEqual(calls,[{personnelId:"P-1",scores:[90,80,70,60,50,40]}]);
   assert.deepEqual(authorizations[1],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession"]);
   assert.deepEqual(authorizations[2],["bp05.chief.selection.candidate.read","personnel:P-2","chief_succession"]);
-  assert.deepEqual(authorizations[4],["bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment"]);
-  assert.deepEqual(authorizations[5],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession_assessment"]);
+  assert.deepEqual(authorizations[6],["bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment"]);
+  assert.deepEqual(authorizations[7],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession_assessment"]);
   assert.equal((await handler(["appoint"],context)).message,"Chief appointment service is not connected.");
 });
