@@ -12,6 +12,7 @@ import { PlayerCommandRuntime } from "../.test-build/player-command-runtime.js";
 import { WorkspaceNavigation, renderWorkspaceCatalogue, renderHome } from "../.test-build/player-workspace.js";
 import { renderCommandHelp } from "../.test-build/player-command-help.js";
 import { PlayerCommandInterface } from "../.test-build/player-command-interface.js";
+import { RuntimeKernel, PostgresRuntimeStore, KernelError } from "../.test-build/runtime-kernel.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -528,4 +529,64 @@ test("TypeScript player interface delegates recruitment and hidden-truth service
   assert.equal(calls[0][2],"recruit-request:player-1");
   assert.match((await ui.execute("career")).message,/appointment outcome is pending/);
   assert.equal((await ui.execute("bingo")).message,"Truth for player-1");
+});
+
+function fakeRuntimeDatabase(initial) {
+  const state={state:initial.state,player_present:initial.player_present,bootstrap_open:initial.bootstrap_open??false,
+    world_tick:initial.world_tick??0,calendar_day:initial.calendar_day??0,minute_of_day:initial.minute_of_day??0,last_event_id:null};
+  const events=[];
+  let nextEvent=100;
+  const query=async(sql,parameters=[])=>{
+    if(sql.includes("FROM sw_runtime.state")) {
+      if(sql.includes("SET state=")){state.state=parameters[0];state.player_present=parameters[1];return {rows:[]};}
+      if(sql.includes("SET world_tick=")){state.world_tick=parameters[0];return {rows:[]};}
+      if(sql.includes("SET last_event_id=")){state.last_event_id=parameters[0];return {rows:[]};}
+      if(sql.includes("SET bootstrap_open=false")){state.bootstrap_open=false;return {rows:[]};}
+      return {rows:[{...state}]};
+    }
+    if(sql.includes("SELECT event_type_id")) return {rows:[{event_type_id:1}]};
+    if(sql.includes("INSERT INTO sw_core.simulation_event")) {
+      const eventId=nextEvent++;events.push({eventId,sql,parameters});return {rows:[{event_id:eventId}]};
+    }
+    if(sql.includes("FROM sw_core.simulation_event")||sql.includes("FROM sw_people.person_movement_event")) return {rows:[]};
+    return {rows:[]};
+  };
+  const db={query,transaction:async operation=>operation({query})};
+  return {db,state,events};
+}
+test("PostgreSQL runtime store applies lifecycle transitions and records lifecycle events", async () => {
+  const fake=fakeRuntimeDatabase({state:2,player_present:true,world_tick:8});
+  const store=new PostgresRuntimeStore(fake.db);
+  const paused=await store.transition("paused",true);
+  assert.equal(paused.lifecycle,"paused");
+  assert.equal(paused.playerPresent,true);
+  assert.equal(fake.events.length,1);
+  assert.equal(fake.events[0].parameters[0],1);
+  await assert.rejects(store.transition("stopped",true),KernelError);
+});
+test("PostgreSQL runtime store advances exactly one tick and keeps event/state atomic", async () => {
+  const fake=fakeRuntimeDatabase({state:2,player_present:true,world_tick:4});
+  const store=new PostgresRuntimeStore(fake.db);
+  const event={eventId:0,code:"CLOCK_ADVANCE",worldTick:5,occurredAtTick:5,causationId:null,
+    correlationId:null,idempotencyKey:null,subjectKind:null,subjectId:null,sourceRef:null,attributes:{}};
+  const state=await store.appendTick(event);
+  assert.equal(state.worldTick,5);
+  assert.equal(state.lastEventId,100);
+  assert.equal(fake.events.length,1);
+  const frozen=fakeRuntimeDatabase({state:3,player_present:false,world_tick:4});
+  await assert.rejects(new PostgresRuntimeStore(frozen.db).appendTick(event),/world time is frozen/);
+});
+test("RuntimeKernel façade creates event and clock payloads from the committed snapshot", async () => {
+  const calls=[];
+  const store={snapshot:async()=>({lifecycle:"running",playerPresent:true,bootstrapOpen:false,worldTick:9,calendarDay:1,minuteOfDay:4,lastEventId:5}),
+    closeBootstrap:async()=>({}),transition:async()=>({}),
+    appendEvent:async event=>{calls.push(event);return {...event,eventId:77};},
+    appendTick:async event=>{calls.push(event);return {worldTick:event.worldTick};}};
+  const kernel=new RuntimeKernel(store);
+  const recorded=await kernel.record("CASE_NOTE",{idempotencyKey:"note-1",subjectKind:"case",subjectId:4});
+  assert.equal(recorded.eventId,77);
+  assert.equal(calls[0].worldTick,9);
+  const advanced=await kernel.advanceTick({idempotencyKey:"tick-1"});
+  assert.equal(advanced.worldTick,10);
+  assert.equal(calls[1].code,"CLOCK_ADVANCE");
 });
