@@ -122,3 +122,22 @@ These are source-file sizes, not the resulting PostgreSQL storage growth. The ca
 5. Recheck production preconditions immediately before import. Report the exact source transfer size and obtain any required final production-change confirmation before applying the reconciled migrations or importing records.
 
 Until these conditions pass, BP03's 9,000-resident operational materialisation remains **not complete**.
+
+
+## Follow-up verification — 2026-12-14
+
+A subsequent source-tree inspection corrected one point in the initial assessment: production migration files 0045, 0046 and 0047 are present in GitHub main at:
+
+- `db/migrations/0045_bp37_tick_scheduling.sql`
+- `db/migrations/0046_bp35_event_dispatch.sql`
+- `db/migrations/0047_bp39_checkpoint_recovery.sql`
+
+They were not absent from source control; their expected objects were absent from the production schema. The three exact scripts were applied sequentially to the isolated validation branch `br-lingering-feather-bdemvbz0` using a single transaction per migration. All statements completed successfully. Follow-up catalog checks confirmed the presence of `sw_runtime.schedule`, `sw_runtime.event_work`, `sw_runtime.event_work_prerequisite`, `sw_runtime.event_work_attempt`, `sw_runtime.checkpoint_manifest` and `sw_runtime.event_claim_recovery`. This is validation-branch evidence only; no migration ledger rows were stamped and production was not changed.
+
+The authoritative BP04 property-world source is also present in GitHub main as `data/property/saltwater-property-world-v1.json.gz`. Its published summary reports 420 addresses, 420 properties, 1,474 buildings, 27,730 premises, 180,733 units and 55,558 household-eligible dwelling units. The compressed source file is 8,970,967 bytes (about 8.97 MB). This is a source package measurement, not a Neon upload.
+
+A fresh production BP02 crosswalk query found 420 active addresses and 420 active parcels. All 420 addresses have a distinct source-address reference and distinct candidate-parcel reference; all 420 parcel links resolve to active BP02 parcels. No active address failed the internal provenance rule that its source reference is `SW-GEO-V1:` plus its recorded candidate parcel ID.
+
+This improves the BP02-side evidence but does not replace the exact 9,000-row allocation-to-address comparison. The BP04 property-world archive is not loaded into production typed/archive tables, and the complete allocation rows have not yet been compared against the active BP02 identifiers. Therefore allocation validation and full 9,000-person import remain blocked. Production remains unchanged.
+
+The migration chain is still not reconciled on production: the ledger records only versions 1 and 2, while schema objects from later migrations exist. Applying 0045–0047 on the validation branch does not repair the production ledger or establish a safe production baseline.
