@@ -63,6 +63,7 @@ export class PostgresPlayerContextResolver {
     if(typeof careerStage!=="string"||!["not_started","recruit","serving","former"].includes(careerStage)) {
       throw new PlayerContextError("authoritative player profile is inconsistent");
     }
+    const resolvedCareerStage=careerStage as PlayerProfile["careerStage"];
     return Object.freeze({
       profile:Object.freeze({
         playerId:String(row.player_id),displayName:row.display_name,
