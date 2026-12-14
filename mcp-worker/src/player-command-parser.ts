@@ -554,3 +554,38 @@ function validateAdditionalCommand(
   }
   return {ok:true,token,arguments:Object.freeze([...args])};
 }
+
+export interface ParsedPlayerCommand {
+  readonly token: string;
+  readonly arguments: readonly string[];
+  readonly originalText: string;
+  readonly permissionAction: string;
+  readonly classification: string;
+  readonly confirmationRequired: boolean;
+  readonly mayAdvanceTime: boolean;
+}
+export type PlayerCommandParseResult =
+  | { readonly ok: true; readonly command: ParsedPlayerCommand }
+  | { readonly ok: false; readonly error: PlayerCommandParseErrorCode };
+
+/** Complete non-fuzzy parser boundary; dispatch and authorization remain separate. */
+export function parsePlayerCommand(input: string): PlayerCommandParseResult {
+  const lexed=lexPlayerCommand(input);
+  if(!lexed.ok) return {ok:false,error:lexed.error};
+  const {originalText,suppliedToken,normalizedToken,arguments:args}=lexed.value;
+  const definition=PLAYER_COMMAND_BY_TOKEN.get(normalizedToken);
+  if(!definition) return {ok:false,error:"unknown_command"};
+  if(normalizedToken==="bingo"&&!isExactHiddenTruthRevealTrigger(originalText)) {
+    return {ok:false,error:"unknown_command"};
+  }
+  const validated=validatePlayerCommandArguments(normalizedToken,args,suppliedToken);
+  if(!validated.ok) return {ok:false,error:validated.error.code};
+  return {
+    ok:true,
+    command:Object.freeze({
+      token:definition.token,arguments:validated.arguments,originalText,
+      permissionAction:definition.permissionAction,classification:definition.classification,
+      confirmationRequired:definition.confirmationRequired,mayAdvanceTime:definition.mayAdvanceTime
+    })
+  };
+}
