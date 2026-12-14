@@ -1,0 +1,127 @@
+"""Bounded NPC action selection and event intake for the shared Simulation Director.
+
+This layer selects catalogue actions only when an owner-supplied prerequisite
+check confirms eligibility. The registered executor remains responsible for
+rechecking conditions and committing the real domain outcome.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+from typing import Callable, Iterable
+
+from runtime.event_engine import (
+    EventEngine, EventWork, EventWorkDefinition, HandlerReceipt, HandlerSpec,
+)
+from runtime.npc_action_catalogue import NPCActionDefinition, actions_for_role
+
+
+@dataclass(frozen=True, slots=True)
+class NPCActionSubject:
+    npc_ref: str
+    role: str
+
+
+@dataclass(frozen=True, slots=True)
+class NPCActionCycleResult:
+    world_tick: int
+    considered_npcs: int
+    eligible_npcs: int
+    actions_queued: int
+    event_ids: tuple[int, ...]
+
+
+class NPCActionSupervisor:
+    """Choose at most one eligible action per supplied NPC in each bounded cycle."""
+
+    OWNER_DOMAIN = "npc_actions"
+    HANDLER_KEY = "npc.actions.execute"
+    EVENT_CODE = "NPC_ACTION_REQUESTED"
+
+    def __init__(
+        self,
+        event_engine: EventEngine,
+        npc_provider: Callable[[int], Iterable[NPCActionSubject]],
+        prerequisite_check: Callable[[NPCActionSubject, str], bool],
+        action_executor: Callable[[str, NPCActionDefinition, int], HandlerReceipt],
+        *,
+        max_npcs_per_cycle: int = 25,
+    ) -> None:
+        if event_engine is None or not callable(getattr(event_engine, "register", None)):
+            raise TypeError("an EventEngine is required")
+        if not callable(npc_provider) or not callable(prerequisite_check) or not callable(action_executor):
+            raise TypeError("NPC provider, prerequisite check and action executor are required")
+        if type(max_npcs_per_cycle) is not int or not 1 <= max_npcs_per_cycle <= 100:
+            raise ValueError("max_npcs_per_cycle must be from 1 to 100")
+        self.event_engine = event_engine
+        self.npc_provider = npc_provider
+        self.prerequisite_check = prerequisite_check
+        self.action_executor = action_executor
+        self.max_npcs_per_cycle = max_npcs_per_cycle
+        self.event_engine.register(HandlerSpec(
+            owner_domain=self.OWNER_DOMAIN,
+            handler_key=self.HANDLER_KEY,
+            handler_version=1,
+            event_codes=frozenset({self.EVENT_CODE}),
+            schema_versions=frozenset({1}),
+            permission_action="npc.action.execute",
+            handle=self._handle_action,
+        ))
+
+    def _handle_action(self, work: EventWork, world_tick: int) -> HandlerReceipt:
+        if not work.actor_ref or not work.source_ref:
+            return HandlerReceipt(False, error_code="invalid_action_reference",
+                                  retry_after_tick=world_tick, retryable=False)
+        from runtime.npc_action_catalogue import NPC_ACTION_BY_ID
+        action = NPC_ACTION_BY_ID.get(work.source_ref)
+        if action is None:
+            return HandlerReceipt(False, error_code="unknown_action_id",
+                                  retry_after_tick=world_tick, retryable=False)
+        return self.action_executor(work.actor_ref, action, world_tick)
+
+    def run_cycle(self, *, world_tick: int) -> NPCActionCycleResult:
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        subjects = tuple(self.npc_provider(world_tick))[:self.max_npcs_per_cycle]
+        queued = []
+        eligible_count = 0
+        for subject in subjects:
+            if (not isinstance(subject, NPCActionSubject) or not subject.npc_ref
+                    or not subject.role):
+                raise ValueError("NPC provider returned an invalid subject")
+            eligible = tuple(
+                action for action in actions_for_role(subject.role)
+                if all(self.prerequisite_check(subject, requirement)
+                       is True for requirement in action.prerequisites)
+            )
+            if not eligible:
+                continue
+            eligible_count += 1
+            # Stable across process restarts; varies by NPC and committed world tick.
+            digest = sha256(f"{subject.npc_ref}:{world_tick}".encode("utf-8")).digest()
+            action = eligible[int.from_bytes(digest[:8], "big") % len(eligible)]
+            key_digest = sha256(
+                f"{subject.npc_ref}:{action.action_id}:{world_tick}".encode("utf-8")
+            ).hexdigest()
+            event_id = self.event_engine.submit(EventWorkDefinition(
+                event_code=self.EVENT_CODE,
+                owner_domain=self.OWNER_DOMAIN,
+                handler_key=self.HANDLER_KEY,
+                handler_version=1,
+                schema_version=1,
+                due_tick=world_tick,
+                idempotency_key=f"npc-action:{key_digest}",
+                actor_ref=subject.npc_ref,
+                source_division="npc_action_catalogue",
+                source_ref=action.action_id,
+                priority=0,
+                max_attempts=3,
+            ))
+            queued.append(event_id)
+        return NPCActionCycleResult(
+            world_tick=world_tick,
+            considered_npcs=len(subjects),
+            eligible_npcs=eligible_count,
+            actions_queued=len(queued),
+            event_ids=tuple(queued),
+        )
