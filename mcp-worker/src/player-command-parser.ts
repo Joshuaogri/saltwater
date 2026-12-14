@@ -456,7 +456,7 @@ function validateAdditionalCommand(
       const amount=parsePythonInteger(args[3]),start=parsePythonInteger(args[5]),end=args[6]==="-"?null:parsePythonInteger(args[6]);
       if(amount===null||start===null||amount<0n||start<0n||(end!==null&&(end===null||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
     }
-    if(action==="commit" && (!/^\d+$/.test(args[3])||Number(args[3])<=0)) return invalid("Commitment amount must be a positive integer minor-unit value.");
+    if(action==="commit"){const amount=parsePythonInteger(args[3]);if(amount===null||amount<=0n)return invalid("Commitment amount must be a positive integer minor-unit value.");}
     if(action==="close"){const e=allowedValue(args,2,["SETTLED","CANCELLED"],"Commitment outcome must be SETTLED or CANCELLED.",suppliedToken);if(e)return e;}
     if(action==="journal"){
       for(const entry of args[5].split(",")){const p=entry.split(":");if(p.length!==3||!p[0].trim()||!/^\d+$/.test(p[1])||!/^\d+$/.test(p[2])) return invalid("Journal lines require an account and non-negative integer debit and credit values.");}
