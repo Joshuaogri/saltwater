@@ -97,17 +97,19 @@ export class PlayerAuthorizationService {
         else effective = this.grants as readonly PlayerGrant[];
       } catch { reason = "policy_provider_unavailable"; }
       if (effective !== null) {
-        const matches = effective.filter(g =>
-          g.action === input.action && resourceMatches(g.resourcePattern, input.resource) &&
-          g.purpose === input.purpose &&
-          (g.expiresAt == null || (validDate(g.expiresAt) && at.getTime() < g.expiresAt.getTime())) &&
-          (g.principalId == null || g.principalId === session.principalId) &&
-          (g.principalKind == null || g.principalKind === session.principalKind) &&
-          (g.role == null || session.roles.has(g.role))
-        );
-        if (matches.some(g => g.effect === "deny")) reason = "explicit_deny";
-        else if (matches.some(g => g.effect === "allow")) { allowed = true; reason = "explicit_allow"; }
-        else reason = "no_matching_grant";
+        try {
+          const matches = effective.filter(g =>
+            g.action === input.action && resourceMatches(g.resourcePattern, input.resource) &&
+            g.purpose === input.purpose &&
+            (g.expiresAt == null || (validDate(g.expiresAt) && at.getTime() < g.expiresAt.getTime())) &&
+            (g.principalId == null || g.principalId === session.principalId) &&
+            (g.principalKind == null || g.principalKind === session.principalKind) &&
+            (g.role == null || session.roles.has(g.role))
+          );
+          if (matches.some(g => g.effect === "deny")) reason = "explicit_deny";
+          else if (matches.some(g => g.effect === "allow")) { allowed = true; reason = "explicit_allow"; }
+          else reason = "no_matching_grant";
+        } catch { reason = "policy_provider_unavailable"; }
       }
     }
 
