@@ -7,6 +7,7 @@ import {
 import { PlayerAuthorizationService } from "../.test-build/player-authorization.js";
 import { PostgresPlayerSessionVerifier, PostgresPlayerAuditSink, PostgresPlayerGrantProvider } from "../.test-build/player-postgres-security.js";
 import { PostgresPlayerContextResolver, PlayerContextError } from "../.test-build/player-context.js";
+import { AuthorizedPlayerCommandGateway } from "../.test-build/player-command-gateway.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -361,4 +362,43 @@ test("complete command parser returns catalogue metadata and rejects non-exact b
     classification:"read_only",confirmationRequired:false,mayAdvanceTime:false
   }});
   assert.equal(parsePlayerCommand("finance commit").ok,false);
+});
+
+test("authorized command gateway requires player and BP04 scoped grants before dispatch", async () => {
+  const session={sessionId:"s",principalId:"p1",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"};
+  const grants=[
+    {action:"player.command.find",resourcePattern:"player:player-1",purpose:"gameplay",effect:"allow"},
+    {action:"bp04.lookup.search.property",resourcePattern:"bp04:property:search",purpose:"player_property_lookup",effect:"allow"}
+  ];
+  const auth=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},grants);
+  let executed=0,reset=0;
+  const commands={profile:{playerId:"player-1"},execute:async line=>{executed++;return {ok:true,message:line};},
+    bindBp42Authorizer:()=>({bound:true}),resetBp42Authorizer:()=>{reset++;}};
+  const gateway=new AuthorizedPlayerCommandGateway(commands,auth,"p1");
+  const ok=await gateway.execute("credential",'find property "Civic Terrace"');
+  assert.equal(ok.ok,true);
+  assert.equal(executed,1);
+  assert.equal(reset,1);
+  const deniedAuth=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},[
+    {action:"player.command.find",resourcePattern:"player:player-1",purpose:"gameplay",effect:"allow"}
+  ]);
+  const denied=await new AuthorizedPlayerCommandGateway(commands,deniedAuth,"p1").execute("credential",'find property "Civic Terrace"');
+  assert.equal(denied.message,"Access denied.");
+  assert.equal(executed,1);
+});
+test("authorized command gateway preserves exact bingo-only hidden truth gate", async () => {
+  const session={sessionId:"s",principalId:"p1",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"};
+  const auth=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},[
+    {action:"reveal_hidden_truth",resourcePattern:"player:player-1",purpose:"player_requested_reveal",effect:"allow"}
+  ]);
+  let executed=0;
+  const commands={profile:{playerId:"player-1"},execute:()=>{executed++;return {ok:true,message:"revealed"};}};
+  const gateway=new AuthorizedPlayerCommandGateway(commands,auth,"p1");
+  assert.equal((await gateway.execute("credential","BINGO")).message,"Invalid command.");
+  assert.equal((await gateway.execute("credential","bingo")).ok,true);
+  assert.equal(executed,1);
 });
