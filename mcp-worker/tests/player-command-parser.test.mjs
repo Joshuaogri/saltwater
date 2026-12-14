@@ -222,3 +222,12 @@ test("BP42 grant-provider failures fail closed and are audited", () => {
   assert.equal(records.length,1);
   assert.equal(records[0].reason,"policy_provider_unavailable");
 });
+
+test("BP42 field projections expose only individually authorized fields", () => {
+  const grants=[{action:"person.read",resourcePattern:"person/1/field/public_name",purpose:"display",effect:"allow"}];
+  const {service}=authFixture({grants});
+  assert.deepEqual(service.filterFields("valid",{public_name:"NPC",salary:5000},{action:"person.read",resource:"person/1",purpose:"display"}),{public_name:"NPC"});
+  assert.deepEqual(service.requireFields("valid",["public_name"],{action:"person.read",resource:"person/1",purpose:"display"}),["public_name"]);
+  assert.throws(()=>service.requireFields("valid",["salary"],{action:"person.read",resource:"person/1",purpose:"display"}),/BP42 denied field access/);
+  assert.throws(()=>service.filterFields("valid",{"bad-name":"value"},{action:"person.read",resource:"person/1",purpose:"display"}),/canonical identifiers/);
+});
