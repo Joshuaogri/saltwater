@@ -154,7 +154,7 @@ def _slug(value: str) -> str:
 def _build_expansion():
     rows = []
     for category, target, role, tasks, contexts in _EXPANSION_SPECS:
-        needed = target - sum(1 for item in _RAW if item[0] == category or (category == "employment" and item[0] == "work"))
+        needed = target
         if needed < 0:
             raise RuntimeError(f"base catalogue exceeds target for {category}")
         made = 0
