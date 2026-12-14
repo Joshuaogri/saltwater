@@ -160,7 +160,7 @@ export class PlayerAuthorizationService {
       if (typeof name !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name)) {
         throw new TypeError("field names must be canonical identifiers");
       }
-      const decision = this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
+      const decision = await this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
       if (!decision.allowed) throw new Error(`BP42 denied field access: ${name}`);
       allowed.push(name);
     }
