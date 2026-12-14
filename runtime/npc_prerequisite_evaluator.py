@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable
 
 from runtime.npc_action_supervisor import NPCActionSubject
+from runtime.npc_action_catalogue import NPC_ACTIONS
 
 
 class NPCPrerequisiteError(RuntimeError):
@@ -84,7 +85,7 @@ KNOWN_REQUIREMENTS = frozenset({
     "gathering_scheduled", "club_accepting_members",
     "team_activity_scheduled", "volunteer_request_and_availability",
     "neighbour_needs_help",
-})
+}) | frozenset(requirement for action in NPC_ACTIONS for requirement in action.prerequisites)
 
 
 class EvidenceBackedNPCPrerequisiteEvaluator:
