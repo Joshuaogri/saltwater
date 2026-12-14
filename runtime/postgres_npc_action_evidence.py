@@ -66,15 +66,18 @@ class PostgresNPCActionEvidenceReader:
             local = configuration.to_local(world_tick)
             day_index = configuration.calendar.date_to_day_index(local.date)
             weekday = configuration.calendar.weekday_for_day_index(day_index)
-            weekday_numbers = {
-                "monday": 1, "tuesday": 2, "wednesday": 3,
-                "thursday": 4, "friday": 5, "saturday": 6,
-                "sunday": 7,
-            }
-            day_number = weekday_numbers.get(
-                weekday.casefold() if isinstance(weekday, str) else ""
-            )
-            if day_number is None or configuration.ticks_per_day < 1:
+            weekday_names = configuration.calendar.weekday_names
+            # BP33 stores ISO-style weekly slots (1=Monday ... 7=Sunday).
+            # Use the configured calendar's weekday order, not English labels.
+            if (
+                not isinstance(weekday, str)
+                or len(weekday_names) != 7
+                or configuration.ticks_per_day < 1
+            ):
+                return ()
+            try:
+                day_number = tuple(weekday_names).index(weekday) + 1
+            except ValueError:
                 return ()
             minute_of_day = (local.tick_of_day * 1440) // configuration.ticks_per_day
             with self._connect() as conn:
