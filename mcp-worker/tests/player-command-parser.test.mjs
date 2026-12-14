@@ -16,6 +16,7 @@ import { RuntimeKernel, PostgresRuntimeStore, KernelError } from "../.test-build
 import { HyperdriveSqlExecutor } from "../.test-build/hyperdrive-database.js";
 import { PostgresRecruitmentService, RecruitmentError } from "../.test-build/player-recruitment.js";
 import { PostgresPlayerChiefRenewalService, ChiefRenewalDecisionError } from "../.test-build/player-chief-renewal.js";
+import { FOUNDATIONAL_CANON, validateFoundationalCanon } from "../.test-build/player-foundations.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -717,4 +718,15 @@ test("TypeScript player interface does not invent a Chief renewal offer", async 
   const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:null,careerId:null,careerStage:"not_started"},
     null,null,new Map(),{pendingOffer:async()=>null,respond:async()=>1});
   assert.equal((await ui.execute("chief status")).message,"No Chief renewal offer is currently pending for your character.");
+});
+
+test("TypeScript BP01 foundational canon preserves Saltwater population and single-player invariants", () => {
+  assert.equal(FOUNDATIONAL_CANON.openingPopulation,9500);
+  assert.equal(FOUNDATIONAL_CANON.populationCap,10000);
+  assert.equal(FOUNDATIONAL_CANON.minimumDistinctBusinesses,10000);
+  assert.equal(FOUNDATIONAL_CANON.universalNamingStandard,"SW-UNS-001");
+  assert.equal(FOUNDATIONAL_CANON.humanPlayerCount,1);
+  assert.doesNotThrow(()=>validateFoundationalCanon());
+  assert.throws(()=>validateFoundationalCanon({...FOUNDATIONAL_CANON,playableCityCount:2}),/exactly one playable city/);
+  assert.throws(()=>validateFoundationalCanon({...FOUNDATIONAL_CANON,openingPopulation:9000}),/cohorts do not reconcile/);
 });
