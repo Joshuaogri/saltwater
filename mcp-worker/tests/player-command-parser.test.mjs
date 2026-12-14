@@ -19,6 +19,7 @@ import { PostgresPlayerChiefRenewalService, ChiefRenewalDecisionError } from "..
 import { FOUNDATIONAL_CANON, validateFoundationalCanon } from "../.test-build/player-foundations.js";
 import { PostgresPlayerActivationService, PlayerActivationError } from "../.test-build/player-activation.js";
 import { createPostgresPlayerRuntime } from "../.test-build/postgres-player-runtime.js";
+import { PostgresPlayerApplicationFactory, REQUIRED_PLAYER_DOMAIN_TOKENS, IncompletePlayerApplicationError } from "../.test-build/player-application-factory.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -779,4 +780,24 @@ test("PostgreSQL player runtime composition requires an application factory and 
   assert.equal(composed.activation!==null,true);
   assert.equal(composed.runtime!==null,true);
   assert.equal(clients,0);
+});
+
+test("PostgreSQL application factory refuses a reduced command implementation", () => {
+  const db={query:async()=>({rows:[]}),transaction:async operation=>operation({query:async()=>({rows:[]})})};
+  assert.equal(REQUIRED_PLAYER_DOMAIN_TOKENS.includes("find"),true);
+  assert.equal(REQUIRED_PLAYER_DOMAIN_TOKENS.includes("chief"),true);
+  assert.throws(()=>new PostgresPlayerApplicationFactory(db,new Map(),()=>""),error=>{
+    assert.equal(error instanceof IncompletePlayerApplicationError,true);
+    assert.equal(error.missing.includes("find"),true);
+    return true;
+  });
+});
+test("PostgreSQL application factory builds only after all domain handlers are registered", async () => {
+  const db={query:async()=>({rows:[]}),transaction:async operation=>operation({query:async()=>({rows:[]})})};
+  const handlers=new Map(REQUIRED_PLAYER_DOMAIN_TOKENS.map(token=>[token,async()=>({ok:true,message:`handled ${token}`})]));
+  const factory=new PostgresPlayerApplicationFactory(db,handlers,playerId=>`truth ${playerId}`);
+  const app=factory.create({personId:77,profile:{playerId:"123e4567-e89b-12d3-a456-426614174000",
+    displayName:"Player",officerPersonId:77,careerId:null,careerStage:"not_started"}});
+  assert.equal((await app.execute("help")).ok,true);
+  assert.equal((await app.execute("bingo")).message,"truth 123e4567-e89b-12d3-a456-426614174000");
 });
