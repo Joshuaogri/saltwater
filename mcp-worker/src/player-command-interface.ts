@@ -68,7 +68,8 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
         case "status": return await this.status();
         case "profile": return this.profileResult();
         case "recruit": return await this.recruit();
-        case "career": return await this.career();\n        case "chief": return await this.chief(args);
+        case "career": return await this.career();
+        case "chief": return await this.chief(args);
         case "start": return await this.start();
         case "pause": return await this.pause();
         case "resume": return await this.resume();
