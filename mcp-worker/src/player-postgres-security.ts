@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import type {
   PlayerAuditSink, PlayerGrant, PlayerGrantProvider, SecurityAuditRecord,
   VerifiedPlayerSession, PrincipalKind, PrincipalStatus, SessionStatus
@@ -29,7 +30,7 @@ export class PostgresPlayerSessionVerifier {
   constructor(private readonly db: SqlExecutor) {}
   async verify(credential: string): Promise<VerifiedPlayerSession | null> {
     if (!credential) return null;
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential)));
+    const digest = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential)));
     const result = await this.db.query<SessionRow>(`
       SELECT s.session_id, p.principal_id, p.principal_kind, p.status AS principal_status,
              s.status AS session_status, s.issued_at, s.expires_at, s.active_person_id,
@@ -129,7 +130,7 @@ export class PostgresPlayerSessionLifecycle {
     const expiresAt=new Date(issuedAt.getTime()+lifetimeMs);
     if(!Number.isFinite(expiresAt.getTime())) throw new RangeError("session expiry is outside the supported date range");
     const credential=opaqueCredential();
-    const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(credential)));
+    const digest=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(credential)));
     const sessionId=uuid();
     const correlationId=uuid();
 
