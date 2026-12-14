@@ -1077,6 +1077,7 @@ def create_postgres_player_application(
         npc_investigation_task_service=npc_investigation_task_service,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
+        npc_action_population_reader=population_reader,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
