@@ -54,11 +54,49 @@ class PostgresNPCActionEvidenceReader:
     ) -> Iterable[NPCFact]:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
-        if requirement != "shift_active":
+        if requirement not in {"shift_active", "employment_active"}:
             return ()
         person_id = self._person_id(subject)
         if person_id is None:
             return ()
+
+        if requirement == "employment_active":
+            try:
+                with self._connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT employment_id
+                            FROM sw_hr.employment
+                            WHERE person_id=%s
+                              AND employment_status='active'
+                              AND effective_from_tick<=%s
+                              AND (effective_to_tick IS NULL OR effective_to_tick>%s)
+                            ORDER BY employment_id
+                            """,
+                            (person_id, world_tick, world_tick),
+                        )
+                        rows = cur.fetchall()
+            except Exception as exc:
+                raise PostgresNPCActionEvidenceReadError(
+                    "BP33 active-employment evidence is unavailable"
+                ) from exc
+            if len(rows) > 1:
+                return tuple(
+                    NPCFact("employment_active", True, world_tick,
+                            f"bp33:employment:{row[0]}")
+                    for row in rows
+                )
+            if rows:
+                employment_id = rows[0][0]
+                if not isinstance(employment_id, str) or not employment_id.strip():
+                    raise PostgresNPCActionEvidenceReadError(
+                        "BP33 returned an invalid employment identifier"
+                    )
+                return (NPCFact("employment_active", True, world_tick,
+                                f"bp33:employment:{employment_id}"),)
+            return (NPCFact("employment_active", False, world_tick,
+                            f"bp33:employment-status:person:{person_id}:tick:{world_tick}"),)
 
         try:
             active = self._temporal.load_active()
