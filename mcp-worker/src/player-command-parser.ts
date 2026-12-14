@@ -224,7 +224,7 @@ export function validatePlayerCommandArguments(
       );
     }
   } else if (token === "travel") {
-    const action = args[0] ?? (token === "chief" ? "status" : token === "mail" ? "inbox" : "");
+    const action = args[0] ?? "";
     if (action === "status" && args.length === 1) {
       // Valid status query.
     } else if (action === "start" && args.length === 5) {
@@ -308,9 +308,42 @@ function allowedValue(
     : validationFailure("invalid_value", message, suppliedToken);
 }
 
+function invalidAcademy(message: string): PlayerCommandValidationResult { return validationFailure("invalid_value", message, "academy"); }
+
 function validateAdditionalCommand(
   token: string, args: readonly string[], suppliedToken: string
 ): PlayerCommandValidationResult | null {
+
+  if (token === "academy") {
+    const action = args[0] ?? "overview";
+    const expected: Record<string, readonly [number, number]> = {
+      overview:[0,0], "my-training":[0,0], instructor:[3,3], "graduation-summary":[1,1],
+      schools:[0,0], school:[1,1], curriculum:[0,0], skills:[0,1], skill:[1,1],
+      "skill-scenarios":[1,1], fitness:[0,0], "fitness-session":[3,3],
+      "university-timetable":[0,0], governance:[0,0], courses:[0,1], course:[1,1],
+      eligibility:[5,5], "qualification-action":[5,5], "handoff-show":[1,1],
+      remedial:[4,4], appeal:[4,4], "appeal-decision":[4,4], enrol:[3,3],
+      cadres:[0,0], staff:[0,1], timetable:[1,1], pathway:[2,2], "npc-cycle":[1,1],
+      mandatory:[0,0], practicals:[0,1], exercise:[4,4], calendar:[1,1],
+      obligations:[2,2], "obligation-show":[1,1], "obligation-book":[2,2],
+      "obligation-result":[3,3], credit:[1,1], transcript:[1,1], notifications:[1,1],
+      "honours-refer":[5,5], "honours-show":[1,1], "honours-assess":[5,5],
+      "honours-issue":[4,4], "recruit-start":[2,2], "recruit-show":[1,1],
+      "recruit-month":[2,2], "recruit-practical":[5,5], "recruit-graduate":[3,3]
+    };
+    const bounds=expected[action];
+    if(!bounds) return invalidAcademy("Use academy my-training|instructor|schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|pathway|npc-cycle|mandatory|practicals|exercise|obligations|credit|transcript|honours or recruit progression commands.");
+    const supplied=args.length-1;
+    if(supplied<bounds[0] || supplied>bounds[1]) return validationFailure("invalid_argument_count", "Incorrect argument count for academy "+action+".", suppliedToken);
+    if(args.slice(1).some(v=>!v.trim())) return invalidAcademy("Academy command values cannot be blank.");
+    const scoreIndexes=action==="honours-assess"?[2,3]:action==="exercise"||action==="fitness-session"||action==="recruit-practical"?[3]:[];
+    if(scoreIndexes.some(i=>!Array.from({length:101},(_,n)=>String(n)).includes(args[i]))) return invalidAcademy(action==="recruit-practical"?"Practical score must be a whole number from 0 to 100.":"Assessment scores must be whole numbers from 0 to 100.");
+    if(action==="recruit-month" && !["1","2","3","4","5","6"].includes(args[2])) return invalidAcademy("Advance between 1 and 6 whole programme months.");
+    if((action==="npc-cycle"||action==="calendar") && (!/^\\d+$/.test(args[1]) || Number(args[1])<1)) return invalidAcademy(action==="npc-cycle"?"NPC cycle month must be a positive whole number.":"Academy calendar month must be a positive whole number.");
+    if(action==="obligation-result" && !["PASS","FAIL","DEFERRED"].includes(args[3])) return invalidAcademy("Outcome must be PASS, FAIL or DEFERRED.");
+    if(action==="honours-refer" && !["MERIT","DISTINGUISHED_SERVICE","BRAVERY","LIFESAVING","COMMENDATION","TEAMWORK"].includes(args[4])) return invalidAcademy("Unsupported honours award class.");
+    return {ok:true,token,arguments:Object.freeze([...args])};
+  }
   const counts = ACTION_COUNTS[token];
   if (!counts) return null;
   const action = args[0] ?? (token === "chief" ? "status" : token === "mail" ? "inbox" : "");
