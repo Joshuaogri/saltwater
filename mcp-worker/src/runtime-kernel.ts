@@ -50,7 +50,7 @@ function sortJson(value:unknown):unknown {
   }
   return value;
 }
-function stableJson(value:unknown):string { return JSON.stringify(sortJson(value)); }
+function stableJson(value:unknown):string { return JSON.stringify(sortJson(value))??"null"; }
 function attributesObject(value:unknown):Record<string,unknown> {
   if(value===null||value===undefined)return {};
   if(typeof value==="string") {const parsed=JSON.parse(value);return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};}
