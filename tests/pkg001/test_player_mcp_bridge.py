@@ -27,17 +27,7 @@ class PlayerMcpBridgeTests(unittest.TestCase):
 
     def test_mcp_endpoint_authentication_and_protocol_initialization(self):
         server.player_sign_in_limiter.reset("mcp:testserver")
-        from datetime import datetime, timedelta, timezone
-        from uuid import UUID
-
-        token = "opaque-verified-player-session"
-        principal_id = UUID("1d3c100a-385e-4dd8-9341-706551f5a43e")
-        verified_session = SimpleNamespace(
-            principal_id=principal_id,
-            principal_status=server.PrincipalStatus.ACTIVE,
-            session_status=server.SessionStatus.ACTIVE,
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
-        )
+        key = "a" * 64
         payload = {
             "jsonrpc": "2.0",
             "id": 1,
@@ -49,16 +39,11 @@ class PlayerMcpBridgeTests(unittest.TestCase):
             },
         }
         headers = {
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"Bearer {key}",
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
         }
-
-        def verify(credential):
-            return verified_session if credential == token else None
-
-        with patch.object(server, "_required", return_value=str(principal_id)), \
-             patch.object(server.PostgresSessionVerifier, "verify", side_effect=verify), \
+        with patch.object(server, "_required", return_value=key), \
              TestClient(server.app) as client:
             denied = client.get("/mcp/")
             response = client.post("/mcp/", json=payload, headers=headers)

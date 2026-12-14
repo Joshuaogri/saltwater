@@ -10,9 +10,9 @@ from api import server
 
 class PlayerOAuthTests(unittest.TestCase):
     def test_discovery_metadata_advertises_resource_and_pkce(self):
-        with TestClient(server.app) as client:
-            protected = client.get("/.well-known/oauth-protected-resource/mcp")
-            authorization = client.get("/.well-known/oauth-authorization-server")
+        client = TestClient(server.app)
+        protected = client.get("/.well-known/oauth-protected-resource/mcp")
+        authorization = client.get("/.well-known/oauth-authorization-server")
 
         self.assertEqual(protected.status_code, 200)
         self.assertEqual(protected.json()["resource"], server.OAUTH_RESOURCE)
@@ -35,8 +35,8 @@ class PlayerOAuthTests(unittest.TestCase):
             "resource": server.OAUTH_RESOURCE,
             "scope": "mcp",
         }
-        with patch.object(server, "_required", return_value="s" * 64), TestClient(server.app) as client:
-            response = client.get("/oauth/authorize", params=params)
+        with patch.object(server, "_required", return_value="s" * 64):
+            response = TestClient(server.app).get("/oauth/authorize", params=params)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Sign in to Saltwater", response.text)
@@ -53,8 +53,7 @@ class PlayerOAuthTests(unittest.TestCase):
             "resource": server.OAUTH_RESOURCE,
             "scope": "mcp",
         }
-        with TestClient(server.app) as client:
-            response = client.get("/oauth/authorize", params=params)
+        response = TestClient(server.app).get("/oauth/authorize", params=params)
 
         self.assertEqual(response.status_code, 400)
 

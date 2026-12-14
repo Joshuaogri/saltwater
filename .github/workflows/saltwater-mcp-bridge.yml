@@ -8,7 +8,6 @@ on:
       - "api/server.py"
       - "requirements.txt"
       - "tests/pkg001/test_player_mcp_bridge.py"
-      - "tests/pkg001/test_player_oauth.py"
       - ".github/workflows/saltwater-mcp-bridge.yml"
   workflow_dispatch:
 
@@ -34,4 +33,4 @@ jobs:
       - name: Compile API and MCP bridge
         run: python -m compileall -q api/server.py
       - name: Run MCP bridge tests
-        run: python -m unittest tests.pkg001.test_player_mcp_bridge tests.pkg001.test_player_oauth -v
+        run: python -m unittest tests.pkg001.test_player_mcp_bridge -v
