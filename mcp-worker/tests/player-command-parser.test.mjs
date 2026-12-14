@@ -15,6 +15,7 @@ import { PlayerCommandInterface } from "../.test-build/player-command-interface.
 import { RuntimeKernel, PostgresRuntimeStore, KernelError } from "../.test-build/runtime-kernel.js";
 import { HyperdriveSqlExecutor } from "../.test-build/hyperdrive-database.js";
 import { PostgresRecruitmentService, RecruitmentError } from "../.test-build/player-recruitment.js";
+import { PostgresPlayerChiefRenewalService, ChiefRenewalDecisionError } from "../.test-build/player-chief-renewal.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -672,4 +673,27 @@ test("TypeScript player interface fails closed on BP42 source, target, exhibit a
   assert.equal(calls.some(x=>x.resource==="exhibit:EX-1"),true);
   ui.setBp42Authorizer(async()=>false);
   await assert.rejects(ui.bp42Require("read","case:1","casework"),/BP42 access denied/);
+});
+
+test("BP05 Chief renewal service reads one player-bound offer and records decisions", async () => {
+  const calls=[];
+  const db={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("player_chief_renewal_offer")) return {rows:[{term_id:"123e4567-e89b-12d3-a456-426614174001",due_tick:"120",offer_reason:"term due"}]};
+    return {rows:[{event_id:"88"}]};
+  }};
+  const service=new PostgresPlayerChiefRenewalService(db,"123e4567-e89b-12d3-a456-426614174000");
+  const offer=await service.pendingOffer();
+  assert.equal(offer.dueTick,120);
+  assert.equal(offer.offerReason,"term due");
+  assert.equal(await service.respond("accept"),88);
+  assert.deepEqual(calls[1].parameters,["123e4567-e89b-12d3-a456-426614174000","accept"]);
+  await assert.rejects(service.respond("maybe"),/accept or reject/);
+});
+test("BP05 Chief renewal service fails closed for ambiguous and unavailable offers", async () => {
+  const ambiguous=new PostgresPlayerChiefRenewalService({query:async()=>({rows:[{},{}]})},"123e4567-e89b-12d3-a456-426614174000");
+  await assert.rejects(ambiguous.pendingOffer(),/More than one active/);
+  const broken=new PostgresPlayerChiefRenewalService({query:async()=>{throw new Error("secret SQL details");}},"123e4567-e89b-12d3-a456-426614174000");
+  await assert.rejects(broken.pendingOffer(),error=>error instanceof ChiefRenewalDecisionError&&error.message==="Chief renewal offer could not be read");
+  await assert.rejects(broken.respond("reject"),error=>error instanceof ChiefRenewalDecisionError&&error.message.includes("not recorded"));
 });
