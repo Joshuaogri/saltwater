@@ -1,5 +1,5 @@
 import { PLAYER_COMMANDS } from "./player-commands.js";
-import type { SqlExecutor } from "./player-postgres-security.js";
+import type { SqlTransactionalExecutor } from "./player-postgres-security.js";
 import { RuntimeKernel, PostgresRuntimeStore } from "./runtime-kernel.js";
 import { PostgresRecruitmentService } from "./player-recruitment.js";
 import { PostgresPlayerChiefRenewalService } from "./player-chief-renewal.js";
@@ -28,7 +28,7 @@ export class IncompletePlayerApplicationError extends Error {
  */
 export class PostgresPlayerApplicationFactory implements PlayerApplicationFactory {
   constructor(
-    private readonly db:SqlExecutor,
+    private readonly db:SqlTransactionalExecutor,
     private readonly domainHandlers:ReadonlyMap<string,PlayerDomainHandler>,
     private readonly hiddenTruthRevealer:(playerId:string)=>string|Promise<string>
   ) {
@@ -38,7 +38,7 @@ export class PostgresPlayerApplicationFactory implements PlayerApplicationFactor
     if(missing.length)throw new IncompletePlayerApplicationError(missing);
   }
   create(context:ResolvedPlayerContext):PlayerCommandInterface {
-    const kernel=new RuntimeKernel(new PostgresRuntimeStore(this.db as never));
+    const kernel=new RuntimeKernel(new PostgresRuntimeStore(this.db));
     const recruitment=new PostgresRecruitmentService(this.db);
     const chiefRenewal=new PostgresPlayerChiefRenewalService(this.db,context.profile.playerId);
     return new PlayerCommandInterface(
