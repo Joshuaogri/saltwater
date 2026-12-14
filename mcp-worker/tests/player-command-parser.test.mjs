@@ -8,6 +8,7 @@ import { PlayerAuthorizationService } from "../.test-build/player-authorization.
 import { PostgresPlayerSessionVerifier, PostgresPlayerAuditSink, PostgresPlayerGrantProvider } from "../.test-build/player-postgres-security.js";
 import { PostgresPlayerContextResolver, PlayerContextError } from "../.test-build/player-context.js";
 import { AuthorizedPlayerCommandGateway } from "../.test-build/player-command-gateway.js";
+import { PlayerCommandRuntime } from "../.test-build/player-command-runtime.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -401,4 +402,54 @@ test("authorized command gateway preserves exact bingo-only hidden truth gate", 
   assert.equal((await gateway.execute("credential","BINGO")).message,"Invalid command.");
   assert.equal((await gateway.execute("credential","bingo")).ok,true);
   assert.equal(executed,1);
+});
+
+test("TypeScript player runtime verifies player identity before composing the command application", async () => {
+  const session={sessionId:"s",principalId:"p1",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:77,authenticationStrength:"standard",policyVersion:"1"};
+  const auth=new PlayerAuthorizationService({verify:()=>session},{append:()=>{}},[
+    {action:"player.command.workspace",resourcePattern:"player:player-1",purpose:"gameplay",effect:"allow"}
+  ]);
+  let resolved=0,created=0,executed=0;
+  const runtime=new PlayerCommandRuntime(
+    {verify:credential=>credential==="valid"?session:null},
+    {resolve:async(principalId,personId)=>{resolved++;assert.equal(principalId,"p1");assert.equal(personId,77);return {
+      personId:77,profile:{playerId:"player-1",displayName:"Player",officerPersonId:77,careerId:null,careerStage:"not_started"}
+    };}},
+    auth,
+    {create:async context=>{created++;assert.equal(context.personId,77);return {
+      profile:{playerId:"player-1"},execute:async line=>{executed++;return {ok:true,message:line};}
+    };}}
+  );
+  const result=await runtime.execute("valid","workspace operations");
+  assert.equal(result.ok,true);
+  assert.deepEqual([resolved,created,executed],[1,1,1]);
+});
+test("TypeScript player runtime denies non-player sessions and hides context failures", async () => {
+  const officer={sessionId:"s",principalId:"p1",principalKind:"officer",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:77,authenticationStrength:"standard",policyVersion:"1"};
+  const auth=new PlayerAuthorizationService({verify:()=>officer},{append:()=>{}},[]);
+  let created=0;
+  const factory={create:()=>{created++;return {profile:{playerId:"p1"},execute:()=>({ok:true,message:"unexpected"})};}};
+  const resolver={resolve:async()=>{throw new PlayerContextError("private detail");}};
+  const denied=await new PlayerCommandRuntime({verify:()=>officer},{resolve:async()=>({})},auth,factory).execute("valid","workspace operations");
+  assert.equal(denied.message,"Access denied.");
+  assert.equal(created,0);
+  const hidden=await new PlayerCommandRuntime({verify:()=>({...officer,principalKind:"player"})},resolver,auth,factory).execute("valid","workspace operations");
+  assert.equal(hidden.message,"Access denied.");
+});
+test("TypeScript player runtime only permits test principals when explicitly enabled", async () => {
+  const testSession={sessionId:"s",principalId:"p1",principalKind:"test",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(),activePersonId:77,authenticationStrength:"standard",policyVersion:"1"};
+  const auth=new PlayerAuthorizationService({verify:()=>testSession},{append:()=>{}},[
+    {action:"player.command.workspace",resourcePattern:"player:player-1",purpose:"gameplay",effect:"allow"}
+  ]);
+  const deps={verify:()=>testSession};
+  const resolver={resolve:async()=>({personId:77,profile:{playerId:"player-1"}})};
+  const factory={create:()=>({profile:{playerId:"player-1"},execute:()=>({ok:true,message:"ok"})})};
+  assert.equal((await new PlayerCommandRuntime(deps,resolver,auth,factory).execute("valid","workspace operations")).message,"Access denied.");
+  assert.equal((await new PlayerCommandRuntime(deps,resolver,auth,factory,{allowTestPrincipals:true}).execute("valid","workspace operations")).ok,true);
 });
