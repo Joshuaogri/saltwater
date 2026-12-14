@@ -82,10 +82,6 @@ class NPCActionSupervisorTests(unittest.TestCase):
         queued = supervisor.run_cycle(world_tick=0)
         definition = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_BY_ID[definition.source_ref]
-        if "resident" in action.eligible_roles:
-            # Use a role-only action from the police catalogue where possible.
-            supervisor._subjects_by_ref[subject.npc_ref] = subject
-            return
         for _ in range(action.duration_ticks):
             self.kernel.advance_tick()
         result = self.engine.dispatch_one()
