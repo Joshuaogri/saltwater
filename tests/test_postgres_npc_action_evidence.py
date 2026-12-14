@@ -1,0 +1,114 @@
+import unittest
+from types import SimpleNamespace
+
+from runtime.npc_action_supervisor import NPCActionSubject
+from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
+
+
+class FakeCursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.statement = None
+        self.params = None
+
+    def execute(self, statement, params):
+        self.statement, self.params = statement, params
+
+    def fetchall(self):
+        return self.rows
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.cursor_instance = FakeCursor(rows)
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeTemporalProvider:
+    def __init__(self, weekday="Monday", tick_of_day=600):
+        self.configuration = SimpleNamespace(
+            ticks_per_day=1440,
+            to_local=lambda tick: SimpleNamespace(
+                date="configured-date", tick_of_day=tick_of_day
+            ),
+            calendar=SimpleNamespace(
+                date_to_day_index=lambda date: 0,
+                weekday_for_day_index=lambda index: weekday,
+            ),
+        )
+
+    def load_active(self):
+        return SimpleNamespace(configuration=self.configuration)
+
+
+class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
+    def setUp(self):
+        self.subject = NPCActionSubject("person:42", "resident", ("employed",))
+
+    def test_reads_current_bp33_roster_and_confirms_active_scheduled_shift(self):
+        connection = FakeConnection([("SHIFT-42", 1, 540, 1020)])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider()
+        )
+        facts = tuple(reader(self.subject, 100, "shift_active"))
+        self.assertEqual(len(facts), 1)
+        self.assertTrue(facts[0].value)
+        self.assertEqual(facts[0].source_ref, "bp33:weekly-shift:SHIFT-42")
+        self.assertEqual(facts[0].observed_tick, 100)
+        self.assertIn("sw_hr.employment_weekly_shift", connection.cursor_instance.statement)
+        self.assertIn("e.employment_status='active'", connection.cursor_instance.statement)
+        self.assertEqual(connection.cursor_instance.params, (42, 100, 100, 100, 100))
+
+    def test_returns_authoritative_false_when_no_shift_is_active(self):
+        connection = FakeConnection([("SHIFT-42", 1, 700, 900)])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider(tick_of_day=600)
+        )
+        facts = tuple(reader(self.subject, 100, "shift_active"))
+        self.assertEqual(len(facts), 1)
+        self.assertFalse(facts[0].value)
+        self.assertIn("bp33:weekly-roster:person:42", facts[0].source_ref)
+
+    def test_overlapping_active_shifts_remain_ambiguous(self):
+        connection = FakeConnection([
+            ("SHIFT-1", 1, 540, 1020),
+            ("SHIFT-2", 1, 600, 900),
+        ])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider()
+        )
+        facts = tuple(reader(self.subject, 100, "shift_active"))
+        self.assertEqual(len(facts), 2)
+
+    def test_unsupported_requirement_and_noncanonical_person_return_no_facts(self):
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("unsupported request must not query"), FakeTemporalProvider()
+        )
+        self.assertEqual(tuple(reader(self.subject, 100, "food_available")), ())
+        invalid = NPCActionSubject("npc:42", "resident")
+        self.assertEqual(tuple(reader(invalid, 100, "shift_active")), ())
+
+    def test_unconfigured_weekday_fails_closed_without_database_query(self):
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("unknown weekday must not query"),
+            FakeTemporalProvider(weekday="Unknown"),
+        )
+        self.assertEqual(tuple(reader(self.subject, 100, "shift_active")), ())
+
+
+if __name__ == "__main__":
+    unittest.main()
