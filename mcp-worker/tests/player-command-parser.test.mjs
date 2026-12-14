@@ -10,6 +10,7 @@ import { PostgresPlayerContextResolver, PlayerContextError } from "../.test-buil
 import { AuthorizedPlayerCommandGateway } from "../.test-build/player-command-gateway.js";
 import { PlayerCommandRuntime } from "../.test-build/player-command-runtime.js";
 import { WorkspaceNavigation, renderWorkspaceCatalogue, renderHome } from "../.test-build/player-workspace.js";
+import { renderCommandHelp } from "../.test-build/player-command-help.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -475,4 +476,13 @@ test("TypeScript workspace presentation preserves navigation-only disclosures", 
     {lifecycle:{value:"active"},playerPresent:true,worldTick:42},new WorkspaceNavigation());
   assert.match(home,/World tick: 42/);
   assert.match(home,/No simulation time advances from this screen/);
+});
+
+test("TypeScript command help is catalogue-driven and hides the bingo trigger", () => {
+  const help=renderCommandHelp();
+  assert.match(help,/^Saltwater commands/);
+  assert.match(help,/workspace <id>/);
+  assert.match(help,/travel \[start car\|walk/);
+  assert.equal(help.includes("bingo"),false);
+  assert.equal(help.split("\\n").length,40);
 });
