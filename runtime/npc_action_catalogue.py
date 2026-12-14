@@ -179,7 +179,7 @@ _ALL_ROWS = _RAW + _EXPANSION_ROWS
 NPC_ACTIONS = tuple(
     NPCActionDefinition(
         action_id=f"NPC-ACT-{index:04d}",
-        category=row[0],
+        category=("employment" if row[0] == "work" else row[0]),
         name=row[1],
         eligible_roles=tuple(row[2].split("|")),
         prerequisites=(row[3],),
