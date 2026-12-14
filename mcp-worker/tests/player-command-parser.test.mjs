@@ -206,3 +206,19 @@ test("BP42 session, step-up and audit failures fail closed", () => {
   assert.equal(result.allowed,false);
   assert.equal(result.reason,"audit_unavailable");
 });
+
+test("BP42 grant-provider failures fail closed and are audited", () => {
+  const records=[];
+  const service=new PlayerAuthorizationService(
+    {verify:()=>({sessionId:"s",principalId:"p",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+      issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+      roles:new Set(),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"})},
+    {append:r=>records.push(r)},
+    {matching:()=>{throw new Error("policy store offline");}}
+  );
+  const result=service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
+  assert.equal(result.allowed,false);
+  assert.equal(result.reason,"policy_provider_unavailable");
+  assert.equal(records.length,1);
+  assert.equal(records[0].reason,"policy_provider_unavailable");
+});
