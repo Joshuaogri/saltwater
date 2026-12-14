@@ -357,6 +357,16 @@ function validateAdditionalCommand(
   if (token === "chief" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };
   if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };
   if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };
+  if (token === "mail" && action === "directory") {
+    if (args.slice(1).join(" ").length > 80) return validationFailure("invalid_value", "Personnel directory search is limited to 80 characters.", suppliedToken);
+    return { ok: true, token, arguments: Object.freeze([...args]) };
+  }
+  if (token === "dispatch") {
+    const validActions = new Set(["assign","arrive","begin","finish","clear","stand_down","available","issue","acknowledge","mobilise","start","complete","cancel","refuse","reassign"]);
+    if (args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };
+    if (args.length !== 2 || !validActions.has(action) || !args[1].trim()) return validationFailure("invalid_argument_count", "Use dispatch assign <incident-id> or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>.", suppliedToken);
+    return { ok: true, token, arguments: Object.freeze([...args]) };
+  }
   const count = counts[action];
   if (count === undefined) {
     const actions = Object.keys(counts).join("|");
