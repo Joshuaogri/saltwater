@@ -1,0 +1,103 @@
+"""Read the canonical BP03 population as NPC action subjects.
+
+This adapter never creates people. It returns living, in-scope BP03 people
+without a player identity binding and adds only roles supported by BP06/BP33
+records. It is a read-only source for the NPC action supervisor.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from runtime.npc_action_supervisor import NPCActionSubject
+
+
+class NPCActionPopulationReadError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class NPCActionPopulationSummary:
+    world_tick: int
+    eligible_people: int
+    civilian_residents: int
+    police_officers: int
+    employed_people: int
+
+
+class PostgresNPCActionPopulationReader:
+    """Load canonical NPC people and evidence-backed activity roles."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+        self.last_summary: NPCActionPopulationSummary | None = None
+
+    def read(self, world_tick: int) -> tuple[NPCActionSubject, ...]:
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT p.person_id,
+                               (pe.personnel_id IS NOT NULL) AS active_police,
+                               EXISTS (
+                                 SELECT 1
+                                 FROM sw_hr.employment e
+                                 WHERE e.person_id=p.person_id
+                                   AND e.employment_status='active'
+                                   AND e.effective_from_tick<=%s
+                                   AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
+                               ) AS actively_employed
+                        FROM sw_people.person p
+                        JOIN sw_people.population_state ps ON ps.person_id=p.person_id
+                        LEFT JOIN sw_police.personnel pe
+                          ON pe.person_id=p.person_id AND pe.service_status='active'
+                        WHERE ps.life_status=1 AND ps.scope_status=1
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_player.identity_binding b
+                            WHERE b.person_id=p.person_id
+                          )
+                        ORDER BY p.person_id
+                        """,
+                        (world_tick, world_tick),
+                    )
+                    rows = cur.fetchall()
+            subjects = []
+            civilian_count = police_count = employed_count = 0
+            for person_id, active_police, actively_employed in rows:
+                roles = []
+                if active_police:
+                    roles.append("police_officer")
+                    police_count += 1
+                else:
+                    civilian_count += 1
+                if actively_employed:
+                    roles.append("employed")
+                    employed_count += 1
+                subjects.append(NPCActionSubject(
+                    npc_ref=f"person:{int(person_id)}",
+                    role="resident",
+                    additional_roles=tuple(roles),
+                ))
+            self.last_summary = NPCActionPopulationSummary(
+                world_tick=world_tick,
+                eligible_people=len(subjects),
+                civilian_residents=civilian_count,
+                police_officers=police_count,
+                employed_people=employed_count,
+            )
+            return tuple(subjects)
+        except Exception as exc:
+            if isinstance(exc, (ValueError, NPCActionPopulationReadError)):
+                raise
+            raise NPCActionPopulationReadError(
+                "canonical BP03 NPC population could not be read"
+            ) from exc
+
+    def provide(self, world_tick: int) -> tuple[NPCActionSubject, ...]:
+        """Adapter signature expected by NPCActionSupervisor."""
+        return self.read(world_tick)
