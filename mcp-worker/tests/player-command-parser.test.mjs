@@ -9,6 +9,7 @@ import { PostgresPlayerSessionVerifier, PostgresPlayerAuditSink, PostgresPlayerG
 import { PostgresPlayerContextResolver, PlayerContextError } from "../.test-build/player-context.js";
 import { AuthorizedPlayerCommandGateway } from "../.test-build/player-command-gateway.js";
 import { PlayerCommandRuntime } from "../.test-build/player-command-runtime.js";
+import { WorkspaceNavigation, renderWorkspaceCatalogue, renderHome } from "../.test-build/player-workspace.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -452,4 +453,26 @@ test("TypeScript player runtime only permits test principals when explicitly ena
   const factory={create:()=>({profile:{playerId:"player-1"},execute:()=>({ok:true,message:"ok"})})};
   assert.equal((await new PlayerCommandRuntime(deps,resolver,auth,factory).execute("valid","workspace operations")).message,"Access denied.");
   assert.equal((await new PlayerCommandRuntime(deps,resolver,auth,factory,{allowTestPrincipals:true}).execute("valid","workspace operations")).ok,true);
+});
+
+test("TypeScript workspace navigation matches the bounded Python history model", () => {
+  const start=new WorkspaceNavigation();
+  const operations=start.select("operations");
+  assert.equal(operations.current,"operations");
+  assert.equal(operations.back().current,"home");
+  assert.equal(operations.select("operations"),operations);
+  let nav=start;
+  for(const id of ["operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","reports-notifications","system-status","home","operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","reports-notifications","system-status"]) nav=nav.select(id);
+  assert.equal(nav.history.length,16);
+  assert.throws(()=>new WorkspaceNavigation("unknown"),/unknown workspace/);
+  assert.throws(()=>start.select("unknown"),/unknown workspace identifier/);
+});
+test("TypeScript workspace presentation preserves navigation-only disclosures", () => {
+  const catalogue=renderWorkspaceCatalogue("home");
+  assert.match(catalogue,/> home/);
+  assert.match(catalogue,/NOT CONNECTED — navigation only/);
+  const home=renderHome({playerId:"player-1",displayName:"Player",careerStage:"not_started"},
+    {lifecycle:{value:"active"},playerPresent:true,worldTick:42},new WorkspaceNavigation());
+  assert.match(home,/World tick: 42/);
+  assert.match(home,/No simulation time advances from this screen/);
 });
