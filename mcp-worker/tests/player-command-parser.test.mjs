@@ -697,3 +697,24 @@ test("BP05 Chief renewal service fails closed for ambiguous and unavailable offe
   await assert.rejects(broken.pendingOffer(),error=>error instanceof ChiefRenewalDecisionError&&error.message==="Chief renewal offer could not be read");
   await assert.rejects(broken.respond("reject"),error=>error instanceof ChiefRenewalDecisionError&&error.message.includes("not recorded"));
 });
+
+test("TypeScript player interface routes Chief renewal status, acceptance and rejection", async () => {
+  const kernel={status:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0}),
+    transition:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0})};
+  const decisions=[];
+  const chief={pendingOffer:async()=>({termId:"TERM-1",dueTick:500,offerReason:"term due"}),
+    respond:async decision=>{decisions.push(decision);return 91;}};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:1,careerId:"career-1",careerStage:"serving"},
+    null,null,new Map(),chief);
+  assert.match((await ui.execute("chief status")).message,/TERM-1 is due at tick 500/);
+  assert.match((await ui.execute("chief accept")).message,/was accepted. Event 91 recorded/);
+  assert.match((await ui.execute("chief reject")).message,/succession cycle will open at the next term boundary/);
+  assert.deepEqual(decisions,["accept","reject"]);
+});
+test("TypeScript player interface does not invent a Chief renewal offer", async () => {
+  const kernel={status:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0}),
+    transition:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0})};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:null,careerId:null,careerStage:"not_started"},
+    null,null,new Map(),{pendingOffer:async()=>null,respond:async()=>1});
+  assert.equal((await ui.execute("chief status")).message,"No Chief renewal offer is currently pending for your character.");
+});
