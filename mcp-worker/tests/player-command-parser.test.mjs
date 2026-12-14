@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   tokenizePlayerCommand, isExactHiddenTruthRevealTrigger, lexPlayerCommand,
   hasCanonicalPlayerCommandForm, validatePlayerCommandArguments
-} from "../.test-build/src/player-command-parser.js";
+} from "../.test-build/player-command-parser.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
