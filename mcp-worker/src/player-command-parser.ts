@@ -268,7 +268,7 @@ export function validatePlayerCommandArguments(
 }
 
 
-const ACTION_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.freeze({
+const ACTION_COUNTS: Record<string, Readonly<Record<string, number>>> = {
   investigation: { list:1, create:4, show:2, report:3, lead:5, task:4, request:8, dispatch:4, progress:7 },
   intelligence: { list:1, receive:7, show:2, evaluate:7, link:4, supersede:3, withdraw:3, product:11, disseminate:6 },
   scene: { list:1, create:6, show:2, state:4, access:9, area:5, "area-status":6, note:7, recovery:4 },
@@ -278,8 +278,7 @@ const ACTION_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> 
   custody: { list:1, intake:5, show:2, check:5, contact:4, release:4, transfer:5, resolve:7 },
   legal: { list:1, create:7, show:2, submit:3, decide:6, disclose:4, file:5 },
   court: { list:1, receive:4, show:2, hearing:4, hear:4, material:5, verdict:5, order:6 }
-});
-
+};
 
 Object.assign(ACTION_COUNTS, {
   surveillance: { list:1, create:7, show:2, authorize:2, start:2, pause:2, resume:2, complete:2, cancel:2, source:7, "source-status":4, observe:7, link:3, summary:5, coverage:2 },
@@ -295,6 +294,7 @@ Object.assign(ACTION_COUNTS, {
   interview: { list:1, create:5, show:2, start:2, pause:2, resume:2, turn:5, "npc-turn":5, role:4, notice:6, derivative:6, translation:7, dispute:6, complete:2 },
   hr: { list:1, occupations:1, occupation:2, roster:3, leave:10, "leave-show":2, "cancel-leave":4, attendance:9, "attendance-show":2, "payroll-check":2 }
 });
+Object.freeze(ACTION_COUNTS);
 
 function isJsonObject(value: string): boolean {
   try {
