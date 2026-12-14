@@ -75,6 +75,7 @@ from runtime.simulation_director import SimulationDirector
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPCActionDefinition
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
+from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
@@ -468,6 +469,7 @@ def create_postgres_player_application(
     civilian_roster_plan_provider: Callable[..., Any] | None = None,
     npc_action_subject_provider: Callable[[int], Iterable[NPCActionSubject]] | None = None,
     npc_action_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
+    npc_action_evidence_reader: Callable[[NPCActionSubject, int, str], Iterable[NPCFact]] | None = None,
     npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
     npc_action_max_npcs_per_cycle: int = 25,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
@@ -519,7 +521,15 @@ def create_postgres_player_application(
         raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
     if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
         raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
-    npc_action_callbacks = (npc_action_prerequisite_check, npc_action_executor)
+    if npc_action_prerequisite_check is not None and npc_action_evidence_reader is not None:
+        raise ValueError("supply either a prerequisite checker or an evidence reader, not both")
+    if npc_action_evidence_reader is not None and not callable(npc_action_evidence_reader):
+        raise TypeError("npc_action_evidence_reader must be a trusted authoritative evidence reader")
+    prerequisite_check = (
+        EvidenceBackedNPCPrerequisiteEvaluator(npc_action_evidence_reader).check
+        if npc_action_evidence_reader is not None else npc_action_prerequisite_check
+    )
+    npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
     if npc_action_subject_provider is not None and not callable(npc_action_subject_provider):
@@ -978,7 +988,7 @@ def create_postgres_player_application(
         else:
             subject_provider = npc_action_subject_provider
         npc_action_supervisor = NPCActionSupervisor(
-            event_engine, subject_provider, npc_action_prerequisite_check,
+            event_engine, subject_provider, prerequisite_check,
             npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
         )
 
