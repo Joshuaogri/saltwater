@@ -22,7 +22,11 @@ export interface RecruitmentStatus {
   readonly serviceNumber?: string | null; readonly serviceStanding?: string | null;
   readonly serviceStatus?: string | null; readonly supervisorPersonId?: number | null;
 }
-export interface ChiefRenewalPort {\n  pendingOffer():{termId:string;dueTick:number;offerReason:string}|null|Promise<{termId:string;dueTick:number;offerReason:string}|null>;\n  respond(decision:"accept"|"reject"):number|Promise<number>;\n}\nexport interface RecruitmentPort {
+export interface ChiefRenewalPort {
+  pendingOffer():{termId:string;dueTick:number;offerReason:string}|null|Promise<{termId:string;dueTick:number;offerReason:string}|null>;
+  respond(decision:"accept"|"reject"):number|Promise<number>;
+}
+export interface RecruitmentPort {
   requestIntake(playerId: string, displayName: string, idempotencyKey: string): string | Promise<string>;
   status(playerId: string): readonly RecruitmentStatus[] | Promise<readonly RecruitmentStatus[]>;
 }
@@ -38,7 +42,8 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
     readonly profile:PlayerProfile,
     private readonly recruitment:RecruitmentPort|null=null,
     private readonly hiddenTruthRevealer:((playerId:string)=>string|Promise<string>)|null=null,
-    private readonly domainHandlers:ReadonlyMap<string,PlayerDomainHandler>=new Map()
+    private readonly domainHandlers:ReadonlyMap<string,PlayerDomainHandler>=new Map(),
+    private readonly chiefRenewal:ChiefRenewalPort|null=null
   ) {
     if(!profile.playerId.trim()||!profile.displayName.trim()) throw new TypeError("player_id and display_name are required");
     if(!["not_started","recruit","serving","former"].includes(profile.careerStage)) throw new TypeError("unsupported career stage");
