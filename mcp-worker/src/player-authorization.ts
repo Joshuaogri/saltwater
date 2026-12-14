@@ -128,4 +128,40 @@ export class PlayerAuthorizationService {
     } catch { return Object.freeze({...decision, allowed:false, reason:"audit_unavailable"}); }
     return decision;
   }
+
+  filterFields(
+    credential: string,
+    values: Readonly<Record<string, unknown>>,
+    scope: {action: string; resource: string; purpose: string; now?: Date}
+  ): Record<string, unknown> {
+    if (values === null || typeof values !== "object" || Array.isArray(values) ||
+        typeof scope.resource !== "string" || !scope.resource.trim()) {
+      throw new TypeError("field projection requires a mapping and resource scope");
+    }
+    const visible: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(values)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name)) throw new TypeError("field names must be canonical identifiers");
+      const decision = this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
+      if (decision.allowed) visible[name] = value;
+    }
+    return visible;
+  }
+
+  requireFields(
+    credential: string,
+    fieldNames: readonly string[],
+    scope: {action: string; resource: string; purpose: string; now?: Date}
+  ): readonly string[] {
+    if (!Array.isArray(fieldNames) || fieldNames.length === 0) throw new TypeError("an explicit non-empty field list is required");
+    const allowed: string[] = [];
+    for (const name of fieldNames) {
+      if (typeof name !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name)) {
+        throw new TypeError("field names must be canonical identifiers");
+      }
+      const decision = this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
+      if (!decision.allowed) throw new Error(`BP42 denied field access: ${name}`);
+      allowed.push(name);
+    }
+    return Object.freeze(allowed);
+  }
 }
