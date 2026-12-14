@@ -39,3 +39,10 @@ def test_catalogue_has_the_full_2000_action_target_and_stable_ids():
 def test_all_major_npc_role_groups_have_catalogue_actions():
     for role in ("resident", "employed", "business_operator", "student", "police_officer", "justice_official"):
         assert actions_for_role(role)
+
+
+def test_employed_npc_actions_require_current_bp33_employment():
+    employed_actions = actions_for_role("employed")
+    assert employed_actions
+    assert all("employment_active" in action.prerequisites
+               for action in employed_actions)
