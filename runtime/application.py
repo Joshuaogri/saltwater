@@ -72,6 +72,8 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
+from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
+from runtime.npc_action_catalogue import NPCActionDefinition
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
@@ -462,6 +464,10 @@ def create_postgres_player_application(
     civilian_employment_read_connect: Callable[[], Any] | None = None,
     civilian_employment_command_connect: Callable[[], Any] | None = None,
     civilian_roster_plan_provider: Callable[..., Any] | None = None,
+    npc_action_subject_provider: Callable[[int], Iterable[NPCActionSubject]] | None = None,
+    npc_action_prerequisite_check: Callable[[NPCActionSubject, str], bool] | None = None,
+    npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
+    npc_action_max_npcs_per_cycle: int = 25,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -511,6 +517,13 @@ def create_postgres_player_application(
         raise TypeError("bp03_person_id_for_npc must be a trusted NPC-to-BP03 identity resolver")
     if npc_source_authorizer is not None and bp03_person_id_for_npc is not None:
         raise ValueError("Supply either a prebuilt NPC source authorizer or the canonical BP03 identity resolver, not both")
+    npc_action_callbacks = (npc_action_subject_provider, npc_action_prerequisite_check, npc_action_executor)
+    if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
+        raise ValueError("NPC action runtime requires subject, prerequisite and executor callbacks together")
+    if all(value is not None for value in npc_action_callbacks) and event_authorizer is None:
+        raise ValueError("NPC action runtime requires the existing authorised event engine")
+    if type(npc_action_max_npcs_per_cycle) is not int or not 1 <= npc_action_max_npcs_per_cycle <= 100:
+        raise ValueError("npc_action_max_npcs_per_cycle must be from 1 to 100")
     if (civilian_employment_read_connect is None) != (civilian_employment_command_connect is None):
         raise ValueError("BP33 civilian hiring requires both restricted read and command connection factories")
     if civilian_employment_read_connect is not None and civilian_employment_supervisor is not None:
@@ -952,6 +965,13 @@ def create_postgres_player_application(
             )
         civilian_roster_supervisor = None
 
+    npc_action_supervisor = None
+    if all(value is not None for value in npc_action_callbacks):
+        npc_action_supervisor = NPCActionSupervisor(
+            event_engine, npc_action_subject_provider, npc_action_prerequisite_check,
+            npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
+        )
+
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
@@ -960,6 +980,7 @@ def create_postgres_player_application(
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
         civilian_roster_supervisor=civilian_roster_supervisor,
+        npc_action_supervisor=npc_action_supervisor,
         bp41_mailbox=bp41_mailbox,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
