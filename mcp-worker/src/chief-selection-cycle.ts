@@ -110,8 +110,12 @@ export class PostgresChiefSelectionCycleService {
           ORDER BY ra.personnel_id
         `,[tick,tick,tick,tick,tick,tick]);
         const records:FrozenChiefCandidate[]=[];
+        const seenPersonnel=new Set<string>();
         for(const row of candidates.rows) {
-          const reading=await this.serviceYearReader.read(String(row.personnel_id),tick);
+          const personnelId=String(row.personnel_id);
+          if(!UUID_RE.test(personnelId)||seenPersonnel.has(personnelId)) throw new ChiefSelectionCycleError("Chief candidate personnel IDs must be valid and unique.");
+          seenPersonnel.add(personnelId);
+          const reading=await this.serviceYearReader.read(personnelId,tick);
           if(reading.personnelId!==String(row.personnel_id))throw new ChiefSelectionCycleError("BP07 service reading identity mismatch.");
           if(NON_SERVING_STATES.has(reading.serviceState))continue;
           if(!SERVING_STATES.has(reading.serviceState))throw new ChiefSelectionCycleError("BP07 service state is unresolved.");
@@ -121,10 +125,10 @@ export class PostgresChiefSelectionCycleService {
           if(!Number.isInteger(completed))throw new ChiefSelectionCycleError(`BP07 service-year history for ${row.personnel_id} is unresolved.`);
           const serviceYear=completed!+1;
           if(serviceYear<1||serviceYear>35)throw new ChiefSelectionCycleError("BP07 returned a service year outside the valid range.");
-          if(typeof row.service_number!=="string"||!row.service_number.trim()||!Number.isInteger(row.rank_order)) {
+          if(typeof row.service_number!=="string"||!row.service_number.trim()||!Number.isInteger(row.rank_order)||row.rank_order<1||row.rank_order>9) {
             throw new ChiefSelectionCycleError("Authoritative Chief candidate rank or service number is invalid.");
           }
-          records.push(Object.freeze({personnel_id:String(row.personnel_id),service_number:row.service_number,
+          records.push(Object.freeze({personnel_id:personnelId,service_number:row.service_number,
             rank_order:Number(row.rank_order),service_year:serviceYear}));
         }
         if(!records.length)throw new ChiefSelectionCycleError("No eligible serving sworn officers are available for Chief succession.");
