@@ -87,3 +87,52 @@ export function tokenizePlayerCommand(input: string): TokenizeResult {
 export function isExactHiddenTruthRevealTrigger(input: unknown): boolean {
   return typeof input === "string" && input === "bingo";
 }
+
+export type PlayerCommandParseErrorCode =
+  | "empty_input"
+  | "malformed_syntax"
+  | "unknown_command"
+  | "missing_argument"
+  | "invalid_argument_count"
+  | "invalid_value";
+
+export interface LexedPlayerCommand {
+  readonly originalText: string;
+  readonly suppliedToken: string;
+  readonly normalizedToken: string;
+  readonly arguments: readonly string[];
+}
+
+/**
+ * Lexes one command and applies only the shared top-level command-name rules.
+ * It is intentionally not a substitute for the full Python validator yet.
+ */
+export function lexPlayerCommand(input: string): 
+  | { readonly ok: true; readonly value: LexedPlayerCommand }
+  | { readonly ok: false; readonly error: PlayerCommandParseErrorCode } {
+  if (typeof input !== "string" || input.trim().length === 0) {
+    return { ok: false, error: "empty_input" };
+  }
+  const tokenized = tokenizePlayerCommand(input);
+  if (!tokenized.ok) return { ok: false, error: "malformed_syntax" };
+  if (tokenized.tokens.length === 0) return { ok: false, error: "empty_input" };
+
+  const [suppliedToken, ...args] = tokenized.tokens;
+  return {
+    ok: true,
+    value: Object.freeze({
+      originalText: input,
+      suppliedToken,
+      normalizedToken: suppliedToken.toLocaleLowerCase("en-US"),
+      arguments: Object.freeze(args)
+    })
+  };
+}
+
+/** Match Python's optional canonical spacing/token gate without rewriting input. */
+export function hasCanonicalPlayerCommandForm(input: string, tokens: readonly string[]): boolean {
+  return input === input.trim() &&
+    input === tokens.join(" ") &&
+    tokens.length > 0 &&
+    input.split(/\\s+/)[0] === tokens[0];
+}
