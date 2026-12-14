@@ -21,6 +21,7 @@ import { PostgresPlayerActivationService, PlayerActivationError } from "../.test
 import { createPostgresPlayerRuntime } from "../.test-build/postgres-player-runtime.js";
 import { PostgresPlayerApplicationFactory, REQUIRED_PLAYER_DOMAIN_TOKENS, IncompletePlayerApplicationError } from "../.test-build/player-application-factory.js";
 import { selectChief, ChiefSelectionError, INTERVIEW_METRICS } from "../.test-build/chief-selection.js";
+import { PostgresChiefSelectionCycleService, ChiefSelectionCycleError } from "../.test-build/chief-selection-cycle.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -873,4 +874,64 @@ test("end-to-end TypeScript PostgreSQL runtime authenticates and executes a play
   assert.match(result.message,/Saltwater commands/);
   assert.equal(calls.some(x=>x.sql.includes("INSERT INTO sw_auth.audit")),true);
   assert.equal(calls.some(x=>x.parameters.some(value=>String(value).includes("opaque-player-credential"))),false);
+});
+
+test("BP05 PostgreSQL succession cycle freezes the first eligible service-year shortlist", async () => {
+  const tick=500;
+  const termId="123e4567-e89b-12d3-a456-426614174000";
+  const candidates=[
+    {personnel_id:"P-1",service_number:"S1",rank_order:9},
+    {personnel_id:"P-2",service_number:"S2",rank_order:8},
+    {personnel_id:"P-3",service_number:"S3",rank_order:7},
+    {personnel_id:"P-4",service_number:"S4",rank_order:6},
+    {personnel_id:"P-5",service_number:"S5",rank_order:9}
+  ];
+  let stored;
+  const query=async(sql,parameters=[])=>{
+    if(sql.includes("FROM sw_police.chief_term t"))return {rows:[{term_id:termId,ends_at_tick_exclusive:tick,cycle_id:null,opened_tick:null,terminal_kind:"term_ended_retirement"}]};
+    if(sql.includes("FROM sw_police.career_rank_assignment"))return {rows:candidates};
+    if(sql.includes("record_chief_selection_cycle")){stored=JSON.parse(parameters[4]);return {rows:[{cycle_id:parameters[0]}]};}
+    return {rows:[]};
+  };
+  const db={query,transaction:async operation=>operation({query})};
+  const reader={read:async personnelId=>({personnelId,serviceState:"active",status:"resolved",
+    projection:{retirementDue:false,completedServiceYears:personnelId==="P-5"?33:34}})};
+  const service=new PostgresChiefSelectionCycleService(db,reader,{status:async()=>({worldTick:tick})},"assessor-1");
+  const cycle=await service.openForCurrentOutgoingTerm();
+  assert.match(cycle,/^[0-9a-f-]{36}$/);
+  assert.deepEqual(stored.map(row=>row.personnel_id),["P-1","P-2","P-3"]);
+  assert.equal(stored[0].service_year,35);
+});
+test("BP05 succession cycle rejects ambiguous outgoing terms and unresolved BP07 history", async () => {
+  const ambiguousDb={query:async()=>({rows:[{term_id:"t1",ends_at_tick_exclusive:5},{term_id:"t2",ends_at_tick_exclusive:5}]}),
+    transaction:async operation=>operation({query:async()=>({rows:[{term_id:"t1",ends_at_tick_exclusive:5},{term_id:"t2",ends_at_tick_exclusive:5}]})})};
+  const clock={status:async()=>({worldTick:5})};
+  const ambiguous=new PostgresChiefSelectionCycleService(ambiguousDb,{read:()=>null},clock,"assessor");
+  await assert.rejects(ambiguous.openForCurrentOutgoingTerm(),/exactly one outgoing Chief term/);
+  const unresolvedDb={query:async()=>({rows:[]}),transaction:async operation=>operation({query:async sql=>{
+    if(sql.includes("FROM sw_police.chief_term t"))return {rows:[{term_id:"123e4567-e89b-12d3-a456-426614174000",ends_at_tick_exclusive:5,cycle_id:null,opened_tick:null}]};
+    if(sql.includes("FROM sw_police.career_rank_assignment"))return {rows:[{personnel_id:"P-1",service_number:"S1",rank_order:9}]};
+    return {rows:[]};
+  }})};
+  const unresolved=new PostgresChiefSelectionCycleService(unresolvedDb,{read:id=>({personnelId:id,serviceState:"active",status:"unresolved"})},clock,"assessor");
+  await assert.rejects(unresolved.openForCurrentOutgoingTerm(),/BP07 service-year history.*unresolved/);
+});
+test("BP05 succession cycle records only shortlisted officers' six interview metrics", async () => {
+  const cycleId="123e4567-e89b-12d3-a456-426614174010";
+  let recorded;
+  const db={query:async(sql,parameters=[])=>{
+    if(sql.includes("FROM sw_police.chief_selection_cycle"))return {rows:[{cycle_id:cycleId,
+      shortlist:[{personnel_id:"123e4567-e89b-12d3-a456-426614174011",service_number:"S1",rank_order:9,service_year:35}],
+      selection_route:"service_year_interview"}]};
+    if(sql.includes("record_chief_interview_assessment")){recorded=JSON.parse(parameters[4]);return {rows:[{assessment_id:parameters[0]}]};}
+    return {rows:[]};
+  },transaction:async operation=>operation({query:async()=>({rows:[]})})};
+  const service=new PostgresChiefSelectionCycleService(db,{read:()=>null},{status:async()=>({worldTick:10})},"assessor-1");
+  const scores=[90,80,70,60,50,40];
+  const id=await service.recordInterview("123e4567-e89b-12d3-a456-426614174011",scores);
+  assert.match(id,/^[0-9a-f-]{36}$/);
+  assert.equal(recorded.leadership_and_command,90);
+  assert.equal(recorded.strategic_and_administrative_performance,40);
+  await assert.rejects(service.recordInterview("123e4567-e89b-12d3-a456-426614174012",scores),/not on the frozen Chief shortlist/);
+  await assert.rejects(service.recordInterview("123e4567-e89b-12d3-a456-426614174011",[1,2]),/exactly six/);
 });
