@@ -6,6 +6,7 @@ import {
 } from "../.test-build/player-command-parser.js";
 import { PlayerAuthorizationService } from "../.test-build/player-authorization.js";
 import { PostgresPlayerSessionVerifier, PostgresPlayerAuditSink, PostgresPlayerGrantProvider } from "../.test-build/player-postgres-security.js";
+import { PostgresPlayerContextResolver, PlayerContextError } from "../.test-build/player-context.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -325,4 +326,24 @@ test("PostgreSQL session lifecycle refuses inactive principals and revokes only 
   assert.equal(calls.some(x=>x.sql.includes("INSERT INTO sw_auth.session")),false);
   assert.equal(await lifecycle.revoke("123e4567-e89b-12d3-a456-426614174000",{principalId:"123e4567-e89b-12d3-a456-426614174000"}),true);
   assert.match(calls.at(-1).sql,/status IN \('active','restricted'\)/);
+});
+
+test("PostgreSQL player context resolves the immutable identity and former career stage", async () => {
+  const db={query:async()=>({rows:[{player_id:"player-1",bound_person_id:77,principal_person_id:77,
+    display_name:"Player",career_id:"career-1",career_stage:"serving",career_status:"ended",service_status:"separated"}]})};
+  const context=await new PostgresPlayerContextResolver(db).resolve("123e4567-e89b-12d3-a456-426614174000",77);
+  assert.equal(context.personId,77);
+  assert.equal(context.profile.playerId,"player-1");
+  assert.equal(context.profile.careerStage,"former");
+});
+test("PostgreSQL player context defaults to not_started and rejects missing or mismatched bindings", async () => {
+  const noCareer={query:async()=>({rows:[{player_id:"player-2",bound_person_id:78,principal_person_id:78,
+    display_name:"New Player",career_id:null,career_stage:null,career_status:null,service_status:null}]})};
+  const context=await new PostgresPlayerContextResolver(noCareer).resolve("123e4567-e89b-12d3-a456-426614174000",78);
+  assert.equal(context.profile.careerStage,"not_started");
+  const mismatch={query:async()=>({rows:[{player_id:"player-2",bound_person_id:78,principal_person_id:79,
+    display_name:"New Player",career_id:null,career_stage:null,career_status:null,service_status:null}]})};
+  await assert.rejects(new PostgresPlayerContextResolver(mismatch).resolve("123e4567-e89b-12d3-a456-426614174000",78),PlayerContextError);
+  const ambiguous={query:async()=>({rows:[{},{}]})};
+  await assert.rejects(new PostgresPlayerContextResolver(ambiguous).resolve("123e4567-e89b-12d3-a456-426614174000",78),/missing or ambiguous/);
 });
