@@ -198,6 +198,7 @@ class PostgresPlayerApplication:
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
     academy_recruitment_supervisor: Any | None = None
     civilian_employment_supervisor: Any | None = None
+    npc_action_population_reader: PostgresNPCActionPopulationReader | None = None
     social_context: BP36PostgresWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
 
@@ -969,6 +970,7 @@ def create_postgres_player_application(
         civilian_roster_supervisor = None
 
     npc_action_supervisor = None
+    population_reader = None
     if all(value is not None for value in npc_action_callbacks):
         population_reader = PostgresNPCActionPopulationReader(connect)
         subject_provider = npc_action_subject_provider or population_reader.provide
@@ -984,6 +986,7 @@ def create_postgres_player_application(
         investigation_supervisor=npc_investigation_supervisor,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
+        npc_action_population_reader=population_reader,
         civilian_roster_supervisor=civilian_roster_supervisor,
         npc_action_supervisor=npc_action_supervisor,
         bp41_mailbox=bp41_mailbox,
