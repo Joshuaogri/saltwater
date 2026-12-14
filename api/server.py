@@ -5,8 +5,16 @@ existing implementations. Only the HTTP hosting layer is added here.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import hmac
+import json
 import os
+import re
+import secrets
+from html import escape as html_escape
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import Request as UrlRequest, urlopen
 from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
@@ -34,7 +42,7 @@ from runtime.postgres_security import (
     PostgresSessionVerifier,
 )
 from runtime.postgres_sessions import PostgresSessionLifecycle
-from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind
+from runtime.security import AuthorizationService, SecurityAuditRecord, PrincipalKind, PrincipalStatus, SessionStatus
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.academy_recruitment import (
@@ -295,6 +303,322 @@ async def authenticate_mcp_bridge(request, call_next):
             return Response(content="Player bridge sign-in failed.", status_code=401)
         player_sign_in_limiter.reset(f"mcp:{client_key}")
     return await call_next(request)
+
+
+
+OAUTH_ISSUER = "https://saltwater-player-api.vercel.app"
+OAUTH_RESOURCE = "https://saltwater-player-api.vercel.app/mcp"
+OAUTH_CLIENT_ID = "https://chatgpt.com/oauth/client.json"
+OAUTH_REDIRECT_URI = "https://chatgpt.com/connector_platform_oauth_redirect"
+OAUTH_SCOPE = "mcp"
+
+
+def _oauth_b64(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+
+def _oauth_sign_ticket(payload: dict) -> str:
+    key = _required("SALTWATER_PLAYER_ACCESS_KEY").encode("utf-8")
+    body = _oauth_b64(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    signature = _oauth_b64(hmac.new(key, body.encode("ascii"), hashlib.sha256).digest())
+    return body + "." + signature
+
+
+def _oauth_read_ticket(ticket: str, *, stage: str) -> dict | None:
+    if not isinstance(ticket, str) or len(ticket) > 8192 or ticket.count(".") != 1:
+        return None
+    body, signature = ticket.split(".", 1)
+    key = _required("SALTWATER_PLAYER_ACCESS_KEY").encode("utf-8")
+    expected = _oauth_b64(hmac.new(key, body.encode("ascii"), hashlib.sha256).digest())
+    if not hmac.compare_digest(signature, expected):
+        return None
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except Exception:
+        return None
+    if not isinstance(payload, dict) or payload.get("stage") != stage:
+        return None
+    issued = payload.get("issued")
+    if not isinstance(issued, int) or issued > int(datetime.now(timezone.utc).timestamp()) + 30:
+        return None
+    if int(datetime.now(timezone.utc).timestamp()) - issued > 600:
+        return None
+    return payload
+
+
+def _oauth_client_is_allowed(client_id: str, redirect_uri: str) -> bool:
+    # Pin both the ChatGPT CIMD identity and its stable callback. Do not accept
+    # caller-supplied redirect hosts or fetch arbitrary client metadata URLs.
+    return (
+        client_id == OAUTH_CLIENT_ID
+        and redirect_uri == OAUTH_REDIRECT_URI
+    )
+
+
+def _oauth_login_html(ticket: str, error: str = "") -> str:
+    message = f'<p role="alert">{html_escape(error)}</p>' if error else ""
+    safe_ticket = html_escape(ticket, quote=True)
+    return (
+        "<!doctype html><html lang='en'><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Saltwater sign in</title><body style='font:16px system-ui;max-width:440px;margin:10vh auto;padding:24px'>"
+        "<h1>Sign in to Saltwater</h1>"
+        "<p>Use your Saltwater player access key to connect ChatGPT to your game.</p>"
+        + message +
+        "<form method='post' action='/oauth/login'>"
+        f"<input type='hidden' name='ticket' value='{safe_ticket}'>"
+        "<label for='access_key'>Player access key</label><br>"
+        "<input id='access_key' name='access_key' type='password' required minlength='13' "
+        "autocomplete='current-password' style='box-sizing:border-box;width:100%;padding:12px;margin:8px 0 16px'>"
+        "<button type='submit' style='padding:12px 20px'>Continue</button></form>"
+        "</body></html>"
+    )
+
+
+def _oauth_consent_html(ticket: str) -> str:
+    safe_ticket = html_escape(ticket, quote=True)
+    return (
+        "<!doctype html><html lang='en'><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Saltwater consent</title><body style='font:16px system-ui;max-width:440px;margin:10vh auto;padding:24px'>"
+        "<h1>Allow ChatGPT to connect?</h1>"
+        "<p>ChatGPT will be able to send commands to your Saltwater player account and receive the game responses.</p>"
+        "<p>This connection uses your existing player identity. Saltwater remains the authority for game permissions.</p>"
+        "<form method='post' action='/oauth/consent'>"
+        f"<input type='hidden' name='ticket' value='{safe_ticket}'>"
+        "<button name='decision' value='approve' type='submit' style='padding:12px 20px'>Approve</button> "
+        "<button name='decision' value='deny' type='submit'>Cancel</button>"
+        "</form></body></html>"
+    )
+
+
+def _oauth_form(body: bytes) -> dict[str, str]:
+    parsed = parse_qs(body.decode("utf-8", errors="strict"), keep_blank_values=True, max_num_fields=32)
+    return {key: values[-1] for key, values in parsed.items() if values}
+
+
+@app.get("/.well-known/oauth-protected-resource/mcp")
+def oauth_protected_resource():
+    return {
+        "resource": OAUTH_RESOURCE,
+        "authorization_servers": [OAUTH_ISSUER],
+        "bearer_methods_supported": ["header"],
+        "scopes_supported": [OAUTH_SCOPE],
+    }
+
+
+@app.get("/.well-known/oauth-authorization-server")
+def oauth_authorization_server():
+    return {
+        "issuer": OAUTH_ISSUER,
+        "authorization_endpoint": OAUTH_ISSUER + "/oauth/authorize",
+        "token_endpoint": OAUTH_ISSUER + "/oauth/token",
+        "response_types_supported": ["code"],
+        "response_modes_supported": ["query"],
+        "grant_types_supported": ["authorization_code"],
+        "token_endpoint_auth_methods_supported": ["none"],
+        "code_challenge_methods_supported": ["S256"],
+        "scopes_supported": [OAUTH_SCOPE],
+        "client_id_metadata_document_supported": True,
+        "authorization_response_iss_parameter_supported": True,
+    }
+
+
+@app.get("/oauth/authorize")
+def oauth_authorize(
+    response_type: str,
+    client_id: str,
+    redirect_uri: str,
+    state: str,
+    code_challenge: str,
+    code_challenge_method: str = "S256",
+    resource: str = OAUTH_RESOURCE,
+    scope: str = OAUTH_SCOPE,
+):
+    if (
+        response_type != "code"
+        or not _oauth_client_is_allowed(client_id, redirect_uri)
+        or resource != OAUTH_RESOURCE
+        or scope != OAUTH_SCOPE
+        or code_challenge_method != "S256"
+        or not re.fullmatch(r"[A-Za-z0-9_-]{43}", code_challenge or "")
+        or not state
+        or len(state) > 512
+    ):
+        raise HTTPException(status_code=400, detail="Invalid OAuth authorization request.")
+    ticket = _oauth_sign_ticket({
+        "stage": "login", "client_id": client_id, "redirect_uri": redirect_uri,
+        "state": state, "challenge": code_challenge, "resource": resource,
+        "scope": scope, "issued": int(datetime.now(timezone.utc).timestamp()),
+    })
+    return Response(
+        content=_oauth_login_html(ticket),
+        media_type="text/html",
+        headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; form-action 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"},
+    )
+
+
+@app.post("/oauth/login")
+async def oauth_login(request: Request):
+    try:
+        form = _oauth_form(await request.body())
+        ticket = form.get("ticket", "")
+        payload = _oauth_read_ticket(ticket, stage="login")
+        supplied = form.get("access_key", "")
+        expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid sign-in request.")
+    if payload is None or not supplied or not hmac.compare_digest(supplied, expected):
+        return Response(
+            content=_oauth_login_html(ticket, "Sign-in failed. Check the player access key and try again."),
+            status_code=401,
+            media_type="text/html",
+            headers={"Cache-Control": "no-store"},
+        )
+    payload["stage"] = "consent"
+    payload["issued"] = int(datetime.now(timezone.utc).timestamp())
+    consent_ticket = _oauth_sign_ticket(payload)
+    return Response(
+        content=_oauth_consent_html(consent_ticket),
+        media_type="text/html",
+        headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; form-action 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"},
+    )
+
+
+@app.post("/oauth/consent")
+async def oauth_consent(request: Request):
+    try:
+        form = _oauth_form(await request.body())
+        payload = _oauth_read_ticket(form.get("ticket", ""), stage="consent")
+    except Exception:
+        payload = None
+        form = {}
+    if payload is None:
+        raise HTTPException(status_code=400, detail="Consent session expired. Restart sign-in.")
+    redirect_uri = payload.get("redirect_uri", "")
+    if not _oauth_client_is_allowed(payload.get("client_id", ""), redirect_uri):
+        raise HTTPException(status_code=400, detail="OAuth client is not allowed.")
+    if form.get("decision") != "approve":
+        target = redirect_uri + "?" + urlencode({
+            "error": "access_denied", "state": payload["state"], "iss": OAUTH_ISSUER,
+        })
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(target, status_code=303)
+    try:
+        code = secrets.token_urlsafe(32)
+        digest = hashlib.sha256(code.encode("utf-8")).digest()
+        principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+        now = datetime.now(timezone.utc)
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.oauth_authorization_code
+                      (code_digest, client_id, redirect_uri, code_challenge,
+                       code_challenge_method, resource, scope, principal_id,
+                       issued_at, expires_at)
+                    VALUES (%s,%s,%s,%s,'S256',%s,%s,%s,%s,%s)
+                    """,
+                    (
+                        digest, payload["client_id"], redirect_uri, payload["challenge"],
+                        payload["resource"], payload["scope"], principal_id,
+                        now, now + timedelta(minutes=5),
+                    ),
+                )
+        target = redirect_uri + "?" + urlencode({
+            "code": code, "state": payload["state"], "iss": OAUTH_ISSUER,
+        })
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
+    except Exception:
+        raise HTTPException(status_code=503, detail="Saltwater authorization is temporarily unavailable.")
+
+
+@app.post("/oauth/token")
+async def oauth_token(request: Request):
+    try:
+        form = _oauth_form(await request.body())
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid token request.")
+    if (
+        form.get("grant_type") != "authorization_code"
+        or form.get("client_id") != OAUTH_CLIENT_ID
+        or form.get("redirect_uri") != OAUTH_REDIRECT_URI
+        or form.get("resource") != OAUTH_RESOURCE
+    ):
+        raise HTTPException(status_code=400, detail="Invalid OAuth token request.")
+    code = form.get("code", "")
+    verifier = form.get("code_verifier", "")
+    if not (8 <= len(code) <= 256 and re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier or "")):
+        raise HTTPException(status_code=400, detail="Invalid authorization code or PKCE verifier.")
+    challenge = _oauth_b64(hashlib.sha256(verifier.encode("ascii")).digest())
+    digest = hashlib.sha256(code.encode("utf-8")).digest()
+    try:
+        principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+        player_id = UUID(_required("SALTWATER_PLAYER_ID"))
+        lifecycle = PostgresSessionLifecycle(_connect)
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT client_id, redirect_uri, code_challenge, resource,
+                           scope, principal_id, expires_at, consumed_at
+                    FROM sw_auth.oauth_authorization_code
+                    WHERE code_digest=%s
+                    FOR UPDATE
+                    """,
+                    (digest,),
+                )
+                row = cur.fetchone()
+                now = datetime.now(timezone.utc)
+                if row is None:
+                    raise ValueError("authorization code not found")
+                (stored_client, stored_redirect, stored_challenge, stored_resource,
+                 stored_scope, stored_principal, expires_at, consumed_at) = row
+                if (
+                    consumed_at is not None or expires_at <= now
+                    or stored_client != OAUTH_CLIENT_ID
+                    or stored_redirect != OAUTH_REDIRECT_URI
+                    or stored_resource != OAUTH_RESOURCE
+                    or stored_scope != OAUTH_SCOPE
+                    or UUID(str(stored_principal)) != principal_id
+                    or not hmac.compare_digest(stored_challenge, challenge)
+                ):
+                    raise ValueError("authorization code invalid")
+                cur.execute(
+                    """
+                    SELECT person_id FROM sw_player.identity_binding
+                    WHERE player_id=%s AND principal_id=%s
+                    """,
+                    (player_id, principal_id),
+                )
+                binding = cur.fetchone()
+                if binding is None:
+                    raise RuntimeError("configured player identity is not activated")
+                cur.execute(
+                    """
+                    UPDATE sw_auth.oauth_authorization_code
+                    SET consumed_at=%s
+                    WHERE code_digest=%s AND consumed_at IS NULL
+                    """,
+                    (now, digest),
+                )
+                if cur.rowcount != 1:
+                    raise ValueError("authorization code already consumed")
+                session = lifecycle.issue_in_transaction(
+                    cur, principal_id, active_person_id=int(binding[0]),
+                    authentication_strength="strong", now=now,
+                )
+        return {
+            "access_token": session.credential,
+            "token_type": "Bearer",
+            "expires_in": max(1, int((session.expires_at - now).total_seconds())),
+            "scope": OAUTH_SCOPE,
+        }
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Authorization code is invalid, expired, or already used.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Saltwater token service is temporarily unavailable.")
 
 
 @app.get("/health")
