@@ -938,7 +938,7 @@ test("BP05 succession cycle records only shortlisted officers' six interview met
 
 test("BP05 Chief selection handler applies BP42 checks before opening cycle and recording interviews", async () => {
   const calls=[];
-  const service={openForCurrentOutgoingTerm:async()=> "cycle-1",renderCurrentCycle:async()=>"Frozen shortlist",
+  const service={openForCurrentOutgoingTerm:async()=> "cycle-1",currentCycle:async()=>({shortlist:[{personnel_id:"P-1"},{personnel_id:"P-2"}]}),renderCurrentCycle:async()=>"Frozen shortlist",
     recordInterview:async(personnelId,scores)=>{calls.push({personnelId,scores});return "assessment-1";}};
   const authorizations=[];
   const context={bp05RequireSelectionRead:async()=>authorizations.push(["selection-read"]),
@@ -947,9 +947,11 @@ test("BP05 Chief selection handler applies BP42 checks before opening cycle and 
   const selection=await handler(["selection"],context);
   assert.equal(selection.message,"Frozen shortlist");
   const interview=await handler(["interview","P-1","90","80","70","60","50","40"],context);
-  assert.equal(interview.message,"Chief interview assessment assessment-1 recorded.");
+  assert.equal(interview.message,"Interview assessment assessment-1 recorded.\nFrozen shortlist");
   assert.deepEqual(calls,[{personnelId:"P-1",scores:[90,80,70,60,50,40]}]);
-  assert.deepEqual(authorizations[1],["bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment"]);
-  assert.deepEqual(authorizations[2],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession_assessment"]);
+  assert.deepEqual(authorizations[1],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession"]);
+  assert.deepEqual(authorizations[2],["bp05.chief.selection.candidate.read","personnel:P-2","chief_succession"]);
+  assert.deepEqual(authorizations[4],["bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment"]);
+  assert.deepEqual(authorizations[5],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession_assessment"]);
   assert.equal((await handler(["appoint"],context)).message,"Chief appointment service is not connected.");
 });
