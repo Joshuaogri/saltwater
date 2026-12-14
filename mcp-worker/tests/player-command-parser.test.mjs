@@ -539,13 +539,11 @@ function fakeRuntimeDatabase(initial) {
   const events=[];
   let nextEvent=100;
   const query=async(sql,parameters=[])=>{
-    if(sql.includes("FROM sw_runtime.state")) {
-      if(sql.includes("SET state=")){state.state=parameters[0];state.player_present=parameters[1];return {rows:[]};}
-      if(sql.includes("SET world_tick=")){state.world_tick=parameters[0];return {rows:[]};}
-      if(sql.includes("SET last_event_id=")){state.last_event_id=parameters[0];return {rows:[]};}
-      if(sql.includes("SET bootstrap_open=false")){state.bootstrap_open=false;return {rows:[]};}
-      return {rows:[{...state}]};
-    }
+    if(sql.includes("UPDATE sw_runtime.state SET state=")){state.state=parameters[0];state.player_present=parameters[1];return {rows:[]};}
+    if(sql.includes("UPDATE sw_runtime.state SET world_tick=")){state.world_tick=parameters[0];return {rows:[]};}
+    if(sql.includes("UPDATE sw_runtime.state SET last_event_id=")){state.last_event_id=parameters[0];return {rows:[]};}
+    if(sql.includes("UPDATE sw_runtime.state SET bootstrap_open=false")){state.bootstrap_open=false;return {rows:[]};}
+    if(sql.includes("FROM sw_runtime.state")) return {rows:[{...state}]};
     if(sql.includes("SELECT event_type_id")) return {rows:[{event_type_id:1}]};
     if(sql.includes("INSERT INTO sw_core.simulation_event")) {
       const eventId=nextEvent++;events.push({eventId,sql,parameters});return {rows:[{event_id:eventId}]};
