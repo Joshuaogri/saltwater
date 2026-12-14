@@ -83,7 +83,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(len(self.executed), 1)
 
     def test_additional_roles_expand_eligible_actions(self):
-        self.subjects = (NPCActionSubject("person:1004", "resident", ("police_officer",)),)
+        self.subjects = (NPCActionSubject("person:1004", "unknown_role", ("police_officer",)),)
         result = self.supervisor().run_cycle(world_tick=0)
         self.assertEqual(result.actions_queued, 1)
 
