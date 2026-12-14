@@ -467,7 +467,7 @@ def create_postgres_player_application(
     civilian_employment_command_connect: Callable[[], Any] | None = None,
     civilian_roster_plan_provider: Callable[..., Any] | None = None,
     npc_action_subject_provider: Callable[[int], Iterable[NPCActionSubject]] | None = None,
-    npc_action_prerequisite_check: Callable[[NPCActionSubject, str], bool] | None = None,
+    npc_action_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
     npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
     npc_action_max_npcs_per_cycle: int = 25,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
