@@ -386,9 +386,13 @@ function validateAdditionalCommand(
       turn:{i:3,v:["QUESTION","ANSWER","NON_ANSWER","VOLUNTEERED","CLARIFICATION","NOTE","BREAK","INTERRUPTION"],m:"Unsupported interview turn kind."},
       role:{i:3,v:["INTERVIEWEE","INTERVIEWER","RECORDER","INTERPRETER","REPRESENTATIVE","SUPPORT","OBSERVER"],m:"Unsupported interview participant role."},
       notice:{i:3,v:["PREPARED","DELIVERED","ACKNOWLEDGED","DISPUTED"],m:"Unsupported interview notice status."},
-      dispute:{i:4,v:["OPEN","RESOLVED","WITHDRAWN","REFUSED_TO_ADOPT"],m:"Unsupported interview dispute status."}
+      dispute:{i:4,v:["OPEN","RESOLVED","WITHDRAWN","REFUSED_TO_ADOPT"],m:"Unsupported interview dispute status."},
+      derivative:{i:3,v:["TRANSCRIPT","SUMMARY","ADOPTED_STATEMENT"],m:"Use TRANSCRIPT, SUMMARY or ADOPTED_STATEMENT; use translation for translations."}
     };
     const rule=rules[action];if(rule){const e=allowedValue(args,rule.i,rule.v,rule.m,suppliedToken);if(e)return e;}
+    const sourceIndex = action==="derivative" ? 4 : action==="translation" ? 3 : -1;
+    if(sourceIndex!==-1 && args[sourceIndex].split(",").some(value=>!value.trim())) return invalid("Source turn IDs must be comma-separated non-empty IDs.");
+    if(action==="translation" && (!args[4].trim() || !args[5].trim())) return invalid("Translation source and target languages are required.");
   } else if (token === "hr") {
     if(action==="occupations" && args.length===2) {
       if(!["GOV","HEA","EDU","MAR","TRA","CON","MFG","UTL","RET","PRO","TEC","FOD"].includes(args[1].toUpperCase())) return invalid("Unknown sector code. Use GOV HEA EDU MAR TRA CON MFG UTL RET PRO TEC or FOD.");
