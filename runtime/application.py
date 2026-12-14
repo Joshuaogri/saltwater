@@ -972,8 +972,11 @@ def create_postgres_player_application(
     npc_action_supervisor = None
     population_reader = None
     if all(value is not None for value in npc_action_callbacks):
-        population_reader = PostgresNPCActionPopulationReader(connect)
-        subject_provider = npc_action_subject_provider or population_reader.provide
+        if npc_action_subject_provider is None:
+            population_reader = PostgresNPCActionPopulationReader(connect)
+            subject_provider = population_reader.provide
+        else:
+            subject_provider = npc_action_subject_provider
         npc_action_supervisor = NPCActionSupervisor(
             event_engine, subject_provider, npc_action_prerequisite_check,
             npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
