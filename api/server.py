@@ -13,8 +13,7 @@ import os
 import re
 import secrets
 from html import escape as html_escape
-from urllib.parse import parse_qs, urlencode, urlsplit
-from urllib.request import Request as UrlRequest, urlopen
+from urllib.parse import parse_qs, urlencode
 from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
@@ -293,15 +292,12 @@ async def authenticate_mcp_bridge(request, call_next):
             )
         authorization = request.headers.get("authorization", "")
         supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
-        try:
-            expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
-        except RuntimeError:
-            return Response(content="Player bridge unavailable.", status_code=503)
-        if len(expected) < 13:
-            return Response(content="Player bridge unavailable.", status_code=503)
-        # Keep the legacy server-side key working while also accepting an
-        # OAuth bearer token backed by an active persisted Saltwater session.
-        if supplied and hmac.compare_digest(supplied, expected):
+        expected = os.environ.get("SALTWATER_PLAYER_ACCESS_KEY", "").strip()
+        legacy_key_valid = (
+            len(expected) >= 13 and supplied
+            and hmac.compare_digest(supplied, expected)
+        )
+        if legacy_key_valid:
             player_sign_in_limiter.reset(limiter_key)
         else:
             try:
