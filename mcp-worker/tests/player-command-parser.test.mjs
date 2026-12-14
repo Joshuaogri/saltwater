@@ -4,6 +4,7 @@ import {
   tokenizePlayerCommand, isExactHiddenTruthRevealTrigger, lexPlayerCommand,
   hasCanonicalPlayerCommandForm, validatePlayerCommandArguments
 } from "../.test-build/player-command-parser.js";
+import { PlayerAuthorizationService } from "../.test-build/player-authorization.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -151,4 +152,57 @@ test("reference parity: governance decisions and corrections sentence routing", 
   assert.equal(validatePlayerCommandArguments("governance",["record","DEC-1","POLICY","SCOPE-1","MAYBE","AUTH-1","reason"]).ok,false);
   assert.equal(validatePlayerCommandArguments("corrections",["receive","EX-1","PROC-1","PERSON-1","SENT-1","CUSTODIAL","FAC-1","reason"]).ok,true);
   assert.equal(validatePlayerCommandArguments("corrections",["receive","EX-1","PROC-1","PERSON-1","SENT-1","COMMUNITY","FAC-1","reason"]).ok,false);
+});
+
+function authFixture({grants=[],principalKind="player",principalStatus="active",sessionStatus="active",strength="standard",auditFails=false}={}) {
+  const session={sessionId:"session-1",principalId:"principal-1",principalKind,principalStatus,sessionStatus,
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(["dispatcher"]),activePersonId:12,authenticationStrength:strength,policyVersion:"bp42-v1"};
+  const records=[];
+  const service=new PlayerAuthorizationService(
+    {verify:credential=>credential==="valid"?session:null},
+    {append:record=>{if(auditFails)throw new Error("audit unavailable");records.push(record);}},
+    grants,"policy-v1",new Set(["sensitive.read"])
+  );
+  return {service,records};
+}
+test("BP42 authorization defaults to deny and honours explicit grants", () => {
+  const {service,records}=authFixture({grants:[{action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow",role:"dispatcher"}]});
+  const denied=service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"});
+  assert.equal(denied.allowed,true);
+  assert.equal(denied.reason,"explicit_allow");
+  assert.equal(records.length,1);
+  const noGrant=service.decide({credential:"valid",action:"case.write",resource:"case/42",purpose:"casework"});
+  assert.equal(noGrant.allowed,false);
+  assert.equal(noGrant.reason,"no_matching_grant");
+});
+test("BP42 explicit deny overrides allow and expired grants do not match", () => {
+  const grants=[
+    {action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow"},
+    {action:"case.read",resourcePattern:"case/42",purpose:"casework",effect:"deny"}
+  ];
+  const {service}=authFixture({grants});
+  assert.equal(service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework"}).reason,"explicit_deny");
+  const expired=authFixture({grants:[{action:"case.read",resourcePattern:"case/*",purpose:"casework",effect:"allow",expiresAt:new Date("2026-01-02T00:00:00Z")}]});
+  assert.equal(expired.service.decide({credential:"valid",action:"case.read",resource:"case/42",purpose:"casework",now:new Date("2026-02-01T00:00:00Z")}).reason,"no_matching_grant");
+});
+test("BP42 hidden truth requires player principal and exact bingo trigger", () => {
+  const grants=[{action:"reveal_hidden_truth",resourcePattern:"hidden_truth/*",purpose:"player-request",effect:"allow"}];
+  const {service}=authFixture({grants});
+  assert.equal(service.decide({credential:"valid",action:"read",resource:"hidden_truth/case-1",purpose:"player-request"}).reason,"hidden_truth_requires_exact_player_trigger");
+  assert.equal(service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"Bingo"}).allowed,false);
+  assert.equal(service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"}).allowed,true);
+  const officer=authFixture({grants,principalKind:"officer"});
+  assert.equal(officer.service.decide({credential:"valid",action:"reveal_hidden_truth",resource:"hidden_truth/case-1",purpose:"player-request",revealTrigger:"bingo"}).allowed,false);
+});
+test("BP42 session, step-up and audit failures fail closed", () => {
+  const grants=[{action:"sensitive.read",resourcePattern:"record/*",purpose:"review",effect:"allow"}];
+  const weak=authFixture({grants});
+  assert.equal(weak.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"}).reason,"step_up_authentication_required");
+  const invalid=weak.service.decide({credential:"bad",action:"sensitive.read",resource:"record/1",purpose:"review"});
+  assert.equal(invalid.reason,"invalid_or_unverifiable_session");
+  const brokenAudit=authFixture({grants,auditFails:true});
+  const result=brokenAudit.service.decide({credential:"valid",action:"sensitive.read",resource:"record/1",purpose:"review"});
+  assert.equal(result.allowed,false);
+  assert.equal(result.reason,"audit_unavailable");
 });
