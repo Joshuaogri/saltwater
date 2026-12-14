@@ -1,4 +1,4 @@
-import type { PlayerSessionVerifier, PlayerAuthorizationService, PrincipalKind } from "./player-authorization.js";
+import type { PlayerSessionVerifier, PlayerAuthorizationService } from "./player-authorization.js";
 import { AuthorizedPlayerCommandGateway, type PlayerCommandExecutor, type PlayerCommandResult } from "./player-command-gateway.js";
 import type { ResolvedPlayerContext } from "./player-context.js";
 
@@ -36,7 +36,7 @@ export class PlayerCommandRuntime {
     try {
       const session=await this.verifier.verify(credential);
       const allowTest=this.options.allowTestPrincipals===true;
-      if(!session||!(session.principalKind==="player"||(allowTest&&session.principalKind==="test" as PrincipalKind))) {
+      if(!session||!(session.principalKind==="player"||(allowTest&&session.principalKind==="test"))) {
         return accessDenied();
       }
       const context=await this.resolver.resolve(session.principalId,session.activePersonId);
