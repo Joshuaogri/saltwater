@@ -14,6 +14,7 @@ import { renderCommandHelp } from "../.test-build/player-command-help.js";
 import { PlayerCommandInterface } from "../.test-build/player-command-interface.js";
 import { RuntimeKernel, PostgresRuntimeStore, KernelError } from "../.test-build/runtime-kernel.js";
 import { HyperdriveSqlExecutor } from "../.test-build/hyperdrive-database.js";
+import { PostgresRecruitmentService, RecruitmentError } from "../.test-build/player-recruitment.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -620,4 +621,30 @@ test("Hyperdrive SQL executor rolls back failed transactions and validates bindi
   await assert.rejects(db.transaction(tx=>tx.query("SELECT broken")),/query failed/);
   assert.deepEqual(calls,["connect","BEGIN","SELECT broken","ROLLBACK","end"]);
   assert.throws(()=>new HyperdriveSqlExecutor({connectionString:""}),/not configured/);
+});
+
+test("PostgreSQL recruitment adapter requests intake with an idempotency key", async () => {
+  let call;
+  const service=new PostgresRecruitmentService({query:async(sql,parameters)=>{call={sql,parameters};return {rows:[{intake_id:"123e4567-e89b-12d3-a456-426614174001"}]};}});
+  const id=await service.requestIntake("123e4567-e89b-12d3-a456-426614174000"," Player ","recruit-request:123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(id,"123e4567-e89b-12d3-a456-426614174001");
+  assert.match(call.sql,/sw_police\.request_recruit_intake/);
+  assert.equal(call.parameters[1],"Player");
+  await assert.rejects(service.requestIntake("not-a-uuid","Player","short"),/UUID/);
+});
+test("PostgreSQL recruitment adapter maps career status and sanitizes database errors", async () => {
+  const service=new PostgresRecruitmentService({query:async()=>({rows:[{
+    player_id:"123e4567-e89b-12d3-a456-426614174000",intake_id:"123e4567-e89b-12d3-a456-426614174001",
+    intake_status:"pending",requested_tick:"14",career_id:null,career_stage:null,career_status:null,
+    started_tick:null,person_id:null,service_number:null,service_standing:null,service_status:null,supervisor_person_id:null
+  }]})});
+  const status=await service.status("123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(status[0].requestedTick,14);
+  assert.equal(status[0].careerId,null);
+  const broken=new PostgresRecruitmentService({query:async()=>{throw new Error("sensitive database detail");}});
+  await assert.rejects(broken.status("123e4567-e89b-12d3-a456-426614174000"),error=>{
+    assert.equal(error instanceof RecruitmentError,true);
+    assert.equal(error.message,"career status lookup failed");
+    return true;
+  });
 });
