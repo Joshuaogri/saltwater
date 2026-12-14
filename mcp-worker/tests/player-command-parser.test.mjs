@@ -84,3 +84,13 @@ test("reference parity: interview derivative and translation fields", () => {
   assert.equal(validatePlayerCommandArguments("interview",["translation","INT-1","TR-1","TURN-1,,TURN-2","English","French","translation-ref"]).ok,false);
   assert.equal(validatePlayerCommandArguments("interview",["translation","INT-1","TR-1","TURN-1","English","","translation-ref"]).ok,false);
 });
+
+test("reference parity: finance and HR integer fields follow Python int semantics", () => {
+  assert.equal(validatePlayerCommandArguments("finance",["commit","COM-1","BUD-1","+1","NGN","SRC-1","AUTH-1"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("finance",["commit","COM-1","BUD-1","1.0","NGN","SRC-1","AUTH-1"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("finance",["budget","B-1","NGN","+0","AUTH-1","+2","-"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("finance",["budget","B-1","NGN","1.0","AUTH-1","2","-"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("finance",["journal","J-1","NGN","SRC-1","AUTH-1","ACC:+0:-0","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("hr",["roster","EMP-1","+0"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("hr",["leave","L-1","EMP-1","annual","APPROVED","+1","+2","AUTH-1","POL-1","reason"]).ok,true);
+});
