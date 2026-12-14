@@ -457,7 +457,7 @@ class SimulationDirector:
             self.game_access_policy.require(
                 self.director_actor,
                 action="npc.act",
-                resource="npc/simulation/action_selection",
+                resource="npc/simulation/activity",
                 purpose="simulation_cycle",
             )
             npc_action_supervision_result = self.npc_action_supervisor.run_cycle(
