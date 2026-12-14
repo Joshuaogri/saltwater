@@ -13,6 +13,7 @@ import { WorkspaceNavigation, renderWorkspaceCatalogue, renderHome } from "../.t
 import { renderCommandHelp } from "../.test-build/player-command-help.js";
 import { PlayerCommandInterface } from "../.test-build/player-command-interface.js";
 import { RuntimeKernel, PostgresRuntimeStore, KernelError } from "../.test-build/runtime-kernel.js";
+import { HyperdriveSqlExecutor } from "../.test-build/hyperdrive-database.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -589,4 +590,34 @@ test("RuntimeKernel façade creates event and clock payloads from the committed 
   const advanced=await kernel.advanceTick({idempotencyKey:"tick-1"});
   assert.equal(advanced.worldTick,10);
   assert.equal(calls[1].code,"CLOCK_ADVANCE");
+});
+
+test("Hyperdrive SQL executor scopes clients and commits transactions", async () => {
+  const clients=[];
+  const factory=connectionString=>{
+    const calls=[];
+    const client={calls,connect:async()=>calls.push("connect"),query:async(sql,parameters=[])=>{calls.push({sql,parameters});return {rows:[{value:1}]}},end:async()=>calls.push("end")};
+    clients.push({connectionString,client});return client;
+  };
+  const db=new HyperdriveSqlExecutor({connectionString:"postgres://test"},factory);
+  assert.deepEqual(await db.query("SELECT 1"),{rows:[{value:1}]});
+  const value=await db.transaction(async tx=>{
+    const rows=await tx.query("SELECT 2",[2]);
+    return rows.rows[0].value;
+  });
+  assert.equal(value,1);
+  assert.deepEqual(clients[0].client.calls,["connect",{sql:"SELECT 1",parameters:[]},"end"]);
+  assert.deepEqual(clients[1].client.calls,["connect",{sql:"BEGIN",parameters:[]},{sql:"SELECT 2",parameters:[2]},{sql:"COMMIT",parameters:[]},"end"]);
+  assert.equal(clients[0].connectionString,"postgres://test");
+});
+test("Hyperdrive SQL executor rolls back failed transactions and validates binding", async () => {
+  const calls=[];
+  const db=new HyperdriveSqlExecutor({connectionString:"postgres://test"},()=>({
+    connect:async()=>calls.push("connect"),
+    query:async sql=>{calls.push(sql);if(sql==="SELECT broken")throw new Error("query failed");return {rows:[]};},
+    end:async()=>calls.push("end")
+  }));
+  await assert.rejects(db.transaction(tx=>tx.query("SELECT broken")),/query failed/);
+  assert.deepEqual(calls,["connect","BEGIN","SELECT broken","ROLLBACK","end"]);
+  assert.throws(()=>new HyperdriveSqlExecutor({connectionString:""}),/not configured/);
 });
