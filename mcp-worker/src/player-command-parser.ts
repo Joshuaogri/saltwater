@@ -179,7 +179,7 @@ export function validatePlayerCommandArguments(
   args: readonly string[],
   suppliedToken = token
 ): PlayerCommandValidationResult {
-  const known = PLAYER_COMMAND_BY_TOKEN[token];
+  const known = PLAYER_COMMAND_BY_TOKEN.get(token);
   if (!known) {
     return validationFailure("unknown_command", `Unknown command: ${suppliedToken}. Type help.`, suppliedToken);
   }
@@ -249,6 +249,8 @@ export function validatePlayerCommandArguments(
       );
     }
   } else {
+    const additional = validateAdditionalCommand(token, args, suppliedToken);
+    if (additional) return additional;
     return validationFailure("invalid_value", `The ${token} command validator has not yet been ported.`, suppliedToken);
   }
 
@@ -257,4 +259,129 @@ export function validatePlayerCommandArguments(
     token,
     arguments: Object.freeze([...args])
   };
+}
+
+
+const ACTION_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.freeze({
+  investigation: { list:1, create:4, show:2, report:3, lead:5, task:4, request:8, dispatch:4, progress:7 },
+  intelligence: { list:1, receive:7, show:2, evaluate:7, link:4, supersede:3, withdraw:3, product:11, disseminate:6 },
+  scene: { list:1, create:6, show:2, state:4, access:9, area:5, "area-status":6, note:7, recovery:4 },
+  evidence: { list:1, register:7, show:2, custody:4, transfer:5, accept:5, reject:4, condition:6, package:5, "forensic-submit":5, "forensic-return":6, quarantine:3 },
+  forensics: { list:1, request:9, show:2, status:6, finding:7, report:3, addendum:4 },
+  arrest: { list:1, consider:7, show:2, decide:5, execute:4, warrant:8, "warrant-show":2, "warrant-decide":4, "warrant-update":5, search:7, "search-show":2, "search-state":4, seizure:5 },
+  custody: { list:1, intake:5, show:2, check:5, contact:4, release:4, transfer:5, resolve:7 },
+  legal: { list:1, create:7, show:2, submit:3, decide:6, disclose:4, file:5 },
+  court: { list:1, receive:4, show:2, hearing:4, hear:4, material:5, verdict:5, order:6 }
+});
+
+function isJsonObject(value: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
+
+function allowedValue(
+  args: readonly string[], index: number, choices: readonly string[],
+  message: string, suppliedToken: string
+): PlayerCommandValidationResult | null {
+  return choices.includes(args[index])
+    ? null
+    : validationFailure("invalid_value", message, suppliedToken);
+}
+
+function validateAdditionalCommand(
+  token: string, args: readonly string[], suppliedToken: string
+): PlayerCommandValidationResult | null {
+  const counts = ACTION_COUNTS[token];
+  if (!counts) return null;
+  const action = args[0] ?? "";
+  const count = counts[action];
+  if (count === undefined) {
+    const actions = Object.keys(counts).join("|");
+    return validationFailure("invalid_value", `Use ${token} ${actions}.`, suppliedToken);
+  }
+  if (args.length !== count) {
+    return validationFailure("invalid_argument_count", `Incorrect argument count for ${token} ${action}.`, suppliedToken);
+  }
+  const blank = (values: readonly string[]) => values.some(value => !value.trim());
+  const invalid = (message: string) => validationFailure("invalid_value", message, suppliedToken);
+
+  if (token === "investigation") {
+    if (["create","show","report","lead","task","request","dispatch","progress"].includes(action)) {
+      const ids = action === "show" ? args.slice(1,2) : args.slice(1,3);
+      if (blank(ids)) return invalid("Investigation record IDs cannot be blank.");
+    }
+    if (action === "request") {
+      if (!/^BP(?:1[7-9]|2[0-7])$/.test(args[3])) return invalid("Specialist owner must be BP17 through BP27.");
+      if (blank(args.slice(4))) return invalid("Specialist request fields cannot be blank.");
+    }
+    if (action === "dispatch" && !isJsonObject(args[3])) return invalid("Specialist dispatch payload must be a JSON object.");
+    if (action === "progress") {
+      if (blank(args.slice(3,6))) return invalid("Owner workflow, operation and authority reference are required.");
+      if (!isJsonObject(args[6])) return invalid("Owner progression fields must be a JSON object.");
+    }
+  } else if (token === "intelligence") {
+    if (blank(args.slice(1))) return invalid("Intelligence command values cannot be blank.");
+    if (action === "receive") {
+      const e=allowedValue(args,5,["INTERNAL","RESTRICTED","COMPARTMENTED"],"Unknown intelligence handling restriction.",suppliedToken); if(e)return e;
+    }
+    if (action === "evaluate") {
+      const e=allowedValue(args,3,["SOURCE_RELIABILITY","INFORMATION_CREDIBILITY"],"Evaluate source reliability and information credibility separately.",suppliedToken); if(e)return e;
+    }
+    if (action === "product") {
+      const e=allowedValue(args,6,["LOW","MODERATE","HIGH","UNKNOWN"],"Unknown intelligence confidence grade.",suppliedToken); if(e)return e;
+      if (!/^\d+$/.test(args[4])) return invalid("Cutoff tick must be a non-negative whole number.");
+      if (blank(args[5].split(","))) return invalid("Product item references must be comma-separated non-empty IDs.");
+    }
+  } else if (token === "scene") {
+    if (blank(args.slice(1))) return invalid("Scene command values cannot be blank.");
+    const choices: Record<string,{index:number;values:string[];message:string}> = {
+      state:{index:2,values:["PROPOSED","DESIGNATED","ASSESSED","CONTROLLED","EXAMINATION","SUSPENDED","RELEASED","REOPENED","CLOSED","CANCELLED"],message:"Unknown scene state."},
+      access:{index:5,values:["ENTER","EXIT","DISCOVERED_LATER"],message:"Unknown scene access action."},
+      "area-status":{index:3,values:["PLANNED","IN_PROGRESS","COMPLETED","PARTIAL","INACCESSIBLE","DEFERRED"],message:"Unknown search-area state."}
+    };
+    const rule=choices[action]; if(rule){const e=allowedValue(args,rule.index,rule.values,rule.message,suppliedToken);if(e)return e;}
+  } else if (token === "evidence" || token === "forensics" || token === "arrest" || token === "custody" || token === "legal" || token === "court") {
+    if (blank(args.slice(1))) return invalid(`${token[0].toUpperCase()}${token.slice(1)} command values cannot be blank.`);
+    const rules: Record<string,Record<string,{index:number;values:string[];message:string}>> = {
+      forensics:{
+        status:{index:2,values:["ACCEPTED","IN_PROGRESS","PAUSED","COMPLETED","REVIEWED","REJECTED","CANCELLED"],message:"Unknown forensic examination status."},
+        finding:{index:3,values:["OBSERVATION","RESULT","INTERPRETATION","LIMITATION"],message:"Unknown forensic finding kind."}
+      },
+      arrest:{
+        decide:{index:2,values:["AUTHORISED","NOT_AUTHORISED","DEFERRED"],message:"Unknown arrest decision."},
+        execute:{index:2,values:["COMPLETED","FAILED","CANCELLED"],message:"Unknown arrest execution outcome."},
+        warrant:{index:4,values:["PERSON","PREMISES","VEHICLE","PROPERTY"],message:"Unknown warrant/search target kind."},
+        search:{index:4,values:["PERSON","PREMISES","VEHICLE","PROPERTY"],message:"Unknown warrant/search target kind."},
+        "warrant-decide":{index:2,values:["ISSUED","PARTIALLY_ISSUED","REFUSED"],message:"Unknown warrant decision."},
+        "warrant-update":{index:2,values:["SUSPENDED","REVOKED","EXPIRED","EXECUTED","PARTIALLY_EXECUTED","UNSUCCESSFUL","ISSUED"],message:"Unknown warrant update."},
+        "search-state":{index:2,values:["AUTHORISED","IN_PROGRESS","COMPLETED","PARTIAL","ABANDONED","CANCELLED"],message:"Unknown search state."}
+      },
+      custody:{
+        check:{index:3,values:["COMPLETED","DECLINED"],message:"Welfare check must be COMPLETED or DECLINED."},
+        resolve:{index:2,values:["ACCEPTED","REJECTED"],message:"Transfer outcome must be ACCEPTED or REJECTED."}
+      },
+      legal:{
+        decide:{index:2,values:["CHARGE","NO_CHARGE","DEFER"],message:"Decision must be CHARGE, NO_CHARGE or DEFER."}
+      },
+      court:{
+        hear:{index:2,values:["HELD","ADJOURNED","CANCELLED"],message:"Unsupported court outcome value."},
+        material:{index:3,values:["RECEIVED","ADMITTED","LIMITED","EXCLUDED","DISPUTED"],message:"Unsupported court outcome value."},
+        verdict:{index:2,values:["GUILTY","NOT_GUILTY","DISMISSED","UNRESOLVED"],message:"Unsupported court outcome value."},
+        order:{index:3,values:["BAIL","REMAND","RELEASE","SENTENCE","OTHER"],message:"Unsupported court outcome value."}
+      }
+    };
+    const rule=rules[token]?.[action]; if(rule){const e=allowedValue(args,rule.index,rule.values,rule.message,suppliedToken);if(e)return e;}
+    if (token==="arrest" && ["warrant","search"].includes(action)) {
+      const refs=args[action==="warrant"?5:6].split(",");
+      if(blank(refs)) return invalid("Scope entries must be comma-separated non-empty references.");
+    }
+    if (token==="legal" && action==="create" && blank(args[5].split(","))) return invalid("Source references must be non-empty.");
+    if (token==="legal" && action==="decide" && ((args[2]==="CHARGE") !== (args[4]!=="-"))) return invalid("Only CHARGE requires a charge reference; use - otherwise.");
+    if (token==="court" && action==="order" && ((args[3]==="SENTENCE") !== (args[4]!=="-"))) return invalid("Only SENTENCE requires a sentence reference; use - otherwise.");
+  }
+  return {ok:true,token,arguments:Object.freeze([...args])};
 }
