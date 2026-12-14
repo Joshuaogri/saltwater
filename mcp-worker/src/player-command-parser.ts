@@ -434,7 +434,7 @@ function validateAdditionalCommand(
     if (action==="course" && ((args[5]==="-") !== (args[6]==="-"))) return invalid("Qualification reference and version must both be supplied or both be -.");
     if (action==="attendance") {const e=allowedValue(args,3,["ATTENDED","MISSED"],"Attendance must be ATTENDED or MISSED.",suppliedToken);if(e)return e;}
     if (action==="assess") {const e=allowedValue(args,3,["PASS","FAIL","DEFERRED"],"Assessment must be PASS, FAIL or DEFERRED.",suppliedToken);if(e)return e;}
-    if (action==="award" && args[5]!=="-" && !/^\d+$/.test(args[5])) return invalid("Qualification expiry must be a non-negative tick or -.");
+    if (action==="award" && args[5]!=="-" && (parsePythonInteger(args[5])===null || parsePythonInteger(args[5])!<0n)) return invalid("Qualification expiry must be a non-negative tick or -.");
   } else if (token === "standards") {
     if (blank(args.slice(1))) return invalid("Professional-standards command values cannot be blank.");
     const rules:Record<string,{i:number;v:string[];m:string}>={create:{i:2,v:["COMPLAINT","INTERNAL_REFERRAL"],m:"Matter type must be COMPLAINT or INTERNAL_REFERRAL."},status:{i:2,v:["SCREENING","ACCEPTED","REFERRED","CLOSED","INVESTIGATING","REVIEW","DECIDED"],m:"Unsupported standards matter status."},finding:{i:3,v:["SUBSTANTIATED","NOT_SUBSTANTIATED","INCONCLUSIVE"],m:"Unsupported professional-standards finding."},outcome:{i:2,v:["NO_ACTION","GUIDANCE","REFERRAL_TO_DISCIPLINE","REMEDIAL_RECOMMENDATION"],m:"Unsupported professional-standards outcome."}};
@@ -502,7 +502,7 @@ function validateAdditionalCommand(
     }
     if (action === "product") {
       const e=allowedValue(args,6,["LOW","MODERATE","HIGH","UNKNOWN"],"Unknown intelligence confidence grade.",suppliedToken); if(e)return e;
-      if (!/^\d+$/.test(args[4])) return invalid("Cutoff tick must be a non-negative whole number.");
+      if (parsePythonInteger(args[4])===null || parsePythonInteger(args[4])!<0n) return invalid("Cutoff tick must be a non-negative whole number.");
       if (blank(args[5].split(","))) return invalid("Product item references must be comma-separated non-empty IDs.");
     }
   } else if (token === "scene") {
