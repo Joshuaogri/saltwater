@@ -139,7 +139,9 @@ class NPCActionSupervisor:
                 handler_key=self.HANDLER_KEY,
                 handler_version=1,
                 schema_version=1,
-                due_tick=world_tick,
+                # Catalogue duration is elapsed simulation time, not a label.
+                # The shared event engine dispatches the completion only when due.
+                due_tick=world_tick + action.duration_ticks,
                 idempotency_key=f"npc-action:{key_digest}",
                 actor_ref=subject.npc_ref,
                 source_division="npc_action_catalogue",
