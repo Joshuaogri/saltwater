@@ -55,7 +55,8 @@ export class PostgresPlayerSessionVerifier {
       principalKind:row.principal_kind, principalStatus:row.principal_status,
       sessionStatus:status, issuedAt:asDate(row.issued_at), expiresAt:asDate(row.expires_at),
       roles, activePersonId:row.active_person_id,
-      authenticationStrength:row.authentication_strength, policyVersion:row.policy_version
+      authenticationStrength:row.authentication_strength, policyVersion:row.policy_version,
+      correlationId:row.correlation_id
     });
   }
 }
