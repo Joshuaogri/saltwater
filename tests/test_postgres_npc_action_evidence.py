@@ -39,13 +39,18 @@ class FakeConnection:
 
 
 class FakeTemporalProvider:
-    def __init__(self, weekday="Monday", tick_of_day=600):
+    def __init__(
+        self, weekday="Monday", tick_of_day=600,
+        weekday_names=("Monday", "Tuesday", "Wednesday", "Thursday",
+                       "Friday", "Saturday", "Sunday"),
+    ):
         self.configuration = SimpleNamespace(
             ticks_per_day=1440,
             to_local=lambda tick: SimpleNamespace(
                 date="configured-date", tick_of_day=tick_of_day
             ),
             calendar=SimpleNamespace(
+                weekday_names=weekday_names,
                 date_to_day_index=lambda date: 0,
                 weekday_for_day_index=lambda index: weekday,
             ),
@@ -102,12 +107,30 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         invalid = NPCActionSubject("npc:42", "resident")
         self.assertEqual(tuple(reader(invalid, 100, "shift_active")), ())
 
-    def test_unconfigured_weekday_fails_closed_without_database_query(self):
+    def test_configured_weekday_order_supports_localised_names(self):
+        connection = FakeConnection([("SHIFT-LOCAL", 1, 540, 1020)])
         reader = PostgresNPCActionEvidenceReader(
-            lambda: self.fail("unknown weekday must not query"),
-            FakeTemporalProvider(weekday="Unknown"),
+            lambda: connection,
+            FakeTemporalProvider(
+                weekday="Lundi",
+                weekday_names=("Lundi", "Mardi", "Mercredi", "Jeudi",
+                               "Vendredi", "Samedi", "Dimanche"),
+            ),
         )
-        self.assertEqual(tuple(reader(self.subject, 100, "shift_active")), ())
+        facts = tuple(reader(self.subject, 100, "shift_active"))
+        self.assertEqual(len(facts), 1)
+        self.assertTrue(facts[0].value)
+
+    def test_unconfigured_or_non_weekly_calendar_fails_closed_without_database_query(self):
+        for temporal in (
+            FakeTemporalProvider(weekday="Unknown"),
+            FakeTemporalProvider(weekday_names=("Day 1", "Day 2")),
+        ):
+            reader = PostgresNPCActionEvidenceReader(
+                lambda: self.fail("unsupported weekday configuration must not query"),
+                temporal,
+            )
+            self.assertEqual(tuple(reader(self.subject, 100, "shift_active")), ())
 
 
 if __name__ == "__main__":
