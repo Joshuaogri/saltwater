@@ -293,3 +293,36 @@ test("PostgreSQL grant and audit adapters use scoped queries", async () => {
   assert.match(calls[1].sql,/INSERT INTO sw_auth\.audit/);
   assert.equal(calls[1].parameters[6],true);
 });
+
+test("PostgreSQL session lifecycle issues opaque digest-only credentials transactionally", async () => {
+  const calls=[];
+  const tx={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("SELECT status FROM sw_auth.principal")) return {rows:[{status:"active"}]};
+    if(sql.includes("SELECT policy_version")) return {rows:[{policy_version:"policy-9"}]};
+    return {rows:[]};
+  }};
+  const db={transaction:async operation=>operation(tx),query:tx.query};
+  const issued=await new (await import("../.test-build/player-postgres-security.js")).PostgresPlayerSessionLifecycle(db)
+    .issue("123e4567-e89b-12d3-a456-426614174000",{activePersonId:9,authenticationStrength:"strong",now:new Date("2026-12-01T00:00:00Z")});
+  assert.match(issued.credential,/^[A-Za-z0-9_-]{43}$/);
+  assert.equal(issued.policyVersion,"policy-9");
+  assert.equal(issued.expiresAt.toISOString(),"2026-12-01T12:00:00.000Z");
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].parameters[2] instanceof Uint8Array,true);
+  assert.notEqual(new TextDecoder().decode(calls[2].parameters[2]),issued.credential);
+});
+test("PostgreSQL session lifecycle refuses inactive principals and revokes only active sessions", async () => {
+  const calls=[];
+  const tx={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("SELECT status FROM sw_auth.principal")) return {rows:[{status:"suspended"}]};
+    if(sql.includes("UPDATE sw_auth.session")) return {rows:[{session_id:"123e4567-e89b-12d3-a456-426614174000"}]};
+    return {rows:[]};
+  }};
+  const lifecycle=new (await import("../.test-build/player-postgres-security.js")).PostgresPlayerSessionLifecycle({transaction:fn=>fn(tx),query:tx.query});
+  await assert.rejects(lifecycle.issue("123e4567-e89b-12d3-a456-426614174000"),/missing or not active/);
+  assert.equal(calls.some(x=>x.sql.includes("INSERT INTO sw_auth.session")),false);
+  assert.equal(await lifecycle.revoke("123e4567-e89b-12d3-a456-426614174000",{principalId:"123e4567-e89b-12d3-a456-426614174000"}),true);
+  assert.match(calls.at(-1).sql,/status IN \('active','restricted'\)/);
+});
