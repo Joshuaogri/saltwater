@@ -20,6 +20,7 @@ import { FOUNDATIONAL_CANON, validateFoundationalCanon } from "../.test-build/pl
 import { PostgresPlayerActivationService, PlayerActivationError } from "../.test-build/player-activation.js";
 import { createPostgresPlayerRuntime } from "../.test-build/postgres-player-runtime.js";
 import { PostgresPlayerApplicationFactory, REQUIRED_PLAYER_DOMAIN_TOKENS, IncompletePlayerApplicationError } from "../.test-build/player-application-factory.js";
+import { selectChief, ChiefSelectionError, INTERVIEW_METRICS } from "../.test-build/chief-selection.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -800,4 +801,38 @@ test("PostgreSQL application factory builds only after all domain handlers are r
     displayName:"Player",officerPersonId:77,careerId:null,careerStage:"not_started"}});
   assert.equal((await app.execute("help")).ok,true);
   assert.equal((await app.execute("bingo")).message,"truth 123e4567-e89b-12d3-a456-426614174000");
+});
+
+function chiefMetrics(value) { return Object.fromEntries(INTERVIEW_METRICS.map(name=>[name,value])); }
+test("BP05 Chief selection uses first eligible service-year cohort and rank-only shortlist", () => {
+  const selection=selectChief([
+    {personnelId:"P-1",serviceNumber:"S1",serviceYear:35,rankOrder:8,interviewMetrics:chiefMetrics(60)},
+    {personnelId:"P-2",serviceNumber:"S2",serviceYear:35,rankOrder:9,interviewMetrics:chiefMetrics(70)},
+    {personnelId:"P-3",serviceNumber:"S3",serviceYear:35,rankOrder:7,interviewMetrics:chiefMetrics(90)},
+    {personnelId:"P-4",serviceNumber:"S4",serviceYear:35,rankOrder:6,interviewMetrics:chiefMetrics(100)},
+    {personnelId:"P-5",serviceNumber:"S5",serviceYear:34,rankOrder:9,interviewMetrics:chiefMetrics(100)}
+  ]);
+  assert.equal(selection.selectedPersonnelId,"P-3");
+  assert.deepEqual(selection.shortlistPersonnelIds,["P-2","P-1","P-3"]);
+  assert.equal(selection.cohortYear,35);
+  assert.equal(selection.selectionRoute,"service_year_interview");
+});
+test("BP05 Chief selection falls back below 30 service years without demanding interviews", () => {
+  const selection=selectChief([
+    {personnelId:"P-2",serviceNumber:"S2",serviceYear:29,rankOrder:7},
+    {personnelId:"P-1",serviceNumber:"S1",serviceYear:20,rankOrder:9}
+  ]);
+  assert.equal(selection.selectedPersonnelId,"P-1");
+  assert.equal(selection.selectionRoute,"highest_rank_below_30_years");
+  assert.equal(selection.cohortYear,null);
+  assert.deepEqual(selection.interviewScores,[]);
+});
+test("BP05 Chief selection rejects duplicate identities and incomplete shortlist assessments", () => {
+  assert.throws(()=>selectChief([
+    {personnelId:"P-1",serviceNumber:"S1",serviceYear:35,rankOrder:9},
+    {personnelId:"P-1",serviceNumber:"S2",serviceYear:34,rankOrder:8}
+  ]),ChiefSelectionError);
+  assert.throws(()=>selectChief([{personnelId:"P-1",serviceNumber:"S1",serviceYear:35,rankOrder:9}]),/no interview assessment/);
+  assert.throws(()=>selectChief([{personnelId:"P-1",serviceNumber:"S1",serviceYear:36,rankOrder:9}]),/service_year/);
+  assert.throws(()=>selectChief([{personnelId:"P-1",serviceNumber:"S1",serviceYear:35,rankOrder:9,interviewMetrics:{bad:1}}]),/must contain exactly/);
 });
