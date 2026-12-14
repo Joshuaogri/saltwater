@@ -95,6 +95,7 @@ export class PlayerAuthorizationService {
         if (typeof source.matching === "function") effective = source.matching({session, action:input.action, resource:input.resource, purpose:input.purpose, at});
         else if (typeof source.load === "function") effective = source.load(at);
         else effective = this.grants as readonly PlayerGrant[];
+        if (!Array.isArray(effective)) throw new TypeError("grant provider returned an invalid collection");
       } catch { reason = "policy_provider_unavailable"; }
       if (effective !== null) {
         try {
