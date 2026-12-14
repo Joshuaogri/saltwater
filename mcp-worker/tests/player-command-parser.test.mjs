@@ -115,3 +115,14 @@ test("reference parity: custody, legal and court decision constraints", () => {
   assert.equal(validatePlayerCommandArguments("court",["verdict","PR-1","GUILTY","DEC-1","reason"]).ok,true);
   assert.equal(validatePlayerCommandArguments("court",["verdict","PR-1","MAYBE","DEC-1","reason"]).ok,false);
 });
+
+test("reference parity: Python integer whitespace and underscore forms", () => {
+  assert.equal(validatePlayerCommandArguments("finance",["commit","COM-2","B-1","  +1_000  ","NGN","SRC-1","AUTH-1"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("finance",["commit","COM-3","B-1","1__0","NGN","SRC-1","AUTH-1"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("hr",["roster","EMP-2"," 0_1 "]).ok,true);
+  assert.equal(validatePlayerCommandArguments("hr",["roster","EMP-2","_10"]).ok,false);
+});
+test("reference parity: Academy honours referral award classes", () => {
+  assert.equal(validatePlayerCommandArguments("academy",["honours-refer","REF-1","OP-1","P-1","BRAVERY","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("academy",["honours-refer","REF-1","OP-1","P-1","UNKNOWN","reason"]).ok,false);
+});
