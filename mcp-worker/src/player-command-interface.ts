@@ -54,7 +54,7 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
 
   async execute(line:string):Promise<PlayerCommandResult> {
     const parsed=parsePlayerCommand(line);
-    if(!parsed.ok) return result(false,"Invalid command.");
+    if(!parsed.ok) return parsed.error==="empty_input"?result(true,"Enter a command. Type help for the list."):result(false,"Invalid command.");
     const {token,arguments:args}=parsed.command;
     try {
       switch(token) {
