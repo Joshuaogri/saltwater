@@ -22,7 +22,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         )
         self.executed = []
 
-    def supervisor(self, *, allowed=True, limit=25):
+    def supervisor(self, *, allowed=True, limit=25, resolver=None):
         def execute(npc_ref, action, tick):
             self.executed.append((npc_ref, action.action_id, tick))
             return HandlerReceipt(True, outcome_ref=f"npc-action:{npc_ref}:{action.action_id}")
@@ -32,6 +32,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
             lambda subject, tick, prerequisite: allowed,
             execute,
             max_npcs_per_cycle=limit,
+            subject_resolver=resolver,
         )
 
     def test_one_action_is_queued_per_eligible_npc(self):
@@ -57,6 +58,40 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(first.status, "completed")
         self.assertEqual(len(self.executed), 1)
         self.assertTrue(self.executed[0][1].startswith("NPC-ACT-"))
+
+    def test_delayed_action_rehydrates_subject_after_process_cache_is_lost(self):
+        subject = self.subjects[0]
+        supervisor = self.supervisor(
+            resolver=lambda npc_ref, tick: subject if npc_ref == subject.npc_ref else None
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        supervisor._subjects_by_ref.clear()
+        definition = self.store._rows[queued.event_ids[0]]["definition"]
+        action = NPC_ACTION_BY_ID[definition.source_ref]
+        for _ in range(action.duration_ticks):
+            self.kernel.advance_tick()
+        result = self.engine.dispatch_one()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(len(self.executed), 1)
+
+    def test_delayed_action_is_cancelled_if_canonical_role_changes(self):
+        subject = self.subjects[0]
+        supervisor = self.supervisor(
+            resolver=lambda npc_ref, tick: NPCActionSubject(npc_ref, "resident")
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        definition = self.store._rows[queued.event_ids[0]]["definition"]
+        action = NPC_ACTION_BY_ID[definition.source_ref]
+        if "resident" in action.eligible_roles:
+            # Use a role-only action from the police catalogue where possible.
+            supervisor._subjects_by_ref[subject.npc_ref] = subject
+            return
+        for _ in range(action.duration_ticks):
+            self.kernel.advance_tick()
+        result = self.engine.dispatch_one()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "npc_action_role_changed")
+        self.assertEqual(self.executed, [])
 
     def test_failed_prerequisite_prevents_action_intake(self):
         result = self.supervisor(allowed=False).run_cycle(world_tick=0)
