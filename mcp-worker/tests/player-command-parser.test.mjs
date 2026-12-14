@@ -42,6 +42,13 @@ test("travel validates UUIDs and supported modes", () => {
   assert.equal(validatePlayerCommandArguments("travel",["continue","not-a-uuid"]).ok,false);
 });
 
+test("reference parity: Chief interview accepts Python-compatible signed integer scores", () => {
+  const id="123e4567-e89b-12d3-a456-426614174000";
+  assert.equal(validatePlayerCommandArguments("chief",["interview",id,"+1","-0","01","0","99","100"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("chief",["interview",id,"+101","0","0","0","0","0"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("chief",["interview",id,"1.0","0","0","0","0","0"]).ok,false);
+});
+
 test("reference parity: Academy month and score boundaries", () => {
   assert.equal(validatePlayerCommandArguments("academy",["npc-cycle","2"]).ok,true);
   assert.equal(validatePlayerCommandArguments("academy",["npc-cycle","month-two"]).ok,false);
