@@ -182,7 +182,7 @@ NPC_ACTIONS = tuple(
         category=("employment" if row[0] == "work" else row[0]),
         name=row[1],
         eligible_roles=tuple(row[2].split("|")),
-        prerequisites=(row[3],),
+        prerequisites=((row[3], "employment_active") if "employed" in tuple(row[2].split("|")) else (row[3],)),
         duration_ticks=row[4],
         outcome_code=row[5],
         follow_up_categories=tuple(row[6]),
