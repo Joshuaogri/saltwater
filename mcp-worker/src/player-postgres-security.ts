@@ -107,7 +107,7 @@ function opaqueCredential(): string {
   for(const byte of bytes) binary+=String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 }
-const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Game-native session issuance and revocation; transactions are caller-controlled. */
 export class PostgresPlayerSessionLifecycle {
@@ -127,6 +127,7 @@ export class PostgresPlayerSessionLifecycle {
     const activePersonId=options.activePersonId ?? null;
     if(activePersonId!==null&&(!Number.isInteger(activePersonId)||activePersonId<=0)) throw new RangeError("active_person_id must be positive");
     const expiresAt=new Date(issuedAt.getTime()+lifetimeMs);
+    if(!Number.isFinite(expiresAt.getTime())) throw new RangeError("session expiry is outside the supported date range");
     const credential=opaqueCredential();
     const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(credential)));
     const sessionId=uuid();
