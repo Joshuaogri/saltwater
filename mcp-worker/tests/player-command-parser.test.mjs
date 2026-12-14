@@ -126,3 +126,10 @@ test("reference parity: Academy honours referral award classes", () => {
   assert.equal(validatePlayerCommandArguments("academy",["honours-refer","REF-1","OP-1","P-1","BRAVERY","reason"]).ok,true);
   assert.equal(validatePlayerCommandArguments("academy",["honours-refer","REF-1","OP-1","P-1","UNKNOWN","reason"]).ok,false);
 });
+
+test("reference parity: training expiry and intelligence cutoff use Python integers", () => {
+  assert.equal(validatePlayerCommandArguments("training",["award","REC-1","AWD-1","AUTH-1","ISS-1"," 1_000 ","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("training",["award","REC-1","AWD-1","AUTH-1","ISS-1","-1","reason"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("intelligence",["product","PROD-1","title","scope"," 1_000 ","ITEM-1","HIGH","explain","caveat","gaps","limits"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("intelligence",["product","PROD-1","title","scope","-1","ITEM-1","HIGH","explain","caveat","gaps","limits"]).ok,false);
+});
