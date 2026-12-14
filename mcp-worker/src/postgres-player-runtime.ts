@@ -6,6 +6,7 @@ import { PostgresPlayerContextResolver } from "./player-context.js";
 import { PlayerCommandRuntime, type PlayerApplicationFactory } from "./player-command-runtime.js";
 import { PostgresPlayerActivationService } from "./player-activation.js";
 
+export type PlayerApplicationFactoryBuilder=(database:HyperdriveSqlExecutor)=>PlayerApplicationFactory;
 export interface PostgresPlayerRuntimeOptions {
   readonly policyVersion?:string;
   readonly stepUpActions?:ReadonlySet<string>;
@@ -26,13 +27,14 @@ export interface PostgresPlayerRuntime {
  */
 export function createPostgresPlayerRuntime(
   binding:HyperdriveBinding,
-  applications:PlayerApplicationFactory,
+  applications:PlayerApplicationFactory|PlayerApplicationFactoryBuilder,
   options:PostgresPlayerRuntimeOptions={}
 ):PostgresPlayerRuntime {
-  if(!applications||typeof applications.create!=="function") {
+  const database=new HyperdriveSqlExecutor(binding,options.clientFactory);
+  const applicationFactory=typeof applications==="function"?applications(database):applications;
+  if(!applicationFactory||typeof applicationFactory.create!=="function") {
     throw new TypeError("a complete PlayerApplicationFactory is required before runtime composition");
   }
-  const database=new HyperdriveSqlExecutor(binding,options.clientFactory);
   const verifier=new PostgresPlayerSessionVerifier(database);
   const grants=new PostgresPlayerGrantProvider(database);
   const audit=new PostgresPlayerAuditSink(database);
@@ -42,6 +44,6 @@ export function createPostgresPlayerRuntime(
   const resolver=new PostgresPlayerContextResolver(database);
   const sessionLifecycle=new PostgresPlayerSessionLifecycle(database);
   const activation=new PostgresPlayerActivationService(database,sessionLifecycle);
-  const runtime=new PlayerCommandRuntime(verifier,resolver,authorization,applications);
+  const runtime=new PlayerCommandRuntime(verifier,resolver,authorization,applicationFactory);
   return Object.freeze({database,authorization,sessionLifecycle,activation,runtime});
 }
