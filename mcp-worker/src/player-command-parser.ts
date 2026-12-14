@@ -285,7 +285,7 @@ Object.assign(ACTION_COUNTS, {
   case: { show:2, assign:7 },
   mail: { inbox:1, sent:1, archived:1, notifications:1, directory:1, open:2, read:2, archive:2, send:4 },
   dispatch: { assign:2, arrive:2, begin:2, finish:2, clear:2, stand_down:2, available:2, issue:2, acknowledge:2, mobilise:2, start:2, complete:2, cancel:2, refuse:2, reassign:2 },
-  chief: { status:0, accept:0, reject:0, selection:0, appoint:0, interview:8 },\n  interview: { list:1, create:5, show:2, start:2, pause:2, resume:2, turn:5, "npc-turn":5, role:4, notice:6, derivative:6, translation:7, dispute:6, complete:2 },\n  hr: { list:1, occupations:1, occupation:2, roster:3, leave:10, "leave-show":2, "cancel-leave":4, attendance:9, "attendance-show":2, "payroll-check":2 }
+  chief: { status:1, accept:1, reject:1, selection:1, appoint:1, interview:8 },\n  interview: { list:1, create:5, show:2, start:2, pause:2, resume:2, turn:5, "npc-turn":5, role:4, notice:6, derivative:6, translation:7, dispute:6, complete:2 },\n  hr: { list:1, occupations:1, occupation:2, roster:3, leave:10, "leave-show":2, "cancel-leave":4, attendance:9, "attendance-show":2, "payroll-check":2 }
 });
 
 function isJsonObject(value: string): boolean {
@@ -312,7 +312,7 @@ function validateAdditionalCommand(
   const counts = ACTION_COUNTS[token];
   if (!counts) return null;
   const action = args[0] ?? "";
-  if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };\n  const count = counts[action];
+  if (token === "chief" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };\n  const count = counts[action];
   if (count === undefined) {
     const actions = Object.keys(counts).join("|");
     return validationFailure("invalid_value", `Use ${token} ${actions}.`, suppliedToken);
