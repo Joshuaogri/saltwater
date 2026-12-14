@@ -110,10 +110,11 @@ class NPCActionSupervisor:
             raise ValueError("world_tick must be a non-negative integer")
         all_subjects = tuple(self.npc_provider(world_tick))
         if all_subjects:
-            # Deterministic round-robin prevents the first 25 NPCs monopolising
-            # every cycle when the opening population contains 9,500 people.
+            # Never duplicate NPCs when the population is smaller than the
+            # configured cycle budget. Otherwise rotate a fixed-size window.
+            count = min(self.max_npcs_per_cycle, len(all_subjects))
             start = (world_tick * self.max_npcs_per_cycle) % len(all_subjects)
-            stop = start + self.max_npcs_per_cycle
+            stop = start + count
             subjects = (all_subjects[start:stop] if stop <= len(all_subjects)
                         else all_subjects[start:] + all_subjects[:stop - len(all_subjects)])
         else:
