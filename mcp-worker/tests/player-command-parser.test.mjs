@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  tokenizePlayerCommand, isExactHiddenTruthRevealTrigger, lexPlayerCommand,
+  tokenizePlayerCommand, isExactHiddenTruthRevealTrigger, lexPlayerCommand, parsePlayerCommand,
   hasCanonicalPlayerCommandForm, validatePlayerCommandArguments
 } from "../.test-build/player-command-parser.js";
 import { PlayerAuthorizationService } from "../.test-build/player-authorization.js";
@@ -346,4 +346,19 @@ test("PostgreSQL player context defaults to not_started and rejects missing or m
   await assert.rejects(new PostgresPlayerContextResolver(mismatch).resolve("123e4567-e89b-12d3-a456-426614174000",78),PlayerContextError);
   const ambiguous={query:async()=>({rows:[{},{}]})};
   await assert.rejects(new PostgresPlayerContextResolver(ambiguous).resolve("123e4567-e89b-12d3-a456-426614174000",78),/missing or ambiguous/);
+});
+
+test("complete command parser returns catalogue metadata and rejects non-exact bingo", () => {
+  const parsed=parsePlayerCommand('workspace operations');
+  assert.equal(parsed.ok,true);
+  assert.equal(parsed.command.token,"workspace");
+  assert.equal(parsed.command.permissionAction,"player.command.workspace");
+  assert.deepEqual(parsed.command.arguments,["operations"]);
+  assert.deepEqual(parsePlayerCommand("BINGO"),{ok:false,error:"unknown_command"});
+  assert.deepEqual(parsePlayerCommand("bingo "),{ok:false,error:"unknown_command"});
+  assert.deepEqual(parsePlayerCommand("bingo"),{ok:true,command:{
+    token:"bingo",arguments:[],originalText:"bingo",permissionAction:"reveal_hidden_truth",
+    classification:"read_only",confirmationRequired:false,mayAdvanceTime:false
+  }});
+  assert.equal(parsePlayerCommand("finance commit").ok,false);
 });
