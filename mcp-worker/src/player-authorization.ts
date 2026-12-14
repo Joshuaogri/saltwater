@@ -30,12 +30,13 @@ export interface SecurityAuditRecord {
   readonly allowed: boolean; readonly reason: string; readonly policyVersion: string;
   readonly decidedAt: Date;
 }
-export interface PlayerSessionVerifier { verify(credential: string): VerifiedPlayerSession | null; }
-export interface PlayerAuditSink { append(record: SecurityAuditRecord): void; }
+export type MaybePromise<T> = T | Promise<T>;
+export interface PlayerSessionVerifier { verify(credential: string): MaybePromise<VerifiedPlayerSession | null>; }
+export interface PlayerAuditSink { append(record: SecurityAuditRecord): MaybePromise<void>; }
 export interface PlayerGrantProvider {
-  matching(input: {session: VerifiedPlayerSession; action: string; resource: string; purpose: string; at: Date}): readonly PlayerGrant[];
+  matching(input: {session: VerifiedPlayerSession; action: string; resource: string; purpose: string; at: Date}): MaybePromise<readonly PlayerGrant[]>;
 }
-export interface LegacyPlayerGrantProvider { load(at: Date): readonly PlayerGrant[]; }
+export interface LegacyPlayerGrantProvider { load(at: Date): MaybePromise<readonly PlayerGrant[]>; }
 export type PlayerGrantSource = readonly PlayerGrant[] | PlayerGrantProvider | LegacyPlayerGrantProvider;
 
 const validDate = (value: Date): boolean => value instanceof Date && Number.isFinite(value.getTime());
@@ -62,15 +63,15 @@ export class PlayerAuthorizationService {
     this.stepUpActions = new Set([...stepUpActions].map(x => x.trim()));
   }
 
-  decide(input: {
+  async decide(input: {
     credential: string; action: string; resource: string; purpose: string; now?: Date;
     revealTrigger?: string | null; expectedPrincipalId?: string | null;
     expectedPrincipalKind?: PrincipalKind | null;
-  }): AuthorizationDecision {
+  }): Promise<AuthorizationDecision> {
     const at = input.now ?? new Date();
     let session: VerifiedPlayerSession | null = null;
     let verifierUnavailable = false;
-    try { session = input.credential ? this.verifier.verify(input.credential) : null; }
+    try { session = input.credential ? await this.verifier.verify(input.credential) : null; }
     catch { verifierUnavailable = true; }
 
     let allowed = false;
@@ -92,8 +93,8 @@ export class PlayerAuthorizationService {
       let effective: readonly PlayerGrant[] | null = null;
       try {
         const source = this.grants as PlayerGrantProvider & LegacyPlayerGrantProvider;
-        if (typeof source.matching === "function") effective = source.matching({session, action:input.action, resource:input.resource, purpose:input.purpose, at});
-        else if (typeof source.load === "function") effective = source.load(at);
+        if (typeof source.matching === "function") effective = await source.matching({session, action:input.action, resource:input.resource, purpose:input.purpose, at});
+        else if (typeof source.load === "function") effective = await source.load(at);
         else effective = this.grants as readonly PlayerGrant[];
         if (!Array.isArray(effective)) throw new TypeError("grant provider returned an invalid collection");
       } catch { reason = "policy_provider_unavailable"; }
@@ -121,7 +122,7 @@ export class PlayerAuthorizationService {
       activePersonId:session?.activePersonId ?? null
     });
     try {
-      this.audit.append(Object.freeze({
+      await this.audit.append(Object.freeze({
         principalId:decision.principalId, sessionId:decision.sessionId, action:decision.action,
         resource:decision.resource, purpose:decision.purpose, allowed:decision.allowed,
         reason:decision.reason, policyVersion:decision.policyVersion, decidedAt:decision.decidedAt
@@ -130,11 +131,11 @@ export class PlayerAuthorizationService {
     return decision;
   }
 
-  filterFields(
+  async filterFields(
     credential: string,
     values: Readonly<Record<string, unknown>>,
     scope: {action: string; resource: string; purpose: string; now?: Date}
-  ): Record<string, unknown> {
+  ): Promise<Record<string, unknown>> {
     if (values === null || typeof values !== "object" || Array.isArray(values) ||
         typeof scope.resource !== "string" || !scope.resource.trim()) {
       throw new TypeError("field projection requires a mapping and resource scope");
@@ -142,17 +143,17 @@ export class PlayerAuthorizationService {
     const visible: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(values)) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name)) throw new TypeError("field names must be canonical identifiers");
-      const decision = this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
+      const decision = await this.decide({credential, action:scope.action, resource:`${scope.resource}/field/${name}`, purpose:scope.purpose, now:scope.now});
       if (decision.allowed) visible[name] = value;
     }
     return visible;
   }
 
-  requireFields(
+  async requireFields(
     credential: string,
     fieldNames: readonly string[],
     scope: {action: string; resource: string; purpose: string; now?: Date}
-  ): readonly string[] {
+  ): Promise<readonly string[]> {
     if (!Array.isArray(fieldNames) || fieldNames.length === 0) throw new TypeError("an explicit non-empty field list is required");
     const allowed: string[] = [];
     for (const name of fieldNames) {
