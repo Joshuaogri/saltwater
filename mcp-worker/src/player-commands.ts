@@ -19,6 +19,7 @@ export interface PlayerCommandDefinition {
   readonly argumentGrammar: string;
   readonly classification: PlayerCommandClass;
   readonly permissionAction: string;
+  readonly confirmationRequired: boolean;
   readonly mayAdvanceTime: boolean;
 }
 
@@ -29,7 +30,8 @@ function define(
   classification: PlayerCommandClass,
   argumentGrammar = "no arguments",
   permissionAction = `player.command.${token}`,
-  mayAdvanceTime = false
+  mayAdvanceTime = false,
+  confirmationRequired = false
 ): PlayerCommandDefinition {
   return Object.freeze({
     commandId: `player.${token}.v1` as const,
@@ -39,6 +41,7 @@ function define(
     argumentGrammar,
     classification,
     permissionAction,
+    confirmationRequired,
     mayAdvanceTime
   });
 }
