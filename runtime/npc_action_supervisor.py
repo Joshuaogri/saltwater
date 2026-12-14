@@ -87,7 +87,16 @@ class NPCActionSupervisor:
     def run_cycle(self, *, world_tick: int) -> NPCActionCycleResult:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
-        subjects = tuple(self.npc_provider(world_tick))[:self.max_npcs_per_cycle]
+        all_subjects = tuple(self.npc_provider(world_tick))
+        if all_subjects:
+            # Deterministic round-robin prevents the first 25 NPCs monopolising
+            # every cycle when the opening population contains 9,500 people.
+            start = (world_tick * self.max_npcs_per_cycle) % len(all_subjects)
+            stop = start + self.max_npcs_per_cycle
+            subjects = (all_subjects[start:stop] if stop <= len(all_subjects)
+                        else all_subjects[start:] + all_subjects[:stop - len(all_subjects)])
+        else:
+            subjects = ()
         queued = []
         eligible_count = 0
         for subject in subjects:
