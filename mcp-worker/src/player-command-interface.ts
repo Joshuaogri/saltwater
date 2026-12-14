@@ -174,4 +174,45 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
     const lines=renderWorkspaceCatalogue(this.workspaceNavigation.current).split("\n");
     return lines.find(line=>line.startsWith(">"))?.trim().split(/\s{2,}/)[1]?.split(" [")[0]??this.workspaceNavigation.current;
   }
+
+  async bp42Allowed(action:string,resource:string,purpose:string):Promise<boolean> {
+    if(typeof this.bp42Authorizer!=="function") return false;
+    try { return await this.bp42Authorizer(action,resource,purpose)===true; }
+    catch { return false; }
+  }
+  async bp42Require(action:string,resource:string,purpose:string):Promise<void> {
+    if(!await this.bp42Allowed(action,resource,purpose)) throw new Error("BP42 access denied.");
+  }
+  async bp42Sources(sourceRefs:readonly string[],purpose:string):Promise<void> {
+    for(const source of new Set(sourceRefs)) {
+      if(typeof source==="string"&&source.trim()) {
+        const ref=source.trim();
+        await this.bp42Require("read",ref.toLowerCase().startsWith("source:")?ref:`source:${ref}`,`${purpose}:source`);
+      }
+    }
+  }
+  async bp42Target(targetKind:string,targetRef:string,purpose:string):Promise<void> {
+    const kind=targetKind.trim().toUpperCase();
+    const resource=kind==="PERSON"?`person:${targetRef}`:`target:${kind.toLowerCase()}:${targetRef}`;
+    await this.bp42Require("read",resource,`${purpose}:target`);
+  }
+  async bp42Exhibits(exhibitRefs:readonly string[],purpose:string):Promise<void> {
+    for(const exhibit of new Set(exhibitRefs)) {
+      if(typeof exhibit==="string"&&exhibit.trim()) {
+        const ref=exhibit.trim();
+        await this.bp42Require("read",`exhibit:${ref}`,`${purpose}:exhibit`);
+        await this.bp42Require("read",`source:${ref}`,`${purpose}:source`);
+      }
+    }
+  }
+  async bp42FilterFields(values:Readonly<Record<string,unknown>>,action:string,resource:string,purpose:string):Promise<Record<string,unknown>> {
+    const visible:Record<string,unknown>={};
+    for(const [name,value] of Object.entries(values)) {
+      if(await this.bp42Allowed(action,`${resource}/field/${name}`,purpose)) visible[name]=value;
+    }
+    return visible;
+  }
+  async bp05RequireSelectionRead():Promise<void> {
+    await this.bp42Require("bp05.chief.selection.read","chief-selection:current","chief_succession");
+  }
 }
