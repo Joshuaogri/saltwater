@@ -1,5 +1,7 @@
 from runtime.npc_action_supervisor import NPCActionSubject
+from runtime.npc_action_catalogue import NPC_ACTIONS
 from runtime.npc_prerequisite_evaluator import (
+    KNOWN_REQUIREMENTS,
     EvidenceBackedNPCPrerequisiteEvaluator, NPCFact,
 )
 
@@ -64,3 +66,8 @@ def test_future_and_non_boolean_facts_fail_closed():
         lambda npc, tick, req: [NPCFact(req, 1, tick, "source:1")]
     )
     assert not malformed.check(subject(), 20, "awake")
+
+
+def test_every_catalogue_prerequisite_is_registered():
+    requirements = {requirement for action in NPC_ACTIONS for requirement in action.prerequisites}
+    assert requirements <= KNOWN_REQUIREMENTS
