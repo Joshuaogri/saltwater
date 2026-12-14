@@ -10,7 +10,7 @@ export interface VerifiedPlayerSession {
   readonly principalKind: PrincipalKind; readonly principalStatus: PrincipalStatus;
   readonly sessionStatus: SessionStatus; readonly issuedAt: Date; readonly expiresAt: Date;
   readonly roles: ReadonlySet<string>; readonly activePersonId: number | null;
-  readonly authenticationStrength: string; readonly policyVersion: string;
+  readonly authenticationStrength: string; readonly policyVersion: string; readonly correlationId?: string | null;
 }
 export interface PlayerGrant {
   readonly action: string; readonly resourcePattern: string; readonly purpose: string;
