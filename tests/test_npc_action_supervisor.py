@@ -107,7 +107,11 @@ class NPCActionSupervisorTests(unittest.TestCase):
         )
         queued = supervisor.run_cycle(world_tick=0)
         self.assertEqual(queued.actions_queued, 1)
+        definition = self.store._rows[queued.event_ids[0]]["definition"]
+        action = NPC_ACTION_BY_ID[definition.source_ref]
         current["allowed"] = False
+        for _ in range(action.duration_ticks):
+            self.kernel.advance_tick()
         result = self.engine.dispatch_one()
         self.assertEqual(result.status, "failed")
         self.assertEqual(result.error_code, "npc_action_prerequisite_changed")
