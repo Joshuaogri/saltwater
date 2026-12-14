@@ -655,3 +655,21 @@ test("TypeScript player interface treats empty input as a harmless prompt", asyn
   assert.equal(response.ok,true);
   assert.equal(response.message,"Enter a command. Type help for the list.");
 });
+
+test("TypeScript player interface fails closed on BP42 source, target, exhibit and field checks", async () => {
+  const kernel={status:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0}),
+    transition:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0})};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:1,careerId:null,careerStage:"serving"});
+  assert.equal(await ui.bp42Allowed("read","source:1","case:source"),false);
+  const calls=[];
+  ui.setBp42Authorizer(async(action,resource,purpose)=>{calls.push({action,resource,purpose});return resource!=="source:blocked";});
+  await ui.bp42Sources(["S-1","source:S-2",""]);
+  await ui.bp42Target("PERSON","P-1","investigation");
+  await ui.bp42Exhibits(["EX-1"],"evidence");
+  const visible=await ui.bp42FilterFields({name:"NPC",salary:5000},"person.read","person:P-1","display");
+  assert.deepEqual(visible,{name:"NPC",salary:5000});
+  assert.equal(calls.some(x=>x.resource==="person:P-1"),true);
+  assert.equal(calls.some(x=>x.resource==="exhibit:EX-1"),true);
+  ui.setBp42Authorizer(async()=>false);
+  await assert.rejects(ui.bp42Require("read","case:1","casework"),/BP42 access denied/);
+});
