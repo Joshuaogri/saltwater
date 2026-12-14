@@ -20,6 +20,11 @@ from runtime.npc_action_catalogue import NPCActionDefinition, actions_for_role
 class NPCActionSubject:
     npc_ref: str
     role: str
+    additional_roles: tuple[str, ...] = ()
+
+    @property
+    def eligible_roles(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys((self.role, *self.additional_roles)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,8 +94,13 @@ class NPCActionSupervisor:
             if (not isinstance(subject, NPCActionSubject) or not subject.npc_ref
                     or not subject.role):
                 raise ValueError("NPC provider returned an invalid subject")
+            candidates = {
+                action.action_id: action
+                for role in subject.eligible_roles
+                for action in actions_for_role(role)
+            }
             eligible = tuple(
-                action for action in actions_for_role(subject.role)
+                action for action in candidates.values()
                 if all(self.prerequisite_check(subject, requirement)
                        is True for requirement in action.prerequisites)
             )
