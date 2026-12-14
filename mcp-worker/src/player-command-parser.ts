@@ -184,6 +184,12 @@ export function validatePlayerCommandArguments(
     return validationFailure("unknown_command", `Unknown command: ${suppliedToken}. Type help.`, suppliedToken);
   }
 
+  const noArgumentCommands = new Set(["help","status","profile","recruit","career","start","pause","resume","quit","home","workspaces","back","where","bingo"]);
+  if (noArgumentCommands.has(token)) {
+    if (args.length !== 0) return validationFailure("invalid_argument_count", `${token} takes no arguments.`, suppliedToken);
+    return { ok: true, token, arguments: Object.freeze([]) };
+  }
+
   if (token === "workspace") {
     if (args.length === 0) return validationFailure("missing_argument", "Use workspace <exact-id>. Type workspaces.", suppliedToken);
     if (args.length !== 1) return validationFailure("invalid_argument_count", "workspace accepts exactly one workspace ID.", suppliedToken);
@@ -308,14 +314,12 @@ function allowedValue(
     : validationFailure("invalid_value", message, suppliedToken);
 }
 
-function invalidAcademy(message: string): PlayerCommandValidationResult { return validationFailure("invalid_value", message, "academy"); }
-
 function validateAdditionalCommand(
   token: string, args: readonly string[], suppliedToken: string
 ): PlayerCommandValidationResult | null {
 
   if (token === "academy") {
-    const action = args[0] ?? "overview";
+    const invalidAcademy = (message: string) => validationFailure("invalid_value", message, suppliedToken);\n    const action = args[0] ?? "overview";
     const expected: Record<string, readonly [number, number]> = {
       overview:[0,0], "my-training":[0,0], instructor:[3,3], "graduation-summary":[1,1],
       schools:[0,0], school:[1,1], curriculum:[0,0], skills:[0,1], skill:[1,1],
