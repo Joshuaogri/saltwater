@@ -283,7 +283,8 @@ async def no_store_headers(request, call_next):
 async def authenticate_mcp_bridge(request, call_next):
     if request.url.path == "/mcp" or request.url.path.startswith("/mcp/"):
         client_key = request.client.host if request.client else "unknown-client"
-        permitted, retry_after = player_sign_in_limiter.check(f"mcp:{client_key}")
+        limiter_key = f"mcp:{client_key}"
+        permitted, retry_after = player_sign_in_limiter.check(limiter_key)
         if not permitted:
             return Response(
                 content="MCP sign-in temporarily limited.",
@@ -298,10 +299,36 @@ async def authenticate_mcp_bridge(request, call_next):
             return Response(content="Player bridge unavailable.", status_code=503)
         if len(expected) < 13:
             return Response(content="Player bridge unavailable.", status_code=503)
-        if not supplied or not hmac.compare_digest(supplied, expected):
-            player_sign_in_limiter.record_failure(f"mcp:{client_key}")
-            return Response(content="Player bridge sign-in failed.", status_code=401)
-        player_sign_in_limiter.reset(f"mcp:{client_key}")
+        # Keep the legacy server-side key working while also accepting an
+        # OAuth bearer token backed by an active persisted Saltwater session.
+        if supplied and hmac.compare_digest(supplied, expected):
+            player_sign_in_limiter.reset(limiter_key)
+        else:
+            try:
+                principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+                verified = PostgresSessionVerifier(_connect).verify(supplied)
+                valid = (
+                    verified is not None
+                    and verified.principal_id == principal_id
+                    and verified.principal_status == PrincipalStatus.ACTIVE
+                    and verified.session_status == SessionStatus.ACTIVE
+                    and verified.expires_at > datetime.now(timezone.utc)
+                )
+            except Exception:
+                valid = False
+            if not valid:
+                player_sign_in_limiter.record_failure(limiter_key)
+                return Response(
+                    content="Player bridge sign-in required.",
+                    status_code=401,
+                    headers={
+                        "WWW-Authenticate": (
+                            'Bearer resource_metadata="https://saltwater-player-api.vercel.app/'
+                            '.well-known/oauth-protected-resource/mcp", scope="mcp"'
+                        )
+                    },
+                )
+            player_sign_in_limiter.reset(limiter_key)
     return await call_next(request)
 
 
