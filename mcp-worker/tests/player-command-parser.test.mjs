@@ -648,3 +648,12 @@ test("PostgreSQL recruitment adapter maps career status and sanitizes database e
     return true;
   });
 });
+
+test("TypeScript player interface treats empty input as a harmless prompt", async () => {
+  const kernel={status:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0}),
+    transition:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0})};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:null,careerId:null,careerStage:"not_started"});
+  const response=await ui.execute("   ");
+  assert.equal(response.ok,true);
+  assert.equal(response.message,"Enter a command. Type help for the list.");
+});
