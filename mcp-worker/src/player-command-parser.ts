@@ -297,8 +297,9 @@ Object.assign(ACTION_COUNTS, {
 Object.freeze(ACTION_COUNTS);
 
 function parsePythonInteger(value: string): bigint | null {
-  if (!/^[+-]?\d+$/.test(value)) return null;
-  try { return BigInt(value); } catch { return null; }
+  const normalized = value.trim();
+  if (!/^[+-]?\d(?:_?\d)*$/.test(normalized)) return null;
+  try { return BigInt(normalized.replace(/_/g, "")); } catch { return null; }
 }
 
 function isJsonObject(value: string): boolean {
