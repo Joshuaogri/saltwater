@@ -393,6 +393,8 @@ def _oauth_consent_html(ticket: str) -> str:
 
 
 def _oauth_form(body: bytes) -> dict[str, str]:
+    if len(body) > 16384:
+        raise ValueError("OAuth form is too large")
     parsed = parse_qs(body.decode("utf-8", errors="strict"), keep_blank_values=True, max_num_fields=32)
     return {key: values[-1] for key, values in parsed.items() if values}
 
@@ -460,6 +462,14 @@ def oauth_authorize(
 
 @app.post("/oauth/login")
 async def oauth_login(request: Request):
+    client_key = request.client.host if request.client else "unknown-client"
+    limiter_key = f"oauth:{client_key}"
+    permitted, retry_after = player_sign_in_limiter.check(limiter_key)
+    if not permitted:
+        raise HTTPException(
+            status_code=429, detail="Too many sign-in attempts. Try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
     try:
         form = _oauth_form(await request.body())
         ticket = form.get("ticket", "")
@@ -468,13 +478,15 @@ async def oauth_login(request: Request):
         expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid sign-in request.")
-    if payload is None or not supplied or not hmac.compare_digest(supplied, expected):
+    if payload is None or not supplied or len(supplied) > 256 or not hmac.compare_digest(supplied, expected):
+        player_sign_in_limiter.record_failure(limiter_key)
         return Response(
             content=_oauth_login_html(ticket, "Sign-in failed. Check the player access key and try again."),
             status_code=401,
             media_type="text/html",
             headers={"Cache-Control": "no-store"},
         )
+    player_sign_in_limiter.reset(limiter_key)
     payload["stage"] = "consent"
     payload["issued"] = int(datetime.now(timezone.utc).timestamp())
     consent_ticket = _oauth_sign_ticket(payload)
