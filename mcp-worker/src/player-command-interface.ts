@@ -44,9 +44,9 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
   }
   bindBp42Authorizer(authorizer:Bp42CommandAuthorizer):unknown {
     if(typeof authorizer!=="function") throw new TypeError("BP42 authorizer must be callable");
-    const previous=this.bp42Authorizer;this.bp42Authorizer=authorizer;return previous;
+    const token=Object.freeze({previous:this.bp42Authorizer});this.bp42Authorizer=authorizer;return token;
   }
-  resetBp42Authorizer(token:unknown):void { this.bp42Authorizer=token as Bp42CommandAuthorizer|null; }
+  resetBp42Authorizer(token:unknown):void {\n    if(!token||typeof token!=="object"||!("previous" in token)) throw new TypeError("invalid BP42 authorizer token");\n    this.bp42Authorizer=(token as {previous:Bp42CommandAuthorizer|null}).previous;\n  }
   setBp42Authorizer(authorizer:Bp42CommandAuthorizer|null):void { this.bp42Authorizer=authorizer; }
 
   async execute(line:string):Promise<PlayerCommandResult> {
