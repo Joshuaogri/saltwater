@@ -22,7 +22,7 @@ export interface RecruitmentStatus {
   readonly serviceNumber?: string | null; readonly serviceStanding?: string | null;
   readonly serviceStatus?: string | null; readonly supervisorPersonId?: number | null;
 }
-export interface RecruitmentPort {
+export interface ChiefRenewalPort {\n  pendingOffer():{termId:string;dueTick:number;offerReason:string}|null|Promise<{termId:string;dueTick:number;offerReason:string}|null>;\n  respond(decision:"accept"|"reject"):number|Promise<number>;\n}\nexport interface RecruitmentPort {
   requestIntake(playerId: string, displayName: string, idempotencyKey: string): string | Promise<string>;
   status(playerId: string): readonly RecruitmentStatus[] | Promise<readonly RecruitmentStatus[]>;
 }
@@ -63,7 +63,7 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
         case "status": return await this.status();
         case "profile": return this.profileResult();
         case "recruit": return await this.recruit();
-        case "career": return await this.career();
+        case "career": return await this.career();\n        case "chief": return await this.chief(args);
         case "start": return await this.start();
         case "pause": return await this.pause();
         case "resume": return await this.resume();
@@ -124,6 +124,24 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
       }
       return result(true,lines.join("\n"));
     } catch { return result(false,"Career status unavailable."); }
+  }
+  private async chief(args:readonly string[]):Promise<PlayerCommandResult> {
+    const action=args[0]??"status";
+    if(!["status","accept","reject"].includes(action)) {
+      const handler=this.domainHandlers.get("chief");
+      return handler?await handler(args):result(false,"Chief succession service is not connected.");
+    }
+    if(!this.chiefRenewal) return result(false,"Chief renewal service is not connected.");
+    try {
+      if(action==="status") {
+        const offer=await this.chiefRenewal.pendingOffer();
+        if(!offer) return result(true,"No Chief renewal offer is currently pending for your character.");
+        return result(true,`Chief renewal offer for term ${offer.termId} is due at tick ${offer.dueTick}. You may respond with chief accept or chief reject.`);
+      }
+      const eventId=await this.chiefRenewal.respond(action as "accept"|"reject");
+      if(action==="reject") return result(true,`Your Chief renewal offer was rejected. Event ${eventId} recorded. The succession cycle will open at the next term boundary.`);
+      return result(true,`Your Chief renewal offer was accepted. Event ${eventId} recorded.`);
+    } catch { return result(false,"Chief command unavailable. Check the current succession record before retrying."); }
   }
   private async start():Promise<PlayerCommandResult> {
     let s=await this.kernel.status();
