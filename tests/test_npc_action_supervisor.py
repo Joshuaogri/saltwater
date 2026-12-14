@@ -3,6 +3,7 @@ import unittest
 from runtime.event_engine import EventEngine, HandlerReceipt, InMemoryEventWorkStore
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
+from runtime.npc_action_catalogue import NPC_ACTION_BY_ID
 from runtime.scheduling import InMemoryScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 
@@ -41,9 +42,16 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(result.actions_queued, 2)
         self.assertEqual(len(set(result.event_ids)), 2)
 
-    def test_action_execution_is_delegated_to_owner_callback(self):
+    def test_action_execution_waits_for_catalogue_duration(self):
         supervisor = self.supervisor()
         queued = supervisor.run_cycle(world_tick=0)
+        definition = self.store._rows[queued.event_ids[0]]["definition"]
+        action = NPC_ACTION_BY_ID[definition.source_ref]
+        self.assertEqual(definition.due_tick, action.duration_ticks)
+        for _ in range(action.duration_ticks - 1):
+            self.kernel.advance_tick()
+        self.assertIsNone(self.engine.dispatch_one())
+        self.kernel.advance_tick()
         first = self.engine.dispatch_one()
         self.assertEqual(first.event_id, queued.event_ids[0])
         self.assertEqual(first.status, "completed")
@@ -96,8 +104,16 @@ class NPCActionSupervisorTests(unittest.TestCase):
         )
         result = director.run_cycle()
         self.assertEqual(result.npc_action_supervision_result.actions_queued, 1)
-        self.assertEqual(len(result.event_results), 1)
-        self.assertEqual(result.event_results[0].status, "completed")
+        self.assertEqual(result.event_results, ())
+        self.assertEqual(self.executed, [])
+        queued_id = result.npc_action_supervision_result.event_ids[0]
+        definition = self.store._rows[queued_id]["definition"]
+        action = NPC_ACTION_BY_ID[definition.source_ref]
+        for _ in range(action.duration_ticks):
+            self.kernel.advance_tick()
+        completed = director.run_cycle()
+        self.assertEqual(len(completed.event_results), 1)
+        self.assertEqual(completed.event_results[0].status, "completed")
         self.assertEqual(len(self.executed), 1)
 
     def test_additional_roles_expand_eligible_actions(self):
