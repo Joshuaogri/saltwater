@@ -217,6 +217,7 @@ export function createChiefSelectionDomainHandler(
       }
       if(action==="interview") {
         const personnelId=args[1];
+        if(!personnelId) return Object.freeze({ok:false,message:"A shortlisted personnel ID is required."});
         const scores=args.slice(2).map(value=>Number(value));
         await context.bp42Require("bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment");
         await context.bp42Require("bp05.chief.selection.candidate.read",`personnel:${personnelId}`,"chief_succession_assessment");
