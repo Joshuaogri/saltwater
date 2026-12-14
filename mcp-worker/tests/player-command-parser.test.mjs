@@ -21,7 +21,7 @@ import { PostgresPlayerActivationService, PlayerActivationError } from "../.test
 import { createPostgresPlayerRuntime } from "../.test-build/postgres-player-runtime.js";
 import { PostgresPlayerApplicationFactory, REQUIRED_PLAYER_DOMAIN_TOKENS, IncompletePlayerApplicationError } from "../.test-build/player-application-factory.js";
 import { selectChief, ChiefSelectionError, INTERVIEW_METRICS } from "../.test-build/chief-selection.js";
-import { PostgresChiefSelectionCycleService, ChiefSelectionCycleError } from "../.test-build/chief-selection-cycle.js";
+import { PostgresChiefSelectionCycleService, ChiefSelectionCycleError, createChiefSelectionDomainHandler } from "../.test-build/chief-selection-cycle.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -934,4 +934,22 @@ test("BP05 succession cycle records only shortlisted officers' six interview met
   assert.equal(recorded.strategic_and_administrative_performance,40);
   await assert.rejects(service.recordInterview("123e4567-e89b-12d3-a456-426614174012",scores),/not on the frozen Chief shortlist/);
   await assert.rejects(service.recordInterview("123e4567-e89b-12d3-a456-426614174011",[1,2]),/exactly six/);
+});
+
+test("BP05 Chief selection handler applies BP42 checks before opening cycle and recording interviews", async () => {
+  const calls=[];
+  const service={openForCurrentOutgoingTerm:async()=> "cycle-1",renderCurrentCycle:async()=>"Frozen shortlist",
+    recordInterview:async(personnelId,scores)=>{calls.push({personnelId,scores});return "assessment-1";}};
+  const authorizations=[];
+  const context={bp05RequireSelectionRead:async()=>authorizations.push(["selection-read"]),
+    bp42Require:async(...args)=>authorizations.push(args)};
+  const handler=createChiefSelectionDomainHandler(service);
+  const selection=await handler(["selection"],context);
+  assert.equal(selection.message,"Frozen shortlist");
+  const interview=await handler(["interview","P-1","90","80","70","60","50","40"],context);
+  assert.equal(interview.message,"Chief interview assessment assessment-1 recorded.");
+  assert.deepEqual(calls,[{personnelId:"P-1",scores:[90,80,70,60,50,40]}]);
+  assert.deepEqual(authorizations[1],["bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment"]);
+  assert.deepEqual(authorizations[2],["bp05.chief.selection.candidate.read","personnel:P-1","chief_succession_assessment"]);
+  assert.equal((await handler(["appoint"],context)).message,"Chief appointment service is not connected.");
 });
