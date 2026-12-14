@@ -47,15 +47,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         reader = PostgresNPCActionPopulationReader(lambda: connection)
         subjects = reader.read(25)
 
-        self.assertEqual(
-            subjects,
-            (
-                # Residents are the base role; employment and police roles are additional.
-                subjects[0],
-                subjects[1],
-                subjects[2],
-            ),
-        )
+        self.assertEqual(len(subjects), 3)
         self.assertEqual(subjects[0].npc_ref, "person:11")
         self.assertEqual(subjects[0].eligible_roles, ("resident", "employed"))
         self.assertEqual(subjects[1].npc_ref, "person:12")
