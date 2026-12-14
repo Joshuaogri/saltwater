@@ -866,10 +866,7 @@ test("end-to-end TypeScript PostgreSQL runtime authenticates and executes a play
     return client;
   };
   const handlers=new Map(REQUIRED_PLAYER_DOMAIN_TOKENS.map(token=>[token,async()=>({ok:true,message:"domain handler"})]));
-  const applicationFactory=new PostgresPlayerApplicationFactory(
-    {query:async()=>({rows:[]}),transaction:async operation=>operation({query:async()=>({rows:[]})})},
-    handlers,()=> "hidden truth"
-  );
+  const applicationFactory=database=>new PostgresPlayerApplicationFactory(database,handlers,()=> "hidden truth");
   const composed=createPostgresPlayerRuntime({connectionString:"postgres://test"},applicationFactory,{clientFactory,policyVersion:"bp42-v1"});
   const result=await composed.runtime.execute("opaque-player-credential","help");
   assert.equal(result.ok,true);
