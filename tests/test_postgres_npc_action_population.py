@@ -16,6 +16,9 @@ class FakeCursor:
     def fetchall(self):
         return self.rows
 
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
     def __enter__(self):
         return self
 
@@ -61,6 +64,22 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertIn("sw_player.identity_binding", connection.cursor_instance.statement)
         self.assertIn("ps.effective_tick<=%s", connection.cursor_instance.statement)
         self.assertEqual(connection.cursor_instance.params, (25, 25, 25))
+
+    def test_resolves_one_current_canonical_npc_for_delayed_event(self):
+        connection = FakeConnection([(11, True, True)])
+        reader = PostgresNPCActionPopulationReader(lambda: connection)
+        subject = reader.resolve("person:11", 25)
+        self.assertEqual(subject.npc_ref, "person:11")
+        self.assertEqual(subject.eligible_roles, ("resident", "police_officer", "employed"))
+        self.assertIn("p.person_id=%s", connection.cursor_instance.statement)
+        self.assertEqual(connection.cursor_instance.params, (25, 25, 11, 25))
+
+    def test_does_not_resolve_player_bound_or_out_of_scope_npc(self):
+        reader = PostgresNPCActionPopulationReader(
+            lambda: FakeConnection([])
+        )
+        self.assertIsNone(reader.resolve("person:11", 25))
+        self.assertIsNone(reader.resolve("npc:11", 25))
 
     def test_rejects_invalid_world_tick(self):
         reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
