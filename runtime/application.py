@@ -469,6 +469,7 @@ def create_postgres_player_application(
     civilian_employment_command_connect: Callable[[], Any] | None = None,
     civilian_roster_plan_provider: Callable[..., Any] | None = None,
     npc_action_subject_provider: Callable[[int], Iterable[NPCActionSubject]] | None = None,
+    npc_action_subject_resolver: Callable[[str, int], NPCActionSubject | None] | None = None,
     npc_action_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
     npc_action_evidence_reader: Callable[[NPCActionSubject, int, str], Iterable[NPCFact]] | None = None,
     npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
@@ -548,6 +549,8 @@ def create_postgres_player_application(
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
     if npc_action_subject_provider is not None and not callable(npc_action_subject_provider):
         raise TypeError("npc_action_subject_provider must be a trusted callable")
+    if npc_action_subject_resolver is not None and not callable(npc_action_subject_resolver):
+        raise TypeError("npc_action_subject_resolver must be a trusted callable")
     if all(value is not None for value in npc_action_callbacks) and event_authorizer is None:
         raise ValueError("NPC action runtime requires the existing authorised event engine")
     if type(npc_action_max_npcs_per_cycle) is not int or not 1 <= npc_action_max_npcs_per_cycle <= 100:
@@ -996,14 +999,18 @@ def create_postgres_player_application(
     npc_action_supervisor = None
     population_reader = None
     if all(value is not None for value in npc_action_callbacks):
+        subject_resolver = npc_action_subject_resolver
         if npc_action_subject_provider is None:
             population_reader = PostgresNPCActionPopulationReader(connect)
             subject_provider = population_reader.provide
+            if subject_resolver is None:
+                subject_resolver = population_reader.resolve
         else:
             subject_provider = npc_action_subject_provider
         npc_action_supervisor = NPCActionSupervisor(
             event_engine, subject_provider, prerequisite_check,
             npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
+            subject_resolver=subject_resolver,
         )
 
     simulation_director = SimulationDirector(
