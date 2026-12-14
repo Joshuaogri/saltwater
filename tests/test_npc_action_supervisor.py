@@ -28,7 +28,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         return NPCActionSupervisor(
             self.engine,
             lambda tick: self.subjects,
-            lambda subject, prerequisite: allowed,
+            lambda subject, tick, prerequisite: allowed,
             execute,
             max_npcs_per_cycle=limit,
         )
