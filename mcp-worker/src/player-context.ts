@@ -67,7 +67,7 @@ export class PostgresPlayerContextResolver {
     return Object.freeze({
       profile:Object.freeze({
         playerId:String(row.player_id),displayName:row.display_name,
-        officerPersonId:row.bound_person_id,careerId,careerStage
+        officerPersonId:row.bound_person_id,careerId,careerStage:resolvedCareerStage
       }),
       personId:row.bound_person_id
     });
