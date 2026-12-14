@@ -75,3 +75,12 @@ test("reference parity: case assignment requires all fields", () => {
   assert.equal(validatePlayerCommandArguments("case",["assign","CASE-1","-","OWNER-2","reason","SRC-1","KEY-1"]).ok,true);
   assert.equal(validatePlayerCommandArguments("case",["assign","CASE-1","","OWNER-2","reason","SRC-1","KEY-1"]).ok,false);
 });
+
+test("reference parity: interview derivative and translation fields", () => {
+  assert.equal(validatePlayerCommandArguments("interview",["derivative","INT-1","DER-1","TRANSCRIPT","TURN-1,TURN-2","summary"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("interview",["derivative","INT-1","DER-1","UNKNOWN","TURN-1","summary"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("interview",["derivative","INT-1","DER-1","SUMMARY","TURN-1,,TURN-2","summary"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("interview",["translation","INT-1","TR-1","TURN-1,TURN-2","English","French","translation-ref"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("interview",["translation","INT-1","TR-1","TURN-1,,TURN-2","English","French","translation-ref"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("interview",["translation","INT-1","TR-1","TURN-1","English","","translation-ref"]).ok,false);
+});
