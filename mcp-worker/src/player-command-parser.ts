@@ -136,7 +136,7 @@ export function hasCanonicalPlayerCommandForm(input: string, tokens: readonly st
   return input === input.trim() &&
     input === tokens.join(" ") &&
     tokens.length > 0 &&
-    input.split(/\\s+/)[0] === tokens[0];
+    input.split(/\s+/)[0] === tokens[0];
 }
 
 
@@ -159,7 +159,7 @@ const INSPECT_ENTITY_TYPES = new Set([
   "property", "address", "building", "premises", "unit",
   "access_point", "business", "establishment"
 ]);
-const UUID_PATTERN = /^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|\\{[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\}|urn:uuid:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/;
+const UUID_PATTERN = /^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|\{[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\}|urn:uuid:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/;
 
 function validationFailure(
   code: PlayerCommandParseErrorCode,
