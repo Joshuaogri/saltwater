@@ -1020,7 +1020,6 @@ def create_postgres_player_application(
         investigation_supervisor=npc_investigation_supervisor,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
-        npc_action_population_reader=population_reader,
         civilian_roster_supervisor=civilian_roster_supervisor,
         npc_action_supervisor=npc_action_supervisor,
         bp41_mailbox=bp41_mailbox,
