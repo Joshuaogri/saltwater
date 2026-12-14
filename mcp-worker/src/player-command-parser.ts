@@ -224,7 +224,7 @@ export function validatePlayerCommandArguments(
       );
     }
   } else if (token === "travel") {
-    const action = args[0] ?? "";
+    const action = args[0] ?? (token === "chief" ? "status" : token === "mail" ? "inbox" : "");
     if (action === "status" && args.length === 1) {
       // Valid status query.
     } else if (action === "start" && args.length === 5) {
@@ -285,7 +285,7 @@ Object.assign(ACTION_COUNTS, {
   case: { show:2, assign:7 },
   mail: { inbox:1, sent:1, archived:1, notifications:1, directory:1, open:2, read:2, archive:2, send:4 },
   dispatch: { assign:2, arrive:2, begin:2, finish:2, clear:2, stand_down:2, available:2, issue:2, acknowledge:2, mobilise:2, start:2, complete:2, cancel:2, refuse:2, reassign:2 },
-  chief: { status:0, accept:0, reject:0, selection:0, appoint:0, interview:8 }
+  chief: { status:0, accept:0, reject:0, selection:0, appoint:0, interview:8 },\n  interview: { list:1, create:5, show:2, start:2, pause:2, resume:2, turn:5, "npc-turn":5, role:4, notice:6, derivative:6, translation:7, dispute:6, complete:2 },\n  hr: { list:1, occupations:1, occupation:2, roster:3, leave:10, "leave-show":2, "cancel-leave":4, attendance:9, "attendance-show":2, "payroll-check":2 }
 });
 
 function isJsonObject(value: string): boolean {
@@ -312,7 +312,7 @@ function validateAdditionalCommand(
   const counts = ACTION_COUNTS[token];
   if (!counts) return null;
   const action = args[0] ?? "";
-  const count = counts[action];
+  if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };\n  const count = counts[action];
   if (count === undefined) {
     const actions = Object.keys(counts).join("|");
     return validationFailure("invalid_value", `Use ${token} ${actions}.`, suppliedToken);
@@ -323,7 +323,36 @@ function validateAdditionalCommand(
   const blank = (values: readonly string[]) => values.some(value => !value.trim());
   const invalid = (message: string) => validationFailure("invalid_value", message, suppliedToken);
 
-  if (token === "surveillance") {
+
+  } else if (token === "interview") {
+    if(blank(args.slice(1))) return invalid("Interview command values cannot be blank.");
+    const rules:Record<string,{i:number;v:string[];m:string}>={
+      "npc-turn":{i:3,v:["ANSWER","NON_ANSWER","VOLUNTEERED","CLARIFICATION"],m:"Unsupported NPC interview turn kind."},
+      turn:{i:3,v:["QUESTION","ANSWER","NON_ANSWER","VOLUNTEERED","CLARIFICATION","NOTE","BREAK","INTERRUPTION"],m:"Unsupported interview turn kind."},
+      role:{i:3,v:["INTERVIEWEE","INTERVIEWER","RECORDER","INTERPRETER","REPRESENTATIVE","SUPPORT","OBSERVER"],m:"Unsupported interview participant role."},
+      notice:{i:3,v:["PREPARED","DELIVERED","ACKNOWLEDGED","DISPUTED"],m:"Unsupported interview notice status."},
+      dispute:{i:4,v:["OPEN","RESOLVED","WITHDRAWN","REFUSED_TO_ADOPT"],m:"Unsupported interview dispute status."}
+    };
+    const rule=rules[action];if(rule){const e=allowedValue(args,rule.i,rule.v,rule.m,suppliedToken);if(e)return e;}
+  } else if (token === "hr") {
+    if(action==="occupations" && args.length===2) {
+      if(!["GOV","HEA","EDU","MAR","TRA","CON","MFG","UTL","RET","PRO","TEC","FOD"].includes(args[1].toUpperCase())) return invalid("Unknown sector code. Use GOV HEA EDU MAR TRA CON MFG UTL RET PRO TEC or FOD.");
+      return {ok:true,token,arguments:Object.freeze([...args])};
+    }
+    if(blank(args.slice(1))) return invalid("HR command values cannot be blank.");
+    if(action==="roster" && (!/^\d+$/.test(args[2]) || !Number.isSafeInteger(Number(args[2])))) return invalid("Roster simulation tick must be a non-negative integer.");
+    if(action==="occupation" && !/^OCC-[A-Z]{3}-\d{3}$/.test(args[1])) return invalid("Use an exact occupation ID such as OCC-RET-001.");
+    if(action==="leave"){
+      if(!["annual","personal","training","public_service","other"].includes(args[3]) || !["APPROVED","DECLINED"].includes(args[4])) return invalid("Unsupported leave category or decision.");
+      if(!/^\d+$/.test(args[5]) || !/^\d+$/.test(args[6]) || Number(args[6])<=Number(args[5])) return invalid("Leave ticks must form a valid non-negative interval.");
+    }
+    if(action==="attendance"){
+      if(!["present","late","early_departure","absent","excused","unverified"].includes(args[4])) return invalid("Unsupported attendance status.");
+      if(!["reported","verified","disputed","unverified"].includes(args[5])) return invalid("Unsupported attendance verification.");
+      if((args[6]==="-") !== (args[7]==="-")) return invalid("Actual start and end ticks must both be supplied or both be -.");
+      if(args[6]!=="-" && (!/^\d+$/.test(args[6]) || !/^\d+$/.test(args[7]) || Number(args[7])<Number(args[6]))) return invalid("Actual attendance ticks must be valid non-negative ticks.");
+    }
+  } else if (token === "surveillance") {
     if (action === "source") {
       const e=allowedValue(args,3,["PHYSICAL","FIXED_SOURCE","MOBILE_SOURCE"],"Source type must be PHYSICAL, FIXED_SOURCE or MOBILE_SOURCE.",suppliedToken); if(e)return e;
     }
