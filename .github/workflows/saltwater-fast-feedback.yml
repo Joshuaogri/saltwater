@@ -145,7 +145,7 @@ jobs:
             tests: "tests.pkg001.test_bp36_social_context"
           - name: npc-action-catalogue
             # Complete deterministic 2,000-action NPC catalogue and role eligibility contracts.
-            tests: "tests.test_npc_action_catalogue tests.test_npc_action_supervisor tests.test_postgres_npc_action_population"
+            tests: "tests.test_npc_action_catalogue tests.test_npc_action_supervisor tests.test_npc_prerequisite_evaluator tests.test_postgres_npc_action_population"
           - name: finance-and-accounting
             # BP34 balanced ledger journals, budget limits and controlled commitments.
             tests: "tests.pkg001.test_bp34_finance"
