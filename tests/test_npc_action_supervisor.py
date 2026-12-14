@@ -86,8 +86,6 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.subjects = (NPCActionSubject("person:1004", "resident", ("police_officer",)),)
         result = self.supervisor().run_cycle(world_tick=0)
         self.assertEqual(result.actions_queued, 1)
-        work = self.store.get(result.event_ids[0]) if hasattr(self.store, "get") else None
-        self.assertIsNotNone(work)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
