@@ -133,3 +133,22 @@ test("reference parity: training expiry and intelligence cutoff use Python integ
   assert.equal(validatePlayerCommandArguments("intelligence",["product","PROD-1","title","scope"," 1_000 ","ITEM-1","HIGH","explain","caveat","gaps","limits"]).ok,true);
   assert.equal(validatePlayerCommandArguments("intelligence",["product","PROD-1","title","scope","-1","ITEM-1","HIGH","explain","caveat","gaps","limits"]).ok,false);
 });
+
+test("reference parity: surveillance source type and availability enums", () => {
+  assert.equal(validatePlayerCommandArguments("surveillance",["source","OP-1","SRC-1","PHYSICAL","LOC-1","description","limits"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("surveillance",["source","OP-1","SRC-1","UNKNOWN","LOC-1","description","limits"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("surveillance",["source-status","OP-1","SRC-1","DEGRADED"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("surveillance",["source-status","OP-1","SRC-1","ONLINE"]).ok,false);
+});
+test("reference parity: standards matter, status, finding and outcome enums", () => {
+  assert.equal(validatePlayerCommandArguments("standards",["create","MAT-1","COMPLAINT","NPC-1,NPC-2","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("standards",["create","MAT-1","UNKNOWN","NPC-1","reason"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("standards",["finding","MAT-1","ALG-1","INCONCLUSIVE","SRC-1","rationale","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("standards",["outcome","MAT-1","NO_ACTION","AUTH-1","reason"]).ok,true);
+});
+test("reference parity: governance decisions and corrections sentence routing", () => {
+  assert.equal(validatePlayerCommandArguments("governance",["record","DEC-1","POLICY","SCOPE-1","APPROVED_WITH_CONDITIONS","AUTH-1","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("governance",["record","DEC-1","POLICY","SCOPE-1","MAYBE","AUTH-1","reason"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("corrections",["receive","EX-1","PROC-1","PERSON-1","SENT-1","CUSTODIAL","FAC-1","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("corrections",["receive","EX-1","PROC-1","PERSON-1","SENT-1","COMMUNITY","FAC-1","reason"]).ok,false);
+});
