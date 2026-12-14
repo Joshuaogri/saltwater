@@ -18,8 +18,9 @@ export interface RuntimeKernelPort {
 }
 export interface RecruitmentStatus {
   readonly intakeStatus: string; readonly requestedTick: number; readonly careerId: string | null;
-  readonly careerStage?: string; readonly careerStatus?: string; readonly serviceNumber?: number | null;
-  readonly serviceStanding?: string | null;
+  readonly careerStage?: string | null; readonly careerStatus?: string | null;
+  readonly serviceNumber?: string | null; readonly serviceStanding?: string | null;
+  readonly serviceStatus?: string | null; readonly supervisorPersonId?: number | null;
 }
 export interface RecruitmentPort {
   requestIntake(playerId: string, displayName: string, idempotencyKey: string): string | Promise<string>;
