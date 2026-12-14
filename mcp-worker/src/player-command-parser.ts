@@ -274,6 +274,20 @@ const ACTION_COUNTS: Readonly<Record<string, Readonly<Record<string, number>>>> 
   court: { list:1, receive:4, show:2, hearing:4, hear:4, material:5, verdict:5, order:6 }
 });
 
+
+Object.assign(ACTION_COUNTS, {
+  surveillance: { list:1, create:7, show:2, authorize:2, start:2, pause:2, resume:2, complete:2, cancel:2, source:7, "source-status":4, observe:7, link:3, summary:5, coverage:2 },
+  training: { list:1, course:8, enrol:6, show:2, attendance:5, complete:4, assess:7, award:7, withdraw:4 },
+  standards: { list:1, create:5, show:2, allegation:4, source:4, status:4, finding:7, outcome:5 },
+  governance: { list:1, record:7, show:2, status:5 },
+  corrections: { list:1, receive:8, show:2, admit:4, supervise:4, complete:4, release:5 },
+  finance: { list:1, budget:7, "budget-show":2, commit:7, "commit-show":2, close:4, journal:7, "journal-show":2 },
+  case: { show:2, assign:7 },
+  mail: { inbox:1, sent:1, archived:1, notifications:1, directory:1, open:2, read:2, archive:2, send:4 },
+  dispatch: { assign:2, arrive:2, begin:2, finish:2, clear:2, stand_down:2, available:2, issue:2, acknowledge:2, mobilise:2, start:2, complete:2, cancel:2, refuse:2, reassign:2 },
+  chief: { status:0, accept:0, reject:0, selection:0, appoint:0, interview:8 }
+});
+
 function isJsonObject(value: string): boolean {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -309,6 +323,59 @@ function validateAdditionalCommand(
   const blank = (values: readonly string[]) => values.some(value => !value.trim());
   const invalid = (message: string) => validationFailure("invalid_value", message, suppliedToken);
 
+  if (token === "surveillance") {
+    if (action === "source") {
+      const e=allowedValue(args,3,["PHYSICAL","FIXED_SOURCE","MOBILE_SOURCE"],"Source type must be PHYSICAL, FIXED_SOURCE or MOBILE_SOURCE.",suppliedToken); if(e)return e;
+    }
+    if (action === "source-status") {
+      const e=allowedValue(args,3,["AVAILABLE","DEGRADED","UNAVAILABLE","RETIRED"],"Unknown source status.",suppliedToken); if(e)return e;
+    }
+  } else if (token === "chief") {
+    if (action === "interview") {
+      if (!UUID_PATTERN.test(args[1])) return invalid("Interview personnel ID must be a UUID.");
+      if (args.slice(2).some(v=>!/^\d+$/.test(v) || Number(v)<0 || Number(v)>100)) return invalid("All six interview scores must be whole numbers from 0 to 100.");
+    }
+  } else if (token === "training") {
+    if (blank(args.slice(1))) return invalid("Training command values cannot be blank.");
+    if (action==="course" && ((args[5]==="-") !== (args[6]==="-"))) return invalid("Qualification reference and version must both be supplied or both be -.");
+    if (action==="attendance") {const e=allowedValue(args,3,["ATTENDED","MISSED"],"Attendance must be ATTENDED or MISSED.",suppliedToken);if(e)return e;}
+    if (action==="assess") {const e=allowedValue(args,3,["PASS","FAIL","DEFERRED"],"Assessment must be PASS, FAIL or DEFERRED.",suppliedToken);if(e)return e;}
+    if (action==="award" && args[5]!=="-" && !/^\d+$/.test(args[5])) return invalid("Qualification expiry must be a non-negative tick or -.");
+  } else if (token === "standards") {
+    if (blank(args.slice(1))) return invalid("Professional-standards command values cannot be blank.");
+    const rules:Record<string,{i:number;v:string[];m:string}>={create:{i:2,v:["COMPLAINT","INTERNAL_REFERRAL"],m:"Matter type must be COMPLAINT or INTERNAL_REFERRAL."},status:{i:2,v:["SCREENING","ACCEPTED","REFERRED","CLOSED","INVESTIGATING","REVIEW","DECIDED"],m:"Unsupported standards matter status."},finding:{i:3,v:["SUBSTANTIATED","NOT_SUBSTANTIATED","INCONCLUSIVE"],m:"Unsupported professional-standards finding."},outcome:{i:2,v:["NO_ACTION","GUIDANCE","REFERRAL_TO_DISCIPLINE","REMEDIAL_RECOMMENDATION"],m:"Unsupported professional-standards outcome."}};
+    const rule=rules[action];if(rule){const e=allowedValue(args,rule.i,rule.v,rule.m,suppliedToken);if(e)return e;}
+    if(action==="create" && blank(args[3].split(","))) return invalid("Subject references must be comma-separated and non-empty.");
+    if(action==="finding" && blank(args[4].split(","))) return invalid("Finding source references must be comma-separated and non-empty.");
+  } else if (token === "governance") {
+    if(blank(args.slice(1))) return invalid("Governance command values cannot be blank.");
+    const values=action==="record"?["APPROVED","APPROVED_WITH_CONDITIONS","REFUSED","DEFERRED"]:["APPROVED","APPROVED_WITH_CONDITIONS","REFUSED","DEFERRED","SUSPENDED","REVOKED"];
+    if(action==="record"||action==="status"){const e=allowedValue(args,action==="record"?4:2,values,"Unsupported governance status.",suppliedToken);if(e)return e;}
+  } else if (token === "corrections") {
+    if(blank(args.slice(1))) return invalid("Corrections command values cannot be blank.");
+    if(action==="receive"){
+      const e=allowedValue(args,5,["CUSTODIAL","COMMUNITY"],"Sentence type must be CUSTODIAL or COMMUNITY.",suppliedToken);if(e)return e;
+      if((args[5]==="CUSTODIAL") !== (args[6]!=="-")) return invalid("CUSTODIAL requires a facility reference; COMMUNITY must use -.");
+    }
+  } else if (token === "finance") {
+    if(blank(args.slice(1))) return invalid("Finance command values cannot be blank.");
+    if(action==="budget"){
+      const amount=Number(args[3]),start=Number(args[5]),end=args[6]==="-"?null:Number(args[6]);
+      if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(start)||start<0||(end!==null&&(!Number.isSafeInteger(end)||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
+    }
+    if(action==="commit" && (!/^\d+$/.test(args[3])||Number(args[3])<=0)) return invalid("Commitment amount must be a positive integer minor-unit value.");
+    if(action==="close"){const e=allowedValue(args,2,["SETTLED","CANCELLED"],"Commitment outcome must be SETTLED or CANCELLED.",suppliedToken);if(e)return e;}
+    if(action==="journal"){
+      for(const entry of args[5].split(",")){const p=entry.split(":");if(p.length!==3||!p[0].trim()||!/^\d+$/.test(p[1])||!/^\d+$/.test(p[2])) return invalid("Journal lines require an account and non-negative integer debit and credit values.");}
+    }
+  } else if (token === "case") {
+    if(action==="assign" && args[2]===args[3]) return invalid("The new case owner must differ from the expected current owner.");
+  } else if (token === "mail") {
+    if(action==="directory" && args.slice(1).join(" ").length>80) return invalid("Personnel directory search is limited to 80 characters.");
+    if(["open","read","archive"].includes(action) && !UUID_PATTERN.test(args[1])) return invalid("Message reference must be a UUID.");
+  } else if (token === "dispatch") {
+    if(args.length===0) return {ok:true,token,arguments:Object.freeze([])};
+  }
   if (token === "investigation") {
     if (["create","show","report","lead","task","request","dispatch","progress"].includes(action)) {
       const ids = action === "show" ? args.slice(1,2) : args.slice(1,3);
