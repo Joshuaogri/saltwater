@@ -484,5 +484,5 @@ test("TypeScript command help is catalogue-driven and hides the bingo trigger", 
   assert.match(help,/workspace <id>/);
   assert.match(help,/travel \[start car\|walk/);
   assert.equal(help.includes("bingo"),false);
-  assert.equal(help.split("\\n").length,40);
+  assert.equal(help.split("\\n").length,41);
 });
