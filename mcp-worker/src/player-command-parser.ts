@@ -319,7 +319,8 @@ function validateAdditionalCommand(
 ): PlayerCommandValidationResult | null {
 
   if (token === "academy") {
-    const invalidAcademy = (message: string) => validationFailure("invalid_value", message, suppliedToken);\n    const action = args[0] ?? "overview";
+    const invalidAcademy = (message: string) => validationFailure("invalid_value", message, suppliedToken);
+    const action = args[0] ?? "overview";
     const expected: Record<string, readonly [number, number]> = {
       overview:[0,0], "my-training":[0,0], instructor:[3,3], "graduation-summary":[1,1],
       schools:[0,0], school:[1,1], curriculum:[0,0], skills:[0,1], skill:[1,1],
