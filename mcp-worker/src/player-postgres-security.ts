@@ -92,3 +92,89 @@ export class PostgresPlayerGrantProvider implements PlayerGrantProvider {
     })));
   }
 }
+
+export interface SqlTransactionalExecutor extends SqlExecutor {
+  transaction<T>(operation: (transaction: SqlExecutor) => Promise<T>): Promise<T>;
+}
+export interface IssuedPlayerSession {
+  readonly sessionId: string; readonly principalId: string; readonly credential: string;
+  readonly issuedAt: Date; readonly expiresAt: Date; readonly policyVersion: string;
+}
+function uuid(): string { return crypto.randomUUID(); }
+function opaqueCredential(): string {
+  const bytes=crypto.getRandomValues(new Uint8Array(32));
+  let binary="";
+  for(const byte of bytes) binary+=String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+}
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Game-native session issuance and revocation; transactions are caller-controlled. */
+export class PostgresPlayerSessionLifecycle {
+  constructor(private readonly db: SqlTransactionalExecutor) {}
+
+  async issueInTransaction(tx: SqlExecutor, principalId: string, options: {
+    lifetimeMs?: number; activePersonId?: number | null;
+    authenticationStrength?: "standard" | "strong" | "recovery"; now?: Date;
+  } = {}): Promise<IssuedPlayerSession> {
+    if(!UUID_RE.test(principalId)) throw new TypeError("principal_id must be a UUID");
+    const lifetimeMs=options.lifetimeMs ?? 12*60*60*1000;
+    if(!Number.isFinite(lifetimeMs)||lifetimeMs<=0) throw new RangeError("lifetime must be positive");
+    const strength=options.authenticationStrength ?? "standard";
+    if(!["standard","strong","recovery"].includes(strength)) throw new RangeError("unsupported authentication strength");
+    const issuedAt=options.now ?? new Date();
+    if(!(issuedAt instanceof Date)||!Number.isFinite(issuedAt.getTime())) throw new RangeError("now must be a valid date");
+    const activePersonId=options.activePersonId ?? null;
+    if(activePersonId!==null&&(!Number.isInteger(activePersonId)||activePersonId<=0)) throw new RangeError("active_person_id must be positive");
+    const expiresAt=new Date(issuedAt.getTime()+lifetimeMs);
+    const credential=opaqueCredential();
+    const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(credential)));
+    const sessionId=uuid();
+    const correlationId=uuid();
+
+    const principal=await tx.query<{status:string}>(`
+      SELECT status FROM sw_auth.principal WHERE principal_id=$1 FOR SHARE
+    `,[principalId]);
+    if(principal.rows[0]?.status!=="active") throw new Error("principal is missing or not active");
+    const policy=await tx.query<{policy_version:string}>(`
+      SELECT policy_version FROM sw_auth.policy_version WHERE active=true FOR SHARE
+    `);
+    if(!policy.rows[0]) throw new Error("no active authorization policy");
+    const policyVersion=policy.rows[0].policy_version;
+    await tx.query(`
+      INSERT INTO sw_auth.session
+        (session_id,principal_id,credential_digest,status,issued_at,expires_at,
+         active_person_id,authentication_strength,policy_version,correlation_id)
+      VALUES ($1,$2,$3,'active',$4,$5,$6,$7,$8,$9)
+    `,[sessionId,principalId,digest,issuedAt,expiresAt,activePersonId,strength,policyVersion,correlationId]);
+    return Object.freeze({sessionId,principalId,credential,issuedAt,expiresAt,policyVersion});
+  }
+
+  async issue(principalId: string, options: {
+    lifetimeMs?: number; activePersonId?: number | null;
+    authenticationStrength?: "standard" | "strong" | "recovery"; now?: Date;
+  } = {}): Promise<IssuedPlayerSession> {
+    return this.db.transaction(tx=>this.issueInTransaction(tx,principalId,options));
+  }
+
+  async revokeInTransaction(tx: SqlExecutor, sessionId: string, options: {
+    principalId?: string | null; now?: Date;
+  } = {}): Promise<boolean> {
+    if(!UUID_RE.test(sessionId)) throw new TypeError("session_id must be a UUID");
+    const principalId=options.principalId ?? null;
+    if(principalId!==null&&!UUID_RE.test(principalId)) throw new TypeError("principal_id must be a UUID");
+    const revokedAt=options.now ?? new Date();
+    if(!(revokedAt instanceof Date)||!Number.isFinite(revokedAt.getTime())) throw new RangeError("now must be a valid date");
+    const result=await tx.query<{session_id:string}>(`
+      UPDATE sw_auth.session SET status='revoked',revoked_at=$1
+      WHERE session_id=$2 AND status IN ('active','restricted')
+        AND ($3::uuid IS NULL OR principal_id=$3)
+      RETURNING session_id
+    `,[revokedAt,sessionId,principalId]);
+    return result.rows.length>0;
+  }
+
+  async revoke(sessionId: string, options: {principalId?:string|null;now?:Date} = {}): Promise<boolean> {
+    return this.db.transaction(tx=>this.revokeInTransaction(tx,sessionId,options));
+  }
+}
