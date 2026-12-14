@@ -1,4 +1,4 @@
-"""First batch of reusable NPC action definitions for Saltwater.
+"""Reusable NPC action definitions for Saltwater.
 
 This is a catalogue only. The Simulation Director and owner-domain handlers
 remain responsible for selecting, scheduling and committing real outcomes.
@@ -18,7 +18,7 @@ class NPCActionDefinition:
     outcome_code: str
     follow_up_categories: tuple[str, ...] = ()
 
-# Batch 01: everyday living, employment and business. Definitions are
+# Base batch: everyday living, employment and business. Definitions are
 # intentionally reusable across NPCs; individual circumstances select them.
 _RAW = (
     ("daily","Wake up","resident","has_sleep_period",20,"NPC_DAILY_AWAKE",()),
@@ -41,7 +41,7 @@ _RAW = (
     ("daily","Water household plants","resident","plants_need_water",10,"NPC_HOUSEHOLD_TASK",()),
     ("daily","Feed a household pet","resident","pet_in_household",5,"NPC_PET_CARED_FOR",()),
     ("daily","Care for a sick household member","resident","dependent_needs_care",40,"NPC_CARE_PROVIDED",("health",)),
-    ("work","Commute to workplace","employed","shift_due",30,"NPC_COMMUTE_STARTED",("transport",)),
+    ("employment","Commute to workplace","employed","shift_due",30,"NPC_COMMUTE_STARTED",("transport",)),
     ("work","Clock in for shift","employed","at_workplace_and_shift_due",2,"NPC_SHIFT_STARTED",()),
     ("work","Perform assigned duties","employed","shift_active",60,"NPC_WORK_PERFORMED",()),
     ("work","Take scheduled break","employed","break_due",15,"NPC_WORK_BREAK",()),
@@ -143,6 +143,39 @@ _RAW = (
     ("social", "Offer help to a neighbour", "resident", "neighbour_needs_help", 20, "NPC_NEIGHBOUR_ASSISTANCE", []),
 )
 
+
+# Deterministic expansion: the original 120 IDs remain unchanged. These
+# curated task/context combinations supply the remaining 1,880 distinct types.
+_EXPANSION_SPECS = [["daily",130,"resident",["Prepare a meal","Maintain personal hygiene","Organise household supplies","Complete a domestic chore","Care for a household pet","Maintain personal belongings","Manage a daily routine","Rest and recover","Maintain the home","Prepare for the next day","Attend to personal errands","Manage household waste","Maintain home safety"],["before the morning commute","during a weekday morning","during a weekday evening","at the weekend","while another household member is away","while caring for dependants","after returning home","before visitors arrive","during a quiet afternoon","when supplies are running low"]],["employment",160,"employed",["Start a work assignment","Complete a work task","Coordinate with a colleague","Consult a supervisor","Maintain work equipment","Record work progress","Handle a work request","Attend workplace training","Manage a work schedule","Complete a handover","Resolve a workplace problem","Support a new colleague","Review work quality","Prepare a work area","Respond to a customer request","Close a work assignment"],["at the start of a shift","during a normal shift","during a busy period","during a quiet period","before a scheduled break","after a supervisor instruction","when a deadline approaches","during a staff shortage","at the end of a shift","during an approved overtime period"]],["business",140,"business_operator",["Check business inventory","Manage a supplier order","Prepare a customer sale","Maintain business premises","Review business accounts","Manage employee attendance","Resolve a customer issue","Maintain business equipment","Prepare a business report","Manage a business delivery","Review daily trading","Arrange business maintenance","Update business records","Plan business staffing"],["before opening","during morning trading","during peak trading","during afternoon trading","before closing","after a supplier delay","when stock is low","when customer demand rises","during a scheduled inspection","at the end of the trading day"]],["shopping",105,"resident",["Buy fresh food","Purchase household goods","Purchase clothing","Obtain personal care products","Use a financial service","Collect a purchased item","Arrange a household service","Compare available products","Return an unsuitable item","Pay for a local service","Collect a prescription","Purchase work supplies","Purchase school supplies","Use a repair service","Arrange a delivery collection"],["at a neighbourhood shop","at a town market","at a shopping centre","from a local specialist","during a weekday","at the weekend","before a household event"]],["social",165,"resident",["Contact a friend","Visit a relative","Meet a neighbour","Attend a social event","Maintain a friendship","Build a new friendship","Resolve a disagreement","Offer emotional support","Arrange a group activity","Celebrate a personal occasion","Join a social group","Host a visitor","Attend a community gathering","Reconnect with an old contact","Spend time with a companion"],["after work","during a free afternoon","at the weekend","during a public holiday","after receiving an invitation","when a friend requests support","during a family celebration","after a period without contact","when a neighbour needs help","during a local event","on an agreed evening"]],["family",130,"resident",["Care for a child","Support an older relative","Prepare a family meal","Help with school preparation","Coordinate family schedules","Attend a family appointment","Support a dependent relative","Resolve a household disagreement","Arrange family transport","Maintain a family home","Share household responsibilities","Visit an extended relative","Organise a family celebration"],["before the school day","after school","during the evening","at the weekend","when a family member is unwell","during a school holiday","before a family appointment","when another caregiver is unavailable","during a family celebration","when household duties are shared"]],["education",85,"student",["Attend a lesson","Complete an assignment","Revise course material","Practise a learned skill","Consult a teacher","Attend a tutorial","Complete a practical exercise","Prepare for an examination","Participate in a group project","Use a learning resource","Submit coursework","Attend a careers session","Review academic progress","Register for learning","Support a fellow student","Conduct supervised research","Attend an academic meeting"],["during the morning timetable","during the afternoon timetable","after scheduled classes","during examination preparation","during a supervised study period"]],["transport",125,"resident",["Travel by foot","Travel by private vehicle","Use public transport","Arrange a taxi journey","Cycle to a destination","Transfer between services","Plan a journey","Respond to a travel delay","Maintain a personal vehicle","Collect a vehicle","Transport household goods","Complete a delivery journey","Use a transport terminal","Report a travel obstruction","Arrange accessible transport","Travel to an appointment","Travel to work","Travel to education","Travel to a public service","Travel to a leisure venue","Travel to a business meeting","Travel between city districts","Use a parking facility","Refuel a vehicle","Charge an electric vehicle"],["on a normal weekday","during the morning peak","during the evening peak","during a weekend journey","when the preferred route is unavailable"]],["recreation",140,"resident",["Play a recreational sport","Exercise for leisure","Visit a public park","Attend a cultural performance","Visit a museum or gallery","Read for pleasure","Play a board game","Pursue a creative hobby","Attend a community class","Watch a sporting event","Participate in a local club","Visit a leisure facility","Take a recreational walk","Spend time outdoors"],["during a free morning","during a free afternoon","after work","at the weekend","during a public holiday","with friends","with household members","at a scheduled event","during school holidays","when a preferred venue is open"]],["health",120,"resident",["Attend a medical appointment","Consult a healthcare professional","Collect prescribed medicine","Attend a health screening","Follow a treatment plan","Complete a rehabilitation exercise","Attend a dental appointment","Seek urgent medical assistance","Arrange a follow-up visit","Monitor a health concern","Attend a wellbeing session","Rest while unwell","Support another person's care","Attend a vaccination appointment","Request health advice"],["when an appointment is due","after receiving a referral","during a routine check-up","when symptoms worsen","during a recovery period","when a prescription is ready","after a treatment review","when a care provider requests follow-up"]],["crime",180,"resident",["Steal unattended property","Attempt a shop theft","Commit a burglary","Damage public property","Damage private property","Commit a vehicle-related offence","Trespass on restricted premises","Commit a fraud offence","Attempt an online deception","Threaten another person","Assault another person","Harass a neighbour","Breach a public order","Possess prohibited stolen goods","Handle suspected stolen property","Conceal evidence of wrongdoing","Flee after an offence","Report or disclose an offence"],["at a residential location","at a retail premises","at a transport location","in a public place","near a commercial property","during a busy period","during a quiet period","after a dispute","as part of an opportunistic incident","after planning the act"]],["police",180,"police_officer",["Conduct a foot patrol","Conduct a vehicle patrol","Attend a dispatched incident","Speak with a reporting person","Interview a witness","Conduct a lawful stop","Search under lawful authority","Make an arrest when grounds exist","Secure an incident scene","Preserve potential evidence","Complete an incident report","Conduct a safeguarding check","Assist a vulnerable person","Manage a public gathering","Enforce a traffic regulation","Conduct a welfare visit","Brief a supervisor","Hand over an outstanding task"],["during a day shift","during an evening shift","during a night shift","during a weekend shift","in a residential area","in a commercial area","near a transport hub","during a planned operation","after a dispatch instruction","during a supervisor-directed task"]],["justice",80,"justice_official",["Register a case file","Review a charging referral","Prepare a court bundle","Schedule a hearing","Serve a court notice","Review bail conditions","Record a court decision","Prepare a prosecution brief","Prepare a defence submission","Conduct a case conference","Review custody documentation","Record a judicial direction","Arrange witness attendance","Process a court order","Update a case outcome","Refer a case for further review"],["when a new referral arrives","before a scheduled hearing","after a court direction","during routine case administration","when a deadline is approaching"]],["civic",60,"resident",["Attend a community meeting","Submit a civic complaint","Report damaged public infrastructure","Participate in a local consultation","Volunteer for a public project","Register for a civic service","Attend a public information session","Submit a local service request","Participate in a neighbourhood clean-up","Report a public safety concern","Attend a residents association meeting","Provide feedback on a public service"],["in the local neighbourhood","during a scheduled public meeting","when a public notice is issued","during a community project","after observing a local problem"]],["emergency",80,"resident",["Call emergency services","Report a fire","Report a medical emergency","Report a road collision","Evacuate a building","Follow an official safety instruction","Assist an injured person","Provide information to responders","Seek shelter during a hazard","Report a missing person","Respond to a utility failure","Support an emergency evacuation","Warn nearby people","Attend an emergency reception point","Request emergency welfare support","Report a dangerous obstruction"],["after observing immediate danger","when an official alert is received","during a local incident","when a household member is affected","when emergency responders request help"]]]
+
+def _slug(value: str) -> str:
+    return "".join(character if character.isalnum() else "_" for character in value.upper()).strip("_")
+
+def _build_expansion():
+    rows = []
+    for category, target, role, tasks, contexts in _EXPANSION_SPECS:
+        needed = target - sum(1 for item in _RAW if item[0] == category or (category == "employment" and item[0] == "work"))
+        if needed < 0:
+            raise RuntimeError(f"base catalogue exceeds target for {category}")
+        made = 0
+        for task in tasks:
+            for context in contexts:
+                if made >= needed:
+                    break
+                name = f"{task} — {context}"
+                prereq = f"{_slug(category)}_{_slug(task)}_{_slug(context)}_eligible"
+                outcome = f"NPC_{_slug(category)}_{_slug(task)}_{_slug(context)}"
+                rows.append((category, name, role, prereq, 10 + (made % 55), outcome, ()))
+                made += 1
+            if made >= needed:
+                break
+        if made != needed:
+            raise RuntimeError(f"insufficient task/context combinations for {category}: {made}/{needed}")
+    return tuple(rows)
+
+_EXPANSION_ROWS = _build_expansion()
+_ALL_ROWS = _RAW + _EXPANSION_ROWS
+
 NPC_ACTIONS = tuple(
     NPCActionDefinition(
         action_id=f"NPC-ACT-{index:04d}",
@@ -152,14 +185,14 @@ NPC_ACTIONS = tuple(
         prerequisites=(row[3],),
         duration_ticks=row[4],
         outcome_code=row[5],
-        follow_up_categories=row[6],
+        follow_up_categories=tuple(row[6]),
     )
-    for index, row in enumerate(_RAW, 1)
+    for index, row in enumerate(_ALL_ROWS, 1)
 )
 NPC_ACTION_BY_ID = {action.action_id: action for action in NPC_ACTIONS}
 
-if len(NPC_ACTIONS) != 120 or len(NPC_ACTION_BY_ID) != 120:
-    raise RuntimeError("NPC action batch 01 must contain 120 unique actions")
+if len(NPC_ACTIONS) != 2000 or len(NPC_ACTION_BY_ID) != 2000:
+    raise RuntimeError("NPC action catalogue must contain 2,000 unique actions")
 if any(action.duration_ticks <= 0 for action in NPC_ACTIONS):
     raise RuntimeError("NPC action durations must be positive")
 if len({action.name.casefold() for action in NPC_ACTIONS}) != len(NPC_ACTIONS):
