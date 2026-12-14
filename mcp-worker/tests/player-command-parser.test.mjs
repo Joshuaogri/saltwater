@@ -94,3 +94,24 @@ test("reference parity: finance and HR integer fields follow Python int semantic
   assert.equal(validatePlayerCommandArguments("hr",["roster","EMP-1","+0"]).ok,true);
   assert.equal(validatePlayerCommandArguments("hr",["leave","L-1","EMP-1","annual","APPROVED","+1","+2","AUTH-1","POL-1","reason"]).ok,true);
 });
+
+test("reference parity: evidence, forensics and arrest validation", () => {
+  assert.equal(validatePlayerCommandArguments("evidence",["register","EX-1","BIOLOGICAL","SRC-1","SCENE-1","CASE-1","sealed swab"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("evidence",["register","EX-1","","SRC-1","-","-","description"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("forensics",["status","FX-1","COMPLETED","P-1","METHOD-1","reviewed"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("forensics",["status","FX-1","UNKNOWN","P-1","METHOD-1","reviewed"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("arrest",["decide","AR-1","AUTHORISED","DEC-1","lawful grounds"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("arrest",["decide","AR-1","MAYBE","DEC-1","reason"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("arrest",["warrant","W-1","CASE-1","PERSON-1","PERSON","SCOPE-1,,SCOPE-2","AUTH-1","EXP-1"]).ok,false);
+});
+
+test("reference parity: custody, legal and court decision constraints", () => {
+  assert.equal(validatePlayerCommandArguments("custody",["check","C-1","CHK-1","COMPLETED","welfare check"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("custody",["check","C-1","CHK-1","MISSED","welfare check"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("legal",["decide","LR-1","CHARGE","DEC-1","CHG-1","charge supported"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("legal",["decide","LR-1","CHARGE","DEC-1","-","charge supported"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("court",["order","PR-1","ORD-1","SENTENCE","SENT-1","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("court",["order","PR-1","ORD-1","SENTENCE","-","reason"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("court",["verdict","PR-1","GUILTY","DEC-1","reason"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("court",["verdict","PR-1","MAYBE","DEC-1","reason"]).ok,false);
+});
