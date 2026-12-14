@@ -5,7 +5,7 @@ export interface PlayerProfile {
   readonly displayName: string;
   readonly officerPersonId: number;
   readonly careerId: string | null;
-  readonly careerStage: string;
+  readonly careerStage: "not_started" | "recruit" | "serving" | "former";
 }
 export interface ResolvedPlayerContext {
   readonly profile: PlayerProfile;
