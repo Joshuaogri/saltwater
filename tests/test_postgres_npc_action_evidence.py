@@ -64,6 +64,38 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
     def setUp(self):
         self.subject = NPCActionSubject("person:42", "resident", ("employed",))
 
+    def test_reads_active_employment_contract_as_authoritative_evidence(self):
+        connection = FakeConnection([("EMP-42",)])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider()
+        )
+        facts = tuple(reader(self.subject, 100, "employment_active"))
+        self.assertEqual(len(facts), 1)
+        self.assertTrue(facts[0].value)
+        self.assertEqual(facts[0].source_ref, "bp33:employment:EMP-42")
+        self.assertEqual(facts[0].observed_tick, 100)
+        self.assertIn("sw_hr.employment", connection.cursor_instance.statement)
+        self.assertIn("employment_status='active'", connection.cursor_instance.statement)
+        self.assertEqual(connection.cursor_instance.params, (42, 100, 100))
+
+    def test_inactive_employment_returns_authoritative_false(self):
+        connection = FakeConnection([])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider()
+        )
+        facts = tuple(reader(self.subject, 100, "employment_active"))
+        self.assertEqual(len(facts), 1)
+        self.assertFalse(facts[0].value)
+        self.assertIn("bp33:employment-status:person:42", facts[0].source_ref)
+
+    def test_multiple_active_employment_records_are_ambiguous(self):
+        connection = FakeConnection([("EMP-1",), ("EMP-2",)])
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider()
+        )
+        facts = tuple(reader(self.subject, 100, "employment_active"))
+        self.assertEqual(len(facts), 2)
+
     def test_reads_current_bp33_roster_and_confirms_active_scheduled_shift(self):
         connection = FakeConnection([("SHIFT-42", 1, 540, 1020)])
         reader = PostgresNPCActionEvidenceReader(
