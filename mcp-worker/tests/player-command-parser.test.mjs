@@ -11,6 +11,7 @@ import { AuthorizedPlayerCommandGateway } from "../.test-build/player-command-ga
 import { PlayerCommandRuntime } from "../.test-build/player-command-runtime.js";
 import { WorkspaceNavigation, renderWorkspaceCatalogue, renderHome } from "../.test-build/player-workspace.js";
 import { renderCommandHelp } from "../.test-build/player-command-help.js";
+import { PlayerCommandInterface } from "../.test-build/player-command-interface.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -485,4 +486,46 @@ test("TypeScript command help is catalogue-driven and hides the bingo trigger", 
   assert.match(help,/travel \[start car\|walk/);
   assert.equal(help.includes("bingo"),false);
   assert.equal(help.split("\n").length,41);
+});
+
+test("TypeScript player interface handles help, profile, workspace and runtime status", async () => {
+  const state={lifecycle:"ready",playerPresent:false,worldTick:5,calendarDay:2,minuteOfDay:90};
+  const kernel={status:async()=>({...state}),transition:async(target,present)=>{state.lifecycle=target;state.playerPresent=present;return {...state};}};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:null,careerId:null,careerStage:"not_started"});
+  assert.match((await ui.execute("help")).message,/Saltwater commands/);
+  assert.match((await ui.execute("profile")).message,/Officer person ID: not assigned/);
+  assert.match((await ui.execute("status")).message,/Calendar: day 2, minute 90/);
+  assert.match((await ui.execute("home")).message,/World tick: 5/);
+  await ui.execute("workspace operations");
+  assert.match((await ui.execute("where")).message,/operations/);
+  await ui.execute("back");
+  assert.match((await ui.execute("where")).message,/home/);
+});
+test("TypeScript player interface preserves lifecycle transition behaviour", async () => {
+  const state={lifecycle:"stopped",playerPresent:false,worldTick:21,calendarDay:1,minuteOfDay:0};
+  const kernel={status:async()=>({...state}),transition:async(target,present)=>{state.lifecycle=target;state.playerPresent=present;return {...state};}};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:1,careerId:null,careerStage:"not_started"});
+  assert.match((await ui.execute("start")).message,/world tick 21/);
+  assert.equal(state.lifecycle,"running");
+  assert.equal(state.playerPresent,true);
+  assert.equal((await ui.execute("pause")).message,"Simulation paused. World time is frozen.");
+  assert.match((await ui.execute("start")).message,/Use resume/);
+  assert.match((await ui.execute("resume")).message,/resumed/);
+  const quit=await ui.execute("quit");
+  assert.equal(quit.quitRequested,true);
+  assert.equal(state.lifecycle,"stopped");
+  assert.equal(state.playerPresent,false);
+});
+test("TypeScript player interface delegates recruitment and hidden-truth services", async () => {
+  const kernel={status:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0}),
+    transition:async()=>({lifecycle:"ready",playerPresent:false,worldTick:0,calendarDay:0,minuteOfDay:0})};
+  const calls=[];
+  const recruitment={requestIntake:async(...args)=>{calls.push(args);return "INTAKE-1";},
+    status:async()=>[{intakeStatus:"pending",requestedTick:3,careerId:null}]};
+  const ui=new PlayerCommandInterface(kernel,{playerId:"player-1",displayName:"Player",officerPersonId:null,careerId:null,careerStage:"not_started"},
+    recruitment,async playerId=>`Truth for ${playerId}`);
+  assert.match((await ui.execute("recruit")).message,/INTAKE-1 is pending/);
+  assert.equal(calls[0][2],"recruit-request:player-1");
+  assert.match((await ui.execute("career")).message,/appointment outcome is pending/);
+  assert.equal((await ui.execute("bingo")).message,"Truth for player-1");
 });
