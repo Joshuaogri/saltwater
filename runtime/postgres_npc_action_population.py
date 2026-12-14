@@ -57,13 +57,14 @@ class PostgresNPCActionPopulationReader:
                         LEFT JOIN sw_police.personnel pe
                           ON pe.person_id=p.person_id AND pe.service_status='active'
                         WHERE ps.life_status=1 AND ps.scope_status=1
+                          AND ps.effective_tick<=%s
                           AND NOT EXISTS (
                             SELECT 1 FROM sw_player.identity_binding b
                             WHERE b.person_id=p.person_id
                           )
                         ORDER BY p.person_id
                         """,
-                        (world_tick, world_tick),
+                        (world_tick, world_tick, world_tick),
                     )
                     rows = cur.fetchall()
             subjects = []
