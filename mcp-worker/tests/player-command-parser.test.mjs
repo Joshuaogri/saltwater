@@ -41,3 +41,30 @@ test("travel validates UUIDs and supported modes", () => {
   assert.equal(validatePlayerCommandArguments("travel",["continue",id]).ok,true);
   assert.equal(validatePlayerCommandArguments("travel",["continue","not-a-uuid"]).ok,false);
 });
+
+test("reference parity: Academy month and score boundaries", () => {
+  assert.equal(validatePlayerCommandArguments("academy",["npc-cycle","2"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("academy",["npc-cycle","month-two"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("academy",["calendar","12"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("academy",["calendar","0"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("academy",["exercise","RANGE","EX-1","100","notes"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("academy",["fitness-session","P-1","FIT-1","101"]).ok,false);
+});
+test("reference parity: flexible mail directory and nonblank send fields", () => {
+  assert.equal(validatePlayerCommandArguments("mail",["directory","officer","smith"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("mail",["directory","x".repeat(81)]).ok,false);
+  assert.equal(validatePlayerCommandArguments("mail",["send","P-1","","message"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("mail",["send","P-1","Subject","Message"]).ok,true);
+});
+test("reference parity: dispatch validates action, ID and blank values", () => {
+  assert.equal(validatePlayerCommandArguments("dispatch",[]).ok,true);
+  assert.equal(validatePlayerCommandArguments("dispatch",["assign","INC-1"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("dispatch",["assign",""]).ok,false);
+  assert.equal(validatePlayerCommandArguments("dispatch",["unknown","ID"]).ok,false);
+  assert.equal(validatePlayerCommandArguments("dispatch",["assign","ID","extra"]).ok,false);
+});
+test("reference parity: case assignment requires all fields", () => {
+  assert.equal(validatePlayerCommandArguments("case",["show","CASE-1"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("case",["assign","CASE-1","-","OWNER-2","reason","SRC-1","KEY-1"]).ok,true);
+  assert.equal(validatePlayerCommandArguments("case",["assign","CASE-1","","OWNER-2","reason","SRC-1","KEY-1"]).ok,false);
+});

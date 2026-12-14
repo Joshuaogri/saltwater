@@ -341,10 +341,12 @@ function validateAdditionalCommand(
     const supplied=args.length-1;
     if(supplied<bounds[0] || supplied>bounds[1]) return validationFailure("invalid_argument_count", "Incorrect argument count for academy "+action+".", suppliedToken);
     if(args.slice(1).some(v=>!v.trim())) return invalidAcademy("Academy command values cannot be blank.");
-    const scoreIndexes=action==="honours-assess"?[2,3]:action==="exercise"||action==="fitness-session"||action==="recruit-practical"?[3]:[];
-    if(scoreIndexes.some(i=>!Array.from({length:101},(_,n)=>String(n)).includes(args[i]))) return invalidAcademy(action==="recruit-practical"?"Practical score must be a whole number from 0 to 100.":"Assessment scores must be whole numbers from 0 to 100.");
+    const scores=Array.from({length:101},(_,n)=>String(n));
+    if((action==="exercise"||action==="fitness-session") && !scores.includes(args[3])) return invalidAcademy("Exercise score must be a whole number from 0 to 100.");
+    if(action==="recruit-practical" && !scores.includes(args[3])) return invalidAcademy("Practical score must be a whole number from 0 to 100.");
+    if(action==="honours-assess" && (![2,3].every(i=>scores.includes(args[i])))) return invalidAcademy("Assessment scores must be whole numbers from 0 to 100.");
     if(action==="recruit-month" && !["1","2","3","4","5","6"].includes(args[2])) return invalidAcademy("Advance between 1 and 6 whole programme months.");
-    if((action==="npc-cycle"||action==="calendar") && (!/^\\d+$/.test(args[1]) || Number(args[1])<1)) return invalidAcademy(action==="npc-cycle"?"NPC cycle month must be a positive whole number.":"Academy calendar month must be a positive whole number.");
+    if((action==="npc-cycle"||action==="calendar") && (!/^\d+$/.test(args[1]) || Number(args[1])<1)) return invalidAcademy(action==="npc-cycle"?"NPC cycle month must be a positive whole number.":"Academy calendar month must be a positive whole number.");
     if(action==="obligation-result" && !["PASS","FAIL","DEFERRED"].includes(args[3])) return invalidAcademy("Outcome must be PASS, FAIL or DEFERRED.");
     if(action==="honours-refer" && !["MERIT","DISTINGUISHED_SERVICE","BRAVERY","LIFESAVING","COMMENDATION","TEAMWORK"].includes(args[4])) return invalidAcademy("Unsupported honours award class.");
     return {ok:true,token,arguments:Object.freeze([...args])};
@@ -441,12 +443,20 @@ function validateAdditionalCommand(
       for(const entry of args[5].split(",")){const p=entry.split(":");if(p.length!==3||!p[0].trim()||!/^\d+$/.test(p[1])||!/^\d+$/.test(p[2])) return invalid("Journal lines require an account and non-negative integer debit and credit values.");}
     }
   } else if (token === "case") {
+    if(action==="assign" && (args.length!==7 || blank(args.slice(1)))) return validationFailure("invalid_argument_count", 'Use case assign <case-id> <expected-owner-ref|-> <new-owner-ref> "reason" <source-ref> <idempotency-key>.', suppliedToken);
     if(action==="assign" && args[2]===args[3]) return invalid("The new case owner must differ from the expected current owner.");
   } else if (token === "mail") {
-    if(action==="directory" && args.slice(1).join(" ").length>80) return invalid("Personnel directory search is limited to 80 characters.");
+    if(action==="directory") {
+      if(args.slice(1).join(" ").length>80) return invalid("Personnel directory search is limited to 80 characters.");
+      return {ok:true,token,arguments:Object.freeze([...args])};
+    }
+    if(action==="send" && (args.length!==4 || blank(args.slice(1)))) return validationFailure("invalid_argument_count", 'Use mail send <person-ref> "subject" "message".', suppliedToken);
     if(["open","read","archive"].includes(action) && !UUID_PATTERN.test(args[1])) return invalid("Message reference must be a UUID.");
   } else if (token === "dispatch") {
     if(args.length===0) return {ok:true,token,arguments:Object.freeze([])};
+    const validActions=new Set(["assign","arrive","begin","finish","clear","stand_down","available","issue","acknowledge","mobilise","start","complete","cancel","refuse","reassign"]);
+    if(args.length!==2 || !validActions.has(action) || !args[1].trim()) return validationFailure("invalid_argument_count", "Use dispatch assign <incident-id> or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>.", suppliedToken);
+    return {ok:true,token,arguments:Object.freeze([...args])};
   }
   if (token === "investigation") {
     if (["create","show","report","lead","task","request","dispatch","progress"].includes(action)) {
