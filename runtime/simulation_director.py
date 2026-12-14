@@ -35,6 +35,7 @@ class DirectorCycleResult:
     academy_recruitment_supervision_result: object | None = None
     civilian_employment_supervision_result: object | None = None
     civilian_roster_supervision_result: object | None = None
+    npc_action_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -65,6 +66,7 @@ class SimulationDirector:
         academy_recruitment_supervisor: object | None = None,
         civilian_employment_supervisor: object | None = None,
         civilian_roster_supervisor: object | None = None,
+        npc_action_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
@@ -115,6 +117,11 @@ class SimulationDirector:
                 "civilian_roster_supervisor must provide run_cycle(world_tick=...)"
             )
         self.civilian_roster_supervisor = civilian_roster_supervisor
+        if npc_action_supervisor is not None and not callable(getattr(npc_action_supervisor, "run_cycle", None)):
+            raise SimulationDirectorError("npc_action_supervisor must provide run_cycle(world_tick=...)")
+        if npc_action_supervisor is not None and getattr(npc_action_supervisor, "event_engine", None) is not event_engine:
+            raise SimulationDirectorError("NPC action supervisor must use the Director's canonical event engine")
+        self.npc_action_supervisor = npc_action_supervisor
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
@@ -445,6 +452,18 @@ class SimulationDirector:
                 )
             )
 
+        npc_action_supervision_result = None
+        if self.npc_action_supervisor is not None:
+            self.game_access_policy.require(
+                self.director_actor,
+                action="npc.act",
+                resource="npc/simulation/action_selection",
+                purpose="simulation_cycle",
+            )
+            npc_action_supervision_result = self.npc_action_supervisor.run_cycle(
+                world_tick=state.world_tick
+            )
+
         event_results = []
         schedules_dispatched = 0
         schedule_results = []
@@ -485,4 +504,5 @@ class SimulationDirector:
             academy_recruitment_supervision_result=academy_recruitment_supervision_result,
             civilian_employment_supervision_result=civilian_employment_supervision_result,
             civilian_roster_supervision_result=civilian_roster_supervision_result,
+            npc_action_supervision_result=npc_action_supervision_result,
         )
