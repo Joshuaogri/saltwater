@@ -43,7 +43,7 @@ KNOWN_REQUIREMENTS = frozenset({
     "home_needs_cleaning", "laundry_due", "hygiene_need_high",
     "morning_or_evening", "awake", "free_time_and_fatigue",
     "safe_route_available", "rubbish_due", "plants_need_water",
-    "pet_in_household", "dependent_needs_care", "shift_due",
+    "pet_in_household", "dependent_needs_care", "employment_active", "shift_due",
     "at_workplace_and_shift_due", "shift_active", "break_due",
     "meal_break_due", "break_complete", "work_problem_present",
     "meeting_scheduled", "training_due", "report_due", "hazard_observed",
