@@ -85,8 +85,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         for _ in range(action.duration_ticks):
             self.kernel.advance_tick()
         result = self.engine.dispatch_one()
-        self.assertEqual(result.status, "failed")
-        self.assertEqual(result.error_code, "npc_action_role_changed")
+        self.assertEqual(result.status, "quarantined")
+        self.assertEqual(self.store.inspect(queued.event_ids[0])["error_code"], "npc_action_role_changed")
         self.assertEqual(self.executed, [])
 
     def test_failed_prerequisite_prevents_action_intake(self):
@@ -113,8 +113,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         for _ in range(action.duration_ticks):
             self.kernel.advance_tick()
         result = self.engine.dispatch_one()
-        self.assertEqual(result.status, "failed")
-        self.assertEqual(result.error_code, "npc_action_prerequisite_changed")
+        self.assertEqual(result.status, "quarantined")
+        self.assertEqual(self.store.inspect(queued.event_ids[0])["error_code"], "npc_action_prerequisite_changed")
         self.assertEqual(self.executed, [])
 
     def test_per_cycle_npc_budget_is_enforced(self):
