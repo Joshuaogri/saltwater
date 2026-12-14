@@ -60,7 +60,7 @@ export class PostgresPlayerContextResolver {
     const careerId=row.career_id===null?null:String(row.career_id);
     const careerStage=careerId===null?"not_started":
       (row.career_status==="ended"||row.service_status==="separated"?"former":row.career_stage);
-    if(typeof careerStage!=="string"||!careerStage) {
+    if(typeof careerStage!=="string"||!["not_started","recruit","serving","former"].includes(careerStage)) {
       throw new PlayerContextError("authoritative player profile is inconsistent");
     }
     return Object.freeze({
