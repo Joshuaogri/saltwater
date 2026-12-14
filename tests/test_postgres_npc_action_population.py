@@ -59,7 +59,8 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(reader.last_summary.employed_people, 1)
         self.assertIn("ps.life_status=1 AND ps.scope_status=1", connection.cursor_instance.statement)
         self.assertIn("sw_player.identity_binding", connection.cursor_instance.statement)
-        self.assertEqual(connection.cursor_instance.params, (25, 25))
+        self.assertIn("ps.effective_tick<=%s", connection.cursor_instance.statement)
+        self.assertEqual(connection.cursor_instance.params, (25, 25, 25))
 
     def test_rejects_invalid_world_tick(self):
         reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
