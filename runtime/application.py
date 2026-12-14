@@ -76,6 +76,7 @@ from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPCActionDefinition
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
+from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
@@ -525,6 +526,19 @@ def create_postgres_player_application(
         raise ValueError("supply either a prerequisite checker or an evidence reader, not both")
     if npc_action_evidence_reader is not None and not callable(npc_action_evidence_reader):
         raise TypeError("npc_action_evidence_reader must be a trusted authoritative evidence reader")
+    if (
+        npc_action_executor is not None
+        and npc_action_prerequisite_check is None
+        and npc_action_evidence_reader is None
+    ):
+        # The first built-in evidence adapter is deliberately narrow: it reads
+        # only BP33's explicit weekly shifts and BP37's active calendar.
+        # All other action requirements remain blocked until their owner-domain
+        # evidence adapters are connected.
+        npc_action_evidence_reader = PostgresNPCActionEvidenceReader(
+            civilian_employment_read_connect or connect,
+            PostgresTemporalConfigurationStore(connect),
+        )
     prerequisite_check = (
         EvidenceBackedNPCPrerequisiteEvaluator(npc_action_evidence_reader).check
         if npc_action_evidence_reader is not None else npc_action_prerequisite_check
