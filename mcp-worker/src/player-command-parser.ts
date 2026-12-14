@@ -313,8 +313,11 @@ function validateAdditionalCommand(
 ): PlayerCommandValidationResult | null {
   const counts = ACTION_COUNTS[token];
   if (!counts) return null;
-  const action = args[0] ?? "";
-  if (token === "chief" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };\n  if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };\n  const count = counts[action];
+  const action = args[0] ?? (token === "chief" ? "status" : token === "mail" ? "inbox" : "");
+  if (token === "chief" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };
+  if (token === "dispatch" && args.length === 0) return { ok: true, token, arguments: Object.freeze([]) };
+  if (token === "mail" && args.length === 0 && action === "inbox") return { ok: true, token, arguments: Object.freeze([]) };
+  const count = counts[action];
   if (count === undefined) {
     const actions = Object.keys(counts).join("|");
     return validationFailure("invalid_value", `Use ${token} ${actions}.`, suppliedToken);
