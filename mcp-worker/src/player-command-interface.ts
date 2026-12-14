@@ -30,7 +30,7 @@ export interface RecruitmentPort {
   requestIntake(playerId: string, displayName: string, idempotencyKey: string): string | Promise<string>;
   status(playerId: string): readonly RecruitmentStatus[] | Promise<readonly RecruitmentStatus[]>;
 }
-export type PlayerDomainHandler = (args: readonly string[]) => PlayerCommandResult | Promise<PlayerCommandResult>;
+export type PlayerDomainHandler = (args: readonly string[], context: PlayerCommandInterface) => PlayerCommandResult | Promise<PlayerCommandResult>;
 const result=(ok:boolean,message:string,quitRequested=false):PlayerCommandResult=>Object.freeze({ok,message,...(quitRequested?{quitRequested:true}:{})});
 
 /** Initial TypeScript port of the text-first player interface's core commands. */
@@ -87,7 +87,7 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
         case "bingo": return await this.bingo();
         default: {
           const handler=this.domainHandlers.get(token);
-          return handler?await handler(args):result(false,"Command unavailable.");
+          return handler?await handler(args,this):result(false,"Command unavailable.");
         }
       }
     } catch {
@@ -135,7 +135,7 @@ export class PlayerCommandInterface implements PlayerCommandExecutor {
     const action=args[0]??"status";
     if(!["status","accept","reject"].includes(action)) {
       const handler=this.domainHandlers.get("chief");
-      return handler?await handler(args):result(false,"Chief succession service is not connected.");
+      return handler?await handler(args,this):result(false,"Chief succession service is not connected.");
     }
     if(!this.chiefRenewal) return result(false,"Chief renewal service is not connected.");
     try {
