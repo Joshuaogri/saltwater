@@ -17,6 +17,7 @@ import { HyperdriveSqlExecutor } from "../.test-build/hyperdrive-database.js";
 import { PostgresRecruitmentService, RecruitmentError } from "../.test-build/player-recruitment.js";
 import { PostgresPlayerChiefRenewalService, ChiefRenewalDecisionError } from "../.test-build/player-chief-renewal.js";
 import { FOUNDATIONAL_CANON, validateFoundationalCanon } from "../.test-build/player-foundations.js";
+import { PostgresPlayerActivationService, PlayerActivationError } from "../.test-build/player-activation.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -729,4 +730,38 @@ test("TypeScript BP01 foundational canon preserves Saltwater population and sing
   assert.doesNotThrow(()=>validateFoundationalCanon());
   assert.throws(()=>validateFoundationalCanon({...FOUNDATIONAL_CANON,playableCityCount:2}),/exactly one playable city/);
   assert.throws(()=>validateFoundationalCanon({...FOUNDATIONAL_CANON,openingPopulation:9000}),/cohorts do not reconcile/);
+});
+
+test("PostgreSQL player activation binds accepted identity and issues session in one transaction", async () => {
+  const calls=[];
+  const tx={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("bind_accepted_identity")) return {rows:[{person_id:77}]};
+    if(sql.includes("SELECT status FROM sw_auth.principal")) return {rows:[{status:"active"}]};
+    if(sql.includes("SELECT policy_version")) return {rows:[{policy_version:"policy-1"}]};
+    return {rows:[]};
+  }};
+  let transactions=0;
+  const db={query:tx.query,transaction:async operation=>{transactions++;return operation(tx);}};
+  const activated=await new PostgresPlayerActivationService(db).activate(
+    "123e4567-e89b-12d3-a456-426614174000","123e4567-e89b-12d3-a456-426614174001",
+    {activePersonId:77,authenticationStrength:"strong",now:new Date("2026-12-01T00:00:00Z")}
+  );
+  assert.equal(activated.personId,77);
+  assert.equal(activated.session.policyVersion,"policy-1");
+  assert.equal(transactions,1);
+  assert.equal(calls[0].sql.includes("bind_accepted_identity"),true);
+  assert.equal(calls.some(x=>x.sql.includes("INSERT INTO sw_auth.session")),true);
+});
+test("PostgreSQL player activation rolls back when identity binding is absent", async () => {
+  let committed=false,rolledBack=false;
+  const db={query:async()=>({rows:[]}),transaction:async operation=>{
+    try {const value=await operation({query:async()=>({rows:[]})});committed=true;return value;}
+    catch(error){rolledBack=true;throw error;}
+  }};
+  await assert.rejects(new PostgresPlayerActivationService(db).activate(
+    "123e4567-e89b-12d3-a456-426614174000","123e4567-e89b-12d3-a456-426614174001"
+  ),PlayerActivationError);
+  assert.equal(committed,false);
+  assert.equal(rolledBack,true);
 });
