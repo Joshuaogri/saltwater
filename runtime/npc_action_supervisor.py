@@ -51,11 +51,14 @@ class NPCActionSupervisor:
         action_executor: Callable[[str, NPCActionDefinition, int], HandlerReceipt],
         *,
         max_npcs_per_cycle: int = 25,
+        subject_resolver: Callable[[str, int], NPCActionSubject | None] | None = None,
     ) -> None:
         if event_engine is None or not callable(getattr(event_engine, "register", None)):
             raise TypeError("an EventEngine is required")
         if not callable(npc_provider) or not callable(prerequisite_check) or not callable(action_executor):
             raise TypeError("NPC provider, prerequisite check and action executor are required")
+        if subject_resolver is not None and not callable(subject_resolver):
+            raise TypeError("subject_resolver must be callable")
         if type(max_npcs_per_cycle) is not int or not 1 <= max_npcs_per_cycle <= 100:
             raise ValueError("max_npcs_per_cycle must be from 1 to 100")
         self.event_engine = event_engine
@@ -63,6 +66,7 @@ class NPCActionSupervisor:
         self.prerequisite_check = prerequisite_check
         self.action_executor = action_executor
         self.max_npcs_per_cycle = max_npcs_per_cycle
+        self.subject_resolver = subject_resolver
         self._subjects_by_ref: dict[str, NPCActionSubject] = {}
         self.event_engine.register(HandlerSpec(
             owner_domain=self.OWNER_DOMAIN,
@@ -83,9 +87,16 @@ class NPCActionSupervisor:
         if action is None:
             return HandlerReceipt(False, error_code="unknown_action_id",
                                   retry_after_tick=world_tick, retryable=False)
-        subject = self._subjects_by_ref.get(work.actor_ref)
-        if subject is None:
+        subject = (
+            self.subject_resolver(work.actor_ref, world_tick)
+            if self.subject_resolver is not None
+            else self._subjects_by_ref.get(work.actor_ref)
+        )
+        if subject is None or subject.npc_ref != work.actor_ref:
             return HandlerReceipt(False, error_code="npc_subject_unavailable",
+                                  retry_after_tick=world_tick, retryable=False)
+        if not set(action.eligible_roles).intersection(subject.eligible_roles):
+            return HandlerReceipt(False, error_code="npc_action_role_changed",
                                   retry_after_tick=world_tick, retryable=False)
         # Recheck at execution: queued work cannot outlive its conditions.
         if not all(self.prerequisite_check(subject, world_tick, requirement) is True
