@@ -1,0 +1,76 @@
+name: BP33 focused verification
+# Focused BP33 domain, NPC hiring, and explicit civilian roster planner verification.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp33_human_resources.py"
+      - "runtime/bp33_civilian_employment.py"
+      - "runtime/bp33_civilian_roster.py"
+      - "runtime/bp33_civilian_roster_store.py"
+      - "runtime/bp33_civilian_roster_supervisor.py"
+      - "runtime/bp33_civilian_roster_planner.py"
+      - "runtime/bp33_civilian_roster_plan_provider.py"
+      - "runtime/bp33_civilian_roster_postgres.py"
+      - "runtime/bp33_civilian_employment_store.py"
+      - "runtime/bp33_civilian_employment_service.py"
+      - "runtime/bp33_civilian_employment_postgres.py"
+      - "runtime/bp33_civilian_employment_supervisor.py"
+      - "runtime/bp33_civilian_requisition_matcher.py"
+      - "runtime/bp33_civilian_candidate_profiles.py"
+      - "runtime/bp33_civilian_requisition_postgres.py"
+      - "runtime/bp33_civilian_employment_composition.py"
+      - "runtime/bp33_civilian_vacancy_generator.py"
+      - "tests/test_bp33_civilian_candidate_profiles.py"
+      - "tests/test_bp33_civilian_requisition_postgres.py"
+      - "tests/test_bp33_civilian_employment_composition.py"
+      - "tests/test_bp33_civilian_vacancy_generator.py"
+      - "tests/test_bp33_civilian_requisition_matcher.py"
+      - "runtime/simulation_director.py"
+      - "runtime/application.py"
+      - "tests/test_bp33_civilian_employment_supervisor.py"
+      - "tests/pkg001/test_simulation_director.py"
+      - "tests/pkg001/test_player_application.py"
+      - "tests/test_bp33_civilian_employment.py"
+      - "tests/test_bp33_civilian_roster.py"
+      - "tests/test_bp33_civilian_roster_store.py"
+      - "tests/test_bp33_civilian_roster_supervisor.py"
+      - "tests/test_bp33_civilian_roster_planner.py"
+      - "tests/test_bp33_civilian_roster_plan_provider.py"
+      - "tests/test_bp33_civilian_roster_postgres.py"
+      - "tests/test_bp33_civilian_employment_store.py"
+      - "tests/test_bp33_civilian_employment_service.py"
+      - "tests/test_bp33_civilian_employment_postgres.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp33_human_resources.py"
+      - "tests/pkg001/test_bp33_player_interface.py"
+      - "tests/pkg001/test_bp33_player_api.py"
+      - "api/server.py"
+      - ".github/workflows/bp33-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp33-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp33-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP33 HR workflow
+        run: python -m compileall -q runtime/bp33_human_resources.py runtime/bp33_civilian_employment.py runtime/bp33_civilian_roster.py runtime/bp33_civilian_roster_store.py runtime/bp33_civilian_roster_supervisor.py runtime/bp33_civilian_roster_planner.py runtime/bp33_civilian_roster_plan_provider.py runtime/bp33_civilian_roster_postgres.py runtime/bp33_civilian_employment_store.py runtime/bp33_civilian_employment_service.py runtime/bp33_civilian_employment_postgres.py runtime/bp33_civilian_employment_supervisor.py runtime/bp33_civilian_requisition_matcher.py runtime/bp33_civilian_candidate_profiles.py runtime/bp33_civilian_requisition_postgres.py runtime/bp33_civilian_employment_composition.py runtime/bp33_civilian_vacancy_generator.py runtime/simulation_director.py runtime/application.py runtime/player_commands.py runtime/player_interface.py
+      - name: Install existing player API test dependencies
+        run: python -m pip install "fastapi>=0.115,<1" "psycopg[binary]>=3.2,<4"
+      - name: Run BP33 domain and player tests
+        run: python -m unittest tests.pkg001.test_bp33_human_resources tests.pkg001.test_bp33_player_interface tests.test_bp33_civilian_employment tests.test_bp33_civilian_roster tests.test_bp33_civilian_roster_store tests.test_bp33_civilian_roster_supervisor tests.test_bp33_civilian_roster_planner tests.test_bp33_civilian_roster_plan_provider tests.test_bp33_civilian_roster_postgres tests.test_bp33_civilian_employment_store tests.test_bp33_civilian_employment_service tests.test_bp33_civilian_employment_postgres tests.test_bp33_civilian_employment_supervisor tests.test_bp33_civilian_requisition_matcher tests.test_bp33_civilian_candidate_profiles tests.test_bp33_civilian_requisition_postgres tests.test_bp33_civilian_employment_composition tests.test_bp33_civilian_vacancy_generator tests.pkg001.test_simulation_director tests.pkg001.test_player_application tests.pkg001.test_bp33_player_api -v

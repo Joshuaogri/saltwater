@@ -1,0 +1,135 @@
+name: BP04 canonical property stack — 113-table disposable PostgreSQL 16/18 benchmark
+# Archive-only acceptance verifies the 109-collection tenure archive, including generated third-party organisation occupancy.
+# BP04 subletting end/start and idempotent replay now share the physical-unit lock order.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema-and-import:
+    name: schema-and-import (PostgreSQL ${{ matrix.postgres-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: [16, 18]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres-version }}
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      PGPASSWORD: test-only
+      PGUSER: saltwater_test
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install importer driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply foundation and BP04 production migrations through the production migration runner
+        run: python scripts/migrate.py --apply
+      - name: Verify source collection identity and archive reader
+        run: python -m unittest tests.pkg001.test_bp04_property_stack_importer tests.pkg001.test_bp04_archive_reader tests.pkg001.test_bp04_lookup -v
+      - name: Verify explicit production importer guard
+        run: |
+          python runtime/bp04_property_stack_importer.py --help
+          if python runtime/bp04_property_stack_importer.py --dsn "postgresql://unused:unused@localhost/neondb" --expected-database neondb >/tmp/bp04-prod-guard.log 2>&1; then
+            echo "ERROR: production import was allowed without --allow-production"
+            exit 1
+          fi
+          grep -q "pass --allow-production explicitly" /tmp/bp04-prod-guard.log
+          if python runtime/bp04_property_stack_importer.py --dsn "postgresql://unused:unused@localhost/saltwater_test" --expected-database saltwater_test --allow-production >/tmp/bp04-prod-target.log 2>&1; then
+            echo "ERROR: --allow-production accepted a non-production database target"
+            exit 1
+          fi
+          grep -q "valid only with --expected-database neondb" /tmp/bp04-prod-target.log
+          if python runtime/bp04_property_stack_importer.py --dsn "postgresql://unused:unused@localhost/neondb" --expected-database neondb --allow-production --typed-relational >/tmp/bp04-prod-storage.log 2>&1; then
+            echo "ERROR: production accepted typed-relational storage mode"
+            exit 1
+          fi
+          grep -q "Production Neon imports are restricted to --archive-only mode" /tmp/bp04-prod-storage.log
+      - name: Verify 113-table typed inventory and integrity contracts
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_property_schema_acceptance.sql
+      - name: Verify agreement event history and lifecycle transition writer
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_agreement_event_history_acceptance.sql
+      - name: Verify joint, disputed and time-bounded ownership interests
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_ownership_interest_acceptance.sql
+      - name: Verify occupancy entitlement and consent dispute lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_occupancy_dispute_acceptance.sql
+      - name: Verify coordinated joint-title transfer and continuing occupancy
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_joint_title_transfer_acceptance.sql
+      - name: Verify explicit non-owner landlord letting authority and immutable history
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_letting_authority_acceptance.sql
+      - name: Verify concurrent occupancy handover serialization and idempotency
+        run: python tests/pkg001/test_bp04_concurrent_handover.py
+      - name: Provision disposable BP03 person and population interfaces
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1"
+      - name: Verify third-party occupancy, BP03/BP33 staffing and BP34 financial boundaries
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_third_party_cross_domain_acceptance.sql
+      - name: Verify organisation, facility, healthcare, transport and service dependencies
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_facility_health_transport_acceptance.sql
+      - name: Verify organisation identity does not confer public authority
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_public_authority_separation_acceptance.sql
+      - name: Verify off-map organisation references do not create playable geography or population
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_off_map_organisation_containment_acceptance.sql
+      - name: Verify actual availability, capacity, timetable and temporary closure separation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_facility_operational_state_acceptance.sql
+      - name: Verify business schedules versus actual opening, temporary closure and capacity
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_business_operational_state_acceptance.sql
+      - name: Verify optional stock movement ledger reconciliation and immutability
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_stock_ledger_acceptance.sql
+      - name: Verify business and property lifecycle attribution
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_lifecycle_attribution_acceptance.sql
+      - name: Verify subletting start/end interleavings under real concurrent sessions
+        run: python -m unittest tests.pkg001.test_bp04_subletting_lifecycle_concurrency -v
+      - name: Benchmark 10k business substring search latency
+        run: python tests/pkg001/bp04_business_search_performance.py
+      - name: Store all 14 compressed source datasets without typed-row expansion
+        run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --archive-only
+      - name: Verify archive-only storage and complete provenance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_archive_only_acceptance.sql
+      - name: Verify gameplay lookup against the actual imported BP04 archives
+        run: python -m unittest tests.pkg001.test_bp04_lookup_archives -v
+      - name: Verify player find and inspect commands against real BP04 archives
+        run: python -m unittest tests.pkg001.test_bp04_player_commands_archives -v
+      - name: Verify second import is idempotent and storage-stable
+        run: |
+          BEFORE="$(psql -At -v ON_ERROR_STOP=1 -c "SELECT pg_database_size(current_database());")"
+          psql -v ON_ERROR_STOP=1 -c "SELECT pg_stat_reset();"
+          python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --archive-only
+          AFTER="$(psql -At -v ON_ERROR_STOP=1 -c "SELECT pg_database_size(current_database());")"
+          echo "database_bytes_before=$BEFORE"
+          echo "database_bytes_after=$AFTER"
+          echo "repeat_import_table_mutations:"
+          psql -v ON_ERROR_STOP=1 -c "SELECT relname, n_tup_ins, n_tup_upd, n_tup_del FROM pg_stat_user_tables WHERE schemaname='sw_property' AND (n_tup_ins+n_tup_upd+n_tup_del)>0 ORDER BY (n_tup_ins+n_tup_upd+n_tup_del) DESC, relname;"
+          echo "largest_relation_sizes_after_repeat:"
+          psql -v ON_ERROR_STOP=1 -c "SELECT relname, pg_total_relation_size(relid) AS total_bytes FROM pg_stat_user_tables WHERE schemaname='sw_property' ORDER BY total_bytes DESC LIMIT 12;"
+          test "$BEFORE" = "$AFTER"
+      - name: Report disposable PostgreSQL storage and archive relation size
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT pg_database_size(current_database()) AS disposable_database_bytes;"
+          psql -v ON_ERROR_STOP=1 -c "SELECT relname, pg_total_relation_size(relid) AS total_bytes FROM pg_stat_user_tables WHERE schemaname='sw_property' ORDER BY total_bytes DESC;"

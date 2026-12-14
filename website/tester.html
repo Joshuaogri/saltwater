@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07121b">
+<meta name="description" content="Saltwater isolated tester access.">
+<title>Saltwater | Tester Access</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+.tester-shell{max-width:980px;margin:48px auto;padding:24px;color:#e8f0f5}
+.tester-panel{background:#10212d;border:1px solid #294352;border-radius:14px;padding:22px;margin:16px 0}
+.tester-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.tester-panel label{display:block;margin:12px 0 6px;color:#a9bdc9;font-size:.9rem}
+.tester-panel input,.tester-panel textarea{width:100%;padding:11px;border:1px solid #466070;border-radius:8px;background:#07151f;color:#fff}
+.tester-panel button{margin-top:14px;padding:10px 16px;border:0;border-radius:8px;background:#2c718a;color:#fff;font-weight:700;cursor:pointer}
+.tester-panel button.secondary{background:#344a57}
+.tester-status{color:#b7cad4;min-height:24px}
+.tester-output{min-height:180px;max-height:420px;overflow:auto;white-space:pre-wrap;background:#061019;padding:14px;border-radius:8px;color:#d9e8ee}
+.tester-hidden{display:none!important}
+.tester-tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#193f36;color:#a9e4c8;font-size:.78rem}
+.tester-title{display:flex;justify-content:space-between;gap:12px;align-items:center}
+</style>
+</head>
+<body>
+<main class="tester-shell">
+  <div class="tester-title"><div><div class="eyebrow">SALTWATER · BP01–BP44</div><h1>Tester access</h1><p>Separate test world · Individual tester identity · No access to the live player account</p></div><span class="tester-tag">ISOLATED TEST</span></div>
+  <section id="auth-panel" class="tester-panel">
+    <div class="tester-grid">
+      <form id="sign-in-form">
+        <h2>Tester sign in</h2>
+        <label for="login-username">Username</label><input id="login-username" autocomplete="username" required minlength="3" maxlength="32">
+        <label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <form id="register-form">
+        <h2>Register with invitation</h2>
+        <label for="invite-token">One-time invitation token</label><input id="invite-token" autocomplete="off" required>
+        <label for="register-username">Username</label><input id="register-username" autocomplete="username" required minlength="3" maxlength="32">
+        <label for="register-name">Display name</label><input id="register-name" required maxlength="80">
+        <label for="register-password">Password (12+ characters)</label><input id="register-password" type="password" autocomplete="new-password" required minlength="12">
+        <button type="submit">Create tester account</button>
+      </form>
+    </div>
+    <p id="auth-status" class="tester-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="admin-panel" class="tester-panel">
+    <h2>Owner: create tester invitation</h2>
+    <p>Keep the admin key private. The invitation token is shown once; send it only to the intended tester.</p>
+    <form id="invite-form">
+      <label for="admin-key">Tester admin key</label><input id="admin-key" type="password" autocomplete="off" required>
+      <label for="invite-hours">Invitation validity (hours)</label><input id="invite-hours" type="number" min="1" max="168" value="24" required>
+      <button type="submit">Create one-time invitation</button>
+    </form>
+    <p id="invite-status" class="tester-status" role="status" aria-live="polite"></p>
+    <pre id="invite-result" class="tester-output tester-hidden"></pre>
+  </section>
+
+  <section id="game-panel" class="tester-panel tester-hidden">
+    <div class="tester-title"><div><h2>Test-world command desk</h2><p id="tester-identity"></p></div><button id="sign-out" class="secondary" type="button">Sign out</button></div>
+    <p>Commands run only against the isolated tester world. Every accepted action is attributed to your tester identity.</p>
+    <form id="command-form">
+      <label for="command-input">Game command</label>
+      <input id="command-input" autocomplete="off" maxlength="256" placeholder="Type a Saltwater command…" required>
+      <button type="submit">Run command</button>
+    </form>
+    <p id="command-status" class="tester-status" role="status" aria-live="polite"></p>
+    <pre id="command-output" class="tester-output" aria-live="polite">Sign in to begin testing.</pre>
+  </section>
+  <p class="tester-status">Tester credentials are held in page memory only. Refreshing the page requires another sign-in.</p>
+</main>
+<script src="./tester.js" defer></script>
+</body>
+</html>

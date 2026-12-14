@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: saltwater-player-api
+    runtime: python
+    region: ohio
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SALTWATER_RUNTIME_DATABASE_URL
+        sync: false
+      - key: SALTWATER_PLAYER_ID
+        value: 909927e3-5688-4782-9c61-230d9f68dbd5
+      - key: SALTWATER_PLAYER_PRINCIPAL_ID
+        value: 1d3c100a-385e-4dd8-9341-706551f5a43e
+      - key: SALTWATER_PLAYER_ACCESS_KEY
+        sync: false
+      - key: SALTWATER_ALLOWED_ORIGIN
+        value: https://joshuaogri.github.io

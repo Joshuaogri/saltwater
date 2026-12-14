@@ -1,0 +1,395 @@
+name: BP03 Opening Identity Registry Acceptance
+# Disposable end-to-end validation of BP05 opening Chief and BP08 temporary delegation.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bp03-opening-identity-name-acceptance.yml'
+      - 'runtime/provision_opening_police_personnel_cohort.py'
+      - 'db/seed/bp03_opening_police_identity_materialisation.sql'
+      - 'data/people/saltwater-opening-police-person-seed-v1.json'
+      - 'data/people/saltwater-opening-police-person-category-allocation-v1.json'
+      - 'runtime/assign_opening_police_initial_constable_ranks.py'
+      - 'runtime/assign_opening_police_staffing_allocation.py'
+      - 'runtime/opening_police_staffing_mapping.py'
+      - 'data/people/saltwater-opening-police-initial-staffing-allocation-v1.json'
+      - 'tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql'
+      - 'db/proposals/0026_bp08_unit_deployment.sql'
+      - 'db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql'
+      - 'db/proposals/0042_bp05_command_succession_and_acting_command.sql'
+      - 'db/proposals/0045_bp05_historical_command_authority_resolution.sql'
+      - 'db/migrations/0076_bp08_unit_command_role_reconciliation.sql'
+      - 'db/migrations/0073_bp03_historical_population_state_reader.sql'
+      - 'db/proposals/0006_bp37_tick_scheduling.sql'
+      - 'db/proposals/0007_bp35_event_dispatch.sql'
+      - 'db/proposals/0008_bp39_checkpoint_recovery.sql'
+      - 'db/proposals/0051_bp37_temporal_configuration_persistence.sql'
+      - 'db/proposals/0055_bp05_chief_term_ledger.sql'
+      - 'db/proposals/0056_bp05_chief_term_lifecycle_writer.sql'
+      - 'db/proposals/0257_bp08_opening_command_delegation.sql'
+      - 'db/proposals/0258_bp08_opening_delegation_command_reader_integration.sql'
+      - 'db/proposals/0259_bp08_opening_delegation_expiry_writer.sql'
+      - 'db/proposals/0260_bp05_opening_chief_event_guard.sql'
+      - 'db/proposals/0263_bp08_assigned_personnel_roster_candidates.sql'
+      - 'db/proposals/0264_bp08_opening_work_rest_baseline.sql'
+      - 'db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql'
+      - 'db/proposals/0266_bp08_opening_roster_plan_initialiser.sql'
+      - 'db/proposals/0267_bp08_opening_geographic_responsibilities.sql'
+      - 'db/proposals/0268_bp33_opening_police_work_rest_policy.sql'
+      - 'tests/pkg001/test_opening_chief_appointment_postgres.py'
+      - 'runtime/chief_selection_store.py'
+      - 'runtime/chief_appointment.py'
+      - 'tests/pkg001/temporal_runtime_reader_fixture.sql'
+      - 'db/proposals/0043_bp05_controlled_structure_change_writer.sql'
+      - 'db/proposals/0059_bp05_reorganisation_ownership_history.sql'
+      - 'db/proposals/0027_bp09_police_resource_readiness.sql'
+      - 'db/proposals/0047_bp07_sequential_post_occupancy.sql'
+      - 'db/proposals/0048_bp08_effective_unit_membership.sql'
+      - 'db/proposals/0088_bp07_position_rank_eligibility_guard.sql'
+      - 'db/proposals/0089_bp07_controlled_npc_post_appointment.sql'
+      - 'db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql'
+      - 'db/proposals/0098_bp06_qualification_reference_and_role_gate.sql'
+      - 'db/proposals/0246_bp08_civilian_post_classification_gate.sql'
+      - 'db/proposals/0247_bp08_position_qualification_policy_gate.sql'
+      - 'db/proposals/0261_bp05_chief_position_qualification_policy.sql'
+      - 'db/proposals/0262_bp33_opening_police_employment_baseline.sql'
+      - 'db/proposals/0263_bp08_assigned_personnel_roster_candidates.sql'
+      - 'db/proposals/0264_bp08_opening_work_rest_baseline.sql'
+      - 'db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql'
+      - 'db/proposals/0266_bp08_opening_roster_plan_initialiser.sql'
+      - 'db/proposals/0267_bp08_opening_geographic_responsibilities.sql'
+      - 'db/proposals/0268_bp33_opening_police_work_rest_policy.sql'
+      - 'db/proposals/0037_bp03_person_routines_and_movement.sql'
+      - 'db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql'
+      - 'db/migrations/0072_bp42_decision_scoped_permission_reader.sql'
+      - 'db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql'
+      - 'db/migrations/0030_bp33_npc_employment_population_integration.sql'
+      - 'db/proposals/0012_bp04_canonical_property_stack.sql'
+      - 'db/proposals/0013_bp04_compressed_source_archive.sql'
+      - 'db/proposals/0014_bp04_building_services_utilities.sql'
+      - 'db/proposals/0020_bp04_lawful_use_building_control.sql'
+      - 'db/proposals/0021_bp04_property_title_lifecycle.sql'
+      - 'db/proposals/0022_bp04_property_rights_boundaries.sql'
+      - 'db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql'
+      - 'db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql'
+      - 'db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql'
+      - 'db/proposals/0123_bp08_unit_command_role_reconciliation.sql'
+      - 'db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql'
+      - 'db/proposals/0125_bp08_vacancy_rank_fit_candidates.sql'
+      - 'db/proposals/0126_bp08_vacancy_qualification_candidates.sql'
+      - 'db/proposals/0127_bp08_roster_planning_foundation.sql'
+      - 'db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql'
+      - 'db/proposals/0129_bp08_bp33_roster_availability.sql'
+      - 'db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql'
+      - 'db/proposals/0131_bp08_completed_shift_attendance_reconciliation.sql'
+      - 'db/proposals/0132_bp33_work_rest_policy_registry.sql'
+      - 'db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql'
+      - 'db/proposals/0134_bp33_controlled_work_rest_policy_writer.sql'
+      - 'db/proposals/0135_bp08_exact_work_rest_policy_binding.sql'
+      - 'db/proposals/0136_bp08_full_shift_leave_coverage.sql'
+      - 'db/proposals/0137_bp08_consolidated_roster_eligibility.sql'
+      - 'db/proposals/0138_bp08_upcoming_shift_candidate_coverage.sql'
+      - 'db/proposals/0139_bp08_controlled_npc_roster_assignment.sql'
+      - 'db/proposals/0140_bp08_roster_assignment_lifecycle.sql'
+      - 'db/proposals/0141_bp08_roster_plan_lifecycle.sql'
+      - 'db/proposals/0151_bp08_director_roster_publication.sql'
+      - 'db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql'
+      - 'db/proposals/0242_bp08_geographic_attachment_lifecycle.sql'
+      - 'data/geography/**'
+      - 'data/property/saltwater-property-world-v1.json.gz'
+      - 'runtime/bp02_operational_geography_package.py'
+      - 'runtime/bp02_operational_geography_importer.py'
+      - 'scripts/migrate_bp02.py'
+      - 'db/domain-migrations/bp02/**'
+      - 'db/proposals/0012_bp04_canonical_property_stack.sql'
+      - 'db/migrations/0030_bp33_npc_employment_population_integration.sql'
+      - 'db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql'
+      - 'db/proposals/0127_bp08_roster_planning_foundation.sql'
+      - 'db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql'
+      - 'db/proposals/0129_bp08_bp33_roster_availability.sql'
+      - 'db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql'
+      - 'db/proposals/0131_bp08_completed_shift_attendance_reconciliation.sql'
+      - 'db/proposals/0132_bp33_work_rest_policy_registry.sql'
+      - 'db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql'
+      - 'db/proposals/0134_bp33_controlled_work_rest_policy_writer.sql'
+      - 'db/proposals/0135_bp08_exact_work_rest_policy_binding.sql'
+      - 'db/proposals/0136_bp08_full_shift_leave_coverage.sql'
+      - 'db/proposals/0137_bp08_consolidated_roster_eligibility.sql'
+      - 'db/proposals/0138_bp08_upcoming_shift_candidate_coverage.sql'
+      - 'db/proposals/0139_bp08_controlled_npc_roster_assignment.sql'
+      - 'db/proposals/0140_bp08_roster_assignment_lifecycle.sql'
+      - 'db/proposals/0141_bp08_roster_plan_lifecycle.sql'
+      - 'db/proposals/0142_bp08_assignment_attendance_reconciliation.sql'
+      - 'db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql'
+      - 'db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql'
+      - 'db/migrations/0067_bp30_governance_authority_records.sql'
+      - 'db/proposals/0119_bp08_unit_capability_qualification_readiness.sql'
+      - 'db/proposals/0145_bp32_qualification_award_authority_gate.sql'
+      - 'db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql'
+      - 'db/proposals/0148_bp32_publish_award_to_bp06.sql'
+      - 'db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql'
+      - 'db/proposals/0150_bp32_assessment_authority_gate.sql'
+      - 'db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql'
+      - 'db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql'
+      - 'tests/pkg001/bp08_civilian_post_classification_acceptance.sql'
+      - 'tests/pkg001/bp08_civilian_post_classification_runtime_acceptance.sql'
+
+permissions:
+  contents: read
+
+jobs:
+  opening-identities:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: saltwater_test
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      OPENING_COHORT_AUTHORISED_BY_PRINCIPAL_ID: 00000000-0000-4000-8000-000000000033
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply canonical person and SW-UNS foundations
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+      - name: Open tick-zero bootstrap window for canonical identity import
+        run: psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0 AND bootstrap_open AND world_tick=0;"
+      - name: Install PostgreSQL Python driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Restore verified BP02 operational geography package
+        id: bp02-package-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/bp02-operational-geography-v1.json.gz
+            build/bp02-operational-geography-v1.manifest.json
+          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/bp02_*.py', 'runtime/*geometry*.py', 'runtime/*parcel*.py', 'runtime/*building_access*.py', 'runtime/*physical_asset*.py', 'runtime/road_corridor_audit.py', 'runtime/road_reserve_topology.py', 'runtime/geography_identity_reconciliation.py', 'runtime/bp04_geography_reconciliation.py', 'scripts/migrate_bp02.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
+          restore-keys: |
+            bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
+      - name: Check restored BP02 package before deciding to rebuild
+        id: bp02-package-check
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from runtime.bp02_operational_geography_importer import load_package, validate_package
+
+          try:
+              payload, manifest, compressed = load_package()
+              sources = {
+                  "geography_sha256": Path("data/geography/saltwater-geography-v1.json").read_bytes(),
+                  "identity_map_sha256": Path("data/geography/saltwater-geography-v1-identity-map.json").read_bytes(),
+                  "property_world_sha256": Path("data/property/saltwater-property-world-v1.json.gz").read_bytes(),
+              }
+              expected = {key: hashlib.sha256(value).hexdigest() for key, value in sources.items()}
+              if manifest.get("source_hashes") != expected or payload.get("source_hashes") != expected:
+                  raise ValueError("BP02 package source checksums do not match this checkout")
+              validate_package(payload, manifest, compressed)
+          except Exception as exc:
+              print(f"BP02 cached package cannot be reused: {exc}")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("valid=false\\n")
+          else:
+              print("Existing BP02 package is valid for these source datasets; reuse it without rebuilding.")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("valid=true\\n")
+          PY
+      - name: Build accepted BP02 operational geography package (no database writes)
+        if: steps.bp02-package-check.outputs.valid != 'true'
+        run: |
+          python -m pip install "shapely==2.1.2"
+          python -m runtime.bp02_operational_geography_package
+      - name: Verify cached or freshly built BP02 package and source checksums
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from runtime.bp02_operational_geography_importer import load_package, validate_package
+
+          payload, manifest, compressed = load_package()
+          sources = {
+              "geography_sha256": Path("data/geography/saltwater-geography-v1.json").read_bytes(),
+              "identity_map_sha256": Path("data/geography/saltwater-geography-v1-identity-map.json").read_bytes(),
+              "property_world_sha256": Path("data/property/saltwater-property-world-v1.json.gz").read_bytes(),
+          }
+          expected = {key: hashlib.sha256(value).hexdigest() for key, value in sources.items()}
+          if manifest.get("source_hashes") != expected or payload.get("source_hashes") != expected:
+              raise SystemExit("Cached BP02 package source checksums do not match this checkout")
+          validate_package(payload, manifest, compressed)
+          print("BP02 package checksum, source hashes, record counts and gameplay status verified")
+          PY
+      - name: Validate all 500 opening police identities against SW-UNS
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed_postgres.py" -v
+      - name: Materialise the 500-person opening police cohort in disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
+      - name: Verify opening police identity import is idempotent
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM sw_people.person WHERE source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%') <> 500 THEN RAISE EXCEPTION 'expected 500 canonical opening police identities'; END IF; IF (SELECT count(*) FROM sw_people.population_state ps JOIN sw_people.person p USING(person_id) WHERE p.source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%' AND ps.active_police_service) <> 500 THEN RAISE EXCEPTION 'expected 500 active police population qualifications'; END IF; END \$\$;"
+      - name: Apply police personnel foundations and BP05/BP06 cohort provisioning
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
+      - name: Create explicit disposable-only BP06 authorising principal
+        run: >-
+          psql -v ON_ERROR_STOP=1 -c
+          "INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+          VALUES ('00000000-0000-4000-8000-000000000033',
+          'saltwater:disposable-test','bp06-opening-cohort-workflow','test','active')"
+      - name: Provision and verify all 500 BP06 personnel dossiers from BP03 identities
+        run: python runtime/provision_opening_police_personnel_cohort.py
+      - name: Apply BP07 career history and NPC career support
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0087_bp07_opening_npc_career_episode_materialisation.sql
+      - name: Open and verify 500 established NPC career episodes
+        run: python runtime/opening_police_npc_career_episodes.py
+      - name: Apply BP08 opening establishment and controlled rank/qualification guards (disposable only)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0047_bp07_sequential_post_occupancy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0076_bp08_unit_command_role_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0088_bp07_position_rank_eligibility_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0246_bp08_civilian_post_classification_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0067_bp30_governance_authority_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0148_bp32_publish_award_to_bp06.sql
+      - name: Activate disposable runtime for initial rank assignment
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2, player_present=true, bootstrap_open=false WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=true AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present=true AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'disposable opening runtime did not enter running/player-present tick-zero state'; END IF; END \$\$;"
+      - name: Assign and reconcile initial Constable ranks for all 418 sworn opening NPCs
+        run: python runtime/assign_opening_police_initial_constable_ranks.py
+      - name: Verify opening Constable rank assignment is idempotent
+        run: python runtime/assign_opening_police_initial_constable_ranks.py
+      - name: Verify civilian classification matching and mismatch guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_runtime_acceptance.sql
+      - name: Verify BP08 civilian post classification and opening staffing ceilings
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
+      - name: Materialise all 500 opening personnel allocations in disposable PostgreSQL
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Verify opening personnel allocation idempotent replay
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Run integrated 500-person BP08 opening allocation acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql
+      - name: Apply BP37 scheduling, event and checkpoint foundations
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+      - name: Apply BP37 calendar and BP05 Chief term ledgers for tick-zero opening selection
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
+      - name: Apply scoped BP08 opening delegation and command reader
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0257_bp08_opening_command_delegation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0258_bp08_opening_delegation_command_reader_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0259_bp08_opening_delegation_expiry_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0260_bp05_opening_chief_event_guard.sql
+      - name: Activate disposable BP37 calendar for tick-zero opening selection
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
+      - name: Stop disposable runtime for tick-zero BP02 and property import
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=0, player_present=false, bootstrap_open=false WHERE singleton=1 AND state=2 AND player_present=true AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=0 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'runtime must be stopped before BP02 import'; END IF; END \$\$;"
+      - name: Materialise BP02 geography and install BP08/BP33 opening roster foundations (disposable only)
+        run: |
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0037_bp03_person_routines_and_movement.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0012_bp04_canonical_property_stack.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0013_bp04_compressed_source_archive.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0014_bp04_building_services_utilities.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0020_bp04_lawful_use_building_control.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0021_bp04_property_title_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0022_bp04_property_rights_boundaries.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0123_bp08_unit_command_role_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0242_bp08_geographic_attachment_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0258_bp08_opening_delegation_command_reader_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0125_bp08_vacancy_rank_fit_candidates.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0126_bp08_vacancy_qualification_candidates.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0129_bp08_bp33_roster_availability.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0131_bp08_completed_shift_attendance_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0132_bp33_work_rest_policy_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0134_bp33_controlled_work_rest_policy_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0135_bp08_exact_work_rest_policy_binding.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0136_bp08_full_shift_leave_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0137_bp08_consolidated_roster_eligibility.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0138_bp08_upcoming_shift_candidate_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0139_bp08_controlled_npc_roster_assignment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0140_bp08_roster_assignment_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0141_bp08_roster_plan_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0151_bp08_director_roster_publication.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0262_bp33_opening_police_employment_baseline.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0263_bp08_assigned_personnel_roster_candidates.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0264_bp08_opening_work_rest_baseline.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0266_bp08_opening_roster_plan_initialiser.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0267_bp08_opening_geographic_responsibilities.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0268_bp33_opening_police_work_rest_policy.sql
+      - name: Restore paused tick-zero state for opening Chief selection
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1, player_present=false, bootstrap_open=false WHERE singleton=1 AND state=0 AND player_present=false AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'runtime must be paused at tick zero before opening Chief selection'; END IF; END \$\$;"
+      - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
+        run: python -m unittest tests.pkg001.test_opening_chief_appointment_postgres -v

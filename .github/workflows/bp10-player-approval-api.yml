@@ -1,0 +1,35 @@
+name: BP10 player approval API focused tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/server.py"
+      - "runtime/postgres_security.py"
+      - "tests/pkg001/test_bp10_gameworld_approval_api.py"
+      - "db/proposals/0195_bp10_player_gameworld_bulk_approval_and_mapping.sql"
+      - ".github/workflows/bp10-player-approval-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp10-player-approval-api-main
+  cancel-in-progress: true
+
+jobs:
+  api-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install API test dependencies
+        run: python -m pip install "fastapi>=0.110" "pydantic>=2" "psycopg[binary]>=3.2,<4"
+      - name: Compile API and focused test
+        run: python -m compileall -q api/server.py tests/pkg001/test_bp10_gameworld_approval_api.py
+      - name: Run authenticated BP10 approval API contract tests
+        run: python -m unittest tests.pkg001.test_bp10_gameworld_approval_api -v

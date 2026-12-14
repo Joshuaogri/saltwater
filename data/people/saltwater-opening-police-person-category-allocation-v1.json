@@ -1,0 +1,2018 @@
+{
+  "schema": "saltwater-opening-police-person-category-allocation/1.0",
+  "allocation_id": "SW-OPENING-POLICE-PERSON-CATEGORY-ALLOCATION-V1",
+  "source_dataset_id": "SW-OPENING-POLICE-PERSON-SEED-V1",
+  "source_seed_blob_sha": "7710b6c940a7c08132d73ed999c2ace97a4fb22a",
+  "approved_policy": "All 40 mixed BP05 authorised posts (20 safeguarding, 10 training, 10 custody) are classified as sworn for the opening cohort.",
+  "allocation_basis": "BP05 position_definition.position_type and authorised_post slot counts in db/proposals/0023_bp05_police_architecture.sql; explicit sworn posts 378; explicit civilian posts 82; mixed posts 40; mixed posts assigned sworn by user decision on 2026-11-30.",
+  "category_totals": {
+    "sworn_officer": 418,
+    "civilian_employee": 82
+  },
+  "candidate_assignment_method": "Stable candidate_ref sequence: SWPSEED-000001 through SWPSEED-000418 assigned sworn_officer; SWPSEED-000419 through SWPSEED-000500 assigned civilian_employee. This is a deterministic cohort-category assignment only; it does not assign an individual to a specific authorised post, rank, unit, supervisor or duty.",
+  "identity_materialisation_status": "CANDIDATES_ONLY_NO_BP03_PERSON_ROWS_CREATED",
+  "name_reservation_status": "PENDING_SW_UNS_001_AUTHORITATIVE_DATABASE_RESERVATION",
+  "production_import_authorized": false,
+  "records": [
+    {
+      "candidate_ref": "SWPSEED-000001",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000002",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000003",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000004",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000005",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000006",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000007",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000008",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000009",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000010",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000011",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000012",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000013",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000014",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000015",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000016",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000017",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000018",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000019",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000020",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000021",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000022",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000023",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000024",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000025",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000026",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000027",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000028",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000029",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000030",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000031",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000032",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000033",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000034",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000035",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000036",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000037",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000038",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000039",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000040",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000041",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000042",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000043",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000044",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000045",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000046",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000047",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000048",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000049",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000050",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000051",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000052",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000053",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000054",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000055",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000056",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000057",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000058",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000059",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000060",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000061",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000062",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000063",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000064",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000065",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000066",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000067",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000068",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000069",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000070",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000071",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000072",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000073",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000074",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000075",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000076",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000077",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000078",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000079",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000080",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000081",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000082",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000083",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000084",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000085",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000086",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000087",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000088",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000089",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000090",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000091",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000092",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000093",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000094",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000095",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000096",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000097",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000098",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000099",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000100",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000101",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000102",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000103",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000104",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000105",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000106",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000107",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000108",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000109",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000110",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000111",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000112",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000113",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000114",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000115",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000116",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000117",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000118",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000119",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000120",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000121",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000122",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000123",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000124",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000125",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000126",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000127",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000128",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000129",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000130",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000131",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000132",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000133",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000134",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000135",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000136",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000137",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000138",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000139",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000140",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000141",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000142",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000143",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000144",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000145",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000146",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000147",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000148",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000149",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000150",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000151",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000152",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000153",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000154",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000155",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000156",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000157",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000158",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000159",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000160",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000161",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000162",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000163",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000164",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000165",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000166",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000167",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000168",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000169",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000170",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000171",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000172",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000173",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000174",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000175",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000176",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000177",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000178",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000179",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000180",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000181",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000182",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000183",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000184",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000185",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000186",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000187",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000188",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000189",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000190",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000191",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000192",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000193",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000194",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000195",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000196",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000197",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000198",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000199",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000200",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000201",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000202",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000203",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000204",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000205",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000206",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000207",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000208",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000209",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000210",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000211",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000212",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000213",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000214",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000215",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000216",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000217",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000218",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000219",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000220",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000221",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000222",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000223",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000224",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000225",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000226",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000227",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000228",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000229",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000230",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000231",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000232",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000233",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000234",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000235",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000236",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000237",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000238",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000239",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000240",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000241",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000242",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000243",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000244",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000245",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000246",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000247",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000248",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000249",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000250",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000251",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000252",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000253",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000254",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000255",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000256",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000257",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000258",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000259",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000260",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000261",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000262",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000263",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000264",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000265",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000266",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000267",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000268",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000269",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000270",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000271",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000272",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000273",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000274",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000275",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000276",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000277",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000278",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000279",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000280",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000281",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000282",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000283",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000284",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000285",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000286",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000287",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000288",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000289",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000290",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000291",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000292",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000293",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000294",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000295",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000296",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000297",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000298",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000299",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000300",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000301",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000302",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000303",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000304",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000305",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000306",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000307",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000308",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000309",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000310",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000311",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000312",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000313",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000314",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000315",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000316",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000317",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000318",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000319",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000320",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000321",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000322",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000323",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000324",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000325",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000326",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000327",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000328",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000329",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000330",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000331",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000332",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000333",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000334",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000335",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000336",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000337",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000338",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000339",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000340",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000341",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000342",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000343",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000344",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000345",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000346",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000347",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000348",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000349",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000350",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000351",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000352",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000353",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000354",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000355",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000356",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000357",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000358",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000359",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000360",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000361",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000362",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000363",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000364",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000365",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000366",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000367",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000368",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000369",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000370",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000371",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000372",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000373",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000374",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000375",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000376",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000377",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000378",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000379",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000380",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000381",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000382",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000383",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000384",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000385",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000386",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000387",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000388",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000389",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000390",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000391",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000392",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000393",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000394",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000395",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000396",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000397",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000398",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000399",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000400",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000401",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000402",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000403",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000404",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000405",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000406",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000407",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000408",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000409",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000410",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000411",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000412",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000413",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000414",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000415",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000416",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000417",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000418",
+      "personnel_category": "sworn_officer"
+    },
+    {
+      "candidate_ref": "SWPSEED-000419",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000420",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000421",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000422",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000423",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000424",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000425",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000426",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000427",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000428",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000429",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000430",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000431",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000432",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000433",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000434",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000435",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000436",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000437",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000438",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000439",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000440",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000441",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000442",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000443",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000444",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000445",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000446",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000447",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000448",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000449",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000450",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000451",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000452",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000453",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000454",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000455",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000456",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000457",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000458",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000459",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000460",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000461",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000462",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000463",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000464",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000465",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000466",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000467",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000468",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000469",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000470",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000471",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000472",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000473",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000474",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000475",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000476",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000477",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000478",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000479",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000480",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000481",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000482",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000483",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000484",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000485",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000486",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000487",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000488",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000489",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000490",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000491",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000492",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000493",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000494",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000495",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000496",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000497",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000498",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000499",
+      "personnel_category": "civilian_employee"
+    },
+    {
+      "candidate_ref": "SWPSEED-000500",
+      "personnel_category": "civilian_employee"
+    }
+  ]
+}

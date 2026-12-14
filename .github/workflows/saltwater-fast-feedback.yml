@@ -1,0 +1,156 @@
+name: Saltwater fast feedback
+# BP12 NPC escalation, major-incident command and accepted shift-handover extensions are covered in incident-command and runtime-orchestration groups.
+# BP12 supervision adapters are composed through the player application only when trusted canonical snapshot and NPC selector providers are supplied.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-fast-feedback-main
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile runtime, tests and scripts
+        run: python -m compileall -q api runtime tests scripts
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: bp02-runtime-identity-bridge
+            # BP02 operational migration contracts and canonical runtime identity bridge source checks.
+            tests: "tests.pkg001.test_bp02_domain_migration"
+          - name: opening-police-baseline
+            # Deterministic 500-person BP08 opening staffing, rank-preserving vacancy and qualification overlay.
+            tests: "tests.pkg001.test_opening_police_staffing_allocation"
+          - name: crime-and-hidden-truth
+            tests: "tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_bp14_crime_generation tests.pkg001.test_bp14_occurrence_expansion tests.pkg001.test_bp14_realism"
+          - name: naming
+            tests: "tests.pkg001.test_naming tests.pkg001.test_naming_inventory"
+          - name: personnel-and-security
+            tests: "tests.pkg001.test_police_chief_selection tests.pkg001.test_redaction tests.pkg001.test_postgres_deployment_port tests.pkg001.test_npc_workforce tests.test_academy_recruitment"
+          - name: runtime-orchestration
+            tests: "tests.pkg001.test_runtime_kernel tests.pkg001.test_event_engine tests.pkg001.test_simulation_director tests.pkg001.test_bp08_deployment_event_handler tests.pkg001.test_bp05_organisation_command_handover_handler tests.pkg001.test_bp10_field_activity_handover_handler tests.pkg001.test_bp08_roster_scheduler tests.pkg001.test_player_application tests.pkg001.test_bp07_retirement_scheduler tests.pkg001.test_bp05_chief_term_scheduler tests.pkg001.test_bp05_chief_renewal_scheduler tests.pkg001.test_bp05_chief_succession_scheduler tests.pkg001.test_bp02_player_road_travel tests.pkg001.test_npc_dispatch_assignment_scheduler tests.pkg001.test_npc_dispatch_console tests.pkg001.test_bp11_dispatch_assignment tests.pkg001.test_npc_deployment_progression_scheduler"
+          - name: police-resources
+            tests: "tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract"
+          - name: emergency-communications
+            # BP11 text-first contact, callback, channel readiness, staffing capacity and CAD composition regressions.
+            tests: "tests.pkg001.test_bp11_emergency_override tests.pkg001.test_bp11_application tests.pkg001.test_bp11_operator_console tests.pkg001.test_bp11_readiness_adapters tests.pkg001.test_bp11_operator_console_port tests.pkg001.test_bp11_cad_lifecycle tests.pkg001.test_bp11_cad_port tests.pkg001.test_bp11_communications_console tests.pkg001.test_bp11_contact_intake tests.pkg001.test_bp11_contact_port tests.pkg001.test_bp11_message_port tests.pkg001.test_bp11_message_transport tests.pkg001.test_bp11_text_records tests.pkg001.test_bp11_text_record_port tests.pkg001.test_bp11_dispatch_assignment tests.pkg001.test_bp11_dispatch_board tests.pkg001.test_bp11_dispatch_creation tests.pkg001.test_bp11_dispatch_lifecycle tests.pkg001.test_bp11_recovery tests.pkg001.test_bp11_com_traceability tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_npc_dispatch_assignment_scheduler"
+          - name: patrol-operations
+            # BP10 route planning, coverage evidence, and field operations regressions.
+            tests: "tests.pkg001.test_bp10_field_activity tests.pkg001.test_bp10_field_activity_port tests.pkg001.test_bp10_field_activity_read tests.pkg001.test_bp10_field_activity_handover_handler tests.pkg001.test_bp10_field_activity_operations_read tests.pkg001.test_bp10_lifecycle_chain_contract tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_bp10_patrol_routing tests.pkg001.test_bp10_coverage_evidence_contract tests.pkg001.test_bp10_npc_patrol_scheduler tests.pkg001.test_bp10_npc_patrol_postgres tests.pkg001.test_bp10_patrol_route_execution tests.pkg001.test_bp10_patrol_route_policy tests.pkg001.test_bp02_player_road_navigation tests.pkg001.test_bp10_pat_scenario_matrix tests.pkg001.test_bp10_operational_policy"
+          - name: incident-command
+            # BP12 canonical incident lifecycle, authorised reads, command handover and timeline.
+            tests: "tests.pkg001.test_bp12_incident_service tests.pkg001.test_bp12_incident_created_handler tests.pkg001.test_officer_command_runtime tests.pkg001.test_officer_command_composition tests.pkg001.test_bp12_incident_supervision tests.pkg001.test_bp12_incident_intelligence tests.pkg001.test_bp12_canonical_supervision_provider tests.pkg001.test_bp12_authorised_command_handover tests.pkg001.test_bp12_authorised_location_history tests.pkg001.test_bp12_authorised_operational_timeline tests.pkg001.test_bp12_command_handover_postgres"
+          - name: crime-classification
+            # BP13 simple crime/non-crime catalogue and NPC Director classification.
+            tests: "tests.pkg001.test_bp13_crime_classification tests.pkg001.test_bp13_reference_catalogues tests.pkg001.test_bp13_iccs_crosswalk tests.pkg001.test_bp13_game_crime_hierarchy tests.pkg001.test_bp13_supplementary_sources tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
+          - name: case-management
+            # BP15 case registration, ownership, state transitions and history.
+            tests: "tests.pkg001.test_bp15_case_management tests.pkg001.test_postgres_case_port tests.pkg001.test_player_commands tests.pkg001.test_bp15_player_case_commands tests.pkg001.test_bp15_case_owner_assigned_handler"
+          - name: investigation
+            # BP16 player-directed investigative work, tasks, source links and audit history.
+            tests: "tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_player_commands tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_acceptance_reconciliation tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_specialist_read_authorization tests.pkg001.test_bp16_bp43_evidence_reconciliation tests.pkg001.test_bp16_compact_acceptance_catalogue"
+          - name: victims-and-witnesses
+            # BP17 roles, contact provenance, needs, safeguarding, referrals, confidentiality and typed snapshot round-trip.
+            tests: "tests.pkg001.test_bp17_victims_witnesses"
+          - name: suspects-and-offenders
+            # BP18 reference-only suspect roles and immutable source history.
+            tests: "tests.pkg001.test_bp18_suspects_offenders"
+          - name: interviews
+            # BP19 text-first interview episodes, attributed turns and append-only corrections.
+            tests: "tests.pkg001.test_bp19_interviews"
+          - name: surveillance
+            # BP20 fictional surveillance records, source limits and observation history.
+            tests: "tests.pkg001.test_bp20_surveillance"
+          - name: intelligence
+            # BP21 sourced intelligence, separate evaluations and cautious analysis.
+            tests: "tests.pkg001.test_bp21_intelligence"
+          - name: crime-scenes
+            # BP22 fictional scene lifecycle, access log, search areas and source-linked notes.
+            tests: "tests.pkg001.test_bp22_crime_scenes"
+          - name: evidence-management
+            # BP23 exhibit registration, custody acknowledgement and forensic references.
+            tests: "tests.pkg001.test_bp23_evidence_management"
+          - name: forensic-examination
+            # BP24 text-first examination requests, findings, review and reports.
+            tests: "tests.pkg001.test_bp24_forensic_examination"
+          - name: arrests-warrants
+            # BP25 fictional arrest decisions, warrant lifecycle, searches and seizure references.
+            tests: "tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_player_interface"
+          - name: custody-detention
+            # BP26 custody handover, detention, welfare checks, contact and release/transfer.
+            tests: "tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_player_interface"
+          - name: legal-processes
+            # BP27 legal referral, NPC charging decision, disclosure links and BP28 filing.
+            tests: "tests.pkg001.test_bp27_legal_processes tests.pkg001.test_bp27_player_interface"
+          - name: courts-and-outcomes
+            # BP28 court filings, hearings, judicial material treatment, verdicts and orders.
+            tests: "tests.pkg001.test_bp28_courts_outcomes tests.pkg001.test_bp28_player_interface"
+          - name: corrections
+            # BP29 sentence intake, acknowledged admission, supervision and release execution.
+            tests: "tests.pkg001.test_bp29_corrections tests.pkg001.test_bp29_player_interface"
+          - name: department-governance
+            # BP30 institutional decisions, authority references and status lifecycle.
+            tests: "tests.pkg001.test_bp30_governance tests.pkg001.test_bp30_authority_gate tests.pkg001.test_bp07_promotion_board tests.pkg001.test_bp07_dependency_contracts"
+          - name: professional-standards
+            # BP31 complaint matters, allegations, source-linked findings and outcomes.
+            tests: "tests.pkg001.test_bp31_professional_standards"
+          - name: training-and-qualifications
+            # BP32 course enrolment, attendance, assessment and authorised qualification awards.
+            tests: "tests.pkg001.test_bp32_training"
+          - name: human-resources
+            # BP33 leave decisions, actual attendance and verified payroll inputs.
+            tests: "tests.pkg001.test_bp33_human_resources tests.test_bp33_civilian_employment"
+          - name: time-and-scheduling
+            # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
+            tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
+          - name: configuration-change-control
+            # BP44 immutable decisions, snapshots, impact assessment and evidence-gated change lifecycle.
+            tests: "tests.pkg001.test_bp44_change_control"
+          - name: quality-assurance
+            # BP43 traceable definitions, evidence-backed results and honest release gates.
+            tests: "tests.pkg001.test_bp43_quality_assurance"
+          - name: game-security
+            # BP42 single-player/NPC Director access separation, default deny and exact reveal gate.
+            tests: "tests.pkg001.test_bp42_game_access tests.pkg001.test_authorization tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_redaction"
+          - name: notifications-reporting
+            # BP41 source-linked notifications, delivery/interaction separation and redacted versioned reports.
+            tests: "tests.pkg001.test_bp41_notifications_reporting"
+          - name: player-interface
+            # BP40 player command parser, workspace navigation and text-first interface contracts.
+            tests: "tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface tests.test_recruitment"
+          - name: recovery-and-checkpoints
+            # BP39 checkpoint provenance, recovery gates and explicit event-claim reconciliation contracts.
+            tests: "tests.pkg001.test_recovery"
+          - name: canonical-records
+            # BP38 typed references, immutable record versions, provenance, idempotency and history.
+            tests: "tests.pkg001.test_bp38_record_store"
+          - name: social-context
+            # BP36 sourced relationships, household membership and immutable history.
+            tests: "tests.pkg001.test_bp36_social_context"
+          - name: npc-action-catalogue
+            # Complete deterministic 2,000-action NPC catalogue and role eligibility contracts.
+            tests: "tests.test_npc_action_catalogue tests.test_npc_action_supervisor tests.test_npc_prerequisite_evaluator tests.test_postgres_npc_action_population"
+          - name: finance-and-accounting
+            # BP34 balanced ledger journals, budget limits and controlled commitments.
+            tests: "tests.pkg001.test_bp34_finance"
+    name: fast-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run focused database-free regression group
+        run: python -m unittest ${{ matrix.tests }} -v

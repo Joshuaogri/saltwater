@@ -1,0 +1,1648 @@
+{
+  "catalogue_version": "SW-CRIME-SCENARIO-CATALOGUE-V1",
+  "description": "Scenario archetypes, not a formal legal taxonomy. Each family has ten compatible method patterns and ten context patterns; the cross-product creates 1,600 distinct scenario types. Hidden perpetrators, motives and solutions are not stored in this catalogue.",
+  "family_count": 16,
+  "methods_per_family": 10,
+  "contexts_per_family": 10,
+  "scenario_type_count": 1600,
+  "fairness_profile": {
+    "minimum_independent_evidence_paths": 3,
+    "requires_exculpatory_or_alternative_hypothesis": true,
+    "npc_knowledge_policy": "source_bounded",
+    "solution_fixed_before_investigation": true
+  },
+  "families": [
+    {
+      "code": "THEFT",
+      "label": "Theft",
+      "offence": "SW-OFF-THEFT",
+      "methods": [
+        [
+          "OPPORTUNISTIC_REMOVAL",
+          "opportunistic removal"
+        ],
+        [
+          "DISTRACTION_DIVERSION",
+          "distraction diversion"
+        ],
+        [
+          "INSIDER_ACCESS",
+          "insider access"
+        ],
+        [
+          "CREDENTIAL_MISUSE",
+          "credential misuse"
+        ],
+        [
+          "DELIVERY_INTERFERENCE",
+          "delivery interference"
+        ],
+        [
+          "STAGED_LOSS",
+          "staged loss"
+        ],
+        [
+          "COLLUSIVE_REMOVAL",
+          "collusive removal"
+        ],
+        [
+          "KEY_ACCESS_MISUSE",
+          "key or access misuse"
+        ],
+        [
+          "REPEAT_TARGETING",
+          "repeat targeting"
+        ],
+        [
+          "MISDIRECTED_TRANSFER",
+          "misdirected transfer"
+        ]
+      ],
+      "contexts": [
+        [
+          "RESIDENTIAL_PROPERTY",
+          "residential property"
+        ],
+        [
+          "RETAIL_PREMISES",
+          "retail premises"
+        ],
+        [
+          "OFFICE_ENVIRONMENT",
+          "office environment"
+        ],
+        [
+          "WAREHOUSE_STORAGE",
+          "warehouse storage"
+        ],
+        [
+          "TRANSPORT_HUB",
+          "transport hub"
+        ],
+        [
+          "EVENT_VENUE",
+          "event venue"
+        ],
+        [
+          "HOSPITALITY_SITE",
+          "hospitality site"
+        ],
+        [
+          "VEHICLE_FLEET",
+          "vehicle or fleet"
+        ],
+        [
+          "CONSTRUCTION_SITE",
+          "construction site"
+        ],
+        [
+          "DIGITAL_ACCOUNT",
+          "digital account"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "opportunism",
+        "concealment",
+        "retaliation",
+        "undetermined"
+      ],
+      "evidence": [
+        "physical_trace",
+        "witness_observation",
+        "access_record",
+        "movement_record"
+      ]
+    },
+    {
+      "code": "BURGLARY",
+      "label": "Burglary",
+      "offence": "SW-OFF-BURGLARY",
+      "methods": [
+        [
+          "FORCED_ENTRY",
+          "forced entry"
+        ],
+        [
+          "KEY_MISUSE",
+          "key misuse"
+        ],
+        [
+          "CREDENTIAL_MISUSE",
+          "credential misuse"
+        ],
+        [
+          "TAILGATING_ACCESS",
+          "tailgating access"
+        ],
+        [
+          "DECEPTIVE_ENTRY",
+          "deceptive entry"
+        ],
+        [
+          "INSIDER_FACILITATION",
+          "insider facilitation"
+        ],
+        [
+          "CONCEALED_ACCESS",
+          "concealed access"
+        ],
+        [
+          "SERVICE_ACCESS",
+          "service-area access"
+        ],
+        [
+          "STAGED_ACCESS",
+          "staged access"
+        ],
+        [
+          "REPEAT_LOCATION",
+          "repeat-location pattern"
+        ]
+      ],
+      "contexts": [
+        [
+          "OCCUPIED_RESIDENCE",
+          "occupied residence"
+        ],
+        [
+          "VACANT_RESIDENCE",
+          "vacant residence"
+        ],
+        [
+          "COMMERCIAL_OFFICE",
+          "commercial office"
+        ],
+        [
+          "RETAIL_UNIT",
+          "retail unit"
+        ],
+        [
+          "WAREHOUSE",
+          "warehouse"
+        ],
+        [
+          "INSTITUTIONAL_BUILDING",
+          "institutional building"
+        ],
+        [
+          "MIXED_USE_BUILDING",
+          "mixed-use building"
+        ],
+        [
+          "CONSTRUCTION_SITE",
+          "construction site"
+        ],
+        [
+          "TRANSPORT_DEPOT",
+          "transport depot"
+        ],
+        [
+          "REMOTE_FACILITY",
+          "remote facility"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "targeted_retrieval",
+        "concealment",
+        "opportunism",
+        "undetermined"
+      ],
+      "evidence": [
+        "physical_trace",
+        "access_record",
+        "timeline",
+        "witness_observation"
+      ]
+    },
+    {
+      "code": "ROBBERY",
+      "label": "Robbery",
+      "offence": "SW-OFF-ROBBERY",
+      "methods": [
+        [
+          "DIRECT_THREAT",
+          "direct threat"
+        ],
+        [
+          "COORDINATED_INTIMIDATION",
+          "coordinated intimidation"
+        ],
+        [
+          "DISTRACTION_FORCE",
+          "distraction with force"
+        ],
+        [
+          "VEHICLE_INTERCEPTION",
+          "vehicle interception"
+        ],
+        [
+          "TARGETED_DELIVERY",
+          "targeted delivery"
+        ],
+        [
+          "CROWD_OPPORTUNITY",
+          "crowd opportunity"
+        ],
+        [
+          "INSIDE_FACILITATION",
+          "inside facilitation"
+        ],
+        [
+          "STAGED_EXCHANGE",
+          "staged exchange"
+        ],
+        [
+          "REPEAT_VICTIM",
+          "repeat-victim pattern"
+        ],
+        [
+          "OPPORTUNISTIC_CONFRONTATION",
+          "opportunistic confrontation"
+        ]
+      ],
+      "contexts": [
+        [
+          "PUBLIC_SPACE",
+          "street or public space"
+        ],
+        [
+          "RETAIL_COUNTER",
+          "retail counter"
+        ],
+        [
+          "CASH_COLLECTION",
+          "cash collection"
+        ],
+        [
+          "TRANSPORT_ROUTE",
+          "transport route"
+        ],
+        [
+          "EVENT_CROWD",
+          "event crowd"
+        ],
+        [
+          "RESIDENTIAL_THRESHOLD",
+          "residential threshold"
+        ],
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "HOSPITALITY_VENUE",
+          "hospitality venue"
+        ],
+        [
+          "VEHICLE_STOP",
+          "vehicle stop"
+        ],
+        [
+          "LOGISTICS_YARD",
+          "logistics yard"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "coercion",
+        "retaliation",
+        "opportunism",
+        "undetermined"
+      ],
+      "evidence": [
+        "witness_observation",
+        "physical_trace",
+        "timeline",
+        "movement_record"
+      ]
+    },
+    {
+      "code": "FRAUD",
+      "label": "Fraud",
+      "offence": "SW-OFF-FRAUD",
+      "methods": [
+        [
+          "FORGED_DOCUMENT",
+          "forged document"
+        ],
+        [
+          "FALSE_INVOICE",
+          "false invoice"
+        ],
+        [
+          "IMPERSONATION",
+          "impersonation"
+        ],
+        [
+          "PAYMENT_DIVERSION",
+          "payment diversion"
+        ],
+        [
+          "ACCOUNT_TAKEOVER",
+          "account takeover"
+        ],
+        [
+          "INVESTMENT_DECEPTION",
+          "investment deception"
+        ],
+        [
+          "INSURANCE_MISREPRESENTATION",
+          "insurance misrepresentation"
+        ],
+        [
+          "PROCUREMENT_MANIPULATION",
+          "procurement manipulation"
+        ],
+        [
+          "STAGED_TRANSACTION",
+          "staged transaction"
+        ],
+        [
+          "RELATIONSHIP_DECEPTION",
+          "relationship deception"
+        ]
+      ],
+      "contexts": [
+        [
+          "BANKING_SERVICE",
+          "banking service"
+        ],
+        [
+          "RETAIL_TRANSACTION",
+          "retail transaction"
+        ],
+        [
+          "PROPERTY_TRANSACTION",
+          "property transaction"
+        ],
+        [
+          "EMPLOYMENT_PROCESS",
+          "employment process"
+        ],
+        [
+          "PUBLIC_CONTRACT",
+          "public contract"
+        ],
+        [
+          "INSURANCE_CLAIM",
+          "insurance claim"
+        ],
+        [
+          "ONLINE_MARKETPLACE",
+          "online marketplace"
+        ],
+        [
+          "FUNDRAISING",
+          "charity or fundraising"
+        ],
+        [
+          "BUSINESS_SUPPLIER",
+          "business supplier"
+        ],
+        [
+          "PERSONAL_RELATIONSHIP",
+          "personal relationship"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "competitive_advantage",
+        "debt_pressure",
+        "concealment",
+        "undetermined"
+      ],
+      "evidence": [
+        "financial_record",
+        "document_record",
+        "digital_record",
+        "communications_record"
+      ]
+    },
+    {
+      "code": "EMBEZZLEMENT",
+      "label": "Embezzlement",
+      "offence": "SW-OFF-EMBEZZLEMENT",
+      "methods": [
+        [
+          "PAYROLL_MANIPULATION",
+          "payroll manipulation"
+        ],
+        [
+          "INVENTORY_DIVERSION",
+          "inventory diversion"
+        ],
+        [
+          "EXPENSE_ABUSE",
+          "expense-claim abuse"
+        ],
+        [
+          "SUPPLIER_COLLUSION",
+          "supplier collusion"
+        ],
+        [
+          "REFUND_MANIPULATION",
+          "refund manipulation"
+        ],
+        [
+          "UNAUTHORISED_TRANSFER",
+          "unauthorised transfer"
+        ],
+        [
+          "ASSET_MISAPPROPRIATION",
+          "asset misappropriation"
+        ],
+        [
+          "RECORD_ALTERATION",
+          "record alteration"
+        ],
+        [
+          "SHELL_SUPPLIER",
+          "shell supplier"
+        ],
+        [
+          "AUDIT_STAGING",
+          "staged audit trail"
+        ]
+      ],
+      "contexts": [
+        [
+          "SMALL_BUSINESS",
+          "small business"
+        ],
+        [
+          "CORPORATE_OFFICE",
+          "corporate office"
+        ],
+        [
+          "PUBLIC_DEPARTMENT",
+          "public department"
+        ],
+        [
+          "CHARITY",
+          "charity"
+        ],
+        [
+          "WAREHOUSE",
+          "warehouse"
+        ],
+        [
+          "RETAIL_CHAIN",
+          "retail chain"
+        ],
+        [
+          "FINANCIAL_SERVICE",
+          "financial service"
+        ],
+        [
+          "TRANSPORT_OPERATOR",
+          "transport operator"
+        ],
+        [
+          "CONTRACTOR",
+          "contractor"
+        ],
+        [
+          "EVENT_ORGANISATION",
+          "event organisation"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "debt_pressure",
+        "cover_up",
+        "competitive_advantage",
+        "undetermined"
+      ],
+      "evidence": [
+        "financial_record",
+        "document_record",
+        "access_record",
+        "organisational_record"
+      ]
+    },
+    {
+      "code": "EXTORTION",
+      "label": "Extortion",
+      "offence": "SW-OFF-EXTORTION",
+      "methods": [
+        [
+          "BLACKMAIL",
+          "blackmail"
+        ],
+        [
+          "DIRECT_THREAT",
+          "direct threat"
+        ],
+        [
+          "COERCIVE_DEBT",
+          "coercive debt"
+        ],
+        [
+          "DIGITAL_EXPOSURE",
+          "digital exposure threat"
+        ],
+        [
+          "PROPERTY_THREAT",
+          "property threat"
+        ],
+        [
+          "BUSINESS_DISRUPTION",
+          "business-disruption threat"
+        ],
+        [
+          "INSIDER_LEVERAGE",
+          "insider leverage"
+        ],
+        [
+          "FABRICATED_EVIDENCE",
+          "fabricated-evidence threat"
+        ],
+        [
+          "IMPERSONATED_AUTHORITY",
+          "impersonated authority"
+        ],
+        [
+          "REPEAT_COERCION",
+          "repeat coercion"
+        ]
+      ],
+      "contexts": [
+        [
+          "PRIVATE_RELATIONSHIP",
+          "private relationship"
+        ],
+        [
+          "SMALL_BUSINESS",
+          "small business"
+        ],
+        [
+          "CORPORATE_SUPPLIER",
+          "corporate supplier"
+        ],
+        [
+          "ONLINE_PLATFORM",
+          "online platform"
+        ],
+        [
+          "RESIDENTIAL_AREA",
+          "residential area"
+        ],
+        [
+          "COMMERCIAL_DISTRICT",
+          "commercial district"
+        ],
+        [
+          "TRANSPORT_OPERATOR",
+          "transport operator"
+        ],
+        [
+          "PUBLIC_EVENT",
+          "public event"
+        ],
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "COMMUNITY_GROUP",
+          "community group"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "control",
+        "retaliation",
+        "concealment",
+        "undetermined"
+      ],
+      "evidence": [
+        "communications_record",
+        "witness_observation",
+        "financial_record",
+        "digital_record"
+      ]
+    },
+    {
+      "code": "ASSAULT",
+      "label": "Assault",
+      "offence": "SW-OFF-ASSAULT",
+      "methods": [
+        [
+          "SUDDEN_CONFRONTATION",
+          "sudden confrontation"
+        ],
+        [
+          "PLANNED_AMBUSH",
+          "planned ambush"
+        ],
+        [
+          "GROUP_ALTERCATION",
+          "group altercation"
+        ],
+        [
+          "COERCIVE_RESTRAINT",
+          "coercive restraint"
+        ],
+        [
+          "TARGETED_ATTACK",
+          "targeted attack"
+        ],
+        [
+          "DOMESTIC_CONFLICT",
+          "domestic conflict"
+        ],
+        [
+          "WORKPLACE_DISPUTE",
+          "workplace dispute"
+        ],
+        [
+          "EVENT_ESCALATION",
+          "event-crowd escalation"
+        ],
+        [
+          "TRANSPORT_INCIDENT",
+          "transport incident"
+        ],
+        [
+          "MISTAKEN_IDENTITY",
+          "mistaken identity"
+        ]
+      ],
+      "contexts": [
+        [
+          "RESIDENTIAL_SETTING",
+          "residential setting"
+        ],
+        [
+          "PUBLIC_STREET",
+          "public street"
+        ],
+        [
+          "HOSPITALITY_VENUE",
+          "hospitality venue"
+        ],
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "INSTITUTIONAL_SITE",
+          "institutional site"
+        ],
+        [
+          "TRANSPORT_HUB",
+          "transport hub"
+        ],
+        [
+          "EVENT_VENUE",
+          "event venue"
+        ],
+        [
+          "COMMERCIAL_PREMISES",
+          "commercial premises"
+        ],
+        [
+          "PUBLIC_SERVICE_SITE",
+          "public-service site"
+        ],
+        [
+          "REMOTE_LOCATION",
+          "remote location"
+        ]
+      ],
+      "motives": [
+        "personal_conflict",
+        "coercion",
+        "retaliation",
+        "fear_or_panic",
+        "undetermined"
+      ],
+      "evidence": [
+        "witness_observation",
+        "medical_record",
+        "physical_trace",
+        "timeline"
+      ]
+    },
+    {
+      "code": "HOMICIDE",
+      "label": "Homicide",
+      "offence": "SW-OFF-HOMICIDE",
+      "methods": [
+        [
+          "DIRECT_VIOLENCE",
+          "direct violence"
+        ],
+        [
+          "STAGED_ACCIDENT",
+          "staged accident"
+        ],
+        [
+          "POISONING_SUSPICION",
+          "suspected poisoning"
+        ],
+        [
+          "CONCEALED_DEATH",
+          "concealed death"
+        ],
+        [
+          "INTERRUPTED_ATTEMPT",
+          "interrupted attempt"
+        ],
+        [
+          "GROUP_INVOLVEMENT",
+          "group involvement"
+        ],
+        [
+          "DOMESTIC_CONTEXT",
+          "domestic-context event"
+        ],
+        [
+          "FINANCIAL_CONFLICT",
+          "financial-conflict event"
+        ],
+        [
+          "AFTERMATH_CONCEALMENT",
+          "concealment after event"
+        ],
+        [
+          "OPPORTUNISTIC_ESCALATION",
+          "opportunistic escalation"
+        ]
+      ],
+      "contexts": [
+        [
+          "PRIVATE_RESIDENCE",
+          "private residence"
+        ],
+        [
+          "COMMERCIAL_PREMISES",
+          "commercial premises"
+        ],
+        [
+          "TRANSPORT_SETTING",
+          "transport setting"
+        ],
+        [
+          "REMOTE_PROPERTY",
+          "remote property"
+        ],
+        [
+          "PUBLIC_SPACE",
+          "public space"
+        ],
+        [
+          "HOSPITALITY_VENUE",
+          "hospitality venue"
+        ],
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "INSTITUTIONAL_SITE",
+          "institutional site"
+        ],
+        [
+          "CITY_EDGE_AREA",
+          "city-edge area"
+        ],
+        [
+          "FINANCIAL_CONTEXT",
+          "financial context"
+        ]
+      ],
+      "motives": [
+        "personal_conflict",
+        "financial_conflict",
+        "concealment",
+        "coercion",
+        "undetermined"
+      ],
+      "evidence": [
+        "forensic_result",
+        "timeline",
+        "witness_observation",
+        "digital_record"
+      ]
+    },
+    {
+      "code": "UNLAWFUL_RESTRAINT",
+      "label": "Unlawful Restraint",
+      "offence": "SW-OFF-UNLAWFUL-RESTRAINT",
+      "methods": [
+        [
+          "FORCED_CONFINEMENT",
+          "forced confinement"
+        ],
+        [
+          "DECEPTIVE_LURING",
+          "deceptive luring"
+        ],
+        [
+          "COERCIVE_DETENTION",
+          "coercive detention"
+        ],
+        [
+          "FALSE_AUTHORITY",
+          "false authority"
+        ],
+        [
+          "TRANSPORT_DIVERSION",
+          "transport diversion"
+        ],
+        [
+          "HOSTAGE_LEVERAGE",
+          "hostage leverage"
+        ],
+        [
+          "STAGED_DISAPPEARANCE",
+          "staged disappearance"
+        ],
+        [
+          "INSIDER_ACCESS",
+          "insider access"
+        ],
+        [
+          "REPEATED_CONFINEMENT",
+          "repeated confinement"
+        ],
+        [
+          "MISTAKEN_RESTRAINT",
+          "mistaken restraint"
+        ]
+      ],
+      "contexts": [
+        [
+          "RESIDENTIAL_PROPERTY",
+          "residential property"
+        ],
+        [
+          "COMMERCIAL_PREMISES",
+          "commercial premises"
+        ],
+        [
+          "TRANSPORT_ROUTE",
+          "transport route"
+        ],
+        [
+          "REMOTE_SITE",
+          "remote site"
+        ],
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "HOSPITALITY_VENUE",
+          "hospitality venue"
+        ],
+        [
+          "PUBLIC_EVENT",
+          "public event"
+        ],
+        [
+          "INSTITUTIONAL_SITE",
+          "institutional site"
+        ],
+        [
+          "VEHICLE_FLEET",
+          "vehicle or fleet"
+        ],
+        [
+          "ONLINE_COERCION",
+          "online coercion"
+        ]
+      ],
+      "motives": [
+        "control",
+        "coercion",
+        "concealment",
+        "financial_gain",
+        "undetermined"
+      ],
+      "evidence": [
+        "witness_observation",
+        "movement_record",
+        "communications_record",
+        "timeline"
+      ]
+    },
+    {
+      "code": "ARSON",
+      "label": "Arson",
+      "offence": "SW-OFF-ARSON",
+      "methods": [
+        [
+          "DELIBERATE_IGNITION",
+          "deliberate ignition"
+        ],
+        [
+          "STAGED_ACCIDENT",
+          "staged accident"
+        ],
+        [
+          "INSIDER_ACCESS",
+          "insider access"
+        ],
+        [
+          "DIVERSIONARY_FIRE",
+          "diversionary fire"
+        ],
+        [
+          "RETALIATORY_FIRE",
+          "retaliatory fire-setting"
+        ],
+        [
+          "INSURANCE_PATTERN",
+          "insurance-motive pattern"
+        ],
+        [
+          "CONCEALMENT_FIRE",
+          "concealment fire"
+        ],
+        [
+          "MULTI_SITE_PATTERN",
+          "multiple-site pattern"
+        ],
+        [
+          "INTERRUPTED_ATTEMPT",
+          "interrupted attempt"
+        ],
+        [
+          "RECKLESS_FIRE_START",
+          "reckless fire-start"
+        ]
+      ],
+      "contexts": [
+        [
+          "RESIDENTIAL_BUILDING",
+          "residential building"
+        ],
+        [
+          "RETAIL_PREMISES",
+          "retail premises"
+        ],
+        [
+          "WAREHOUSE",
+          "warehouse"
+        ],
+        [
+          "INDUSTRIAL_SITE",
+          "industrial site"
+        ],
+        [
+          "VEHICLE_FLEET",
+          "vehicle or fleet"
+        ],
+        [
+          "CONSTRUCTION_SITE",
+          "construction site"
+        ],
+        [
+          "PUBLIC_FACILITY",
+          "public facility"
+        ],
+        [
+          "TRANSPORT_HUB",
+          "transport hub"
+        ],
+        [
+          "VACANT_PROPERTY",
+          "vacant property"
+        ],
+        [
+          "OPEN_SPACE",
+          "open space"
+        ]
+      ],
+      "motives": [
+        "retaliation",
+        "financial_gain",
+        "concealment",
+        "ideological_pressure",
+        "undetermined"
+      ],
+      "evidence": [
+        "environmental_trace",
+        "forensic_result",
+        "access_record",
+        "timeline"
+      ]
+    },
+    {
+      "code": "SABOTAGE",
+      "label": "Sabotage",
+      "offence": "SW-OFF-SABOTAGE",
+      "methods": [
+        [
+          "EQUIPMENT_TAMPERING",
+          "equipment tampering"
+        ],
+        [
+          "INFRASTRUCTURE_DISRUPTION",
+          "infrastructure disruption"
+        ],
+        [
+          "DATA_DELETION",
+          "data deletion"
+        ],
+        [
+          "DEFACEMENT",
+          "defacement"
+        ],
+        [
+          "ACCESS_ABUSE",
+          "access abuse"
+        ],
+        [
+          "COORDINATED_DAMAGE",
+          "coordinated damage"
+        ],
+        [
+          "FALSE_ALARM",
+          "false-alarm creation"
+        ],
+        [
+          "SUPPLY_CHAIN_INTERFERENCE",
+          "supply-chain interference"
+        ],
+        [
+          "INSIDER_SABOTAGE",
+          "insider sabotage"
+        ],
+        [
+          "STAGED_BREAKDOWN",
+          "staged breakdown"
+        ]
+      ],
+      "contexts": [
+        [
+          "UTILITIES_SERVICE",
+          "utilities service"
+        ],
+        [
+          "TRANSPORT_NETWORK",
+          "transport network"
+        ],
+        [
+          "BUSINESS_OPERATION",
+          "business operation"
+        ],
+        [
+          "PUBLIC_DEPARTMENT",
+          "public department"
+        ],
+        [
+          "COMMUNICATIONS_SERVICE",
+          "communications service"
+        ],
+        [
+          "INDUSTRIAL_SITE",
+          "industrial site"
+        ],
+        [
+          "WAREHOUSE",
+          "warehouse"
+        ],
+        [
+          "FINANCIAL_SERVICE",
+          "financial service"
+        ],
+        [
+          "EVENT_VENUE",
+          "event venue"
+        ],
+        [
+          "PUBLIC_FACILITY",
+          "public facility"
+        ]
+      ],
+      "motives": [
+        "retaliation",
+        "competitive_advantage",
+        "ideological_pressure",
+        "concealment",
+        "undetermined"
+      ],
+      "evidence": [
+        "technical_record",
+        "access_record",
+        "digital_record",
+        "organisational_record"
+      ]
+    },
+    {
+      "code": "CYBER_INTRUSION",
+      "label": "Cyber Intrusion",
+      "offence": "SW-OFF-CYBER-INTRUSION",
+      "methods": [
+        [
+          "CREDENTIAL_THEFT",
+          "credential theft"
+        ],
+        [
+          "INSIDER_ACCESS",
+          "insider access"
+        ],
+        [
+          "PHISHING",
+          "phishing"
+        ],
+        [
+          "SOCIAL_ENGINEERING",
+          "social engineering"
+        ],
+        [
+          "RANSOMWARE_INCIDENT",
+          "ransomware incident"
+        ],
+        [
+          "DATA_EXFILTRATION",
+          "data exfiltration"
+        ],
+        [
+          "ACCOUNT_TAKEOVER",
+          "account takeover"
+        ],
+        [
+          "SYSTEM_SABOTAGE",
+          "system sabotage"
+        ],
+        [
+          "DIGITAL_STALKING",
+          "digital stalking"
+        ],
+        [
+          "SUPPLY_CHAIN_COMPROMISE",
+          "supply-chain compromise"
+        ]
+      ],
+      "contexts": [
+        [
+          "BANKING_SYSTEM",
+          "banking system"
+        ],
+        [
+          "RETAIL_PLATFORM",
+          "retail platform"
+        ],
+        [
+          "PUBLIC_SERVICE_PORTAL",
+          "public-service portal"
+        ],
+        [
+          "CORPORATE_NETWORK",
+          "corporate network"
+        ],
+        [
+          "HEALTH_SERVICE_SYSTEM",
+          "health-service system"
+        ],
+        [
+          "TRANSPORT_SYSTEM",
+          "transport system"
+        ],
+        [
+          "SMALL_BUSINESS",
+          "small business"
+        ],
+        [
+          "EDUCATION_SERVICE",
+          "education service"
+        ],
+        [
+          "COMMUNICATIONS_PLATFORM",
+          "communications platform"
+        ],
+        [
+          "PERSONAL_DEVICE",
+          "personal device"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "data_access",
+        "coercion",
+        "competitive_advantage",
+        "undetermined"
+      ],
+      "evidence": [
+        "digital_record",
+        "communications_record",
+        "access_record",
+        "financial_record"
+      ]
+    },
+    {
+      "code": "IDENTITY_DOCUMENT_ABUSE",
+      "label": "Identity and Document Abuse",
+      "offence": "SW-OFF-IDENTITY-DOCUMENT-ABUSE",
+      "methods": [
+        [
+          "FORGED_IDENTITY",
+          "forged identity"
+        ],
+        [
+          "DOCUMENT_SUBSTITUTION",
+          "document substitution"
+        ],
+        [
+          "CREDENTIAL_MISUSE",
+          "credential misuse"
+        ],
+        [
+          "IMPERSONATION",
+          "impersonation"
+        ],
+        [
+          "RECORD_TAMPERING",
+          "record tampering"
+        ],
+        [
+          "DUPLICATE_IDENTITY",
+          "duplicate identity"
+        ],
+        [
+          "FALSE_CREDENTIAL",
+          "false credential"
+        ],
+        [
+          "STOLEN_IDENTITY",
+          "stolen identity"
+        ],
+        [
+          "REGISTRATION_MANIPULATION",
+          "registration manipulation"
+        ],
+        [
+          "SYNTHETIC_IDENTITY",
+          "synthetic identity"
+        ]
+      ],
+      "contexts": [
+        [
+          "EMPLOYMENT_PROCESS",
+          "employment process"
+        ],
+        [
+          "PROPERTY_TRANSACTION",
+          "property transaction"
+        ],
+        [
+          "FINANCIAL_SERVICE",
+          "financial service"
+        ],
+        [
+          "TRAVEL_TRANSPORT",
+          "travel or transport"
+        ],
+        [
+          "PUBLIC_DEPARTMENT",
+          "public department"
+        ],
+        [
+          "BUSINESS_REGISTRATION",
+          "business registration"
+        ],
+        [
+          "EDUCATION_SERVICE",
+          "education service"
+        ],
+        [
+          "HEALTH_SERVICE",
+          "health service"
+        ],
+        [
+          "ONLINE_PLATFORM",
+          "online platform"
+        ],
+        [
+          "CONTRACTING_PROCESS",
+          "contracting process"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "access_facilitation",
+        "concealment",
+        "identity_obscuration",
+        "undetermined"
+      ],
+      "evidence": [
+        "document_record",
+        "digital_record",
+        "access_record",
+        "witness_observation"
+      ]
+    },
+    {
+      "code": "EXPLOITATION",
+      "label": "Exploitation",
+      "offence": "SW-OFF-EXPLOITATION",
+      "methods": [
+        [
+          "DECEPTIVE_RECRUITMENT",
+          "deceptive recruitment"
+        ],
+        [
+          "COERCIVE_CONTROL",
+          "coercive control"
+        ],
+        [
+          "DEBT_BONDAGE",
+          "debt bondage"
+        ],
+        [
+          "LABOUR_EXPLOITATION",
+          "labour exploitation"
+        ],
+        [
+          "SEXUAL_EXPLOITATION",
+          "sexual exploitation"
+        ],
+        [
+          "DOCUMENT_RETENTION",
+          "document retention"
+        ],
+        [
+          "TRANSPORT_FACILITATION",
+          "transport facilitation"
+        ],
+        [
+          "BUSINESS_FRONT",
+          "business-front activity"
+        ],
+        [
+          "REPEAT_RECRUITMENT",
+          "repeat recruitment"
+        ],
+        [
+          "FAMILY_COERCION",
+          "family coercion"
+        ]
+      ],
+      "contexts": [
+        [
+          "WORKPLACE",
+          "workplace"
+        ],
+        [
+          "HOSPITALITY_SECTOR",
+          "hospitality sector"
+        ],
+        [
+          "PRIVATE_RESIDENCE",
+          "private residence"
+        ],
+        [
+          "TRANSPORT_ROUTE",
+          "transport route"
+        ],
+        [
+          "AGRICULTURAL_SITE",
+          "agricultural site"
+        ],
+        [
+          "INDUSTRIAL_SITE",
+          "industrial site"
+        ],
+        [
+          "SERVICE_BUSINESS",
+          "service business"
+        ],
+        [
+          "ONLINE_PLATFORM",
+          "online platform"
+        ],
+        [
+          "TEMPORARY_ACCOMMODATION",
+          "temporary accommodation"
+        ],
+        [
+          "COMMUNITY_NETWORK",
+          "community network"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "control",
+        "coercion",
+        "debt_pressure",
+        "undetermined"
+      ],
+      "evidence": [
+        "witness_observation",
+        "financial_record",
+        "communications_record",
+        "document_record"
+      ]
+    },
+    {
+      "code": "CORRUPTION",
+      "label": "Corruption",
+      "offence": "SW-OFF-CORRUPTION",
+      "methods": [
+        [
+          "BRIBERY",
+          "bribery"
+        ],
+        [
+          "FAVOUR_EXCHANGE",
+          "favour exchange"
+        ],
+        [
+          "PROCUREMENT_RIGGING",
+          "procurement rigging"
+        ],
+        [
+          "RECORD_SUPPRESSION",
+          "record suppression"
+        ],
+        [
+          "CONFLICT_OF_INTEREST",
+          "conflict of interest"
+        ],
+        [
+          "EVIDENCE_TAMPERING",
+          "evidence tampering"
+        ],
+        [
+          "INSIDER_WARNING",
+          "insider warning"
+        ],
+        [
+          "FALSE_EXPENSE",
+          "false expense"
+        ],
+        [
+          "PATRONAGE",
+          "patronage"
+        ],
+        [
+          "MISUSE_OF_AUTHORITY",
+          "misuse of authority"
+        ]
+      ],
+      "contexts": [
+        [
+          "PUBLIC_DEPARTMENT",
+          "public department"
+        ],
+        [
+          "PROCUREMENT_PROCESS",
+          "procurement process"
+        ],
+        [
+          "FINANCIAL_SERVICE",
+          "financial service"
+        ],
+        [
+          "POLICE_INSTITUTION",
+          "police institution"
+        ],
+        [
+          "BUSINESS_REGULATOR",
+          "business regulator"
+        ],
+        [
+          "PUBLIC_CONTRACT",
+          "public contract"
+        ],
+        [
+          "LICENSING_OFFICE",
+          "licensing office"
+        ],
+        [
+          "TRANSPORT_AUTHORITY",
+          "transport authority"
+        ],
+        [
+          "HEALTH_SERVICE",
+          "health service"
+        ],
+        [
+          "PRIVATE_COMPANY",
+          "private company"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "favour_exchange",
+        "concealment",
+        "power_or_control",
+        "undetermined"
+      ],
+      "evidence": [
+        "financial_record",
+        "document_record",
+        "communications_record",
+        "organisational_record"
+      ]
+    },
+    {
+      "code": "SMUGGLING",
+      "label": "Smuggling",
+      "offence": "SW-OFF-SMUGGLING",
+      "methods": [
+        [
+          "CONCEALED_CARGO",
+          "concealed cargo"
+        ],
+        [
+          "MISDECLARED_SHIPMENT",
+          "misdeclared shipment"
+        ],
+        [
+          "ROUTE_DIVERSION",
+          "route diversion"
+        ],
+        [
+          "FALSE_MANIFEST",
+          "false manifest"
+        ],
+        [
+          "INSIDER_FACILITATION",
+          "insider facilitation"
+        ],
+        [
+          "PARCEL_MISUSE",
+          "parcel misuse"
+        ],
+        [
+          "STORAGE_CONCEALMENT",
+          "storage concealment"
+        ],
+        [
+          "PORT_ACCESS_ABUSE",
+          "port-access abuse"
+        ],
+        [
+          "COORDINATED_HANDOFF",
+          "coordinated handoff"
+        ],
+        [
+          "REPEAT_SHIPMENT",
+          "repeat-shipment pattern"
+        ]
+      ],
+      "contexts": [
+        [
+          "MARITIME_TERMINAL",
+          "maritime terminal"
+        ],
+        [
+          "FREIGHT_DEPOT",
+          "freight depot"
+        ],
+        [
+          "AIRPORT_CARGO",
+          "airport cargo"
+        ],
+        [
+          "ROAD_CHECKPOINT",
+          "road checkpoint"
+        ],
+        [
+          "WAREHOUSE",
+          "warehouse"
+        ],
+        [
+          "RETAIL_SUPPLY_CHAIN",
+          "retail supply chain"
+        ],
+        [
+          "INDUSTRIAL_SITE",
+          "industrial site"
+        ],
+        [
+          "PRIVATE_STORAGE",
+          "private storage"
+        ],
+        [
+          "TRANSPORT_OPERATOR",
+          "transport operator"
+        ],
+        [
+          "COMMERCIAL_PORT",
+          "commercial port"
+        ]
+      ],
+      "motives": [
+        "financial_gain",
+        "avoidance_of_controls",
+        "concealment",
+        "facilitation",
+        "undetermined"
+      ],
+      "evidence": [
+        "document_record",
+        "movement_record",
+        "access_record",
+        "financial_record"
+      ]
+    }
+  ]
+}

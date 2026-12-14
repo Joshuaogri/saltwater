@@ -1,0 +1,160 @@
+name: Saltwater Road Travel Chromium test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/saltwater-road-travel-chromium.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  road-travel-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium and Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test the actual Render Road Travel Map
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({viewport:{width:1440,height:1000}});
+          const errors=[];
+          page.on('pageerror', e=>errors.push(e.message));
+          try {
+            await page.route('**/api/player/bootstrap', route=>route.fulfill({
+              status:200,contentType:'application/json',
+              body:JSON.stringify({ok:true,credential:'chromium-road-test-session',player:'Road Travel Test Player',expires_at:'test-only'})
+            }));
+            await page.goto('https://saltwater-player-website.onrender.com/#console',{waitUntil:'domcontentloaded',timeout:45000});
+            await page.locator('#view').waitFor({state:'attached',timeout:15000});
+            await page.waitForTimeout(2500);
+            const boot=await page.evaluate(()=>({url:location.href,title:document.title,viewText:document.querySelector('#view')?.innerText?.slice(0,500),formCount:document.querySelectorAll('#player-signin-form').length,script:[...document.scripts].map(x=>x.src).filter(Boolean)}));
+            console.log('ROAD-TRAVEL-BOOT '+JSON.stringify(boot));
+            if(!boot.formCount)throw new Error('Player sign-in form missing after app render: '+JSON.stringify({boot,errors}));
+            let journeyState='completed',carPosition='SWN-10-01',journeyDestination='SWN-11-01';
+            const journeyId='bd8960cf-71d5-4137-9368-23972a76037a';
+            await page.route('**/api/player/command', route=>{
+              const payload=route.request().postDataJSON();
+              const reply=message=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,message})});
+              if(payload.command_text==='profile') return reply('Personnel status: Active\nSubstantive rank: Constable\nPosition: Patrol Officer\nDivision: Central Patrol\nService number: SW-TEST-0001\nCareer: serving');
+              if(payload.command_text==='career') return reply('Career: serving\nService status: Active');
+              if(payload.command_text==='travel status') return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: '+journeyState+'\nMode: car\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: '+(journeyState==='completed'?'1/1':'0/1')+' road segments\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('navigate car ')) return reply('ROUTE PREVIEW\nOrigin: SWN-10-01\nDestination: SWN-11-01\nSegments: 1\nDistance: 500 fictional metres');
+              if(payload.command_text.startsWith('travel start car ')){journeyState='active';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: active\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: 0/1 road segments\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel continue '+journeyId){journeyState='completed';carPosition='SWN-11-01';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: completed\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination+'\nProgress: 1/1 road segments\nDistance: 500 fictional metres');}
+              if(payload.command_text==='travel stop '+journeyId){journeyState='stopped';return reply('ROAD TRAVEL\nJourney: '+journeyId+'\nState: stopped\nCurrent position: '+carPosition+'\nDestination: '+journeyDestination);}
+              return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({ok:false,message:'Unexpected Chromium test command: '+payload.command_text})});
+            });
+            await page.locator('#player-access-key').fill('disposable-road-travel-test-key');
+            await page.locator('#player-signin-form button[type=submit]').click();
+            await page.getByRole('heading',{name:'Your police workstation'}).waitFor({timeout:15000});
+            await page.evaluate(()=>{location.hash='#drive-map'});
+            await page.locator('#map-image').waitFor({state:'attached',timeout:10000});
+            await page.waitForFunction(()=>{
+              const obj=document.querySelector('#map-image');
+              const svg=obj?.contentDocument;
+              return Boolean(svg?.querySelector('#sw-drive-map-style') && svg.querySelector('#sw-player-road-car') && svg.querySelector('#layer-roads .road-center'));
+            },{timeout:20000});
+            const check=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument;
+              const style=svg.querySelector('#sw-drive-map-style');
+              const car=svg.querySelector('#sw-player-road-car');
+              const roads=svg.querySelectorAll('#layer-roads .road-center');
+              const carBox=car?.getBoundingClientRect();
+              const roadWidths={arterial:Number.parseFloat(getComputedStyle(svg.querySelector('#layer-roads .road-segment[data-road-class="primary_arterial"] .road-center')).strokeWidth),connector:Number.parseFloat(getComputedStyle(svg.querySelector('#layer-roads .road-segment[data-road-class="district_connector"] .road-center')).strokeWidth),local:Number.parseFloat(getComputedStyle(svg.querySelector('#layer-roads .road-segment[data-road-class="local_street"] .road-center')).strokeWidth),bridge:Number.parseFloat(getComputedStyle(svg.querySelector('#layer-roads .road-segment[data-road-class="bridge"] .road-center')).strokeWidth)};
+              const viewportHeight=document.querySelector('#map-viewport').getBoundingClientRect().height;
+              const hiddenLabels=getComputedStyle(svg.querySelector('#layer-labels')).display==='none';
+              const hiddenParcels=getComputedStyle(svg.querySelector('#layer-parcels')).display==='none';
+              return {style:Boolean(style),car:Boolean(car),carVisible:getComputedStyle(car).display!=='none'&&getComputedStyle(car).visibility!=='hidden',carWidth:carBox?.width,carHeight:carBox?.height,roadWidths,viewportHeight,roadCount:roads.length,labelsHidden:hiddenLabels,parcelsHidden:hiddenParcels};
+            });
+            if(!check.style||!check.car||!check.carVisible||check.carWidth>30||check.carHeight>45||!check.roadWidths||check.roadWidths.arterial<100||check.roadWidths.connector<55||check.roadWidths.local<6||check.roadWidths.bridge<55||check.viewportHeight<600||!check.roadCount||!check.labelsHidden||!check.parcelsHidden) throw new Error('Road-only map visual contract failed: '+JSON.stringify(check));
+            await page.locator('#road-navigation-destination').waitFor({state:'visible'});
+            await page.waitForFunction(()=>document.querySelectorAll('#road-navigation-destination option').length>1,{timeout:10000});
+            const destinations=await page.locator('#road-navigation-destination option').count();
+            if(destinations<2) throw new Error('No canonical destinations populated');
+            if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control is not visible');
+            const status=await page.locator('#road-travel-status').innerText();
+            if(!status.includes('Saved player position: SWN-10-01')) throw new Error('Saved road position not shown: '+status);
+            await page.locator('#road-navigation-destination').selectOption('SWN-11-01');
+            await page.locator('#road-navigation-preview').click();
+            await page.waitForFunction(()=>document.querySelector('#road-navigation-status')?.textContent.includes('Route preview returned'));
+            const plannedRoute=await page.locator('#map-image').evaluate(obj=>{const layer=obj.contentDocument.querySelector('#sw-player-planned-route');return {segments:layer?.querySelectorAll('.player-planned-road').length,origin:layer?.getAttribute('data-origin'),destination:layer?.getAttribute('data-destination')};});
+            if(!plannedRoute.segments||plannedRoute.origin!=='SWN-10-01'||plannedRoute.destination!=='SWN-11-01') throw new Error('GPS route was not drawn between selected endpoints: '+JSON.stringify(plannedRoute));
+            await page.locator('#road-navigation-travel').click();
+            await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
+            if(!(await page.locator('#road-navigation-stop').isVisible())) throw new Error('Stop control is not visible during an active journey');
+            await page.locator('#road-navigation-stop').click();
+            await page.locator('#road-navigation-travel').waitFor({state:'visible',timeout:10000});
+            const stoppedStatus=await page.locator('#road-travel-status').innerText();
+            if(!stoppedStatus.includes('Saved player position: SWN-10-01')) throw new Error('Stop did not preserve the last completed junction: '+stoppedStatus);
+            await page.locator('#road-navigation-destination').selectOption('SWN-11-01');
+            await page.locator('#road-navigation-travel').click();
+            await page.locator('#road-navigation-continue').waitFor({state:'visible',timeout:10000});
+            const beforeMove=await page.locator('#map-image').evaluate(obj=>{const r=obj.contentDocument.querySelector('#sw-player-road-car').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
+            await page.locator('#road-navigation-continue').click();
+            await page.waitForFunction(()=>document.querySelector('#map-image')?.contentDocument?.querySelector('#sw-player-road-car animateMotion'),{timeout:10000});
+            await page.waitForTimeout(450);
+            const inMotion=await page.locator('#map-image').evaluate(obj=>{
+              const car=obj.contentDocument.querySelector('#sw-player-road-car');
+              const motion=car?.querySelector('animateMotion');
+              const r=car.getBoundingClientRect();
+              return {animation:Boolean(motion),duration:motion?.getAttribute('dur'),carVisible:getComputedStyle(car).visibility!=='hidden',x:r.x+r.width/2,y:r.y+r.height/2};
+            });
+            const movement=Math.hypot(inMotion.x-beforeMove.x,inMotion.y-beforeMove.y);
+            if(!inMotion.animation||!inMotion.carVisible||movement<5) throw new Error('Car did not visibly change position during animation: '+JSON.stringify({beforeMove,inMotion,movement}));
+            await page.evaluate(()=>window.scrollTo(0,0));
+            await page.waitForTimeout(150);
+            await page.screenshot({path:'road-travel-car-in-motion.png',fullPage:false});
+            await page.waitForFunction(()=>document.querySelector('#road-travel-status')?.textContent.includes('Saved player position: SWN-11-01'),{timeout:10000});
+            const trailDuringMove=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument;
+              const line=svg.querySelector('#sw-player-travelled-route .player-travelled-road');
+              const reveal=line?.querySelector('animate[attributeName="stroke-dashoffset"]');
+              return {line:Boolean(line),reveal:Boolean(reveal),duration:reveal?.getAttribute('dur'),dashOffset:line?.getAttribute('stroke-dashoffset')};
+            });
+            if(!trailDuringMove.line||!trailDuringMove.reveal||trailDuringMove.duration!=='2.6s') throw new Error('Cyan trail did not reveal progressively behind the car: '+JSON.stringify(trailDuringMove));
+            await page.waitForTimeout(2400);
+            const trail=await page.locator('#map-image').evaluate(obj=>{
+              const svg=obj.contentDocument,car=svg.querySelector('#sw-player-road-car'),line=svg.querySelector('#sw-player-travelled-route .player-travelled-road');
+              const animatedOffset=line?Number.parseFloat(getComputedStyle(line).strokeDashoffset):NaN;
+              const path=line,point=path&&path.getPointAtLength(path.getTotalLength()),matrix=path&&path.getScreenCTM();
+              const trailEnd=point&&matrix?new DOMPoint(point.x,point.y).matrixTransform(matrix):null;
+              const carBox=car?.getBoundingClientRect(),carCenter=carBox?{x:carBox.x+carBox.width/2,y:carBox.y+carBox.height/2}:null;
+              const endpointGap=trailEnd&&carCenter?Math.hypot(trailEnd.x-carCenter.x,trailEnd.y-carCenter.y):Infinity;
+              const routeLayer=svg.querySelector('#sw-player-travelled-route'),routeRect=path?.getBoundingClientRect(),carRect=car?.getBoundingClientRect(),source=path&&[...svg.querySelectorAll('.road-segment')].find(x=>x.getAttribute('data-from-node')===path.getAttribute('data-from-node')&&x.getAttribute('data-to-node')===path.getAttribute('data-to-node')),sourcePath=source?.querySelector('.road-center'),sourceRect=sourcePath?.getBoundingClientRect();const rectGap=routeRect&&carRect?Math.hypot(Math.max(routeRect.left-carRect.right,carRect.left-routeRect.right,0),Math.max(routeRect.top-carRect.bottom,carRect.top-routeRect.bottom,0)):Infinity;return {position:car?.getAttribute('data-position'),segments:svg.querySelectorAll('#sw-player-travelled-route .player-travelled-road').length,animatedOffset,trailComplete:Number.isFinite(animatedOffset)&&animatedOffset<=1,endpointGap,rectGap,trailEnd:trailEnd&&{x:trailEnd.x,y:trailEnd.y},carCenter,routeParent:routeLayer?.parentElement?.id,routeRect:routeRect&&{x:routeRect.x,y:routeRect.y,width:routeRect.width,height:routeRect.height},carRect:carRect&&{x:carRect.x,y:carRect.y,width:carRect.width,height:carRect.height},sourceId:source?.getAttribute('data-id'),sourceRect:sourceRect&&{x:sourceRect.x,y:sourceRect.y,width:sourceRect.width,height:sourceRect.height},trailD:path?.getAttribute('d'),trailStrokeWidth:Number.parseFloat(path?.getAttribute('stroke-width')||'0'),trailStroke:getComputedStyle(path).stroke,carTransform:car?.getAttribute('transform')};
+            });
+            if(trail.position!=='SWN-11-01'||trail.segments!==1||trail.trailStrokeWidth<70||trail.trailStrokeWidth>120||!trail.trailComplete||trail.endpointGap>8||!trail.sourceRect||!trail.routeRect||Math.abs(trail.sourceRect.x-trail.routeRect.x)>2||Math.abs(trail.sourceRect.y-trail.routeRect.y)>2||Math.abs(trail.sourceRect.width-trail.routeRect.width)>2||Math.abs(trail.sourceRect.height-trail.routeRect.height)>2) throw new Error('Movement/trail geometry alignment failed: '+JSON.stringify(trail));
+            if(!(await page.locator('#road-navigation-travel').isVisible())) throw new Error('Start control did not return after arrival');
+            if(errors.length) throw new Error('Browser JavaScript errors: '+errors.join('; '));
+            await page.screenshot({path:'road-travel-map.png',fullPage:false});
+            console.log('PASS: Render Road Travel Map loaded in Chromium.');
+            console.log('PASS: Atlas labels and parcels are hidden; road network remains visible.');
+            console.log('PASS: Amber car visible at SWN-10-01 before departure.');
+            console.log('PASS: Destination selector and route preview work.');
+            console.log('PASS: Start, Stop, restart and Continue preserve junction position and complete a 500m mock journey.');
+            console.log('PASS: Chromium measured visible car movement of '+movement.toFixed(1)+' screen pixels during the 2.6-second animation.');
+            console.log('PASS: Cyan trail draws progressively behind the car and only the completed road segment remains highlighted.');
+          } finally { await browser.close(); }
+          NODE
+      - name: Upload Road Travel screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saltwater-road-travel-chromium
+          path: |
+            road-travel-map.png
+            road-travel-car-in-motion.png
+          if-no-files-found: ignore

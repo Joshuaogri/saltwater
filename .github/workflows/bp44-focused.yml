@@ -1,0 +1,33 @@
+name: BP44 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp44_change_control.py"
+      - "tests/pkg001/test_bp44_change_control.py"
+      - "docs/blueprint/divisions/BP-44-CONFIGURATION-AND-CHANGE-CONTROL.md"
+      - ".github/workflows/bp44-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp44-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp44-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP44 change-control register
+        run: python -m compileall -q runtime/bp44_change_control.py
+      - name: Run BP44 change-control tests
+        run: python -m unittest tests.pkg001.test_bp44_change_control -v

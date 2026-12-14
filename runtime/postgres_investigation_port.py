@@ -1,0 +1,221 @@
+"""Trusted PostgreSQL adapter for the BP16 investigation ledger."""
+from __future__ import annotations
+
+import json
+import hashlib
+from typing import Any, Callable, Mapping
+
+from runtime.bp16_investigation import Investigation, investigation_snapshot, restore_investigation
+
+
+class PostgresInvestigationPortError(RuntimeError):
+    """The BP16 investigation persistence boundary failed."""
+
+
+class PostgresInvestigationPort:
+    """Small BP38/BP39-facing adapter; SQL owns atomicity and event append."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    @staticmethod
+    def _text(value: str, field: str, maximum: int = 200) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise ValueError(f"{field} must be non-empty text of at most {maximum} characters")
+        return value.strip()
+
+    def save_in_transaction(self, conn, investigation: Investigation, *, expected_version: int,
+                            actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+        """Persist BP16 snapshot and every BP15 chronology projection on a caller-owned transaction."""
+        if not isinstance(investigation, Investigation):
+            raise ValueError("investigation must be a BP16 Investigation")
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a non-negative integer")
+        if type(tick) is not int or tick < investigation.created_tick:
+            raise ValueError("tick must be a non-negative tick at or after creation")
+        snapshot = investigation_snapshot(investigation)
+        try:
+            encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("investigation snapshot must be finite JSON") from exc
+        if len(encoded.encode("utf-8")) > 1048576:
+            raise ValueError("investigation snapshot exceeds 1 MiB")
+        actor = self._text(actor_ref, "actor_ref")
+        reason = self._text(reason, "reason", 1000)
+        key = self._text(idempotency_key, "idempotency_key", 160)
+        refs = list(investigation.source_refs)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT investigation_id,record_version,replayed
+                       FROM sw_police.save_investigation_snapshot(
+                         %s,%s,%s,%s::jsonb,%s,%s,%s,%s::text[],%s
+                       )""",
+                    (investigation.investigation_id, investigation.case_id,
+                     expected_version, encoded, actor, tick, reason, refs, key),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise PostgresInvestigationPortError("BP16 writer returned no result")
+                for event in investigation.events:
+                    projection_key = "bp16-projection:" + hashlib.sha256(
+                        f"{investigation.investigation_id}:{event.event_id}".encode("utf-8")
+                    ).hexdigest()
+                    cur.execute(
+                        """SELECT case_id,case_event_id,replayed
+                           FROM sw_police.record_investigation_activity(
+                             %s,%s,%s,%s,%s,%s,%s,%s::text[],%s
+                           )""",
+                        (investigation.case_id, investigation.investigation_id,
+                         event.event_id, event.kind, event.actor_ref, event.tick,
+                         event.reason, list(event.source_refs), projection_key),
+                    )
+                    if cur.fetchone() is None:
+                        raise PostgresInvestigationPortError(
+                            "BP15 chronology projection returned no result"
+                        )
+            return dict(zip(("investigation_id", "record_version", "replayed"), row))
+        except PostgresInvestigationPortError:
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
+
+    def save(self, investigation: Investigation, *, expected_version: int,
+             actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+        try:
+            with self._connect() as conn:
+                return self.save_in_transaction(conn, investigation,
+                    expected_version=expected_version, actor_ref=actor_ref, tick=tick,
+                    reason=reason, idempotency_key=idempotency_key)
+        except PostgresInvestigationPortError:
+            raise
+        except (ValueError, TypeError):
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
+
+    def get_versioned(self, investigation_id: str) -> tuple[Investigation, int] | None:
+        """Read the domain snapshot and its independent PostgreSQL optimistic version."""
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT record_version,snapshot FROM sw_police.investigation_record
+                           WHERE investigation_id=%s""", (investigation_id,)
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            snapshot = row[1]
+            if isinstance(snapshot, str):
+                snapshot = json.loads(snapshot)
+            return restore_investigation(snapshot), int(row[0])
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation read failed") from exc
+
+    def get(self, investigation_id: str) -> Investigation | None:
+        result = self.get_versioned(investigation_id)
+        return result[0] if result is not None else None
+
+    def bind_checkpoint(self, checkpoint_id: str, investigation_id: str,
+                        expected_version: int) -> dict:
+        """Bind the current BP16 snapshot to a BP39 checkpoint manifest."""
+        if not isinstance(checkpoint_id, str) or not checkpoint_id.strip():
+            raise ValueError("checkpoint_id is required")
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("expected_version must be positive")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_police.bind_investigation_checkpoint(%s,%s,%s)",
+                        (checkpoint_id, investigation_id, expected_version),
+                    )
+                    result = cur.fetchone()[0]
+            if isinstance(result, str):
+                result = json.loads(result)
+            return result
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16/BP39 checkpoint binding failed") from exc
+
+    def validate_checkpoint_binding(self, checkpoint_id: str,
+                                    investigation_id: str) -> dict:
+        """Verify BP16 snapshot/version/event/source continuity after BP39 restore."""
+        if not isinstance(checkpoint_id, str) or not checkpoint_id.strip():
+            raise ValueError("checkpoint_id is required")
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_police.validate_investigation_checkpoint(%s,%s)",
+                        (checkpoint_id, investigation_id),
+                    )
+                    result = cur.fetchone()[0]
+            if isinstance(result, str):
+                result = json.loads(result)
+            return result
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16/BP39 checkpoint validation failed") from exc
+
+    def find_idempotent_snapshot(self, investigation_id: str,
+                                 idempotency_key: str) -> dict | None:
+        """Find the exact durable snapshot written by an earlier command key."""
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        key = self._text(idempotency_key, "idempotency_key", 160)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT e.actor_ref,e.effective_tick,e.reason,e.source_refs,
+                                  e.event_payload,r.record_version
+                           FROM sw_police.investigation_event e
+                           JOIN sw_police.investigation_record r
+                             ON r.investigation_id=e.investigation_id
+                           WHERE e.investigation_id=%s AND e.idempotency_key=%s""",
+                        (investigation_id, key),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            snapshot = row[4]
+            if isinstance(snapshot, str):
+                snapshot = json.loads(snapshot)
+            if not isinstance(snapshot, Mapping):
+                raise PostgresInvestigationPortError(
+                    "BP16 idempotent snapshot payload is not an object"
+                )
+            return {
+                "actor_ref": row[0], "effective_tick": int(row[1]),
+                "reason": row[2], "source_refs": tuple(row[3]),
+                "snapshot": snapshot, "record_version": int(row[5]),
+            }
+        except PostgresInvestigationPortError:
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError(
+                "BP16 idempotent snapshot lookup failed"
+            ) from exc
+
+    def history(self, investigation_id: str) -> tuple[dict, ...]:
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT event_id,event_kind,actor_ref,effective_tick,reason,
+                                  source_refs,idempotency_key,event_payload
+                           FROM sw_police.investigation_event
+                           WHERE investigation_id=%s ORDER BY effective_tick,event_id""",
+                        (investigation_id,),
+                    )
+                    rows = cur.fetchall()
+            fields = ("event_id", "event_kind", "actor_ref", "effective_tick", "reason",
+                      "source_refs", "idempotency_key", "event_payload")
+            return tuple(dict(zip(fields, row)) for row in rows)
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation history read failed") from exc
