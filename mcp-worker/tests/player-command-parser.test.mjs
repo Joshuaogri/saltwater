@@ -5,6 +5,7 @@ import {
   hasCanonicalPlayerCommandForm, validatePlayerCommandArguments
 } from "../.test-build/player-command-parser.js";
 import { PlayerAuthorizationService } from "../.test-build/player-authorization.js";
+import { PostgresPlayerSessionVerifier, PostgresPlayerAuditSink, PostgresPlayerGrantProvider } from "../.test-build/player-postgres-security.js";
 
 test("quoted arguments and empty strings are preserved", () => {
   assert.deepEqual(tokenizePlayerCommand('find property "Civic Terrace 12"'), {ok:true,tokens:["find","property","Civic Terrace 12"]});
@@ -237,4 +238,58 @@ test("BP42 invalid grant-provider return values fail closed", async () => {
   const result=await service.decide({credential:"valid",action:"case.read",resource:"case/1",purpose:"casework"});
   assert.equal(result.allowed,false);
   assert.equal(result.reason,"policy_provider_unavailable");
+});
+
+test("PostgreSQL session verifier hashes opaque credentials and restricts inactive-policy sessions", async () => {
+  const calls=[];
+  const db={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("FROM sw_auth.session")) return {rows:[{
+      session_id:"session-1",principal_id:"principal-1",principal_kind:"officer",
+      principal_status:"active",session_status:"active",
+      issued_at:"2026-01-01T00:00:00Z",expires_at:"2027-01-01T00:00:00Z",
+      active_person_id:77,principal_person_id:77,authentication_strength:"strong",
+      policy_version:"policy-4",correlation_id:"corr-1",policy_active:false
+    }]};
+    return {rows:[{role_code:"investigator"},{role_code:"supervisor"}]};
+  }};
+  const session=await new PostgresPlayerSessionVerifier(db).verify("opaque-session-token");
+  assert.equal(session.sessionStatus,"restricted");
+  assert.equal(session.correlationId,"corr-1");
+  assert.deepEqual([...session.roles],["investigator","supervisor"]);
+  assert.equal(calls[0].parameters[0] instanceof Uint8Array,true);
+  assert.notEqual(new TextDecoder().decode(calls[0].parameters[0]),"opaque-session-token");
+});
+test("PostgreSQL session verifier rejects an officer identity-binding mismatch", async () => {
+  const db={query:async(sql)=>sql.includes("FROM sw_auth.session")?{rows:[{
+    session_id:"s",principal_id:"p",principal_kind:"officer",principal_status:"active",session_status:"active",
+    issued_at:"2026-01-01T00:00:00Z",expires_at:"2027-01-01T00:00:00Z",
+    active_person_id:2,principal_person_id:1,authentication_strength:"standard",
+    policy_version:"1",correlation_id:null,policy_active:true
+  }]}:{rows:[]}};
+  assert.equal(await new PostgresPlayerSessionVerifier(db).verify("token"),null);
+});
+test("PostgreSQL grant and audit adapters use scoped queries", async () => {
+  const calls=[];
+  const db={query:async(sql,parameters=[])=>{
+    calls.push({sql,parameters});
+    if(sql.includes("matching_permission_grants")) return {rows:[{
+      grant_id:"g1",action:"case.read",resource_pattern:"case/*",purpose:"casework",
+      effect:"allow",principal_id:"p1",principal_kind:"player",role_code:"dispatcher",
+      expires_at:"2026-12-31T00:00:00Z"
+    }]};
+    return {rows:[]};
+  }};
+  const session={sessionId:"s1",principalId:"p1",principalKind:"player",principalStatus:"active",sessionStatus:"active",
+    issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
+    roles:new Set(["dispatcher"]),activePersonId:1,authenticationStrength:"standard",policyVersion:"1"};
+  const grants=await new PostgresPlayerGrantProvider(db).matching({session,action:"case.read",resource:"case/1",purpose:"casework",at:new Date("2026-06-01T00:00:00Z")});
+  assert.equal(grants[0].resourcePattern,"case/*");
+  assert.deepEqual(calls[0].parameters,["s1","case.read","case/1","casework",new Date("2026-06-01T00:00:00Z")]);
+  await new PostgresPlayerAuditSink(db).append({
+    principalId:"p1",sessionId:"s1",action:"case.read",resource:"case/1",purpose:"casework",
+    allowed:true,reason:"explicit_allow",policyVersion:"1",decidedAt:new Date("2026-06-01T00:00:00Z")
+  });
+  assert.match(calls[1].sql,/INSERT INTO sw_auth\.audit/);
+  assert.equal(calls[1].parameters[6],true);
 });
