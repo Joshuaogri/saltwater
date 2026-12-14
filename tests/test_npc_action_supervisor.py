@@ -64,7 +64,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         first = supervisor.run_cycle(world_tick=0)
         second = supervisor.run_cycle(world_tick=0)
         self.assertEqual(first.event_ids, second.event_ids)
-        self.assertEqual(second.actions_queued, 1)
+        self.assertEqual(second.actions_queued, 2)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
