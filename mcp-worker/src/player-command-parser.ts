@@ -404,17 +404,17 @@ function validateAdditionalCommand(
       return {ok:true,token,arguments:Object.freeze([...args])};
     }
     if(blank(args.slice(1))) return invalid("HR command values cannot be blank.");
-    if(action==="roster" && (!/^\d+$/.test(args[2]) || !Number.isSafeInteger(Number(args[2])))) return invalid("Roster simulation tick must be a non-negative integer.");
+    if(action==="roster"){const tick=parsePythonInteger(args[2]);if(tick===null||tick<0n)return invalid("Roster simulation tick must be a non-negative integer.");}
     if(action==="occupation" && !/^OCC-[A-Z]{3}-\d{3}$/.test(args[1])) return invalid("Use an exact occupation ID such as OCC-RET-001.");
     if(action==="leave"){
       if(!["annual","personal","training","public_service","other"].includes(args[3]) || !["APPROVED","DECLINED"].includes(args[4])) return invalid("Unsupported leave category or decision.");
-      if(!/^\d+$/.test(args[5]) || !/^\d+$/.test(args[6]) || Number(args[6])<=Number(args[5])) return invalid("Leave ticks must form a valid non-negative interval.");
+      const start=parsePythonInteger(args[5]),end=parsePythonInteger(args[6]);if(start===null||end===null||start<0n||end<=start)return invalid("Leave ticks must form a valid non-negative interval.");
     }
     if(action==="attendance"){
       if(!["present","late","early_departure","absent","excused","unverified"].includes(args[4])) return invalid("Unsupported attendance status.");
       if(!["reported","verified","disputed","unverified"].includes(args[5])) return invalid("Unsupported attendance verification.");
       if((args[6]==="-") !== (args[7]==="-")) return invalid("Actual start and end ticks must both be supplied or both be -.");
-      if(args[6]!=="-" && (!/^\d+$/.test(args[6]) || !/^\d+$/.test(args[7]) || Number(args[7])<Number(args[6]))) return invalid("Actual attendance ticks must be valid non-negative ticks.");
+      if(args[6]!=="-"){const start=parsePythonInteger(args[6]),end=parsePythonInteger(args[7]);if(start===null||end===null||start<0n||end<start)return invalid("Actual attendance ticks must be valid non-negative ticks.");}
     }
   } else if (token === "surveillance") {
     if (action === "source") {
@@ -454,12 +454,12 @@ function validateAdditionalCommand(
     if(blank(args.slice(1))) return invalid("Finance command values cannot be blank.");
     if(action==="budget"){
       const amount=parsePythonInteger(args[3]),start=parsePythonInteger(args[5]),end=args[6]==="-"?null:parsePythonInteger(args[6]);
-      if(amount===null||start===null||amount<0n||start<0n||(end!==null&&(end===null||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
+      if(amount===null||start===null||amount<0n||start<0n||(args[6]!=="-"&&(end===null||end<=start))) return invalid("Budget amount and effective ticks are invalid.");
     }
     if(action==="commit"){const amount=parsePythonInteger(args[3]);if(amount===null||amount<=0n)return invalid("Commitment amount must be a positive integer minor-unit value.");}
     if(action==="close"){const e=allowedValue(args,2,["SETTLED","CANCELLED"],"Commitment outcome must be SETTLED or CANCELLED.",suppliedToken);if(e)return e;}
     if(action==="journal"){
-      for(const entry of args[5].split(",")){const p=entry.split(":");if(p.length!==3||!p[0].trim()||!/^\d+$/.test(p[1])||!/^\d+$/.test(p[2])) return invalid("Journal lines require an account and non-negative integer debit and credit values.");}
+      for(const entry of args[5].split(",")){const p=entry.split(":");if(p.length!==3||!p[0].trim()||parsePythonInteger(p[1])===null||parsePythonInteger(p[2])===null||parsePythonInteger(p[1])!<0n||parsePythonInteger(p[2])!<0n) return invalid("Journal lines require an account and non-negative integer debit and credit values.");}
     }
   } else if (token === "case") {
     if(action==="assign" && (args.length!==7 || blank(args.slice(1)))) return validationFailure("invalid_argument_count", 'Use case assign <case-id> <expected-owner-ref|-> <new-owner-ref> "reason" <source-ref> <idempotency-key>.', suppliedToken);
