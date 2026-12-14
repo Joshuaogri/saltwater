@@ -1,3 +1,5 @@
+import { PLAYER_COMMAND_BY_TOKEN } from "./player-commands.js";
+
 /**
  * Parsing primitives for the TypeScript Saltwater command boundary.
  *
@@ -135,4 +137,124 @@ export function hasCanonicalPlayerCommandForm(input: string, tokens: readonly st
     input === tokens.join(" ") &&
     tokens.length > 0 &&
     input.split(/\\s+/)[0] === tokens[0];
+}
+
+
+export interface PlayerCommandValidationError {
+  readonly code: PlayerCommandParseErrorCode;
+  readonly message: string;
+  readonly suppliedToken: string;
+}
+
+export type PlayerCommandValidationResult =
+  | { readonly ok: true; readonly token: string; readonly arguments: readonly string[] }
+  | { readonly ok: false; readonly error: PlayerCommandValidationError };
+
+const WORKSPACE_IDS = new Set([
+  "home", "operations", "cases", "people", "evidence-scenes",
+  "department", "legal-custody", "resources-finance",
+  "reports-notifications", "system-status"
+]);
+const INSPECT_ENTITY_TYPES = new Set([
+  "property", "address", "building", "premises", "unit",
+  "access_point", "business", "establishment"
+]);
+const UUID_PATTERN = /^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|\\{[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\}|urn:uuid:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/;
+
+function validationFailure(
+  code: PlayerCommandParseErrorCode,
+  message: string,
+  suppliedToken: string
+): PlayerCommandValidationResult {
+  return { ok: false, error: Object.freeze({ code, message, suppliedToken }) };
+}
+
+/**
+ * Validates the first four BP04/BP02 command families whose rules have been
+ * directly compared with runtime/player_commands.py. Other command families
+ * intentionally return unsupported here; they are not considered validated.
+ */
+export function validatePlayerCommandArguments(
+  token: string,
+  args: readonly string[],
+  suppliedToken = token
+): PlayerCommandValidationResult {
+  const known = PLAYER_COMMAND_BY_TOKEN[token];
+  if (!known) {
+    return validationFailure("unknown_command", `Unknown command: ${suppliedToken}. Type help.`, suppliedToken);
+  }
+
+  if (token === "workspace") {
+    if (args.length === 0) return validationFailure("missing_argument", "Use workspace <exact-id>. Type workspaces.", suppliedToken);
+    if (args.length !== 1) return validationFailure("invalid_argument_count", "workspace accepts exactly one workspace ID.", suppliedToken);
+    if (!WORKSPACE_IDS.has(args[0])) return validationFailure("invalid_value", `Unknown workspace ID: ${args[0]}`, suppliedToken);
+  } else if (token === "find") {
+    if (args.length === 0) return validationFailure("missing_argument", "Use find address|property|business <search text>.", suppliedToken);
+    if (!new Set(["address", "property", "business"]).has(args[0])) {
+      return validationFailure("invalid_value", "find supports address, property or business.", suppliedToken);
+    }
+    if (args.length < 2) return validationFailure("missing_argument", "Use find <type> <search text>.", suppliedToken);
+    if (args.slice(1).join(" ").trim().length < 2) {
+      return validationFailure("invalid_value", "Search text must contain at least two characters.", suppliedToken);
+    }
+  } else if (token === "inspect") {
+    if (args.length !== 2) {
+      return validationFailure("invalid_argument_count", "Use inspect <entity-type> <stable-id>.", suppliedToken);
+    }
+    if (!INSPECT_ENTITY_TYPES.has(args[0])) {
+      return validationFailure("invalid_value", "Unsupported BP04 entity type.", suppliedToken);
+    }
+  } else if (token === "navigate") {
+    if (args.length === 2 && args[0] === "road") {
+      if (!args[1].trim() || args[1].length > 120) {
+        return validationFailure("invalid_value", "Enter an atlas road name (maximum 120 characters).", suppliedToken);
+      }
+    } else if (args.length === 3) {
+      if (args[0] !== "car" && args[0] !== "walk") {
+        return validationFailure("invalid_value", "Route preview supports car or walk.", suppliedToken);
+      }
+      if (args.slice(1).some(value => !value.trim() || value.length > 160)) {
+        return validationFailure("invalid_value", "Enter exact canonical BP02 endpoint IDs (maximum 160 characters).", suppliedToken);
+      }
+    } else {
+      return validationFailure(
+        "invalid_argument_count",
+        'Use navigate road "exact atlas road name" or navigate car|walk <origin-id> <destination-id>.',
+        suppliedToken
+      );
+    }
+  } else if (token === "travel") {
+    const action = args[0] ?? "";
+    if (action === "status" && args.length === 1) {
+      // Valid status query.
+    } else if (action === "start" && args.length === 5) {
+      if (args[1] !== "car" && args[1] !== "walk") {
+        return validationFailure("invalid_value", "Travel supports car or walk.", suppliedToken);
+      }
+      if (args.slice(2, 4).some(value => !value.trim() || value.length > 160)) {
+        return validationFailure("invalid_value", "Enter exact BP02 origin and destination IDs.", suppliedToken);
+      }
+      if (!UUID_PATTERN.test(args[4])) {
+        return validationFailure("invalid_value", "Journey reference must be a UUID.", suppliedToken);
+      }
+    } else if ((action === "continue" || action === "stop") && args.length === 2) {
+      if (!UUID_PATTERN.test(args[1])) {
+        return validationFailure("invalid_value", "Journey reference must be a UUID.", suppliedToken);
+      }
+    } else {
+      return validationFailure(
+        "invalid_argument_count",
+        "Use travel start car|walk <origin-id> <destination-id> <journey-uuid>, travel continue|stop <journey-uuid>, or travel status.",
+        suppliedToken
+      );
+    }
+  } else {
+    return validationFailure("invalid_value", `The ${token} command validator has not yet been ported.`, suppliedToken);
+  }
+
+  return {
+    ok: true,
+    token,
+    arguments: Object.freeze([...args])
+  };
 }
