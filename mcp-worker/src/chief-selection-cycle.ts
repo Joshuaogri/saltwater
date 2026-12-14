@@ -201,3 +201,31 @@ export class PostgresChiefSelectionCycleService {
     return lines.join("\n");
   }
 }
+
+export function createChiefSelectionDomainHandler(
+  service:PostgresChiefSelectionCycleService
+): (args:readonly string[],context:import("./player-command-interface.js").PlayerCommandInterface)=>Promise<{
+  readonly ok:boolean;readonly message:string;
+}> {
+  return async(args,context)=>{
+    const action=args[0]??"";
+    try {
+      if(action==="selection") {
+        await context.bp05RequireSelectionRead();
+        await service.openForCurrentOutgoingTerm();
+        return Object.freeze({ok:true,message:await service.renderCurrentCycle()});
+      }
+      if(action==="interview") {
+        const personnelId=args[1];
+        const scores=args.slice(2).map(value=>Number(value));
+        await context.bp42Require("bp05.chief.selection.assess","chief-selection:current","chief_succession_assessment");
+        await context.bp42Require("bp05.chief.selection.candidate.read",`personnel:${personnelId}`,"chief_succession_assessment");
+        const assessmentId=await service.recordInterview(personnelId,scores);
+        return Object.freeze({ok:true,message:`Chief interview assessment ${assessmentId} recorded.`});
+      }
+      return Object.freeze({ok:false,message:"Chief appointment service is not connected."});
+    } catch(error) {
+      return Object.freeze({ok:false,message:error instanceof Error?error.message:"Chief succession command unavailable."});
+    }
+  };
+}
