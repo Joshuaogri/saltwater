@@ -1,0 +1,77 @@
+import unittest
+
+from runtime.event_engine import EventEngine, HandlerReceipt, InMemoryEventWorkStore
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
+
+
+class NPCActionSupervisorTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.kernel.transition(Lifecycle.RUNNING, player_present=True)
+        self.store = InMemoryEventWorkStore()
+        self.engine = EventEngine(self.kernel, self.store, lambda work, spec: True)
+        self.subjects = (
+            NPCActionSubject("person:1001", "police_officer"),
+            NPCActionSubject("person:1002", "resident"),
+        )
+        self.executed = []
+
+    def supervisor(self, *, allowed=True, limit=25):
+        def execute(npc_ref, action, tick):
+            self.executed.append((npc_ref, action.action_id, tick))
+            return HandlerReceipt(True, outcome_ref=f"npc-action:{npc_ref}:{action.action_id}")
+        return NPCActionSupervisor(
+            self.engine,
+            lambda tick: self.subjects,
+            lambda subject, prerequisite: allowed,
+            execute,
+            max_npcs_per_cycle=limit,
+        )
+
+    def test_one_action_is_queued_per_eligible_npc(self):
+        supervisor = self.supervisor()
+        result = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(result.considered_npcs, 2)
+        self.assertEqual(result.eligible_npcs, 2)
+        self.assertEqual(result.actions_queued, 2)
+        self.assertEqual(len(set(result.event_ids)), 2)
+
+    def test_action_execution_is_delegated_to_owner_callback(self):
+        supervisor = self.supervisor()
+        queued = supervisor.run_cycle(world_tick=0)
+        first = self.engine.dispatch_one()
+        self.assertEqual(first.event_id, queued.event_ids[0])
+        self.assertEqual(first.status, "completed")
+        self.assertEqual(len(self.executed), 1)
+        self.assertTrue(self.executed[0][1].startswith("NPC-ACT-"))
+
+    def test_failed_prerequisite_prevents_action_intake(self):
+        result = self.supervisor(allowed=False).run_cycle(world_tick=0)
+        self.assertEqual(result.eligible_npcs, 0)
+        self.assertEqual(result.actions_queued, 0)
+        self.assertIsNone(self.engine.dispatch_one())
+
+    def test_per_cycle_npc_budget_is_enforced(self):
+        result = self.supervisor(limit=1).run_cycle(world_tick=0)
+        self.assertEqual(result.considered_npcs, 1)
+        self.assertEqual(result.actions_queued, 1)
+
+    def test_repeated_same_tick_intake_is_idempotent(self):
+        supervisor = self.supervisor()
+        first = supervisor.run_cycle(world_tick=0)
+        second = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(first.event_ids, second.event_ids)
+        self.assertEqual(second.actions_queued, 1)
+
+    def test_unknown_role_has_no_actions(self):
+        self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
+        result = self.supervisor().run_cycle(world_tick=0)
+        self.assertEqual(result.eligible_npcs, 0)
+        self.assertEqual(result.actions_queued, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
