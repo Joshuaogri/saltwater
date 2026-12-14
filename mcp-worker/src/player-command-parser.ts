@@ -297,7 +297,7 @@ Object.assign(ACTION_COUNTS, {
 Object.freeze(ACTION_COUNTS);
 
 function parsePythonInteger(value: string): bigint | null {
-  if (!/^[+-]?\\d+$/.test(value)) return null;
+  if (!/^[+-]?\d+$/.test(value)) return null;
   try { return BigInt(value); } catch { return null; }
 }
 
