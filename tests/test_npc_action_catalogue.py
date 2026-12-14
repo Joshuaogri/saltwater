@@ -1,12 +1,12 @@
 from runtime.npc_action_catalogue import NPC_ACTIONS, NPC_ACTION_BY_ID, actions_for_role
 
-def test_batch_one_contains_60_unique_action_definitions():
+def test_catalogue_contains_2000_unique_action_definitions():
     assert len(NPC_ACTIONS) == 2000
     assert len(NPC_ACTION_BY_ID) == 2000
-    assert len({item.action_id for item in NPC_ACTIONS}) == 60
-    assert len({item.name.casefold() for item in NPC_ACTIONS}) == 60
+    assert len({item.action_id for item in NPC_ACTIONS}) == 2000
+    assert len({item.name.casefold() for item in NPC_ACTIONS}) == 2000
 
-def test_daily_living_employment_and_business_categories_are_present():
+def test_all_fifteen_action_categories_are_present():
     assert {item.category for item in NPC_ACTIONS} == {"daily", "employment", "business", "shopping", "transport", "education", "social", "family", "recreation", "health", "crime", "police", "justice", "civic", "emergency"}
 
 def test_role_filter_returns_only_eligible_actions():
@@ -17,12 +17,16 @@ def test_role_filter_returns_only_eligible_actions():
 def test_all_actions_have_conditions_durations_and_outcomes():
     assert all(item.prerequisites and item.duration_ticks > 0 and item.outcome_code for item in NPC_ACTIONS)
 
-def test_batch_two_adds_shopping_transport_education_and_social_actions():
+def test_all_action_category_totals_match_the_approved_plan():
     assert all(actions_for_role(role) for role in ("resident", "student", "teacher", "job_seeker"))
-    assert sum(item.category == "shopping" for item in NPC_ACTIONS) == 15
-    assert sum(item.category == "transport" for item in NPC_ACTIONS) == 15
-    assert sum(item.category == "education" for item in NPC_ACTIONS) == 15
-    assert sum(item.category == "social" for item in NPC_ACTIONS) == 15
+    expected = {
+        "daily": 150, "employment": 180, "business": 160, "shopping": 120,
+        "social": 180, "family": 130, "education": 100, "transport": 140,
+        "recreation": 140, "health": 120, "crime": 180, "police": 180,
+        "justice": 80, "civic": 60, "emergency": 80,
+    }
+    assert {category: sum(item.category == category for item in NPC_ACTIONS)
+            for category in expected} == expected
 
 def test_catalogue_has_the_full_2000_action_target_and_stable_ids():
     assert len(NPC_ACTIONS) == 2000
