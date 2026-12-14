@@ -82,7 +82,7 @@ _RAW = (
     ("business","Review staff attendance","business_operator","attendance_review_due",15,"NPC_ATTENDANCE_REVIEWED",()),
     ("business","Submit business tax return","business_operator","tax_return_due",30,"NPC_BUSINESS_TAX_SUBMITTED",("civic",)),
     ("business","Renew a business licence","business_operator","licence_renewal_due",20,"NPC_LICENCE_RENEWAL",("civic",)),
-    ("business","Arrange a supplier meeting","business_operator","supplier_meeting_due",30,"NPC_SUPPLIER_MEETING",()),,
+    ("business","Arrange a supplier meeting","business_operator","supplier_meeting_due",30,"NPC_SUPPLIER_MEETING",()),
     ("shopping", "Visit grocery shop", "resident", "shop_open_and_needs_supplies", 30, "NPC_SHOP_VISIT", ["daily"]),
     ("shopping", "Compare grocery prices", "resident", "shopping_list_available", 15, "NPC_PRICE_COMPARISON", []),
     ("shopping", "Purchase groceries", "resident", "goods_available_and_funds", 20, "NPC_PURCHASE_RECORDED", []),
