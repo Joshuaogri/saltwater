@@ -880,11 +880,11 @@ test("BP05 PostgreSQL succession cycle freezes the first eligible service-year s
   const tick=500;
   const termId="123e4567-e89b-12d3-a456-426614174000";
   const candidates=[
-    {personnel_id:"P-1",service_number:"S1",rank_order:9},
-    {personnel_id:"P-2",service_number:"S2",rank_order:8},
-    {personnel_id:"P-3",service_number:"S3",rank_order:7},
-    {personnel_id:"P-4",service_number:"S4",rank_order:6},
-    {personnel_id:"P-5",service_number:"S5",rank_order:9}
+    {personnel_id:"123e4567-e89b-12d3-a456-426614174011",service_number:"S1",rank_order:9},
+    {personnel_id:"123e4567-e89b-12d3-a456-426614174012",service_number:"S2",rank_order:8},
+    {personnel_id:"123e4567-e89b-12d3-a456-426614174013",service_number:"S3",rank_order:7},
+    {personnel_id:"123e4567-e89b-12d3-a456-426614174014",service_number:"S4",rank_order:6},
+    {personnel_id:"123e4567-e89b-12d3-a456-426614174015",service_number:"S5",rank_order:9}
   ];
   let stored;
   const query=async(sql,parameters=[])=>{
@@ -895,11 +895,11 @@ test("BP05 PostgreSQL succession cycle freezes the first eligible service-year s
   };
   const db={query,transaction:async operation=>operation({query})};
   const reader={read:async personnelId=>({personnelId,serviceState:"active",status:"resolved",
-    projection:{retirementDue:false,completedServiceYears:personnelId==="P-5"?33:34}})};
+    projection:{retirementDue:false,completedServiceYears:personnelId==="123e4567-e89b-12d3-a456-426614174015"?33:34}})};
   const service=new PostgresChiefSelectionCycleService(db,reader,{status:async()=>({worldTick:tick})},"assessor-1");
   const cycle=await service.openForCurrentOutgoingTerm();
   assert.equal(cycle,"12bdc17a-12c9-56d8-b85a-452a4c9fe220");
-  assert.deepEqual(stored.map(row=>row.personnel_id),["P-1","P-2","P-3"]);
+  assert.deepEqual(stored.map(row=>row.personnel_id),["123e4567-e89b-12d3-a456-426614174011","123e4567-e89b-12d3-a456-426614174012","123e4567-e89b-12d3-a456-426614174013"]);
   assert.equal(stored[0].service_year,35);
 });
 test("BP05 succession cycle rejects ambiguous outgoing terms and unresolved BP07 history", async () => {
@@ -910,7 +910,7 @@ test("BP05 succession cycle rejects ambiguous outgoing terms and unresolved BP07
   await assert.rejects(ambiguous.openForCurrentOutgoingTerm(),/exactly one outgoing Chief term/);
   const unresolvedDb={query:async()=>({rows:[]}),transaction:async operation=>operation({query:async sql=>{
     if(sql.includes("FROM sw_police.chief_term t"))return {rows:[{term_id:"123e4567-e89b-12d3-a456-426614174000",ends_at_tick_exclusive:5,cycle_id:null,opened_tick:null}]};
-    if(sql.includes("FROM sw_police.career_rank_assignment"))return {rows:[{personnel_id:"P-1",service_number:"S1",rank_order:9}]};
+    if(sql.includes("FROM sw_police.career_rank_assignment"))return {rows:[{personnel_id:"123e4567-e89b-12d3-a456-426614174011",service_number:"S1",rank_order:9}]};
     return {rows:[]};
   }})};
   const unresolved=new PostgresChiefSelectionCycleService(unresolvedDb,{read:id=>({personnelId:id,serviceState:"active",status:"unresolved"})},clock,"assessor");
