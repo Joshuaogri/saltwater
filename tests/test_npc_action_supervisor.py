@@ -56,6 +56,24 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(result.actions_queued, 0)
         self.assertIsNone(self.engine.dispatch_one())
 
+    def test_prerequisites_are_rechecked_before_execution(self):
+        current = {"allowed": True}
+        def execute(npc_ref, action, tick):
+            self.executed.append((npc_ref, action.action_id, tick))
+            return HandlerReceipt(True, outcome_ref=f"npc-action:{npc_ref}:{action.action_id}")
+        supervisor = NPCActionSupervisor(
+            self.engine, lambda tick: (self.subjects[0],),
+            lambda subject, tick, requirement: current["allowed"],
+            execute,
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(queued.actions_queued, 1)
+        current["allowed"] = False
+        result = self.engine.dispatch_one()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "npc_action_prerequisite_changed")
+        self.assertEqual(self.executed, [])
+
     def test_per_cycle_npc_budget_is_enforced(self):
         result = self.supervisor(limit=1).run_cycle(world_tick=0)
         self.assertEqual(result.considered_npcs, 1)
