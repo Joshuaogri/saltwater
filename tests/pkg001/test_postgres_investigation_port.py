@@ -51,6 +51,14 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
             ("CASE-1", "INV-1", self.inv.events[0].event_id,
              self.inv.events[0].kind))
 
+    def test_shared_transaction_exposes_the_same_caller_owned_connection(self):
+        cursor = Cursor()
+        connection = Connection(cursor)
+        port = PostgresInvestigationPort(lambda: connection)
+        with port.transaction() as shared:
+            self.assertIs(shared, connection)
+            self.assertIs(shared.cursor(), cursor)
+
     def test_save_rejects_invalid_version_and_non_investigation(self):
         cursor = Cursor()
         port = PostgresInvestigationPort(lambda: Connection(cursor))
