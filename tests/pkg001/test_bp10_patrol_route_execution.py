@@ -19,9 +19,13 @@ class PatrolRouteExecutionTests(unittest.TestCase):
         self.service=Mock()
         self.service.record_movement.return_value={
             "field_activity_id":self.activity_id,
-            "from_location_ref":"node-a","to_location_ref":"node-b","event_id":12,
+            "from_location_ref":"node-a","to_location_ref":"node-b","sequence_no":1,"event_id":12,
         }
-        self.executor=PostgresPatrolRouteExecutor(self.service,"trusted-session")
+        self.history=Mock()
+        self.history.read_history.return_value=[]
+        self.executor=PostgresPatrolRouteExecutor(
+            self.service,"trusted-session",movement_history_reader=self.history
+        )
 
     def test_records_one_route_edge_through_authorised_bp10_service(self):
         result=self.executor.advance(
@@ -43,6 +47,38 @@ class PatrolRouteExecutionTests(unittest.TestCase):
             current_location_ref="node-c",current_tick=15,reason="Route complete",
         )
         self.assertIsNone(result)
+        self.service.record_movement.assert_not_called()
+
+    def test_reconstructs_progress_from_authorised_persisted_movement_history(self):
+        self.history.read_history.return_value=[{
+            "movement_event_id":12,"field_activity_id":self.activity_id,
+            "sequence_no":1,"from_location_ref":"node-a","to_location_ref":"node-b",
+            "effective_tick":13,"source_ref":"bp10-route:route-1:edge-1",
+        }]
+        result=self.executor.advance(
+            route=self.route,route_execution_ref="route-1",
+            field_activity_id=self.activity_id,completed_edge_count=0,
+            current_location_ref="node-a",current_tick=13,reason="Resume planned route",
+        )
+        self.assertEqual(result["completed_edge_count"],2)
+        self.assertTrue(result["route_complete"])
+        kwargs=self.service.record_movement.call_args.kwargs
+        self.assertEqual(kwargs["from_location_ref"],"node-b")
+        self.assertEqual(kwargs["to_location_ref"],"node-c")
+        self.assertEqual(kwargs["effective_tick"],15)
+
+    def test_incomplete_movement_history_fails_closed(self):
+        self.history.read_history.return_value=[{
+            "movement_event_id":12,"field_activity_id":self.activity_id,
+            "sequence_no":2,"from_location_ref":"node-a","to_location_ref":"node-b",
+            "effective_tick":13,"source_ref":"bp10-route:route-1:edge-1",
+        }]
+        with self.assertRaises(PatrolRouteExecutionError):
+            self.executor.advance(
+                route=self.route,route_execution_ref="route-1",
+                field_activity_id=self.activity_id,completed_edge_count=0,
+                current_location_ref="node-a",current_tick=13,reason="Resume",
+            )
         self.service.record_movement.assert_not_called()
 
     def test_writer_failure_is_not_reported_as_route_progress(self):
