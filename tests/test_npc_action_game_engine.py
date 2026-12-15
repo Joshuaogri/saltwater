@@ -28,6 +28,9 @@ class NPCActionGameEngineTests(unittest.TestCase):
         self.assertEqual(state["total_actions"], 4000)
         self.assertEqual(len(state["history"]), 20)
         self.assertEqual(state["last_action"], "NPC-ACT-4000")
+        self.assertEqual(state["history"][-1]["outcome_status"], "completed")
+        self.assertIsNotNone(state["history"][-1]["context"])
+        self.assertTrue(state["history"][-1]["outcome_code"].startswith("NPC_"))
 
     def test_action_execution_is_idempotent_per_npc_action_and_tick(self):
         action = NPC_ACTIONS[0]
