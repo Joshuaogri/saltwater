@@ -1357,6 +1357,50 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(investigation_snapshot(restored), snapshot)
         self.assertEqual(task_summary(inv)["leads"], 1)
 
+    def test_task_asset_requirements_and_reservation_refs_roundtrip_with_legacy_defaults(self):
+        from dataclasses import replace
+        inv = add_task(self.inv, task_id="TASK-ASSET-REQ",
+            description="Photograph a controlled scene", actor_ref="player",
+            tick=2, reason="Explicit equipment requirement",
+            required_asset_refs=("ASSET-CAMERA-01", "ASSET-VAN-02"))
+        task = replace(inv.tasks[0], asset_reservation_refs=(
+            ("ASSET-CAMERA-01", "RES-BP16-001"),
+            ("ASSET-VAN-02", "RES-BP16-002"),
+        ))
+        inv = replace(inv, tasks=(task,))
+        snapshot = investigation_snapshot(inv)
+        restored = restore_investigation(snapshot)
+        self.assertEqual(restored.tasks[0].required_asset_refs,
+            ("ASSET-CAMERA-01", "ASSET-VAN-02"))
+        self.assertEqual(restored.tasks[0].asset_reservation_refs,
+            task.asset_reservation_refs)
+
+        legacy = investigation_snapshot(self.inv)
+        legacy["tasks"] = [{
+            key: value for key, value in item.items()
+            if key not in {"required_asset_refs", "asset_reservation_refs"}
+        } for item in legacy["tasks"]]
+        self.assertEqual(restore_investigation(legacy).tasks, self.inv.tasks)
+
+    def test_task_asset_requirement_idempotency_includes_the_exact_asset_set(self):
+        inv = add_task(self.inv, task_id="TASK-ASSET-IDEMPOTENT",
+            description="Use a scene vehicle", actor_ref="player", tick=2,
+            reason="Create asset-dependent task",
+            required_asset_refs=("ASSET-VAN-01",),
+            idempotency_key="TASK-ASSET-REQUEST-001")
+        replay = add_task(inv, task_id="TASK-ASSET-IDEMPOTENT",
+            description="Use a scene vehicle", actor_ref="player", tick=3,
+            reason="Retry same request",
+            required_asset_refs=("ASSET-VAN-01",),
+            idempotency_key="TASK-ASSET-REQUEST-001")
+        self.assertIs(replay, inv)
+        with self.assertRaises(InvestigationError):
+            add_task(inv, task_id="TASK-ASSET-IDEMPOTENT",
+                description="Use a scene vehicle", actor_ref="player", tick=3,
+                reason="Conflicting asset request",
+                required_asset_refs=("ASSET-VAN-02",),
+                idempotency_key="TASK-ASSET-REQUEST-001")
+
     def test_task_priority_history_roundtrips_and_legacy_snapshots_default_empty(self):
         from dataclasses import replace
         inv = add_task(self.inv, task_id="TASK-PRIORITY-SNAPSHOT",

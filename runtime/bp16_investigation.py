@@ -120,6 +120,8 @@ class InvestigationTask:
     idempotency_key: str | None = None
     assignment_history: tuple[tuple[str, str, int, str], ...] = ()
     priority_history: tuple[tuple[str, str, int, str, str], ...] = ()
+    required_asset_refs: tuple[str, ...] = ()
+    asset_reservation_refs: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,11 +201,15 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
              dependencies: tuple[str, ...] = (),
              priority: str = "NORMAL", due_tick: int | None = None,
              attempt_of: str | None = None,
-             idempotency_key: str | None = None) -> Investigation:
+             idempotency_key: str | None = None,
+             required_asset_refs: tuple[str, ...] = ()) -> Investigation:
     if not isinstance(inv, Investigation) or inv.status == "CLOSED":
         raise InvestigationError("an open investigation is required")
     task_id, description = _required(task_id, "task_id"), _required(description, "description")
     deps = tuple(_required(x, "dependency") for x in dependencies)
+    asset_refs = tuple(sorted({_required(x, "required_asset_ref") for x in required_asset_refs}))
+    if len(asset_refs) != len(tuple(required_asset_refs)):
+        raise InvestigationError("required asset references must be unique")
     if idempotency_key is not None:
         idempotency_key = _required(idempotency_key, "idempotency_key")
         prior = next((t for t in inv.tasks if t.idempotency_key == idempotency_key), None)
@@ -213,7 +219,8 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
                 and prior.required_capabilities == tuple(sorted(set(required_capabilities)))
                 and prior.required_authorities == tuple(sorted(set(required_authorities)))
                 and prior.knowledge_refs == tuple(sorted(set(knowledge_refs)))
-                and prior.dependencies == deps and prior.priority == priority
+                and prior.dependencies == deps and prior.required_asset_refs == asset_refs
+                and prior.priority == priority
                 and prior.due_tick == due_tick and prior.attempt_of == attempt_of
             )
             if same_request:
@@ -242,7 +249,8 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
     task = InvestigationTask(task_id, description, "OPEN", None, tick,
         tuple(sorted(set(required_capabilities))), tuple(sorted(set(required_authorities))),
         tuple(sorted(set(knowledge_refs))), deps, priority=priority,
-        due_tick=due_tick, attempt_of=attempt_of, idempotency_key=idempotency_key)
+        due_tick=due_tick, attempt_of=attempt_of, idempotency_key=idempotency_key,
+        required_asset_refs=asset_refs)
     return replace(inv, status="ACTIVE", tasks=inv.tasks + (task,), events=events, version=inv.version + 1)
 
 
@@ -1436,7 +1444,9 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "due_tick": t.due_tick, "attempt_of": t.attempt_of,
             "idempotency_key": t.idempotency_key,
             "assignment_history": [list(x) for x in t.assignment_history],
-            "priority_history": [list(x) for x in t.priority_history]} for t in inv.tasks],
+            "priority_history": [list(x) for x in t.priority_history],
+            "required_asset_refs": list(t.required_asset_refs),
+            "asset_reservation_refs": [list(x) for x in t.asset_reservation_refs]} for t in inv.tasks],
         "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
             "created_by": x.created_by, "created_tick": x.created_tick,
             "attributes": dict(x.attributes)} for x in inv.items],
@@ -1459,7 +1469,9 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
         "required_authorities": tuple(t.get("required_authorities", ())), "knowledge_refs": tuple(t.get("knowledge_refs", ())),
         "dependencies": tuple(t.get("dependencies", ())),
         "assignment_history": tuple(tuple(x) for x in t.get("assignment_history", ())),
-        "priority_history": tuple(tuple(x) for x in t.get("priority_history", ()))}) for t in snapshot["tasks"])
+        "priority_history": tuple(tuple(x) for x in t.get("priority_history", ())),
+        "required_asset_refs": tuple(t.get("required_asset_refs", ())),
+        "asset_reservation_refs": tuple(tuple(x) for x in t.get("asset_reservation_refs", ()))}) for t in snapshot["tasks"])
     items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
         x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
