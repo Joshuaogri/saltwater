@@ -23,9 +23,19 @@ class NPCActionPopulationSummary:
     civilian_residents: int
     police_officers: int
     employed_people: int
+    teachers: int = 0
+    justice_officials: int = 0
 
 
 class PostgresNPCActionPopulationReader:
+    TEACHER_ROLE_TITLES = frozenset({
+        "primary school teacher", "secondary school teacher", "vocational instructor",
+    })
+    JUSTICE_ROLE_TITLES = frozenset({
+        "judge", "magistrate", "prosecutor", "court clerk", "court registrar",
+        "bailiff", "justice official",
+    })
+
     """Load canonical NPC people and evidence-backed activity roles."""
 
     _RESOLVE_SQL = """
@@ -38,7 +48,16 @@ class PostgresNPCActionPopulationReader:
                    AND e.employment_status='active'
                    AND e.effective_from_tick<=%s
                    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
-               ) AS actively_employed
+               ) AS actively_employed,
+               COALESCE((
+                 SELECT array_agg(DISTINCT lower(btrim(e.role_title))
+                                  ORDER BY lower(btrim(e.role_title)))
+                 FROM sw_hr.employment e
+                 WHERE e.person_id=p.person_id
+                   AND e.employment_status='active'
+                   AND e.effective_from_tick<=%s
+                   AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
+               ), ARRAY[]::text[]) AS employment_role_titles
         FROM sw_people.person p
         JOIN sw_people.population_state ps ON ps.person_id=p.person_id
         LEFT JOIN sw_police.personnel pe
@@ -64,12 +83,17 @@ class PostgresNPCActionPopulationReader:
 
     @staticmethod
     def _subject_from_row(row) -> NPCActionSubject:
-        person_id, active_police, actively_employed = row
+        person_id, active_police, actively_employed, role_titles = row
         roles = []
         if active_police:
             roles.append("police_officer")
         if actively_employed:
             roles.append("employed")
+        normalized_titles = {str(title).strip().casefold() for title in (role_titles or ())}
+        if normalized_titles & PostgresNPCActionPopulationReader.TEACHER_ROLE_TITLES:
+            roles.append("teacher")
+        if normalized_titles & PostgresNPCActionPopulationReader.JUSTICE_ROLE_TITLES:
+            roles.append("justice_official")
         return NPCActionSubject(
             npc_ref=f"person:{int(person_id)}",
             role="resident",
@@ -88,7 +112,7 @@ class PostgresNPCActionPopulationReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         self._RESOLVE_SQL,
-                        (world_tick, world_tick, person_id, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, person_id, world_tick),
                     )
                     row = cur.fetchone()
         except Exception as exc:
@@ -97,7 +121,7 @@ class PostgresNPCActionPopulationReader:
             ) from exc
         if row is None:
             return None
-        if not isinstance(row, (tuple, list)) or len(row) != 3:
+        if not isinstance(row, (tuple, list)) or len(row) != 4:
             raise NPCActionPopulationReadError(
                 "canonical BP03 NPC identity reader returned an invalid row"
             )
@@ -126,7 +150,16 @@ class PostgresNPCActionPopulationReader:
                                    AND e.employment_status='active'
                                    AND e.effective_from_tick<=%s
                                    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
-                               ) AS actively_employed
+                               ) AS actively_employed,
+                               COALESCE((
+                                 SELECT array_agg(DISTINCT lower(btrim(e.role_title))
+                                                  ORDER BY lower(btrim(e.role_title)))
+                                 FROM sw_hr.employment e
+                                 WHERE e.person_id=p.person_id
+                                   AND e.employment_status='active'
+                                   AND e.effective_from_tick<=%s
+                                   AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
+                               ), ARRAY[]::text[]) AS employment_role_titles
                         FROM sw_people.person p
                         JOIN sw_people.population_state ps ON ps.person_id=p.person_id
                         LEFT JOIN sw_police.personnel pe
@@ -139,12 +172,12 @@ class PostgresNPCActionPopulationReader:
                           )
                         ORDER BY p.person_id
                         """,
-                        (world_tick, world_tick, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, world_tick),
                     )
                     rows = cur.fetchall()
             subjects = []
-            civilian_count = police_count = employed_count = 0
-            for person_id, active_police, actively_employed in rows:
+            civilian_count = police_count = employed_count = teacher_count = justice_count = 0
+            for person_id, active_police, actively_employed, role_titles in rows:
                 roles = []
                 if active_police:
                     roles.append("police_officer")
@@ -154,6 +187,13 @@ class PostgresNPCActionPopulationReader:
                 if actively_employed:
                     roles.append("employed")
                     employed_count += 1
+                normalized_titles = {str(title).strip().casefold() for title in (role_titles or ())}
+                if normalized_titles & self.TEACHER_ROLE_TITLES:
+                    roles.append("teacher")
+                    teacher_count += 1
+                if normalized_titles & self.JUSTICE_ROLE_TITLES:
+                    roles.append("justice_official")
+                    justice_count += 1
                 subjects.append(NPCActionSubject(
                     npc_ref=f"person:{int(person_id)}",
                     role="resident",
@@ -165,6 +205,8 @@ class PostgresNPCActionPopulationReader:
                 civilian_residents=civilian_count,
                 police_officers=police_count,
                 employed_people=employed_count,
+                teachers=teacher_count,
+                justice_officials=justice_count,
             )
             return tuple(subjects)
         except Exception as exc:
