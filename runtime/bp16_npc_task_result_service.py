@@ -33,7 +33,7 @@ class PostgresBP16NPCTaskResultService:
         reserved = dict(task.asset_reservation_refs)
         if (set(reserved) != set(task.required_asset_refs)
                 or len(reserved) != len(task.asset_reservation_refs)
-                or len(set(reserved.values())) != len(reserved):
+                or len(set(reserved.values())) != len(reserved)):
             raise BP16NPCTaskResultError(
                 "task does not have a complete persisted BP09 reservation set"
             )
