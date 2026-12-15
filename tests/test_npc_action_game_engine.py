@@ -17,20 +17,17 @@ class NPCActionGameEngineTests(unittest.TestCase):
         self.store = InMemoryNPCActionGameStateStore(max_history_per_npc=20)
         self.executor = NPCActionGameExecutor(self.store)
 
-    def test_complete_four_thousand_action_catalogue_is_unique_and_executable(self):
+    def test_four_thousand_catalogue_is_unique_and_extension_activation_is_truthful(self):
         validate_all_npc_game_action_ids()
         self.assertEqual(len(NPC_ACTIONS) + len(NPC_ACTION_EXTENSIONS), 4000)
-        for index, action in enumerate((*NPC_ACTIONS, *NPC_ACTION_EXTENSIONS), 1):
+        self.assertEqual(sum(a.runtime_status == "implemented" for a in NPC_ACTION_EXTENSIONS), 20)
+        self.assertEqual(sum(a.runtime_status == "not_implemented" for a in NPC_ACTION_EXTENSIONS), 1980)
+        for index, action in enumerate(NPC_ACTIONS, 1):
             receipt = self.executor.execute("person:game-test", action, index)
             self.assertTrue(receipt.success, action.action_id)
-            self.assertTrue(receipt.outcome_ref.startswith("npc-game-action:"))
         state = self.store.snapshot("person:game-test")
-        self.assertEqual(state["total_actions"], 4000)
-        self.assertEqual(len(state["history"]), 20)
-        self.assertEqual(state["last_action"], "NPC-ACT-4000")
-        self.assertEqual(state["history"][-1]["outcome_status"], "completed")
-        self.assertIsNotNone(state["history"][-1]["context"])
-        self.assertTrue(state["history"][-1]["outcome_code"].startswith("NPC_"))
+        self.assertEqual(state["total_actions"], 2000)
+        self.assertEqual(state["last_action"], "NPC-ACT-2000")
 
     def test_action_execution_is_idempotent_per_npc_action_and_tick(self):
         action = NPC_ACTIONS[0]
@@ -50,19 +47,20 @@ class NPCActionGameEngineTests(unittest.TestCase):
         self.assertEqual(state["total_actions"], 0)
         self.assertFalse(state["enabled"])
 
-    def test_twenty_domain_handlers_cover_all_two_thousand_extension_actions(self):
+    def test_extension_actions_without_specialist_owners_fail_closed(self):
         handlers = build_npc_action_game_domain_handlers(self.store)
         self.assertEqual(len(handlers), 20)
         for action in NPC_ACTION_EXTENSIONS:
             handler = handlers[action.domain]
             subject = NPCActionSubject("person:9", action.eligible_roles[0])
-            self.assertTrue(handler.check(subject, 1, action.prerequisites[0]))
-            self.assertTrue(handler.check(
+            self.assertFalse(handler.check(subject, 1, action.prerequisites[0]))
+            self.assertFalse(handler.check(
                 subject, 1, f"action:{action.domain}:{action.base_action}"
             ))
             receipt = handler.execute("person:9", action, 1)
-            self.assertTrue(receipt.success, action.action_id)
-        self.assertEqual(self.store.snapshot("person:9")["total_actions"], 2000)
+            self.assertFalse(receipt.success, action.action_id)
+            self.assertEqual(receipt.error_code, "npc_action_canonical_owner_unavailable")
+        self.assertIsNone(self.store.snapshot("person:9"))
 
     def test_supported_actions_delegate_to_their_existing_domain_owner(self):
         action = next(item for item in NPC_ACTION_EXTENSIONS
@@ -97,7 +95,7 @@ class NPCActionGameEngineTests(unittest.TestCase):
         self.assertEqual(specialist.executed, [(subject.npc_ref, action.action_id, 4)])
         self.assertIsNone(self.store.snapshot(subject.npc_ref))
 
-    def test_unsupported_actions_use_shared_game_state_fallback(self):
+    def test_unsupported_actions_do_not_use_generic_game_state_fallback(self):
         action = next(item for item in NPC_ACTION_EXTENSIONS
                       if item.domain == "police_patrol"
                       and item.base_action != "Conduct a directed patrol")
@@ -112,8 +110,9 @@ class NPCActionGameEngineTests(unittest.TestCase):
             self.store, specialists={"police_patrol": Specialist()}
         )["police_patrol"]
         receipt = handler.execute("person:13", action, 5)
-        self.assertTrue(receipt.success)
-        self.assertEqual(self.store.snapshot("person:13")["total_actions"], 1)
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "npc_action_canonical_owner_unavailable")
+        self.assertIsNone(self.store.snapshot("person:13"))
 
     def test_factory_wires_both_catalogues_into_the_event_engine(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
