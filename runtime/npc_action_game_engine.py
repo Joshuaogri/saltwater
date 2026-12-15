@@ -185,3 +185,49 @@ def validate_all_npc_game_action_ids() -> None:
         raise ValueError("Saltwater NPC action IDs must be unique across both catalogues")
     if all_ids[0] != "NPC-ACT-0001" or all_ids[-1] != "NPC-ACT-4000":
         raise ValueError("Saltwater NPC action IDs must span NPC-ACT-0001 through NPC-ACT-4000")
+
+
+def build_npc_action_game_supervisor(
+    event_engine: Any,
+    npc_provider: Any,
+    store: Any,
+    *,
+    max_npcs_per_cycle: int = 25,
+    subject_resolver: Any = None,
+):
+    """Wire all 4,000 fictional actions into the shared Simulation Director.
+
+    Eligibility is intentionally lightweight for game play: catalogue roles
+    and enabled NPC state gate actions; employment-only actions additionally
+    require the NPC's employed role. The domain router still rejects unknown
+    domains, mismatched handlers and disabled NPCs.
+    """
+    from runtime.npc_action_domain_handlers import NPCActionExtensionRouter
+    from runtime.npc_action_supervisor import NPCActionSupervisor
+
+    if not callable(npc_provider):
+        raise TypeError("npc_provider must be callable")
+    executor = NPCActionGameExecutor(store)
+    router = NPCActionExtensionRouter(build_npc_action_game_domain_handlers(store))
+
+    def game_prerequisite(subject: Any, world_tick: int, requirement: str) -> bool:
+        if type(world_tick) is not int or world_tick < 0:
+            return False
+        npc_ref = getattr(subject, "npc_ref", None)
+        if not isinstance(npc_ref, str) or not store.is_actor_enabled(npc_ref):
+            return False
+        if requirement == "employment_active":
+            return "employed" in getattr(subject, "eligible_roles", ())
+        return isinstance(requirement, str) and bool(requirement.strip())
+
+    return NPCActionSupervisor(
+        event_engine,
+        npc_provider,
+        game_prerequisite,
+        executor.execute,
+        max_npcs_per_cycle=max_npcs_per_cycle,
+        subject_resolver=subject_resolver,
+        extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+        extension_prerequisite_check=router.check,
+        extension_action_executor=router.execute,
+    )
