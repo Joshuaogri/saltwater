@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Mapping
+from uuid import NAMESPACE_URL, uuid5
 
 from runtime.event_engine import HandlerReceipt
 from runtime.npc_action_extension_catalogue import (
@@ -85,14 +86,8 @@ class PostgresNPCActionPolicePatrolHandler:
     """BP10 field-activity adapter for supported police-patrol action families."""
 
     ACTIVITY_TYPES = {
-        "Check assigned patrol beat": "directed_patrol",
-        "Inspect a reported hotspot": "general_patrol",
         "Conduct a directed patrol": "directed_patrol",
         "Respond to a priority call": "incident_response",
-        "Complete a welfare check": "welfare_check",
-        "Check a repeat-call address": "general_patrol",
-        "Speak with a local business": "public_contact",
-        "Record a street-level concern": "public_contact",
     }
     DOMAIN_REQUIREMENT = "authorised_police_patrol_task_available"
 
@@ -177,7 +172,7 @@ class PostgresNPCActionPolicePatrolHandler:
                 world_tick: int) -> HandlerReceipt:
         person_id = self._person_id(npc_ref)
         activity_type = self.ACTIVITY_TYPES.get(action.base_action)
-        if person_id is None or activity_type is None:
+        if action.domain != "police_patrol" or person_id is None or activity_type is None:
             return HandlerReceipt(False, error_code="police_patrol_action_not_supported",
                                   retryable=False)
         try:

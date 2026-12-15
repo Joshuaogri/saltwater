@@ -1,5 +1,5 @@
 import unittest
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from runtime.event_engine import HandlerReceipt
 from runtime.npc_action_domain_handlers import (
@@ -81,25 +81,27 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
             lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
         )
         subject = NPCActionSubject("person:12", "police_officer")
+        self.assertTrue(handler.check(subject, 5, "authorised_police_patrol_task_available"))
         self.assertTrue(handler.check(subject, 5, "action:police_patrol:Conduct a directed patrol"))
         self.assertFalse(handler.check(subject, 5, "action:police_patrol:Review a patrol handover"))
         self.assertIn(("npc.act", "npc/simulation/patrol_input", "simulation_cycle"), authorised)
 
     def test_police_patrol_executor_starts_bp10_activity_through_canonical_writer(self):
-        deployment_id, unit_id, activity_id = uuid4(), uuid4(), uuid4()
+        deployment_id, unit_id = uuid4(), uuid4()
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_patrol" and x.base_action == "Conduct a directed patrol")
+        expected_activity_id = uuid5(NAMESPACE_URL, f"npcact-{action.action_id}-12-5")
         conn = FakeConnection([
             (True,),
             (deployment_id, unit_id, "location:7", "authority:8", 45, 12, True, True,
              "general_patrol", ("patrol",)),
-            (None, "en_route", 901),
+            (expected_activity_id, "en_route", 901),
         ])
         authorised = []
         handler = PostgresNPCActionPolicePatrolHandler(
             lambda: conn,
             lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
         )
-        action = next(x for x in NPC_ACTION_EXTENSIONS
-                      if x.domain == "police_patrol" and x.base_action == "Conduct a directed patrol")
         receipt = handler.execute("person:12", action, 5)
         self.assertTrue(receipt.success)
         self.assertTrue(receipt.outcome_ref.startswith("bp10-field-activity:"))
