@@ -53,6 +53,23 @@ Saltwater is a single-player fictional simulation. The user is the only human pl
 - Do not write to production Neon unless the user explicitly approves the specific operation after receiving its measured upload/import size in MB.
 - Report blockers plainly; fix the exact demonstrated issue rather than expanding scope.
 
+## 5A. Vercel and cost-protection boundary
+
+**Vercel is disabled for routine Saltwater development by default. The user must explicitly authorize each specific Vercel operation before it is performed.** This rule applies to all project work, agents, integrations, scripts and workflows, not only to manual dashboard actions.
+
+Without that specific authorization, do not:
+- start, trigger, retry, or request a Vercel build;
+- create, deploy, redeploy, promote, or roll back a Vercel deployment;
+- change Vercel project settings or deployment configuration;
+- enable paid usage, accept a paid upgrade, change plans, or incur a charge through Vercel;
+- use Vercel operations as a routine way to test, verify, or debug a change.
+
+Before asking for authorization, explain the exact operation, why it is necessary, and any known usage, rate-limit, or cost implications. Check the available usage/limit information first where possible. Never accept an upgrade or enable paid usage on the user's behalf. If a rate limit or usage limit is reached, stop; do not repeatedly retry. Wait for the applicable reset or propose a no-cost alternative.
+
+Prefer existing working infrastructure and GitHub-based source checks or GitHub Actions when appropriate. These alternatives are not permission to trigger unnecessary workflows or consume paid CI minutes: inspect existing results first, use the smallest relevant check, and avoid duplicate runs. Do not rebuild or redeploy merely to confirm a change when source-level or existing test evidence is sufficient.
+
+This restriction does not authorize any Neon write. The separate production Neon approval and measured-size rule in this document remains in force. No platform, connector, API, CI service, or external provider may be used to bypass the user's cost-protection requirement.
+
 ## 6. Completion standard
 
 A blueprint is complete only when its original active specification has been reconciled to implemented behaviour and reproducible acceptance evidence. A passing focused test, green workflow, code presence, or historical consolidated test does not by itself complete an entire blueprint.
