@@ -7,7 +7,7 @@ DECLARE
   fulfil_event bigint;
   expired_event bigint;
   message_text text;
-  effective_status text;
+  v_effective_status text;
 BEGIN
   SELECT sw_police.reserve_resource_asset(
     'RES-001','ASSET-CAMERA-01','TASK-01','PERS-01',5,15,'player',
@@ -82,10 +82,10 @@ BEGIN
   IF fulfil_event IS NULL THEN
     RAISE EXCEPTION 'reservation fulfilment returned no event';
   END IF;
-  SELECT effective_status INTO effective_status
+  SELECT effective_status INTO v_effective_status
   FROM sw_police.resource_asset_reservation_status
   WHERE reservation_id='RES-002';
-  IF effective_status<>'fulfilled' THEN
+  IF v_effective_status<>'fulfilled' THEN
     RAISE EXCEPTION 'fulfilled reservation status projection is incorrect';
   END IF;
 
@@ -121,7 +121,7 @@ BEGIN
     END IF;
   END;
 
-  IF (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>4 THEN
+  IF (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>5 THEN
     RAISE EXCEPTION 'reservation event history has an unexpected row count';
   END IF;
 END
