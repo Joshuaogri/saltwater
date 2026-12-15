@@ -171,16 +171,17 @@ class NPCActionGameDomainHandler:
         if not isinstance(npc_ref, str) or not self.store.is_actor_enabled(npc_ref):
             return False
         if requirement == self._eligibility_requirement:
-            return any(self._eligible_role(subject, item.eligible_roles)
-                       for item in self._definitions)
+            if not any(self._eligible_role(subject, item.eligible_roles)
+                       for item in self._definitions):
+                return False
+            return (self.specialist.check(subject, world_tick, requirement) is True
+                    if self.specialist is not None else True)
         prefix = f"action:{self.domain}:"
         if requirement.startswith(prefix):
             base_action = requirement[len(prefix):]
             definition = self._by_base_action.get(base_action)
             if not definition or not self._eligible_role(subject, definition.eligible_roles):
                 return False
-            if base_action in self._specialist_actions:
-                return self.specialist.check(subject, world_tick, requirement) is True
             return True
         return False
 
