@@ -348,16 +348,51 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(history[-1])["status"], "DUPLICATE")
 
     def test_source_supersession_preserves_original_and_new_versions(self):
-        from runtime.bp16_investigation import record_source_supersession
+        from runtime.bp16_investigation import (
+            record_source_supersession, investigation_snapshot, restore_investigation,
+        )
         inv = link_source(self.inv, source_ref="SRC-OLD", source_version="v1",
             actor_ref="player", tick=2, reason="Initial", event_id="SRC-LINK")
+        inv = add_lead(inv, lead_id="L-SOURCE-CORRECTION",
+            description="Original source-backed lead",
+            basis="Original account from source version one",
+            actor_ref="player", tick=3, reason="Record original lead",
+            source_refs=("SRC-OLD",), source_versions={"SRC-OLD": "v1"})
         inv = record_source_supersession(inv, old_source_ref="SRC-OLD",
             new_source_ref="SRC-NEW", old_version="v1", new_version="v2",
-            actor_ref="player", tick=3, reason="Owner corrected source", event_id="SRC-CORR")
-        item = inv.items[-1]
-        self.assertEqual(dict(item.attributes)["prior_decisions_unchanged"], True)
+            actor_ref="player", tick=4, reason="Owner corrected source", event_id="SRC-CORR")
+        item = next(x for x in inv.items if x.record_id == "SOURCE-SUPERSESSION:SRC-CORR")
+        attrs = dict(item.attributes)
+        self.assertEqual(attrs["prior_decisions_unchanged"], True)
+        self.assertEqual(attrs["old_source_ref"], "SRC-OLD")
+        self.assertEqual(attrs["old_source_version"], "v1")
+        self.assertEqual(attrs["new_source_ref"], "SRC-NEW")
+        self.assertEqual(attrs["new_source_version"], "v2")
+        self.assertEqual(attrs["affected_lead_ids"], ("L-SOURCE-CORRECTION",))
         self.assertIn("SRC-OLD", inv.source_refs)
-        self.assertIn("SRC-NEW", item.attributes[0][1] if False else dict(item.attributes)["new_source_ref"])
+        self.assertIn("SRC-NEW", inv.source_refs)
+        lead = next(x for x in inv.items if x.record_id == "L-SOURCE-CORRECTION")
+        lead_attrs = dict(lead.attributes)
+        self.assertEqual(lead_attrs["basis"], "Original account from source version one")
+        self.assertEqual(dict(lead_attrs["source_versions"]), {"SRC-OLD": "v1"})
+        self.assertEqual(
+            lead_attrs["source_corrections"],
+            (("SRC-OLD", "v1", "SRC-NEW", "v2", "SRC-CORR"),),
+        )
+        event = next(x for x in inv.events if x.event_id == "SRC-CORR")
+        self.assertEqual(event.actor_ref, "player")
+        self.assertEqual(event.tick, 4)
+        self.assertEqual(event.reason, "Owner corrected source")
+        self.assertEqual(set(event.source_refs), {"SRC-OLD", "SRC-NEW"})
+        restored = restore_investigation(investigation_snapshot(inv))
+        restored_event = next(x for x in restored.events if x.event_id == "SRC-CORR")
+        self.assertEqual(restored_event.actor_ref, "player")
+        self.assertEqual(restored_event.tick, 4)
+        self.assertEqual(restored_event.reason, "Owner corrected source")
+        restored_item = next(x for x in restored.items
+                             if x.record_id == "SOURCE-SUPERSESSION:SRC-CORR")
+        self.assertEqual(dict(restored_item.attributes)["old_source_version"], "v1")
+        self.assertEqual(dict(restored_item.attributes)["new_source_version"], "v2")
 
     def test_hypothesis_assessment_requires_rationale_and_decisions_require_authority(self):
         from runtime.bp16_investigation import add_hypothesis, record_decision
