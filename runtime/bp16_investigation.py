@@ -771,51 +771,62 @@ def link_duplicate_leads(inv: Investigation, *, primary_lead_id: str,
 
 
 def record_source_supersession(inv: Investigation, *, old_source_ref: str,
-                               new_source_ref: str, old_version: str,
-                               new_version: str, actor_ref: str, tick: int,
-                               reason: str, event_id: str,
-                               affected_lead_ids: tuple[str, ...] = ()) -> Investigation:
-    """Record a source correction and link affected leads without rewriting their basis."""
-    if old_source_ref == new_source_ref or old_source_ref not in inv.source_refs:
-        raise InvestigationError("supersession requires a linked original and a distinct replacement source")
-    old_version = _required(old_version, "old_version")
-    new_version = _required(new_version, "new_version")
-    updated = inv
-    if new_source_ref not in updated.source_refs:
-        updated = link_source(updated, source_ref=new_source_ref, actor_ref=actor_ref,
-            tick=tick, reason=f"Replacement for {old_source_ref}: {reason}",
-            event_id=f"{event_id}:SOURCE-LINK", source_version=new_version)
-    leads = []
-    for lead_id in affected_lead_ids:
-        lead = next((x for x in updated.items if x.record_id == lead_id and x.kind == "LEAD"), None)
-        if lead is None or old_source_ref not in dict(lead.attributes).get("source_refs", ()):
-            raise InvestigationError("each affected lead must be a lead linked to the superseded source")
-        leads.append(lead)
+                                new_source_ref: str, old_version: str,
+                                new_version: str, actor_ref: str, tick: int,
+                                reason: str, event_id: str,
+                                affected_lead_ids: tuple[str, ...] = ()) -> Investigation:
+    """Record an immutable source-version correction and annotate every affected lead."""
+    old_ref = _required(old_source_ref, "old_source_ref")
+    new_ref = _required(new_source_ref, "new_source_ref")
+    old_ver = _required(old_version, "old_version")
+    new_ver = _required(new_version, "new_version")
+    if old_ref not in inv.source_refs:
+        raise InvestigationError("the superseded source must already be linked")
+    original_source = next((item for item in inv.items
+        if item.record_id == f"SRC:{old_ref}" and item.kind == "SOURCE_REFERENCE"), None)
+    if original_source is None or dict(original_source.attributes).get("source_version") != old_ver:
+        raise InvestigationError("the superseded source version must match the immutable linked version")
+    explicit_ids = tuple(_required(value, "affected_lead_id") for value in affected_lead_ids)
+    if len(explicit_ids) != len(set(explicit_ids)):
+        raise InvestigationError("affected lead IDs must be unique")
+    derived_ids = tuple(
+        item.record_id for item in inv.items
+        if item.kind == "LEAD"
+        and old_ref in tuple(dict(item.attributes).get("source_refs", ()))
+    )
+    affected_ids = tuple(sorted(set(explicit_ids) | set(derived_ids)))
+    for lead_id in explicit_ids:
+        lead = next((item for item in inv.items if item.record_id == lead_id), None)
+        if lead is None or lead.kind != "LEAD" or old_ref not in tuple(
+            dict(lead.attributes).get("source_refs", ())
+        ):
+            raise InvestigationError("every explicitly affected lead must reference the superseded source")
+    updated = link_source(inv, source_ref=new_ref, source_version=new_ver,
+        actor_ref=actor_ref, tick=tick, reason=f"Replacement for {old_ref}: {reason}",
+        event_id=f"{event_id}:SOURCE-LINK")
     updated = add_work_item(updated, record_id=f"SOURCE-SUPERSESSION:{event_id}",
         kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick, reason=reason,
-        source_refs=(old_source_ref, new_source_ref),
-        attributes={"record_type":"SOURCE_SUPERSESSION",
-            "old_source_ref":old_source_ref,"old_source_version":old_version,
-            "new_source_ref":new_source_ref,"new_source_version":new_version,
-            "affected_lead_ids":tuple(affected_lead_ids),
-            "prior_decisions_unchanged":True,"notification_required":True}, event_id=event_id)
-    for lead in leads:
+        source_refs=(old_ref, new_ref), event_id=event_id,
+        attributes={"record_type": "SOURCE_SUPERSESSION",
+            "old_source_ref": old_ref, "old_source_version": old_ver,
+            "new_source_ref": new_ref, "new_source_version": new_ver,
+            "affected_lead_ids": affected_ids,
+            "prior_decisions_unchanged": True, "notification_required": True})
+    for lead_id in affected_ids:
+        lead = next(item for item in updated.items if item.record_id == lead_id)
         attrs = dict(lead.attributes)
-        corrections = list(attrs.get("source_corrections", ()))
-        correction = (old_source_ref, old_version, new_source_ref, new_version, event_id)
-        if correction not in corrections:
-            corrections.append(correction)
-        updated = update_work_item(updated, record_id=lead.record_id,
-            status=lead.status, actor_ref=actor_ref, tick=tick,
-            reason=f"Source correction linked: {reason}",
-            event_id=f"{event_id}:LEAD:{lead.record_id}",
-            attributes={**attrs, "source_corrections":tuple(corrections)},
-            source_refs=(old_source_ref, new_source_ref))
+        versions = dict(attrs.get("source_versions", ()))
+        if versions.get(old_ref) != old_ver:
+            raise InvestigationError("affected lead source version does not match the superseded version")
+        corrections = tuple(attrs.get("source_corrections", ())) + (
+            (old_ref, old_ver, new_ref, new_ver, event_id),
+        )
+        updated = update_work_item(updated, record_id=lead_id, status=lead.status,
+            attributes={**attrs, "source_corrections": corrections},
+            actor_ref=actor_ref, tick=tick,
+            reason=f"Source {old_ref} superseded by {new_ref}: {reason}",
+            event_id=f"{event_id}:LEAD:{lead_id}")
     return updated
-
-
-
-
 
 def link_source_representation(inv: Investigation, *, representation_id: str,
                                source_ref: str, source_version: str,

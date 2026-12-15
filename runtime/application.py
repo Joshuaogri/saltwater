@@ -929,7 +929,7 @@ def create_postgres_player_application(
         assignment_credential = npc_dispatch_principal_credential
         progression_credential = npc_dispatch_principal_credential
     npc_dispatch_lifecycle_holder["lifecycle"] = composed_npc_dispatch_lifecycle
-    npc_dispatch_credential_holder["credential"] = assignment_credential
+    npc_dispatch_credential_holder["credential"] = progression_credential
 
     # BP08 NPC roster planning is always driven by the shared Simulation Director.
     bp08_roster_schedule_id, bp08_roster_schedule_handler = register_bp08_roster_plan_schedule(

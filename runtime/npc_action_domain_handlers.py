@@ -71,6 +71,12 @@ class NPCActionExtensionRouter:
         handler = self._handlers.get(action.domain)
         if handler is None:
             return HandlerReceipt(False, error_code="npc_action_domain_unavailable", retryable=False)
+        expected_handler = getattr(handler, "outcome_handler", None)
+        if action.runtime_status != "implemented" or (
+            expected_handler is not None and action.outcome_handler != expected_handler
+        ):
+            return HandlerReceipt(False, error_code="npc_action_handler_contract_mismatch",
+                                  retryable=False)
         try:
             result = handler.execute(npc_ref, action, world_tick)
         except Exception:
@@ -87,6 +93,7 @@ class PostgresNPCActionPoliceResponseHandler:
 
     DOMAIN_REQUIREMENT = "authorised_police_response_task_available"
     ACTION_NAME = "Acknowledge a dispatched incident"
+    outcome_handler = "saltwater_police_response_outcome"
 
     def __init__(self, connect, authorize_bp42, lifecycle_provider, credential_provider):
         if not all(callable(value) for value in (
@@ -211,6 +218,7 @@ class PostgresNPCActionPolicePatrolHandler:
         "Conduct a directed patrol": "directed_patrol",
     }
     DOMAIN_REQUIREMENT = "authorised_police_patrol_task_available"
+    outcome_handler = "saltwater_police_patrol_outcome"
 
     def __init__(self, connect, authorize_bp42):
         if not callable(connect) or not callable(authorize_bp42):

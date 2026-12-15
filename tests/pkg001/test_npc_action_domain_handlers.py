@@ -36,6 +36,7 @@ class FakeConnection:
 
 
 class HandlerStub:
+    outcome_handler = "saltwater_police_patrol_outcome"
     def __init__(self):
         self.checks = []
         self.executions = []
