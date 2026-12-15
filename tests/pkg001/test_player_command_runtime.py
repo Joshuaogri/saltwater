@@ -272,6 +272,38 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
             context_provider,
         )
 
+    def test_trusted_npc_task_action_provider_reaches_composed_player_application(self):
+        proposal_provider = lambda tick: None
+        context_provider = lambda investigation_id, npc_ref, tick: {}
+        task_action_provider = lambda tick: None
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "profile")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_investigation_proposal_provider=proposal_provider,
+                npc_investigation_context_provider=context_provider,
+                npc_investigation_task_action_provider=task_action_provider,
+            )
+            runtime.execute("opaque-credential", "profile")
+        self.assertIs(
+            create_app.call_args.kwargs["npc_investigation_task_action_provider"],
+            task_action_provider,
+        )
+
+    def test_npc_task_action_provider_requires_assignment_and_context_providers(self):
+        with self.assertRaises(TypeError):
+            PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_investigation_task_action_provider=lambda tick: None,
+            )
+
     def test_trusted_npc_interview_responder_reaches_composed_player_application(self):
         responder = lambda record, npc_ref, kind, question, tick: {
             "content": "No comment.", "source_ref": "BP17:MEMORY-1",
