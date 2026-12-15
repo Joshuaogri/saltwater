@@ -1,11 +1,10 @@
-"""Catalogue for the additional Saltwater NPC-ACT-2001–4000 domain actions.
+"""Catalogue for the additional Saltwater NPC-ACT-2001–4000 game actions.
 
-The source proposal contains 20 domains, ten base operations per domain, and
-ten operational-context variants per base operation. The proposal does not
-define execution durations; one tick is used only as the EventEngine hand-off
-delay. Domain owners remain responsible for actual work duration and outcomes.
-Definitions remain gated until a trusted domain prerequisite checker and
-executor are supplied to NPCActionSupervisor.
+The catalogue contains 20 fictional game domains, ten base operations per
+domain, and ten context variants per operation. All variants use the shared
+NPCActionGameExecutor and their domain router; the context is retained in the
+action description and outcome record. One tick is the event-engine hand-off
+delay, not a claim about real elapsed work time.
 """
 from __future__ import annotations
 
