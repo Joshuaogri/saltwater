@@ -40,7 +40,9 @@ class NPCActionGameEngineTests(unittest.TestCase):
         receipt = self.executor.execute("person:8", NPC_ACTIONS[0], 1)
         self.assertFalse(receipt.success)
         self.assertEqual(receipt.error_code, "npc_game_actor_disabled")
-        self.assertIsNone(self.store.snapshot("person:8"))
+        state = self.store.snapshot("person:8")
+        self.assertEqual(state["total_actions"], 0)
+        self.assertFalse(state["enabled"])
 
     def test_twenty_domain_handlers_cover_all_two_thousand_extension_actions(self):
         handlers = build_npc_action_game_domain_handlers(self.store)
