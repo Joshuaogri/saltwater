@@ -171,18 +171,23 @@ class NPCActionGameDomainHandler:
         if not isinstance(npc_ref, str) or not self.store.is_actor_enabled(npc_ref):
             return False
         if requirement == self._eligibility_requirement:
-            if not any(self._eligible_role(subject, item.eligible_roles)
-                       for item in self._definitions):
+            active = tuple(item for item in self._definitions
+                           if item.runtime_status == "implemented")
+            if not active or not any(self._eligible_role(subject, item.eligible_roles)
+                                     for item in active):
                 return False
             return (self.specialist.check(subject, world_tick, requirement) is True
-                    if self.specialist is not None else True)
+                    if self.specialist is not None else False)
         prefix = f"action:{self.domain}:"
         if requirement.startswith(prefix):
             base_action = requirement[len(prefix):]
             definition = self._by_base_action.get(base_action)
-            if not definition or not self._eligible_role(subject, definition.eligible_roles):
+            if (not definition or definition.runtime_status != "implemented"
+                    or not self._eligible_role(subject, definition.eligible_roles)
+                    or self.specialist is None
+                    or base_action not in self._specialist_actions):
                 return False
-            return True
+            return self.specialist.check(subject, world_tick, requirement) is True
         return False
 
     def execute(self, npc_ref: str, action: NPCActionExtensionDefinition,
@@ -190,9 +195,11 @@ class NPCActionGameDomainHandler:
         if not isinstance(action, NPCActionExtensionDefinition) or action.domain != self.domain:
             return HandlerReceipt(False, error_code="npc_game_action_domain_mismatch",
                                   retryable=False)
-        if action.base_action in self._specialist_actions:
-            return self.specialist.execute(npc_ref, action, world_tick)
-        return NPCActionGameExecutor(self.store).execute(npc_ref, action, world_tick)
+        if (action.runtime_status != "implemented" or self.specialist is None
+                or action.base_action not in self._specialist_actions):
+            return HandlerReceipt(False, error_code="npc_action_canonical_owner_unavailable",
+                                  retryable=False)
+        return self.specialist.execute(npc_ref, action, world_tick)
 
 
 def build_npc_action_game_domain_handlers(
