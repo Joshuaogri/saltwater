@@ -81,6 +81,10 @@ from runtime.npc_action_domain_handlers import (
     NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
     PostgresNPCActionPoliceResponseHandler,
 )
+from runtime.npc_action_game_engine import (
+    InMemoryNPCActionGameStateStore, NPCActionGameExecutor,
+    build_npc_action_game_domain_handlers,
+)
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
 from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
@@ -208,6 +212,7 @@ class PostgresPlayerApplication:
     academy_recruitment_supervisor: Any | None = None
     civilian_employment_supervisor: Any | None = None
     npc_action_population_reader: PostgresNPCActionPopulationReader | None = None
+    npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
     social_context: BP36PostgresWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
 
@@ -570,6 +575,28 @@ def create_postgres_player_application(
         except Exception:
             return False
 
+    # In the fictional game runtime, the shared engine supplies simple
+    # activity outcomes for all catalogue actions unless a caller has
+    # explicitly supplied a more specialised NPC action implementation.
+    npc_action_game_state_store = None
+    if (event_authorizer is not None and npc_action_prerequisite_check is None
+            and npc_action_evidence_reader is None and npc_action_executor is None):
+        npc_action_game_state_store = InMemoryNPCActionGameStateStore()
+        game_executor = NPCActionGameExecutor(npc_action_game_state_store)
+        npc_action_executor = game_executor.execute
+
+        def game_prerequisite_check(subject, world_tick: int, requirement: str) -> bool:
+            if type(world_tick) is not int or world_tick < 0:
+                return False
+            npc_ref = getattr(subject, "npc_ref", None)
+            if not isinstance(npc_ref, str) or not npc_action_game_state_store.is_actor_enabled(npc_ref):
+                return False
+            if requirement == "employment_active":
+                return "employed" in getattr(subject, "eligible_roles", ())
+            return isinstance(requirement, str) and bool(requirement.strip())
+
+        npc_action_prerequisite_check = game_prerequisite_check
+
     npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
@@ -585,18 +612,23 @@ def create_postgres_player_application(
         npc_action_extension_executor = extension_router.execute
     elif (npc_action_extension_prerequisite_check is None
           and npc_action_extension_executor is None and event_authorizer is not None):
-        # BP10 is the first default domain owner. All other extension domains
-        # remain fail-closed until their own authoritative handlers are supplied.
-        extension_router = NPCActionExtensionRouter({
-            "police_patrol": PostgresNPCActionPolicePatrolHandler(
-                connect, authorize_npc_action,
-            ),
-            "police_response": PostgresNPCActionPoliceResponseHandler(
-                connect, authorize_npc_action,
-                lambda: npc_dispatch_lifecycle_holder["lifecycle"],
-                lambda: npc_dispatch_credential_holder["credential"],
-            ),
-        })
+        if npc_action_game_state_store is not None:
+            extension_router = NPCActionExtensionRouter(
+                build_npc_action_game_domain_handlers(npc_action_game_state_store)
+            )
+        else:
+            # Preserve explicitly configured legacy adapters when the caller
+            # supplied a specialised base-action runtime.
+            extension_router = NPCActionExtensionRouter({
+                "police_patrol": PostgresNPCActionPolicePatrolHandler(
+                    connect, authorize_npc_action,
+                ),
+                "police_response": PostgresNPCActionPoliceResponseHandler(
+                    connect, authorize_npc_action,
+                    lambda: npc_dispatch_lifecycle_holder["lifecycle"],
+                    lambda: npc_dispatch_credential_holder["credential"],
+                ),
+            })
         npc_action_extension_prerequisite_check = extension_router.check
         npc_action_extension_executor = extension_router.execute
     npc_action_extension_callbacks = (
@@ -1146,11 +1178,13 @@ def create_postgres_player_application(
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
         npc_action_population_reader=population_reader,
+        npc_action_game_state_store=npc_action_game_state_store,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
         simulation_director=simulation_director,
         event_engine=event_engine,
-        event_handler_count=len(event_handlers) + (5 if event_engine is not None else 0),
+        event_handler_count=(len(event_handlers) + (5 if event_engine is not None else 0)
+                            + (1 if npc_action_supervisor is not None else 0)),
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
