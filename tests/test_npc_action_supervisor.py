@@ -237,8 +237,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
             )
 
 
-    def test_all_extension_domains_are_schedulable_for_their_game_roles(self):
-        self.subjects = (NPCActionSubject("person:teacher-3", "teacher"),)
+    def test_only_canonically_owned_actions_are_schedulable(self):
+        self.subjects = (NPCActionSubject("person:officer-3", "police_officer"),)
         executed = []
         supervisor = NPCActionSupervisor(
             self.engine, lambda tick: self.subjects, None, None,
