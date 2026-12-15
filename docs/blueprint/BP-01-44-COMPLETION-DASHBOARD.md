@@ -196,3 +196,9 @@ The existing BP02 acceptance audit [45889071983](https://github.com/Joshuaogri/s
 Police operational geography remains with its owning consumers: BP08's geographic assignments/deployment validation and BP10's patrol scheduling/travel policy use the BP02 road graph and geometry version. No duplicate geography or patrol system is created in BP02.
 
 The organic-road visual redesign is a non-blocking presentation enhancement, not a BP02 completion criterion. The accepted geography remains unchanged. See [BP02 text-first completion reconciliation](../implementation/BP02-text-first-completion-reconciliation-2026-12-11.md). No production Neon write, migration, import or upload was performed.
+
+## 2026-12-15 BP03 resident materialisation proof
+
+**BP03's existing COMPLETE status (51/51 original criteria) is reaffirmed and strengthened by a successful isolated materialisation proof.** GitHub Actions run [49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229) passed all substantive steps on commit `36cb469d5d461d0e87227fa6ae7717c0f798861b`. In disposable PostgreSQL 16, the existing materialiser verified 9,000 distinct residents, 9,000 current permanent residences, 9,000 distinct dwelling units, 9,000 active canonical name reservations and 9,000 usual-resident flags; the population counter reconciled to 9,500 including the 500 police cohort. Tampered dwelling-allocation replay was rejected and rolled back, and a second materialiser invocation was idempotent with no duplicate growth. See the [BP03 disposable materialisation proof](../implementation/BP03-disposable-9000-resident-materialisation-proof-2026-12-15.md).
+
+**Boundary:** this is isolated disposable-database evidence only. It does not represent a production Neon import, migration, seed, upload or write. No Vercel operation occurred. The 51/51 criterion denominator and status are unchanged.
