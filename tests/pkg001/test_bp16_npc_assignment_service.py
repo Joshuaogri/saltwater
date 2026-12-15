@@ -112,7 +112,8 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[0].args[0])
         self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[1].args[0])
         saved = self.port.save_in_transaction.call_args.args[1]
-        self.assertEqual(saved.tasks[0].asset_reservation_refs, (
+        saved_task = next(task for task in saved.tasks if task.task_id == "TASK-ASSET")
+        self.assertEqual(saved_task.asset_reservation_refs, (
             ("ASSET-CAMERA-01", "RES-CAMERA-01"),
             ("ASSET-VAN-02", "RES-VAN-02"),
         ))
