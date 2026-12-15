@@ -160,7 +160,15 @@ class PostgresNPCActionPoliceResponseHandler:
         if person_id is None or "police_officer" not in subject.eligible_roles:
             return False
         if requirement.startswith("action:police_response:"):
-            return requirement.split(":", 2)[2] == self.ACTION_NAME
+            if requirement.split(":", 2)[2] != self.ACTION_NAME:
+                return False
+            if self._lifecycle() is None or not self._credential():
+                return False
+            try:
+                with self._connect() as conn:
+                    return self._read_issued_deployment(conn, person_id, world_tick) is not None
+            except Exception:
+                return False
         if requirement != self.DOMAIN_REQUIREMENT:
             return False
         if self._lifecycle() is None or not self._credential():
@@ -288,7 +296,13 @@ class PostgresNPCActionPolicePatrolHandler:
             return False
         if requirement.startswith("action:police_patrol:"):
             base_action = requirement.split(":", 2)[2]
-            return base_action in self.ACTIVITY_TYPES
+            if base_action not in self.ACTIVITY_TYPES:
+                return False
+            try:
+                with self._connect() as conn:
+                    return self._read_context(conn, person_id, world_tick) is not None
+            except Exception:
+                return False
         if requirement != self.DOMAIN_REQUIREMENT:
             return False
         try:
