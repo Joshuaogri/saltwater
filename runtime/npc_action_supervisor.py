@@ -14,6 +14,9 @@ from runtime.event_engine import (
     EventEngine, EventWork, EventWorkDefinition, HandlerReceipt, HandlerSpec,
 )
 from runtime.npc_action_catalogue import NPCActionDefinition, actions_for_role
+from runtime.npc_action_extension_catalogue import (
+    NPCActionExtensionDefinition, extension_actions_for_role,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +55,9 @@ class NPCActionSupervisor:
         *,
         max_npcs_per_cycle: int = 25,
         subject_resolver: Callable[[str, int], NPCActionSubject | None] | None = None,
+        extension_action_catalogue: Iterable[NPCActionExtensionDefinition] = (),
+        extension_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
+        extension_action_executor: Callable[[str, NPCActionExtensionDefinition, int], HandlerReceipt] | None = None,
     ) -> None:
         if event_engine is None or not callable(getattr(event_engine, "register", None)):
             raise TypeError("an EventEngine is required")
@@ -66,7 +72,19 @@ class NPCActionSupervisor:
         self.prerequisite_check = prerequisite_check
         self.action_executor = action_executor
         self.max_npcs_per_cycle = max_npcs_per_cycle
+        extension_actions = tuple(extension_action_catalogue)
+        if extension_actions and (not callable(extension_prerequisite_check) or not callable(extension_action_executor)):
+            raise TypeError("extension actions require their own trusted prerequisite checker and executor")
+        if not extension_actions and (extension_prerequisite_check is not None or extension_action_executor is not None):
+            raise TypeError("extension prerequisite checker/executor require an extension catalogue")
+        extension_ids = [item.action_id for item in extension_actions]
+        if len(extension_ids) != len(set(extension_ids)):
+            raise ValueError("extension action IDs must be unique")
         self.subject_resolver = subject_resolver
+        self.extension_action_catalogue = extension_actions
+        self.extension_action_by_id = {item.action_id: item for item in extension_actions}
+        self.extension_prerequisite_check = extension_prerequisite_check
+        self.extension_action_executor = extension_action_executor
         self._subjects_by_ref: dict[str, NPCActionSubject] = {}
         self.event_engine.register(HandlerSpec(
             owner_domain=self.OWNER_DOMAIN,
@@ -84,6 +102,10 @@ class NPCActionSupervisor:
                                   retry_after_tick=world_tick, retryable=False)
         from runtime.npc_action_catalogue import NPC_ACTION_BY_ID
         action = NPC_ACTION_BY_ID.get(work.source_ref)
+        is_extension = False
+        if action is None:
+            action = self.extension_action_by_id.get(work.source_ref)
+            is_extension = action is not None
         if action is None:
             return HandlerReceipt(False, error_code="unknown_action_id",
                                   retry_after_tick=world_tick, retryable=False)
@@ -99,11 +121,13 @@ class NPCActionSupervisor:
             return HandlerReceipt(False, error_code="npc_action_role_changed",
                                   retry_after_tick=world_tick, retryable=False)
         # Recheck at execution: queued work cannot outlive its conditions.
-        if not all(self.prerequisite_check(subject, world_tick, requirement) is True
+        prerequisite_check = self.extension_prerequisite_check if is_extension else self.prerequisite_check
+        if not all(prerequisite_check(subject, world_tick, requirement) is True
                    for requirement in action.prerequisites):
             return HandlerReceipt(False, error_code="npc_action_prerequisite_changed",
                                   retry_after_tick=world_tick, retryable=False)
-        return self.action_executor(work.actor_ref, action, world_tick)
+        executor = self.extension_action_executor if is_extension else self.action_executor
+        return executor(work.actor_ref, action, world_tick)
 
     def run_cycle(self, *, world_tick: int) -> NPCActionCycleResult:
         if type(world_tick) is not int or world_tick < 0:
@@ -127,21 +151,28 @@ class NPCActionSupervisor:
                 raise ValueError("NPC provider returned an invalid subject")
             self._subjects_by_ref[subject.npc_ref] = subject
             candidates = {
-                action.action_id: action
+                action.action_id: (action, False)
                 for role in subject.eligible_roles
                 for action in actions_for_role(role)
             }
+            candidates.update({
+                action.action_id: (action, True)
+                for role in subject.eligible_roles
+                for action in extension_actions_for_role(role)
+                if action.action_id in self.extension_action_by_id
+            })
             eligible = tuple(
-                action for action in candidates.values()
-                if all(self.prerequisite_check(subject, world_tick, requirement)
-                       is True for requirement in action.prerequisites)
+                pair for pair in candidates.values()
+                if all((self.extension_prerequisite_check if pair[1] else self.prerequisite_check)(
+                    subject, world_tick, requirement
+                ) is True for requirement in pair[0].prerequisites)
             )
             if not eligible:
                 continue
             eligible_count += 1
             # Stable across process restarts; varies by NPC and committed world tick.
             digest = sha256(f"{subject.npc_ref}:{world_tick}".encode("utf-8")).digest()
-            action = eligible[int.from_bytes(digest[:8], "big") % len(eligible)]
+            action, is_extension = eligible[int.from_bytes(digest[:8], "big") % len(eligible)]
             key_digest = sha256(
                 f"{subject.npc_ref}:{action.action_id}:{world_tick}".encode("utf-8")
             ).hexdigest()

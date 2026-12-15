@@ -4,6 +4,9 @@ from runtime.event_engine import EventEngine, HandlerReceipt, InMemoryEventWorkS
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPC_ACTION_BY_ID
+from runtime.npc_action_extension_catalogue import (
+    NPC_ACTION_EXTENSIONS, NPC_ACTION_EXTENSION_BY_ID, validate_extension_catalogue,
+)
 from runtime.scheduling import InMemoryScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 
@@ -164,6 +167,50 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertNotEqual(first.event_ids, second.event_ids)
         self.assertEqual(first.considered_npcs, 1)
         self.assertEqual(second.considered_npcs, 1)
+
+    def test_additional_catalogue_has_two_thousand_unique_domain_actions(self):
+        validate_extension_catalogue()
+        self.assertEqual(len(NPC_ACTION_EXTENSIONS), 2000)
+        self.assertEqual(len(NPC_ACTION_EXTENSION_BY_ID), 2000)
+        self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
+        self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
+        self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
+
+    def test_extension_actions_use_separate_domain_checker_and_executor(self):
+        subject = NPCActionSubject("person:teacher-1", "teacher")
+        self.subjects = (subject,)
+        executed = []
+        def extension_execute(npc_ref, action, tick):
+            executed.append((npc_ref, action.action_id, action.domain, tick))
+            return HandlerReceipt(True, outcome_ref=f"extension:{action.action_id}")
+        supervisor = NPCActionSupervisor(
+            self.engine, lambda tick: self.subjects,
+            lambda subject, tick, requirement: False,
+            lambda npc_ref, action, tick: HandlerReceipt(False, error_code="wrong_executor"),
+            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            extension_prerequisite_check=lambda subject, tick, requirement: True,
+            extension_action_executor=extension_execute,
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(queued.actions_queued, 1)
+        work = self.store._rows[queued.event_ids[0]]["definition"]
+        action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
+        self.assertEqual(action.domain, "education")
+        self.assertEqual(work.due_tick, 1)
+        self.kernel.advance_tick()
+        result = self.engine.dispatch_one()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(len(executed), 1)
+        self.assertEqual(executed[0][1], action.action_id)
+
+    def test_extension_catalogue_requires_separate_trusted_execution_callbacks(self):
+        with self.assertRaisesRegex(TypeError, "own trusted prerequisite checker and executor"):
+            NPCActionSupervisor(
+                self.engine, lambda tick: self.subjects,
+                lambda subject, tick, requirement: True,
+                lambda npc_ref, action, tick: HandlerReceipt(True),
+                extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            )
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
