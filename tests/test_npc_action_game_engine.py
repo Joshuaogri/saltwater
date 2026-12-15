@@ -1,0 +1,66 @@
+import unittest
+
+from runtime.npc_action_catalogue import NPC_ACTIONS
+from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS
+from runtime.npc_action_game_engine import (
+    InMemoryNPCActionGameStateStore, NPCActionGameExecutor,
+    build_npc_action_game_domain_handlers, validate_all_npc_game_action_ids,
+)
+from runtime.npc_action_supervisor import NPCActionSubject
+
+
+class NPCActionGameEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.store = InMemoryNPCActionGameStateStore(max_history_per_npc=20)
+        self.executor = NPCActionGameExecutor(self.store)
+
+    def test_complete_four_thousand_action_catalogue_is_unique_and_executable(self):
+        validate_all_npc_game_action_ids()
+        self.assertEqual(len(NPC_ACTIONS) + len(NPC_ACTION_EXTENSIONS), 4000)
+        for index, action in enumerate((*NPC_ACTIONS, *NPC_ACTION_EXTENSIONS), 1):
+            receipt = self.executor.execute("person:game-test", action, index)
+            self.assertTrue(receipt.success, action.action_id)
+            self.assertTrue(receipt.outcome_ref.startswith("npc-game-action:"))
+        state = self.store.snapshot("person:game-test")
+        self.assertEqual(state["total_actions"], 4000)
+        self.assertEqual(len(state["history"]), 20)
+        self.assertEqual(state["last_action"], "NPC-ACT-4000")
+
+    def test_action_execution_is_idempotent_per_npc_action_and_tick(self):
+        action = NPC_ACTIONS[0]
+        first = self.executor.execute("person:7", action, 12)
+        second = self.executor.execute("person:7", action, 12)
+        self.assertTrue(first.success)
+        self.assertTrue(second.success)
+        self.assertEqual(first.outcome_ref, second.outcome_ref)
+        self.assertEqual(self.store.snapshot("person:7")["total_actions"], 1)
+
+    def test_disabled_npc_cannot_execute_actions(self):
+        self.store.set_actor_enabled("person:8", False)
+        receipt = self.executor.execute("person:8", NPC_ACTIONS[0], 1)
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "npc_game_actor_disabled")
+        self.assertIsNone(self.store.snapshot("person:8"))
+
+    def test_twenty_domain_handlers_cover_all_two_thousand_extension_actions(self):
+        handlers = build_npc_action_game_domain_handlers(self.store)
+        self.assertEqual(len(handlers), 20)
+        for action in NPC_ACTION_EXTENSIONS:
+            handler = handlers[action.domain]
+            subject = NPCActionSubject("person:9", action.eligible_roles[0])
+            self.assertTrue(handler.check(subject, 1, action.prerequisites[0]))
+            self.assertTrue(handler.check(
+                subject, 1, f"action:{action.domain}:{action.base_action}"
+            ))
+            receipt = handler.execute("person:9", action, 1)
+            self.assertTrue(receipt.success, action.action_id)
+        self.assertEqual(self.store.snapshot("person:9")["total_actions"], 2000)
+
+    def test_unknown_action_domain_is_rejected(self):
+        with self.assertRaises(ValueError):
+            from runtime.npc_action_game_engine import NPCActionGameDomainHandler
+            NPCActionGameDomainHandler("not_a_domain", self.store)
+
+
+if __name__ == "__main__":
+    unittest.main()
