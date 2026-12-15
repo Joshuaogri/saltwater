@@ -50,8 +50,8 @@ class NPCActionSupervisor:
         self,
         event_engine: EventEngine,
         npc_provider: Callable[[int], Iterable[NPCActionSubject]],
-        prerequisite_check: Callable[[NPCActionSubject, int, str], bool],
-        action_executor: Callable[[str, NPCActionDefinition, int], HandlerReceipt],
+        prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None,
+        action_executor: Callable[[str, NPCActionDefinition, int], HandlerReceipt] | None,
         *,
         max_npcs_per_cycle: int = 25,
         subject_resolver: Callable[[str, int], NPCActionSubject | None] | None = None,
@@ -61,8 +61,8 @@ class NPCActionSupervisor:
     ) -> None:
         if event_engine is None or not callable(getattr(event_engine, "register", None)):
             raise TypeError("an EventEngine is required")
-        if not callable(npc_provider) or not callable(prerequisite_check) or not callable(action_executor):
-            raise TypeError("NPC provider, prerequisite check and action executor are required")
+        if not callable(npc_provider):
+            raise TypeError("NPC provider is required")
         if subject_resolver is not None and not callable(subject_resolver):
             raise TypeError("subject_resolver must be callable")
         if type(max_npcs_per_cycle) is not int or not 1 <= max_npcs_per_cycle <= 100:
@@ -71,12 +71,20 @@ class NPCActionSupervisor:
         self.npc_provider = npc_provider
         self.prerequisite_check = prerequisite_check
         self.action_executor = action_executor
+        self.base_actions_enabled = base_enabled
         self.max_npcs_per_cycle = max_npcs_per_cycle
         extension_actions = tuple(extension_action_catalogue)
+        base_enabled = callable(prerequisite_check) and callable(action_executor)
+        if (prerequisite_check is None) != (action_executor is None) or (
+            prerequisite_check is not None and not base_enabled
+        ):
+            raise TypeError("legacy NPC actions require both trusted prerequisite and execution callbacks")
         if extension_actions and (not callable(extension_prerequisite_check) or not callable(extension_action_executor)):
             raise TypeError("extension actions require their own trusted prerequisite checker and executor")
         if not extension_actions and (extension_prerequisite_check is not None or extension_action_executor is not None):
             raise TypeError("extension prerequisite checker/executor require an extension catalogue")
+        if not base_enabled and not extension_actions:
+            raise TypeError("at least one NPC action catalogue with trusted execution callbacks is required")
         extension_ids = [item.action_id for item in extension_actions]
         if len(extension_ids) != len(set(extension_ids)):
             raise ValueError("extension action IDs must be unique")
@@ -117,6 +125,9 @@ class NPCActionSupervisor:
         if subject is None or subject.npc_ref != work.actor_ref:
             return HandlerReceipt(False, error_code="npc_subject_unavailable",
                                   retry_after_tick=world_tick, retryable=False)
+        if not is_extension and not self.base_actions_enabled:
+            return HandlerReceipt(False, error_code="legacy_npc_action_executor_unavailable",
+                                  retry_after_tick=world_tick, retryable=False)
         if not set(action.eligible_roles).intersection(subject.eligible_roles):
             return HandlerReceipt(False, error_code="npc_action_role_changed",
                                   retry_after_tick=world_tick, retryable=False)
@@ -150,11 +161,11 @@ class NPCActionSupervisor:
                     or not subject.role):
                 raise ValueError("NPC provider returned an invalid subject")
             self._subjects_by_ref[subject.npc_ref] = subject
-            candidates = {
+            candidates = ({
                 action.action_id: (action, False)
                 for role in subject.eligible_roles
                 for action in actions_for_role(role)
-            }
+            } if self.base_actions_enabled else {})
             candidates.update({
                 action.action_id: (action, True)
                 for role in subject.eligible_roles

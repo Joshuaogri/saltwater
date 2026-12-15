@@ -74,6 +74,9 @@ from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPCActionDefinition
+from runtime.npc_action_extension_catalogue import (
+    NPCActionExtensionDefinition, NPC_ACTION_EXTENSIONS,
+)
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
 from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
@@ -474,6 +477,8 @@ def create_postgres_player_application(
     npc_action_evidence_reader: Callable[[NPCActionSubject, int, str], Iterable[NPCFact]] | None = None,
     npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
     npc_action_max_npcs_per_cycle: int = 25,
+    npc_action_extension_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
+    npc_action_extension_executor: Callable[[str, NPCActionExtensionDefinition, int], Any] | None = None,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -547,6 +552,18 @@ def create_postgres_player_application(
     npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
+    npc_action_extension_callbacks = (
+        npc_action_extension_prerequisite_check, npc_action_extension_executor,
+    )
+    if any(value is not None for value in npc_action_extension_callbacks) and not all(
+        callable(value) for value in npc_action_extension_callbacks
+    ):
+        raise ValueError("NPC action extension runtime requires its own prerequisite and executor callbacks")
+    if any(value is not None for value in npc_action_extension_callbacks) and event_authorizer is None:
+        raise ValueError("NPC action extension runtime requires the existing authorised event engine")
+    npc_action_runtime_enabled = all(callable(value) for value in npc_action_callbacks) or all(
+        callable(value) for value in npc_action_extension_callbacks
+    )
     if npc_action_subject_provider is not None and not callable(npc_action_subject_provider):
         raise TypeError("npc_action_subject_provider must be a trusted callable")
     if npc_action_subject_resolver is not None and not callable(npc_action_subject_resolver):
@@ -998,7 +1015,7 @@ def create_postgres_player_application(
 
     npc_action_supervisor = None
     population_reader = None
-    if all(value is not None for value in npc_action_callbacks):
+    if npc_action_runtime_enabled:
         subject_resolver = npc_action_subject_resolver
         if npc_action_subject_provider is None:
             population_reader = PostgresNPCActionPopulationReader(connect)
@@ -1007,10 +1024,14 @@ def create_postgres_player_application(
                 subject_resolver = population_reader.resolve
         else:
             subject_provider = npc_action_subject_provider
+        extension_enabled = all(callable(value) for value in npc_action_extension_callbacks)
         npc_action_supervisor = NPCActionSupervisor(
             event_engine, subject_provider, prerequisite_check,
             npc_action_executor, max_npcs_per_cycle=npc_action_max_npcs_per_cycle,
             subject_resolver=subject_resolver,
+            extension_action_catalogue=NPC_ACTION_EXTENSIONS if extension_enabled else (),
+            extension_prerequisite_check=npc_action_extension_prerequisite_check,
+            extension_action_executor=npc_action_extension_executor,
         )
 
     simulation_director = SimulationDirector(

@@ -203,6 +203,24 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(len(executed), 1)
         self.assertEqual(executed[0][1], action.action_id)
 
+    def test_extension_actions_can_run_without_legacy_catalogue_callbacks(self):
+        self.subjects = (NPCActionSubject("person:teacher-2", "teacher"),)
+        executed = []
+        supervisor = NPCActionSupervisor(
+            self.engine, lambda tick: self.subjects, None, None,
+            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            extension_prerequisite_check=lambda subject, tick, requirement: True,
+            extension_action_executor=lambda npc_ref, action, tick: (
+                executed.append(action.action_id) or HandlerReceipt(True)
+            ),
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(queued.actions_queued, 1)
+        self.kernel.advance_tick()
+        result = self.engine.dispatch_one()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(len(executed), 1)
+
     def test_extension_catalogue_requires_separate_trusted_execution_callbacks(self):
         with self.assertRaisesRegex(TypeError, "own trusted prerequisite checker and executor"):
             NPCActionSupervisor(
