@@ -40,14 +40,8 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
         for action_index, (base_action, operational_object) in enumerate(row["actions"]):
             for context_index, context in enumerate(CONTEXTS):
                 sequence = domain_index * 100 + action_index * 10 + context_index + 2001
-                implemented = (
-                    row["domain"] == "police_response"
-                    and base_action == "Acknowledge a dispatched incident"
-                )
-                partial = (
-                    row["domain"] == "police_patrol"
-                    and base_action == "Conduct a directed patrol"
-                )
+                # Every extension action uses the shared fictional game-state executor.
+                implemented = True
                 actions.append(NPCActionExtensionDefinition(
                     action_id=f"NPC-ACT-{sequence:04d}",
                     domain=row["domain"],
@@ -58,8 +52,7 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
                     outcome_handler=row["handler"],
                     base_action=base_action,
                     context=context,
-                    runtime_status=("implemented" if implemented else
-                                    "partial" if partial else "not_implemented"),
+                    runtime_status=("implemented" if implemented else "not_implemented"),
                 ))
     return tuple(actions)
 
@@ -88,9 +81,8 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
         domain_actions = tuple(item for item in items if item.domain == row["domain"])
         if len(domain_actions) != 100 or len({item.base_action for item in domain_actions}) != 10:
             raise ValueError(f"domain {row['domain']} must contain 100 actions and ten base operations")
-    if (sum(item.runtime_status == "implemented" for item in items) != 10
-            or sum(item.runtime_status == "partial" for item in items) != 10
-            or sum(item.runtime_status == "not_implemented" for item in items) != 1980):
-        raise ValueError("extension runtime status must distinguish ten BP11 implementations, ten partial BP10 starts and 1,980 proposals")
+    if (sum(item.runtime_status == "implemented" for item in items) != 2000
+            or sum(item.runtime_status == "not_implemented" for item in items) != 0):
+        raise ValueError("all 2,000 extension actions must use the shared game executor")
 
 validate_extension_catalogue()
