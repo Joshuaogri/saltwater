@@ -79,6 +79,7 @@ from runtime.npc_action_extension_catalogue import (
 )
 from runtime.npc_action_domain_handlers import (
     NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
+    PostgresNPCActionPoliceResponseHandler,
 )
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact

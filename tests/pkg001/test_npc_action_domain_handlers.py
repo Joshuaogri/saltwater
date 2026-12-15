@@ -4,6 +4,7 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from runtime.event_engine import HandlerReceipt
 from runtime.npc_action_domain_handlers import (
     NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
+    PostgresNPCActionPoliceResponseHandler,
 )
 from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS
 from runtime.npc_action_supervisor import NPCActionSubject
@@ -70,11 +71,18 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
 
     def test_police_response_handler_acknowledges_an_issued_bp11_deployment(self):
         deployment_id = uuid4()
-        conn = FakeConnection([
-            (True,),
-            (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
-             "general_patrol", ("patrol",)),
-        ])
+        connections = [
+            FakeConnection([
+                (True,),
+                (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
+                 "general_patrol", ("patrol",)),
+            ]),
+            FakeConnection([
+                (True,),
+                (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
+                 "general_patrol", ("patrol",)),
+            ]),
+        ]
         class Lifecycle:
             def __init__(self):
                 self.calls = []
@@ -84,7 +92,7 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         lifecycle = Lifecycle()
         authorised = []
         handler = PostgresNPCActionPoliceResponseHandler(
-            lambda: conn,
+            lambda: connections.pop(0),
             lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
             lambda: lifecycle, lambda: "bp36:npc-director-credential",
         )
