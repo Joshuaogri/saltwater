@@ -417,7 +417,7 @@ def _oauth_consent_html(ticket: str) -> str:
         "<h1>Allow ChatGPT to connect?</h1>"
         "<p>ChatGPT will be able to send commands to your Saltwater player account and receive the game responses.</p>"
         "<p>This connection uses your existing player identity. Saltwater remains the authority for game permissions.</p>"
-        "<form method='post' action='" + OAUTH_ISSUER + "/oauth/consent' accept-charset='UTF-8'>"
+        "<form method='post' action='/oauth/consent' accept-charset='UTF-8'>"
         f"<input type='hidden' name='ticket' value='{safe_ticket}'>"
         "<button name='decision' value='approve' type='submit' style='padding:12px 20px'>Approve</button> "
         "<button name='decision' value='deny' type='submit'>Cancel</button>"
