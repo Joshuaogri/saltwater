@@ -122,6 +122,7 @@ class InvestigationTask:
     priority_history: tuple[tuple[str, str, int, str, str], ...] = ()
     required_asset_refs: tuple[str, ...] = ()
     asset_reservation_refs: tuple[tuple[str, str], ...] = ()
+    asset_reservation_changes: tuple[tuple[str, str, str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1447,7 +1448,8 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "assignment_history": [list(x) for x in t.assignment_history],
             "priority_history": [list(x) for x in t.priority_history],
             "required_asset_refs": list(t.required_asset_refs),
-            "asset_reservation_refs": [list(x) for x in t.asset_reservation_refs]} for t in inv.tasks],
+            "asset_reservation_refs": [list(x) for x in t.asset_reservation_refs],
+            "asset_reservation_changes": [list(x) for x in t.asset_reservation_changes]} for t in inv.tasks],
         "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
             "created_by": x.created_by, "created_tick": x.created_tick,
             "attributes": dict(x.attributes)} for x in inv.items],
@@ -1472,7 +1474,8 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
         "assignment_history": tuple(tuple(x) for x in t.get("assignment_history", ())),
         "priority_history": tuple(tuple(x) for x in t.get("priority_history", ())),
         "required_asset_refs": tuple(t.get("required_asset_refs", ())),
-        "asset_reservation_refs": tuple(tuple(x) for x in t.get("asset_reservation_refs", ()))}) for t in snapshot["tasks"])
+        "asset_reservation_refs": tuple(tuple(x) for x in t.get("asset_reservation_refs", ())),
+        "asset_reservation_changes": tuple(tuple(x) for x in t.get("asset_reservation_changes", ()))}) for t in snapshot["tasks"])
     items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
         x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],

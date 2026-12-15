@@ -1372,8 +1372,17 @@ class BP16InvestigationTests(unittest.TestCase):
         restored = restore_investigation(snapshot)
         self.assertEqual(restored.tasks[0].required_asset_refs,
             ("ASSET-CAMERA-01", "ASSET-VAN-02"))
+        task = replace(task, asset_reservation_changes=(
+            ("ASSET-CAMERA-01", "RES-BP16-001", "release", "release-camera-001"),
+            ("ASSET-VAN-02", "RES-BP16-002", "fulfil", "fulfil-van-0001"),
+        ))
+        inv = replace(inv, tasks=(task,))
+        snapshot = investigation_snapshot(inv)
+        restored = restore_investigation(snapshot)
         self.assertEqual(restored.tasks[0].asset_reservation_refs,
             task.asset_reservation_refs)
+        self.assertEqual(restored.tasks[0].asset_reservation_changes,
+            task.asset_reservation_changes)
 
         legacy = investigation_snapshot(self.inv)
         legacy["tasks"] = [{

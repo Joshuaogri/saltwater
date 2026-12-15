@@ -1,6 +1,7 @@
 import unittest
+from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 from runtime.bp16_investigation import (
     create_investigation, add_task, update_task, investigation_snapshot,
@@ -179,6 +180,52 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
             self.service.start_task(
                 "INV-RESULT", "TASK-RESULT", **{**args, "reason": "Altered reason"}
             )
+
+    def test_asset_dependent_result_changes_reservations_and_snapshot_atomically_and_replays_exactly(self):
+        from dataclasses import replace
+        task = replace(self.inv.tasks[0],
+            required_asset_refs=("ASSET-CAMERA-01",),
+            asset_reservation_refs=(("ASSET-CAMERA-01", "RES-CAMERA-01"),))
+        asset_inv = replace(self.inv, tasks=(task,))
+        self.port.get_versioned.return_value = (asset_inv, 9)
+        cursor = Mock()
+        cursor.fetchone.return_value = (202,)
+        connection = MagicMock()
+        connection.cursor.return_value.__enter__.return_value = cursor
+        self.port.transaction.return_value = nullcontext(connection)
+        self.port.save_in_transaction.return_value = {"record_version": 10, "replayed": False}
+        changes = ({
+            "asset_ref": "ASSET-CAMERA-01", "reservation_id": "RES-CAMERA-01",
+            "action": "release", "authority_ref": "AUTH:ASSET-RELEASE",
+            "reason": "Release unused scene camera after task",
+            "source_ref": "BP16:RELEASE-CAMERA-01",
+            "idempotency_key": "release-camera-0001",
+        },)
+        result = self.submit(reservation_changes=changes)
+        self.assertEqual(result["record_version"], 10)
+        self.assertEqual(cursor.execute.call_count, 1)
+        self.assertIn("change_resource_asset_reservation", cursor.execute.call_args.args[0])
+        saved = self.port.save_in_transaction.call_args.args[1]
+        self.assertEqual(saved.tasks[0].asset_reservation_changes, (
+            ("ASSET-CAMERA-01", "RES-CAMERA-01", "release", "release-camera-0001"),
+        ))
+        self.assertEqual(self.authority.require_authority.call_count, 2)
+
+        self.port.find_idempotent_snapshot.return_value = {
+            "actor_ref": "npc-director:one", "effective_tick": 5,
+            "reason": "NPC completed the assigned record check", "source_refs": (),
+            "snapshot": investigation_snapshot(saved), "record_version": 10,
+        }
+        self.port.get_versioned.reset_mock()
+        self.port.save_in_transaction.reset_mock()
+        replay = self.submit(reservation_changes=changes)
+        self.assertTrue(replay["replayed"])
+        self.port.get_versioned.assert_not_called()
+        self.port.save_in_transaction.assert_not_called()
+
+        conflicting = ({**changes[0], "action": "fulfil"},)
+        with self.assertRaisesRegex(RuntimeError, "reservation changes"):
+            self.submit(reservation_changes=conflicting)
 
     def test_result_requires_bp42_bp30_bp06_bp08_and_director_context_then_persists(self):
         result = self.submit()
