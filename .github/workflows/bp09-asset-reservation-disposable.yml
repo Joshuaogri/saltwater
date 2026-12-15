@@ -1,0 +1,55 @@
+name: BP09 asset reservation disposable PostgreSQL acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp09-asset-reservation-disposable.yml"
+      - "db/proposals/0169_bp09_asset_reservation_lifecycle.sql"
+      - "tests/pkg001/bp09_asset_reservation_fixture.sql"
+      - "tests/pkg001/bp09_asset_reservation_acceptance.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp09-asset-reservation-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  bp09-asset-reservation-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Create isolated upstream contracts
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_asset_reservation_fixture.sql
+      - name: Apply BP09 reservation proposal to disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0169_bp09_asset_reservation_lifecycle.sql
+      - name: Verify reservation, replay, overlap, asset guard, release, fulfilment, expiry and immutable history
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_asset_reservation_acceptance.sql
