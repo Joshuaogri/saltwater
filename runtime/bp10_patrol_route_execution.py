@@ -16,15 +16,13 @@ class PostgresPatrolRouteExecutor:
 
     def __init__(
         self, field_activity_service: Any, trusted_credential: str,
-        movement_history_reader: Any = None,
+        movement_history_reader: Any,
     ):
         if not callable(getattr(field_activity_service, "record_movement", None)):
             raise TypeError("field_activity_service must expose authorised movement recording")
         if not isinstance(trusted_credential, str) or not trusted_credential.strip():
             raise ValueError("trusted officer credential is required")
-        if movement_history_reader is not None and not callable(
-            getattr(movement_history_reader, "read_history", None)
-        ):
+        if not callable(getattr(movement_history_reader, "read_history", None)):
             raise TypeError("movement_history_reader must expose authorised read_history")
         self._service = field_activity_service
         self._credential = trusted_credential
@@ -114,10 +112,11 @@ class PostgresPatrolRouteExecutor:
             raise ValueError("route_execution_ref is required")
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("reason is required")
-        if self._movement_history_reader is not None:
-            completed_edge_count, current_location_ref = self._durable_progress(
-                route, route_execution_ref, field_activity_id
-            )
+        # Caller-supplied progress is never authoritative. Reconstruct it from
+        # the authorised persisted movement ledger on every advancement.
+        completed_edge_count, current_location_ref = self._durable_progress(
+            route, route_execution_ref, field_activity_id
+        )
         leg = next_patrol_route_leg(
             route,
             completed_edge_count=completed_edge_count,
