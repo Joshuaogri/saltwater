@@ -524,6 +524,12 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
+        self.assertIsNotNone(result.npc_action_game_state_store)
+        self.assertIsNotNone(result.simulation_director.npc_action_supervisor)
+        self.assertEqual(
+            len(result.simulation_director.npc_action_supervisor.extension_action_by_id),
+            2000,
+        )
         self.assertEqual(
             engine_type.return_value.register.call_args_list[0].args[0].handler_key,
             "bp08:deployment:transition",
