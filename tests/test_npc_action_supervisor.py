@@ -211,7 +211,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
             extension_action_catalogue=NPC_ACTION_EXTENSIONS,
             extension_prerequisite_check=lambda subject, tick, requirement: True,
             extension_action_executor=lambda npc_ref, action, tick: (
-                executed.append(action.action_id) or HandlerReceipt(True)
+                executed.append(action.action_id)
+                or HandlerReceipt(True, outcome_ref=f"extension:{action.action_id}")
             ),
         )
         queued = supervisor.run_cycle(world_tick=0)

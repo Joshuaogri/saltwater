@@ -58,7 +58,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(subjects[1].eligible_roles, ("resident", "police_officer"))
         self.assertEqual(subjects[2].eligible_roles, ("resident",))
         self.assertEqual(subjects[3].eligible_roles, ("resident", "employed", "justice_official"))
-        self.assertEqual(reader.last_summary.eligible_people, 3)
+        self.assertEqual(reader.last_summary.eligible_people, 4)
         self.assertEqual(reader.last_summary.civilian_residents, 3)
         self.assertEqual(reader.last_summary.police_officers, 1)
         self.assertEqual(reader.last_summary.employed_people, 2)
