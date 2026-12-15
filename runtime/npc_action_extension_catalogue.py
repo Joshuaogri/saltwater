@@ -45,7 +45,7 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
                     name=f"{base_action} — {context}",
                     eligible_roles=(row["role"],),
                     operational_object=operational_object,
-                    prerequisites=(row["eligibility"],),
+                    prerequisites=(row["eligibility"], f"action:{row['domain']}:{base_action}"),
                     outcome_handler=row["handler"],
                     base_action=base_action,
                     context=context,
@@ -70,7 +70,8 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
     if len(_DOMAIN_ROWS) != 20 or len(CONTEXTS) != 10:
         raise ValueError("NPC action extension catalogue domain/context dimensions are invalid")
     for index, item in enumerate(items):
-        if item.action_id != f"NPC-ACT-{index + 2001:04d}" or item.duration_ticks != 1:
+        if (item.action_id != f"NPC-ACT-{index + 2001:04d}" or item.duration_ticks != 1
+                or len(item.prerequisites) != 2):
             raise ValueError("NPC action extension sequence or hand-off delay is invalid")
     for row in _DOMAIN_ROWS:
         domain_actions = tuple(item for item in items if item.domain == row["domain"])

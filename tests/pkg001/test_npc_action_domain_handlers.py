@@ -1,0 +1,115 @@
+import unittest
+from uuid import uuid4
+
+from runtime.event_engine import HandlerReceipt
+from runtime.npc_action_domain_handlers import (
+    NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
+)
+from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS
+from runtime.npc_action_supervisor import NPCActionSubject
+
+
+class FakeCursor:
+    def __init__(self, rows):
+        self.rows = list(rows)
+        self.statements = []
+    def execute(self, sql, params=()):
+        self.statements.append((sql, params))
+    def fetchone(self):
+        return self.rows.pop(0) if self.rows else None
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.cursor_obj = FakeCursor(rows)
+    def cursor(self):
+        return self.cursor_obj
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+
+
+class HandlerStub:
+    def __init__(self):
+        self.checks = []
+        self.executions = []
+    def check(self, subject, tick, requirement):
+        self.checks.append((subject.npc_ref, tick, requirement))
+        return True
+    def execute(self, npc_ref, action, tick):
+        self.executions.append((npc_ref, action.action_id, tick))
+        return HandlerReceipt(True, outcome_ref=f"stub:{action.action_id}")
+
+
+class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
+    def test_router_fails_closed_for_unregistered_domains_and_caches_per_tick(self):
+        handler = HandlerStub()
+        router = NPCActionExtensionRouter({"police_patrol": handler})
+        subject = NPCActionSubject("person:12", "police_officer")
+        req = "authorised_police_patrol_task_available"
+        self.assertTrue(router.check(subject, 1, req))
+        self.assertTrue(router.check(subject, 1, req))
+        self.assertEqual(len(handler.checks), 1)
+        self.assertFalse(router.check(subject, 1, "authorised_healthcare_task_available"))
+        self.assertTrue(router.check(subject, 2, req))
+        self.assertEqual(len(handler.checks), 2)
+
+    def test_router_delegates_only_to_the_matching_domain_owner(self):
+        handler = HandlerStub()
+        router = NPCActionExtensionRouter({"police_patrol": handler})
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_patrol" and x.base_action == "Conduct a directed patrol")
+        result = router.execute("person:12", action, 3)
+        self.assertTrue(result.success)
+        self.assertEqual(handler.executions, [("person:12", action.action_id, 3)])
+
+    def test_police_patrol_handler_checks_only_supported_action_families(self):
+        rows = [
+            (True,),
+            (uuid4(), uuid4(), "location:7", "authority:8", 45, 12, True, True,
+             "general_patrol", ("patrol",)),
+        ]
+        conn = FakeConnection(rows)
+        authorised = []
+        handler = PostgresNPCActionPolicePatrolHandler(
+            lambda: conn,
+            lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
+        )
+        subject = NPCActionSubject("person:12", "police_officer")
+        self.assertTrue(handler.check(subject, 5, "action:police_patrol:Conduct a directed patrol"))
+        self.assertFalse(handler.check(subject, 5, "action:police_patrol:Review a patrol handover"))
+        self.assertIn(("npc.act", "npc/simulation/patrol_input", "simulation_cycle"), authorised)
+
+    def test_police_patrol_executor_starts_bp10_activity_through_canonical_writer(self):
+        deployment_id, unit_id, activity_id = uuid4(), uuid4(), uuid4()
+        conn = FakeConnection([
+            (True,),
+            (deployment_id, unit_id, "location:7", "authority:8", 45, 12, True, True,
+             "general_patrol", ("patrol",)),
+            (None, "en_route", 901),
+        ])
+        authorised = []
+        handler = PostgresNPCActionPolicePatrolHandler(
+            lambda: conn,
+            lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
+        )
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_patrol" and x.base_action == "Conduct a directed patrol")
+        receipt = handler.execute("person:12", action, 5)
+        self.assertTrue(receipt.success)
+        self.assertTrue(receipt.outcome_ref.startswith("bp10-field-activity:"))
+        writer = conn.cursor_obj.statements[-1]
+        self.assertIn("sw_police.start_field_activity", writer[0])
+        self.assertEqual(writer[1][1], deployment_id)
+        self.assertEqual(writer[1][2], "directed_patrol")
+        self.assertEqual(writer[1][3], "officer-person:12")
+        self.assertIn(("npc.act", "npc/simulation/patrol_execute", "simulation_cycle"), authorised)
+
+
+if __name__ == "__main__":
+    unittest.main()
