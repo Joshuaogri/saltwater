@@ -325,8 +325,6 @@ def _mcp_auth_required_result() -> CallToolResult:
         isError=True,
         _meta={"mcp/www_authenticate": [challenge]},
     )
-   except Exception:
-        return "Command unavailable."
 
 
 @asynccontextmanager
