@@ -33,8 +33,7 @@ class PostgresBP16NPCTaskResultService:
         reserved = dict(task.asset_reservation_refs)
         if (set(reserved) != set(task.required_asset_refs)
                 or len(reserved) != len(task.asset_reservation_refs)
-                or len(set(reserved.values())) != len(reserved)
-                or task.asset_reservation_changes):
+                or len(set(reserved.values())) != len(reserved):
             raise BP16NPCTaskResultError(
                 "task does not have a complete persisted BP09 reservation set"
             )
@@ -370,6 +369,10 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError("NPC Director capability, authority and knowledge context is invalid")
 
         rows = self._reservation_changes(task, reservation_changes, world_tick=world_tick)
+        if task.asset_reservation_changes:
+            raise BP16NPCTaskResultError(
+                "reservation changes have already been recorded for this task"
+            )
         for row in rows:
             self._authority.require_authority(
                 authority_ref=row["authority_ref"], actor_ref=npc_ref,
