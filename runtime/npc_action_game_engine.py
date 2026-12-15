@@ -133,13 +133,14 @@ class NPCActionGameExecutor:
 
 
 class NPCActionGameDomainHandler:
-    """Reusable handler instance for one extension action domain."""
+    """Reusable game handler with optional canonical domain-system delegation."""
 
-    def __init__(self, domain: str, store: Any):
+    def __init__(self, domain: str, store: Any, specialist: Any = None):
         if not isinstance(domain, str) or not domain.strip():
             raise ValueError("domain is required")
         self.domain = domain
         self.store = store
+        self.specialist = specialist
         definitions = tuple(item for item in NPC_ACTION_EXTENSIONS if item.domain == domain)
         if len(definitions) != 100:
             raise ValueError(f"unknown or incomplete NPC action domain: {domain}")
@@ -147,6 +148,17 @@ class NPCActionGameDomainHandler:
         self._by_base_action = {item.base_action: item for item in definitions}
         self._eligibility_requirement = definitions[0].prerequisites[0]
         self.outcome_handler = definitions[0].outcome_handler
+        if specialist is not None:
+            specialist_outcome = getattr(specialist, "outcome_handler", None)
+            if specialist_outcome != self.outcome_handler:
+                raise ValueError(f"specialist outcome contract does not match {domain}")
+        if domain == "police_patrol" and specialist is not None:
+            self._specialist_actions = frozenset(getattr(specialist, "ACTIVITY_TYPES", {}))
+        elif domain == "police_response" and specialist is not None:
+            action_name = getattr(specialist, "ACTION_NAME", None)
+            self._specialist_actions = frozenset((action_name,)) if action_name else frozenset()
+        else:
+            self._specialist_actions = frozenset()
 
     @staticmethod
     def _eligible_role(subject: Any, roles: tuple[str, ...]) -> bool:
@@ -165,7 +177,11 @@ class NPCActionGameDomainHandler:
         if requirement.startswith(prefix):
             base_action = requirement[len(prefix):]
             definition = self._by_base_action.get(base_action)
-            return bool(definition and self._eligible_role(subject, definition.eligible_roles))
+            if not definition or not self._eligible_role(subject, definition.eligible_roles):
+                return False
+            if base_action in self._specialist_actions:
+                return self.specialist.check(subject, world_tick, requirement) is True
+            return True
         return False
 
     def execute(self, npc_ref: str, action: NPCActionExtensionDefinition,
@@ -173,13 +189,24 @@ class NPCActionGameDomainHandler:
         if not isinstance(action, NPCActionExtensionDefinition) or action.domain != self.domain:
             return HandlerReceipt(False, error_code="npc_game_action_domain_mismatch",
                                   retryable=False)
+        if action.base_action in self._specialist_actions:
+            return self.specialist.execute(npc_ref, action, world_tick)
         return NPCActionGameExecutor(self.store).execute(npc_ref, action, world_tick)
 
 
-def build_npc_action_game_domain_handlers(store: Any) -> dict[str, NPCActionGameDomainHandler]:
-    """Create the twenty reusable domain adapters over one game-state store."""
+def build_npc_action_game_domain_handlers(
+    store: Any, *, specialists: Mapping[str, Any] | None = None,
+) -> dict[str, NPCActionGameDomainHandler]:
+    """Create twenty reusable adapters, delegating supported actions to owners."""
     domains = tuple(dict.fromkeys(item.domain for item in NPC_ACTION_EXTENSIONS))
-    return {domain: NPCActionGameDomainHandler(domain, store) for domain in domains}
+    specialists = specialists or {}
+    unknown = set(specialists) - set(domains)
+    if unknown:
+        raise ValueError(f"unknown NPC action specialist domains: {', '.join(sorted(unknown))}")
+    return {
+        domain: NPCActionGameDomainHandler(domain, store, specialists.get(domain))
+        for domain in domains
+    }
 
 
 def validate_all_npc_game_action_ids() -> None:
