@@ -579,7 +579,7 @@ def create_postgres_player_application(
     # activity outcomes for all catalogue actions unless a caller has
     # explicitly supplied a more specialised NPC action implementation.
     npc_action_game_state_store = None
-    if (event_authorizer is not None and npc_action_prerequisite_check is None
+    if (callable(event_authorizer) and npc_action_prerequisite_check is None
             and npc_action_evidence_reader is None and npc_action_executor is None):
         npc_action_game_state_store = InMemoryNPCActionGameStateStore()
         game_executor = NPCActionGameExecutor(npc_action_game_state_store)
@@ -596,6 +596,7 @@ def create_postgres_player_application(
             return isinstance(requirement, str) and bool(requirement.strip())
 
         npc_action_prerequisite_check = game_prerequisite_check
+        prerequisite_check = game_prerequisite_check
 
     npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
@@ -614,7 +615,19 @@ def create_postgres_player_application(
           and npc_action_extension_executor is None and event_authorizer is not None):
         if npc_action_game_state_store is not None:
             extension_router = NPCActionExtensionRouter(
-                build_npc_action_game_domain_handlers(npc_action_game_state_store)
+                build_npc_action_game_domain_handlers(
+                    npc_action_game_state_store,
+                    specialists={
+                        "police_patrol": PostgresNPCActionPolicePatrolHandler(
+                            connect, authorize_npc_action,
+                        ),
+                        "police_response": PostgresNPCActionPoliceResponseHandler(
+                            connect, authorize_npc_action,
+                            lambda: npc_dispatch_lifecycle_holder["lifecycle"],
+                            lambda: npc_dispatch_credential_holder["credential"],
+                        ),
+                    },
+                )
             )
         else:
             # Preserve explicitly configured legacy adapters when the caller
