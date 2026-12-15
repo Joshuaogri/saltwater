@@ -4,7 +4,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Callable, Mapping
 
-from runtime.bp16_access import require_investigation_access, require_source_read
+from runtime.bp16_access import (require_investigation_access, require_source_read,
+                                 require_resource_asset_read)
 from runtime.bp16_investigation import record_npc_task_result, restore_investigation
 from runtime.bp16_npc_readiness import (
     PostgresBP16NPCReadinessReader,
@@ -198,6 +199,62 @@ class PostgresBP16NPCTaskResultService:
             "replayed": True,
         }
 
+    def _require_active_asset_reservations(self, task, *, npc_ref: str,
+                                           personnel_id: str, world_tick: int) -> None:
+        if not task.required_asset_refs:
+            if task.asset_reservation_refs or task.asset_reservation_changes:
+                raise BP16NPCTaskResultError(
+                    "task without asset requirements cannot carry reservation state"
+                )
+            return
+        reserved = dict(task.asset_reservation_refs)
+        if (set(reserved) != set(task.required_asset_refs)
+                or len(reserved) != len(task.asset_reservation_refs)
+                or len(set(reserved.values())) != len(reserved)
+                or task.asset_reservation_changes):
+            raise BP16NPCTaskResultError(
+                "asset-dependent task requires a complete, unchanged reservation set"
+            )
+        for asset_ref in sorted(reserved):
+            require_resource_asset_read(
+                self._access, actor_ref=npc_ref, asset_ref=asset_ref,
+                purpose="npc_task_resource_reservation",
+            )
+        if not callable(getattr(self._port, "transaction", None)):
+            raise BP16NPCTaskResultError(
+                "asset-dependent task start requires the BP09 reservation reader"
+            )
+        try:
+            with self._port.transaction() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT reservation_id,asset_id,task_ref,reserved_for_ref,
+                                  reservation_state,effective_from_tick,expires_tick
+                           FROM sw_police.resource_asset_reservation
+                           WHERE reservation_id = ANY(%s)
+                           FOR SHARE""",
+                        (list(reserved.values()),),
+                    )
+                    rows = cur.fetchall()
+        except Exception as exc:
+            raise BP16NPCTaskResultError(
+                "BP09 reservation state is unavailable; task start is denied"
+            ) from exc
+        by_id = {row[0]: row for row in rows}
+        if len(by_id) != len(rows) or set(by_id) != set(reserved.values()):
+            raise BP16NPCTaskResultError(
+                "one or more required BP09 asset reservations are missing"
+            )
+        for asset_ref, reservation_id in reserved.items():
+            row = by_id[reservation_id]
+            if (row[1] != asset_ref or row[2] != task.task_id
+                    or row[3] != personnel_id or row[4] != "active"
+                    or type(row[5]) is not int or type(row[6]) is not int
+                    or row[5] > world_tick or row[6] <= world_tick):
+                raise BP16NPCTaskResultError(
+                    "required BP09 asset reservation is expired, inactive or assigned to another task/person"
+                )
+
     def start_task(
         self, investigation_id: str, task_id: str, *, npc_ref: str,
         personnel_id: str, authority_ref: str, world_tick: int,
@@ -235,6 +292,9 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError("investigative task not found")
         if task.owner_ref != npc_ref or task.status != "ASSIGNED":
             raise PermissionError("NPC task start requires this NPC to own an assigned task")
+        self._require_active_asset_reservations(
+            task, npc_ref=npc_ref, personnel_id=personnel_id, world_tick=world_tick,
+        )
         self._authority.require_authority(
             authority_ref=authority_ref, actor_ref=npc_ref,
             action="investigative_task_start",

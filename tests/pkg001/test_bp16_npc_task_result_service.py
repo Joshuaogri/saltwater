@@ -101,6 +101,71 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.assertEqual(changed.tasks[0].status, "IN_PROGRESS")
         self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 9)
 
+    def test_asset_dependent_start_requires_exact_active_reservations(self):
+        from contextlib import nullcontext
+        from dataclasses import replace
+        from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
+        task = replace(self.inv.tasks[0], status="ASSIGNED",
+            owner_ref="npc-director:one",
+            required_asset_refs=("ASSET-CAMERA-01",),
+            asset_reservation_refs=(("ASSET-CAMERA-01", "RES-CAMERA-01"),))
+        assigned = replace(self.inv, tasks=(task,))
+        self.port.get_versioned.return_value = (assigned, 9)
+        self.access = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "write", "investigation:*", "start_npc_task"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "resource-asset:ASSET-CAMERA-01",
+                      "npc_task_resource_reservation"),
+        ), InMemoryGameAccessAudit(), "bp16-asset-start")
+        self.service._access = self.access
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        cursor.fetchall.return_value = [(
+            "RES-CAMERA-01", "ASSET-CAMERA-01", "TASK-RESULT", "PERS-1",
+            "active", 5, 20,
+        )]
+        self.port.transaction.return_value = nullcontext(connection)
+        result = self.service.start_task(
+            "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
+            personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+            world_tick=5, reason="NPC began assigned task", event_id="EV-START-ASSET",
+            idempotency_key="bp16-start-asset-001", simulation_paused=False,
+        )
+        self.assertEqual(result["record_version"], 10)
+        self.port.transaction.assert_called_once()
+        self.port.save.assert_called_once()
+
+    def test_asset_dependent_start_rejects_expired_or_wrong_beneficiary_reservation(self):
+        from contextlib import nullcontext
+        from dataclasses import replace
+        from runtime.bp16_npc_task_result_service import BP16NPCTaskResultError
+        from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
+        task = replace(self.inv.tasks[0], status="ASSIGNED",
+            owner_ref="npc-director:one",
+            required_asset_refs=("ASSET-CAMERA-01",),
+            asset_reservation_refs=(("ASSET-CAMERA-01", "RES-CAMERA-01"),))
+        self.port.get_versioned.return_value = (replace(self.inv, tasks=(task,)), 9)
+        self.access = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "write", "investigation:*", "start_npc_task"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read", "resource-asset:ASSET-CAMERA-01",
+                      "npc_task_resource_reservation"),
+        ), InMemoryGameAccessAudit(), "bp16-asset-start-deny")
+        self.service._access = self.access
+        connection = MagicMock()
+        cursor = connection.cursor.return_value.__enter__.return_value
+        cursor.fetchall.return_value = [(
+            "RES-CAMERA-01", "ASSET-CAMERA-01", "TASK-RESULT", "OTHER-PERSON",
+            "active", 1, 5,
+        )]
+        self.port.transaction.return_value = nullcontext(connection)
+        with self.assertRaises(BP16NPCTaskResultError):
+            self.service.start_task(
+                "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
+                personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+                world_tick=5, reason="NPC began assigned task", event_id="EV-START-ASSET-DENY",
+                idempotency_key="bp16-start-asset-deny-001", simulation_paused=False,
+            )
+        self.port.save.assert_not_called()
+
     def test_start_replay_returns_prior_success_without_reapplying_transition(self):
         from dataclasses import replace
         assigned_task = replace(

@@ -249,6 +249,10 @@ class PostgresBP16NPCAssignmentService:
         reservations = self._asset_reservations(
             task, asset_reservations, world_tick=world_tick
         )
+        if any(row["reserved_for_ref"] != personnel_id for row in reservations):
+            raise BP16NPCAssignmentError(
+                "asset reservations must name the assigned BP06 personnel as beneficiary"
+            )
         if reservations:
             replay = self._replay_asset_assignment(
                 investigation_id, task_id, npc_ref=npc_ref, actor_ref=actor_ref,
