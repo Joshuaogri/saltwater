@@ -2,9 +2,15 @@ name: BP03 isolated 9,000-resident materialisation
 
 on:
   workflow_dispatch:
+    inputs:
+      bp02_run_id:
+        description: Successful BP02 operational-geography package workflow run ID
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: bp03-resident-materialisation
@@ -66,8 +72,31 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
 
-      - name: Build the existing BP02 geography package
-        run: python -u -m runtime.bp02_operational_geography_package
+      - name: Download the verified BP02 package from the supplied successful run
+        uses: actions/download-artifact@v4
+        with:
+          name: bp02-operational-geography-v1-package
+          path: build
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.bp02_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify downloaded BP02 package and manifest
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json
+          from pathlib import Path
+          package = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
+          manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
+          assert len(package) == manifest["compressed_bytes"]
+          assert hashlib.sha256(package).hexdigest() == manifest["package_sha256"]
+          payload = json.loads(gzip.decompress(package))
+          assert payload["acceptance"]["overall_status"] == "PASS"
+          assert payload["database_write_performed"] is False
+          print("BP02 artifact checksum and acceptance manifest verified")
+          print("compressed_bytes=" + str(len(package)))
+          print("package_sha256=" + manifest["package_sha256"])
+          PY
 
       - name: Import BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
@@ -90,7 +119,44 @@ jobs:
 
       - name: Reconcile the complete BP03 resident result
         run: |
-          psql -v ON_ERROR_STOP=1 -c "DO \$\$ DECLARE n_people bigint; n_residences bigint; n_assignments bigint; n_units bigint; n_usual bigint; n_population bigint; BEGIN SELECT count(*) INTO n_people FROM sw_test.person_cohort WHERE cohort='RESIDENT'; SELECT count(*) INTO n_residences FROM sw_people.person_residence r JOIN sw_test.person_cohort c USING (person_id) WHERE c.cohort='RESIDENT' AND r.residence_kind='permanent' AND r.residence_status='current'; SELECT count(*) INTO n_assignments FROM sw_test.opening_resident_dwelling_assignment; SELECT count(DISTINCT unit_id) INTO n_units FROM sw_test.opening_resident_dwelling_assignment; SELECT count(*) INTO n_usual FROM sw_people.population_state ps JOIN sw_test.person_cohort c USING (person_id) WHERE c.cohort='RESIDENT' AND ps.usual_resident; SELECT living_included INTO n_population FROM sw_people.population_counter WHERE singleton=1; IF n_people<>9000 OR n_residences<>9000 OR n_assignments<>9000 OR n_units<>9000 OR n_usual<>9000 OR n_population<>9500 THEN RAISE EXCEPTION 'BP03 reconciliation failed: people %, residences %, assignments %, unique units %, usual residents %, population %',n_people,n_residences,n_assignments,n_units,n_usual,n_population; END IF; RAISE NOTICE 'BP03 FULL RESIDENCE PASS: 9000 residents, current permanent residences, assignments, unique units and usual-resident states; population counter %', n_population; END \$\$;"
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            n_people bigint;
+            n_residences bigint;
+            n_assignments bigint;
+            n_units bigint;
+            n_usual bigint;
+            n_population bigint;
+          BEGIN
+            SELECT count(*) INTO n_people
+            FROM sw_test.person_cohort WHERE cohort='RESIDENT';
+            SELECT count(*) INTO n_residences
+            FROM sw_people.person_residence r
+            JOIN sw_test.person_cohort c USING (person_id)
+            WHERE c.cohort='RESIDENT'
+              AND r.residence_kind='permanent'
+              AND r.residence_status='current';
+            SELECT count(*) INTO n_assignments
+            FROM sw_test.opening_resident_dwelling_assignment;
+            SELECT count(DISTINCT unit_id) INTO n_units
+            FROM sw_test.opening_resident_dwelling_assignment;
+            SELECT count(*) INTO n_usual
+            FROM sw_people.population_state ps
+            JOIN sw_test.person_cohort c USING (person_id)
+            WHERE c.cohort='RESIDENT' AND ps.usual_resident;
+            SELECT living_included INTO n_population
+            FROM sw_people.population_counter WHERE singleton=1;
+            IF n_people<>9000 OR n_residences<>9000 OR n_assignments<>9000
+               OR n_units<>9000 OR n_usual<>9000 OR n_population<>9500 THEN
+              RAISE EXCEPTION 'BP03 reconciliation failed: people %, residences %, assignments %, unique units %, usual residents %, population %',
+                n_people,n_residences,n_assignments,n_units,n_usual,n_population;
+            END IF;
+            RAISE NOTICE 'BP03 FULL RESIDENCE PASS: 9000 residents, current permanent residences, assignments, unique units and usual-resident states; population counter %',
+              n_population;
+          END
+          $$;
+          SQL
 
       - name: Record concise result in the Actions summary
         if: always()
@@ -103,5 +169,6 @@ jobs:
             echo "- Production Neon: not used"
             echo "- Vercel: not used"
             echo "- Scope: BP03 9,000 resident-to-dwelling and current permanent residence reconciliation"
+            echo "- BP02 source: verified artifact from run `${{ inputs.bp02_run_id }}`"
             echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
           } >> "$GITHUB_STEP_SUMMARY"
