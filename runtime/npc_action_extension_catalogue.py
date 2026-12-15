@@ -1,10 +1,10 @@
 """Catalogue for the additional Saltwater NPC-ACT-2001–4000 game actions.
 
 The catalogue contains 20 fictional game domains, ten base operations per
-domain, and ten context variants per operation. All variants use the shared
-NPCActionGameExecutor and their domain router; the context is retained in the
-action description and outcome record. One tick is the event-engine hand-off
-delay, not a claim about real elapsed work time.
+domain, and ten context variants per operation. Only variants with a verified
+canonical blueprint owner are enabled; other variants remain unavailable
+rather than receiving generic activity outcomes. One tick is the event-engine
+hand-off delay, not a claim about real elapsed work time.
 """
 from __future__ import annotations
 
