@@ -801,9 +801,18 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
             dict(lead.attributes).get("source_refs", ())
         ):
             raise InvestigationError("every explicitly affected lead must reference the superseded source")
-    updated = link_source(inv, source_ref=new_ref, source_version=new_ver,
-        actor_ref=actor_ref, tick=tick, reason=f"Replacement for {old_ref}: {reason}",
-        event_id=f"{event_id}:SOURCE-LINK")
+    replacement_source = next((item for item in inv.items
+        if item.record_id == f"SRC:{new_ref}" and item.kind == "SOURCE_REFERENCE"), None)
+    if new_ref in inv.source_refs:
+        if replacement_source is None or dict(replacement_source.attributes).get("source_version") != new_ver:
+            raise InvestigationError("the replacement source must match its immutable linked version")
+        updated = inv
+    else:
+        if replacement_source is not None:
+            raise InvestigationError("replacement source item and source index are inconsistent")
+        updated = link_source(inv, source_ref=new_ref, source_version=new_ver,
+            actor_ref=actor_ref, tick=tick, reason=f"Replacement for {old_ref}: {reason}",
+            event_id=f"{event_id}:SOURCE-LINK")
     updated = add_work_item(updated, record_id=f"SOURCE-SUPERSESSION:{event_id}",
         kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick, reason=reason,
         source_refs=(old_ref, new_ref), event_id=event_id,
