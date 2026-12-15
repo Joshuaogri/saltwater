@@ -44,7 +44,9 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         }
         self.access = GameAccessPolicy(
             (GameGrant(GameActorKind.PLAYER, "write", "investigation:*",
-                       "npc_task_assignment"),),
+                       "npc_task_assignment"),
+             GameGrant(GameActorKind.PLAYER, "write", "investigation:*",
+                       "assign_investigative_task")),
             InMemoryGameAccessAudit(), "bp16-npc-test",
         )
         self.service = PostgresBP16NPCAssignmentService(
