@@ -180,7 +180,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 0)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
-        subject = NPCActionSubject("person:officer-1", "police_officer")
+        subject = NPCActionSubject("person:officer-1", "justice_official")
         self.subjects = (subject,)
         executed = []
         def extension_execute(npc_ref, action, tick):
