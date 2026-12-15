@@ -41,6 +41,18 @@ class PatrolRouteExecutionTests(unittest.TestCase):
         self.assertIn("SW-GEO-V1",kwargs["idempotency_key"])
 
     def test_completed_route_does_not_write_extra_movement(self):
+        self.history.read_history.return_value=[
+            {
+                "movement_event_id":13,"field_activity_id":self.activity_id,
+                "sequence_no":2,"from_location_ref":"node-b","to_location_ref":"node-c",
+                "effective_tick":15,"source_ref":"bp10-route:route-1:edge-2",
+            },
+            {
+                "movement_event_id":12,"field_activity_id":self.activity_id,
+                "sequence_no":1,"from_location_ref":"node-a","to_location_ref":"node-b",
+                "effective_tick":13,"source_ref":"bp10-route:route-1:edge-1",
+            },
+        ]
         result=self.executor.advance(
             route=self.route,route_execution_ref="route-1",
             field_activity_id=self.activity_id,completed_edge_count=2,
