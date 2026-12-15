@@ -82,6 +82,128 @@ class NPCActionExtensionRouter:
         return result
 
 
+class PostgresNPCActionPoliceResponseHandler:
+    """BP11 dispatch-lifecycle adapter for acknowledging an issued deployment."""
+
+    DOMAIN_REQUIREMENT = "authorised_police_response_task_available"
+    ACTION_NAME = "Acknowledge a dispatched incident"
+
+    def __init__(self, connect, authorize_bp42, lifecycle_provider, credential_provider):
+        if not all(callable(value) for value in (
+            connect, authorize_bp42, lifecycle_provider, credential_provider,
+        )):
+            raise TypeError("database, BP42, BP11 lifecycle and credential providers are required")
+        self._connect = connect
+        self._authorize = authorize_bp42
+        self._lifecycle = lifecycle_provider
+        self._credential = credential_provider
+
+    def _require_bp42(self, action: str, resource: str, purpose: str) -> None:
+        if self._authorize(action, resource, purpose) is not True:
+            raise PermissionError("BP42 denied the NPC dispatch operation")
+
+    @staticmethod
+    def _person_id(npc_ref: str) -> int | None:
+        if not isinstance(npc_ref, str) or not npc_ref.startswith("person:"):
+            return None
+        try:
+            value = int(npc_ref.split(":", 1)[1])
+        except (TypeError, ValueError):
+            return None
+        return value if value > 0 else None
+
+    @staticmethod
+    def _resource(kind: str, value: Any) -> str:
+        text = str(value).strip()
+        return text if text.startswith(f"{kind}:") else f"{kind}:{text}"
+
+    def _read_issued_deployment(self, conn, person_id: int, world_tick: int):
+        from runtime.bp10_npc_patrol_postgres import PostgresNPCPatrolInputReader
+        self._require_bp42("npc.act", "npc/simulation/dispatch_input", "simulation_cycle")
+        sql = PostgresNPCPatrolInputReader._ELIGIBLE_SQL.replace(
+            "d.status='active'", "d.status='issued'"
+        ).replace(
+            "ORDER BY d.start_tick,d.deployment_id,m.personnel_id",
+            "AND p.person_id=%s\n        ORDER BY d.start_tick,d.deployment_id,m.personnel_id",
+        )
+        with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass('sw_police.unit_deployment') IS NOT NULL")
+            exists = cur.fetchone()
+            if not exists or exists[0] is not True:
+                return None
+            cur.execute(sql, (world_tick,) * 12 + (person_id,))
+            row = cur.fetchone()
+        if not row or len(row) != 10 or row[5] != person_id or not row[2]:
+            return None
+        if row[6] is not True or row[7] is not True:
+            return None
+        for kind, value in (
+            ("deployment", row[0]), ("unit", row[1]), ("unit-resource", row[1]),
+            ("location", row[2]), ("authority", row[3]),
+            ("personnel", row[4]), ("person", row[5]),
+        ):
+            if value is not None:
+                self._require_bp42("read", self._resource(kind, value), "npc_dispatch_input")
+        for capability in row[9] or ():
+            self._require_bp42("read", self._resource("capability", capability), "npc_dispatch_input")
+        return {"deployment_id": row[0], "person_id": row[5]}
+
+    def check(self, subject, world_tick: int, requirement: str) -> bool:
+        person_id = self._person_id(subject.npc_ref)
+        if person_id is None or "police_officer" not in subject.eligible_roles:
+            return False
+        if requirement.startswith("action:police_response:"):
+            return requirement.split(":", 2)[2] == self.ACTION_NAME
+        if requirement != self.DOMAIN_REQUIREMENT:
+            return False
+        if self._lifecycle() is None or not self._credential():
+            return False
+        try:
+            with self._connect() as conn:
+                return self._read_issued_deployment(conn, person_id, world_tick) is not None
+        except Exception:
+            return False
+
+    def execute(self, npc_ref: str, action: NPCActionExtensionDefinition,
+                world_tick: int) -> HandlerReceipt:
+        person_id = self._person_id(npc_ref)
+        if action.domain != "police_response" or action.base_action != self.ACTION_NAME:
+            return HandlerReceipt(False, error_code="police_response_action_not_supported",
+                                  retryable=False)
+        lifecycle = self._lifecycle()
+        credential = self._credential()
+        if person_id is None or lifecycle is None or not credential:
+            return HandlerReceipt(False, error_code="bp11_dispatch_service_unavailable",
+                                  retryable=False)
+        try:
+            self._require_bp42("npc.act", "npc/simulation/dispatch_execute", "simulation_cycle")
+            with self._connect() as conn:
+                context = self._read_issued_deployment(conn, person_id, world_tick)
+            if context is None:
+                return HandlerReceipt(False, error_code="bp11_issued_deployment_unavailable",
+                                      retry_after_tick=world_tick + 1, retryable=True)
+            idempotency_key = f"npcact-{action.action_id}-{person_id}-{world_tick}"
+            source_ref = f"npc-action:{action.action_id}:{world_tick}"
+            reason = f"{action.base_action} ({action.context})"
+            result = lifecycle.transition(
+                credential, context["deployment_id"], command="acknowledge",
+                expected_status="issued", reason=reason[:500], source_ref=source_ref,
+                idempotency_key=idempotency_key, effective_tick=world_tick,
+            )
+            if (not isinstance(result, dict) or result.get("status") != "acknowledged"
+                    or type(result.get("event_id")) is not int):
+                return HandlerReceipt(False, error_code="bp11_dispatch_acknowledgement_invalid_result",
+                                      retryable=False)
+            return HandlerReceipt(
+                True, outcome_ref=f"bp11-dispatch-acknowledgement:{context['deployment_id']}"
+            )
+        except PermissionError:
+            return HandlerReceipt(False, error_code="bp42_or_bp36_access_denied", retryable=False)
+        except Exception:
+            return HandlerReceipt(False, error_code="bp11_dispatch_acknowledgement_rejected",
+                                  retryable=False)
+
+
 class PostgresNPCActionPolicePatrolHandler:
     """BP10 field-activity adapter for supported police-patrol action families."""
 

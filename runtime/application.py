@@ -554,6 +554,8 @@ def create_postgres_player_application(
         if npc_action_evidence_reader is not None else npc_action_prerequisite_check
     )
     simulation_director_holder = {"director": None}
+    npc_dispatch_lifecycle_holder = {"lifecycle": None}
+    npc_dispatch_credential_holder = {"credential": None}
 
     def authorize_npc_action(action: str, resource: str, purpose: str) -> bool:
         director = simulation_director_holder["director"]
@@ -587,7 +589,12 @@ def create_postgres_player_application(
         extension_router = NPCActionExtensionRouter({
             "police_patrol": PostgresNPCActionPolicePatrolHandler(
                 connect, authorize_npc_action,
-            )
+            ),
+            "police_response": PostgresNPCActionPoliceResponseHandler(
+                connect, authorize_npc_action,
+                lambda: npc_dispatch_lifecycle_holder["lifecycle"],
+                lambda: npc_dispatch_credential_holder["credential"],
+            ),
         })
         npc_action_extension_prerequisite_check = extension_router.check
         npc_action_extension_executor = extension_router.execute
@@ -920,6 +927,8 @@ def create_postgres_player_application(
         )
         assignment_credential = npc_dispatch_principal_credential
         progression_credential = npc_dispatch_principal_credential
+    npc_dispatch_lifecycle_holder["lifecycle"] = composed_npc_dispatch_lifecycle
+    npc_dispatch_credential_holder["credential"] = assignment_credential
 
     # BP08 NPC roster planning is always driven by the shared Simulation Director.
     bp08_roster_schedule_id, bp08_roster_schedule_handler = register_bp08_roster_plan_schedule(

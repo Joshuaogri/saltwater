@@ -68,6 +68,40 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.executions, [("person:12", action.action_id, 3)])
 
+    def test_police_response_handler_acknowledges_an_issued_bp11_deployment(self):
+        deployment_id = uuid4()
+        conn = FakeConnection([
+            (True,),
+            (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
+             "general_patrol", ("patrol",)),
+        ])
+        class Lifecycle:
+            def __init__(self):
+                self.calls = []
+            def transition(self, credential, deployment_id, **kwargs):
+                self.calls.append((credential, deployment_id, kwargs))
+                return {"deployment_id": deployment_id, "status": "acknowledged", "event_id": 902}
+        lifecycle = Lifecycle()
+        authorised = []
+        handler = PostgresNPCActionPoliceResponseHandler(
+            lambda: conn,
+            lambda action, resource, purpose: authorised.append((action, resource, purpose)) or True,
+            lambda: lifecycle, lambda: "bp36:npc-director-credential",
+        )
+        subject = NPCActionSubject("person:12", "police_officer")
+        self.assertTrue(handler.check(subject, 5, "authorised_police_response_task_available"))
+        self.assertTrue(handler.check(subject, 5, "action:police_response:Acknowledge a dispatched incident"))
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_response"
+                      and x.base_action == "Acknowledge a dispatched incident")
+        receipt = handler.execute("person:12", action, 5)
+        self.assertTrue(receipt.success)
+        self.assertEqual(lifecycle.calls[0][0], "bp36:npc-director-credential")
+        self.assertEqual(lifecycle.calls[0][1], deployment_id)
+        self.assertEqual(lifecycle.calls[0][2]["command"], "acknowledge")
+        self.assertEqual(lifecycle.calls[0][2]["expected_status"], "issued")
+        self.assertIn(("npc.act", "npc/simulation/dispatch_execute", "simulation_cycle"), authorised)
+
     def test_police_patrol_handler_checks_only_supported_action_families(self):
         rows = [
             (True,),

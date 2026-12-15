@@ -41,8 +41,10 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
             for context_index, context in enumerate(CONTEXTS):
                 sequence = domain_index * 100 + action_index * 10 + context_index + 2001
                 implemented = (
-                    row["domain"] == "police_patrol"
-                    and base_action == "Conduct a directed patrol"
+                    (row["domain"] == "police_patrol"
+                     and base_action == "Conduct a directed patrol")
+                    or (row["domain"] == "police_response"
+                        and base_action == "Acknowledge a dispatched incident")
                 )
                 actions.append(NPCActionExtensionDefinition(
                     action_id=f"NPC-ACT-{sequence:04d}",
@@ -83,7 +85,7 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
         domain_actions = tuple(item for item in items if item.domain == row["domain"])
         if len(domain_actions) != 100 or len({item.base_action for item in domain_actions}) != 10:
             raise ValueError(f"domain {row['domain']} must contain 100 actions and ten base operations")
-    if sum(item.runtime_status == "implemented" for item in items) != 10:
-        raise ValueError("exactly ten directed-patrol context variants must have an implemented handler")
+    if sum(item.runtime_status == "implemented" for item in items) != 20:
+        raise ValueError("exactly twenty BP10/BP11 context variants must have implemented handlers")
 
 validate_extension_catalogue()
