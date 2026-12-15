@@ -26,7 +26,8 @@ import psycopg
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
+from mcp.types import CallToolResult, TextContent
 from mcp.server.transport_security import TransportSecuritySettings
 
 from runtime.player_activation import PostgresPlayerActivationService
@@ -237,10 +238,56 @@ mcp_server = FastMCP(
         "player runtime. Commands are limited to the configured player and retain "
         "the game's normal authorization and audit checks."
     ),
+    meta={"securitySchemes": [{"type": "oauth2", "scopes": ["mcp"]}]},
+    structured_output=False,
 )
-def saltwater_command(command_text: str) -> str:
+def saltwater_command(command_text: str, ctx: Context) -> CallToolResult:
+    """Execute one player command after validating the MCP bearer credential."""
+    request = None
+    try:
+        request = ctx.request_context.request
+    except (AttributeError, ValueError):
+        pass
+
+    authorization = request.headers.get("authorization", "") if request is not None else ""
+    supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
+    if not supplied:
+        return _mcp_auth_required_result()
+
+    client_key = request.client.host if request and request.client else "unknown-client"
+    limiter_key = f"mcp:{client_key}"
+    permitted, _retry_after = player_sign_in_limiter.check(limiter_key)
+    if not permitted:
+        return _mcp_auth_required_result()
+
+    expected = os.environ.get("SALTWATER_PLAYER_ACCESS_KEY", "").strip()
+    legacy_key_valid = (
+        len(expected) >= 13
+        and hmac.compare_digest(supplied, expected)
+    )
+    if not legacy_key_valid:
+        try:
+            principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+            verified = PostgresSessionVerifier(_connect).verify(supplied)
+            valid = (
+                verified is not None
+                and verified.principal_id == principal_id
+                and verified.principal_status == PrincipalStatus.ACTIVE
+                and verified.session_status == SessionStatus.ACTIVE
+                and verified.expires_at > datetime.now(timezone.utc)
+            )
+        except Exception:
+            valid = False
+        if not valid:
+            player_sign_in_limiter.record_failure(limiter_key)
+            return _mcp_auth_required_result()
+
+    player_sign_in_limiter.reset(limiter_key)
     if not isinstance(command_text, str) or not command_text.strip() or len(command_text) > 256:
-        return "Command rejected: enter one valid Saltwater command."
+        return CallToolResult(
+            content=[TextContent(type="text", text="Command rejected: enter one valid Saltwater command.")],
+            isError=True,
+        )
     try:
         command = HostCommandRequest(command_text)
         session = _issue_player_session()
@@ -250,10 +297,35 @@ def saltwater_command(command_text: str) -> str:
         )
         result = _adapter().execute(context, command)
         prefix = "Saltwater: " if result.ok else "Command rejected: "
-        return prefix + str(result.message)
+        return CallToolResult(
+            content=[TextContent(type="text", text=prefix + str(result.message))],
+            isError=not bool(result.ok),
+        )
     except ValueError:
-        return "Command rejected: enter one supported Saltwater command."
+        return CallToolResult(
+            content=[TextContent(type="text", text="Command rejected: enter one supported Saltwater command.")],
+            isError=True,
+        )
     except Exception:
+        return CallToolResult(
+            content=[TextContent(type="text", text="Command unavailable.")],
+            isError=True,
+        )
+
+
+def _mcp_auth_required_result() -> CallToolResult:
+    """Return the structured challenge ChatGPT uses to launch OAuth linking."""
+    challenge = (
+        f'Bearer resource_metadata="{OAUTH_ISSUER}/.well-known/oauth-protected-resource/mcp", '
+        'error="invalid_token", '
+        'error_description="Connect your Saltwater player account to continue."'
+    )
+    return CallToolResult(
+        content=[TextContent(type="text", text="Authentication required. Connect Saltwater to continue.")],
+        isError=True,
+        _meta={"mcp/www_authenticate": [challenge]},
+    )
+   except Exception:
         return "Command unavailable."
 
 
@@ -286,57 +358,6 @@ async def no_store_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
-
-
-@app.middleware("http")
-async def authenticate_mcp_bridge(request, call_next):
-    if request.url.path == "/mcp" or request.url.path.startswith("/mcp/"):
-        client_key = request.client.host if request.client else "unknown-client"
-        limiter_key = f"mcp:{client_key}"
-        permitted, retry_after = player_sign_in_limiter.check(limiter_key)
-        if not permitted:
-            return Response(
-                content="MCP sign-in temporarily limited.",
-                status_code=429,
-                headers={"Retry-After": str(retry_after)},
-            )
-        authorization = request.headers.get("authorization", "")
-        supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
-        expected = os.environ.get("SALTWATER_PLAYER_ACCESS_KEY", "").strip()
-        legacy_key_valid = (
-            len(expected) >= 13 and supplied
-            and hmac.compare_digest(supplied, expected)
-        )
-        if legacy_key_valid:
-            player_sign_in_limiter.reset(limiter_key)
-        else:
-            try:
-                principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
-                verified = PostgresSessionVerifier(_connect).verify(supplied)
-                valid = (
-                    verified is not None
-                    and verified.principal_id == principal_id
-                    and verified.principal_status == PrincipalStatus.ACTIVE
-                    and verified.session_status == SessionStatus.ACTIVE
-                    and verified.expires_at > datetime.now(timezone.utc)
-                )
-            except Exception:
-                valid = False
-            if not valid:
-                player_sign_in_limiter.record_failure(limiter_key)
-                return Response(
-                    content="Player bridge sign-in required.",
-                    status_code=401,
-                    headers={
-                        "WWW-Authenticate": (
-                            'Bearer resource_metadata="https://saltwater-player-api.vercel.app/'
-                            '.well-known/oauth-protected-resource/mcp", scope="mcp"'
-                        )
-                    },
-                )
-            player_sign_in_limiter.reset(limiter_key)
-    return await call_next(request)
-
 
 
 OAUTH_ISSUER = "https://saltwater-player-api.vercel.app"
