@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "49656727537": {
+        "commit": "be2aee4a36fc296c6b7f8d00cf090a62b4dcf7ab",
+        "environment": "fast-investigation, fast-runtime-orchestration and NPC action tests",
+        "executed_at": datetime(2026, 12, 15, 21, 53, 57, tzinfo=timezone.utc),
+    },
     "49653250433": {
         "commit": "cd1f15723ccbfff073691635b81d392c9c8347cb",
         "environment": "fast-investigation and runtime-orchestration",
