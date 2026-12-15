@@ -71,7 +71,6 @@ class NPCActionSupervisor:
         self.npc_provider = npc_provider
         self.prerequisite_check = prerequisite_check
         self.action_executor = action_executor
-        self.base_actions_enabled = base_enabled
         self.max_npcs_per_cycle = max_npcs_per_cycle
         extension_actions = tuple(extension_action_catalogue)
         base_enabled = callable(prerequisite_check) and callable(action_executor)
@@ -85,6 +84,7 @@ class NPCActionSupervisor:
             raise TypeError("extension prerequisite checker/executor require an extension catalogue")
         if not base_enabled and not extension_actions:
             raise TypeError("at least one NPC action catalogue with trusted execution callbacks is required")
+        self.base_actions_enabled = base_enabled
         extension_ids = [item.action_id for item in extension_actions]
         if len(extension_ids) != len(set(extension_ids)):
             raise ValueError("extension action IDs must be unique")

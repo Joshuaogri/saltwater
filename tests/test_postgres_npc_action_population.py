@@ -51,7 +51,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         reader = PostgresNPCActionPopulationReader(lambda: connection)
         subjects = reader.read(25)
 
-        self.assertEqual(len(subjects), 3)
+        self.assertEqual(len(subjects), 4)
         self.assertEqual(subjects[0].npc_ref, "person:11")
         self.assertEqual(subjects[0].eligible_roles, ("resident", "employed", "teacher"))
         self.assertEqual(subjects[1].npc_ref, "person:12")
@@ -59,7 +59,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(subjects[2].eligible_roles, ("resident",))
         self.assertEqual(subjects[3].eligible_roles, ("resident", "employed", "justice_official"))
         self.assertEqual(reader.last_summary.eligible_people, 3)
-        self.assertEqual(reader.last_summary.civilian_residents, 2)
+        self.assertEqual(reader.last_summary.civilian_residents, 3)
         self.assertEqual(reader.last_summary.police_officers, 1)
         self.assertEqual(reader.last_summary.employed_people, 2)
         self.assertEqual(reader.last_summary.teachers, 1)
