@@ -92,7 +92,7 @@ jobs:
           }, indent=2, sort_keys=True))
           PY
       - name: Apply BP02 domain schema in disposable PostgreSQL
-        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
       - name: Import accepted gameplay geography and measure storage
         run: |
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
