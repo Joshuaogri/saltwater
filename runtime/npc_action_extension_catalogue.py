@@ -39,8 +39,15 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
         for action_index, (base_action, operational_object) in enumerate(row["actions"]):
             for context_index, context in enumerate(CONTEXTS):
                 sequence = domain_index * 100 + action_index * 10 + context_index + 2001
-                # Every extension action uses the shared fictional game-state executor.
-                implemented = True
+                # Only actions with an existing canonical domain owner are active.
+                # Other catalogue rows cannot report generic activity as domain completion.
+                implemented = (
+                    (row["domain"] == "police_patrol"
+                     and base_action == "Conduct a directed patrol")
+                    or
+                    (row["domain"] == "police_response"
+                     and base_action == "Acknowledge a dispatched incident")
+                )
                 actions.append(NPCActionExtensionDefinition(
                     action_id=f"NPC-ACT-{sequence:04d}",
                     domain=row["domain"],
@@ -80,8 +87,8 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
         domain_actions = tuple(item for item in items if item.domain == row["domain"])
         if len(domain_actions) != 100 or len({item.base_action for item in domain_actions}) != 10:
             raise ValueError(f"domain {row['domain']} must contain 100 actions and ten base operations")
-    if (sum(item.runtime_status == "implemented" for item in items) != 2000
-            or sum(item.runtime_status == "not_implemented" for item in items) != 0):
-        raise ValueError("all 2,000 extension actions must use the shared game executor")
+    if (sum(item.runtime_status == "implemented" for item in items) != 20
+            or sum(item.runtime_status == "not_implemented" for item in items) != 1980):
+        raise ValueError("only the 20 context variants with canonical BP10/BP11 owners may be active")
 
 validate_extension_catalogue()
