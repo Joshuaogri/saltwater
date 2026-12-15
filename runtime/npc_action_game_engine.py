@@ -77,9 +77,17 @@ class InMemoryNPCActionGameStateStore:
             actor["total_actions"] += 1
             counts = actor["domain_counts"]
             counts[domain] = counts.get(domain, 0) + 1
+            outcome_code = getattr(action, "outcome_code", None)
+            if not isinstance(outcome_code, str) or not outcome_code:
+                outcome_code = f"NPC_{domain.upper()}_ACTION_COMPLETED"
             result = {
                 "npc_ref": npc_ref, "action_id": action_id, "domain": domain,
                 "name": name, "world_tick": world_tick,
+                "context": getattr(action, "context", None),
+                "operational_object": getattr(action, "operational_object", None),
+                "duration_ticks": getattr(action, "duration_ticks", 1),
+                "outcome_code": outcome_code,
+                "outcome_status": "completed",
                 "npc_action_total": actor["total_actions"],
                 "domain_action_total": counts[domain],
                 "outcome_ref": f"npc-game-action:{npc_ref}:{action_id}:{world_tick}",
