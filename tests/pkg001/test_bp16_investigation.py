@@ -1357,6 +1357,29 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(investigation_snapshot(restored), snapshot)
         self.assertEqual(task_summary(inv)["leads"], 1)
 
+    def test_task_priority_history_roundtrips_and_legacy_snapshots_default_empty(self):
+        from dataclasses import replace
+        inv = add_task(self.inv, task_id="TASK-PRIORITY-SNAPSHOT",
+            description="Preserve priority audit", actor_ref="player", tick=2,
+            reason="Create task")
+        task = replace(inv.tasks[0], priority="URGENT",
+            priority_history=(("NORMAL", "URGENT", 3, "player",
+                               "Urgent preservation deadline"),))
+        inv = replace(inv, tasks=(task,))
+        snapshot = investigation_snapshot(inv)
+        self.assertEqual(snapshot["tasks"][0]["priority_history"],
+            [["NORMAL", "URGENT", 3, "player", "Urgent preservation deadline"]])
+        restored = restore_investigation(snapshot)
+        self.assertEqual(restored.tasks[0].priority_history, task.priority_history)
+
+        legacy = investigation_snapshot(self.inv)
+        legacy["tasks"] = [{
+            key: value for key, value in item.items()
+            if key != "priority_history"
+        } for item in legacy["tasks"]]
+        restored_legacy = restore_investigation(legacy)
+        self.assertEqual(restored_legacy.tasks, self.inv.tasks)
+
     def test_restore_rejects_corrupt_or_duplicate_history(self):
         snapshot = investigation_snapshot(self.inv)
         snapshot["events"].append(snapshot["events"][0])
