@@ -175,12 +175,12 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
         self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
         self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
-        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 2000)
+        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 20)
         self.assertEqual(sum(item.runtime_status == "partial" for item in NPC_ACTION_EXTENSIONS), 0)
-        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 0)
+        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1980)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
-        subject = NPCActionSubject("person:officer-1", "justice_official")
+        subject = NPCActionSubject("person:officer-1", "police_officer")
         self.subjects = (subject,)
         executed = []
         def extension_execute(npc_ref, action, tick):
@@ -198,7 +198,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(queued.actions_queued, 1)
         work = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
-        self.assertEqual(action.domain, "court_justice")
+        self.assertEqual(action.domain, "police_patrol")
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(work.due_tick, 1)
@@ -242,7 +242,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         executed = []
         supervisor = NPCActionSupervisor(
             self.engine, lambda tick: self.subjects, None, None,
-            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            extension_action_catalogue=tuple(item for item in NPC_ACTION_EXTENSIONS
+                                              if item.runtime_status == "implemented"),
             extension_prerequisite_check=lambda subject, tick, requirement: True,
             extension_action_executor=lambda npc_ref, action, tick: (
                 executed.append(action.action_id)
@@ -257,9 +258,11 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(completed.status, "completed")
         self.assertEqual(len(executed), 1)
 
-    def test_extension_catalogue_has_no_unimplemented_entries(self):
-        self.assertTrue(all(item.runtime_status == "implemented"
-                            for item in NPC_ACTION_EXTENSIONS))
+    def test_only_canonically_owned_extension_entries_are_implemented(self):
+        self.assertEqual(sum(item.runtime_status == "implemented"
+                             for item in NPC_ACTION_EXTENSIONS), 20)
+        self.assertEqual(sum(item.runtime_status == "not_implemented"
+                             for item in NPC_ACTION_EXTENSIONS), 1980)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
