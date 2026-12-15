@@ -1,6 +1,6 @@
 -- BP09 controlled reservation, release and fulfilment for serialized assets.
 -- Reservation is a time-bounded hold, not allocation, issue or dispatch authorisation.
--- Proposal only; not applied to Neon and not acceptance-tested.
+-- Proposal only; not applied to Neon. Isolated disposable PostgreSQL acceptance is maintained separately.
 BEGIN;
 
 INSERT INTO sw_core.event_type(event_code,description) VALUES

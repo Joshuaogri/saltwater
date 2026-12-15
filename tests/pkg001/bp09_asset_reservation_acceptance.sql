@@ -49,6 +49,25 @@ BEGIN
     END IF;
   END;
 
+  BEGIN
+    BEGIN
+      PERFORM sw_police.change_resource_asset_reservation(
+        'RES-001','release','player','AUTH-RELEASE',
+        'Simulate rollback after reservation release',
+        'BP16:RES-001-ROLLBACK','release-camera-rollback'
+      );
+      RAISE EXCEPTION 'simulated BP16 snapshot failure after release';
+    EXCEPTION WHEN raise_exception THEN
+      GET STACKED DIAGNOSTICS message_text=MESSAGE_TEXT;
+      IF message_text<>'simulated BP16 snapshot failure after release' THEN
+        RAISE;
+      END IF;
+    END;
+  END;
+  IF (SELECT reservation_state FROM sw_police.resource_asset_reservation
+      WHERE reservation_id='RES-001')<>'active' THEN
+    RAISE EXCEPTION 'reservation release was not rolled back with BP16 snapshot failure';
+  END IF;
   SELECT sw_police.change_resource_asset_reservation(
     'RES-001','release','player','AUTH-RELEASE',
     'Release camera after task cancellation',
@@ -68,6 +87,28 @@ BEGIN
   UPDATE sw_police.resource_asset
   SET location_ref='location:2'
   WHERE asset_id='ASSET-CAMERA-01';
+
+  BEGIN
+    BEGIN
+      PERFORM sw_police.reserve_resource_asset(
+        'RES-ROLLBACK','ASSET-CAMERA-01','TASK-ROLLBACK','PERS-01',5,12,'player',
+        'AUTH-RESERVE','Simulate rollback after asset reservation',
+        'BP16:RES-ROLLBACK','reserve-camera-rollback'
+      );
+      RAISE EXCEPTION 'simulated BP16 snapshot failure after reservation';
+    EXCEPTION WHEN raise_exception THEN
+      GET STACKED DIAGNOSTICS message_text=MESSAGE_TEXT;
+      IF message_text<>'simulated BP16 snapshot failure after reservation' THEN
+        RAISE;
+      END IF;
+    END;
+  END;
+  IF EXISTS(SELECT 1 FROM sw_police.resource_asset_reservation
+            WHERE reservation_id='RES-ROLLBACK')
+     OR EXISTS(SELECT 1 FROM sw_core.simulation_event
+               WHERE idempotency_key='BP09:RESERVE:reserve-camera-rollback') THEN
+    RAISE EXCEPTION 'asset reservation was not rolled back with BP16 snapshot failure';
+  END IF;
 
   SELECT sw_police.reserve_resource_asset(
     'RES-002','ASSET-CAMERA-01','TASK-03','PERS-01',5,12,'player',
