@@ -4,9 +4,12 @@ from runtime.npc_action_catalogue import NPC_ACTIONS
 from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS
 from runtime.npc_action_game_engine import (
     InMemoryNPCActionGameStateStore, NPCActionGameExecutor,
-    build_npc_action_game_domain_handlers, validate_all_npc_game_action_ids,
+    build_npc_action_game_domain_handlers, build_npc_action_game_supervisor,
+    validate_all_npc_game_action_ids,
 )
 from runtime.npc_action_supervisor import NPCActionSubject
+from runtime.event_engine import EventEngine, InMemoryEventWorkStore
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 
 
 class NPCActionGameEngineTests(unittest.TestCase):
@@ -57,6 +60,26 @@ class NPCActionGameEngineTests(unittest.TestCase):
             receipt = handler.execute("person:9", action, 1)
             self.assertTrue(receipt.success, action.action_id)
         self.assertEqual(self.store.snapshot("person:9")["total_actions"], 2000)
+
+    def test_factory_wires_both_catalogues_into_the_event_engine(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        event_store = InMemoryEventWorkStore()
+        engine = EventEngine(kernel, event_store, lambda work, spec: True)
+        subjects = (NPCActionSubject("person:factory-test", "teacher"),)
+        supervisor = build_npc_action_game_supervisor(
+            engine, lambda tick: subjects, self.store,
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(queued.actions_queued, 1)
+        work = event_store._rows[queued.event_ids[0]]["definition"]
+        for _ in range(work.due_tick - kernel.snapshot().world_tick):
+            kernel.advance_tick()
+        result = engine.dispatch_one()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(self.store.snapshot("person:factory-test")["total_actions"], 1)
 
     def test_unknown_action_domain_is_rejected(self):
         with self.assertRaises(ValueError):
