@@ -9,8 +9,9 @@ import psycopg
 
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp16_investigation import (
-    create_investigation, add_lead, add_objective, add_task,
-    create_handover, acknowledge_handover, submit_specialist_request,
+    create_investigation, add_lead, add_objective, add_task, link_source,
+    record_source_supersession, create_handover, acknowledge_handover,
+    submit_specialist_request,
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.bp16_npc_readiness import BP16NPCReadinessError, PostgresBP16NPCReadinessReader
@@ -146,6 +147,89 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         self.assertTrue(replay["replayed"])
         self.assertEqual(len(self._owner_dispatches(owner_port, "INV-BP16-ATOMIC-DISPATCH")), 1)
 
+
+    def test_source_supersession_persists_original_version_actor_time_reason_and_link(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(
+            case_id="SW-CASE-BP16-SOURCE-SUPERSESSION",
+            title="BP16 source correction persistence",
+            creation_basis="Disposable source supersession acceptance",
+            actor_ref="player", tick=84000,
+            source_ref="acceptance:bp16:source-supersession",
+            idempotency_key="bp16:source-supersession:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation = create_investigation(
+            investigation_id="INV-BP16-SOURCE-SUPERSESSION",
+            case_id="SW-CASE-BP16-SOURCE-SUPERSESSION",
+            title="Source correction persistence",
+            actor_ref="player", tick=84001,
+        )
+        investigation = link_source(
+            investigation, source_ref="SOURCE-ORIGINAL", source_version="v1",
+            actor_ref="player", tick=84002, reason="Link original source",
+            event_id="SOURCE-ORIGINAL-LINK",
+        )
+        investigation = add_lead(
+            investigation, lead_id="LEAD-SOURCE-SUPERSESSION",
+            description="Initial account requiring verification",
+            basis="Original account recorded at intake",
+            actor_ref="player", tick=84003, reason="Record initial lead",
+            source_refs=("SOURCE-ORIGINAL",),
+            source_versions={"SOURCE-ORIGINAL": "v1"},
+        )
+        investigation = record_source_supersession(
+            investigation, old_source_ref="SOURCE-ORIGINAL",
+            new_source_ref="SOURCE-CORRECTED", old_version="v1",
+            new_version="v2", actor_ref="player", tick=84004,
+            reason="Source owner issued a correction",
+            event_id="SOURCE-CORRECTION-EVENT",
+            affected_lead_ids=("LEAD-SOURCE-SUPERSESSION",),
+        )
+        port = PostgresInvestigationPort(connect)
+        port.save(
+            investigation, expected_version=0, actor_ref="player", tick=84004,
+            reason="Persist source supersession",
+            idempotency_key="bp16:source-supersession:save",
+        )
+        persisted = port.get("INV-BP16-SOURCE-SUPERSESSION")
+        self.assertIn("SOURCE-ORIGINAL", persisted.source_refs)
+        self.assertIn("SOURCE-CORRECTED", persisted.source_refs)
+        original = next(item for item in persisted.items
+                        if item.record_id == "SRC:SOURCE-ORIGINAL")
+        corrected_source = next(item for item in persisted.items
+                                if item.record_id == "SRC:SOURCE-CORRECTED")
+        self.assertEqual(dict(original.attributes)["source_version"], "v1")
+        self.assertEqual(dict(corrected_source.attributes)["source_version"], "v2")
+        lead = next(item for item in persisted.items
+                    if item.record_id == "LEAD-SOURCE-SUPERSESSION")
+        lead_attrs = dict(lead.attributes)
+        self.assertEqual(lead_attrs["basis"], "Original account recorded at intake")
+        self.assertEqual(dict(lead_attrs["source_versions"]), {"SOURCE-ORIGINAL": "v1"})
+        self.assertEqual(
+            lead_attrs["source_corrections"],
+            (("SOURCE-ORIGINAL", "v1", "SOURCE-CORRECTED", "v2",
+              "SOURCE-CORRECTION-EVENT"),),
+        )
+        correction = next(item for item in persisted.items
+                          if item.record_id == "SOURCE-SUPERSESSION:SOURCE-CORRECTION-EVENT")
+        correction_attrs = dict(correction.attributes)
+        self.assertEqual(correction_attrs["old_source_ref"], "SOURCE-ORIGINAL")
+        self.assertEqual(correction_attrs["old_source_version"], "v1")
+        self.assertEqual(correction_attrs["new_source_ref"], "SOURCE-CORRECTED")
+        self.assertEqual(correction_attrs["new_source_version"], "v2")
+        self.assertEqual(correction_attrs["affected_lead_ids"],
+                         ("LEAD-SOURCE-SUPERSESSION",))
+        self.assertTrue(correction_attrs["prior_decisions_unchanged"])
+        event = next(item for item in persisted.events
+                     if item.event_id == "SOURCE-CORRECTION-EVENT")
+        self.assertEqual(event.actor_ref, "player")
+        self.assertEqual(event.tick, 84004)
+        self.assertEqual(event.reason, "Source owner issued a correction")
+        self.assertEqual(set(event.source_refs),
+                         {"SOURCE-ORIGINAL", "SOURCE-CORRECTED"})
 
     def test_bp20_surveillance_progress_is_durable_authorised_and_coverage_bounded(self):
         def connect():
