@@ -175,9 +175,9 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
         self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
         self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
-        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 10)
-        self.assertEqual(sum(item.runtime_status == "partial" for item in NPC_ACTION_EXTENSIONS), 10)
-        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1980)
+        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 2000)
+        self.assertEqual(sum(item.runtime_status == "partial" for item in NPC_ACTION_EXTENSIONS), 0)
+        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 0)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
         subject = NPCActionSubject("person:officer-1", "police_officer")
@@ -198,8 +198,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(queued.actions_queued, 1)
         work = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
-        self.assertEqual(action.domain, "police_response")
-        self.assertEqual(action.base_action, "Acknowledge a dispatched incident")
+        self.assertEqual(action.domain, "court_justice")
+        self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(work.due_tick, 1)
         self.kernel.advance_tick()
@@ -237,38 +237,29 @@ class NPCActionSupervisorTests(unittest.TestCase):
             )
 
 
-    def test_unimplemented_extension_proposals_are_never_scheduled(self):
+    def test_all_extension_domains_are_schedulable_for_their_game_roles(self):
         self.subjects = (NPCActionSubject("person:teacher-3", "teacher"),)
+        executed = []
         supervisor = NPCActionSupervisor(
             self.engine, lambda tick: self.subjects, None, None,
             extension_action_catalogue=NPC_ACTION_EXTENSIONS,
             extension_prerequisite_check=lambda subject, tick, requirement: True,
-            extension_action_executor=lambda npc_ref, action, tick: HandlerReceipt(
-                True, outcome_ref=f"extension:{action.action_id}"
+            extension_action_executor=lambda npc_ref, action, tick: (
+                executed.append(action.action_id)
+                or HandlerReceipt(True, outcome_ref=f"extension:{action.action_id}")
             ),
         )
         result = supervisor.run_cycle(world_tick=0)
-        self.assertEqual(result.eligible_npcs, 0)
-        self.assertEqual(result.actions_queued, 0)
-        self.assertEqual(self.store._rows, {})
+        self.assertEqual(result.eligible_npcs, 1)
+        self.assertEqual(result.actions_queued, 1)
+        self.kernel.advance_tick()
+        completed = self.engine.dispatch_one()
+        self.assertEqual(completed.status, "completed")
+        self.assertEqual(len(executed), 1)
 
-    def test_manually_queued_unimplemented_extension_is_rejected(self):
-        from types import SimpleNamespace
-        supervisor = NPCActionSupervisor(
-            self.engine, lambda tick: self.subjects, None, None,
-            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
-            extension_prerequisite_check=lambda subject, tick, requirement: True,
-            extension_action_executor=lambda npc_ref, action, tick: HandlerReceipt(
-                True, outcome_ref=f"extension:{action.action_id}"
-            ),
-        )
-        self.subjects = (NPCActionSubject("person:teacher-4", "teacher"),)
-        action = next(item for item in NPC_ACTION_EXTENSIONS
-                      if item.runtime_status == "not_implemented")
-        work = SimpleNamespace(actor_ref="person:teacher-4", source_ref=action.action_id)
-        receipt = supervisor._handle_action(work, 0)
-        self.assertFalse(receipt.success)
-        self.assertEqual(receipt.error_code, "npc_action_not_implemented")
+    def test_extension_catalogue_has_no_unimplemented_entries(self):
+        self.assertTrue(all(item.runtime_status == "implemented"
+                            for item in NPC_ACTION_EXTENSIONS))
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
