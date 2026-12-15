@@ -75,7 +75,7 @@ class NPCActionExtensionRouter:
             result = handler.execute(npc_ref, action, world_tick)
         except Exception:
             return HandlerReceipt(False, error_code="npc_action_domain_execution_failed",
-                                  retry_after_tick=world_tick + 1, retryable=True)
+                                  retryable=False)
         if not isinstance(result, HandlerReceipt):
             return HandlerReceipt(False, error_code="npc_action_domain_invalid_receipt",
                                   retryable=False)
@@ -206,4 +206,4 @@ class PostgresNPCActionPolicePatrolHandler:
             return HandlerReceipt(False, error_code="bp42_access_denied", retryable=False)
         except Exception:
             return HandlerReceipt(False, error_code="bp10_field_activity_rejected",
-                                  retry_after_tick=world_tick + 1, retryable=True)
+                                  retryable=False)

@@ -7,7 +7,7 @@ expose this object only inside a trusted server-side process.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Mapping
 from uuid import UUID
 
 from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
@@ -76,6 +76,9 @@ from runtime.npc_action_supervisor import NPCActionSubject, NPCActionSupervisor
 from runtime.npc_action_catalogue import NPCActionDefinition
 from runtime.npc_action_extension_catalogue import (
     NPCActionExtensionDefinition, NPC_ACTION_EXTENSIONS,
+)
+from runtime.npc_action_domain_handlers import (
+    NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
 )
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
@@ -479,6 +482,7 @@ def create_postgres_player_application(
     npc_action_max_npcs_per_cycle: int = 25,
     npc_action_extension_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
     npc_action_extension_executor: Callable[[str, NPCActionExtensionDefinition, int], Any] | None = None,
+    npc_action_extension_handlers: Mapping[str, Any] | None = None,
     academy_supervisor_person_id_for_application: Callable[[dict], int | None] | None = None,
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
@@ -552,6 +556,27 @@ def create_postgres_player_application(
     npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
+    if npc_action_extension_handlers is not None:
+        if any(value is not None for value in (
+            npc_action_extension_prerequisite_check, npc_action_extension_executor,
+        )):
+            raise ValueError("supply either NPC action extension handlers or explicit callbacks, not both")
+        if event_authorizer is None:
+            raise ValueError("NPC action extension handlers require the existing authorised event engine")
+        extension_router = NPCActionExtensionRouter(npc_action_extension_handlers)
+        npc_action_extension_prerequisite_check = extension_router.check
+        npc_action_extension_executor = extension_router.execute
+    elif (npc_action_extension_prerequisite_check is None
+          and npc_action_extension_executor is None and event_authorizer is not None):
+        # BP10 is the first default domain owner. All other extension domains
+        # remain fail-closed until their own authoritative handlers are supplied.
+        extension_router = NPCActionExtensionRouter({
+            "police_patrol": PostgresNPCActionPolicePatrolHandler(
+                connect, authorize_npc_action,
+            )
+        })
+        npc_action_extension_prerequisite_check = extension_router.check
+        npc_action_extension_executor = extension_router.execute
     npc_action_extension_callbacks = (
         npc_action_extension_prerequisite_check, npc_action_extension_executor,
     )
@@ -678,6 +703,18 @@ def create_postgres_player_application(
         if bp36_credential_for_player is not None else None
     )
     simulation_director_holder = {"director": None}
+
+    def authorize_npc_action(action: str, resource: str, purpose: str) -> bool:
+        director = simulation_director_holder["director"]
+        if director is None:
+            return False
+        try:
+            director.game_access_policy.require(
+                director.director_actor, action=action, resource=resource, purpose=purpose,
+            )
+            return True
+        except Exception:
+            return False
 
     def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
         if actor_ref == "npc-director:main":
