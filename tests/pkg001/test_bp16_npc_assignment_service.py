@@ -1,7 +1,7 @@
 import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from runtime.bp16_npc_assignment_service import BP16NPCAssignmentError, PostgresBP16NPCAssignmentService
 from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
@@ -80,7 +80,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.port.get_versioned.return_value = (self.inv, 7)
         cursor = Mock()
         cursor.fetchone.return_value = (101,)
-        connection = Mock()
+        connection = MagicMock()
         connection.cursor.return_value.__enter__.return_value = cursor
         self.port.transaction.return_value = nullcontext(connection)
         self.port.save_in_transaction.return_value = {
