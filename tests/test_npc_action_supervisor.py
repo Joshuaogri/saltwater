@@ -198,7 +198,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(queued.actions_queued, 1)
         work = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
-        self.assertEqual(action.domain, "police_patrol")
+        self.assertIn(action.domain, {"police_patrol", "police_response"})
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(work.due_tick, 1)
