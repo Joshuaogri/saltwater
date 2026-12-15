@@ -1,6 +1,6 @@
 const MAP="./assets/saltwater-connected-city-map-v1.svg?v=curved-isometric-20261211";
 const ATLAS="./assets/saltwater-master-map-v2-atlas.svg";
-const PLAYER_API="https://saltwater-player-api.onrender.com";
+const PLAYER_API="https://saltwater-player-api.vercel.app";
 let playerCredential=null;
 let roadTravelState={enabled:false,journeyId:null,state:null,currentPosition:null,destination:null};
 let roadEndpointSelection="origin";
