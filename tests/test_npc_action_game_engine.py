@@ -64,6 +64,57 @@ class NPCActionGameEngineTests(unittest.TestCase):
             self.assertTrue(receipt.success, action.action_id)
         self.assertEqual(self.store.snapshot("person:9")["total_actions"], 2000)
 
+    def test_supported_actions_delegate_to_their_existing_domain_owner(self):
+        action = next(item for item in NPC_ACTION_EXTENSIONS
+                      if item.domain == "police_patrol"
+                      and item.base_action == "Conduct a directed patrol")
+        class Specialist:
+            outcome_handler = "saltwater_police_patrol_outcome"
+            ACTIVITY_TYPES = {"Conduct a directed patrol": "directed_patrol"}
+            def __init__(self):
+                self.checked = []
+                self.executed = []
+            def check(self, subject, tick, requirement):
+                self.checked.append(requirement)
+                return True
+            def execute(self, npc_ref, action, tick):
+                self.executed.append((npc_ref, action.action_id, tick))
+                from runtime.event_engine import HandlerReceipt
+                return HandlerReceipt(True, outcome_ref="bp10-existing-activity:1")
+        specialist = Specialist()
+        handlers = build_npc_action_game_domain_handlers(
+            self.store, specialists={"police_patrol": specialist}
+        )
+        handler = handlers["police_patrol"]
+        subject = NPCActionSubject("person:12", "police_officer")
+        self.assertTrue(handler.check(subject, 4, action.prerequisites[0]))
+        self.assertTrue(handler.check(
+            subject, 4, f"action:police_patrol:{action.base_action}"
+        ))
+        receipt = handler.execute(subject.npc_ref, action, 4)
+        self.assertTrue(receipt.success)
+        self.assertEqual(receipt.outcome_ref, "bp10-existing-activity:1")
+        self.assertEqual(specialist.executed, [(subject.npc_ref, action.action_id, 4)])
+        self.assertIsNone(self.store.snapshot(subject.npc_ref))
+
+    def test_unsupported_actions_use_shared_game_state_fallback(self):
+        action = next(item for item in NPC_ACTION_EXTENSIONS
+                      if item.domain == "police_patrol"
+                      and item.base_action != "Conduct a directed patrol")
+        class Specialist:
+            outcome_handler = "saltwater_police_patrol_outcome"
+            ACTIVITY_TYPES = {"Conduct a directed patrol": "directed_patrol"}
+            def check(self, subject, tick, requirement):
+                return False
+            def execute(self, npc_ref, action, tick):
+                raise AssertionError("unsupported action must not reach specialist")
+        handler = build_npc_action_game_domain_handlers(
+            self.store, specialists={"police_patrol": Specialist()}
+        )["police_patrol"]
+        receipt = handler.execute("person:13", action, 5)
+        self.assertTrue(receipt.success)
+        self.assertEqual(self.store.snapshot("person:13")["total_actions"], 1)
+
     def test_factory_wires_both_catalogues_into_the_event_engine(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         kernel.transition(Lifecycle.READY)
