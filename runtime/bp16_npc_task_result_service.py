@@ -21,9 +21,9 @@ class PostgresBP16NPCTaskResultService:
     @staticmethod
     def _reservation_changes(task, supplied, *, world_tick: int) -> tuple[dict, ...]:
         if not task.required_asset_refs:
-            if supplied:
+            if supplied or task.asset_reservation_refs or task.asset_reservation_changes:
                 raise BP16NPCTaskResultError(
-                    "reservation changes were supplied for a task with no asset requirements"
+                    "task without asset requirements cannot carry reservation state"
                 )
             return ()
         if not isinstance(supplied, tuple):
@@ -31,7 +31,10 @@ class PostgresBP16NPCTaskResultService:
                 "asset-dependent task completion requires an explicit tuple of reservation changes"
             )
         reserved = dict(task.asset_reservation_refs)
-        if set(reserved) != set(task.required_asset_refs) or len(reserved) != len(task.asset_reservation_refs):
+        if (set(reserved) != set(task.required_asset_refs)
+                or len(reserved) != len(task.asset_reservation_refs)
+                or len(set(reserved.values())) != len(reserved)
+                or task.asset_reservation_changes):
             raise BP16NPCTaskResultError(
                 "task does not have a complete persisted BP09 reservation set"
             )
@@ -44,17 +47,19 @@ class PostgresBP16NPCTaskResultService:
             if not isinstance(item, Mapping):
                 raise BP16NPCTaskResultError("each reservation change must be a mapping")
             asset_ref = item.get("asset_ref")
-            if not isinstance(asset_ref, str) or asset_ref in seen:
+            if (not isinstance(asset_ref, str) or not asset_ref.strip()
+                    or asset_ref in seen):
                 raise BP16NPCTaskResultError("reservation change asset refs must be unique")
             seen.add(asset_ref)
             reservation_id = item.get("reservation_id")
-            if (reservation_id != reserved.get(asset_ref)
+            if (not isinstance(reservation_id, str) or not reservation_id.strip()
+                    or reservation_id != reserved.get(asset_ref)
                     or reservation_id in seen_reservations):
                 raise BP16NPCTaskResultError(
                     "reservation change must identify the exact reservation stored on the task"
                 )
             action = item.get("action")
-            if action not in {"release", "fulfil"}:
+            if not isinstance(action, str) or action not in {"release", "fulfil"}:
                 raise BP16NPCTaskResultError("reservation action must be release or fulfil")
             fields = {
                 "authority_ref": (1, 160), "reason": (10, 1000),

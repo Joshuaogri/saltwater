@@ -26,9 +26,9 @@ class PostgresBP16NPCAssignmentService:
     @staticmethod
     def _asset_reservations(task, supplied, *, world_tick: int) -> tuple[dict, ...]:
         if not task.required_asset_refs:
-            if supplied:
+            if supplied or task.asset_reservation_refs or task.asset_reservation_changes:
                 raise BP16NPCAssignmentError(
-                    "asset reservations were supplied for a task with no asset requirements"
+                    "task without asset requirements cannot carry reservation state"
                 )
             return ()
         if not isinstance(supplied, tuple):

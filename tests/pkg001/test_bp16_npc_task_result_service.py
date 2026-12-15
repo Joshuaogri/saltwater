@@ -228,6 +228,19 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "reservation changes"):
             self.submit(reservation_changes=conflicting)
 
+    def test_asset_reservation_state_without_task_requirements_fails_closed(self):
+        from dataclasses import replace
+        from runtime.bp16_npc_task_result_service import BP16NPCTaskResultError
+        malformed = replace(self.inv.tasks[0],
+            asset_reservation_refs=(("ASSET-CAMERA-01", "RES-CAMERA-01"),))
+        self.port.get_versioned.return_value = (
+            replace(self.inv, tasks=(malformed,)), 9
+        )
+        with self.assertRaisesRegex(BP16NPCTaskResultError, "cannot carry reservation state"):
+            self.submit()
+        self.port.save.assert_not_called()
+        self.port.transaction.assert_not_called()
+
     def test_result_requires_bp42_bp30_bp06_bp08_and_director_context_then_persists(self):
         result = self.submit()
         self.assertEqual(result["record_version"], 10)
