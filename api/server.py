@@ -13,13 +13,14 @@ import os
 import re
 import secrets
 from html import escape as html_escape
-from urllib.parse import parse_qs, urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
 from datetime import date, datetime, timedelta, timezone
 from threading import Lock
 from time import monotonic
 from uuid import UUID
+import logging
 
 import psycopg
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -47,6 +48,15 @@ from runtime.bp38_record_store import PostgresRecordStore
 from runtime.academy_recruitment import (
     academy_application_record_references, initial_academy_review_fields,
 )
+
+
+logger = logging.getLogger(__name__)
+
+
+def _oauth_database_target() -> tuple[str, str]:
+    """Return only non-secret connection target fields for OAuth diagnostics."""
+    parsed = urlsplit(os.environ.get("SALTWATER_RUNTIME_DATABASE_URL", ""))
+    return parsed.hostname or "unavailable", parsed.path.lstrip("/") or "unavailable"
 
 
 def _connect():
@@ -565,7 +575,12 @@ async def oauth_consent(request: Request):
         })
         from fastapi.responses import RedirectResponse
         return RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
-    except Exception:
+    except Exception as exc:
+        db_host, db_name = _oauth_database_target()
+        logger.error(
+            "OAuth consent code persistence failed (error_type=%s, sqlstate=%s, db_host=%s, db_name=%s)",
+            type(exc).__name__, getattr(exc, "sqlstate", None), db_host, db_name,
+        )
         raise HTTPException(status_code=503, detail="Saltwater authorization is temporarily unavailable.")
 
 
