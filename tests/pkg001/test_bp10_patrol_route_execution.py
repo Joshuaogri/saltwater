@@ -66,6 +66,11 @@ class PatrolRouteExecutionTests(unittest.TestCase):
         self.service.record_movement.assert_not_called()
 
     def test_reconstructs_progress_from_authorised_persisted_movement_history(self):
+        self.service.record_movement.return_value = {
+            "field_activity_id": self.activity_id,
+            "from_location_ref": "node-b", "to_location_ref": "node-c",
+            "sequence_no": 2, "event_id": 13,
+        }
         self.history.read_history.return_value=[{
             "movement_event_id":12,"field_activity_id":self.activity_id,
             "sequence_no":1,"from_location_ref":"node-a","to_location_ref":"node-b",
