@@ -124,6 +124,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
             "active", 5, 20,
         )]
         self.port.transaction.return_value = nullcontext(connection)
+        self.port.save_in_transaction.return_value = {"record_version": 10, "replayed": False}
         result = self.service.start_task(
             "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
             personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
@@ -132,7 +133,8 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["record_version"], 10)
         self.port.transaction.assert_called_once()
-        self.port.save.assert_called_once()
+        self.port.save_in_transaction.assert_called_once()
+        self.port.save.assert_not_called()
 
     def test_asset_dependent_start_rejects_expired_or_wrong_beneficiary_reservation(self):
         from contextlib import nullcontext
@@ -157,6 +159,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
             "active", 1, 5,
         )]
         self.port.transaction.return_value = nullcontext(connection)
+        self.port.save_in_transaction.return_value = {"record_version": 10, "replayed": False}
         with self.assertRaises(BP16NPCTaskResultError):
             self.service.start_task(
                 "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",

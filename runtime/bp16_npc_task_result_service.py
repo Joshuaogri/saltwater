@@ -199,7 +199,7 @@ class PostgresBP16NPCTaskResultService:
             "replayed": True,
         }
 
-    def _require_active_asset_reservations(self, task, *, npc_ref: str,
+    def _require_active_asset_reservations(self, conn, task, *, npc_ref: str,
                                            personnel_id: str, world_tick: int) -> None:
         if not task.required_asset_refs:
             if task.asset_reservation_refs or task.asset_reservation_changes:
@@ -220,22 +220,17 @@ class PostgresBP16NPCTaskResultService:
                 self._access, actor_ref=npc_ref, asset_ref=asset_ref,
                 purpose="npc_task_resource_reservation",
             )
-        if not callable(getattr(self._port, "transaction", None)):
-            raise BP16NPCTaskResultError(
-                "asset-dependent task start requires the BP09 reservation reader"
-            )
         try:
-            with self._port.transaction() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """SELECT reservation_id,asset_id,task_ref,reserved_for_ref,
-                                  reservation_state,effective_from_tick,expires_tick
-                           FROM sw_police.resource_asset_reservation
-                           WHERE reservation_id = ANY(%s)
-                           FOR SHARE""",
-                        (list(reserved.values()),),
-                    )
-                    rows = cur.fetchall()
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT reservation_id,asset_id,task_ref,reserved_for_ref,
+                              reservation_state,effective_from_tick,expires_tick
+                       FROM sw_police.resource_asset_reservation
+                       WHERE reservation_id = ANY(%s)
+                       FOR SHARE""",
+                    (list(reserved.values()),),
+                )
+                rows = cur.fetchall()
         except Exception as exc:
             raise BP16NPCTaskResultError(
                 "BP09 reservation state is unavailable; task start is denied"
@@ -292,9 +287,6 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError("investigative task not found")
         if task.owner_ref != npc_ref or task.status != "ASSIGNED":
             raise PermissionError("NPC task start requires this NPC to own an assigned task")
-        self._require_active_asset_reservations(
-            task, npc_ref=npc_ref, personnel_id=personnel_id, world_tick=world_tick,
-        )
         self._authority.require_authority(
             authority_ref=authority_ref, actor_ref=npc_ref,
             action="investigative_task_start",
@@ -328,10 +320,26 @@ class PostgresBP16NPCTaskResultService:
             inv, task_id=task_id, new_status="IN_PROGRESS",
             actor_ref=npc_ref, tick=world_tick, reason=reason, event_id=event_id,
         )
-        saved = self._port.save(
-            changed, expected_version=record_version, actor_ref=npc_ref,
-            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
-        )
+        if task.required_asset_refs:
+            if (not callable(getattr(self._port, "transaction", None))
+                    or not callable(getattr(self._port, "save_in_transaction", None))):
+                raise BP16NPCTaskResultError(
+                    "asset-dependent task start requires the shared BP09/BP16 transaction writer"
+                )
+            with self._port.transaction() as conn:
+                self._require_active_asset_reservations(
+                    conn, task, npc_ref=npc_ref, personnel_id=personnel_id,
+                    world_tick=world_tick,
+                )
+                saved = self._port.save_in_transaction(
+                    conn, changed, expected_version=record_version, actor_ref=npc_ref,
+                    tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+                )
+        else:
+            saved = self._port.save(
+                changed, expected_version=record_version, actor_ref=npc_ref,
+                tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+            )
         return {
             "investigation_id": investigation_id, "task_id": task_id,
             "npc_ref": npc_ref, "personnel_id": personnel_id,
