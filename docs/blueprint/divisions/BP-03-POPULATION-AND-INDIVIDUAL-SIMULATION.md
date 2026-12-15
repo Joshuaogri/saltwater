@@ -613,10 +613,10 @@ The remaining work below is operational integration and future production provis
 1. Extend person fields only where gameplay demonstrates a need; avoid unnecessary sensitive attributes.
 2. Tune processing-tier budgets under BP-35/BP-43 as runtime load is measured.
 3. Continue event-ledger, projection and recovery integration under BP-38/BP-39.
-4. Materialise the 9,000 candidate-to-dwelling assignments in a disposable database only when a downstream integration test needs the full relational fixture.
+4. **Completed 2026-12-15:** materialised and reconciled all 9,000 resident-to-dwelling assignments in a disposable PostgreSQL database. The dedicated run rejected a tampered replay and proved idempotent repeat execution. This closes the disposable relational-fixture task; it does not constitute a production Neon import.
 5. Integrate the 500 police-subset people with BP-05–BP-08 personnel, career and unit records when those divisions are implemented.
 
-The fast source-acceptance route verifies the existing candidate manifests and allocation plan without treating a 9,000-row database materialisation as a design-completion gate. These follow-on tasks do not alter the binding population scope, one-person-one-ID rule, 10,000 hard cap or permanent-promotion rule.
+The fast source-acceptance route verifies the existing candidate manifests and allocation plan. The subsequent disposable integration run [49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229) additionally materialised the full 9,000-row residence fixture and passed exact count reconciliation, tampered-allocation rejection and idempotent replay. These results do not alter the binding population scope, one-person-one-ID rule, 10,000 hard cap or permanent-promotion rule, and do not prove production provisioning.
 
 ## SW-NAM-001 — canonical person naming integration
 
@@ -628,9 +628,17 @@ The first naming implementation slice attaches a `PERSON` canonical full-name re
 **Source foundation:** `IMPLEMENTED` — canonical population accounting/cap, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary, sourced attribute claims, reference-only health/education history and population reconciliation are present on `main`.  
 **Criterion acceptance:** `COMPLETE — 51/51 PASS` — the current criterion-to-test reconciliation records 0 partial and 0 unverified criteria. The full BP03 disposable PostgreSQL acceptance passed in [run 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367); reference-only health/education, BP42 privacy and population-reconciliation acceptance passed in [run 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548); household/address acceptance passed in [run 47932920091](https://github.com/Joshuaogri/saltwater/actions/runs/47932920091); routine conflict and reference regression passed in [run 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450); BP30 civil-registration authority and BP03 reference acceptance passed in [run 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155); the population ledger also reconciled across rollback and BP39 checkpoint recovery in [run 47937638869](https://github.com/Joshuaogri/saltwater/actions/runs/47937638869). Hidden-truth profile/dialogue and BP02/BP37/BP10 route interface regressions also passed in [run 47935626359](https://github.com/Joshuaogri/saltwater/actions/runs/47935626359); BP42 personal-profile access matrix and seeded population discrepancy reconciliation passed in [run 47937252285](https://github.com/Joshuaogri/saltwater/actions/runs/47937252285). These runs prove the stated test boundaries for all 51 criteria; BP03 criterion acceptance is complete.  
 **Remaining criterion work:** none. All 51 BP03 acceptance criteria have passing evidence.
-**Deferred operational work:** full 9,000-row residence materialisation, production Neon seeding and downstream BP-05–BP-08 personnel integration. These remain separate operational activities and do not authorise production writes.
+**Remaining operational work:** production readiness review (migration-ledger/schema reconciliation and verification of all 9,000 allocation references against active BP-02 addresses/parcels), any separately approved production Neon seeding, and downstream BP-05–BP-08 personnel integration. The 9,000-row residence materialisation itself is now proven in disposable PostgreSQL by [run 49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229); it is no longer outstanding. No production write is authorised by this document.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
+
+## 21.1 Disposable 9,000-resident materialisation — passed (2026-12-15)
+
+The dedicated [BP03 isolated 9,000-resident materialisation workflow](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229) passed on `main` (source commit `36cb469d5d461d0e87227fa6ae7717c0f798861b`). It ran against a temporary PostgreSQL 16 database named `saltwater_test`; it did not connect to production Neon or Vercel.
+
+The final SQL reconciliation proved 9,000 distinct resident identities, 9,000 active canonical name reservations, 9,000 current permanent residences, 9,000 distinct dwelling units, 9,000 usual-resident flags and a population counter of 9,500 (9,000 residents plus the 500-person police subset). The workflow also rejected and rolled back a tampered dwelling-allocation replay, then repeated materialisation idempotently without duplicate growth.
+
+This closes the disposable 9,000-resident residence-materialisation proof. It does not close production deployment: production migration-history/schema reconciliation and verification of all 9,000 allocation references against active BP02 addresses/parcels remain prerequisites for any separately authorised production import. Production Neon remains unchanged; no production import is authorised.
 
 
 ## 20.1 Implemented BP03 service slices (2026-11-27)
