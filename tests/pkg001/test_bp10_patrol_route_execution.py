@@ -27,6 +27,10 @@ class PatrolRouteExecutionTests(unittest.TestCase):
             self.service,"trusted-session",movement_history_reader=self.history
         )
 
+    def test_route_executor_requires_authorised_durable_movement_history(self):
+        with self.assertRaises(TypeError):
+            PostgresPatrolRouteExecutor(self.service, "trusted-session", None)
+
     def test_records_one_route_edge_through_authorised_bp10_service(self):
         result=self.executor.advance(
             route=self.route,route_execution_ref="route-1",
