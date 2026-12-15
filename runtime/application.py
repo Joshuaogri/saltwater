@@ -1284,7 +1284,9 @@ def create_postgres_dispatcher_application(
         connect, authorization, principal_id, creation_service,
         route_feasibility=dispatch_route_feasibility,
     )
-    route_executor = PostgresPatrolRouteExecutor(field_activity_service, credential)
+    route_executor = PostgresPatrolRouteExecutor(
+        field_activity_service, credential, movement_history_reader=movement_reader
+    )
     console = PostgresDispatcherConsole(
         board, lifecycle, credential, field_activity_service=field_activity_service,
         field_activity_movement_reader=movement_reader,
