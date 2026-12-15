@@ -87,7 +87,6 @@ class PostgresNPCActionPolicePatrolHandler:
 
     ACTIVITY_TYPES = {
         "Conduct a directed patrol": "directed_patrol",
-        "Respond to a priority call": "incident_response",
     }
     DOMAIN_REQUIREMENT = "authorised_police_patrol_task_available"
 

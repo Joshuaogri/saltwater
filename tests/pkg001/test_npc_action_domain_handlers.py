@@ -83,6 +83,7 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         subject = NPCActionSubject("person:12", "police_officer")
         self.assertTrue(handler.check(subject, 5, "authorised_police_patrol_task_available"))
         self.assertTrue(handler.check(subject, 5, "action:police_patrol:Conduct a directed patrol"))
+        self.assertFalse(handler.check(subject, 5, "action:police_patrol:Respond to a priority call"))
         self.assertFalse(handler.check(subject, 5, "action:police_patrol:Review a patrol handover"))
         self.assertIn(("npc.act", "npc/simulation/patrol_input", "simulation_cycle"), authorised)
 

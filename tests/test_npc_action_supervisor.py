@@ -175,6 +175,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
         self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
         self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
+        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 10)
+        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1990)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
         subject = NPCActionSubject("person:teacher-1", "teacher")

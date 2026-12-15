@@ -15,7 +15,7 @@ from runtime.event_engine import (
 )
 from runtime.npc_action_catalogue import NPCActionDefinition, actions_for_role
 from runtime.npc_action_extension_catalogue import (
-    NPCActionExtensionDefinition, extension_actions_for_role,
+    NPCActionExtensionDefinition,
 )
 
 
@@ -91,6 +91,13 @@ class NPCActionSupervisor:
         self.subject_resolver = subject_resolver
         self.extension_action_catalogue = extension_actions
         self.extension_action_by_id = {item.action_id: item for item in extension_actions}
+        extension_by_role = {}
+        for item in extension_actions:
+            for role in item.eligible_roles:
+                extension_by_role.setdefault(role, []).append(item)
+        self._extension_actions_by_role = {
+            role: tuple(items) for role, items in extension_by_role.items()
+        }
         self.extension_prerequisite_check = extension_prerequisite_check
         self.extension_action_executor = extension_action_executor
         self._subjects_by_ref: dict[str, NPCActionSubject] = {}
@@ -169,8 +176,7 @@ class NPCActionSupervisor:
             candidates.update({
                 action.action_id: (action, True)
                 for role in subject.eligible_roles
-                for action in extension_actions_for_role(role)
-                if action.action_id in self.extension_action_by_id
+                for action in self._extension_actions_by_role.get(role, ())
             })
             eligible = tuple(
                 pair for pair in candidates.values()
