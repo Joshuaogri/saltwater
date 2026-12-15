@@ -417,5 +417,38 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual(review["review_state"], "completed")
         self.assertEqual(review["activity"]["status"], "completed")
 
+
+    def test_patrol_route_advance_delegates_to_executor_and_returns_recorded_leg(self):
+        class RouteExecutor:
+            def __init__(self): self.calls = []
+            def advance(self, **command):
+                self.calls.append(command)
+                return {"completed_edge_count": 1, "route_complete": False,
+                        "movement": {"sequence_no": 1}}
+        executor = RouteExecutor()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            patrol_route_executor=executor,
+        )
+        activity_id = uuid4()
+        command = {
+            "route": "canonical-route-snapshot",
+            "route_execution_ref": "route-17",
+            "field_activity_id": activity_id,
+            "completed_edge_count": 0,
+            "current_location_ref": "SWGEO:NODE-A",
+            "current_tick": 12,
+            "reason": "Continue directed patrol",
+        }
+        result = console.advance_patrol_route(**command)
+        self.assertEqual(result["completed_edge_count"], 1)
+        self.assertEqual(executor.calls, [command])
+
+    def test_patrol_route_advance_fails_closed_when_executor_missing(self):
+        console = PostgresDispatcherConsole(Board(), Lifecycle(), "trusted-session")
+        with self.assertRaises(Exception):
+            console.advance_patrol_route(route_execution_ref="route-17")
+
+
 if __name__ == "__main__":
     unittest.main()
