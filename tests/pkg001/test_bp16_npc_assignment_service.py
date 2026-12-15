@@ -1,4 +1,5 @@
 import unittest
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -68,6 +69,70 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.assertEqual(result["bp06_personnel_state"], "active")
         self.assertEqual(result["bp08_roster_state"],
             "eligible_for_controlled_assignment_only")
+
+    def test_asset_dependent_assignment_reserves_and_saves_on_one_shared_transaction(self):
+        from runtime.bp16_investigation import add_task
+        self.inv = add_task(self.inv, task_id="TASK-ASSET",
+            description="Photograph a controlled scene", actor_ref="player",
+            tick=2, reason="Create asset-dependent work",
+            required_capabilities=("records",),
+            required_asset_refs=("ASSET-CAMERA-01", "ASSET-VAN-02"))
+        self.port.get_versioned.return_value = (self.inv, 7)
+        cursor = Mock()
+        cursor.fetchone.return_value = (101,)
+        connection = Mock()
+        connection.cursor.return_value.__enter__.return_value = cursor
+        self.port.transaction.return_value = nullcontext(connection)
+        self.port.save_in_transaction.return_value = {
+            "record_version": 8, "replayed": False,
+        }
+        reservations = (
+            {"asset_ref":"ASSET-CAMERA-01","reservation_id":"RES-CAMERA-01",
+             "reserved_for_ref":"PERS-1","expires_tick":20,
+             "authority_ref":"AUTH-CAMERA","reason":"Reserve scene camera for task",
+             "source_ref":"BP16:RES-CAMERA-01","idempotency_key":"reserve-camera-001"},
+            {"asset_ref":"ASSET-VAN-02","reservation_id":"RES-VAN-02",
+             "reserved_for_ref":"PERS-1","expires_tick":20,
+             "authority_ref":"AUTH-VAN","reason":"Reserve scene vehicle for task",
+             "source_ref":"BP16:RES-VAN-02","idempotency_key":"reserve-van-0001"},
+        )
+        result = self.service.assign(
+            "INV-READY", "TASK-ASSET", npc_ref="npc-director:one",
+            personnel_id="PERS-1", actor_ref="player",
+            authority_ref="BP30:DECISION:INVESTIGATION", world_tick=3,
+            reason="NPC Director asset assignment", event_id="EV-ASSET",
+            idempotency_key="bp16-asset-assignment-001", simulation_paused=False,
+            asset_reservations=reservations,
+        )
+        self.assertEqual(result["record_version"], 8)
+        self.assertEqual(cursor.execute.call_count, 2)
+        self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[1].args[0])
+        saved = self.port.save_in_transaction.call_args.args[1]
+        self.assertEqual(saved.tasks[0].asset_reservation_refs, (
+            ("ASSET-CAMERA-01", "RES-CAMERA-01"),
+            ("ASSET-VAN-02", "RES-VAN-02"),
+        ))
+        self.port.save.assert_not_called()
+        self.assertEqual(self.authority.require_authority.call_count, 3)
+
+    def test_asset_dependent_assignment_fails_closed_without_exact_reservation_coverage(self):
+        from runtime.bp16_investigation import add_task
+        self.inv = add_task(self.inv, task_id="TASK-ASSET-REQUIRED",
+            description="Use a scene vehicle", actor_ref="player", tick=2,
+            reason="Create asset-dependent work",
+            required_asset_refs=("ASSET-VAN-02",))
+        self.port.get_versioned.return_value = (self.inv, 7)
+        with self.assertRaisesRegex(BP16NPCAssignmentError, "cover every required asset"):
+            self.service.assign(
+                "INV-READY", "TASK-ASSET-REQUIRED", npc_ref="npc-director:one",
+                personnel_id="PERS-1", actor_ref="player",
+                authority_ref="AUTH", world_tick=3, reason="Assignment",
+                event_id="EV-ASSET-REQUIRED", idempotency_key="bp16-asset-required",
+                simulation_paused=False, asset_reservations=(),
+            )
+        self.port.save.assert_not_called()
+        self.port.transaction.assert_not_called()
 
     def test_bp42_denial_precedes_investigation_and_all_readiness_lookups(self):
         denied = GameAccessPolicy((), InMemoryGameAccessAudit(), "bp16-deny")

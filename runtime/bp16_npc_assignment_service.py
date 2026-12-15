@@ -6,6 +6,7 @@ never caller-asserted.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Callable, Mapping
 
 from runtime.bp16_investigation import assign_npc_task
@@ -22,6 +23,85 @@ class BP16NPCAssignmentError(RuntimeError):
 
 
 class PostgresBP16NPCAssignmentService:
+    @staticmethod
+    def _asset_reservations(task, supplied, *, world_tick: int) -> tuple[dict, ...]:
+        if not task.required_asset_refs:
+            if supplied:
+                raise BP16NPCAssignmentError(
+                    "asset reservations were supplied for a task with no asset requirements"
+                )
+            return ()
+        if not isinstance(supplied, tuple):
+            raise BP16NPCAssignmentError(
+                "asset-dependent tasks require an explicit tuple of reservation instructions"
+            )
+        rows = []
+        seen = set()
+        required = set(task.required_asset_refs)
+        for item in supplied:
+            if not isinstance(item, Mapping):
+                raise BP16NPCAssignmentError("each asset reservation must be a mapping")
+            asset_ref = item.get("asset_ref")
+            if not isinstance(asset_ref, str) or not asset_ref.strip() or asset_ref in seen:
+                raise BP16NPCAssignmentError("asset reservation refs must be unique non-empty strings")
+            seen.add(asset_ref)
+            fields = {
+                "reservation_id": (1, 160), "reserved_for_ref": (1, 200),
+                "authority_ref": (1, 160), "reason": (10, 1000),
+                "source_ref": (3, 200), "idempotency_key": (8, 180),
+            }
+            row = {"asset_ref": asset_ref}
+            for field, (minimum, maximum) in fields.items():
+                value = item.get(field)
+                if (not isinstance(value, str) or len(value.strip()) < minimum
+                        or len(value) > maximum):
+                    raise BP16NPCAssignmentError(
+                        f"asset reservation {field} must be {minimum}-{maximum} characters"
+                    )
+                row[field] = value.strip()
+            expires_tick = item.get("expires_tick")
+            if type(expires_tick) is not int or expires_tick <= world_tick:
+                raise BP16NPCAssignmentError(
+                    "asset reservation expiry must be after the current world tick"
+                )
+            row["expires_tick"] = expires_tick
+            rows.append(row)
+        if seen != required:
+            raise BP16NPCAssignmentError(
+                "asset reservation instructions must cover every required asset exactly once"
+            )
+        return tuple(sorted(rows, key=lambda row: row["asset_ref"]))
+
+    def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
+                                 actor_ref, world_tick, reason, idempotency_key,
+                                 expected_version):
+        reservation_refs = []
+        with conn.cursor() as cur:
+            for row in reservations:
+                cur.execute(
+                    "SELECT sw_police.reserve_resource_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        row["reservation_id"], row["asset_ref"], task.task_id,
+                        row["reserved_for_ref"], world_tick, row["expires_tick"],
+                        actor_ref, row["authority_ref"], row["reason"],
+                        row["source_ref"], row["idempotency_key"],
+                    ),
+                )
+                if cur.fetchone() is None:
+                    raise BP16NPCAssignmentError(
+                        "BP09 asset reservation writer returned no event"
+                    )
+                reservation_refs.append((row["asset_ref"], row["reservation_id"]))
+        changed_task = next(item for item in changed.tasks if item.task_id == task.task_id)
+        changed_task = replace(changed_task, asset_reservation_refs=tuple(reservation_refs))
+        changed = replace(changed, tasks=tuple(
+            changed_task if item.task_id == task.task_id else item
+            for item in changed.tasks
+        ))
+        return self._port.save_in_transaction(
+            conn, changed, expected_version=expected_version, actor_ref=actor_ref,
+            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+        )
     def __init__(
         self,
         port: PostgresInvestigationPort,
@@ -58,6 +138,7 @@ class PostgresBP16NPCAssignmentService:
         event_id: str,
         idempotency_key: str,
         simulation_paused: bool,
+        asset_reservations: tuple[Mapping[str, Any], ...] = (),
     ) -> dict:
         if simulation_paused:
             raise PermissionError("BP16 NPC task assignment is blocked while simulation is paused")
@@ -103,6 +184,15 @@ class PostgresBP16NPCAssignmentService:
         if not all(isinstance(x, str) and x for x in (*capabilities, *authorities, *known_source_refs)):
             raise BP16NPCAssignmentError("NPC Director capability, authority and knowledge context is invalid")
 
+        reservations = self._asset_reservations(
+            task, asset_reservations, world_tick=world_tick
+        )
+        for row in reservations:
+            self._authority.require_authority(
+                authority_ref=row["authority_ref"], actor_ref=actor_ref,
+                action="resource.asset.reserve", scope_ref=row["asset_ref"],
+                tick=world_tick, scope_kind="resource_asset",
+            )
         changed = assign_npc_task(
             inv, task_id=task_id, npc_ref=npc_ref,
             capabilities=capabilities, authorities=authorities,
@@ -110,10 +200,24 @@ class PostgresBP16NPCAssignmentService:
             simulation_paused=False, access_policy=self._access,
             actor_ref=actor_ref, tick=world_tick, reason=reason, event_id=event_id,
         )
-        saved = self._port.save(
-            changed, expected_version=record_version, actor_ref=actor_ref,
-            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
-        )
+        if reservations:
+            if (not callable(getattr(self._port, "transaction", None))
+                    or not callable(getattr(self._port, "save_in_transaction", None))):
+                raise BP16NPCAssignmentError(
+                    "asset-dependent assignment requires the shared BP09/BP16 transaction writer"
+                )
+            with self._port.transaction() as conn:
+                saved = self._reserve_assets_and_save(
+                    conn, changed, task, reservations, actor_ref=actor_ref,
+                    world_tick=world_tick, reason=reason,
+                    idempotency_key=idempotency_key,
+                    expected_version=record_version,
+                )
+        else:
+            saved = self._port.save(
+                changed, expected_version=record_version, actor_ref=actor_ref,
+                tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+            )
         return {
             "investigation_id": investigation_id,
             "task_id": task_id,
