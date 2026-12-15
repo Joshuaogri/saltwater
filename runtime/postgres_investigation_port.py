@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 import hashlib
-from typing import Any, Callable, Mapping
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator, Mapping
 
 from runtime.bp16_investigation import Investigation, investigation_snapshot, restore_investigation
 
@@ -82,10 +83,26 @@ class PostgresInvestigationPort:
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
 
+    @contextmanager
+    def transaction(self) -> Iterator[Any]:
+        """Yield one caller-owned transaction for coordinated BP16/BP09 writes.
+
+        The caller must keep every participating write on this connection and
+        allow the context to exit normally before reporting success. Exceptions
+        propagate so the connection context rolls the transaction back.
+        """
+        try:
+            with self._connect() as conn:
+                yield conn
+        except Exception as exc:
+            if isinstance(exc, (ValueError, TypeError, PostgresInvestigationPortError)):
+                raise
+            raise PostgresInvestigationPortError("BP16 shared transaction failed") from exc
+
     def save(self, investigation: Investigation, *, expected_version: int,
              actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
         try:
-            with self._connect() as conn:
+            with self.transaction() as conn:
                 return self.save_in_transaction(conn, investigation,
                     expected_version=expected_version, actor_ref=actor_ref, tick=tick,
                     reason=reason, idempotency_key=idempotency_key)
