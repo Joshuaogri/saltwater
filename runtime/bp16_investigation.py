@@ -207,8 +207,9 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
         raise InvestigationError("an open investigation is required")
     task_id, description = _required(task_id, "task_id"), _required(description, "description")
     deps = tuple(_required(x, "dependency") for x in dependencies)
-    asset_refs = tuple(sorted({_required(x, "required_asset_ref") for x in required_asset_refs}))
-    if len(asset_refs) != len(tuple(required_asset_refs)):
+    raw_asset_refs = tuple(required_asset_refs)
+    asset_refs = tuple(sorted({_required(x, "required_asset_ref") for x in raw_asset_refs}))
+    if len(asset_refs) != len(raw_asset_refs):
         raise InvestigationError("required asset references must be unique")
     if idempotency_key is not None:
         idempotency_key = _required(idempotency_key, "idempotency_key")

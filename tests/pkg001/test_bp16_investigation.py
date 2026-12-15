@@ -1382,6 +1382,19 @@ class BP16InvestigationTests(unittest.TestCase):
         } for item in legacy["tasks"]]
         self.assertEqual(restore_investigation(legacy).tasks, self.inv.tasks)
 
+    def test_task_asset_requirements_accept_one_shot_iterables_without_losing_validation(self):
+        inv = add_task(self.inv, task_id="TASK-ASSET-GENERATOR",
+            description="Use two scene assets", actor_ref="player", tick=2,
+            reason="Validate iterable asset requirements",
+            required_asset_refs=(ref for ref in ("ASSET-CAMERA-01", "ASSET-VAN-02")))
+        self.assertEqual(inv.tasks[0].required_asset_refs,
+            ("ASSET-CAMERA-01", "ASSET-VAN-02"))
+        with self.assertRaises(InvestigationError):
+            add_task(self.inv, task_id="TASK-ASSET-DUPLICATE",
+                description="Duplicate asset reference", actor_ref="player", tick=2,
+                reason="Reject duplicate asset requirements",
+                required_asset_refs=("ASSET-VAN-02", "ASSET-VAN-02"))
+
     def test_task_asset_requirement_idempotency_includes_the_exact_asset_set(self):
         inv = add_task(self.inv, task_id="TASK-ASSET-IDEMPOTENT",
             description="Use a scene vehicle", actor_ref="player", tick=2,
