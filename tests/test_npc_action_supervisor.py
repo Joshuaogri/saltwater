@@ -175,7 +175,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
         self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
         self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
-        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 20)
+        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 10)
+        self.assertEqual(sum(item.runtime_status == "partial" for item in NPC_ACTION_EXTENSIONS), 10)
         self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1980)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
@@ -197,7 +198,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(queued.actions_queued, 1)
         work = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
-        self.assertIn(action.domain, {"police_patrol", "police_response"})
+        self.assertEqual(action.domain, "police_response")
+        self.assertEqual(action.base_action, "Acknowledge a dispatched incident")
         self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(work.due_tick, 1)
         self.kernel.advance_tick()

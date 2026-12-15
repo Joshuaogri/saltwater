@@ -36,7 +36,7 @@ class FakeConnection:
 
 
 class HandlerStub:
-    outcome_handler = "saltwater_police_patrol_outcome"
+    outcome_handler = "saltwater_police_response_outcome"
     def __init__(self):
         self.checks = []
         self.executions = []
@@ -63,12 +63,24 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
 
     def test_router_delegates_only_to_the_matching_domain_owner(self):
         handler = HandlerStub()
-        router = NPCActionExtensionRouter({"police_patrol": handler})
+        router = NPCActionExtensionRouter({"police_response": handler})
         action = next(x for x in NPC_ACTION_EXTENSIONS
-                      if x.domain == "police_patrol" and x.base_action == "Conduct a directed patrol")
+                      if x.domain == "police_response" and x.base_action == "Acknowledge a dispatched incident")
         result = router.execute("person:12", action, 3)
         self.assertTrue(result.success)
         self.assertEqual(handler.executions, [("person:12", action.action_id, 3)])
+
+    def test_router_rejects_partial_patrol_start_until_route_execution_is_complete(self):
+        handler = HandlerStub()
+        router = NPCActionExtensionRouter({"police_patrol": handler})
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_patrol"
+                      and x.base_action == "Conduct a directed patrol")
+        self.assertEqual(action.runtime_status, "partial")
+        result = router.execute("person:12", action, 3)
+        self.assertFalse(result.success)
+        self.assertEqual(result.error_code, "npc_action_handler_contract_mismatch")
+        self.assertEqual(handler.executions, [])
 
     def test_police_response_handler_acknowledges_an_issued_bp11_deployment(self):
         deployment_id = uuid4()
