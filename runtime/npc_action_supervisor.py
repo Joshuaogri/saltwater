@@ -124,6 +124,9 @@ class NPCActionSupervisor:
         if action is None:
             return HandlerReceipt(False, error_code="unknown_action_id",
                                   retry_after_tick=world_tick, retryable=False)
+        if is_extension and action.runtime_status != "implemented":
+            return HandlerReceipt(False, error_code="npc_action_not_implemented",
+                                  retry_after_tick=world_tick, retryable=False)
         subject = (
             self.subject_resolver(work.actor_ref, world_tick)
             if self.subject_resolver is not None
@@ -177,6 +180,7 @@ class NPCActionSupervisor:
                 action.action_id: (action, True)
                 for role in subject.eligible_roles
                 for action in self._extension_actions_by_role.get(role, ())
+                if action.runtime_status == "implemented"
             })
             eligible = tuple(
                 pair for pair in candidates.values()

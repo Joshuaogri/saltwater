@@ -179,7 +179,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1980)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
-        subject = NPCActionSubject("person:teacher-1", "teacher")
+        subject = NPCActionSubject("person:officer-1", "police_officer")
         self.subjects = (subject,)
         executed = []
         def extension_execute(npc_ref, action, tick):
@@ -197,7 +197,8 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(queued.actions_queued, 1)
         work = self.store._rows[queued.event_ids[0]]["definition"]
         action = NPC_ACTION_EXTENSION_BY_ID[work.source_ref]
-        self.assertEqual(action.domain, "education")
+        self.assertIn(action.domain, {"police_patrol", "police_response"})
+        self.assertEqual(action.runtime_status, "implemented")
         self.assertEqual(work.due_tick, 1)
         self.kernel.advance_tick()
         result = self.engine.dispatch_one()
@@ -206,7 +207,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(executed[0][1], action.action_id)
 
     def test_extension_actions_can_run_without_legacy_catalogue_callbacks(self):
-        self.subjects = (NPCActionSubject("person:teacher-2", "teacher"),)
+        self.subjects = (NPCActionSubject("person:officer-2", "police_officer"),)
         executed = []
         supervisor = NPCActionSupervisor(
             self.engine, lambda tick: self.subjects, None, None,
@@ -232,6 +233,47 @@ class NPCActionSupervisorTests(unittest.TestCase):
                 lambda npc_ref, action, tick: HandlerReceipt(True),
                 extension_action_catalogue=NPC_ACTION_EXTENSIONS,
             )
+
+
+    def test_unimplemented_extension_proposals_are_never_scheduled(self):
+        self.subjects = (NPCActionSubject("person:teacher-3", "teacher"),)
+        supervisor = NPCActionSupervisor(
+            self.engine, lambda tick: self.subjects, None, None,
+            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            extension_prerequisite_check=lambda subject, tick, requirement: True,
+            extension_action_executor=lambda npc_ref, action, tick: HandlerReceipt(
+                True, outcome_ref=f"extension:{action.action_id}"
+            ),
+        )
+        result = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(result.eligible_npcs, 0)
+        self.assertEqual(result.actions_queued, 0)
+        self.assertEqual(self.store._rows, {})
+
+    def test_manually_queued_unimplemented_extension_is_rejected(self):
+        from runtime.event_engine import EventWork
+        supervisor = NPCActionSupervisor(
+            self.engine, lambda tick: self.subjects, None, None,
+            extension_action_catalogue=NPC_ACTION_EXTENSIONS,
+            extension_prerequisite_check=lambda subject, tick, requirement: True,
+            extension_action_executor=lambda npc_ref, action, tick: HandlerReceipt(
+                True, outcome_ref=f"extension:{action.action_id}"
+            ),
+        )
+        self.subjects = (NPCActionSubject("person:teacher-4", "teacher"),)
+        action = next(item for item in NPC_ACTION_EXTENSIONS
+                      if item.runtime_status == "not_implemented")
+        work = EventWork(
+            event_id=999, event_code=supervisor.EVENT_CODE,
+            owner_domain=supervisor.OWNER_DOMAIN,
+            handler_key=supervisor.HANDLER_KEY, handler_version=1,
+            schema_version=1, due_tick=0, idempotency_key="manual-unimplemented",
+            actor_ref="person:teacher-4", source_division="test",
+            source_ref=action.action_id, priority=0, max_attempts=1,
+        )
+        receipt = supervisor._handle_action(work, 0)
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "npc_action_not_implemented")
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
