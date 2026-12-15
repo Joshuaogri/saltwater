@@ -1435,7 +1435,8 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "result_summary": t.result_summary, "priority": t.priority,
             "due_tick": t.due_tick, "attempt_of": t.attempt_of,
             "idempotency_key": t.idempotency_key,
-            "assignment_history": [list(x) for x in t.assignment_history]} for t in inv.tasks],
+            "assignment_history": [list(x) for x in t.assignment_history],
+            "priority_history": [list(x) for x in t.priority_history]} for t in inv.tasks],
         "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
             "created_by": x.created_by, "created_tick": x.created_tick,
             "attributes": dict(x.attributes)} for x in inv.items],
@@ -1457,7 +1458,8 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
     tasks = tuple(InvestigationTask(**{**t, "required_capabilities": tuple(t.get("required_capabilities", ())),
         "required_authorities": tuple(t.get("required_authorities", ())), "knowledge_refs": tuple(t.get("knowledge_refs", ())),
         "dependencies": tuple(t.get("dependencies", ())),
-        "assignment_history": tuple(tuple(x) for x in t.get("assignment_history", ()))}) for t in snapshot["tasks"])
+        "assignment_history": tuple(tuple(x) for x in t.get("assignment_history", ())),
+        "priority_history": tuple(tuple(x) for x in t.get("priority_history", ()))}) for t in snapshot["tasks"])
     items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
         x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
