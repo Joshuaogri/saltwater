@@ -119,6 +119,7 @@ class PostgresPlayerCommandRuntime:
         hidden_truth_revealer: Callable[[str], str] | None = None,
         npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
         npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
+        npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
         npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
         npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
         allow_test_principals: bool = False,
@@ -148,6 +149,11 @@ class PostgresPlayerCommandRuntime:
             raise TypeError("NPC Director proposal provider must be a trusted callable")
         if npc_investigation_context_provider is not None and not callable(npc_investigation_context_provider):
             raise TypeError("NPC Director context provider must be a trusted callable")
+        if npc_investigation_task_action_provider is not None:
+            if not callable(npc_investigation_task_action_provider):
+                raise TypeError("NPC Director task-action provider must be a trusted callable")
+            if npc_investigation_proposal_provider is None:
+                raise TypeError("NPC Director task-action provider requires assignment and context providers")
         self._connect = connect
         self._verifier = verifier
         self._authorization = authorization
@@ -155,6 +161,7 @@ class PostgresPlayerCommandRuntime:
         self._hidden_truth_revealer = hidden_truth_revealer
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
+        self._npc_investigation_task_action_provider = npc_investigation_task_action_provider
         self._npc_interview_responder = npc_interview_responder
         self._npc_source_authorizer = npc_source_authorizer
         # BP32 is intentionally process-local until durable BP38/Neon writes are approved.
@@ -189,6 +196,7 @@ class PostgresPlayerCommandRuntime:
                 hidden_truth_revealer=self._hidden_truth_revealer,
                 npc_investigation_proposal_provider=self._npc_investigation_proposal_provider,
                 npc_investigation_context_provider=self._npc_investigation_context_provider,
+                npc_investigation_task_action_provider=self._npc_investigation_task_action_provider,
                 npc_interview_responder=self._npc_interview_responder,
                 npc_source_authorizer=self._npc_source_authorizer,
                 training_record_store=self._bp32_training_record_store,
