@@ -251,7 +251,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(self.store._rows, {})
 
     def test_manually_queued_unimplemented_extension_is_rejected(self):
-        from runtime.event_engine import EventWork
+        from types import SimpleNamespace
         supervisor = NPCActionSupervisor(
             self.engine, lambda tick: self.subjects, None, None,
             extension_action_catalogue=NPC_ACTION_EXTENSIONS,
@@ -263,14 +263,7 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.subjects = (NPCActionSubject("person:teacher-4", "teacher"),)
         action = next(item for item in NPC_ACTION_EXTENSIONS
                       if item.runtime_status == "not_implemented")
-        work = EventWork(
-            event_id=999, event_code=supervisor.EVENT_CODE,
-            owner_domain=supervisor.OWNER_DOMAIN,
-            handler_key=supervisor.HANDLER_KEY, handler_version=1,
-            schema_version=1, due_tick=0, idempotency_key="manual-unimplemented",
-            actor_ref="person:teacher-4", source_division="test",
-            source_ref=action.action_id, priority=0, max_attempts=1,
-        )
+        work = SimpleNamespace(actor_ref="person:teacher-4", source_ref=action.action_id)
         receipt = supervisor._handle_action(work, 0)
         self.assertFalse(receipt.success)
         self.assertEqual(receipt.error_code, "npc_action_not_implemented")
