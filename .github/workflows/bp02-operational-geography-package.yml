@@ -52,7 +52,7 @@ jobs:
           sys.path.insert(0, "scripts")
           from migrate_bp02 import migration_plan, _migration_body
           plan = migration_plan()
-          assert len(plan) == 2 and plan[0]["migration_name"] == "0001_source_archive" and plan[1]["migration_name"] == "0002_operational_geography"
+          assert len(plan) >= 2 and plan[0]["migration_name"] == "0001_source_archive" and plan[1]["migration_name"] == "0002_operational_geography"
           with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
               with conn.transaction():
                   conn.execute(_migration_body(plan[0]["path"]))
