@@ -51,5 +51,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_asset_reservation_fixture.sql
       - name: Apply BP09 reservation proposal to disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0169_bp09_asset_reservation_lifecycle.sql
-      - name: Verify reservation, replay, overlap, asset guard, release, fulfilment, expiry and immutable history
+      - name: Verify reservation/replay, overlap, asset guard, release/fulfilment, expiry, immutable history and BP16 rollback
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_asset_reservation_acceptance.sql
