@@ -84,6 +84,27 @@ class BP41MailboxTests(unittest.TestCase):
                 work, 12, actor_ref="player"
             )
 
+    def test_bp16_overdue_notification_does_not_copy_protected_task_payload(self):
+        from types import SimpleNamespace
+        digest = "a" * 64
+        work = SimpleNamespace(
+            event_id=88, event_code="BP16_TASK_OVERDUE",
+            source_ref=f"bp16-task-overdue:{digest}",
+            payload={
+                "investigation_id": "INV-SECRET-CASE",
+                "occurrence_truth": "SECRET_OCCURRENCE_TRUTH",
+                "suspect_identity": "SECRET_SUSPECT",
+            },
+        )
+        message = self.mailbox.notify_completed_event(
+            work, 19, actor_ref="npc-director:main"
+        )
+        self.assertEqual(message.subject, "Investigative task overdue")
+        self.assertIn(digest, message.body)
+        self.assertNotIn("INV-SECRET-CASE", message.body)
+        self.assertNotIn("SECRET_OCCURRENCE_TRUTH", message.body)
+        self.assertNotIn("SECRET_SUSPECT", message.body)
+
     def test_unsupported_event_codes_do_not_create_notifications(self):
         from types import SimpleNamespace
         self.assertFalse(self.mailbox.supports_completed_event(
