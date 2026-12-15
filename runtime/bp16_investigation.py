@@ -122,7 +122,7 @@ class InvestigationTask:
     priority_history: tuple[tuple[str, str, int, str, str], ...] = ()
     required_asset_refs: tuple[str, ...] = ()
     asset_reservation_refs: tuple[tuple[str, str], ...] = ()
-    asset_reservation_changes: tuple[tuple[str, str, str, str], ...] = ()
+    asset_reservation_changes: tuple[tuple[str, str, str, str, str, str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

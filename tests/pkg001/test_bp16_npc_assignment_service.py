@@ -24,6 +24,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.port = Mock()
         self.port.get.return_value = self.inv
         self.port.get_versioned.return_value = (self.inv, 7)
+        self.port.find_idempotent_snapshot.return_value = None
         self.port.save.return_value = {
             "record_version": self.inv.version + 1, "replayed": False,
         }
@@ -115,6 +116,47 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         ))
         self.port.save.assert_not_called()
         self.assertEqual(self.authority.require_authority.call_count, 3)
+
+    def test_asset_dependent_assignment_replay_returns_prior_success_without_second_reservation(self):
+        from runtime.bp16_investigation import add_task, investigation_snapshot
+        self.inv = add_task(self.inv, task_id="TASK-ASSET-REPLAY",
+            description="Use a scene vehicle", actor_ref="player", tick=2,
+            reason="Create asset-dependent work",
+            required_asset_refs=("ASSET-VAN-02",))
+        self.port.get_versioned.return_value = (self.inv, 7)
+        cursor = Mock()
+        cursor.fetchone.return_value = (101,)
+        connection = MagicMock()
+        connection.cursor.return_value.__enter__.return_value = cursor
+        self.port.transaction.return_value = nullcontext(connection)
+        self.port.save_in_transaction.return_value = {"record_version": 8, "replayed": False}
+        reservations = ({
+            "asset_ref":"ASSET-VAN-02","reservation_id":"RES-VAN-REPLAY",
+            "reserved_for_ref":"PERS-1","expires_tick":20,
+            "authority_ref":"AUTH-VAN","reason":"Reserve scene vehicle for task",
+            "source_ref":"BP16:RES-VAN-REPLAY","idempotency_key":"reserve-van-replay-1"},
+        )
+        args = {
+            "npc_ref":"npc-director:one","personnel_id":"PERS-1","actor_ref":"player",
+            "authority_ref":"AUTH:INVESTIGATION","world_tick":3,
+            "reason":"NPC Director asset assignment","event_id":"EV-ASSET-REPLAY",
+            "idempotency_key":"bp16-asset-assignment-replay","simulation_paused":False,
+            "asset_reservations":reservations,
+        }
+        self.service.assign("INV-READY", "TASK-ASSET-REPLAY", **args)
+        saved = self.port.save_in_transaction.call_args.args[1]
+        self.port.find_idempotent_snapshot.return_value = {
+            "actor_ref":"player","effective_tick":3,"reason":args["reason"],
+            "source_refs":(),"snapshot":investigation_snapshot(saved),"record_version":8,
+        }
+        self.port.get_versioned.return_value = (saved, 8)
+        self.port.transaction.reset_mock()
+        self.port.save_in_transaction.reset_mock()
+        replay = self.service.assign("INV-READY", "TASK-ASSET-REPLAY", **args)
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["record_version"], 8)
+        self.port.transaction.assert_not_called()
+        self.port.save_in_transaction.assert_not_called()
 
     def test_asset_dependent_assignment_fails_closed_without_exact_reservation_coverage(self):
         from runtime.bp16_investigation import add_task

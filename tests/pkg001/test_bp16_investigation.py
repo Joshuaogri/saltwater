@@ -1373,8 +1373,10 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(restored.tasks[0].required_asset_refs,
             ("ASSET-CAMERA-01", "ASSET-VAN-02"))
         task = replace(task, asset_reservation_changes=(
-            ("ASSET-CAMERA-01", "RES-BP16-001", "release", "release-camera-001"),
-            ("ASSET-VAN-02", "RES-BP16-002", "fulfil", "fulfil-van-0001"),
+            ("ASSET-CAMERA-01", "RES-BP16-001", "release", "AUTH-CAMERA",
+             "Release camera after task", "BP16:RELEASE-CAMERA-001", "release-camera-001"),
+            ("ASSET-VAN-02", "RES-BP16-002", "fulfil", "AUTH-VAN",
+             "Fulfil vehicle use after task", "BP16:FULFIL-VAN-001", "fulfil-van-0001"),
         ))
         inv = replace(inv, tasks=(task,))
         snapshot = investigation_snapshot(inv)

@@ -37,6 +37,9 @@ class PostgresBP16NPCTaskResultService:
             )
         rows = []
         seen = set()
+        seen_reservations = set()
+        seen_sources = set()
+        seen_idempotency = set()
         for item in supplied:
             if not isinstance(item, Mapping):
                 raise BP16NPCTaskResultError("each reservation change must be a mapping")
@@ -45,7 +48,8 @@ class PostgresBP16NPCTaskResultService:
                 raise BP16NPCTaskResultError("reservation change asset refs must be unique")
             seen.add(asset_ref)
             reservation_id = item.get("reservation_id")
-            if reservation_id != reserved.get(asset_ref):
+            if (reservation_id != reserved.get(asset_ref)
+                    or reservation_id in seen_reservations):
                 raise BP16NPCTaskResultError(
                     "reservation change must identify the exact reservation stored on the task"
                 )
@@ -65,6 +69,13 @@ class PostgresBP16NPCTaskResultService:
                         f"reservation change {field} must be {minimum}-{maximum} characters"
                     )
                 row[field] = value.strip()
+            if row["source_ref"] in seen_sources or row["idempotency_key"] in seen_idempotency:
+                raise BP16NPCTaskResultError(
+                    "reservation change source and idempotency references must be unique"
+                )
+            seen_reservations.add(reservation_id)
+            seen_sources.add(row["source_ref"])
+            seen_idempotency.add(row["idempotency_key"])
             rows.append(row)
         if seen != set(task.required_asset_refs):
             raise BP16NPCTaskResultError(
@@ -73,8 +84,9 @@ class PostgresBP16NPCTaskResultService:
         return tuple(sorted(rows, key=lambda row: row["asset_ref"]))
 
     @staticmethod
-    def _reservation_change_signature(rows) -> tuple[tuple[str, str, str, str], ...]:
+    def _reservation_change_signature(rows) -> tuple[tuple[str, str, str, str, str, str, str], ...]:
         return tuple((row["asset_ref"], row["reservation_id"], row["action"],
+                      row["authority_ref"], row["reason"], row["source_ref"],
                       row["idempotency_key"]) for row in rows)
 
     def _change_reservations_and_save(self, conn, changed, rows, *,

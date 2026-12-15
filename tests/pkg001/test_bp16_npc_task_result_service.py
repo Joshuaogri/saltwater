@@ -207,7 +207,8 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.assertIn("change_resource_asset_reservation", cursor.execute.call_args.args[0])
         saved = self.port.save_in_transaction.call_args.args[1]
         self.assertEqual(saved.tasks[0].asset_reservation_changes, (
-            ("ASSET-CAMERA-01", "RES-CAMERA-01", "release", "release-camera-0001"),
+            ("ASSET-CAMERA-01", "RES-CAMERA-01", "release", "AUTH:ASSET-RELEASE",
+             "Release unused scene camera after task", "BP16:RELEASE-CAMERA-01", "release-camera-0001"),
         ))
         self.assertEqual(self.authority.require_authority.call_count, 2)
 

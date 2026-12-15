@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Callable, Mapping
 
-from runtime.bp16_investigation import assign_npc_task
+from runtime.bp16_investigation import assign_npc_task, restore_investigation
 from runtime.bp16_npc_readiness import (
     PostgresBP16NPCReadinessReader,
     require_bp06_bp08_npc_readiness,
@@ -37,6 +37,9 @@ class PostgresBP16NPCAssignmentService:
             )
         rows = []
         seen = set()
+        seen_reservations = set()
+        seen_sources = set()
+        seen_idempotency = set()
         required = set(task.required_asset_refs)
         for item in supplied:
             if not isinstance(item, Mapping):
@@ -59,6 +62,15 @@ class PostgresBP16NPCAssignmentService:
                         f"asset reservation {field} must be {minimum}-{maximum} characters"
                     )
                 row[field] = value.strip()
+            if (row["reservation_id"] in seen_reservations
+                    or row["source_ref"] in seen_sources
+                    or row["idempotency_key"] in seen_idempotency):
+                raise BP16NPCAssignmentError(
+                    "reservation IDs, source refs and idempotency keys must be unique"
+                )
+            seen_reservations.add(row["reservation_id"])
+            seen_sources.add(row["source_ref"])
+            seen_idempotency.add(row["idempotency_key"])
             expires_tick = item.get("expires_tick")
             if type(expires_tick) is not int or expires_tick <= world_tick:
                 raise BP16NPCAssignmentError(
@@ -71,6 +83,56 @@ class PostgresBP16NPCAssignmentService:
                 "asset reservation instructions must cover every required asset exactly once"
             )
         return tuple(sorted(rows, key=lambda row: row["asset_ref"]))
+
+    def _replay_asset_assignment(self, investigation_id, task_id, *, npc_ref,
+                                 actor_ref, authority_ref, world_tick, reason,
+                                 event_id, idempotency_key, reservations) -> dict | None:
+        prior = self._port.find_idempotent_snapshot(investigation_id, idempotency_key)
+        if prior is None:
+            return None
+        if not isinstance(prior, Mapping):
+            raise BP16NPCAssignmentError("BP16 assignment idempotency lookup returned an invalid record")
+        inv = restore_investigation(prior["snapshot"])
+        event = next((item for item in inv.events if item.event_id == event_id), None)
+        task = next((item for item in inv.tasks if item.task_id == task_id), None)
+        expected_refs = tuple((row["asset_ref"], row["reservation_id"]) for row in reservations)
+        if (
+            prior["actor_ref"] != actor_ref
+            or prior["effective_tick"] != world_tick
+            or prior["reason"] != reason
+            or event is None
+            or event.kind != "TASK_ASSIGNED"
+            or event.actor_ref != actor_ref
+            or event.tick != world_tick
+            or event.reason != reason
+            or event.subject_ref != task_id
+            or task is None
+            or task.owner_ref != npc_ref
+            or task.status != "ASSIGNED"
+            or task.asset_reservation_refs != expected_refs
+        ):
+            raise BP16NPCAssignmentError(
+                "BP16 NPC asset assignment idempotency key conflicts with the original action"
+            )
+        self._authority.require_authority(
+            authority_ref=authority_ref, actor_ref=actor_ref,
+            action="investigative_task_assignment",
+            scope_ref=f"investigation:{investigation_id}", tick=world_tick,
+            scope_kind="investigation",
+        )
+        for row in reservations:
+            self._authority.require_authority(
+                authority_ref=row["authority_ref"], actor_ref=actor_ref,
+                action="resource.asset.reserve", scope_ref=row["asset_ref"],
+                tick=world_tick, scope_kind="resource_asset",
+            )
+        return {
+            "investigation_id": investigation_id, "task_id": task_id,
+            "npc_ref": npc_ref, "personnel_id": task.owner_ref,
+            "readiness_tick": world_tick, "bp06_personnel_state": None,
+            "bp08_roster_state": None, "record_version": prior["record_version"],
+            "replayed": True,
+        }
 
     def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
                                  actor_ref, world_tick, reason, idempotency_key,
@@ -187,6 +249,15 @@ class PostgresBP16NPCAssignmentService:
         reservations = self._asset_reservations(
             task, asset_reservations, world_tick=world_tick
         )
+        if reservations:
+            replay = self._replay_asset_assignment(
+                investigation_id, task_id, npc_ref=npc_ref, actor_ref=actor_ref,
+                authority_ref=authority_ref, world_tick=world_tick, reason=reason,
+                event_id=event_id, idempotency_key=idempotency_key,
+                reservations=reservations,
+            )
+            if replay is not None:
+                return replay
         for row in reservations:
             self._authority.require_authority(
                 authority_ref=row["authority_ref"], actor_ref=actor_ref,
