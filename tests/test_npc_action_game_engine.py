@@ -75,7 +75,7 @@ class NPCActionGameEngineTests(unittest.TestCase):
         queued = supervisor.run_cycle(world_tick=0)
         self.assertEqual(queued.actions_queued, 1)
         work = event_store._rows[queued.event_ids[0]]["definition"]
-        for _ in range(work.due_tick - kernel.snapshot().world_tick):
+        for _ in range(work.due_tick - kernel.status().world_tick):
             kernel.advance_tick()
         result = engine.dispatch_one()
         self.assertEqual(result.status, "completed")
