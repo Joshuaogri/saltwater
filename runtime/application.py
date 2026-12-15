@@ -553,6 +553,20 @@ def create_postgres_player_application(
         EvidenceBackedNPCPrerequisiteEvaluator(npc_action_evidence_reader).check
         if npc_action_evidence_reader is not None else npc_action_prerequisite_check
     )
+    simulation_director_holder = {"director": None}
+
+    def authorize_npc_action(action: str, resource: str, purpose: str) -> bool:
+        director = simulation_director_holder["director"]
+        if director is None:
+            return False
+        try:
+            director.game_access_policy.require(
+                director.director_actor, action=action, resource=resource, purpose=purpose,
+            )
+            return True
+        except Exception:
+            return False
+
     npc_action_callbacks = (prerequisite_check, npc_action_executor)
     if any(value is not None for value in npc_action_callbacks) and not all(callable(value) for value in npc_action_callbacks):
         raise ValueError("NPC action runtime requires prerequisite and executor callbacks together")
@@ -702,20 +716,6 @@ def create_postgres_player_application(
         )
         if bp36_credential_for_player is not None else None
     )
-    simulation_director_holder = {"director": None}
-
-    def authorize_npc_action(action: str, resource: str, purpose: str) -> bool:
-        director = simulation_director_holder["director"]
-        if director is None:
-            return False
-        try:
-            director.game_access_policy.require(
-                director.director_actor, action=action, resource=resource, purpose=purpose,
-            )
-            return True
-        except Exception:
-            return False
-
     def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
         if actor_ref == "npc-director:main":
             director = simulation_director_holder["director"]
