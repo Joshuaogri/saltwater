@@ -224,6 +224,7 @@ on:
       - "tests/pkg001/test_postgres_deployment_port.py"
       - "tests/pkg001/bp10_*_acceptance.sql"
       - "tests/pkg001/test_bp10_*.py"
+      - ".github/workflows/pkg001-disposable-postgres.yml"
       - "api/server.py"
       - "tests/pkg001/test_bp11_dispatcher_console.py"
   schedule:
