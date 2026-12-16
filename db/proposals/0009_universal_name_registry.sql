@@ -285,6 +285,7 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_
 DECLARE
   v_code text;
   v_kind smallint;
+  v_conflict text;
 BEGIN
   -- Serialize global exact/near-duplicate checks without blocking autovacuum
   -- behind a transaction-long relation-level SHARE ROW EXCLUSIVE lock.
@@ -320,12 +321,15 @@ BEGIN
       AND c.preflight_xid=pg_current_xact_id()
   ) THEN
     PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
-    IF EXISTS (
-      SELECT 1 FROM sw_names.name_reservation r
-      WHERE r.normalized_key <> NEW.normalized_key
-        AND r.normalized_key % NEW.normalized_key
-    ) THEN
-      RAISE EXCEPTION 'near-duplicate name requires review before reservation';
+    SELECT r.display_name INTO v_conflict
+    FROM sw_names.name_reservation r
+    WHERE r.normalized_key <> NEW.normalized_key
+      AND r.normalized_key % NEW.normalized_key
+    ORDER BY r.reservation_id
+    LIMIT 1;
+    IF v_conflict IS NOT NULL THEN
+      RAISE EXCEPTION 'near-duplicate name % conflicts with registered name %; review required',
+        NEW.display_name,v_conflict;
     END IF;
   END IF;
 
