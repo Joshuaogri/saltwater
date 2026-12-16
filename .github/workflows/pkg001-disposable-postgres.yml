@@ -20,6 +20,7 @@ on:
       - main
     paths:
       - "db/proposals/0233_bp36_social_context_persistence_contract.sql"
+      - "db/proposals/0009_universal_name_registry.sql"
       - "db/proposals/0283_bp37_release_unstarted_schedule_claim.sql"
       - "runtime/scheduling.py"
       - "tests/pkg001/test_scheduling.py"
