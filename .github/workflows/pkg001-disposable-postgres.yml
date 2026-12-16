@@ -371,8 +371,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/population_union_acceptance.sql
           after_bp03_population=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "bp03_population_service_schema_growth_bytes=$((after_bp03_population-before_bp03_population))"
-          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          # Install BP02 source and operational tables first. Migration 0003 creates the runtime identity bridge and requires the accepted release rows, so import the verified package before applying that migration.
+          python scripts/migrate_bp02.py --apply --through-version 2 --expected-database saltwater_test
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
           before_bp03_residence=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/person_residence_acceptance.sql
