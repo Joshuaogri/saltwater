@@ -266,11 +266,11 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise RuntimeError(f"SW-UNS preflight returned {preflighted}, expected {EXPECTED}")
             conn.execute("SELECT set_config('sw_names.generation_batch_id',%s,true)", (str(batch_id),))
 
+            candidates_by_ref = {c["candidate_ref"]: c for c in candidates["records"]}
             for row in allocation["records"]:
-                candidate = next_candidate = None
                 # Allocation records carry the immutable person source reference;
                 # names are resolved from the already checksum-verified candidate manifest.
-                candidate = next((c for c in candidates["records"] if c["candidate_ref"] == row["candidate_ref"]), None)
+                candidate = candidates_by_ref.get(row["candidate_ref"])
                 if candidate is None:
                     raise RuntimeError(f"candidate vanished from manifest: {row['candidate_ref']}")
                 person_id = conn.execute("""
