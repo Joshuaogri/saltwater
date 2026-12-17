@@ -137,6 +137,78 @@ def validate_database_crosswalk(conn, production: bool) -> dict:
     }
 
 
+def validate_name_preflight(conn, candidates: dict) -> dict:
+    """Read-only SW-UNS conflict check using the same 0.90 fuzzy threshold as reservation guards."""
+    names = [r["display_name"] for r in candidates["records"]]
+    conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
+    conn.execute("""
+      CREATE TEMP TABLE bp03_candidate_name_stage(
+        display_name text NOT NULL,
+        normalized_key text NOT NULL
+      ) ON COMMIT DROP
+    """)
+    with conn.cursor() as cur:
+        cur.executemany("""
+          INSERT INTO bp03_candidate_name_stage(display_name,normalized_key)
+          VALUES (%s,sw_names.normalize_name(%s))
+        """, [(name,name) for name in names])
+    duplicate_groups = conn.execute("""
+      SELECT count(*) FROM (
+        SELECT normalized_key FROM bp03_candidate_name_stage
+        GROUP BY normalized_key HAVING count(*)>1
+      ) duplicates
+    """).fetchone()[0]
+    exact_conflicts = conn.execute("""
+      SELECT count(DISTINCT c.normalized_key)
+      FROM bp03_candidate_name_stage c
+      JOIN sw_names.name_reservation r ON r.normalized_key=c.normalized_key
+    """).fetchone()[0]
+    fuzzy_conflicts = conn.execute("""
+      SELECT count(DISTINCT c.normalized_key)
+      FROM bp03_candidate_name_stage c
+      JOIN sw_names.name_reservation r
+        ON r.normalized_key OPERATOR(sw_names.%) c.normalized_key
+       AND r.normalized_key<>c.normalized_key
+    """).fetchone()[0]
+    internal_fuzzy = conn.execute("""
+      SELECT count(*) FROM (
+        SELECT a.normalized_key
+        FROM bp03_candidate_name_stage a
+        JOIN bp03_candidate_name_stage b
+          ON b.normalized_key OPERATOR(sw_names.%) a.normalized_key
+         AND a.normalized_key<b.normalized_key
+        GROUP BY a.normalized_key
+      ) collisions
+    """).fetchone()[0]
+    if duplicate_groups or exact_conflicts or fuzzy_conflicts or internal_fuzzy:
+        samples = conn.execute("""
+          SELECT DISTINCT c.display_name,r.display_name AS existing_name
+          FROM bp03_candidate_name_stage c
+          JOIN sw_names.name_reservation r
+            ON r.normalized_key=c.normalized_key
+            OR (r.normalized_key OPERATOR(sw_names.%) c.normalized_key
+                AND r.normalized_key<>c.normalized_key)
+          ORDER BY c.display_name LIMIT 10
+        """).fetchall()
+        raise RuntimeError(
+            "SW-UNS read-only preflight found name collisions: "
+            f"duplicate_groups={duplicate_groups}, exact_existing={exact_conflicts}, "
+            f"fuzzy_existing={fuzzy_conflicts}, internal_fuzzy={internal_fuzzy}, "
+            f"samples={samples!r}"
+        )
+    return {
+        "candidate_names": len(names),
+        "existing_registry_reservations": int(conn.execute(
+            "SELECT count(*) FROM sw_names.name_reservation"
+        ).fetchone()[0]),
+        "duplicate_normalized_name_groups": int(duplicate_groups),
+        "exact_existing_name_conflicts": int(exact_conflicts),
+        "fuzzy_existing_name_conflicts": int(fuzzy_conflicts),
+        "internal_fuzzy_name_conflicts": int(internal_fuzzy),
+        "similarity_threshold": "0.90",
+    }
+
+
 def validate_runtime_and_capacity(conn) -> tuple[int, int]:
     runtime = conn.execute("""
       SELECT state,player_present,world_tick
@@ -226,6 +298,9 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             crosswalk = validate_database_crosswalk(conn, production)
             before, projected, runtime_tick = validate_runtime_and_capacity(conn)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
+            name_preflight = None
+            if people == 0:
+                name_preflight = validate_name_preflight(conn, candidates)
             if people not in (0, EXPECTED) or residences not in (0, EXPECTED):
                 raise RuntimeError(f"partial prior import is unsafe: people={people}, residences={residences}")
             if (people == 0) != (residences == 0):
@@ -238,6 +313,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "candidate_source_bytes": len(candidate_bytes),
                 "candidate_source_mb": round(len(candidate_bytes) / 1_000_000, 3),
                 "crosswalk": crosswalk,
+                "name_preflight": name_preflight,
                 "population_before": before,
                 "population_after": before + EXPECTED if people == 0 else before,
                 "population_cap": 10000,
@@ -258,6 +334,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
               )
             """, (batch_hash, ACTOR, REASON)).fetchone()[0]
             names = [r["display_name"] for r in candidates["records"]]
+            conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
             preflighted = conn.execute(
                 "SELECT sw_names.preflight_generation_batch(%s,%s::text[])",
                 (batch_id, names),
