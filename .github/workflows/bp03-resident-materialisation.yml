@@ -120,7 +120,7 @@ jobs:
       - name: Test and calculate the read-only 9,000-unit occupancy capacity assessment
         run: |
           set -euo pipefail
-          python -m unittest tests.test_bp03_resident_occupancy_capacity_assessment -v
+          python -m unittest discover -s tests -p 'test_bp03_resident_occupancy_capacity_assessment.py' -v
           python -m runtime.bp03_resident_occupancy_capacity_assessment --output build/bp03-occupancy-capacity-assessment.json
           {
             echo "## BP03 9,000-unit occupancy capacity assessment"
@@ -296,7 +296,7 @@ jobs:
       - name: Test and calculate the read-only 9,000-unit occupancy capacity assessment
         run: |
           set -euo pipefail
-          python -m unittest tests.test_bp03_resident_occupancy_capacity_assessment -v
+          python -m unittest discover -s tests -p 'test_bp03_resident_occupancy_capacity_assessment.py' -v
           python -m runtime.bp03_resident_occupancy_capacity_assessment --output build/bp03-occupancy-capacity-assessment.json
           {
             echo "## BP03 9,000-unit occupancy capacity assessment"
