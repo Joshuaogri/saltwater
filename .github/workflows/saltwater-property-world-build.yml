@@ -1,5 +1,14 @@
 name: Saltwater Canonical Property World Build
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/property_world_generator.py"
+      - "runtime/opening_resident_dwelling_allocation.py"
+      - "tests/pkg001/test_property_world_generator.py"
+      - "tests/pkg001/test_opening_resident_dwelling_allocation.py"
+      - ".github/workflows/saltwater-property-world-build.yml"
   workflow_dispatch:
 permissions:
   contents: write
