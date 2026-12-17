@@ -68,5 +68,23 @@ class OccupancyAssessmentTests(unittest.TestCase):
             assess(document, allocation)
 
 
+    def test_neighbourhood_capacity_rows_reconcile_to_all_selected_units(self):
+        document, allocation = self.fixture()
+        for index, record in enumerate(allocation["records"]):
+            record["neighbourhood_id"] = "N1" if index < 4500 else "N2"
+        result = assess(document, allocation)
+        self.assertEqual(result["neighbourhood_count"], 2)
+        for metric in (
+            "selected_units", "floor_area_verified_units", "missing_floor_area_units",
+            "unsuitable_condition_units", "conservative_capacity", "planning_capacity",
+            "upper_illustrative_capacity",
+        ):
+            self.assertEqual(
+                sum(row[metric] for row in result["neighbourhoods"]),
+                result["totals"][metric],
+                msg=f"neighbourhood values do not reconcile for {metric}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
