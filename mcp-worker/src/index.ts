@@ -27,7 +27,7 @@ interface CommandResponse {
   message?: string;
 }
 
-const API_BASE = "https://saltwater-player-api.onrender.com";
+const API_BASE = "https://saltwater-player-api.vercel.app";
 const MAX_COMMAND_LENGTH = 256;
 const SESSION_COOKIE = "__Host-saltwater-session";
 const SESSION_TTL_SECONDS = 900;
