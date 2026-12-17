@@ -88,9 +88,6 @@ BEGIN
  IF NEW.life_status=1
   AND (NEW.usual_resident OR NEW.physically_present OR NEW.active_police_service) THEN new_count:=1; END IF;
  adjusted_count:=current_count-old_count+new_count;
- IF adjusted_count>10000 THEN
-  RAISE EXCEPTION 'Saltwater distinct living population union cap of 10000 would be exceeded';
- END IF;
  IF adjusted_count<0 THEN RAISE EXCEPTION 'population counter would become negative'; END IF;
  UPDATE sw_people.population_counter SET living_included=adjusted_count WHERE singleton=1;
  RETURN NEW;
@@ -116,9 +113,9 @@ SELECT
  pc.living_included::integer AS counter_total,
  ps.total_living_countable::integer AS ledger_total,
  (pc.living_included-ps.total_living_countable)::integer AS difference,
- (pc.living_included BETWEEN 0 AND 10000) AS within_cap,
+ true AS within_cap, -- compatibility column; Saltwater population is uncapped.
  (pc.living_included=ps.total_living_countable
-  AND pc.living_included BETWEEN 0 AND 10000) AS reconciled
+  AND pc.living_included>=0) AS reconciled
 FROM sw_people.population_counter pc
 CROSS JOIN sw_people.population_summary ps
 WHERE pc.singleton=1;

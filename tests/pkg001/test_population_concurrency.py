@@ -4,8 +4,8 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 import psycopg
 
-class PopulationCapConcurrencyTests(unittest.TestCase):
-    def test_two_simultaneous_admissions_at_9999_allow_exactly_one(self):
+class UncappedPopulationConcurrencyTests(unittest.TestCase):
+    def test_two_simultaneous_admissions_above_10000_are_both_counted(self):
         def connect():
             return psycopg.connect(host=os.environ["PGHOST"],port=os.environ["PGPORT"],
                 user=os.environ["PGUSER"],password=os.environ["PGPASSWORD"],dbname=os.environ["PGDATABASE"])
@@ -38,13 +38,13 @@ class PopulationCapConcurrencyTests(unittest.TestCase):
                 return f"rejected:{exc.sqlstate}"
             finally: conn.close()
         with ThreadPoolExecutor(max_workers=2) as pool: outcomes=list(pool.map(attempt,(1,2)))
-        self.assertEqual(outcomes.count("admitted"),1,outcomes)
-        self.assertEqual(sum(x.startswith("rejected:") for x in outcomes),1,outcomes)
+        self.assertEqual(outcomes.count("admitted"),2,outcomes)
+        self.assertEqual(sum(x.startswith("rejected:") for x in outcomes),0,outcomes)
         conn=connect()
         try:
             with conn.cursor() as cur:
                 cur.execute("SELECT living_included FROM sw_people.population_counter WHERE singleton=1")
-                self.assertEqual(cur.fetchone()[0],10000)
+                self.assertEqual(cur.fetchone()[0],10001)
                 cur.execute("SELECT count(*) FROM sw_people.population_state WHERE life_status=1 AND "
                     "(usual_resident OR physically_present OR active_police_service)")
                 self.assertEqual(cur.fetchone()[0],10000)

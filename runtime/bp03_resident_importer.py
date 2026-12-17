@@ -352,6 +352,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "neon_project_id": project_id,
                 "neon_branch_id": branch_id,
                 "mode": "apply" if apply else "preflight_only",
+                "import_execution": "server_side_canonical_batch" if apply else "preflight_only",
                 "source_candidate_count": EXPECTED,
                 "allocation_manifest_sha256": allocation["manifest_sha256"],
                 "candidate_source_bytes": len(candidate_bytes),
@@ -398,25 +399,42 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise RuntimeError(f"SW-UNS preflight returned {preflighted}, expected {EXPECTED}")
             conn.execute("SELECT set_config('sw_names.generation_batch_id',%s,true)", (str(batch_id),))
 
-            candidates_by_ref = {c["candidate_ref"]: c for c in candidates["records"]}
-            for row in allocation["records"]:
-                # Allocation records carry the immutable person source reference;
-                # names are resolved from the already checksum-verified candidate manifest.
-                candidate = candidates_by_ref.get(row["candidate_ref"])
-                if candidate is None:
-                    raise RuntimeError(f"candidate vanished from manifest: {row['candidate_ref']}")
-                person_id = conn.execute("""
-                  SELECT sw_people.create_person(%s,%s,%s,%s,%s,%s)
-                """, (
-                    candidate["given_name"],candidate["family_name"],candidate["source_ref"],
-                    ACTOR,REASON,candidate.get("middle_name"),
-                )).fetchone()[0]
-                conn.execute("""
-                  SELECT sw_people.set_person_residence(%s,%s,'permanent',%s,%s,%s)
-                """, (
-                    person_id,row["bp02_address_source_id"],
-                    RESIDENCE_PREFIX+row["allocation_ref"],ACTOR,REASON,
-                ))
+            # Keep canonical domain routines and all their audit/name/population
+            # safeguards, but execute the 9,000-row loop inside PostgreSQL to
+            # avoid 18,000 sequential client/server round trips.
+            conn.execute(
+                "SELECT set_config('sw_bp03.actor',%s,true), "
+                "set_config('sw_bp03.reason',%s,true)",
+                (ACTOR,REASON),
+            )
+            conn.execute("""
+              DO $bp03_canonical_import$
+              DECLARE
+                r record;
+                v_person_id integer;
+              BEGIN
+                FOR r IN
+                  SELECT allocation_ref,person_source_ref,given_name,middle_name,
+                         family_name,bp02_address_source_id
+                  FROM bp03_opening_expected
+                  ORDER BY allocation_ref
+                LOOP
+                  v_person_id:=sw_people.create_person(
+                    r.given_name,r.family_name,r.person_source_ref,
+                    current_setting('sw_bp03.actor'),
+                    current_setting('sw_bp03.reason'),
+                    r.middle_name
+                  );
+                  PERFORM sw_people.set_person_residence(
+                    v_person_id,r.bp02_address_source_id,'permanent',
+                    'SW-BP03:OPENING-RESIDENCE:'||r.allocation_ref,
+                    current_setting('sw_bp03.actor'),
+                    current_setting('sw_bp03.reason')
+                  );
+                END LOOP;
+              END
+              $bp03_canonical_import$;
+            """)
 
             verified = verify_complete_import(conn, batch_id)
             after = conn.execute("""
