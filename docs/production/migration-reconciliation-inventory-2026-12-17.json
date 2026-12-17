@@ -973,9 +973,10 @@
       "status": "not_applied_population_cap_remains",
       "notes": "Legacy 10,000 cap trigger/function and constraints remain; replacement accounting trigger/function are absent.",
       "expected_object_assertions": [
-        "+sw_people.population_cap_guard",
         "+sw_people.enforce_population_cap",
-        "!sw_people.population_accounting_guard",
+        "+sw_people.population_cap_guard",
+        "!trigger:sw_people.population_state.population_cap_guard",
+        "!trigger:sw_people.population_state.population_accounting_guard",
         "!sw_people.maintain_population_counter"
       ]
     }
