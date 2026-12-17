@@ -416,7 +416,7 @@ INSERT INTO sw_people.population_counter(singleton, living_included)
 VALUES (1, 0);
 
 CREATE FUNCTION sw_people.maintain_population_counter() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $fn$
 DECLARE current_count integer; old_count integer:=0; new_count integer:=0; adjusted_count integer;
 BEGIN
  SELECT living_included INTO current_count FROM sw_people.population_counter WHERE singleton=1 FOR UPDATE;
@@ -428,9 +428,9 @@ BEGIN
  UPDATE sw_people.population_counter SET living_included=adjusted_count WHERE singleton=1;
  RETURN NEW;
 END
-$;
+$fn$;
 CREATE TRIGGER population_accounting_guard
-BEFORE INSERT OR UPDATE OF life_status,scope_status
+BEFORE INSERT OR UPDATE OF life_status, scope_status
 ON sw_people.population_state
 FOR EACH ROW EXECUTE FUNCTION sw_people.maintain_population_counter();
 

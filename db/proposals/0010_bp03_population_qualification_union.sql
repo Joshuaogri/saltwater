@@ -75,30 +75,27 @@ AFTER INSERT OR UPDATE OF usual_resident,physically_present,active_police_servic
 ON sw_people.population_state
 FOR EACH ROW EXECUTE FUNCTION sw_people.record_qualification_history();
 
-DROP TRIGGER population_cap_guard ON sw_people.population_state;
-CREATE OR REPLACE FUNCTION sw_people.enforce_population_cap()
-RETURNS trigger LANGUAGE plpgsql AS $$
+DROP TRIGGER population_accounting_guard ON sw_people.population_state;
+CREATE OR REPLACE FUNCTION sw_people.maintain_population_counter()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_people AS $fn$
 DECLARE current_count integer; old_count integer:=0; new_count integer:=0; adjusted_count integer;
 BEGIN
- SELECT living_included INTO current_count
- FROM sw_people.population_counter WHERE singleton=1 FOR UPDATE;
- IF NOT FOUND THEN RAISE EXCEPTION 'population counter singleton is missing'; END IF;
+ SELECT living_included INTO current_count FROM sw_people.population_counter WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR current_count IS NULL THEN RAISE EXCEPTION 'population counter singleton is missing'; END IF;
  IF TG_OP='UPDATE' AND OLD.life_status=1
   AND (OLD.usual_resident OR OLD.physically_present OR OLD.active_police_service) THEN old_count:=1; END IF;
- IF NEW.life_status=1
-  AND (NEW.usual_resident OR NEW.physically_present OR NEW.active_police_service) THEN new_count:=1; END IF;
+ IF NEW.life_status=1 AND (NEW.usual_resident OR NEW.physically_present OR NEW.active_police_service) THEN new_count:=1; END IF;
  adjusted_count:=current_count-old_count+new_count;
- IF adjusted_count>10000 THEN
-  RAISE EXCEPTION 'Saltwater distinct living population union cap of 10000 would be exceeded';
- END IF;
  IF adjusted_count<0 THEN RAISE EXCEPTION 'population counter would become negative'; END IF;
  UPDATE sw_people.population_counter SET living_included=adjusted_count WHERE singleton=1;
  RETURN NEW;
-END $$;
-CREATE TRIGGER population_cap_guard
+END
+$fn$;
+CREATE TRIGGER population_accounting_guard
 BEFORE INSERT OR UPDATE OF life_status,scope_status,usual_resident,physically_present,active_police_service
 ON sw_people.population_state
-FOR EACH ROW EXECUTE FUNCTION sw_people.enforce_population_cap();
+FOR EACH ROW EXECUTE FUNCTION sw_people.maintain_population_counter();
 
 CREATE OR REPLACE VIEW sw_people.population_summary AS
 SELECT
@@ -116,12 +113,13 @@ SELECT
  pc.living_included::integer AS counter_total,
  ps.total_living_countable::integer AS ledger_total,
  (pc.living_included-ps.total_living_countable)::integer AS difference,
- (pc.living_included BETWEEN 0 AND 10000) AS within_cap,
- (pc.living_included=ps.total_living_countable
-  AND pc.living_included BETWEEN 0 AND 10000) AS reconciled
+ (pc.living_included >= 0) AS within_cap,
+ (pc.living_included=ps.total_living_countable AND pc.living_included >= 0) AS reconciled
 FROM sw_people.population_counter pc
 CROSS JOIN sw_people.population_summary ps
 WHERE pc.singleton=1;
+COMMENT ON COLUMN sw_people.population_reconciliation.within_cap IS
+ 'Legacy compatibility field; no upper population limit remains. This now reports only a nonnegative counter.';
 
 CREATE FUNCTION sw_people.create_person(
  p_given_name text,p_family_name text,p_source_ref text,p_actor_ref text,p_reason text,

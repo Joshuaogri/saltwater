@@ -7,6 +7,8 @@ on:
     paths:
       - "db/migrations/**"
       - "db/proposals/0002_runtime_city_population.sql"
+      - "db/proposals/0010_bp03_population_qualification_union.sql"
+      - "db/proposals/0010_canonical_world_provisioning.sql"
       - "scripts/audit_migration_baseline.py"
       - ".github/workflows/database-validation.yml"
       - "db/proposals/0023_bp05_police_architecture.sql"
@@ -273,23 +275,9 @@ jobs:
           PGPASSWORD: test-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test \
-            -c "SELECT 1 FROM sw_core.world_config WHERE world_id = 1 AND country_name = 'Saltwater' AND city_name = 'Saltwater' AND living_population_limit = 10000 AND playable_city_count = 1"
+            -c "SELECT 1 FROM sw_core.world_config WHERE world_id = 1 AND country_name = 'Saltwater' AND city_name = 'Saltwater' AND living_population_limit IS NULL AND playable_city_count = 1"
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test \
             -c "SELECT 1 FROM sw_ops.schema_migration WHERE version = 2 AND rtrim(checksum_sha256) ~ '^[0-9a-f]{64}$'"
-      - name: Verify uncapped BP03 population admissions and concurrent accounting
-        env:
-          PGPASSWORD: test-only-password
-          PGHOST: localhost
-          PGPORT: "5432"
-          PGUSER: saltwater
-          PGDATABASE: saltwater_test
-        run: |
-          set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/population_union_acceptance.sql
-          python tests/pkg001/test_population_concurrency.py
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp06_population_cap_acceptance.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/population_atomic_admission_acceptance.sql
-
       - name: Run the read-only migration baseline auditor on the disposable chain
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
@@ -355,6 +343,20 @@ jobs:
         env:
           PGPASSWORD: test-only-password
         run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/database_acceptance.sql
+      - name: Verify uncapped BP03 population admissions and concurrent accounting
+        env:
+          PGPASSWORD: test-only-password
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: saltwater
+          PGDATABASE: saltwater_test
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/population_union_acceptance.sql
+          python tests/pkg001/test_population_concurrency.py
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp06_population_cap_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/population_atomic_admission_acceptance.sql
+
       - name: Test guarded legacy checksum adoption in disposable database only
         env:
           PGPASSWORD: test-only-password

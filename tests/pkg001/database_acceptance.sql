@@ -71,32 +71,30 @@ BEGIN
     RAISE EXCEPTION 'profile history missing';
   END IF;
 
-  -- Exercise the hard-cap rejection in a subtransaction without retaining fixtures.
+  -- Prove that the 10,001st living person is admitted and counted.
   UPDATE sw_people.population_counter SET living_included=10000 WHERE singleton=1;
-  BEGIN
-    INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
-      SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
-      RETURNING event_id INTO ev;
-    INSERT INTO sw_people.person(given_name,family_name,created_tick,last_event_id)
-      VALUES ('Over-cap','Resident',0,ev) RETURNING person_id INTO pid;
-    INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
-      SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
-      RETURNING event_id INTO ev;
-    IF EXISTS (
-      SELECT 1 FROM information_schema.columns
-      WHERE table_schema='sw_people' AND table_name='population_state'
-        AND column_name='usual_resident'
-    ) THEN
-      EXECUTE 'INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident) VALUES ($1,1,1,0,$2,true)'
-        USING pid,ev;
-    ELSE
-      INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id)
-        VALUES (pid,1,1,0,ev);
-    END IF;
-    RAISE EXCEPTION '10,001st living included person was incorrectly accepted';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = '10,001st living included person was incorrectly accepted' THEN RAISE; END IF;
-  END;
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
+    SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
+    RETURNING event_id INTO ev;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,last_event_id)
+    VALUES ('Above-limit','Resident',0,ev) RETURNING person_id INTO pid;
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
+    SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
+    RETURNING event_id INTO ev;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='sw_people' AND table_name='population_state'
+      AND column_name='usual_resident'
+  ) THEN
+    EXECUTE 'INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident) VALUES ($1,1,1,0,$2,true)'
+      USING pid,ev;
+  ELSE
+    INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id)
+      VALUES (pid,1,1,0,ev);
+  END IF;
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10001 THEN
+    RAISE EXCEPTION '10,001st living included person was not admitted';
+  END IF;
   -- Start runtime only after the one-time bootstrap is closed.
   UPDATE sw_runtime.state
     SET bootstrap_open=false, player_present=true, state=2

@@ -26,7 +26,7 @@ CREATE TABLE sw_ops.world_provisioning_batch (
   actor_ref text NOT NULL CHECK (length(btrim(actor_ref)) BETWEEN 1 AND 120),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 240),
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
-  CHECK (expected_residents + expected_police_subset = expected_living_people),
+  CHECK (expected_residents + expected_police_subset = expected_living_people)
 );
 
 CREATE FUNCTION sw_ops.reject_provisioning_manifest_mutation()

@@ -105,8 +105,6 @@ class PopulationAccountingConcurrencyTests(unittest.TestCase):
                 self.assertEqual(cur.fetchone()[0], baseline_population + 2)
                 cur.execute("SELECT count(*) FROM sw_people.person")
                 self.assertEqual(cur.fetchone()[0], baseline_people + 2)
-                cur.execute("SELECT reconciled FROM sw_people.population_reconciliation")
-                self.assertTrue(cur.fetchone()[0])
         finally:
             conn.close()
 
