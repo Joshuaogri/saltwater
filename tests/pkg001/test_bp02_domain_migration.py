@@ -72,7 +72,7 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
 
-    def test_runtime_identity_bridge_is_additive_and_independent(self):
+    def test_runtime_identity_bridge_reuses_canonical_name_registry_without_owning_it(self):
         sql = self.runtime_bridge.lower()
         self.assertIn("create table sw_runtime.bp02_identity_map", sql)
         self.assertIn("create function sw_runtime.resolve_bp02_location", sql)
@@ -81,8 +81,16 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertIn("sw_geo.version", sql)
         self.assertIn("a.parcel_source_id", sql)
         self.assertNotIn("a.record->>'parcel_id'", sql)
-        for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
+        for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people."):
             self.assertNotIn(forbidden, sql)
+        # BP02 reuses the established SW-UNS reservation writer for real named
+        # geography, but does not own or mutate the registry schema itself.
+        self.assertIn("create or replace function sw_names.sync_geography_name()", sql)
+        self.assertIn("perform sw_names.reserve_name(", sql)
+        self.assertNotIn("create table sw_names.", sql)
+        self.assertIn("new.name ~ '^sw[a-z]-'", sql)
+        self.assertIn("sw_names.actor_ref", sql)
+        self.assertIn("sw_names.reason", sql)
         # The identity crosswalk does not import geography; seed approval is not its gate.
         self.assertNotIn("production_seed_approved is true", sql)
         self.assertIn("gameplay_release_accepted is true", sql)

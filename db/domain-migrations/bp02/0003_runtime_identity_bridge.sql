@@ -158,7 +158,7 @@ $map_check$;
 -- still pass through duplicate reservation and provenance checks.
 CREATE OR REPLACE FUNCTION sw_names.sync_geography_name()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $geo_name$
+SET search_path=pg_catalog,sw_names,sw_geo AS $geo_name$
 DECLARE
   v_prior sw_geo.version%ROWTYPE;
   v_actor text;
