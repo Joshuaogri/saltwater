@@ -213,6 +213,19 @@ jobs:
                           raise SystemExit("Could not adopt the disposable domain-foundation fingerprint")
           print("Adopted verified domain-foundation schema into disposable migration baseline 0056")
           PY
+      - name: Apply main migrations through BP16 before BP42 policy seed
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: python scripts/migrate.py --apply --through-version 105
+      - name: Seed disposable BP42 policy version for migration permission grants
+        env:
+          PGPASSWORD: test-only-password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c "
+            INSERT INTO sw_auth.policy_version(policy_version,description,active)
+            VALUES ('saltwater-disposable-ci-baseline-2026-12-17',
+                    'Disposable CI-only baseline for BP42 migration permission grants',true)
+          "
       - name: Apply remaining main migrations through BP42
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
