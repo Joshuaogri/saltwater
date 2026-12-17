@@ -29,7 +29,7 @@ BEGIN
     WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
       AND (current_database()<>'neondb' OR (
         production_seed_approved IS TRUE
-        AND rtrim(package_sha256) ~ '^[0-9a-f]{64}
+        AND rtrim(package_sha256) ~ '^[0-9a-f]{64}$'))
       AND record_counts->>'districts'='8'
       AND record_counts->>'neighbourhoods'='24'
       AND record_counts->>'parcels'='420'
