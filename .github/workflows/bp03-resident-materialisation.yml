@@ -117,6 +117,25 @@ jobs:
             cat /tmp/bp03-crosswalk.json
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Test and calculate the read-only 9,000-unit occupancy capacity assessment
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_bp03_resident_occupancy_capacity_assessment -v
+          python -m runtime.bp03_resident_occupancy_capacity_assessment --output build/bp03-occupancy-capacity-assessment.json
+          {
+            echo "## BP03 9,000-unit occupancy capacity assessment"
+            echo
+            cat build/bp03-occupancy-capacity-assessment.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain neighbourhood-level BP03 occupancy assessment
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp03-occupancy-capacity-assessment
+          path: build/bp03-occupancy-capacity-assessment.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Import BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
 
@@ -273,6 +292,25 @@ jobs:
             echo
             cat /tmp/bp03-canonical-crosswalk.json
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test and calculate the read-only 9,000-unit occupancy capacity assessment
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_bp03_resident_occupancy_capacity_assessment -v
+          python -m runtime.bp03_resident_occupancy_capacity_assessment --output build/bp03-occupancy-capacity-assessment.json
+          {
+            echo "## BP03 9,000-unit occupancy capacity assessment"
+            echo
+            cat build/bp03-occupancy-capacity-assessment.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain neighbourhood-level BP03 occupancy assessment
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp03-occupancy-capacity-assessment
+          path: build/bp03-occupancy-capacity-assessment.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Import BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
