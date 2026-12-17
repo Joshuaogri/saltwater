@@ -89,8 +89,8 @@ def ledger_rows(conn) -> list[tuple[int, str, str | None, str | None]]:
     return [(version, name, checksum, None) for version, name, checksum in rows]
 
 
-def schema_fingerprint(conn) -> str:
-    """Hash schemas owned by this runner, excluding BP02 sw_geo (which has its own migration ledger)."""
+def schema_fingerprint_catalogue(conn) -> list[list[object]]:
+    """Return the exact catalogue rows used by the global migration fingerprint."""
     catalogue = []
     queries = [
         ("schemas", """
@@ -190,7 +190,27 @@ def schema_fingerprint(conn) -> str:
         for label, query in queries:
             cur.execute(query)
             catalogue.append([label, cur.fetchall()])
-    payload = json.dumps(catalogue, ensure_ascii=False, separators=(',', ':'), default=str)
+    return catalogue
+
+
+def schema_fingerprint_components(conn) -> dict[str, dict[str, object]]:
+    """Return per-catalogue diagnostics without changing fingerprint semantics."""
+    components = {}
+    for label, rows in schema_fingerprint_catalogue(conn):
+        payload = json.dumps(rows, ensure_ascii=False, separators=(',', ':'), default=str)
+        components[label] = {
+            "row_count": len(rows),
+            "sha256": hashlib.sha256(payload.encode('utf-8')).hexdigest(),
+        }
+    return components
+
+
+def schema_fingerprint(conn) -> str:
+    """Hash schemas owned by this runner, excluding BP02 sw_geo (separate ledger)."""
+    payload = json.dumps(
+        schema_fingerprint_catalogue(conn),
+        ensure_ascii=False, separators=(',', ':'), default=str
+    )
     return hashlib.sha256(payload.encode('utf-8')).hexdigest()
 
 
@@ -325,16 +345,22 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="apply pending migrations (never implied)")
     parser.add_argument("--through-version", type=int, help="apply only through this exact migration version; later migrations remain pending")
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report unapplied migrations without failing")
+    parser.add_argument("--fingerprint-components", action="store_true", help="print read-only per-component schema fingerprint diagnostics")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
     if args.through_version is not None and not args.apply:
         parser.error("--through-version requires --apply")
+    if args.fingerprint_components and args.apply:
+        parser.error("--fingerprint-components is read-only and cannot be combined with --apply")
     migrations = discover(Path(args.migrations))
     if not migrations:
         parser.error("No migrations found")
     try:
         with psycopg.connect(args.database_url, autocommit=True) as conn:
+            if args.fingerprint_components:
+                print(json.dumps(schema_fingerprint_components(conn), indent=2, sort_keys=True))
+                return 0
             if args.apply:
                 apply(conn, migrations, through_version=args.through_version)
             else:

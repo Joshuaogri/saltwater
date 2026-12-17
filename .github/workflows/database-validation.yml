@@ -50,6 +50,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
         run: python scripts/migrate.py --apply --through-version 49
+      - name: Capture global schema fingerprint components before BP02 setup
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: python scripts/migrate.py --fingerprint-components > /tmp/bp02-fingerprint-before.json
       - name: Apply BP02 operational geography independently in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
@@ -58,6 +62,25 @@ jobs:
           python -m runtime.bp02_operational_geography_package
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+      - name: Diagnose per-component fingerprint changes after BP02 setup
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: |
+          python scripts/migrate.py --fingerprint-components > /tmp/bp02-fingerprint-after.json
+          python - <<'PY'
+          import json
+          before = json.load(open("/tmp/bp02-fingerprint-before.json", encoding="utf-8"))
+          after = json.load(open("/tmp/bp02-fingerprint-after.json", encoding="utf-8"))
+          changed = []
+          for name in sorted(set(before) | set(after)):
+              if before.get(name) != after.get(name):
+                  changed.append(name)
+                  print(f"CHANGED {name}: before={before.get(name)} after={after.get(name)}")
+          if not changed:
+              print("No per-component fingerprint change detected; inspect global fingerprint serialization.")
+          else:
+              print("Changed fingerprint components: " + ", ".join(changed))
+          PY
       - name: Apply main migration 0056 against the populated BP02 geography
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
