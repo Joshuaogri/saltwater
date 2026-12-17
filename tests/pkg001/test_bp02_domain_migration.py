@@ -83,12 +83,13 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertNotIn("a.record->>'parcel_id'", sql)
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people.", "sw_names."):
             self.assertNotIn(forbidden, sql)
-        self.assertIn("production_seed_approved is true", sql)
+        self.assertNotIn("production_seed_approved is true", sql)
+        self.assertIn("gameplay_release_accepted is true", sql)
         self.assertIn("rtrim(package_sha256) ~", sql)
         self.assertIn("0-9a-f", sql)
         self.assertIn("expected %, got %", sql)
-        self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
-        self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
+        self.assertNotIn("on conflict (spatial_id,version_no) do nothing", sql)
+        self.assertNotIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
 
     def test_runtime_bridge_uses_existing_bp02_identity_kinds(self):
         sql = self.runtime_bridge
