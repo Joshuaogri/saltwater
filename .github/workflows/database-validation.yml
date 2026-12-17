@@ -6,6 +6,34 @@ on:
       - main
     paths:
       - "db/migrations/**"
+      - "db/proposals/0023_bp05_police_architecture.sql"
+      - "db/proposals/0024_bp06_personnel_service_records.sql"
+      - "db/proposals/0025_bp07_career_rank_and_post_history.sql"
+      - "db/proposals/0026_bp08_unit_deployment.sql"
+      - "db/proposals/0027_bp09_police_resource_readiness.sql"
+      - "db/proposals/0028_bp12_incident_management.sql"
+      - "db/proposals/0029_bp12_command_handover.sql"
+      - "db/proposals/0031_bp11_dispatch_lifecycle_writer.sql"
+      - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
+      - "db/proposals/0033_bp06_opening_personnel_cohort.sql"
+      - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
+      - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
+      - "db/proposals/0043_bp05_controlled_structure_change_writer.sql"
+      - "db/proposals/0044_bp07_npc_career_episodes.sql"
+      - "db/proposals/0045_bp05_historical_command_authority_resolution.sql"
+      - "db/proposals/0046_bp05_organisational_command_handover.sql"
+      - "db/proposals/0047_bp07_sequential_post_occupancy.sql"
+      - "db/proposals/0048_bp08_effective_unit_membership.sql"
+      - "db/proposals/0049_bp05_handover_event_dispatch.sql"
+      - "db/proposals/0050_bp05_command_authority_access_controls.sql"
+      - "db/proposals/0073_bp10_field_activity_lifecycle.sql"
+      - "db/proposals/0074_bp10_field_activity_read_model.sql"
+      - "db/proposals/0075_bp10_field_activity_attendance.sql"
+      - "db/proposals/0076_bp10_field_activity_movement.sql"
+      - "db/proposals/0077_bp10_field_movement_read_model.sql"
+      - "db/proposals/0078_bp10_field_activity_observations.sql"
+      - "db/proposals/0079_bp10_field_observation_read_model.sql"
+      - "db/proposals/0080_bp10_field_activity_review_read_model.sql"
       - "scripts/migrate.py"
       - "tests/database/**"
       - ".github/workflows/database-validation.yml"
@@ -98,6 +126,80 @@ jobs:
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
         run: python scripts/migrate.py --apply --through-version 56
+      - name: Apply domain foundation proposals in disposable PostgreSQL only
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+          PGPASSWORD: test-only-password
+        run: |
+          set -euo pipefail
+          for proposal in \
+            0023_bp05_police_architecture.sql \
+            0024_bp06_personnel_service_records.sql \
+            0025_bp07_career_rank_and_post_history.sql \
+            0026_bp08_unit_deployment.sql \
+            0027_bp09_police_resource_readiness.sql \
+            0028_bp12_incident_management.sql \
+            0029_bp12_command_handover.sql \
+            0031_bp11_dispatch_lifecycle_writer.sql \
+            0032_bp11_authorised_deployment_creation.sql \
+            0033_bp06_opening_personnel_cohort.sql \
+            0041_bp05_architecture_relationships_and_functional_coverage.sql \
+            0042_bp05_command_succession_and_acting_command.sql \
+            0043_bp05_controlled_structure_change_writer.sql \
+            0044_bp07_npc_career_episodes.sql \
+            0045_bp05_historical_command_authority_resolution.sql \
+            0046_bp05_organisational_command_handover.sql \
+            0047_bp07_sequential_post_occupancy.sql \
+            0048_bp08_effective_unit_membership.sql \
+            0049_bp05_handover_event_dispatch.sql \
+            0050_bp05_command_authority_access_controls.sql \
+            0073_bp10_field_activity_lifecycle.sql \
+            0074_bp10_field_activity_read_model.sql \
+            0075_bp10_field_activity_attendance.sql \
+            0076_bp10_field_activity_movement.sql \
+            0077_bp10_field_movement_read_model.sql \
+            0078_bp10_field_activity_observations.sql \
+            0079_bp10_field_observation_read_model.sql \
+            0080_bp10_field_activity_review_read_model.sql; do
+            psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f "db/proposals/$proposal"
+          done
+          python - <<'PY'
+          import os
+          import psycopg
+          from scripts.migrate import schema_fingerprint
+
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  with conn.cursor() as cur:
+                      cur.execute("SELECT current_database()")
+                      if cur.fetchone()[0] != "saltwater_test":
+                          raise SystemExit("Refusing proposal foundation outside saltwater_test")
+                      cur.execute("""
+                          SELECT version FROM sw_ops.schema_migration
+                          ORDER BY version DESC LIMIT 1 FOR UPDATE
+                      """)
+                      row = cur.fetchone()
+                      if row != (56,):
+                          raise SystemExit(f"Expected global migration 0056 before proposal adoption; found {row}")
+                      cur.execute("""
+                          SELECT to_regclass('sw_police.authorised_post') IS NOT NULL
+                             AND to_regclass('sw_police.personnel_service_engagement') IS NOT NULL
+                             AND to_regclass('sw_police.career_post_appointment') IS NOT NULL
+                             AND to_regclass('sw_police.unit_membership') IS NOT NULL
+                             AND to_regclass('sw_police.field_activity') IS NOT NULL
+                      """)
+                      if cur.fetchone()[0] is not True:
+                          raise SystemExit("Required BP05-BP10 domain foundation is incomplete")
+                      fingerprint = schema_fingerprint(conn)
+                      cur.execute("""
+                          UPDATE sw_ops.schema_migration
+                          SET schema_fingerprint_sha256=%s
+                          WHERE version=56
+                      """, (fingerprint,))
+                      if cur.rowcount != 1:
+                          raise SystemExit("Could not adopt the disposable domain-foundation fingerprint")
+          print("Adopted verified domain-foundation schema into disposable migration baseline 0056")
+          PY
       - name: Apply remaining main migrations through BP42
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
