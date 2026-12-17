@@ -55,6 +55,7 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ("social_context.membership.end", "membership:*", "social_context_recording"),
             ("social_context.household.read", "household:*", "social_context_access"),
             ("social_context.membership.read", "membership:*", "social_context_access"),
+            ("social_context.membership.read", "membership:*", "social_context_membership_history"),
             ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
             ("social_context.relationship.transition", "relationship:*", "social_context_recording"),
             ("social_context.relationship.read", "relationship:*", "social_context_access"),
