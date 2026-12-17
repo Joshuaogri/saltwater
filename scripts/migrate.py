@@ -147,6 +147,16 @@ def schema_fingerprint(conn) -> str:
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND p.prokind IN ('f','p')
               AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location'
                        AND p.proargtypes='25'::oidvector)
+              -- Migration 0056 owns these additive BP02/person-name integration hooks.
+              AND NOT (
+                (n.nspname='sw_names' AND p.proname IN ('sync_geography_name','sync_person_name'))
+                OR (n.nspname='sw_people' AND p.proname IN (
+                  'validate_person_routine_location',
+                  'validate_person_movement_locations',
+                  'validate_person_name_completeness'
+                ))
+                OR (n.nspname='sw_police' AND p.proname='sync_recruit_person_name')
+              )
             ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
         """),
         ( "triggers", """
@@ -156,6 +166,17 @@ def schema_fingerprint(conn) -> str:
             JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND NOT t.tgisinternal
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
+              -- Exact trigger objects installed or replaced by migration 0056.
+              AND NOT (
+                (n.nspname='sw_people' AND c.relname='person'
+                 AND t.tgname IN ('person_name_completeness_guard','person_name_registry_sync'))
+                OR (n.nspname='sw_people' AND c.relname='person_routine'
+                    AND t.tgname='person_routine_bp02_location_guard')
+                OR (n.nspname='sw_people' AND c.relname='person_movement_event'
+                    AND t.tgname='person_movement_bp02_location_guard')
+                OR (n.nspname='sw_police' AND c.relname='personnel'
+                    AND t.tgname='recruit_person_name_registry_sync')
+              )
             ORDER BY n.nspname,c.relname,t.tgname
         """),
         ( "policies", """

@@ -93,6 +93,19 @@ class MigrationDiscoveryTests(unittest.TestCase):
         self.assertIn("schemaname='sw_runtime' AND tablename='bp02_identity_map'", joined)
         self.assertNotIn("n.nspname <> 'sw_runtime'", joined)
         self.assertIn("n.nspname='sw_runtime'", joined)
+        for routine in (
+            "sync_geography_name", "sync_person_name",
+            "validate_person_routine_location", "validate_person_movement_locations",
+            "validate_person_name_completeness", "sync_recruit_person_name",
+        ):
+            self.assertIn(f"p.proname IN", joined)
+            self.assertIn(routine, joined)
+        for trigger in (
+            "person_name_completeness_guard", "person_name_registry_sync",
+            "person_routine_bp02_location_guard", "person_movement_bp02_location_guard",
+            "recruit_person_name_registry_sync",
+        ):
+            self.assertIn(trigger, joined)
 
     def test_unwraps_outer_transaction_only(self):
         source = "-- header\nBEGIN;\nSELECT 1;\nCOMMIT;\n"
