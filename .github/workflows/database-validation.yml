@@ -26,6 +26,7 @@ on:
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
       - "db/proposals/0050_bp05_command_authority_access_controls.sql"
+      - "db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql"
       - "db/proposals/0073_bp10_field_activity_lifecycle.sql"
       - "db/proposals/0074_bp10_field_activity_read_model.sql"
       - "db/proposals/0075_bp10_field_activity_attendance.sql"
@@ -153,6 +154,7 @@ jobs:
             0048_bp08_effective_unit_membership.sql \
             0049_bp05_handover_event_dispatch.sql \
             0050_bp05_command_authority_access_controls.sql \
+            0111_bp33_minimum_hr_leave_attendance_interface.sql \
             0073_bp10_field_activity_lifecycle.sql \
             0074_bp10_field_activity_read_model.sql \
             0075_bp10_field_activity_attendance.sql \
