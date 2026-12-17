@@ -34,7 +34,10 @@ from runtime.recovery import CheckpointSource, PostgresRecoveryStore
 class BP18BP39RestoreIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.connect = lambda: psycopg.connect(os.environ["DATABASE_URL"])
-        self.store = PostgresRecordStore(self.connect)
+        self.store = PostgresRecordStore(
+            self.connect,
+            authorize=lambda actor, action, resource, purpose: True,
+        )
         self.recovery = PostgresRecoveryStore(self.connect)
         self.prefix = uuid4().hex
 
