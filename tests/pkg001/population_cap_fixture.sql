@@ -1,5 +1,5 @@
--- Disposable-only fixture: fill the current living/included population to 9,999.
--- Keep canonical event, person-name registry, population-cap, and append-only
+-- Disposable-only fixture: prepare 9,999 living people for above-10,000 admission tests.
+-- Keep canonical event, person-name registry, population-accounting, and append-only
 -- history triggers enabled. Batch fixture DML to avoid per-person round trips.
 DO $$
 DECLARE
@@ -56,7 +56,7 @@ BEGIN
   SELECT substring(source_ref from '([0-9]+)$')::integer,event_id
   FROM inserted;
 
-  RAISE NOTICE 'CAP_FIXTURE_PHASE=person_created_events ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
+  RAISE NOTICE 'POPULATION_FIXTURE_PHASE=person_created_events ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
 
   -- The canonical person-name AFTER trigger remains enabled for every row.
   phase_started := clock_timestamp();
@@ -94,7 +94,7 @@ BEGIN
 
   RAISE NOTICE 'CAP_FIXTURE_PHASE=population_state_events ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
 
-  -- Population-cap and immutable history triggers remain authoritative.
+  -- Population-accounting and immutable history triggers remain authoritative.
   phase_started := clock_timestamp();
   INSERT INTO sw_people.population_state
     (person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident)

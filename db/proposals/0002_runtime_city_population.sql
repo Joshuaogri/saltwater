@@ -410,47 +410,29 @@ CREATE TABLE sw_people.population_state (
 
 CREATE TABLE sw_people.population_counter (
   singleton smallint PRIMARY KEY CHECK (singleton = 1),
-  living_included integer NOT NULL DEFAULT 0 CHECK (living_included BETWEEN 0 AND 10000)
+  living_included integer NOT NULL DEFAULT 0 CHECK (living_included >= 0)
 );
 INSERT INTO sw_people.population_counter(singleton, living_included)
 VALUES (1, 0);
 
-CREATE FUNCTION sw_people.enforce_population_cap() RETURNS trigger
-LANGUAGE plpgsql AS $$
-DECLARE
-  current_count integer;
-  old_count integer := 0;
-  new_count integer := 0;
-  adjusted_count integer;
+CREATE FUNCTION sw_people.maintain_population_counter() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+DECLARE current_count integer; old_count integer:=0; new_count integer:=0; adjusted_count integer;
 BEGIN
-  -- A single locked counter row serialises admissions across concurrent sessions.
-  SELECT living_included INTO current_count
-    FROM sw_people.population_counter
-    WHERE singleton = 1
-    FOR UPDATE;
-
-  IF TG_OP = 'UPDATE'
-     AND OLD.life_status = 1 AND OLD.scope_status = 1 THEN
-    old_count := 1;
-  END IF;
-  IF NEW.life_status = 1 AND NEW.scope_status = 1 THEN
-    new_count := 1;
-  END IF;
-
-  adjusted_count := current_count - old_count + new_count;
-  IF adjusted_count > 10000 THEN
-    RAISE EXCEPTION 'Saltwater living population cap of 10000 would be exceeded';
-  END IF;
-  UPDATE sw_people.population_counter
-    SET living_included = adjusted_count
-    WHERE singleton = 1;
-  RETURN NEW;
+ SELECT living_included INTO current_count FROM sw_people.population_counter WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR current_count IS NULL THEN RAISE EXCEPTION 'population counter singleton is missing'; END IF;
+ IF TG_OP='UPDATE' AND OLD.life_status=1 AND OLD.scope_status=1 THEN old_count:=1; END IF;
+ IF NEW.life_status=1 AND NEW.scope_status=1 THEN new_count:=1; END IF;
+ adjusted_count:=current_count-old_count+new_count;
+ IF adjusted_count<0 THEN RAISE EXCEPTION 'population counter would become negative'; END IF;
+ UPDATE sw_people.population_counter SET living_included=adjusted_count WHERE singleton=1;
+ RETURN NEW;
 END
-$$;
-CREATE TRIGGER population_cap_guard
-BEFORE INSERT OR UPDATE OF life_status, scope_status
+$;
+CREATE TRIGGER population_accounting_guard
+BEFORE INSERT OR UPDATE OF life_status,scope_status
 ON sw_people.population_state
-FOR EACH ROW EXECUTE FUNCTION sw_people.enforce_population_cap();
+FOR EACH ROW EXECUTE FUNCTION sw_people.maintain_population_counter();
 
 CREATE FUNCTION sw_people.reject_person_delete() RETURNS trigger
 LANGUAGE plpgsql AS $$
