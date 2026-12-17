@@ -209,7 +209,7 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
     }
 
 
-def validate_runtime_and_capacity(conn) -> tuple[int, int]:
+def validate_runtime_and_capacity(conn, additional_residents: int) -> tuple[int, int, int]:
     runtime = conn.execute("""
       SELECT state,player_present,world_tick
       FROM sw_runtime.state WHERE singleton=1
@@ -222,9 +222,9 @@ def validate_runtime_and_capacity(conn) -> tuple[int, int]:
     if current is None:
         raise RuntimeError("canonical population counter is missing")
     before = int(current[0])
-    if before + EXPECTED > 10000:
-        raise RuntimeError(f"9,000 residents would exceed the 10,000 population cap: current={before}")
-    return before, before + EXPECTED, int(runtime[2])
+    if before + additional_residents > 10000:
+        raise RuntimeError(f"resident import would exceed the 10,000 population cap: current={before}, additional={additional_residents}")
+    return before, before + additional_residents, int(runtime[2])
 
 
 def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None]:
@@ -296,15 +296,16 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise PermissionError(f"expected database {expected_database!r}, connected to {dbname!r}")
             stage_expected(conn, candidates, allocation)
             crosswalk = validate_database_crosswalk(conn, production)
-            before, projected, runtime_tick = validate_runtime_and_capacity(conn)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
-            name_preflight = None
-            if people == 0:
-                name_preflight = validate_name_preflight(conn, candidates)
             if people not in (0, EXPECTED) or residences not in (0, EXPECTED):
                 raise RuntimeError(f"partial prior import is unsafe: people={people}, residences={residences}")
             if (people == 0) != (residences == 0):
                 raise RuntimeError("person and residence replay states do not match")
+            additional_residents = 0 if people == EXPECTED else EXPECTED
+            before, projected, runtime_tick = validate_runtime_and_capacity(conn, additional_residents)
+            name_preflight = None
+            if people == 0:
+                name_preflight = validate_name_preflight(conn, candidates)
             base = {
                 "database": dbname,
                 "mode": "apply" if apply else "preflight_only",
@@ -315,7 +316,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "crosswalk": crosswalk,
                 "name_preflight": name_preflight,
                 "population_before": before,
-                "population_after": before + EXPECTED if people == 0 else before,
+                "population_after": projected,
                 "population_cap": 10000,
                 "runtime_tick_preserved": runtime_tick,
             }
