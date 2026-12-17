@@ -410,7 +410,7 @@ CREATE TABLE sw_people.population_state (
 
 CREATE TABLE sw_people.population_counter (
   singleton smallint PRIMARY KEY CHECK (singleton = 1),
-  living_included integer NOT NULL DEFAULT 0 CHECK (living_included BETWEEN 0 AND 10000)
+  living_included integer NOT NULL DEFAULT 0 CHECK (living_included >= 0)
 );
 INSERT INTO sw_people.population_counter(singleton, living_included)
 VALUES (1, 0);
@@ -438,8 +438,8 @@ BEGIN
   END IF;
 
   adjusted_count := current_count - old_count + new_count;
-  IF adjusted_count > 10000 THEN
-    RAISE EXCEPTION 'Saltwater living population cap of 10000 would be exceeded';
+  IF adjusted_count < 0 THEN
+    RAISE EXCEPTION 'population counter would become negative';
   END IF;
   UPDATE sw_people.population_counter
     SET living_included = adjusted_count
