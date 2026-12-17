@@ -79,9 +79,21 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
     groups: dict[str, dict] = defaultdict(lambda: {
         "selected_units": 0, "floor_area_verified_units": 0,
         "missing_floor_area_units": 0, "unsuitable_condition_units": 0,
-        "condition_unverified_units": 0, "suitability_unverified_units": 0, "fitout_unverified_units": 0, "residential_allocation_unassigned_units": 0, "availability_verified_units": 0,
-        "availability_unverified_units": 0, "conservative_capacity": 0,
-        "planning_capacity": 0, "upper_illustrative_capacity": 0,
+        "condition_unverified_units": 0, "residential_allocation_unassigned_units": 0,
+        "availability_available_units": 0, "availability_occupied_units": 0,
+        "availability_reserved_units": 0, "availability_under_maintenance_units": 0,
+        "availability_not_available_units": 0, "availability_unverified_units": 0,
+        "suitability_suitable_units": 0, "suitability_restricted_units": 0,
+        "suitability_unsuitable_units": 0, "suitability_not_assessed_units": 0,
+        "suitability_unverified_units": 0,
+        "fitout_complete_units": 0, "fitout_partial_units": 0,
+        "fitout_incomplete_units": 0, "fitout_not_assessed_units": 0,
+        "fitout_unverified_units": 0,
+        "readiness_qualified_units": 0, "readiness_not_qualified_units": 0,
+        "readiness_provenance_verified_units": 0, "readiness_provenance_unverified_units": 0,
+        "readiness_capacity_eligible_units": 0,
+        "conservative_capacity": 0, "planning_capacity": 0,
+        "upper_illustrative_capacity": 0,
     })
     totals = dict(groups["__totals__"])
     groups.pop("__totals__")
@@ -101,7 +113,23 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
         suitability = _first_value(evidence_rows, SUITABILITY_FIELDS)
         fitout = _first_value(evidence_rows, FITOUT_FIELDS)
         allocation_state = _first_value(evidence_rows, ALLOCATION_STATE_FIELDS)
+        readiness_class = _first_value(evidence_rows, ("readiness_evidence_class",))
+        readiness_ref = _first_value(evidence_rows, ("readiness_source_ref",))
+        readiness_tick = _first_value(evidence_rows, ("readiness_effective_from_tick",))
+        availability_value = str(availability).strip().lower() if availability is not None else None
+        suitability_value = str(suitability).strip().lower() if suitability is not None else None
+        fitout_value = str(fitout).strip().lower() if fitout is not None else None
         unsuitable = _is_unsuitable(condition)
+        provenance_verified = (
+            readiness_class == "generated_fictional_canon"
+            and readiness_ref == f"SW-PROPERTY-WORLD-GENERATOR-001:{unit_id}:readiness-v1"
+            and readiness_tick == 0
+        )
+        availability_ready = availability_value == "available"
+        suitability_ready = suitability_value == "suitable"
+        fitout_ready = fitout_value == "complete"
+        readiness_qualified = availability_ready and suitability_ready and fitout_ready
+        capacity_eligible = readiness_qualified and provenance_verified and area is not None and not unsuitable
         neighbourhood = str(selected["neighbourhood_id"])
         row = groups[neighbourhood]
         row["selected_units"] += 1
@@ -113,20 +141,56 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
             row["condition_unverified_units"] += 1
         elif unsuitable:
             row["unsuitable_condition_units"] += 1
-        if suitability is None or str(suitability).strip().lower() in {"unknown", "unassessed", "not_assessed"}:
-            row["suitability_unverified_units"] += 1
-        if fitout is None or str(fitout).strip().lower() in {"unknown", "unassessed", "not_assessed"}:
-            row["fitout_unverified_units"] += 1
         if allocation_state is not None and str(allocation_state).strip().lower() in {"unassigned", "residential_allocation_unassigned"}:
             row["residential_allocation_unassigned_units"] += 1
-        if availability is None:
-            row["availability_unverified_units"] += 1
-        else:
-            row["availability_verified_units"] += 1
 
-        # Units with an explicitly unsuitable condition or unknown area contribute
-        # zero until evidence is supplied; availability remains a separately disclosed caveat.
-        if area is not None and not unsuitable:
+        availability_key = {
+            "available": "availability_available_units",
+            "occupied": "availability_occupied_units",
+            "reserved": "availability_reserved_units",
+            "under_maintenance": "availability_under_maintenance_units",
+            "not_available": "availability_not_available_units",
+        }.get(availability_value)
+        if availability_key:
+            row[availability_key] += 1
+        else:
+            row["availability_unverified_units"] += 1
+
+        suitability_key = {
+            "suitable": "suitability_suitable_units",
+            "restricted": "suitability_restricted_units",
+            "unsuitable": "suitability_unsuitable_units",
+            "not_assessed": "suitability_not_assessed_units",
+        }.get(suitability_value)
+        if suitability_key:
+            row[suitability_key] += 1
+        else:
+            row["suitability_unverified_units"] += 1
+
+        fitout_key = {
+            "complete": "fitout_complete_units",
+            "partial": "fitout_partial_units",
+            "incomplete": "fitout_incomplete_units",
+            "not_assessed": "fitout_not_assessed_units",
+        }.get(fitout_value)
+        if fitout_key:
+            row[fitout_key] += 1
+        else:
+            row["fitout_unverified_units"] += 1
+
+        if readiness_qualified:
+            row["readiness_qualified_units"] += 1
+        else:
+            row["readiness_not_qualified_units"] += 1
+        if provenance_verified:
+            row["readiness_provenance_verified_units"] += 1
+        else:
+            row["readiness_provenance_unverified_units"] += 1
+
+        # Only units passing all readiness gates, generated-canon provenance,
+        # area verification and the condition gate contribute to capacity.
+        if capacity_eligible:
+            row["readiness_capacity_eligible_units"] += 1
             for scenario, sqm_per_person in SQM_PER_PERSON.items():
                 row[scenario + "_capacity"] += int(area // sqm_per_person)
 
@@ -140,7 +204,12 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
     raw_property = PROPERTY_PATH.read_bytes() if PROPERTY_PATH.exists() else b""
     result = {
         "schema": "saltwater-bp03-occupancy-capacity-assessment/1.0",
-        "status": "ASSESSED_WITH_EVIDENCE_LIMITATIONS",
+        "status": (
+            "READINESS_QUALIFIED"
+            if totals["readiness_qualified_units"] == EXPECTED
+            and totals["readiness_provenance_verified_units"] == EXPECTED
+            else "READINESS_SHORTFALL"
+        ),
         "selected_unit_count": EXPECTED,
         "neighbourhood_count": len(neighbourhood_rows),
         "scenario_method": {
@@ -159,6 +228,11 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
             "fitout_unverified_units": totals["fitout_unverified_units"],
             "residential_allocation_unassigned_units": totals["residential_allocation_unassigned_units"],
             "availability_unverified_units": totals["availability_unverified_units"],
+            "readiness_qualified_units": totals["readiness_qualified_units"],
+            "readiness_shortfall_units": EXPECTED - totals["readiness_qualified_units"],
+            "readiness_provenance_unverified_units": totals["readiness_provenance_unverified_units"],
+            "readiness_capacity_eligible_units": totals["readiness_capacity_eligible_units"],
+            "capacity_excludes_units_failing_readiness_or_provenance": True,
             "actual_habitability": "UNVERIFIED",
             "actual_household_composition": "UNVERIFIED",
             "actual_occupancy": "UNVERIFIED",
