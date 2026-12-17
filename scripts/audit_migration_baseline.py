@@ -65,6 +65,7 @@ def audit(database_url: str) -> dict:
             by_version = {m.version: m for m in migrations}
             ledger = []
             recorded = set()
+            historical_alias_source_versions = set()
             for version, name, checksum, fingerprint in rows:
                 recorded.add(version)
                 source = by_version.get(version)
@@ -75,6 +76,9 @@ def audit(database_url: str) -> dict:
                     source_filename = historical["current_source"] + " (historical version-0102 alias)"
                     source_checksum = None
                     checksum_status = "HISTORICAL_ALIAS_CHECKSUM_MATCH"
+                    historical_alias_source_versions.add(
+                        int(historical["current_source"].split("/")[-1][:4])
+                    )
                 else:
                     source_filename = source.filename if source else None
                     checksum_status = (
@@ -90,10 +94,6 @@ def audit(database_url: str) -> dict:
                     "checksum_status": checksum_status,
                     "schema_fingerprint_sha256": _checksum(fingerprint),
                 })
-            historical_alias_source_versions = {
-                int(alias["current_source"].split("/")[-1][:4])
-                for alias in HISTORICAL_LEDGER_ALIASES.values()
-            }
             unledgered = []
             for migration in migrations:
                 if migration.version in historical_alias_source_versions:
