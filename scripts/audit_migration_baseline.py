@@ -15,6 +15,14 @@ import psycopg
 from scripts.migrate import discover, ledger_rows
 
 ROOT = Path(__file__).resolve().parents[1]
+HISTORICAL_LEDGER_ALIASES = {
+    102: {
+        "ledger_name": "0102_player_command_authorization_lookup",
+        "checksum_sha256": "cfd3fad84c3a5def430736427be8db07b56084be0e857232c84f3bf188abb288",
+        "current_source": "db/migrations/0111_player_command_authorization_lookup.sql",
+    }
+}
+
 CRITICAL_OBJECTS = {
     "0045": ["sw_runtime.schedule"],
     "0046": ["sw_runtime.event_work", "sw_runtime.event_work_attempt", "sw_runtime.event_work_prerequisite"],
@@ -62,16 +70,23 @@ def audit(database_url: str) -> dict:
                 source = by_version.get(version)
                 source_checksum = source.checksum if source else None
                 stored_checksum = _checksum(checksum)
+                historical = HISTORICAL_LEDGER_ALIASES.get(version)
+                if historical and name == historical["ledger_name"] and stored_checksum == historical["checksum_sha256"]:
+                    source_filename = historical["current_source"] + " (historical version-0102 alias)"
+                    checksum_status = "HISTORICAL_ALIAS_CHECKSUM_MATCH"
+                else:
+                    source_filename = source.filename if source else None
+                    checksum_status = (
+                        "EXACT_MATCH" if source_checksum and stored_checksum == source_checksum
+                        else "MISMATCH_OR_SOURCE_MISSING"
+                    )
                 ledger.append({
                     "version": version,
                     "ledger_name": name,
-                    "source_filename": source.filename if source else None,
+                    "source_filename": source_filename,
                     "stored_checksum_sha256": stored_checksum,
                     "source_checksum_sha256": source_checksum,
-                    "checksum_status": (
-                        "EXACT_MATCH" if source_checksum and stored_checksum == source_checksum
-                        else "MISMATCH_OR_SOURCE_MISSING"
-                    ),
+                    "checksum_status": checksum_status,
                     "schema_fingerprint_sha256": _checksum(fingerprint),
                 })
             unledgered = [
