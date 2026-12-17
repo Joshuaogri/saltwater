@@ -7,15 +7,10 @@ on:
         description: Successful BP02 operational-geography package workflow run ID
         required: true
         type: string
-  push:
+  workflow_run:
+    workflows: ["BP02 Operational Geography Package — PostgreSQL 18.7 Source Validation"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "runtime/bp03_resident_*.py"
-      - "runtime/opening_resident_dwelling_allocation.py"
-      - "db/proposals/0009_universal_name_registry.sql"
-      - "db/proposals/0010_bp03_population_qualification_union.sql"
-      - "db/proposals/0034_bp03_person_residence.sql"
-      - ".github/workflows/bp03-resident-materialisation.yml"
 
 permissions:
   contents: read
@@ -27,7 +22,7 @@ concurrency:
 
 jobs:
   bp03-resident-materialisation:
-    if: github.event_name == 'workflow_dispatch'
+    if: >-\n      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '') or\n      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success')
     name: Disposable PostgreSQL BP03 proof
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -88,7 +83,7 @@ jobs:
           name: bp02-operational-geography-v1-package
           path: build
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.bp02_run_id || '49615682470' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.bp02_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify downloaded BP02 package and manifest
@@ -207,11 +202,11 @@ jobs:
             echo "- Production Neon: not used"
             echo "- Vercel: not used"
             echo "- Scope: BP03 9,000 resident-to-dwelling and current permanent residence reconciliation"
-            echo "- BP02 source: verified artifact from run `${{ inputs.bp02_run_id }}`"
+            echo "- BP02 source: verified artifact from run `${{ github.event.workflow_run.id || inputs.bp02_run_id }}`"
             echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
           } >> "$GITHUB_STEP_SUMMARY"
   bp03-canonical-import:
-    if: github.event_name == 'push'
+    if: >-\n      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success') or\n      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '')
     name: Disposable PostgreSQL canonical 9,000-person importer
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -268,7 +263,7 @@ jobs:
           name: bp02-operational-geography-v1-package
           path: build
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.bp02_run_id || '49615682470' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.bp02_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify downloaded BP02 geography package
         run: |
