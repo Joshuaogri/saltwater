@@ -2,6 +2,8 @@
 -- Keeps permission evaluation in PostgreSQL and returns only grants matching
 -- the verified active session, current policy, action, resource and purpose.
 
+BEGIN;
+
 CREATE OR REPLACE FUNCTION sw_auth.matching_permission_grants(
   p_session_id uuid,
   p_action text,
@@ -48,3 +50,5 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) FROM PUBLIC;
+
+COMMIT;
