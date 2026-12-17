@@ -83,7 +83,11 @@ class PostgresBP16PlayerService:
         self._connect = connect
         self._kernel = kernel
         self._player_id = player_id
-        self._port = PostgresInvestigationPort(connect, location_validator=location_validator)
+        self._port = (
+            PostgresInvestigationPort(connect)
+            if location_validator is None else
+            PostgresInvestigationPort(connect, location_validator=location_validator)
+        )
         self._policy = access_policy or player_investigation_access_policy()
         self._specialist_workflow = specialist_workflow
 
