@@ -161,6 +161,10 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
         normalized_key text NOT NULL
       ) ON COMMIT DROP
     """)
+    conn.execute("""
+      CREATE INDEX bp03_candidate_name_stage_trgm_idx
+      ON bp03_candidate_name_stage USING gin(normalized_key sw_names.gin_trgm_ops)
+    """)
     with conn.cursor() as cur:
         cur.executemany("""
           INSERT INTO bp03_candidate_name_stage(display_name,normalized_key)
