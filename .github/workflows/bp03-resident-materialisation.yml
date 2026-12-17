@@ -98,6 +98,9 @@ jobs:
           print("package_sha256=" + manifest["package_sha256"])
           PY
 
+      - name: Validate all 9,000 BP04-to-BP02 address and parcel references
+        run: python -m runtime.bp03_resident_source_crosswalk --bp02-package build/bp02-operational-geography-v1.json.gz
+
       - name: Import BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
 
