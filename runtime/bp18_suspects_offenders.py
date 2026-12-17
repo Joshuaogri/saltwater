@@ -353,7 +353,8 @@ def _bp18_role_payload(role_record):
     }
 
 
-def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
+def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key,
+                       authorization_actor_ref=None):
     """Create a BP18 snapshot through BP38's injected record-store adapter."""
     payload = _bp18_role_payload(role_record)
     return store.create_record(
@@ -361,12 +362,14 @@ def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
         schema_version=1, payload=payload,
         references=(f"case:{role_record.case_id}", f"person:{role_record.person_ref}"),
         source_ref=f"source:{role_record.source_refs[0]}",
-        actor_ref=actor_ref, recorded_tick=tick, idempotency_key=idempotency_key,
+        actor_ref=actor_ref, authorization_actor_ref=authorization_actor_ref or actor_ref,
+        recorded_tick=tick, idempotency_key=idempotency_key,
     )
 
 
 def persist_role_correction_bp38(
-    role_record, *, record_id, store, actor_ref, tick, source_ref, reason, idempotency_key
+    role_record, *, record_id, store, actor_ref, tick, source_ref, reason, idempotency_key,
+    authorization_actor_ref=None,
 ):
     """Append a corrected BP18 role version without mutating its prior BP38 record."""
     _actor(actor_ref)
@@ -385,6 +388,7 @@ def persist_role_correction_bp38(
         references=(f"case:{role_record.case_id}", f"person:{role_record.person_ref}"),
         source_ref=source_ref,
         actor_ref=actor_ref,
+        authorization_actor_ref=authorization_actor_ref or actor_ref,
         recorded_tick=tick,
         reason=reason,
         idempotency_key=idempotency_key,
