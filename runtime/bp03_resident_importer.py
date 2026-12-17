@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -53,7 +52,7 @@ def load_sources() -> tuple[dict, dict, bytes, bytes]:
             raise ValueError(f"{row['allocation_ref']}: BP04/BP02 address identity hash mismatch")
         if row["bp02_parcel_source_id"] != stable_id("SWP", row["source_candidate_parcel_id"]):
             raise ValueError(f"{row['allocation_ref']}: BP04/BP02 parcel identity hash mismatch")
-    return candidates, allocation, candidate_bytes, CANDIDATE_PATH.read_bytes()
+    return candidates, allocation, candidate_bytes
 
 
 def stage_expected(conn, candidates: dict, allocation: dict) -> None:
@@ -143,8 +142,8 @@ def validate_runtime_and_capacity(conn) -> tuple[int, int]:
       SELECT state,player_present,world_tick
       FROM sw_runtime.state WHERE singleton=1
     """).fetchone()
-    if runtime is None or runtime[0] != 2 or runtime[1] is not True or runtime[2] != 0:
-        raise RuntimeError(f"opening import requires running, player-present, tick-zero world: {runtime!r}")
+    if runtime is None or runtime[0] != 2 or runtime[1] is not True:
+        raise RuntimeError(f"resident import requires a running, player-present world; it will not change runtime state: {runtime!r}")
     current = conn.execute("""
       SELECT living_included FROM sw_people.population_counter WHERE singleton=1
     """).fetchone()
@@ -153,7 +152,7 @@ def validate_runtime_and_capacity(conn) -> tuple[int, int]:
     before = int(current[0])
     if before + EXPECTED > 10000:
         raise RuntimeError(f"9,000 residents would exceed the 10,000 population cap: current={before}")
-    return before, before + EXPECTED
+    return before, before + EXPECTED, int(runtime[2])
 
 
 def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None]:
@@ -215,7 +214,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
         raise PermissionError("production requires both --allow-production and --confirm-production-import")
     if not production and expected_database != "saltwater_test":
         raise PermissionError("only saltwater_test is permitted without explicit production opt-in")
-    candidates, allocation, candidate_bytes, _ = load_sources()
+    candidates, allocation, candidate_bytes = load_sources()
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
@@ -225,7 +224,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise PermissionError(f"expected database {expected_database!r}, connected to {dbname!r}")
             stage_expected(conn, candidates, allocation)
             crosswalk = validate_database_crosswalk(conn, production)
-            before, projected = validate_runtime_and_capacity(conn)
+            before, projected, runtime_tick = validate_runtime_and_capacity(conn)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
             if people not in (0, EXPECTED) or residences not in (0, EXPECTED):
                 raise RuntimeError(f"partial prior import is unsafe: people={people}, residences={residences}")
@@ -242,6 +241,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "population_before": before,
                 "population_after": before + EXPECTED if people == 0 else before,
                 "population_cap": 10000,
+                "runtime_tick_preserved": runtime_tick,
             }
             if not apply:
                 return {**base, "status": "PREFLIGHT_PASS_NO_CANONICAL_WRITES"}
