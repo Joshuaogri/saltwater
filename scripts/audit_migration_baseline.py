@@ -84,9 +84,19 @@ def audit(database_url: str) -> dict:
             for version, names in CRITICAL_OBJECTS.items():
                 objects[version] = {}
                 for name in names:
-                    objects[version][name] = bool(conn.execute(
+                    present = conn.execute(
                         "SELECT to_regclass(%s) IS NOT NULL", (name,)
-                    ).fetchone()[0])
+                    ).fetchone()[0]
+                    if not present:
+                        schema, object_name = name.split(".", 1)
+                        present = conn.execute("""
+                          SELECT EXISTS(
+                            SELECT 1 FROM pg_proc p
+                            JOIN pg_namespace n ON n.oid=p.pronamespace
+                            WHERE n.nspname=%s AND p.proname=%s
+                          )
+                        """, (schema, object_name)).fetchone()[0]
+                    objects[version][name] = bool(present)
             counts = {}
             for key, relation in {
                 "people": "sw_people.person",
