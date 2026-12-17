@@ -48,6 +48,18 @@ def _exists(conn, assertion: str) -> bool:
         ).fetchone()[0]
     if kind == "index":
         return conn.execute("SELECT to_regclass(%s) IS NOT NULL", (name,)).fetchone()[0]
+    if kind == "trigger":
+        schema, table, trigger = name.split(".", 2)
+        return conn.execute(
+            """SELECT EXISTS (
+                 SELECT 1 FROM pg_trigger t
+                 JOIN pg_class c ON c.oid=t.tgrelid
+                 JOIN pg_namespace n ON n.oid=c.relnamespace
+                 WHERE n.nspname=%s AND c.relname=%s
+                   AND t.tgname=%s AND NOT t.tgisinternal
+               )""",
+            (schema, table, trigger),
+        ).fetchone()[0]
     if kind == "contract":
         # Contract rows require their migration-specific natural key and are
         # intentionally excluded from generic PostgreSQL object-name checks.
