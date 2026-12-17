@@ -12,6 +12,20 @@ from dataclasses import dataclass
 from typing import Iterable
 import json
 
+# These actions start canonical BP10 field activities; they do not complete them.
+POLICE_PATROL_ACTIVITY_TYPES = {
+    "Check assigned patrol beat": "general_patrol",
+    "Inspect a reported hotspot": "directed_patrol",
+    "Conduct a directed patrol": "directed_patrol",
+    "Respond to a priority call": "incident_response",
+    "Complete a welfare check": "welfare_check",
+    "Check a repeat-call address": "directed_patrol",
+    "Speak with a local business": "public_contact",
+    "Review a patrol handover": "general_patrol",
+    "Record a street-level concern": "public_contact",
+    "Request supervisory guidance": "assistance",
+}
+
 @dataclass(frozen=True, slots=True)
 class NPCActionExtensionDefinition:
     action_id: str
@@ -43,7 +57,7 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
                 # Other catalogue rows cannot report generic activity as domain completion.
                 implemented = (
                     (row["domain"] == "police_patrol"
-                     and base_action == "Conduct a directed patrol")
+                     and base_action in POLICE_PATROL_ACTIVITY_TYPES)
                     or
                     (row["domain"] == "police_response"
                      and base_action == "Acknowledge a dispatched incident")
@@ -87,8 +101,8 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
         domain_actions = tuple(item for item in items if item.domain == row["domain"])
         if len(domain_actions) != 100 or len({item.base_action for item in domain_actions}) != 10:
             raise ValueError(f"domain {row['domain']} must contain 100 actions and ten base operations")
-    if (sum(item.runtime_status == "implemented" for item in items) != 20
-            or sum(item.runtime_status == "not_implemented" for item in items) != 1980):
-        raise ValueError("only the 20 context variants with canonical BP10/BP11 owners may be active")
+    if (sum(item.runtime_status == "implemented" for item in items) != 110
+            or sum(item.runtime_status == "not_implemented" for item in items) != 1890):
+        raise ValueError("only the 100 BP10 patrol and 10 BP11 dispatch context variants with canonical owners may be active")
 
 validate_extension_catalogue()

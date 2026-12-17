@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from runtime.event_engine import HandlerReceipt
 from runtime.npc_action_extension_catalogue import (
-    NPC_ACTION_EXTENSIONS, NPCActionExtensionDefinition,
+    NPC_ACTION_EXTENSIONS, NPCActionExtensionDefinition, POLICE_PATROL_ACTIVITY_TYPES,
 )
 
 
@@ -214,9 +214,7 @@ class PostgresNPCActionPoliceResponseHandler:
 class PostgresNPCActionPolicePatrolHandler:
     """BP10 field-activity adapter for supported police-patrol action families."""
 
-    ACTIVITY_TYPES = {
-        "Conduct a directed patrol": "directed_patrol",
-    }
+    ACTIVITY_TYPES = POLICE_PATROL_ACTIVITY_TYPES
     DOMAIN_REQUIREMENT = "authorised_police_patrol_task_available"
     outcome_handler = "saltwater_police_patrol_outcome"
 

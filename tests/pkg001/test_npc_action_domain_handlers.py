@@ -6,7 +6,7 @@ from runtime.npc_action_domain_handlers import (
     NPCActionExtensionRouter, PostgresNPCActionPolicePatrolHandler,
     PostgresNPCActionPoliceResponseHandler,
 )
-from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS
+from runtime.npc_action_extension_catalogue import NPC_ACTION_EXTENSIONS, POLICE_PATROL_ACTIVITY_TYPES
 from runtime.npc_action_supervisor import NPCActionSubject
 
 
@@ -138,8 +138,9 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         subject = NPCActionSubject("person:12", "police_officer")
         self.assertTrue(handler.check(subject, 5, "authorised_police_patrol_task_available"))
         self.assertTrue(handler.check(subject, 5, "action:police_patrol:Conduct a directed patrol"))
-        self.assertFalse(handler.check(subject, 5, "action:police_patrol:Respond to a priority call"))
-        self.assertFalse(handler.check(subject, 5, "action:police_patrol:Review a patrol handover"))
+        self.assertTrue(handler.check(subject, 5, "action:police_patrol:Respond to a priority call"))
+        self.assertTrue(handler.check(subject, 5, "action:police_patrol:Review a patrol handover"))
+        self.assertEqual(set(handler.ACTIVITY_TYPES), set(POLICE_PATROL_ACTIVITY_TYPES))
         self.assertIn(("npc.act", "npc/simulation/patrol_input", "simulation_cycle"), authorised)
 
     def test_police_patrol_executor_starts_bp10_activity_through_canonical_writer(self):
@@ -171,3 +172,15 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_all_ten_patrol_action_families_have_real_bp10_activity_types():
+    assert len(POLICE_PATROL_ACTIVITY_TYPES) == 10
+    assert set(POLICE_PATROL_ACTIVITY_TYPES.values()) <= {
+        "incident_response", "general_patrol", "directed_patrol", "public_contact",
+        "welfare_check", "assistance",
+    }
+    active = [item for item in NPC_ACTION_EXTENSIONS
+              if item.domain == "police_patrol" and item.runtime_status == "implemented"]
+    assert len(active) == 100
+    assert {item.base_action for item in active} == set(POLICE_PATROL_ACTIVITY_TYPES)
