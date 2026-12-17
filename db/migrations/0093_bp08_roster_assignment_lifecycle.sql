@@ -27,7 +27,7 @@ BEGIN
       v_constraint_name
     );
   END IF;
-END
+END;
 $drop_assignment_uniqueness$;
 
 CREATE UNIQUE INDEX duty_roster_assignment_active_unique_idx
