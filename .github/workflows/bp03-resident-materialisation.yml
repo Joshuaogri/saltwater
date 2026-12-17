@@ -95,12 +95,29 @@ jobs:
           from pathlib import Path
           package = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
           manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
+          expected = {
+              "package_sha256": "ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10",
+              "source_hashes": {
+                  "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
+                  "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
+                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2f0f5fb5a5e",
+              },
+          }
           assert len(package) == manifest["compressed_bytes"]
-          assert hashlib.sha256(package).hexdigest() == manifest["package_sha256"]
+          assert hashlib.sha256(package).hexdigest() == manifest["package_sha256"] == expected["package_sha256"]
+          assert manifest["release_id"] == "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
+          assert manifest["gameplay_release_accepted"] is True
+          assert manifest["production_seed_approved"] is True
+          assert manifest["source_hashes"] == expected["source_hashes"]
           payload = json.loads(gzip.decompress(package))
+          assert payload["release_id"] == manifest["release_id"]
+          assert payload["source_hashes"] == expected["source_hashes"]
           assert payload["acceptance"]["overall_status"] == "PASS"
+          assert payload["gameplay_release_accepted"] is True
+          assert payload["production_seed_approved"] is True
           assert payload["database_write_performed"] is False
-          print("BP02 artifact checksum and acceptance manifest verified")
+          assert payload["neon_write_performed"] is False
+          print("Exact approved BP02 production-release fingerprint verified; no production write performed")
           print("compressed_bytes=" + str(len(package)))
           print("package_sha256=" + manifest["package_sha256"])
           PY
@@ -276,12 +293,29 @@ jobs:
           from pathlib import Path
           raw = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
           manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
+          expected = {
+              "package_sha256": "ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10",
+              "source_hashes": {
+                  "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
+                  "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
+                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2f0f5fb5a5e",
+              },
+          }
           assert len(raw) == manifest["compressed_bytes"]
-          assert hashlib.sha256(raw).hexdigest() == manifest["package_sha256"]
+          assert hashlib.sha256(raw).hexdigest() == manifest["package_sha256"] == expected["package_sha256"]
+          assert manifest["release_id"] == "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
+          assert manifest["gameplay_release_accepted"] is True
+          assert manifest["production_seed_approved"] is True
+          assert manifest["source_hashes"] == expected["source_hashes"]
           payload = json.loads(gzip.decompress(raw))
+          assert payload["release_id"] == manifest["release_id"]
+          assert payload["source_hashes"] == expected["source_hashes"]
           assert payload["acceptance"]["overall_status"] == "PASS"
+          assert payload["gameplay_release_accepted"] is True
+          assert payload["production_seed_approved"] is True
           assert payload["database_write_performed"] is False
-          print("Verified BP02 package SHA-256:", manifest["package_sha256"])
+          assert payload["neon_write_performed"] is False
+          print("Exact approved BP02 production-release fingerprint verified; no production write performed")
           PY
       - name: Validate all 9,000 BP04-to-BP02 references against the BP02 package
         run: |
