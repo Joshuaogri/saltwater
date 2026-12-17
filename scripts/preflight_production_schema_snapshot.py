@@ -60,8 +60,8 @@ def main() -> int:
         return 2
 
     header = content[:8192]
-    source_version = re.search(r"Dumped from database version ([^\\n]+)", header)
-    client_version = re.search(r"Dumped by pg_dump version ([^\\n]+)", header)
+    source_version = re.search(r"Dumped from database version ([^\n]+)", header)
+    client_version = re.search(r"Dumped by pg_dump version ([^\n]+)", header)
     report = {
         "report_version": 1,
         "captured_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -82,7 +82,7 @@ def main() -> int:
         "restore_and_catalog_comparison": "not_run",
         "production_changed": False,
     }
-    rendered = json.dumps(report, indent=2) + "\\n"
+    rendered = json.dumps(report, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
     print(rendered, end="")
