@@ -145,7 +145,12 @@ $$;
 -- Prefix fixture names so the disposable identity map cannot collide with
 -- canonical names already materialised by the operational geography package.
 UPDATE expected_geography_identity
-SET display_name = 'PKG001 ' || display_name;
+SET entity_code = 'PKG001-' || entity_code,
+    parent_entity_code = CASE
+      WHEN parent_entity_code = 'saltwater-city' THEN parent_entity_code
+      ELSE 'PKG001-' || parent_entity_code
+    END,
+    display_name = 'PKG001 ' || display_name;
 
 SELECT pg_database_size(current_database()) AS map_before_bytes \gset
 
