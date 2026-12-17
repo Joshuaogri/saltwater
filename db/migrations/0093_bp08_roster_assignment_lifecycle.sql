@@ -56,6 +56,7 @@ DECLARE
   v_event_type smallint;
   v_event_id bigint;
   v_authority_ok boolean;
+  v_expected_state text;
 BEGIN
   IF p_roster_assignment_id IS NULL OR p_actor_personnel_id IS NULL
      OR p_action NOT IN ('release','cancel')
@@ -70,8 +71,9 @@ BEGIN
   SELECT * INTO v_existing FROM sw_police.duty_roster_assignment
   WHERE closure_idempotency_key=p_idempotency_key;
   IF FOUND THEN
+    v_expected_state := CASE WHEN p_action='release' THEN 'released' ELSE 'cancelled' END;
     IF v_existing.roster_assignment_id<>p_roster_assignment_id
-       OR v_existing.assignment_state <> (CASE WHEN p_action='release' THEN 'released' ELSE 'cancelled' END)
+       OR v_existing.assignment_state<>v_expected_state
        OR v_existing.closed_by_personnel_id<>p_actor_personnel_id
        OR v_existing.authority_ref<>p_authority_ref
        OR v_existing.closure_reason<>p_reason
