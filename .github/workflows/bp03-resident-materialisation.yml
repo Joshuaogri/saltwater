@@ -22,7 +22,9 @@ concurrency:
 
 jobs:
   bp03-resident-materialisation:
-    if: >-\n      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '') or\n      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success')
+    if: >-
+      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '') or
+      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success')
     name: Disposable PostgreSQL BP03 proof
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -206,7 +208,9 @@ jobs:
             echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
           } >> "$GITHUB_STEP_SUMMARY"
   bp03-canonical-import:
-    if: >-\n      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success') or\n      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '')
+    if: >-
+      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success') or
+      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '')
     name: Disposable PostgreSQL canonical 9,000-person importer
     runs-on: ubuntu-latest
     timeout-minutes: 120
