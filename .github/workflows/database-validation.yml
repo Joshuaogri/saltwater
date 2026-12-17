@@ -53,7 +53,9 @@ jobs:
       - name: Capture global schema fingerprint components before BP02 setup
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
-        run: python scripts/migrate.py --fingerprint-components > /tmp/bp02-fingerprint-before.json
+        run: |
+          python scripts/migrate.py --fingerprint-components > /tmp/bp02-fingerprint-before.json
+          python scripts/migrate.py --fingerprint-column-rows > /tmp/bp02-columns-before.json
       - name: Apply BP02 operational geography independently in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
@@ -67,8 +69,19 @@ jobs:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
         run: |
           python scripts/migrate.py --fingerprint-components > /tmp/bp02-fingerprint-after.json
+          python scripts/migrate.py --fingerprint-column-rows > /tmp/bp02-columns-after.json
           python - <<'PY'
           import json
+          before_columns = json.load(open("/tmp/bp02-columns-before.json", encoding="utf-8"))
+          after_columns = json.load(open("/tmp/bp02-columns-after.json", encoding="utf-8"))
+          before_keys = {json.dumps(row, sort_keys=True, default=str) for row in before_columns}
+          after_keys = {json.dumps(row, sort_keys=True, default=str) for row in after_columns}
+          for row in after_columns:
+              if json.dumps(row, sort_keys=True, default=str) not in before_keys:
+                  print("ADDED_COLUMN_ROW " + json.dumps(row, sort_keys=True, default=str))
+          for row in before_columns:
+              if json.dumps(row, sort_keys=True, default=str) not in after_keys:
+                  print("REMOVED_COLUMN_ROW " + json.dumps(row, sort_keys=True, default=str))
           before = json.load(open("/tmp/bp02-fingerprint-before.json", encoding="utf-8"))
           after = json.load(open("/tmp/bp02-fingerprint-after.json", encoding="utf-8"))
           changed = []

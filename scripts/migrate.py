@@ -193,6 +193,11 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
     return catalogue
 
 
+def schema_fingerprint_column_rows(conn) -> list[list[object]]:
+    """Return exact global-fingerprint column rows for read-only drift diagnosis."""
+    return next(rows for label, rows in schema_fingerprint_catalogue(conn) if label == "columns")
+
+
 def schema_fingerprint_components(conn) -> dict[str, dict[str, object]]:
     """Return per-catalogue diagnostics without changing fingerprint semantics."""
     components = {}
@@ -346,13 +351,14 @@ def main() -> int:
     parser.add_argument("--through-version", type=int, help="apply only through this exact migration version; later migrations remain pending")
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report unapplied migrations without failing")
     parser.add_argument("--fingerprint-components", action="store_true", help="print read-only per-component schema fingerprint diagnostics")
+    parser.add_argument("--fingerprint-column-rows", action="store_true", help="print read-only exact column rows included in the global schema fingerprint")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
     if args.through_version is not None and not args.apply:
         parser.error("--through-version requires --apply")
-    if args.fingerprint_components and args.apply:
-        parser.error("--fingerprint-components is read-only and cannot be combined with --apply")
+    if (args.fingerprint_components or args.fingerprint_column_rows) and args.apply:
+        parser.error("fingerprint diagnostics are read-only and cannot be combined with --apply")
     migrations = discover(Path(args.migrations))
     if not migrations:
         parser.error("No migrations found")
@@ -360,6 +366,9 @@ def main() -> int:
         with psycopg.connect(args.database_url, autocommit=True) as conn:
             if args.fingerprint_components:
                 print(json.dumps(schema_fingerprint_components(conn), indent=2, sort_keys=True))
+                return 0
+            if args.fingerprint_column_rows:
+                print(json.dumps(schema_fingerprint_column_rows(conn), indent=2, sort_keys=True, default=str))
                 return 0
             if args.apply:
                 apply(conn, migrations, through_version=args.through_version)
