@@ -92,7 +92,7 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertNotIn("production_seed_approved is true", sql)
         self.assertIn("gameplay_release_accepted is true", sql)
         self.assertIn("record_counts->>'districts'='8'", sql)
-        self.assertIn("rtrim(package_sha256) ~ '^[0-9a-f]{64}
+        self.assertIn("rtrim(package_sha256) ~ '^[0-9a-f]{64}$'", sql)
         self.assertIn("expected %, got %", sql)
         self.assertIn("create function sw_runtime.resolve_bp02_location", sql)
         self.assertNotIn("on conflict (spatial_id,version_no) do nothing", sql)
