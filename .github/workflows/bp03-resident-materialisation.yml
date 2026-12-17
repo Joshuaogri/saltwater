@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: bp03-resident-materialisation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   bp03-resident-materialisation:
