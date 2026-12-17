@@ -22,10 +22,10 @@ EXPECTED = 9000
 # Gross/net floor area thresholds are explicit planning assumptions, not legal standards.
 SQM_PER_PERSON = {"conservative": 30.0, "planning": 25.0, "upper_illustrative": 20.0}
 FLOOR_AREA_FIELDS = (
-    "floor_area_sqm", "floor_area_m2", "floor_area", "net_floor_area_sqm",
+    "floor_area_m2", "floor_area_sqm", "floor_area", "net_floor_area_sqm",
     "gross_floor_area_sqm", "area_sqm", "area_m2", "floor_area_square_metres",
 )
-CONDITION_FIELDS = ("condition_status", "condition", "building_condition", "premises_condition")
+CONDITION_FIELDS = ("unit_condition", "condition_status", "condition", "building_condition", "premises_condition")
 AVAILABILITY_FIELDS = ("availability_status", "occupancy_status", "letting_status", "unit_status")
 
 
