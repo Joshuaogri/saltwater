@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   bp03-resident-materialisation:
+    if: github.event_name == 'workflow_dispatch'
     name: Disposable PostgreSQL BP03 proof
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -191,8 +192,8 @@ jobs:
             echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
           } >> "$GITHUB_STEP_SUMMARY"
   bp03-canonical-import:
+    if: github.event_name == 'push'
     name: Disposable PostgreSQL canonical 9,000-person importer
-    needs: bp03-resident-materialisation
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -264,7 +265,18 @@ jobs:
           assert payload["database_write_performed"] is False
           print("Verified BP02 package SHA-256:", manifest["package_sha256"])
           PY
-          python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+      - name: Validate all 9,000 BP04-to-BP02 references against the BP02 package
+        run: |
+          python -m runtime.bp03_resident_source_crosswalk --bp02-package build/bp02-operational-geography-v1.json.gz | tee /tmp/bp03-canonical-crosswalk.json
+          {
+            echo "## BP03 complete BP04-to-BP02 crosswalk"
+            echo
+            cat /tmp/bp03-canonical-crosswalk.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Import BP02 geography into disposable PostgreSQL
+        run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+
       - name: Open the disposable world at tick zero
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
