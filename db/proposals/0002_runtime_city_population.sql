@@ -11,9 +11,9 @@ BEGIN
   IF EXISTS (SELECT 1 FROM sw_core.simulation_event) THEN
     RAISE EXCEPTION 'PKG-001 precondition failed: simulation_event is not empty';
   END IF;
-  IF EXISTS (SELECT 1 FROM sw_core.event_type) THEN
-    RAISE EXCEPTION 'PKG-001 precondition failed: event_type is not empty';
-  END IF;
+  -- Existing event-type catalogue entries are preserved. Runtime event types
+  -- below are added with ON CONFLICT DO NOTHING; only event rows must be absent
+  -- because this proposal adds a NOT NULL world_tick column without a default.
 END
 $$;
 
