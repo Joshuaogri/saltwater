@@ -165,6 +165,15 @@ jobs:
             0080_bp10_field_activity_review_read_model.sql; do
             psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f "db/proposals/$proposal"
           done
+          # 0106 registers player grants against the active BP42 policy. The
+          # acceptance transaction deliberately rolls its own temporary policy
+          # back, so seed one stable policy in this disposable database only.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO sw_auth.policy_version(policy_version,description,active)
+          VALUES ('SW-AUTH-DISPOSABLE-BASELINE-1',
+                  'Disposable migration-chain acceptance policy; never production authority',
+                  true);
+          SQL
           python - <<'PY'
           import os
           import psycopg
