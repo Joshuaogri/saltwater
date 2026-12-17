@@ -19,7 +19,6 @@ PROPERTY_PATH = ROOT / "data/property/saltwater-property-world-v1.json.gz"
 OUTPUT_PATH = ROOT / "data/people/saltwater-opening-resident-dwelling-allocation-v1.json.gz"
 SUMMARY_PATH = ROOT / "data/people/saltwater-opening-resident-dwelling-allocation-v1-summary.json"
 TARGET_COUNT = 9000
-POPULATION_CAP = 10000
 TOTAL_OPENING_COUNT = 9500
 
 
@@ -102,6 +101,7 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
     units = _columnar_rows(property_document, "units")
 
     units_by_neighbourhood: dict[str, list[dict]] = defaultdict(list)
+    inventory_by_neighbourhood: dict[str, list[dict]] = defaultdict(list)
     for unit in units:
         if unit.get("unit_class") != "dwelling" or unit.get("canonical_status") != "active":
             continue
@@ -127,17 +127,24 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
         district_id = prop.get("district_id") or prop.get("source_district_id")
         if not neighbourhood_id or not district_id:
             raise ValueError(f"{unit['unit_id']}: property lacks administrative geography")
-        units_by_neighbourhood[str(neighbourhood_id)].append({
+        record = {
             "unit": unit, "property": prop, "address": address,
             "building": building, "premises": premise,
             "candidate_parcel_id": candidate_parcel_id,
             "district_id": str(district_id),
             "neighbourhood_id": str(neighbourhood_id),
-        })
+        }
+        inventory_by_neighbourhood[str(neighbourhood_id)].append(record)
+        if (
+            unit.get("availability_status") == "available"
+            and unit.get("suitability_state") == "suitable"
+            and unit.get("fitout_state") == "complete"
+        ):
+            units_by_neighbourhood[str(neighbourhood_id)].append(record)
 
-    if not units_by_neighbourhood:
+    if not inventory_by_neighbourhood:
         raise ValueError("no active household-eligible dwelling units were found")
-    for neighbourhood_id, rows in units_by_neighbourhood.items():
+    for neighbourhood_id, rows in inventory_by_neighbourhood.items():
         districts = {row["district_id"] for row in rows}
         if len(districts) != 1:
             raise ValueError(f"{neighbourhood_id}: dwelling inventory crosses district boundaries")
@@ -147,30 +154,49 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
             int(row["unit"].get("floor_order") or 0),
             str(row["unit"]["unit_id"]),
         ))
+        units_by_neighbourhood[neighbourhood_id].sort(key=lambda row: (
+            str(row["property"]["property_id"]),
+            str(row["building"]["building_id"]),
+            int(row["unit"].get("floor_order") or 0),
+            str(row["unit"]["unit_id"]),
+        ))
 
+    inventory_total = sum(len(rows) for rows in inventory_by_neighbourhood.values())
     eligible_total = sum(len(rows) for rows in units_by_neighbourhood.values())
     expected_inventory = property_document.get("metadata", {}).get("summary", {}).get(
         "household_eligible_dwelling_unit_count"
     )
-    if expected_inventory is not None and expected_inventory != eligible_total:
+    if expected_inventory is not None and expected_inventory != inventory_total:
         raise ValueError(
-            f"eligible dwelling count {eligible_total} does not match property manifest {expected_inventory}"
+            f"eligible dwelling count {inventory_total} does not match property manifest {expected_inventory}"
         )
     quotas = _allocation_quotas(units_by_neighbourhood, TARGET_COUNT)
     candidate_records = resident["records"]
     allocations = []
     candidate_index = 0
     neighbourhood_summary = []
-    for neighbourhood_id in sorted(units_by_neighbourhood):
-        rows = units_by_neighbourhood[neighbourhood_id]
-        quota = quotas[neighbourhood_id]
-        district_id = rows[0]["district_id"]
+    for neighbourhood_id in sorted(inventory_by_neighbourhood):
+        inventory_rows = inventory_by_neighbourhood[neighbourhood_id]
+        rows = units_by_neighbourhood.get(neighbourhood_id, [])
+        quota = quotas.get(neighbourhood_id, 0)
+        district_id = inventory_rows[0]["district_id"]
         neighbourhood_summary.append({
             "district_id": district_id,
             "neighbourhood_id": neighbourhood_id,
-            "eligible_dwelling_count": len(rows),
+            "eligible_dwelling_count": len(inventory_rows),
+            "readiness_qualified_dwelling_count": len(rows),
             "candidate_allocation_count": quota,
-            "unallocated_eligible_dwelling_count": len(rows) - quota,
+            "unallocated_eligible_dwelling_count": len(inventory_rows) - quota,
+            "unallocated_readiness_qualified_dwelling_count": len(rows) - quota,
+            "excluded_availability_count": sum(
+                row["unit"].get("availability_status") != "available" for row in inventory_rows
+            ),
+            "excluded_suitability_count": sum(
+                row["unit"].get("suitability_state") != "suitable" for row in inventory_rows
+            ),
+            "excluded_fitout_count": sum(
+                row["unit"].get("fitout_state") != "complete" for row in inventory_rows
+            ),
         })
         for selected in rows[:quota]:
             candidate = candidate_records[candidate_index]
@@ -196,7 +222,12 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
                 "source_candidate_parcel_id": str(candidate_parcel_id),
                 "bp02_parcel_source_id": _stable_id("SWP", str(candidate_parcel_id)),
                 "bp02_address_source_id": _stable_id("SWA", bp04_address_id),
-                "allocation_status": "CANDIDATE_DWELLING_MATCH_ONLY",
+                "availability_status": unit["availability_status"],
+                "suitability_state": unit["suitability_state"],
+                "fitout_state": unit["fitout_state"],
+                "readiness_source_ref": unit["readiness_source_ref"],
+                "readiness_evidence_class": unit["readiness_evidence_class"],
+                "allocation_status": "CANDIDATE_DWELLING_MATCH_ONLY_READINESS_QUALIFIED",
                 "person_id": None,
                 "residence_record_created": False,
                 "household_record_created": False,
@@ -212,12 +243,14 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
         "schema": "saltwater-opening-resident-dwelling-allocation/1.0",
         "dataset_id": "SW-OPENING-RESIDENT-DWELLING-ALLOCATION-V1",
         "allocation_version": 1,
-        "allocation_method": "largest-remainder proportional allocation by active eligible dwelling inventory per neighbourhood; stable lexical tie-break; stable unit ordering",
-        "allocation_policy": "one candidate per distinct active dwelling unit; multiple dwelling units may share a BP04 site address; no household composition, occupancy capacity, demographics or actual residence is inferred",
+        "allocation_method": "largest-remainder proportional allocation by readiness-qualified dwelling inventory per neighbourhood; stable lexical tie-break; stable unit ordering",
+        "allocation_policy": "one candidate per distinct active dwelling unit; only available, suitable and complete units qualify; multiple dwelling units may share a BP04 site address; no household composition, occupancy capacity, demographics or actual residence is inferred",
         "candidate_count": TARGET_COUNT,
-        "eligible_dwelling_count": eligible_total,
+        "eligible_dwelling_count": inventory_total,
+        "readiness_qualified_dwelling_count": eligible_total,
         "allocated_candidate_count": len(allocations),
-        "unallocated_eligible_dwelling_count": eligible_total - len(allocations),
+        "unallocated_eligible_dwelling_count": inventory_total - len(allocations),
+        "unallocated_readiness_qualified_dwelling_count": eligible_total - len(allocations),
         "neighbourhood_count": len(neighbourhood_summary),
         "neighbourhood_allocation": neighbourhood_summary,
         "source_datasets": {
@@ -236,8 +269,9 @@ def build_opening_resident_dwelling_allocation() -> dict[str, Any]:
             "civilian_usual_residents_target": TARGET_COUNT,
             "active_police_service_people_target": 500,
             "distinct_opening_people_target": TOTAL_OPENING_COUNT,
-            "hard_population_cap": POPULATION_CAP,
-            "unused_opening_headroom": POPULATION_CAP - TOTAL_OPENING_COUNT,
+            "hard_population_cap": None,
+            "unused_opening_headroom": None,
+            "population_limit": None,
         },
         "materialisation_status": "CANDIDATE_DWELLING_MATCHES_ONLY_NO_CANONICAL_PERSON_RESIDENCE_OR_HOUSEHOLD_ROWS",
         "occupancy_capacity_status": "NOT_ASSESSED",
@@ -263,8 +297,10 @@ def write_opening_resident_dwelling_allocation() -> dict[str, Any]:
         "manifest_sha256": payload["manifest_sha256"],
         "candidate_count": payload["candidate_count"],
         "eligible_dwelling_count": payload["eligible_dwelling_count"],
+        "readiness_qualified_dwelling_count": payload["readiness_qualified_dwelling_count"],
         "allocated_candidate_count": payload["allocated_candidate_count"],
         "unallocated_eligible_dwelling_count": payload["unallocated_eligible_dwelling_count"],
+        "unallocated_readiness_qualified_dwelling_count": payload["unallocated_readiness_qualified_dwelling_count"],
         "neighbourhood_count": payload["neighbourhood_count"],
         "materialisation_status": payload["materialisation_status"],
         "occupancy_capacity_status": payload["occupancy_capacity_status"],
