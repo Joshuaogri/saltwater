@@ -146,7 +146,7 @@ def schema_fingerprint(conn) -> str:
             FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND p.prokind IN ('f','p')
               AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location'
-                       AND pg_get_function_identity_arguments(p.oid)='p_location_ref text')
+                       AND p.proargtypes='25'::oidvector)
             ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
         """),
         ( "triggers", """
