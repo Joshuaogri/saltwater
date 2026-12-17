@@ -187,18 +187,18 @@ BEGIN
     'Fictional police call for BP08 call-to-response acceptance.',
     'test:bp08-call-taker','BP08-CALL-RESPONSE-CREATE-001',
     NULL,'anonymous','unclassified',3::smallint,'moderate',
-    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+    'Central General Hospital, Civic Core','bp02:bp02_node:SWN-01-02','raw','high',NULL
   );
   v_tick := (SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
-  IF NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-004')
-     OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-005')
+  IF NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='bp02:bp02_node:SWN-01-01')
+     OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='bp02:bp02_node:SWN-01-02')
      OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SWR-H10')
      OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SWR-H15')
      OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_source_link
                    WHERE incident_id=v_incident_id AND source_type='police_call'
                      AND source_record_id='BP08-CALL-RESPONSE-001')
      OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_location
-                   WHERE incident_id=v_incident_id AND location_ref='SW-POI-005') THEN
+                   WHERE incident_id=v_incident_id AND location_ref='bp02:bp02_node:SWN-01-02') THEN
     RAISE EXCEPTION 'BP08 call source or canonical geography linkage failed';
   END IF;
   -- The deployment writer accepts only an assessed incident. Advance the
@@ -503,7 +503,7 @@ BEGIN
     unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
   ) VALUES (
     v_unit_id,'available',v_tick,v_source_event_id,'test:bp10-patrol-readiness',
-    'Disposable integrated Patrol readiness fixture','SW-POI-004',
+    'Disposable integrated Patrol readiness fixture','bp02:bp02_node:SWN-01-01',
     'BP10:POSITIVE-PATROL:AVAILABLE'
   );
   IF NOT EXISTS (
@@ -528,7 +528,7 @@ BEGIN
   ) VALUES (
     v_deployment_id,v_unit_id,'incident',
     (SELECT incident_ref FROM sw_incident.incident WHERE incident_id=v_incident_id),
-    'SW-POI-005','Fictional BP10 field response','bp10-test-authority',
+    'bp02:bp02_node:SWN-01-02','Fictional BP10 field response','bp10-test-authority',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
     'active',3,v_source_event_id,'BP10-ACCEPTANCE-DEPLOYMENT-001',
     'test:bp10:deployment'
@@ -564,7 +564,7 @@ BEGIN
   BEGIN
     PERFORM * FROM sw_police.start_field_activity(
       gen_random_uuid(),v_deployment_id,'incident_response','officer-person:999999',
-      'SW-POI-004','Unauthorised crew member departure',
+      'bp02:bp02_node:SWN-01-01','Unauthorised crew member departure',
       'test:bp10:non-crew','BP10-ACCEPTANCE-NON-CREW-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
     );
@@ -581,14 +581,14 @@ BEGIN
   SELECT event_id INTO v_start_event_id
   FROM sw_police.start_field_activity(
     v_activity_id,v_deployment_id,'incident_response',v_actor_ref,
-    'SW-POI-004','Begin response movement',
+    'bp02:bp02_node:SWN-01-01','Begin response movement',
     'test:bp10:departure','BP10-ACCEPTANCE-START-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT event_id INTO v_start_replay_id
   FROM sw_police.start_field_activity(
     v_activity_id,v_deployment_id,'incident_response',v_actor_ref,
-    'SW-POI-004','Begin response movement',
+    'bp02:bp02_node:SWN-01-01','Begin response movement',
     'test:bp10:departure','BP10-ACCEPTANCE-START-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
@@ -649,14 +649,14 @@ BEGIN
 
   SELECT movement_event_id INTO v_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SW-POI-004','SWR-H10',v_actor_ref,
+    v_activity_id,'bp02:bp02_node:SWN-01-01','SWR-H10',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT movement_event_id INTO v_movement_replay_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SW-POI-004','SWR-H10',v_actor_ref,
+    v_activity_id,'bp02:bp02_node:SWN-01-01','SWR-H10',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -667,7 +667,7 @@ BEGIN
 
   BEGIN
     PERFORM * FROM sw_police.record_field_activity_movement(
-      v_activity_id,'SW-POI-004','SWR-H15',v_actor_ref,
+      v_activity_id,'bp02:bp02_node:SWN-01-01','SWR-H15',v_actor_ref,
       'Invalid movement origin','test:bp10:movement:bad-origin',
       'BP10-ACCEPTANCE-MOVEMENT-BAD-ORIGIN-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -1325,11 +1325,11 @@ BEGIN
   IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'RESOLVED'
      OR (SELECT count(*) FROM sw_incident.incident_event
          WHERE incident_id=v_incident_id AND event_kind='state_changed')<7
-     OR (SELECT location_ref FROM sw_incident.incident_location WHERE incident_id=v_incident_id AND location_role='primary')<>'SW-POI-005'
+     OR (SELECT location_ref FROM sw_incident.incident_location WHERE incident_id=v_incident_id AND location_role='primary')<>'bp02:bp02_node:SWN-01-02'
      OR (SELECT location_ref FROM sw_police.unit_deployment
-         WHERE deployment_id=v_second_deployment_id)<>'SW-POI-005'
+         WHERE deployment_id=v_second_deployment_id)<>'bp02:bp02_node:SWN-01-02'
      OR (SELECT location_ref FROM sw_police.unit_status_event
-         WHERE unit_id=v_unit_id AND source_ref='BP10:POSITIVE-PATROL:AVAILABLE')<>'SW-POI-004'
+         WHERE unit_id=v_unit_id AND source_ref='BP10:POSITIVE-PATROL:AVAILABLE')<>'bp02:bp02_node:SWN-01-01'
      OR (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_second_deployment_id)<>'completed'
      OR v_unit_status<>'available'
@@ -1352,7 +1352,7 @@ BEGIN
     'Fictional call for BP11 refusal and replacement acceptance.',
     'test:bp11:refusal-call-taker','BP11-REFUSAL-INCIDENT-CREATE-001',
     NULL,'anonymous','unclassified',2::smallint,'moderate',
-    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+    'Central General Hospital, Civic Core','bp02:bp02_node:SWN-01-02','raw','high',NULL
   );
   PERFORM sw_incident.transition_incident(
     v_refusal_incident_id,'AWAITING_TRIAGE','test:bp11','test-authority',
@@ -1412,7 +1412,7 @@ BEGIN
     'Fictional call for two-sided BP10 shift handover acceptance.',
     'test:bp10:handover-call-taker','BP10-HANDOVER-INCIDENT-CREATE-001',
     NULL,'anonymous','unclassified',3::smallint,'moderate',
-    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+    'Central General Hospital, Civic Core','bp02:bp02_node:SWN-01-02','raw','high',NULL
   );
   PERFORM sw_incident.transition_incident(
     v_handover_incident_id,'AWAITING_TRIAGE','test:bp10','test-authority',
