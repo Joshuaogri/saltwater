@@ -83,14 +83,11 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertNotIn("a.record->>'parcel_id'", sql)
         for forbidden in ("sw_ops.schema_migration", "sw_property.", "sw_people."):
             self.assertNotIn(forbidden, sql)
-        # BP02 reuses the established SW-UNS reservation writer for real named
-        # geography, but does not own or mutate the registry schema itself.
-        self.assertIn("create or replace function sw_names.sync_geography_name()", sql)
-        self.assertIn("perform sw_names.reserve_name(", sql)
-        self.assertNotIn("create table sw_names.", sql)
-        self.assertIn("new.name ~ '^sw[a-z]-'", sql)
-        self.assertIn("sw_names.actor_ref", sql)
-        self.assertIn("sw_names.reason", sql)
+        # The independent BP02 bridge owns only its identity crosswalk.
+        # Global migration 0056 owns canonical versions and SW-UNS synchronization.
+        self.assertNotIn("sw_names.", sql)
+        self.assertNotIn("insert into sw_geo.version", sql)
+        self.assertIn("global migration 0056", sql)
         # The identity crosswalk does not import geography; seed approval is not its gate.
         self.assertNotIn("production_seed_approved is true", sql)
         self.assertIn("gameplay_release_accepted is true", sql)
@@ -98,8 +95,8 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertIn("rtrim(package_sha256) ~", sql)
         self.assertIn("0-9a-f", sql)
         self.assertIn("expected %, got %", sql)
-        self.assertIn("on conflict (spatial_id,version_no) do nothing", sql)
-        self.assertIn("v.parent_id is distinct from coalesce(parent_map.spatial_id,city.spatial_id)", sql)
+        self.assertIn("create function sw_runtime.resolve_bp02_location", sql)
+        self.assertNotIn("on conflict (spatial_id,version_no) do nothing", sql)
 
     def test_runtime_bridge_uses_existing_bp02_identity_kinds(self):
         sql = self.runtime_bridge

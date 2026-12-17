@@ -88,6 +88,8 @@ class MigrationDiscoveryTests(unittest.TestCase):
         joined = "\\n".join(conn.statements)
         self.assertIn("c.relname='bp02_identity_map'", joined)
         self.assertIn("p.proname='resolve_bp02_location'", joined)
+        self.assertIn("p.proargtypes='25'::oidvector", joined)
+        self.assertNotIn("pg_get_function_identity_arguments(p.oid)='p_location_ref text'", joined)
         self.assertIn("schemaname='sw_runtime' AND tablename='bp02_identity_map'", joined)
         self.assertNotIn("n.nspname <> 'sw_runtime'", joined)
         self.assertIn("n.nspname='sw_runtime'", joined)
