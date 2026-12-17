@@ -7,6 +7,15 @@ on:
         description: Successful BP02 operational-geography package workflow run ID
         required: true
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp03_resident_*.py"
+      - "runtime/opening_resident_dwelling_allocation.py"
+      - "db/proposals/0009_universal_name_registry.sql"
+      - "db/proposals/0010_bp03_population_qualification_union.sql"
+      - "db/proposals/0034_bp03_person_residence.sql"
+      - ".github/workflows/bp03-resident-materialisation.yml"
 
 permissions:
   contents: read
@@ -78,7 +87,7 @@ jobs:
           name: bp02-operational-geography-v1-package
           path: build
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.bp02_run_id }}
+          run-id: ${{ inputs.bp02_run_id || '49615682470' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify downloaded BP02 package and manifest
@@ -174,4 +183,120 @@ jobs:
             echo "- Scope: BP03 9,000 resident-to-dwelling and current permanent residence reconciliation"
             echo "- BP02 source: verified artifact from run `${{ inputs.bp02_run_id }}`"
             echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
+          } >> "$GITHUB_STEP_SUMMARY"
+  bp03-canonical-import:
+    name: Disposable PostgreSQL canonical 9,000-person importer
+    needs: bp03-resident-materialisation
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: saltwater_test
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated database dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+      - name: Apply disposable identity, runtime, BP02 and BP03 foundations
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
+      - name: Download the accepted BP02 geography package
+        uses: actions/download-artifact@v4
+        with:
+          name: bp02-operational-geography-v1-package
+          path: build
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.bp02_run_id || '49615682470' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify and import BP02 geography into disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json
+          from pathlib import Path
+          raw = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
+          manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
+          assert len(raw) == manifest["compressed_bytes"]
+          assert hashlib.sha256(raw).hexdigest() == manifest["package_sha256"]
+          payload = json.loads(gzip.decompress(raw))
+          assert payload["acceptance"]["overall_status"] == "PASS"
+          assert payload["database_write_performed"] is False
+          print("Verified BP02 package SHA-256:", manifest["package_sha256"])
+          PY
+          python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+      - name: Open the disposable world at tick zero
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE sw_runtime.state
+          SET state=1
+          WHERE singleton=1 AND state=0 AND bootstrap_open=true
+            AND player_present=false AND world_tick=0;
+          UPDATE sw_runtime.state
+          SET state=2,player_present=true,bootstrap_open=false
+          WHERE singleton=1 AND state=1 AND bootstrap_open=true
+            AND player_present=false AND world_tick=0;
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM sw_runtime.state
+              WHERE singleton=1 AND state=2 AND player_present
+                AND NOT bootstrap_open AND world_tick=0
+            ) THEN
+              RAISE EXCEPTION 'disposable world did not reach running tick-zero state';
+            END IF;
+          END $$;
+          SQL
+      - name: Run read-only BP03 production-importer preflight
+        run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
+      - name: Import exactly 9,000 canonical people and current residences
+        run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
+      - name: Replay the exact 9,000-person import without duplication
+        run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
+      - name: Record canonical importer acceptance
+        if: always()
+        run: |
+          {
+            echo "## BP03 canonical 9,000-person importer"
+            echo
+            echo "- Database: disposable PostgreSQL saltwater_test"
+            echo "- Production Neon: not used"
+            echo "- Vercel: not used"
+            echo "- Production is gated by two explicit flags and an approved BP02 production release"
+            echo "- Source candidate authority flags remain unchanged"
+            echo "- First import and exact replay must both pass"
           } >> "$GITHUB_STEP_SUMMARY"
