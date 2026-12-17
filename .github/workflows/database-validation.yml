@@ -102,10 +102,29 @@ jobs:
           python -m runtime.bp02_operational_geography_package
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
-      - name: Apply PKG-001 runtime foundation before dependent BP03 migrations (disposable PostgreSQL only)
+      - name: Verify existing PKG-001 runtime foundation before dependent BP03 migrations
         env:
           PGPASSWORD: test-only-password
-        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0002_runtime_city_population.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c "
+            DO \$\$
+            BEGIN
+              IF to_regclass('sw_runtime.state') IS NULL
+                 OR to_regclass('sw_geo.entity') IS NULL
+                 OR to_regclass('sw_geo.version') IS NULL
+                 OR to_regclass('sw_people.person') IS NULL
+                 OR to_regclass('sw_people.residence') IS NULL THEN
+                RAISE EXCEPTION 'PKG-001 migration 0041 runtime/geography/population foundation is incomplete';
+              END IF;
+              IF (SELECT count(*) FROM sw_runtime.state WHERE singleton=1) <> 1 THEN
+                RAISE EXCEPTION 'PKG-001 runtime singleton missing or duplicated';
+              END IF;
+              IF EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (state<>0 OR world_tick<>0)) THEN
+                RAISE EXCEPTION 'PKG-001 disposable runtime must remain stopped at tick zero';
+              END IF;
+            END
+            \$\$;
+          "
       - name: Diagnose per-component fingerprint changes after BP02 setup
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
