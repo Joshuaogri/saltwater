@@ -2,7 +2,7 @@
 -- to be recorded while the game world is not running.
 BEGIN;
 
-CREATE FUNCTION sw_runtime.guard_event_insert() RETURNS trigger
+CREATE OR REPLACE FUNCTION sw_runtime.guard_event_insert() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   runtime_state smallint;
