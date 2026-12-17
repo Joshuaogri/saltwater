@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.migrate import discover, select_migrations, unwrap_transaction
+from scripts.migrate import discover, schema_fingerprint, select_migrations, unwrap_transaction
 
 
 class MigrationDiscoveryTests(unittest.TestCase):
@@ -62,6 +62,35 @@ class MigrationDiscoveryTests(unittest.TestCase):
             (root / "first.sql").write_text("BEGIN; SELECT 1; COMMIT;")
             with self.assertRaisesRegex(ValueError, "Invalid migration filename"):
                 discover(root)
+
+
+    def test_schema_fingerprint_excludes_only_bp02_owned_runtime_objects(self):
+        class Cursor:
+            def __init__(self, statements):
+                self.statements = statements
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def execute(self, sql):
+                self.statements.append(sql)
+            def fetchall(self):
+                return []
+
+        class Connection:
+            def __init__(self):
+                self.statements = []
+            def cursor(self):
+                return Cursor(self.statements)
+
+        conn = Connection()
+        schema_fingerprint(conn)
+        joined = "\\n".join(conn.statements)
+        self.assertIn("c.relname='bp02_identity_map'", joined)
+        self.assertIn("p.proname='resolve_bp02_location'", joined)
+        self.assertIn("schemaname='sw_runtime' AND tablename='bp02_identity_map'", joined)
+        self.assertNotIn("n.nspname <> 'sw_runtime'", joined)
+        self.assertIn("n.nspname='sw_runtime'", joined)
 
     def test_unwraps_outer_transaction_only(self):
         source = "-- header\nBEGIN;\nSELECT 1;\nCOMMIT;\n"

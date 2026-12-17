@@ -105,6 +105,7 @@ def schema_fingerprint(conn) -> str:
                    COALESCE(pg_get_viewdef(c.oid, true), '')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+              AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
               AND c.relkind IN ('r','p','v','m','S')
             ORDER BY n.nspname,c.relname
         """),
@@ -118,6 +119,7 @@ def schema_fingerprint(conn) -> str:
             JOIN pg_namespace n ON n.oid=c.relnamespace
             LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+              AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
               AND a.attnum>0 AND NOT a.attisdropped
             ORDER BY n.nspname,c.relname,a.attnum
         """),
@@ -128,12 +130,14 @@ def schema_fingerprint(conn) -> str:
             JOIN pg_class c ON c.oid=con.conrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+              AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
             ORDER BY n.nspname,c.relname,con.conname
         """),
         ( "indexes", """
             SELECT schemaname,tablename,indexname,indexdef
             FROM pg_indexes
             WHERE left(schemaname,3)='sw_' AND schemaname <> 'sw_geo'
+              AND NOT (schemaname='sw_runtime' AND tablename='bp02_identity_map')
             ORDER BY schemaname,tablename,indexname
         """),
         ( "routines", """
@@ -141,6 +145,8 @@ def schema_fingerprint(conn) -> str:
                    p.prokind,COALESCE(p.proacl::text,''),pg_get_functiondef(p.oid)
             FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND p.prokind IN ('f','p')
+              AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location'
+                       AND pg_get_function_identity_arguments(p.oid)='p_location_ref text')
             ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
         """),
         ( "triggers", """
@@ -149,12 +155,14 @@ def schema_fingerprint(conn) -> str:
             JOIN pg_class c ON c.oid=t.tgrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND NOT t.tgisinternal
+              AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
             ORDER BY n.nspname,c.relname,t.tgname
         """),
         ( "policies", """
             SELECT schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
             FROM pg_policies
             WHERE left(schemaname,3)='sw_' AND schemaname <> 'sw_geo'
+              AND NOT (schemaname='sw_runtime' AND tablename='bp02_identity_map')
             ORDER BY schemaname,tablename,policyname
         """),
     ]

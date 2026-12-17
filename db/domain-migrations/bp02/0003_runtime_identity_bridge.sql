@@ -151,6 +151,75 @@ BEGIN
 END
 $map_check$;
 
+
+-- Install the canonical SW-UNS-aware geography synchronizer before this
+-- domain migration creates its initial version rows. Technical SWN/SWS IDs
+-- are identities, not proper names; real district/neighbourhood/road names
+-- still pass through duplicate reservation and provenance checks.
+CREATE OR REPLACE FUNCTION sw_names.sync_geography_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $geo_name$
+DECLARE
+  v_prior sw_geo.version%ROWTYPE;
+  v_actor text;
+  v_reason text;
+  v_source text;
+  v_old_id bigint;
+  v_conflict text;
+BEGIN
+  -- Structured addresses and technical parcel/node/segment/access-point IDs are
+  -- stable identities or address labels, not globally reserved proper names.
+  -- SW-UNS reservations apply to named districts, neighbourhoods and roads.
+  IF NEW.name ~ '^SW[A-Z]-'
+     OR NEW.source_ref LIKE 'BP02:bp02_parcel:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_node:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_segment:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_access_point:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_address:%' THEN
+    RETURN NEW;
+  END IF;
+  v_actor:=NULLIF(current_setting('sw_names.actor_ref',true),'');
+  v_reason:=NULLIF(current_setting('sw_names.reason',true),'');
+  v_source:=COALESCE(NEW.source_ref,NULLIF(current_setting('sw_names.source_ref',true),''),
+    'geography-version:'||NEW.spatial_id::text);
+  IF v_actor IS NULL OR v_reason IS NULL THEN
+    RAISE EXCEPTION 'geography name synchronization requires actor and reason context';
+  END IF;
+  SELECT * INTO v_prior FROM sw_geo.version
+  WHERE spatial_id=NEW.spatial_id AND version_no<NEW.version_no
+  ORDER BY version_no DESC LIMIT 1;
+  PERFORM pg_advisory_xact_lock(725101001::bigint);
+  PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
+  SELECT r.display_name INTO v_conflict
+  FROM sw_names.name_reservation r
+  WHERE r.normalized_key<>sw_names.normalize_name(NEW.name)
+    AND r.normalized_key % sw_names.normalize_name(NEW.name)
+  LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'BP02 named geography % (source %) is a near-duplicate of registered name %; review required',
+      NEW.name,NEW.source_ref,v_conflict;
+  END IF;
+  PERFORM sw_names.reserve_name('GEOGRAPHY',NEW.spatial_id,'canonical',NEW.name,
+    v_source,v_actor,v_reason,NEW.effective_from_tick,NULL);
+  IF v_prior.spatial_id IS NOT NULL
+     AND sw_names.normalize_name(v_prior.name)<>sw_names.normalize_name(NEW.name) THEN
+    SELECT reservation_id INTO v_old_id FROM sw_names.name_reservation
+    WHERE entity_type='GEOGRAPHY' AND entity_id=NEW.spatial_id
+      AND normalized_key=sw_names.normalize_name(v_prior.name)
+      AND name_form='canonical';
+    IF v_old_id IS NOT NULL AND sw_names.latest_status(v_old_id)='active' THEN
+      PERFORM sw_names.change_status(v_old_id,'superseded',NEW.effective_from_tick,
+        v_source,v_actor,v_reason);
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$geo_name$;
+
+SELECT set_config('sw_names.actor_ref','migration:BP02-0003',true);
+SELECT set_config('sw_names.reason','BP02 runtime identity bridge',true);
+SELECT set_config('sw_names.source_ref','BP02:0003:identity-bridge',true);
+
 INSERT INTO sw_geo.version(
   spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
 )
