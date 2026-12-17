@@ -46,6 +46,7 @@ on:
       - "tests/pkg001/test_postgres_officer_application_integration.py"
       - "tests/pkg001/bp42_delegated_authority_acceptance.sql"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
+      - "tests/pkg001/geography_identity_map_acceptance.sql"
       - "db/proposals/0061_bp30_governance_authority_records.sql"
       - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "tests/pkg001/bp30_governance_authority_recovery_acceptance.sql"
