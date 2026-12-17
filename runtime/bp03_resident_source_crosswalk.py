@@ -104,6 +104,11 @@ def validate_crosswalk(package_path: Path) -> dict[str, Any]:
 
     if (len(seen_allocations), len(seen_candidates), len(seen_units)) != (EXPECTED, EXPECTED, EXPECTED):
         raise ValueError("BP03 allocation uniqueness/count reconciliation failed")
+    address_parcel_pairs = "\\n".join(
+        f"{address_id}|{addresses[address_id]['parcel_id']}"
+        for address_id in sorted(addresses)
+    )
+    parcel_ids = "\\n".join(sorted(parcels))
     return {
         "status": "PASS",
         "release_id": RELEASE_ID,
@@ -116,6 +121,8 @@ def validate_crosswalk(package_path: Path) -> dict[str, Any]:
         "bp04_property_world_sha256": source_hash,
         "allocation_manifest_sha256": allocation["manifest_sha256"],
         "bp02_package_sha256": hashlib.sha256(compressed).hexdigest(),
+        "bp02_address_parcel_map_sha256": hashlib.sha256(address_parcel_pairs.encode("utf-8")).hexdigest(),
+        "bp02_parcel_id_set_sha256": hashlib.sha256(parcel_ids.encode("utf-8")).hexdigest(),
         "database_write_performed": False,
     }
 
