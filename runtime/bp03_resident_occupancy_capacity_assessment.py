@@ -27,6 +27,9 @@ FLOOR_AREA_FIELDS = (
 )
 CONDITION_FIELDS = ("unit_condition", "condition_status", "condition", "building_condition", "premises_condition")
 AVAILABILITY_FIELDS = ("availability_status", "occupancy_status", "letting_status", "unit_status")
+SUITABILITY_FIELDS = ("suitability_state", "occupancy_suitability")
+FITOUT_FIELDS = ("fitout_state", "fitout_standard")
+ALLOCATION_STATE_FIELDS = ("occupancy_state",)
 
 
 def _first_value(rows: list[dict[str, Any]], fields: tuple[str, ...]) -> Any:
@@ -76,7 +79,7 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
     groups: dict[str, dict] = defaultdict(lambda: {
         "selected_units": 0, "floor_area_verified_units": 0,
         "missing_floor_area_units": 0, "unsuitable_condition_units": 0,
-        "condition_unverified_units": 0, "availability_verified_units": 0,
+        "condition_unverified_units": 0, "suitability_unverified_units": 0, "fitout_unverified_units": 0, "residential_allocation_unassigned_units": 0, "availability_verified_units": 0,
         "availability_unverified_units": 0, "conservative_capacity": 0,
         "planning_capacity": 0, "upper_illustrative_capacity": 0,
     })
@@ -95,6 +98,9 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
         area = _number(_first_value(evidence_rows, FLOOR_AREA_FIELDS))
         condition = _first_value(evidence_rows, CONDITION_FIELDS)
         availability = _first_value(evidence_rows, AVAILABILITY_FIELDS)
+        suitability = _first_value(evidence_rows, SUITABILITY_FIELDS)
+        fitout = _first_value(evidence_rows, FITOUT_FIELDS)
+        allocation_state = _first_value(evidence_rows, ALLOCATION_STATE_FIELDS)
         unsuitable = _is_unsuitable(condition)
         neighbourhood = str(selected["neighbourhood_id"])
         row = groups[neighbourhood]
@@ -107,6 +113,12 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
             row["condition_unverified_units"] += 1
         elif unsuitable:
             row["unsuitable_condition_units"] += 1
+        if suitability is None or str(suitability).strip().lower() in {"unknown", "unassessed", "not_assessed"}:
+            row["suitability_unverified_units"] += 1
+        if fitout is None or str(fitout).strip().lower() in {"unknown", "unassessed", "not_assessed"}:
+            row["fitout_unverified_units"] += 1
+        if allocation_state is not None and str(allocation_state).strip().lower() in {"unassigned", "residential_allocation_unassigned"}:
+            row["residential_allocation_unassigned_units"] += 1
         if availability is None:
             row["availability_unverified_units"] += 1
         else:
@@ -143,7 +155,11 @@ def assess(property_document: dict, allocation: dict) -> dict[str, Any]:
             "missing_floor_area_units": totals["missing_floor_area_units"],
             "unsuitable_condition_units": totals["unsuitable_condition_units"],
             "condition_unverified_units": totals["condition_unverified_units"],
+            "suitability_unverified_units": totals["suitability_unverified_units"],
+            "fitout_unverified_units": totals["fitout_unverified_units"],
+            "residential_allocation_unassigned_units": totals["residential_allocation_unassigned_units"],
             "availability_unverified_units": totals["availability_unverified_units"],
+            "actual_habitability": "UNVERIFIED",
             "actual_household_composition": "UNVERIFIED",
             "actual_occupancy": "UNVERIFIED",
             "infrastructure_capacity": "UNVERIFIED",
