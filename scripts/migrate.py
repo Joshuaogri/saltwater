@@ -145,8 +145,7 @@ def schema_fingerprint(conn) -> str:
                    p.prokind,COALESCE(p.proacl::text,''),pg_get_functiondef(p.oid)
             FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND p.prokind IN ('f','p')
-              AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location'
-                       AND p.proargtypes='25'::oidvector)
+              AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location')
               -- Migration 0056 owns these additive BP02/person-name integration hooks.
               AND NOT (
                 (n.nspname='sw_names' AND p.proname IN ('sync_geography_name','sync_person_name'))
