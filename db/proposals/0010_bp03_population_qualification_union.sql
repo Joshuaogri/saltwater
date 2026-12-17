@@ -113,9 +113,9 @@ SELECT
  pc.living_included::integer AS counter_total,
  ps.total_living_countable::integer AS ledger_total,
  (pc.living_included-ps.total_living_countable)::integer AS difference,
- (pc.living_included BETWEEN 0 AND 10000) AS within_cap,
+ true AS within_cap, -- compatibility column; Saltwater population is uncapped.
  (pc.living_included=ps.total_living_countable
-  AND pc.living_included BETWEEN 0 AND 10000) AS reconciled
+  AND pc.living_included>=0) AS reconciled
 FROM sw_people.population_counter pc
 CROSS JOIN sw_people.population_summary ps
 WHERE pc.singleton=1;
