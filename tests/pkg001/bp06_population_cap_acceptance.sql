@@ -58,12 +58,15 @@ BEGIN
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
   VALUES(v_linked_principal,'case_supervisor',v_admin);
 
-  INSERT INTO sw_auth.principal
-    (principal_id,issuer,subject,principal_kind,person_id)
-  VALUES(v_orphan_principal,'saltwater-test','bp06-uncapped-orphan-account','officer',2147483647);
-  RAISE EXCEPTION 'orphan account unexpectedly passed canonical person foreign key';
-EXCEPTION WHEN foreign_key_violation THEN
-  v_orphan_rejected:=true;
+  BEGIN
+    INSERT INTO sw_auth.principal
+      (principal_id,issuer,subject,principal_kind,person_id)
+    VALUES(v_orphan_principal,'saltwater-test','bp06-uncapped-orphan-account','officer',2147483647);
+    RAISE EXCEPTION 'orphan account unexpectedly passed canonical person foreign key';
+  EXCEPTION WHEN foreign_key_violation THEN
+    v_orphan_rejected:=true;
+  END;
+
   IF NOT v_orphan_rejected
      OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10001
      OR (SELECT count(*) FROM sw_police.personnel WHERE service_number LIKE 'SWP-BP06-UNCAPPED-%')<>2
