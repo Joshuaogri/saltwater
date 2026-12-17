@@ -19,7 +19,7 @@ BEGIN
   FROM pg_constraint
   WHERE conrelid='sw_police.duty_roster_assignment'::regclass
     AND contype='u'
-    AND regexp_replace(pg_get_constraintdef(oid),'\\s+',' ','g')
+    AND regexp_replace(pg_get_constraintdef(oid),'\s+',' ','g')
       = 'UNIQUE (shift_instance_id, coverage_slot_id, personnel_id)';
   IF v_constraint_name IS NOT NULL THEN
     EXECUTE format(
