@@ -1,0 +1,60 @@
+name: BP03 read-only occupancy capacity assessment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp03_resident_occupancy_capacity_assessment.py"
+      - "runtime/opening_resident_dwelling_allocation.py"
+      - "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
+      - "data/property/saltwater-property-world-v1.json.gz"
+      - "tests/test_bp03_resident_occupancy_capacity_assessment.py"
+      - ".github/workflows/bp03-occupancy-capacity-assessment.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-occupancy-capacity-assessment
+  cancel-in-progress: true
+
+jobs:
+  assess:
+    name: Calculate exact 9,000-unit neighbourhood capacity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run focused automated tests
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p 'test_bp03_resident_occupancy_capacity_assessment.py' -v
+
+      - name: Generate read-only assessment
+        run: |
+          set -euo pipefail
+          python -m runtime.bp03_resident_occupancy_capacity_assessment --output build/bp03-occupancy-capacity-assessment.json
+
+      - name: Add neighbourhood summary to workflow report
+        run: |
+          {
+            echo "## BP03 occupancy capacity assessment"
+            echo
+            cat build/bp03-occupancy-capacity-assessment.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain assessment JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp03-occupancy-capacity-assessment
+          path: build/bp03-occupancy-capacity-assessment.json
+          if-no-files-found: error
+          retention-days: 30
