@@ -151,6 +151,19 @@ def validate_database_crosswalk(conn, production: bool) -> dict:
     }
 
 
+def persistent_database_size_bytes(conn) -> int:
+    """Measure persistent user relations only; exclude transaction-local staging tables."""
+    return int(conn.execute("""
+      SELECT COALESCE(sum(pg_total_relation_size(c.oid)),0)
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE c.relkind IN ('r','m','S')
+        AND n.nspname NOT IN ('pg_catalog','information_schema')
+        AND n.nspname NOT LIKE 'pg_toast%'
+        AND n.nspname NOT LIKE 'pg_temp_%'
+    """).fetchone()[0])
+
+
 def validate_name_preflight(conn, candidates: dict) -> dict:
     """Read-only SW-UNS conflict check using the same 0.90 fuzzy threshold as reservation guards."""
     names = [r["display_name"] for r in candidates["records"]]
@@ -323,7 +336,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                     f"expected Neon project/branch {PRODUCTION_PROJECT_ID}/{PRODUCTION_BRANCH_ID}, "
                     f"connected to {project_id}/{branch_id}"
                 )
-            database_size_before = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
+            database_size_before = persistent_database_size_bytes(conn)
             stage_expected(conn, candidates, allocation)
             crosswalk = validate_database_crosswalk(conn, production)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
@@ -349,8 +362,8 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "property_world_source_mb": round(len(property_bytes) / 1_000_000, 3),
                 "total_source_bytes": len(candidate_bytes) + len(property_bytes),
                 "total_source_mb": round((len(candidate_bytes) + len(property_bytes)) / 1_000_000, 3),
-                "database_size_before_bytes": database_size_before,
-                "database_size_before_mb": round(database_size_before / 1_000_000, 3),
+                "persistent_database_size_before_bytes": database_size_before,
+                "persistent_database_size_before_mb": round(database_size_before / 1_000_000, 3),
                 "crosswalk": crosswalk,
                 "name_preflight": name_preflight,
                 "population_before": before,
@@ -364,11 +377,11 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 if batch_id is None:
                     raise RuntimeError("existing people have no matching immutable SW-UNS generation batch")
                 verified = verify_complete_import(conn, batch_id)
-                database_size_after = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
+                database_size_after = persistent_database_size_bytes(conn)
                 return {**base, "status": "ALREADY_IMPORTED_EXACTLY", "batch_id": batch_id,
-                        "database_size_after_bytes": database_size_after,
-                        "database_size_after_mb": round(database_size_after / 1_000_000, 3),
-                        "database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
+                        "persistent_database_size_after_bytes": database_size_after,
+                        "persistent_database_size_after_mb": round(database_size_after / 1_000_000, 3),
+                        "persistent_database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
                         **verified}
 
             batch_id = conn.execute("""
