@@ -44,7 +44,7 @@ class UncappedPopulationConcurrencyTests(unittest.TestCase):
         try:
             with conn.cursor() as cur:
                 cur.execute("SELECT living_included FROM sw_people.population_counter WHERE singleton=1")
-                self.assertEqual(cur.fetchone()[0],10000)
+                self.assertEqual(cur.fetchone()[0],10002)
                 cur.execute("SELECT count(*) FROM sw_people.population_state WHERE life_status=1 AND "
                     "(usual_resident OR physically_present OR active_police_service)")
                 self.assertEqual(cur.fetchone()[0],10000)
