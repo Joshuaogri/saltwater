@@ -300,8 +300,8 @@ def verify_complete_import(conn, batch_id: int) -> dict:
 def run(database_url: str, expected_database: str, apply: bool, allow_production: bool,
         confirm_production: bool) -> dict:
     production = expected_database == "neondb"
-    if production and not (allow_production and confirm_production):
-        raise PermissionError("production requires both --allow-production and --confirm-production-import")
+    if production and apply and not (allow_production and confirm_production):
+        raise PermissionError("production writes require both --allow-production and --confirm-production-import")
     if not production and expected_database != "saltwater_test":
         raise PermissionError("only saltwater_test is permitted without explicit production opt-in")
     candidates, allocation, candidate_bytes, property_bytes = load_sources()
@@ -309,6 +309,8 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            if not apply:
+                conn.execute("SET TRANSACTION READ ONLY")
             identity = conn.execute("""
               SELECT current_database(),
                      current_setting('neon.project_id',true),
