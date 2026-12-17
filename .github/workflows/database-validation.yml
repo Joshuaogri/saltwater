@@ -84,10 +84,6 @@ jobs:
           PGPASSWORD: test-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c "CREATE ROLE saltwater_runtime_app NOLOGIN"
-      - name: Provision runtime application role in disposable PostgreSQL only
-        env:
-          PGPASSWORD: test-only-password
-        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c "CREATE ROLE saltwater_runtime_app NOLOGIN"
       - name: Apply main migrations through 0049 before BP02-dependent BP03 migrations
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
