@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "db/migrations/**"
+      - "scripts/audit_migration_baseline.py"
       - ".github/workflows/database-validation.yml"
       - "db/proposals/0023_bp05_police_architecture.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
@@ -241,6 +242,11 @@ jobs:
             -c "SELECT 1 FROM sw_core.world_config WHERE world_id = 1 AND country_name = 'Saltwater' AND city_name = 'Saltwater' AND living_population_limit = 10000 AND playable_city_count = 1"
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test \
             -c "SELECT 1 FROM sw_ops.schema_migration WHERE version = 2 AND rtrim(checksum_sha256) ~ '^[0-9a-f]{64}$'"
+      - name: Run the read-only migration baseline auditor on the disposable chain
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: python scripts/audit_migration_baseline.py
+
       - name: Prove checksum drift and schema drift are rejected
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
