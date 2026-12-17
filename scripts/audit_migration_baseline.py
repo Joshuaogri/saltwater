@@ -73,6 +73,7 @@ def audit(database_url: str) -> dict:
                 historical = HISTORICAL_LEDGER_ALIASES.get(version)
                 if historical and name == historical["ledger_name"] and stored_checksum == historical["checksum_sha256"]:
                     source_filename = historical["current_source"] + " (historical version-0102 alias)"
+                    source_checksum = None
                     checksum_status = "HISTORICAL_ALIAS_CHECKSUM_MATCH"
                 else:
                     source_filename = source.filename if source else None
