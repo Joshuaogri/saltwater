@@ -2,7 +2,7 @@
 -- Retains the original authorised recruit lifecycle and uses the Personnel File identity.
 BEGIN;
 
-CREATE FUNCTION sw_police.accept_recruit_intake(
+CREATE OR REPLACE FUNCTION sw_police.accept_recruit_intake(
   p_intake_id uuid,
   p_supervisor_person_id integer,
   p_appointment_source text,
