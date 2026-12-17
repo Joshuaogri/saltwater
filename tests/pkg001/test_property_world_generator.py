@@ -118,6 +118,51 @@ class CanonicalPropertyWorldTests(unittest.TestCase):
             for row in rows:
                 self.assertGreaterEqual(len(row["access_point_ids"]), 2)
 
+    def test_every_unit_has_controlled_readiness_and_fictional_provenance(self):
+        vocabularies = {
+            "availability_status": {"available", "occupied", "reserved", "under_maintenance", "not_available"},
+            "suitability_state": {"suitable", "restricted", "unsuitable", "not_assessed"},
+            "fitout_state": {"complete", "partial", "incomplete", "not_assessed"},
+        }
+        for unit in self.world["units"]:
+            for field, allowed in vocabularies.items():
+                self.assertIn(unit[field], allowed)
+            self.assertEqual(unit["readiness_effective_from_tick"], 0)
+            self.assertEqual(
+                unit["readiness_source_ref"],
+                f"SW-PROPERTY-WORLD-GENERATOR-001:{unit['unit_id']}:readiness-v1",
+            )
+            self.assertEqual(unit["readiness_evidence_class"], "generated_fictional_canon")
+
+    def test_readiness_values_are_deterministic_for_stable_unit_ids(self):
+        from runtime.property_world_generator import _pick
+        unit = self.world["units"][0]
+        uid = unit["unit_id"]
+        self.assertEqual(
+            unit["availability_status"],
+            _pick(
+                ["available", "available", "available", "available", "occupied",
+                 "reserved", "under_maintenance", "not_available"],
+                uid + "-readiness-availability-v1",
+            ),
+        )
+        self.assertEqual(
+            unit["suitability_state"],
+            _pick(
+                ["suitable", "suitable", "suitable", "suitable", "suitable",
+                 "restricted", "unsuitable", "not_assessed"],
+                uid + "-readiness-suitability-v1",
+            ),
+        )
+        self.assertEqual(
+            unit["fitout_state"],
+            _pick(
+                ["complete", "complete", "complete", "complete", "complete",
+                 "partial", "incomplete", "not_assessed"],
+                uid + "-readiness-fitout-v1",
+            ),
+        )
+
     def test_unit_occupancy_does_not_create_people(self):
         self.assertEqual(self.world["summary"]["population_created"], 0)
         self.assertEqual(self.world["summary"]["unassigned_resident_count"], 0)
