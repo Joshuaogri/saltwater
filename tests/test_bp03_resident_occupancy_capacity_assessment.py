@@ -20,12 +20,12 @@ class OccupancyAssessmentTests(unittest.TestCase):
             area = 60 if i == 0 else (None if i == 1 else 50)
             condition = "unsafe" if i == 2 else "good"
             availability = None if i == 3 else "available"
-            units.append([f"U{i}", area, condition, availability])
+            units.append([f"U{i}", area, condition, availability, "unassigned", "unknown", "unknown"])
         document = {"metadata": {"dataset_id": "SW-PROPERTY-WORLD-V1"}, "tables": {
             "properties": table(["property_id"], [[f"P{i}"] for i in range(9000)]),
             "buildings": table(["building_id"], [[f"B{i}"] for i in range(9000)]),
             "premises": table(["premises_id"], [[f"M{i}"] for i in range(9000)]),
-            "units": table(["unit_id", "floor_area_sqm", "condition_status", "availability_status"], units),
+            "units": table(["unit_id", "floor_area_m2", "unit_condition", "availability_status", "occupancy_state", "suitability_state", "fitout_state"], units),
         }}
         allocation = {"candidate_count": 9000, "manifest_sha256": "test", "records": records}
         return document, allocation
@@ -52,6 +52,10 @@ class OccupancyAssessmentTests(unittest.TestCase):
         document, allocation = self.fixture()
         result = assess(document, allocation)
         self.assertEqual(result["totals"]["availability_unverified_units"], 1)
+        self.assertEqual(result["totals"]["suitability_unverified_units"], 9000)
+        self.assertEqual(result["totals"]["fitout_unverified_units"], 9000)
+        self.assertEqual(result["totals"]["residential_allocation_unassigned_units"], 9000)
+        self.assertEqual(result["limitations"]["actual_habitability"], "UNVERIFIED")
         self.assertEqual(result["limitations"]["actual_household_composition"], "UNVERIFIED")
         self.assertEqual(result["limitations"]["infrastructure_capacity"], "UNVERIFIED")
         self.assertFalse(result["database_write_performed"])
