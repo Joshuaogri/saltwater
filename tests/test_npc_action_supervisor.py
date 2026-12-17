@@ -175,9 +175,9 @@ class NPCActionSupervisorTests(unittest.TestCase):
         self.assertEqual(NPC_ACTION_EXTENSIONS[0].action_id, "NPC-ACT-2001")
         self.assertEqual(NPC_ACTION_EXTENSIONS[-1].action_id, "NPC-ACT-4000")
         self.assertEqual(len({item.domain for item in NPC_ACTION_EXTENSIONS}), 20)
-        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 20)
+        self.assertEqual(sum(item.runtime_status == "implemented" for item in NPC_ACTION_EXTENSIONS), 110)
         self.assertEqual(sum(item.runtime_status == "partial" for item in NPC_ACTION_EXTENSIONS), 0)
-        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1980)
+        self.assertEqual(sum(item.runtime_status == "not_implemented" for item in NPC_ACTION_EXTENSIONS), 1890)
 
     def test_extension_actions_use_separate_domain_checker_and_executor(self):
         subject = NPCActionSubject("person:officer-1", "police_officer")
@@ -260,9 +260,9 @@ class NPCActionSupervisorTests(unittest.TestCase):
 
     def test_only_canonically_owned_extension_entries_are_implemented(self):
         self.assertEqual(sum(item.runtime_status == "implemented"
-                             for item in NPC_ACTION_EXTENSIONS), 20)
+                             for item in NPC_ACTION_EXTENSIONS), 110)
         self.assertEqual(sum(item.runtime_status == "not_implemented"
-                             for item in NPC_ACTION_EXTENSIONS), 1980)
+                             for item in NPC_ACTION_EXTENSIONS), 1890)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)

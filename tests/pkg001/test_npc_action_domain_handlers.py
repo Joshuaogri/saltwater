@@ -29,7 +29,7 @@ class FakeConnection:
         self.cursor_obj = FakeCursor(rows)
     def cursor(self):
         return self.cursor_obj
-    def __enter__(self):
+    def __enter__(self, *args):
         return self
     def __exit__(self, *args):
         return False
