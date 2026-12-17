@@ -1,0 +1,315 @@
+"""Atomic, replay-safe BP03 opening resident importer.
+
+Default mode is read-only preflight. Writes are restricted to saltwater_test unless
+the operator explicitly supplies both production opt-in flags and the DB is neondb.
+No household membership or occupancy is inferred from dwelling allocation.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+
+import psycopg
+
+from runtime.opening_resident_dwelling_allocation import build_opening_resident_dwelling_allocation
+from runtime.bp03_resident_source_crosswalk import stable_id
+
+ROOT = Path(__file__).resolve().parents[1]
+CANDIDATE_PATH = ROOT / "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
+EXPECTED = 9000
+ACTOR = "BP03-opening-world-importer"
+REASON = "Opening-world civilian identity and permanent address seed; no household composition inferred"
+RESIDENCE_PREFIX = "SW-BP03:OPENING-RESIDENCE:"
+
+
+def load_sources() -> tuple[dict, dict, bytes, bytes]:
+    candidate_bytes = CANDIDATE_PATH.read_bytes()
+    allocation = build_opening_resident_dwelling_allocation()
+    candidates = json.loads(gzip.decompress(candidate_bytes))
+    if candidates.get("dataset_id") != "SW-OPENING-CIVILIAN-RESIDENT-SEED-V1":
+        raise ValueError("unexpected BP03 civilian candidate dataset")
+    if candidates.get("candidate_count") != EXPECTED or len(candidates.get("records", [])) != EXPECTED:
+        raise ValueError("exactly 9,000 BP03 civilian candidates are required")
+    if candidates.get("production_import_authorized") is not False:
+        raise ValueError("source authority flag changed; do not rewrite it in the importer")
+    if allocation.get("candidate_count") != EXPECTED or len(allocation.get("records", [])) != EXPECTED:
+        raise ValueError("exactly 9,000 BP03 dwelling allocations are required")
+    if allocation.get("production_seed_authorized") is not False:
+        raise ValueError("source allocation authority flag changed unexpectedly")
+    by_candidate = {r["candidate_ref"]: r for r in candidates["records"]}
+    if len(by_candidate) != EXPECTED:
+        raise ValueError("candidate references are not unique")
+    for row in allocation["records"]:
+        candidate = by_candidate.get(row["candidate_ref"])
+        if candidate is None or candidate["source_ref"] != row["person_source_ref"]:
+            raise ValueError(f"{row['allocation_ref']}: candidate identity crosswalk mismatch")
+        if candidate["display_name"] != row["display_name"]:
+            raise ValueError(f"{row['allocation_ref']}: candidate display name mismatch")
+        if row["bp02_address_source_id"] != stable_id("SWA", row["bp04_address_id"]):
+            raise ValueError(f"{row['allocation_ref']}: BP04/BP02 address identity hash mismatch")
+        if row["bp02_parcel_source_id"] != stable_id("SWP", row["source_candidate_parcel_id"]):
+            raise ValueError(f"{row['allocation_ref']}: BP04/BP02 parcel identity hash mismatch")
+    return candidates, allocation, candidate_bytes, CANDIDATE_PATH.read_bytes()
+
+
+def stage_expected(conn, candidates: dict, allocation: dict) -> None:
+    conn.execute("""
+        CREATE TEMP TABLE bp03_opening_expected(
+          allocation_ref text PRIMARY KEY,
+          candidate_ref text NOT NULL UNIQUE,
+          person_source_ref text NOT NULL UNIQUE,
+          given_name text NOT NULL,
+          middle_name text,
+          family_name text NOT NULL,
+          display_name text NOT NULL,
+          unit_id text NOT NULL UNIQUE,
+          bp04_address_id text NOT NULL,
+          bp02_address_source_id text NOT NULL,
+          bp02_parcel_source_id text NOT NULL,
+          neighbourhood_id text NOT NULL
+        ) ON COMMIT DROP
+    """)
+    candidates_by_ref = {r["candidate_ref"]: r for r in candidates["records"]}
+    rows = []
+    for a in allocation["records"]:
+        c = candidates_by_ref[a["candidate_ref"]]
+        rows.append((
+            a["allocation_ref"], a["candidate_ref"], c["source_ref"],
+            c["given_name"], c.get("middle_name"), c["family_name"], c["display_name"],
+            a["unit_id"], a["bp04_address_id"], a["bp02_address_source_id"],
+            a["bp02_parcel_source_id"], a["neighbourhood_id"],
+        ))
+    with conn.cursor() as cur:
+        cur.executemany("""
+          INSERT INTO bp03_opening_expected VALUES
+          (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+        """, rows)
+    if conn.execute("SELECT count(*) FROM bp03_opening_expected").fetchone()[0] != EXPECTED:
+        raise RuntimeError("BP03 expected source staging did not reconcile to 9,000")
+
+
+def validate_database_crosswalk(conn, production: bool) -> dict:
+    release = conn.execute("""
+      SELECT gameplay_release_accepted,production_seed_approved,package_sha256
+      FROM sw_geo.bp02_release
+      WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
+    """).fetchone()
+    if release is None or release[0] is not True:
+        raise RuntimeError("accepted BP02 operational geography release is missing")
+    if production and release[1] is not True:
+        raise PermissionError("BP02 release does not authorise production seeding")
+    mismatches = conn.execute("""
+      SELECT count(*)
+      FROM bp03_opening_expected e
+      LEFT JOIN sw_geo.bp02_address a
+        ON a.source_id=e.bp02_address_source_id
+       AND a.parcel_source_id=e.bp02_parcel_source_id
+       AND a.operational_status='ACTIVE_IN_GAME'
+      LEFT JOIN sw_geo.bp02_parcel p
+        ON p.source_id=e.bp02_parcel_source_id
+       AND p.operational_status='ACTIVE_IN_GAME'
+      WHERE a.source_id IS NULL OR p.source_id IS NULL
+    """).fetchone()[0]
+    if mismatches:
+        examples = conn.execute("""
+          SELECT e.allocation_ref,e.bp04_address_id,e.bp02_address_source_id,
+                 e.bp02_parcel_source_id
+          FROM bp03_opening_expected e
+          LEFT JOIN sw_geo.bp02_address a
+            ON a.source_id=e.bp02_address_source_id
+           AND a.parcel_source_id=e.bp02_parcel_source_id
+           AND a.operational_status='ACTIVE_IN_GAME'
+          LEFT JOIN sw_geo.bp02_parcel p
+            ON p.source_id=e.bp02_parcel_source_id
+           AND p.operational_status='ACTIVE_IN_GAME'
+          WHERE a.source_id IS NULL OR p.source_id IS NULL
+          ORDER BY e.allocation_ref LIMIT 10
+        """).fetchall()
+        raise RuntimeError(f"{mismatches} of 9,000 BP04/BP02 address-parcel links are invalid: {examples!r}")
+    return {
+        "bp02_release_package_sha256": release[2],
+        "bp02_production_seed_approved": release[1],
+        "allocation_rows_crosschecked": EXPECTED,
+        "active_bp02_address_parcel_links": EXPECTED,
+    }
+
+
+def validate_runtime_and_capacity(conn) -> tuple[int, int]:
+    runtime = conn.execute("""
+      SELECT state,player_present,world_tick
+      FROM sw_runtime.state WHERE singleton=1
+    """).fetchone()
+    if runtime is None or runtime[0] != 2 or runtime[1] is not True or runtime[2] != 0:
+        raise RuntimeError(f"opening import requires running, player-present, tick-zero world: {runtime!r}")
+    current = conn.execute("""
+      SELECT living_included FROM sw_people.population_counter WHERE singleton=1
+    """).fetchone()
+    if current is None:
+        raise RuntimeError("canonical population counter is missing")
+    before = int(current[0])
+    if before + EXPECTED > 10000:
+        raise RuntimeError(f"9,000 residents would exceed the 10,000 population cap: current={before}")
+    return before, before + EXPECTED
+
+
+def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None]:
+    people = conn.execute("""
+      SELECT count(*) FROM sw_people.person p
+      JOIN bp03_opening_expected e ON e.person_source_ref=p.source_ref
+    """).fetchone()[0]
+    residences = conn.execute("""
+      SELECT count(*) FROM sw_people.person_residence r
+      JOIN bp03_opening_expected e
+        ON r.source_ref=%s||e.allocation_ref
+    """, (RESIDENCE_PREFIX,)).fetchone()[0]
+    batch = conn.execute("""
+      SELECT batch_id FROM sw_names.generation_batch WHERE manifest_sha256=%s
+    """, (batch_hash,)).fetchone()
+    return int(people), int(residences), int(batch[0]) if batch else None
+
+
+def verify_complete_import(conn, batch_id: int) -> dict:
+    result = conn.execute("""
+      SELECT count(*),
+             count(DISTINCT p.person_id),
+             count(DISTINCT r.residence_id),
+             count(*) FILTER (WHERE ps.usual_resident),
+             count(*) FILTER (WHERE r.residence_kind='permanent' AND r.residence_status='current'),
+             count(*) FILTER (WHERE nr.reservation_id IS NOT NULL
+               AND nr.generation_batch_id=%s
+               AND sw_names.latest_status(nr.reservation_id)='active')
+      FROM bp03_opening_expected e
+      JOIN sw_people.person p ON p.source_ref=e.person_source_ref
+        AND p.given_name=e.given_name
+        AND p.middle_name IS NOT DISTINCT FROM e.middle_name
+        AND p.family_name=e.family_name
+      JOIN sw_people.population_state ps ON ps.person_id=p.person_id
+      JOIN sw_people.person_residence r ON r.person_id=p.person_id
+        AND r.source_ref=%s||e.allocation_ref
+        AND r.address_source_id=e.bp02_address_source_id
+      LEFT JOIN sw_names.name_reservation nr ON nr.entity_type='PERSON'
+        AND nr.entity_id=p.person_id AND nr.name_form='canonical'
+        AND nr.normalized_key=sw_names.normalize_name(e.display_name)
+      WHERE true
+    """, (batch_id, RESIDENCE_PREFIX)).fetchone()
+    expected = (EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED)
+    if tuple(result) != expected:
+        raise RuntimeError(f"BP03 full import reconciliation failed: actual={tuple(result)!r}, expected={expected!r}")
+    return {
+        "people": result[0],
+        "distinct_people": result[1],
+        "current_permanent_residences": result[2],
+        "usual_residents": result[3],
+        "active_name_reservations_in_generation_batch": result[5],
+    }
+
+
+def run(database_url: str, expected_database: str, apply: bool, allow_production: bool,
+        confirm_production: bool) -> dict:
+    production = expected_database == "neondb"
+    if production and not (allow_production and confirm_production):
+        raise PermissionError("production requires both --allow-production and --confirm-production-import")
+    if not production and expected_database != "saltwater_test":
+        raise PermissionError("only saltwater_test is permitted without explicit production opt-in")
+    candidates, allocation, candidate_bytes, _ = load_sources()
+    batch_hash = bytes.fromhex(allocation["manifest_sha256"])
+    with psycopg.connect(database_url) as conn:
+        with conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            dbname = conn.execute("SELECT current_database()").fetchone()[0]
+            if dbname != expected_database:
+                raise PermissionError(f"expected database {expected_database!r}, connected to {dbname!r}")
+            stage_expected(conn, candidates, allocation)
+            crosswalk = validate_database_crosswalk(conn, production)
+            before, projected = validate_runtime_and_capacity(conn)
+            people, residences, batch_id = existing_import_state(conn, batch_hash)
+            if people not in (0, EXPECTED) or residences not in (0, EXPECTED):
+                raise RuntimeError(f"partial prior import is unsafe: people={people}, residences={residences}")
+            if (people == 0) != (residences == 0):
+                raise RuntimeError("person and residence replay states do not match")
+            base = {
+                "database": dbname,
+                "mode": "apply" if apply else "preflight_only",
+                "source_candidate_count": EXPECTED,
+                "allocation_manifest_sha256": allocation["manifest_sha256"],
+                "candidate_source_bytes": len(candidate_bytes),
+                "candidate_source_mb": round(len(candidate_bytes) / 1_000_000, 3),
+                "crosswalk": crosswalk,
+                "population_before": before,
+                "population_after": before + EXPECTED if people == 0 else before,
+                "population_cap": 10000,
+            }
+            if not apply:
+                return {**base, "status": "PREFLIGHT_PASS_NO_CANONICAL_WRITES"}
+            if people == EXPECTED:
+                if batch_id is None:
+                    raise RuntimeError("existing people have no matching immutable SW-UNS generation batch")
+                verified = verify_complete_import(conn, batch_id)
+                return {**base, "status": "ALREADY_IMPORTED_EXACTLY", "batch_id": batch_id, **verified}
+
+            batch_id = conn.execute("""
+              SELECT sw_names.record_generation_batch(
+                'PERSON',1,1,'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1',9000,%s,
+                9000,'SW-BP03:OPENING-RESIDENTS:V1',%s,%s
+              )
+            """, (batch_hash, ACTOR, REASON)).fetchone()[0]
+            names = [r["display_name"] for r in candidates["records"]]
+            preflighted = conn.execute(
+                "SELECT sw_names.preflight_generation_batch(%s,%s::text[])",
+                (batch_id, names),
+            ).fetchone()[0]
+            if preflighted != EXPECTED:
+                raise RuntimeError(f"SW-UNS preflight returned {preflighted}, expected {EXPECTED}")
+            conn.execute("SELECT set_config('sw_names.generation_batch_id',%s,true)", (str(batch_id),))
+
+            for row in allocation["records"]:
+                candidate = next_candidate = None
+                # Allocation records carry the immutable person source reference;
+                # names are resolved from the already checksum-verified candidate manifest.
+                candidate = next((c for c in candidates["records"] if c["candidate_ref"] == row["candidate_ref"]), None)
+                if candidate is None:
+                    raise RuntimeError(f"candidate vanished from manifest: {row['candidate_ref']}")
+                person_id = conn.execute("""
+                  SELECT sw_people.create_person(%s,%s,%s,%s,%s,%s)
+                """, (
+                    candidate["given_name"],candidate["family_name"],candidate["source_ref"],
+                    ACTOR,REASON,candidate.get("middle_name"),
+                )).fetchone()[0]
+                conn.execute("""
+                  SELECT sw_people.set_person_residence(%s,%s,'permanent',%s,%s,%s)
+                """, (
+                    person_id,row["bp02_address_source_id"],
+                    RESIDENCE_PREFIX+row["allocation_ref"],ACTOR,REASON,
+                ))
+
+            verified = verify_complete_import(conn, batch_id)
+            after = conn.execute("""
+              SELECT living_included FROM sw_people.population_counter WHERE singleton=1
+            """).fetchone()[0]
+            if int(after) != before + EXPECTED:
+                raise RuntimeError(f"population counter did not increase by exactly 9,000: {before} -> {after}")
+            return {**base, "status": "IMPORTED_ATOMICALLY", "batch_id": batch_id,
+                    "population_after": int(after), **verified}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
+    parser.add_argument("--expected-database", required=True)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--allow-production", action="store_true")
+    parser.add_argument("--confirm-production-import", action="store_true")
+    args = parser.parse_args()
+    if not args.database_url:
+        parser.error("DATABASE_URL or --database-url is required")
+    result = run(args.database_url,args.expected_database,args.apply,
+                 args.allow_production,args.confirm_production_import)
+    print(json.dumps(result,indent=2,sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
