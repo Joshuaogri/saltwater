@@ -2,6 +2,17 @@ name: BP02 Operational Geography Package — PostgreSQL 18.7 Source Validation
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp02-operational-geography-package.yml"
+      - "data/geography/**"
+      - "data/property/saltwater-property-world-v1.json.gz"
+      - "data/property/saltwater-property-world-v1-summary.json"
+      - "runtime/bp02_operational_geography_package.py"
+      - "runtime/bp02_operational_geography_importer.py"
+      - "db/domain-migrations/bp02/**"
+      - "tests/pkg001/test_bp02_operational_geography_package.py"
 
 permissions:
   contents: read
