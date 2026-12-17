@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = ROOT / "docs/production/migration-reconciliation-inventory-2026-12-17.json"
-NAME = re.compile(r"^(?P<version>\\d{4})_(?P<stem>[a-z0-9_]+)\\.sql$")
+NAME = re.compile(r"^(?P<version>\d{4})_(?P<stem>[a-z0-9_]+)\.sql$")
 
 
 def validate() -> list[str]:
