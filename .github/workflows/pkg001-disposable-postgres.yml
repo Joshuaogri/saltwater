@@ -205,6 +205,7 @@ on:
       - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
       - "db/migrations/0100_bp39_domain_record_checkpoint_manifest.sql"
       - "db/migrations/0101_bp38_schema_contracts_and_read_models.sql"
+      - "db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql"
       - "runtime/recovery.py"
       - "runtime/bp18_suspects_offenders.py"
       - "runtime/bp42_game_access.py"
@@ -441,6 +442,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0099_bp38_canonical_domain_record_store.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0100_bp39_domain_record_checkpoint_manifest.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0101_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql
           # BP09 complete resource-lifecycle proposal chain; disposable PostgreSQL only.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp09_controlled_asset_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp09_controlled_asset_issue_return.sql
