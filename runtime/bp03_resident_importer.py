@@ -14,7 +14,7 @@ from pathlib import Path
 
 import psycopg
 
-from runtime.opening_resident_dwelling_allocation import build_opening_resident_dwelling_allocation
+from runtime.opening_resident_dwelling_allocation import PROPERTY_PATH, build_opening_resident_dwelling_allocation
 from runtime.bp03_resident_source_crosswalk import stable_id
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +29,7 @@ RESIDENCE_PREFIX = "SW-BP03:OPENING-RESIDENCE:"
 
 def load_sources() -> tuple[dict, dict, bytes, bytes]:
     candidate_bytes = CANDIDATE_PATH.read_bytes()
+    property_bytes = PROPERTY_PATH.read_bytes()
     allocation = build_opening_resident_dwelling_allocation()
     candidates = json.loads(gzip.decompress(candidate_bytes))
     if candidates.get("dataset_id") != "SW-OPENING-CIVILIAN-RESIDENT-SEED-V1":
@@ -54,7 +55,7 @@ def load_sources() -> tuple[dict, dict, bytes, bytes]:
             raise ValueError(f"{row['allocation_ref']}: BP04/BP02 address identity hash mismatch")
         if row["bp02_parcel_source_id"] != stable_id("SWP", row["source_candidate_parcel_id"]):
             raise ValueError(f"{row['allocation_ref']}: BP04/BP02 parcel identity hash mismatch")
-    return candidates, allocation, candidate_bytes
+    return candidates, allocation, candidate_bytes, property_bytes
 
 
 def stage_expected(conn, candidates: dict, allocation: dict) -> None:
@@ -288,7 +289,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
         raise PermissionError("production requires both --allow-production and --confirm-production-import")
     if not production and expected_database != "saltwater_test":
         raise PermissionError("only saltwater_test is permitted without explicit production opt-in")
-    candidates, allocation, candidate_bytes = load_sources()
+    candidates, allocation, candidate_bytes, property_bytes = load_sources()
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
@@ -307,6 +308,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                     f"expected Neon project/branch {PRODUCTION_PROJECT_ID}/{PRODUCTION_BRANCH_ID}, "
                     f"connected to {project_id}/{branch_id}"
                 )
+            database_size_before = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
             stage_expected(conn, candidates, allocation)
             crosswalk = validate_database_crosswalk(conn, production)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
@@ -328,6 +330,12 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "allocation_manifest_sha256": allocation["manifest_sha256"],
                 "candidate_source_bytes": len(candidate_bytes),
                 "candidate_source_mb": round(len(candidate_bytes) / 1_000_000, 3),
+                "property_world_source_bytes": len(property_bytes),
+                "property_world_source_mb": round(len(property_bytes) / 1_000_000, 3),
+                "total_source_bytes": len(candidate_bytes) + len(property_bytes),
+                "total_source_mb": round((len(candidate_bytes) + len(property_bytes)) / 1_000_000, 3),
+                "database_size_before_bytes": database_size_before,
+                "database_size_before_mb": round(database_size_before / 1_000_000, 3),
                 "crosswalk": crosswalk,
                 "name_preflight": name_preflight,
                 "population_before": before,
@@ -341,7 +349,12 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 if batch_id is None:
                     raise RuntimeError("existing people have no matching immutable SW-UNS generation batch")
                 verified = verify_complete_import(conn, batch_id)
-                return {**base, "status": "ALREADY_IMPORTED_EXACTLY", "batch_id": batch_id, **verified}
+                database_size_after = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
+                return {**base, "status": "ALREADY_IMPORTED_EXACTLY", "batch_id": batch_id,
+                        "database_size_after_bytes": database_size_after,
+                        "database_size_after_mb": round(database_size_after / 1_000_000, 3),
+                        "database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
+                        **verified}
 
             batch_id = conn.execute("""
               SELECT sw_names.record_generation_batch(
@@ -385,8 +398,13 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             """).fetchone()[0]
             if int(after) != before + EXPECTED:
                 raise RuntimeError(f"population counter did not increase by exactly 9,000: {before} -> {after}")
+            database_size_after = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
             return {**base, "status": "IMPORTED_ATOMICALLY", "batch_id": batch_id,
-                    "population_after": int(after), **verified}
+                    "population_after": int(after),
+                    "database_size_after_bytes": database_size_after,
+                    "database_size_after_mb": round(database_size_after / 1_000_000, 3),
+                    "database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
+                    **verified}
 
 
 def main() -> None:
