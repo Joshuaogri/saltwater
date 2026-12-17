@@ -398,25 +398,41 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise RuntimeError(f"SW-UNS preflight returned {preflighted}, expected {EXPECTED}")
             conn.execute("SELECT set_config('sw_names.generation_batch_id',%s,true)", (str(batch_id),))
 
-            candidates_by_ref = {c["candidate_ref"]: c for c in candidates["records"]}
-            for row in allocation["records"]:
-                # Allocation records carry the immutable person source reference;
-                # names are resolved from the already checksum-verified candidate manifest.
-                candidate = candidates_by_ref.get(row["candidate_ref"])
-                if candidate is None:
-                    raise RuntimeError(f"candidate vanished from manifest: {row['candidate_ref']}")
-                person_id = conn.execute("""
-                  SELECT sw_people.create_person(%s,%s,%s,%s,%s,%s)
-                """, (
-                    candidate["given_name"],candidate["family_name"],candidate["source_ref"],
-                    ACTOR,REASON,candidate.get("middle_name"),
-                )).fetchone()[0]
-                conn.execute("""
-                  SELECT sw_people.set_person_residence(%s,%s,'permanent',%s,%s,%s)
-                """, (
-                    person_id,row["bp02_address_source_id"],
-                    RESIDENCE_PREFIX+row["allocation_ref"],ACTOR,REASON,
-                ))
+            # Run the canonical domain functions inside PostgreSQL. This keeps all
+            # event, name-reservation, population and residence side effects while
+            # avoiding 18,000 sequential client/database round trips.
+            conn.execute("""
+              DO $bp03_opening_import$
+              DECLARE
+                allocation_row record;
+                created_person_id integer;
+              BEGIN
+                FOR allocation_row IN
+                  SELECT given_name,middle_name,family_name,person_source_ref,
+                         bp02_address_source_id,allocation_ref
+                  FROM bp03_opening_expected
+                  ORDER BY allocation_ref
+                LOOP
+                  created_person_id := sw_people.create_person(
+                    allocation_row.given_name,
+                    allocation_row.family_name,
+                    allocation_row.person_source_ref,
+                    'BP03-opening-world-importer',
+                    'Opening-world civilian identity and permanent address seed; no household composition inferred',
+                    allocation_row.middle_name
+                  );
+                  PERFORM sw_people.set_person_residence(
+                    created_person_id,
+                    allocation_row.bp02_address_source_id,
+                    'permanent',
+                    'SW-BP03:OPENING-RESIDENCE:' || allocation_row.allocation_ref,
+                    'BP03-opening-world-importer',
+                    'Opening-world civilian identity and permanent address seed; no household composition inferred'
+                  );
+                END LOOP;
+              END
+              $bp03_opening_import$
+            """)
 
             verified = verify_complete_import(conn, batch_id)
             after = conn.execute("""
