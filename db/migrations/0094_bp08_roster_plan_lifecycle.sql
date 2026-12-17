@@ -68,7 +68,7 @@ BEGIN
   WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.roster_plan_id<>p_roster_plan_id
-       OR v_existing.action<>CASE p_action WHEN 'submit' THEN 'submitted' WHEN 'authorise' THEN 'authorised' ELSE 'published' END
+       OR v_existing.action<>(CASE p_action WHEN 'submit' THEN 'submitted' WHEN 'authorise' THEN 'authorised' ELSE 'published' END)
        OR v_existing.actor_personnel_id<>p_actor_personnel_id
        OR v_existing.authority_ref<>p_authority_ref
        OR v_existing.reason<>p_reason OR v_existing.source_ref<>p_source_ref THEN
