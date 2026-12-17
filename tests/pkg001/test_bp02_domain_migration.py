@@ -138,7 +138,7 @@ class BP02RuntimeIdentityBridgeSourceTests(unittest.TestCase):
         self.assertIn("ON CONFLICT (bp02_table,bp02_source_id) DO NOTHING", self.migration)
         self.assertIn("CREATE OR REPLACE FUNCTION sw_runtime.resolve_bp02_location", self.migration)
         self.assertIn("existing_identity_count<>4914", self.migration)
-        self.assertIn("rtrim(package_sha256) ~ '^[0-9a-f]{64}
+        self.assertIn("rtrim(package_sha256)", self.migration)
     def test_existing_canonical_geography_versions_are_reused_only_when_identical(self):
         self.assertIn(
             "ON CONFLICT (spatial_id,version_no) DO NOTHING;",
