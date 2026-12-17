@@ -20,8 +20,9 @@ BEGIN
  SELECT count(*) INTO v_before_tier_state FROM sw_people.person_simulation_state;
  SELECT count(*) INTO v_before_tier_history FROM sw_people.person_simulation_history;
  SELECT count(*) INTO v_before_names FROM sw_names.name_reservation;
- IF NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
-  RAISE EXCEPTION 'atomic admission fixture requires reconciled population';
+ IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
+  OR NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+  RAISE EXCEPTION 'atomic admission fixture requires a reconciled 10,000-person starting population';
  END IF;
 
  FOR v_attempt IN 1..2 LOOP
