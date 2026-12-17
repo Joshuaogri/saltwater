@@ -47,7 +47,7 @@ BEGIN
  END LOOP;
 
  IF (SELECT count(*) FROM sw_people.person)<>v_before_people+2
-  OR (SELECT count(*) FROM sw_core.simulation_event)<>v_before_events+4
+  OR (SELECT count(*) FROM sw_core.simulation_event)<>v_before_events+6
   OR (SELECT count(*) FROM sw_people.population_state)<>v_before_population_state+2
   OR (SELECT count(*) FROM sw_people.population_qualification_history)<>v_before_qualification_history+2
   OR (SELECT count(*) FROM sw_names.name_reservation)<>v_before_names+2
