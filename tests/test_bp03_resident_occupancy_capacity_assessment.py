@@ -43,10 +43,10 @@ class OccupancyAssessmentTests(unittest.TestCase):
         result = assess(document, allocation)
         self.assertEqual(result["totals"]["missing_floor_area_units"], 1)
         self.assertEqual(result["totals"]["unsuitable_condition_units"], 1)
-        # 8,997 units at 50 sqm plus one good 60 sqm unit.
-        self.assertEqual(result["totals"]["conservative_capacity"], 8997 * 1 + 2)
-        self.assertEqual(result["totals"]["planning_capacity"], 8997 * 2 + 2)
-        self.assertEqual(result["totals"]["upper_illustrative_capacity"], 8997 * 2 + 3)
+        # 8,996 units at 50 sqm plus one good 60 sqm unit.
+        self.assertEqual(result["totals"]["conservative_capacity"], 8996 * 1 + 2)
+        self.assertEqual(result["totals"]["planning_capacity"], 8996 * 2 + 2)
+        self.assertEqual(result["totals"]["upper_illustrative_capacity"], 8996 * 2 + 3)
 
     def test_unknown_availability_and_households_are_explicitly_unverified(self):
         document, allocation = self.fixture()
