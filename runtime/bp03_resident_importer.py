@@ -426,12 +426,12 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             """).fetchone()[0]
             if int(after) != before + EXPECTED:
                 raise RuntimeError(f"population counter did not increase by exactly 9,000: {before} -> {after}")
-            database_size_after = int(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0])
+            database_size_after = persistent_database_size_bytes(conn)
             return {**base, "status": "IMPORTED_ATOMICALLY", "batch_id": batch_id,
                     "population_after": int(after),
-                    "database_size_after_bytes": database_size_after,
-                    "database_size_after_mb": round(database_size_after / 1_000_000, 3),
-                    "database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
+                    "persistent_database_size_after_bytes": database_size_after,
+                    "persistent_database_size_after_mb": round(database_size_after / 1_000_000, 3),
+                    "persistent_database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
                     **verified}
 
 
