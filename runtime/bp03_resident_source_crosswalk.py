@@ -104,11 +104,11 @@ def validate_crosswalk(package_path: Path) -> dict[str, Any]:
 
     if (len(seen_allocations), len(seen_candidates), len(seen_units)) != (EXPECTED, EXPECTED, EXPECTED):
         raise ValueError("BP03 allocation uniqueness/count reconciliation failed")
-    address_parcel_pairs = "\\n".join(
+    address_parcel_pairs = "\n".join(
         f"{address_id}|{addresses[address_id]['parcel_id']}"
         for address_id in sorted(addresses)
     )
-    parcel_ids = "\\n".join(sorted(parcels))
+    parcel_ids = "\n".join(sorted(parcels))
     return {
         "status": "PASS",
         "release_id": RELEASE_ID,
