@@ -65,16 +65,16 @@ BEGIN
     v_incident_id:=sw_incident.create_incident(
       'police_call','BP08-CALL-ACCEPTANCE-001','Fictional call intake for incident continuity acceptance; no real occurrence.',
       'test:bp08-call-intake','BP08-CALL-ACCEPTANCE-CREATE-001',NULL,'anonymous','unclassified',3::smallint,
-      'moderate','Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+      'moderate','Civic Core test location','bp02:bp02_node:SWN-01-02','raw','high',NULL
     );
     SELECT status INTO v_status FROM sw_incident.incident WHERE incident_id=v_incident_id;
     IF v_status<>'RECEIVED'
-       OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-005')
+       OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='bp02:bp02_node:SWN-01-02')
        OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_source_link
                      WHERE incident_id=v_incident_id AND source_type='police_call'
                        AND source_record_id='BP08-CALL-ACCEPTANCE-001')
        OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_location
-                     WHERE incident_id=v_incident_id AND location_ref='SW-POI-005')
+                     WHERE incident_id=v_incident_id AND location_ref='bp02:bp02_node:SWN-01-02')
        OR (SELECT count(*) FROM sw_incident.incident_assessment WHERE incident_id=v_incident_id)<>1
        OR (SELECT count(*) FROM sw_incident.incident_event WHERE incident_id=v_incident_id)<>1
        OR (SELECT count(*) FROM sw_incident.incident_source_link WHERE incident_id=v_incident_id)<>1
@@ -273,8 +273,8 @@ BEGIN
       'police_call','BP08-CALL-ACCEPTANCE-001',
       'Fictional call intake for incident continuity acceptance; no real occurrence.',
       'test:bp08-call-intake','BP08-CALL-ACCEPTANCE-CREATE-001',NULL,'anonymous',
-      'unclassified',3::smallint,'moderate','Central General Hospital, Civic Core',
-      'SW-POI-005','raw','high',NULL
+      'unclassified',3::smallint,'moderate','Civic Core test location',
+      'bp02:bp02_node:SWN-01-02','raw','high',NULL
     );
     IF v_second_id<>v_incident_id THEN RAISE EXCEPTION 'incident create idempotency failed'; END IF;
     v_assessment_event_id:=sw_incident.record_incident_assessment(
