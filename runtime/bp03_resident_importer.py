@@ -20,6 +20,8 @@ from runtime.bp03_resident_source_crosswalk import stable_id
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE_PATH = ROOT / "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
 EXPECTED = 9000
+PRODUCTION_PROJECT_ID = "misty-breeze-20463094"
+PRODUCTION_BRANCH_ID = "br-small-frog-bdu9xqr9"
 ACTOR = "BP03-opening-world-importer"
 REASON = "Opening-world civilian identity and permanent address seed; no household composition inferred"
 RESIDENCE_PREFIX = "SW-BP03:OPENING-RESIDENCE:"
@@ -291,9 +293,20 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-            dbname = conn.execute("SELECT current_database()").fetchone()[0]
+            identity = conn.execute("""
+              SELECT current_database(),
+                     current_setting('neon.project_id',true),
+                     current_setting('neon.branch_id',true)
+            """).fetchone()
+            dbname, project_id, branch_id = identity
             if dbname != expected_database:
                 raise PermissionError(f"expected database {expected_database!r}, connected to {dbname!r}")
+            if production and (project_id != PRODUCTION_PROJECT_ID or branch_id != PRODUCTION_BRANCH_ID):
+                raise PermissionError(
+                    "production import target mismatch: "
+                    f"expected Neon project/branch {PRODUCTION_PROJECT_ID}/{PRODUCTION_BRANCH_ID}, "
+                    f"connected to {project_id}/{branch_id}"
+                )
             stage_expected(conn, candidates, allocation)
             crosswalk = validate_database_crosswalk(conn, production)
             people, residences, batch_id = existing_import_state(conn, batch_hash)
@@ -308,6 +321,8 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 name_preflight = validate_name_preflight(conn, candidates)
             base = {
                 "database": dbname,
+                "neon_project_id": project_id,
+                "neon_branch_id": branch_id,
                 "mode": "apply" if apply else "preflight_only",
                 "source_candidate_count": EXPECTED,
                 "allocation_manifest_sha256": allocation["manifest_sha256"],
