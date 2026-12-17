@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "db/migrations/**"
+      - ".github/workflows/database-validation.yml"
       - "db/proposals/0023_bp05_police_architecture.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
       - "db/proposals/0025_bp07_career_rank_and_post_history.sql"
