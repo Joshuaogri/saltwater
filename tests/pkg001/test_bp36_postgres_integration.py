@@ -302,6 +302,20 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             actor_kind="player", actor_ref=actor_ref, tick=104,
             idempotency_key=relationship_key,
         ), relationship_id)
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO sw_auth.permission_grant
+                  (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                VALUES
+                  ('social_context.relationship.read',%s,'social_context_access',
+                   'allow',%s,%s,now()-interval '1 minute'),
+                  ('social_context.relationship.read_classified',%s,'social_context_classified_access',
+                   'allow',%s,%s,now()-interval '1 minute')
+                """,
+                (f"relationship:{relationship_id}", principal_id, policy_version,
+                 f"relationship:{relationship_id}/visibility:restricted", principal_id, policy_version),
+            )
         relationship = writer.get_relationship(
             relationship_id, actor_kind="player", actor_ref=actor_ref,
         )
