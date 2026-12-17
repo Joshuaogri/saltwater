@@ -1,0 +1,142 @@
+"""Read-only audit of Saltwater's production migration baseline.
+
+This tool never applies SQL, changes migration rows, imports data, or updates grants.
+It reports ledger checksums and explicitly leaves unledgered migrations UNVERIFIED.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+import psycopg
+
+from scripts.migrate import discover, ledger_rows
+
+ROOT = Path(__file__).resolve().parents[1]
+CRITICAL_OBJECTS = {
+    "0045": ["sw_runtime.schedule"],
+    "0046": ["sw_runtime.event_work", "sw_runtime.event_work_attempt", "sw_runtime.event_work_prerequisite"],
+    "0047": ["sw_runtime.checkpoint_manifest", "sw_runtime.event_claim_recovery"],
+    "0048": ["sw_names.generation_batch", "sw_names.name_reservation", "sw_names.generation_batch_candidate"],
+    "0049": ["sw_people.population_qualification_history", "sw_people.create_person", "sw_people.set_population_qualifications"],
+    "0050": ["sw_people.person_residence", "sw_people.set_person_residence"],
+    "0051": ["sw_geo.bp04_bp02_address_link", "sw_people.household", "sw_people.household_member"],
+    "0052": ["sw_people.person_simulation_state"],
+    "0053": ["sw_people.person_routine", "sw_people.person_movement_event"],
+    "0054": ["sw_people.person_knowledge_item"],
+    "0055": ["sw_people.person_attribute_claim"],
+    "0056": ["sw_runtime.bp02_identity_map"],
+}
+
+
+def _checksum(value) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, memoryview):
+        value = value.tobytes()
+    if isinstance(value, bytes):
+        return value.hex()
+    text = str(value).strip()
+    return text[2:] if text.startswith("\\x") else text
+
+
+def audit(database_url: str) -> dict:
+    migrations = discover(ROOT / "db/migrations")
+    with psycopg.connect(database_url) as conn:
+        with conn.transaction():
+            conn.execute("SET TRANSACTION READ ONLY")
+            database = conn.execute("SELECT current_database()").fetchone()[0]
+            exists = conn.execute(
+                "SELECT to_regclass('sw_ops.schema_migration') IS NOT NULL"
+            ).fetchone()[0]
+            if not exists:
+                raise RuntimeError("sw_ops.schema_migration is absent; baseline audit cannot proceed")
+            rows = ledger_rows(conn)
+            by_version = {m.version: m for m in migrations}
+            ledger = []
+            recorded = set()
+            for version, name, checksum, fingerprint in rows:
+                recorded.add(version)
+                source = by_version.get(version)
+                source_checksum = source.checksum if source else None
+                stored_checksum = _checksum(checksum)
+                ledger.append({
+                    "version": version,
+                    "ledger_name": name,
+                    "source_filename": source.filename if source else None,
+                    "stored_checksum_sha256": stored_checksum,
+                    "source_checksum_sha256": source_checksum,
+                    "checksum_status": (
+                        "EXACT_MATCH" if source_checksum and stored_checksum == source_checksum
+                        else "MISMATCH_OR_SOURCE_MISSING"
+                    ),
+                    "schema_fingerprint_sha256": _checksum(fingerprint),
+                })
+            unledgered = [
+                {"version": m.version, "filename": m.filename,
+                 "status": "UNVERIFIED_NOT_STAMPED",
+                 "instruction": "Do not infer application from object names; compare complete live definitions first."}
+                for m in migrations if m.version not in recorded
+            ]
+            objects = {}
+            for version, names in CRITICAL_OBJECTS.items():
+                objects[version] = {}
+                for name in names:
+                    objects[version][name] = bool(conn.execute(
+                        "SELECT to_regclass(%s) IS NOT NULL", (name,)
+                    ).fetchone()[0])
+            counts = {}
+            for key, relation in {
+                "people": "sw_people.person",
+                "population_state": "sw_people.population_state",
+                "person_residences": "sw_people.person_residence",
+                "name_reservations": "sw_names.name_reservation",
+                "bp02_addresses": "sw_geo.bp02_address",
+                "bp02_parcels": "sw_geo.bp02_parcel",
+                "bp04_import_datasets": "sw_property.import_dataset",
+                "bp04_import_releases": "sw_property.import_release",
+            }.items():
+                if conn.execute("SELECT to_regclass(%s) IS NOT NULL", (relation,)).fetchone()[0]:
+                    counts[key] = int(conn.execute(f"SELECT count(*) FROM {relation}").fetchone()[0])
+                else:
+                    counts[key] = None
+            runtime = None
+            if conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0]:
+                runtime = conn.execute("""
+                  SELECT state,player_present,bootstrap_open,world_tick
+                  FROM sw_runtime.state WHERE singleton=1
+                """).fetchone()
+                runtime = list(runtime) if runtime else None
+            return {
+                "database": database,
+                "mode": "READ_ONLY",
+                "main_migration_file_count": len(migrations),
+                "main_ledger_entry_count": len(ledger),
+                "main_ledger": ledger,
+                "unledgered_migrations": unledgered,
+                "critical_object_presence": objects,
+                "record_counts": counts,
+                "runtime_state": runtime,
+                "automatic_baseline_adoption": False,
+                "production_write_performed": False,
+                "interpretation": (
+                    "Only exact ledger/file checksum matches are confirmed by this report. "
+                    "Unledgered migrations remain unverified even when some related objects exist. "
+                    "No migration rows are fabricated or adopted."
+                ),
+            }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
+    args = parser.parse_args()
+    if not args.database_url:
+        parser.error("DATABASE_URL or --database-url is required")
+    print(json.dumps(audit(args.database_url), indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
