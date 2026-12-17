@@ -1,0 +1,982 @@
+{
+  "schema_version": 1,
+  "generated_for": "Saltwater production reconciliation, 2026-12-17",
+  "repository": "Joshuaogri/saltwater",
+  "branch": "main",
+  "migration_directory": "db/migrations",
+  "assessment_mode": "read_only",
+  "important": "Status is limited to sampled production evidence in the linked audit report. It is not a complete semantic migration audit. Never infer migration application from object presence; never synthesize ledger rows or replay unverified migrations.",
+  "migrations": [
+    {
+      "version": 1,
+      "filename": "0001_foundation.sql",
+      "path": "db/migrations/0001_foundation.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 2,
+      "filename": "0002_migration_integrity.sql",
+      "path": "db/migrations/0002_migration_integrity.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 3,
+      "filename": "0003_bp04_compressed_source_archive.sql",
+      "path": "db/migrations/0003_bp04_compressed_source_archive.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 4,
+      "filename": "0004_bp04_building_services_utilities.sql",
+      "path": "db/migrations/0004_bp04_building_services_utilities.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 5,
+      "filename": "0005_bp04_property_maintenance_repairs.sql",
+      "path": "db/migrations/0005_bp04_property_maintenance_repairs.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 6,
+      "filename": "0006_bp04_property_security_access.sql",
+      "path": "db/migrations/0006_bp04_property_security_access.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 7,
+      "filename": "0007_bp04_property_valuation_tax.sql",
+      "path": "db/migrations/0007_bp04_property_valuation_tax.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 8,
+      "filename": "0008_bp04_source_collection_mapping.sql",
+      "path": "db/migrations/0008_bp04_source_collection_mapping.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 9,
+      "filename": "0009_bp04_business_operating_schedules.sql",
+      "path": "db/migrations/0009_bp04_business_operating_schedules.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 10,
+      "filename": "0010_bp04_lawful_use_building_control.sql",
+      "path": "db/migrations/0010_bp04_lawful_use_building_control.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 11,
+      "filename": "0011_bp04_property_title_lifecycle.sql",
+      "path": "db/migrations/0011_bp04_property_title_lifecycle.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 12,
+      "filename": "0012_bp04_property_rights_boundaries.sql",
+      "path": "db/migrations/0012_bp04_property_rights_boundaries.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 13,
+      "filename": "0013_bp04_agreement_event_history.sql",
+      "path": "db/migrations/0013_bp04_agreement_event_history.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 14,
+      "filename": "0014_bp04_agreement_lifecycle_transitions.sql",
+      "path": "db/migrations/0014_bp04_agreement_lifecycle_transitions.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 15,
+      "filename": "0015_bp04_subletting_occupancy_relationships.sql",
+      "path": "db/migrations/0015_bp04_subletting_occupancy_relationships.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 16,
+      "filename": "0016_bp04_agreement_assignment.sql",
+      "path": "db/migrations/0016_bp04_agreement_assignment.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 17,
+      "filename": "0017_bp04_property_ownership_transfer_writer.sql",
+      "path": "db/migrations/0017_bp04_property_ownership_transfer_writer.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 18,
+      "filename": "0018_bp04_occupancy_handover.sql",
+      "path": "db/migrations/0018_bp04_occupancy_handover.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 19,
+      "filename": "0019_bp04_subletting_idempotency_race_fix.sql",
+      "path": "db/migrations/0019_bp04_subletting_idempotency_race_fix.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 20,
+      "filename": "0020_bp04_subletting_handover_serialization.sql",
+      "path": "db/migrations/0020_bp04_subletting_handover_serialization.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 21,
+      "filename": "0021_bp04_effective_dated_joint_ownership_interests.sql",
+      "path": "db/migrations/0021_bp04_effective_dated_joint_ownership_interests.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 22,
+      "filename": "0022_bp04_occupancy_dispute_register.sql",
+      "path": "db/migrations/0022_bp04_occupancy_dispute_register.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 23,
+      "filename": "0023_bp04_joint_title_transfer_writer.sql",
+      "path": "db/migrations/0023_bp04_joint_title_transfer_writer.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 24,
+      "filename": "0024_bp04_contractual_right_consent_lifecycle.sql",
+      "path": "db/migrations/0024_bp04_contractual_right_consent_lifecycle.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 25,
+      "filename": "0025_bp04_subletting_end_start_serialization.sql",
+      "path": "db/migrations/0025_bp04_subletting_end_start_serialization.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 26,
+      "filename": "0026_bp04_subletting_replay_end_serialization.sql",
+      "path": "db/migrations/0026_bp04_subletting_replay_end_serialization.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 27,
+      "filename": "0027_bp04_third_party_staff_finance_interfaces.sql",
+      "path": "db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 28,
+      "filename": "0028_bp04_facility_health_transport_profiles.sql",
+      "path": "db/migrations/0028_bp04_facility_health_transport_profiles.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 29,
+      "filename": "0029_bp04_third_party_occupancy_end_writer_fix.sql",
+      "path": "db/migrations/0029_bp04_third_party_occupancy_end_writer_fix.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 30,
+      "filename": "0030_bp33_npc_employment_population_integration.sql",
+      "path": "db/migrations/0030_bp33_npc_employment_population_integration.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 31,
+      "filename": "0031_bp34_rent_payment_tenancy_separation.sql",
+      "path": "db/migrations/0031_bp34_rent_payment_tenancy_separation.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 32,
+      "filename": "0032_bp34_rent_schedule_guard_alias_fix.sql",
+      "path": "db/migrations/0032_bp34_rent_schedule_guard_alias_fix.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 33,
+      "filename": "0033_bp04_explicit_letting_authority.sql",
+      "path": "db/migrations/0033_bp04_explicit_letting_authority.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 34,
+      "filename": "0034_bp04_letting_authority_validation_hardening.sql",
+      "path": "db/migrations/0034_bp04_letting_authority_validation_hardening.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 35,
+      "filename": "0035_bp04_facility_operational_state.sql",
+      "path": "db/migrations/0035_bp04_facility_operational_state.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 36,
+      "filename": "0036_bp04_business_operational_state.sql",
+      "path": "db/migrations/0036_bp04_business_operational_state.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 37,
+      "filename": "0037_bp04_stock_movement_ledger.sql",
+      "path": "db/migrations/0037_bp04_stock_movement_ledger.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 38,
+      "filename": "0038_bp04_lifecycle_attribution.sql",
+      "path": "db/migrations/0038_bp04_lifecycle_attribution.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 39,
+      "filename": "0039_bp04_facility_dependency_impact_projection.sql",
+      "path": "db/migrations/0039_bp04_facility_dependency_impact_projection.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 40,
+      "filename": "0040_game_execution_roles.sql",
+      "path": "db/migrations/0040_game_execution_roles.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 41,
+      "filename": "0041_runtime_population_foundation.sql",
+      "path": "db/migrations/0041_runtime_population_foundation.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 42,
+      "filename": "0042_actor_session_authorization.sql",
+      "path": "db/migrations/0042_actor_session_authorization.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 43,
+      "filename": "0043_single_player_recruit_entry.sql",
+      "path": "db/migrations/0043_single_player_recruit_entry.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 44,
+      "filename": "0044_player_identity_activation.sql",
+      "path": "db/migrations/0044_player_identity_activation.sql",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 45,
+      "filename": "0045_bp37_tick_scheduling.sql",
+      "path": "db/migrations/0045_bp37_tick_scheduling.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 46,
+      "filename": "0046_bp35_event_dispatch.sql",
+      "path": "db/migrations/0046_bp35_event_dispatch.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 47,
+      "filename": "0047_bp39_checkpoint_recovery.sql",
+      "path": "db/migrations/0047_bp39_checkpoint_recovery.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_runtime.checkpoint_manifest",
+        "sw_runtime.event_claim_recovery"
+      ]
+    },
+    {
+      "version": 48,
+      "filename": "0048_universal_name_registry.sql",
+      "path": "db/migrations/0048_universal_name_registry.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 49,
+      "filename": "0049_bp03_population_qualification_union.sql",
+      "path": "db/migrations/0049_bp03_population_qualification_union.sql",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 50,
+      "filename": "0050_bp03_person_residence.sql",
+      "path": "db/migrations/0050_bp03_person_residence.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 51,
+      "filename": "0051_bp03_household_membership.sql",
+      "path": "db/migrations/0051_bp03_household_membership.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_geo.bp04_bp02_address_link",
+        "sw_people.household",
+        "sw_people.household_member"
+      ]
+    },
+    {
+      "version": 52,
+      "filename": "0052_bp03_individual_simulation_promotion.sql",
+      "path": "db/migrations/0052_bp03_individual_simulation_promotion.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 53,
+      "filename": "0053_bp03_person_routines_and_movement.sql",
+      "path": "db/migrations/0053_bp03_person_routines_and_movement.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 54,
+      "filename": "0054_bp03_person_knowledge_boundaries.sql",
+      "path": "db/migrations/0054_bp03_person_knowledge_boundaries.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_people.person_knowledge_item"
+      ]
+    },
+    {
+      "version": 55,
+      "filename": "0055_bp03_person_attribute_claims.sql",
+      "path": "db/migrations/0055_bp03_person_attribute_claims.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_people.person_attribute_claim"
+      ]
+    },
+    {
+      "version": 56,
+      "filename": "0056_bp02_runtime_geography_and_person_name_provenance.sql",
+      "path": "db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
+      "expected_object_assertions": [
+        "sw_runtime.bp02_identity_map"
+      ]
+    },
+    {
+      "version": 57,
+      "filename": "0057_bp37_temporal_configuration_persistence.sql",
+      "path": "db/migrations/0057_bp37_temporal_configuration_persistence.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 58,
+      "filename": "0058_bp05_chief_interview_assessment_persistence.sql",
+      "path": "db/migrations/0058_bp05_chief_interview_assessment_persistence.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 59,
+      "filename": "0059_bp07_exact_boundary_retirement.sql",
+      "path": "db/migrations/0059_bp07_exact_boundary_retirement.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 60,
+      "filename": "0060_bp07_service_credit_decision_ledger.sql",
+      "path": "db/migrations/0060_bp07_service_credit_decision_ledger.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 61,
+      "filename": "0061_bp05_chief_term_ledger.sql",
+      "path": "db/migrations/0061_bp05_chief_term_ledger.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 62,
+      "filename": "0062_bp05_chief_term_lifecycle_writer.sql",
+      "path": "db/migrations/0062_bp05_chief_term_lifecycle_writer.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 63,
+      "filename": "0063_bp05_structure_change_access_controls.sql",
+      "path": "db/migrations/0063_bp05_structure_change_access_controls.sql",
+      "status": "not_fully_audited",
+      "notes": "Privilege-level comparison was not completed.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 64,
+      "filename": "0064_bp05_structure_change_runtime_guard.sql",
+      "path": "db/migrations/0064_bp05_structure_change_runtime_guard.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 65,
+      "filename": "0065_bp05_reorganisation_ownership_history.sql",
+      "path": "db/migrations/0065_bp05_reorganisation_ownership_history.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 66,
+      "filename": "0066_bp05_function_coverage_supersession.sql",
+      "path": "db/migrations/0066_bp05_function_coverage_supersession.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 67,
+      "filename": "0067_bp30_governance_authority_records.sql",
+      "path": "db/migrations/0067_bp30_governance_authority_records.sql",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 68,
+      "filename": "0068_bp05_coordinated_reorganisation_writer.sql",
+      "path": "db/migrations/0068_bp05_coordinated_reorganisation_writer.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 69,
+      "filename": "0069_bp05_coordinated_reporting_graph.sql",
+      "path": "db/migrations/0069_bp05_coordinated_reporting_graph.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 70,
+      "filename": "0070_bp08_temporal_post_ownership_readers.sql",
+      "path": "db/migrations/0070_bp08_temporal_post_ownership_readers.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 71,
+      "filename": "0071_bp06_temporal_personnel_reporting_readers.sql",
+      "path": "db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 72,
+      "filename": "0072_bp42_decision_scoped_permission_reader.sql",
+      "path": "db/migrations/0072_bp42_decision_scoped_permission_reader.sql",
+      "status": "historical_definition_or_identity_conflict",
+      "notes": "Historical migration identity or live function definition differs from the current repository expectation; do not rewrite history or replay blindly.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 73,
+      "filename": "0073_bp03_historical_population_state_reader.sql",
+      "path": "db/migrations/0073_bp03_historical_population_state_reader.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 74,
+      "filename": "0074_bp05_player_renewal_command_boundary.sql",
+      "path": "db/migrations/0074_bp05_player_renewal_command_boundary.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 75,
+      "filename": "0075_bp08_bp42_protected_unit_roster_reader.sql",
+      "path": "db/migrations/0075_bp08_bp42_protected_unit_roster_reader.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 76,
+      "filename": "0076_bp08_unit_command_role_reconciliation.sql",
+      "path": "db/migrations/0076_bp08_unit_command_role_reconciliation.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 77,
+      "filename": "0077_bp08_unit_post_staffing_reconciliation.sql",
+      "path": "db/migrations/0077_bp08_unit_post_staffing_reconciliation.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 78,
+      "filename": "0078_bp08_vacancy_rank_fit_candidates.sql",
+      "path": "db/migrations/0078_bp08_vacancy_rank_fit_candidates.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 79,
+      "filename": "0079_bp08_vacancy_qualification_candidates.sql",
+      "path": "db/migrations/0079_bp08_vacancy_qualification_candidates.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 80,
+      "filename": "0080_bp08_roster_planning_foundation.sql",
+      "path": "db/migrations/0080_bp08_roster_planning_foundation.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 81,
+      "filename": "0081_bp08_roster_slot_npc_candidate_readiness.sql",
+      "path": "db/migrations/0081_bp08_roster_slot_npc_candidate_readiness.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 82,
+      "filename": "0082_bp08_bp33_roster_availability.sql",
+      "path": "db/migrations/0082_bp08_bp33_roster_availability.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 83,
+      "filename": "0083_bp08_bp33_roster_attendance_evidence.sql",
+      "path": "db/migrations/0083_bp08_bp33_roster_attendance_evidence.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 84,
+      "filename": "0084_bp08_completed_shift_attendance_reconciliation.sql",
+      "path": "db/migrations/0084_bp08_completed_shift_attendance_reconciliation.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 85,
+      "filename": "0085_bp33_work_rest_policy_registry.sql",
+      "path": "db/migrations/0085_bp33_work_rest_policy_registry.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 86,
+      "filename": "0086_bp08_bp33_full_shift_work_rest_readiness.sql",
+      "path": "db/migrations/0086_bp08_bp33_full_shift_work_rest_readiness.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 87,
+      "filename": "0087_bp33_controlled_work_rest_policy_writer.sql",
+      "path": "db/migrations/0087_bp33_controlled_work_rest_policy_writer.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 88,
+      "filename": "0088_bp08_exact_work_rest_policy_binding.sql",
+      "path": "db/migrations/0088_bp08_exact_work_rest_policy_binding.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 89,
+      "filename": "0089_bp08_full_shift_leave_coverage.sql",
+      "path": "db/migrations/0089_bp08_full_shift_leave_coverage.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 90,
+      "filename": "0090_bp08_consolidated_roster_eligibility.sql",
+      "path": "db/migrations/0090_bp08_consolidated_roster_eligibility.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 91,
+      "filename": "0091_bp08_upcoming_shift_candidate_coverage.sql",
+      "path": "db/migrations/0091_bp08_upcoming_shift_candidate_coverage.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 92,
+      "filename": "0092_bp08_controlled_npc_roster_assignment.sql",
+      "path": "db/migrations/0092_bp08_controlled_npc_roster_assignment.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 93,
+      "filename": "0093_bp08_roster_assignment_lifecycle.sql",
+      "path": "db/migrations/0093_bp08_roster_assignment_lifecycle.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 94,
+      "filename": "0094_bp08_roster_plan_lifecycle.sql",
+      "path": "db/migrations/0094_bp08_roster_plan_lifecycle.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 95,
+      "filename": "0095_bp08_assignment_attendance_reconciliation.sql",
+      "path": "db/migrations/0095_bp08_assignment_attendance_reconciliation.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 96,
+      "filename": "0096_bp10_accepted_field_activity_handover.sql",
+      "path": "db/migrations/0096_bp10_accepted_field_activity_handover.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 97,
+      "filename": "0097_bp12_bp10_handover_timeline_projection.sql",
+      "path": "db/migrations/0097_bp12_bp10_handover_timeline_projection.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 98,
+      "filename": "0098_bp38_simulation_event_subject_reference.sql",
+      "path": "db/migrations/0098_bp38_simulation_event_subject_reference.sql",
+      "status": "partial_missing_alteration",
+      "notes": "Parent event table exists, but subject_ref column, check constraint and index are absent.",
+      "expected_object_assertions": [
+        "sw_core.simulation_event.subject_ref",
+        "sw_core.simulation_event_subject_ref_check",
+        "sw_core.simulation_event_subject_ref_idx"
+      ]
+    },
+    {
+      "version": 99,
+      "filename": "0099_bp38_canonical_domain_record_store.sql",
+      "path": "db/migrations/0099_bp38_canonical_domain_record_store.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 100,
+      "filename": "0100_bp39_domain_record_checkpoint_manifest.sql",
+      "path": "db/migrations/0100_bp39_domain_record_checkpoint_manifest.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_core.checkpoint_domain_record_manifest"
+      ]
+    },
+    {
+      "version": 101,
+      "filename": "0101_bp38_schema_contracts_and_read_models.sql",
+      "path": "db/migrations/0101_bp38_schema_contracts_and_read_models.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 102,
+      "filename": "0102_bp38_bp20_surveillance_schema_contract.sql",
+      "path": "db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql",
+      "status": "historical_definition_or_identity_conflict",
+      "notes": "Production version-0102 ledger row is a historical player-command migration; current repository 0102 is a BP20 schema contract. Current surveillance contract is absent.",
+      "expected_object_assertions": [
+        "sw_core.record_schema_contract:investigations.surveillance.operation"
+      ]
+    },
+    {
+      "version": 103,
+      "filename": "0103_bp42_npc_director_audit_principal.sql",
+      "path": "db/migrations/0103_bp42_npc_director_audit_principal.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 104,
+      "filename": "0104_bp05_chief_term_event_bp35_bridge.sql",
+      "path": "db/migrations/0104_bp05_chief_term_event_bp35_bridge.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 105,
+      "filename": "0105_bp16_task_overdue_event.sql",
+      "path": "db/migrations/0105_bp16_task_overdue_event.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 106,
+      "filename": "0106_bp06_recruit_application_personnel_file.sql",
+      "path": "db/migrations/0106_bp06_recruit_application_personnel_file.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_core.record_schema_contract:police_personnel.personnel.file"
+      ]
+    },
+    {
+      "version": 107,
+      "filename": "0107_bp06_recruit_intake_personnel_file_link.sql",
+      "path": "db/migrations/0107_bp06_recruit_intake_personnel_file_link.sql",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 108,
+      "filename": "0108_bp06_existing_person_recruit_appointment.sql",
+      "path": "db/migrations/0108_bp06_existing_person_recruit_appointment.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 109,
+      "filename": "0109_bp06_offline_application_event.sql",
+      "path": "db/migrations/0109_bp06_offline_application_event.sql",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 110,
+      "filename": "0110_bp06_require_academy_approval_for_recruit_appointment.sql",
+      "path": "db/migrations/0110_bp06_require_academy_approval_for_recruit_appointment.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 111,
+      "filename": "0111_player_command_authorization_lookup.sql",
+      "path": "db/migrations/0111_player_command_authorization_lookup.sql",
+      "status": "compatibility_marker_no_independent_object",
+      "notes": "No independent DB object is expected; repository comments depend on the canonical permission-reader contract.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 112,
+      "filename": "0112_bp42_delegated_authority_lifecycle.sql",
+      "path": "db/migrations/0112_bp42_delegated_authority_lifecycle.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_auth.delegated_authority"
+      ]
+    },
+    {
+      "version": 113,
+      "filename": "0113_bp15_case_owner_assignment_event.sql",
+      "path": "db/migrations/0113_bp15_case_owner_assignment_event.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 114,
+      "filename": "0114_tester_identity_and_isolated_actor.sql",
+      "path": "db/migrations/0114_tester_identity_and_isolated_actor.sql",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
+      "expected_object_assertions": [
+        "sw_test.environment_guard",
+        "sw_test.invitation",
+        "sw_test.tester_account",
+        "sw_test.actor_binding"
+      ]
+    },
+    {
+      "version": 115,
+      "filename": "0115_oauth_authorization_codes.sql",
+      "path": "db/migrations/0115_oauth_authorization_codes.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 116,
+      "filename": "0116_bp03_runtime_movement_api_permissions.sql",
+      "path": "db/migrations/0116_bp03_runtime_movement_api_permissions.sql",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
+      "expected_object_assertions": []
+    },
+    {
+      "version": 117,
+      "filename": "0117_bp03_uncapped_population.sql",
+      "path": "db/migrations/0117_bp03_uncapped_population.sql",
+      "status": "not_applied_population_cap_remains",
+      "notes": "Legacy 10,000 cap trigger/function and constraints remain; replacement accounting trigger/function are absent.",
+      "expected_object_assertions": [
+        "sw_people.population_cap_guard",
+        "sw_people.enforce_population_cap",
+        "sw_people.population_accounting_guard",
+        "sw_people.maintain_population_counter"
+      ]
+    }
+  ]
+}
