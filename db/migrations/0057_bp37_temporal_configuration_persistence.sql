@@ -269,9 +269,7 @@ GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,intege
 GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
 
-INSERT INTO sw_ops.schema_migration(version,migration_name)
-VALUES (57,'bp37_temporal_configuration_persistence')
-ON CONFLICT (version) DO NOTHING;
+-- The migration runner records version, checksum and schema fingerprint atomically.
 
 
 -- BP37-03 / BP39-01: pin and validate the active temporal configuration in checkpoints.
