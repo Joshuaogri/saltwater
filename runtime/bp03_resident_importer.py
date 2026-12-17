@@ -70,6 +70,8 @@ def stage_expected(conn, candidates: dict, allocation: dict) -> None:
           display_name text NOT NULL,
           unit_id text NOT NULL UNIQUE,
           bp04_address_id text NOT NULL,
+          source_candidate_parcel_id text NOT NULL,
+          bp04_address_source_ref text NOT NULL,
           bp02_address_source_id text NOT NULL,
           bp02_parcel_source_id text NOT NULL,
           neighbourhood_id text NOT NULL
@@ -82,13 +84,14 @@ def stage_expected(conn, candidates: dict, allocation: dict) -> None:
         rows.append((
             a["allocation_ref"], a["candidate_ref"], c["source_ref"],
             c["given_name"], c.get("middle_name"), c["family_name"], c["display_name"],
-            a["unit_id"], a["bp04_address_id"], a["bp02_address_source_id"],
+            a["unit_id"], a["bp04_address_id"], a["source_candidate_parcel_id"],
+            a["bp04_address_source_ref"], a["bp02_address_source_id"],
             a["bp02_parcel_source_id"], a["neighbourhood_id"],
         ))
     with conn.cursor() as cur:
         cur.executemany("""
           INSERT INTO bp03_opening_expected VALUES
-          (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+          (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
         """, rows)
     if conn.execute("SELECT count(*) FROM bp03_opening_expected").fetchone()[0] != EXPECTED:
         raise RuntimeError("BP03 expected source staging did not reconcile to 9,000")
@@ -111,9 +114,13 @@ def validate_database_crosswalk(conn, production: bool) -> dict:
         ON a.source_id=e.bp02_address_source_id
        AND a.parcel_source_id=e.bp02_parcel_source_id
        AND a.operational_status='ACTIVE_IN_GAME'
+       AND a.record->>'source_address_id'=e.bp04_address_id
+       AND a.record->>'source_candidate_parcel_id'=e.source_candidate_parcel_id
+       AND a.record->'source_address_attributes'->>'source_ref'=e.bp04_address_source_ref
       LEFT JOIN sw_geo.bp02_parcel p
         ON p.source_id=e.bp02_parcel_source_id
        AND p.operational_status='ACTIVE_IN_GAME'
+       AND p.record->>'source_candidate_parcel_id'=e.source_candidate_parcel_id
       WHERE a.source_id IS NULL OR p.source_id IS NULL
     """).fetchone()[0]
     if mismatches:
@@ -125,9 +132,13 @@ def validate_database_crosswalk(conn, production: bool) -> dict:
             ON a.source_id=e.bp02_address_source_id
            AND a.parcel_source_id=e.bp02_parcel_source_id
            AND a.operational_status='ACTIVE_IN_GAME'
+       AND a.record->>'source_address_id'=e.bp04_address_id
+       AND a.record->>'source_candidate_parcel_id'=e.source_candidate_parcel_id
+       AND a.record->'source_address_attributes'->>'source_ref'=e.bp04_address_source_ref
           LEFT JOIN sw_geo.bp02_parcel p
             ON p.source_id=e.bp02_parcel_source_id
            AND p.operational_status='ACTIVE_IN_GAME'
+       AND p.record->>'source_candidate_parcel_id'=e.source_candidate_parcel_id
           WHERE a.source_id IS NULL OR p.source_id IS NULL
           ORDER BY e.allocation_ref LIMIT 10
         """).fetchall()
