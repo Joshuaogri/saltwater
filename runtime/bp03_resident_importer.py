@@ -373,8 +373,8 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
 
             batch_id = conn.execute("""
               SELECT sw_names.record_generation_batch(
-                'PERSON',1,1,'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1',9000,%s,
-                9000,'SW-BP03:OPENING-RESIDENTS:V1',%s,%s
+                'PERSON',1::smallint,1::smallint,'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1',
+                9000::bigint,%s,9000,'SW-BP03:OPENING-RESIDENTS:V1',%s,%s
               )
             """, (batch_hash, ACTOR, REASON)).fetchone()[0]
             names = [r["display_name"] for r in candidates["records"]]
