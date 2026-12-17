@@ -45,6 +45,7 @@ DECLARE
   v_actor sw_police.personnel%ROWTYPE;
   v_actor_person_id integer;
   v_existing sw_police.duty_roster_plan_event%ROWTYPE;
+  v_expected_action text;
   v_event_type smallint;
   v_event_id bigint;
   v_authority_ok boolean;
@@ -66,9 +67,16 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('BP08:PLAN:IDEMPOTENCY:'||p_idempotency_key,0));
   SELECT * INTO v_existing FROM sw_police.duty_roster_plan_event
   WHERE idempotency_key=p_idempotency_key;
+  IF p_action='submit' THEN
+    v_expected_action := 'submitted';
+  ELSIF p_action='authorise' THEN
+    v_expected_action := 'authorised';
+  ELSE
+    v_expected_action := 'published';
+  END IF;
   IF FOUND THEN
     IF v_existing.roster_plan_id<>p_roster_plan_id
-       OR v_existing.action<>(CASE p_action WHEN 'submit' THEN 'submitted' WHEN 'authorise' THEN 'authorised' ELSE 'published' END)
+       OR v_existing.action<>v_expected_action
        OR v_existing.actor_personnel_id<>p_actor_personnel_id
        OR v_existing.authority_ref<>p_authority_ref
        OR v_existing.reason<>p_reason OR v_existing.source_ref<>p_source_ref THEN
