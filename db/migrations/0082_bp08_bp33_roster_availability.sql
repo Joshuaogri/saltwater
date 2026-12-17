@@ -2,7 +2,11 @@
 -- Read-only projection; does not create employment, leave or assignments.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
+DROP FUNCTION IF EXISTS sw_police.roster_slot_npc_candidates_at_tick(bigint);
+
+-- The BP33 availability projection adds OUT columns; PostgreSQL requires a
+-- drop/recreate rather than CREATE OR REPLACE when a table return type changes.
+CREATE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
 RETURNS TABLE (
   roster_plan_id uuid,
   shift_instance_id uuid,
@@ -85,5 +89,10 @@ $bp08$;
 
 COMMENT ON FUNCTION sw_police.roster_slot_npc_candidates_at_tick(bigint) IS
   'Read-only BP08 roster slot candidate projection. Reuses BP08 rank/qualification and membership evidence and BP33 effective employment availability. Availability is evaluated at p_tick only; this is not full-shift leave coverage, working-time compliance, attendance, assignment or deployment authority.';
+
+REVOKE ALL ON FUNCTION sw_police.roster_slot_npc_candidates_at_tick(bigint)
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_police.roster_slot_npc_candidates_at_tick(bigint)
+  TO sw_game_readonly,sw_game_command;
 
 COMMIT;
