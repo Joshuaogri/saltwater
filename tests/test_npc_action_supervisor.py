@@ -260,9 +260,9 @@ class NPCActionSupervisorTests(unittest.TestCase):
 
     def test_only_canonically_owned_extension_entries_are_implemented(self):
         self.assertEqual(sum(item.runtime_status == "implemented"
-                             for item in NPC_ACTION_EXTENSIONS), 110)
+                             for item in NPC_ACTION_EXTENSIONS), 120)
         self.assertEqual(sum(item.runtime_status == "not_implemented"
-                             for item in NPC_ACTION_EXTENSIONS), 1890)
+                             for item in NPC_ACTION_EXTENSIONS), 1880)
 
     def test_unknown_role_has_no_actions(self):
         self.subjects = (NPCActionSubject("person:1003", "unknown_role"),)
