@@ -9,8 +9,26 @@ ALTER TABLE sw_police.duty_roster_assignment
   ADD COLUMN closure_idempotency_key text UNIQUE,
   ADD COLUMN closure_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id);
 
-ALTER TABLE sw_police.duty_roster_assignment
-  DROP CONSTRAINT duty_roster_assignment_shift_instance_id_coverage_slot_id_perso;
+DO $drop_assignment_uniqueness$
+DECLARE v_constraint_name text;
+BEGIN
+  -- PostgreSQL may suffix/truncate the generated UNIQUE constraint name when
+  -- another object already owns that schema-wide index name. Match the exact
+  -- column contract rather than assuming the generated identifier.
+  SELECT conname INTO v_constraint_name
+  FROM pg_constraint
+  WHERE conrelid='sw_police.duty_roster_assignment'::regclass
+    AND contype='u'
+    AND regexp_replace(pg_get_constraintdef(oid),'\\s+',' ','g')
+      = 'UNIQUE (shift_instance_id, coverage_slot_id, personnel_id)';
+  IF v_constraint_name IS NOT NULL THEN
+    EXECUTE format(
+      'ALTER TABLE sw_police.duty_roster_assignment DROP CONSTRAINT %I',
+      v_constraint_name
+    );
+  END IF;
+END
+$drop_assignment_uniqueness$;
 
 CREATE UNIQUE INDEX duty_roster_assignment_active_unique_idx
   ON sw_police.duty_roster_assignment(shift_instance_id,coverage_slot_id,personnel_id)
