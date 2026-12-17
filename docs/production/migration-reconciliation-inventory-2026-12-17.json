@@ -382,8 +382,8 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_runtime.checkpoint_manifest",
-        "sw_runtime.event_claim_recovery"
+        "!sw_runtime.checkpoint_manifest",
+        "!sw_runtime.event_claim_recovery"
       ]
     },
     {
@@ -417,9 +417,9 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_geo.bp04_bp02_address_link",
-        "sw_people.household",
-        "sw_people.household_member"
+        "!sw_geo.bp04_bp02_address_link",
+        "!sw_people.household",
+        "!sw_people.household_member"
       ]
     },
     {
@@ -445,7 +445,7 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_people.person_knowledge_item"
+        "!sw_people.person_knowledge_item"
       ]
     },
     {
@@ -455,7 +455,7 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_people.person_attribute_claim"
+        "!sw_people.person_attribute_claim"
       ]
     },
     {
@@ -465,7 +465,7 @@
       "status": "partial_or_incomplete",
       "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
       "expected_object_assertions": [
-        "sw_runtime.bp02_identity_map"
+        "+sw_runtime.bp02_identity_map"
       ]
     },
     {
@@ -803,9 +803,10 @@
       "status": "partial_missing_alteration",
       "notes": "Parent event table exists, but subject_ref column, check constraint and index are absent.",
       "expected_object_assertions": [
-        "sw_core.simulation_event.subject_ref",
-        "sw_core.simulation_event_subject_ref_check",
-        "sw_core.simulation_event_subject_ref_idx"
+        "+sw_core.simulation_event",
+        "!column:sw_core.simulation_event.subject_ref",
+        "!constraint:sw_core.simulation_event.simulation_event_subject_ref_check",
+        "!index:sw_core.simulation_event_subject_ref_idx"
       ]
     },
     {
@@ -823,7 +824,7 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_core.checkpoint_domain_record_manifest"
+        "!sw_core.checkpoint_domain_record_manifest"
       ]
     },
     {
@@ -841,7 +842,7 @@
       "status": "historical_definition_or_identity_conflict",
       "notes": "Production version-0102 ledger row is a historical player-command migration; current repository 0102 is a BP20 schema contract. Current surveillance contract is absent.",
       "expected_object_assertions": [
-        "sw_core.record_schema_contract:investigations.surveillance.operation"
+        "!contract:investigations.surveillance.operation"
       ]
     },
     {
@@ -875,7 +876,7 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_core.record_schema_contract:police_personnel.personnel.file"
+        "!contract:police_personnel.personnel.file"
       ]
     },
     {
@@ -925,7 +926,7 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_auth.delegated_authority"
+        "!sw_auth.delegated_authority"
       ]
     },
     {
@@ -943,10 +944,10 @@
       "status": "sampled_objects_missing",
       "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
-        "sw_test.environment_guard",
-        "sw_test.invitation",
-        "sw_test.tester_account",
-        "sw_test.actor_binding"
+        "!sw_test.environment_guard",
+        "!sw_test.invitation",
+        "!sw_test.tester_account",
+        "!sw_test.actor_binding"
       ]
     },
     {
@@ -972,10 +973,10 @@
       "status": "not_applied_population_cap_remains",
       "notes": "Legacy 10,000 cap trigger/function and constraints remain; replacement accounting trigger/function are absent.",
       "expected_object_assertions": [
-        "sw_people.population_cap_guard",
-        "sw_people.enforce_population_cap",
-        "sw_people.population_accounting_guard",
-        "sw_people.maintain_population_counter"
+        "+sw_people.population_cap_guard",
+        "+sw_people.enforce_population_cap",
+        "!sw_people.population_accounting_guard",
+        "!sw_people.maintain_population_counter"
       ]
     }
   ]
