@@ -23,7 +23,9 @@ The main `sw_ops.schema_migration` ledger contains exactly:
 
 The separate BP02 ledger `sw_geo.bp02_schema_migration` contains versions 1 and 2. It must remain separate from the main ledger.
 
-The version-102 checksum is the exact checksum of the historical 0102 SQL file. Git history moved the same SQL body to current file `0111_player_command_authorization_lookup.sql`, changing only the migration-label comment. Do not rewrite the historical version-102 row or replay 0111.
+The version-102 checksum is the exact checksum of the historical `0102_player_command_authorization_lookup` SQL file. Git history moved the same SQL body to current file `0111_player_command_authorization_lookup.sql`, changing only the migration-label comment. Current migration `0102_bp38_bp20_surveillance_schema_contract.sql` now occupies the 0102 filename/version, so the old ledger row is a real version-identity collision, not a match for today's 0102 file. Do not rewrite the historical version-102 row or replay 0111.
+
+Only ledger version 2 currently has a non-null schema fingerprint. The fingerprints for recorded versions 1, 40–44 and 102 are null. The current runner therefore cannot verify the live schema against the latest recorded migration even after the version gap is addressed. A replacement fingerprint must be computed only after the complete live catalogue has been reconciled; never copy the version-2 fingerprint or a disposable fingerprint into production.
 
 ## Current live object evidence
 
