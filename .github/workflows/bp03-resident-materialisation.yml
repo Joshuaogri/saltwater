@@ -251,7 +251,7 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ inputs.bp02_run_id || '49615682470' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verify and import BP02 geography into disposable PostgreSQL
+      - name: Verify downloaded BP02 geography package
         run: |
           python - <<'PY'
           import gzip, hashlib, json
