@@ -123,6 +123,43 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         self.assertEqual(lifecycle.calls[0][2]["expected_status"], "issued")
         self.assertIn(("npc.act", "npc/simulation/dispatch_execute", "simulation_cycle"), authorised)
 
+    def test_police_response_handler_mobilises_an_acknowledged_deployment(self):
+        deployment_id = uuid4()
+        connections = [
+            FakeConnection([
+                (True,),
+                (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
+                 "general_patrol", ("patrol",)),
+            ]),
+            FakeConnection([
+                (True,),
+                (deployment_id, uuid4(), "location:7", "authority:8", 45, 12, True, True,
+                 "general_patrol", ("patrol",)),
+            ]),
+        ]
+        class Lifecycle:
+            def __init__(self): self.calls = []
+            def transition(self, credential, deployment_id, **kwargs):
+                self.calls.append((credential, deployment_id, kwargs))
+                return {"deployment_id": deployment_id, "status": "mobilising", "event_id": 903}
+        lifecycle = Lifecycle()
+        handler = PostgresNPCActionPoliceResponseHandler(
+            lambda: connections.pop(0),
+            lambda action, resource, purpose: True,
+            lambda: lifecycle, lambda: "bp36:npc-director-credential",
+        )
+        subject = NPCActionSubject("person:12", "police_officer")
+        action = next(x for x in NPC_ACTION_EXTENSIONS
+                      if x.domain == "police_response"
+                      and x.base_action == "Update dispatch on progress")
+        self.assertEqual(action.runtime_status, "implemented")
+        self.assertTrue(handler.check(subject, 5,
+            "action:police_response:Update dispatch on progress"))
+        receipt = handler.execute("person:12", action, 5)
+        self.assertTrue(receipt.success)
+        self.assertEqual(lifecycle.calls[0][2]["command"], "mobilise")
+        self.assertEqual(lifecycle.calls[0][2]["expected_status"], "acknowledged")
+
     def test_police_patrol_handler_checks_only_supported_action_families(self):
         rows = [
             (True,),

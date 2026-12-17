@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from runtime.event_engine import HandlerReceipt
 from runtime.npc_action_extension_catalogue import (
-    NPC_ACTION_EXTENSIONS, NPCActionExtensionDefinition, POLICE_PATROL_ACTIVITY_TYPES,
+    NPC_ACTION_EXTENSIONS, NPCActionExtensionDefinition, POLICE_PATROL_ACTIVITY_TYPES, POLICE_RESPONSE_TRANSITIONS,
 )
 
 
@@ -93,6 +93,7 @@ class PostgresNPCActionPoliceResponseHandler:
 
     DOMAIN_REQUIREMENT = "authorised_police_response_task_available"
     ACTION_NAME = "Acknowledge a dispatched incident"
+    ACTION_TRANSITIONS = POLICE_RESPONSE_TRANSITIONS
     outcome_handler = "saltwater_police_response_outcome"
 
     def __init__(self, connect, authorize_bp42, lifecycle_provider, credential_provider):
@@ -124,11 +125,11 @@ class PostgresNPCActionPoliceResponseHandler:
         text = str(value).strip()
         return text if text.startswith(f"{kind}:") else f"{kind}:{text}"
 
-    def _read_issued_deployment(self, conn, person_id: int, world_tick: int):
+    def _read_deployment(self, conn, person_id: int, world_tick: int, expected_status: str):
         from runtime.bp10_npc_patrol_postgres import PostgresNPCPatrolInputReader
         self._require_bp42("npc.act", "npc/simulation/dispatch_input", "simulation_cycle")
         sql = PostgresNPCPatrolInputReader._ELIGIBLE_SQL.replace(
-            "d.status='active'", "d.status='issued'"
+            "d.status='active'", f"d.status='{expected_status}'"
         ).replace(
             "ORDER BY d.start_tick,d.deployment_id,m.personnel_id",
             "AND p.person_id=%s\n        ORDER BY d.start_tick,d.deployment_id,m.personnel_id",
@@ -159,24 +160,30 @@ class PostgresNPCActionPoliceResponseHandler:
         person_id = self._person_id(subject.npc_ref)
         if person_id is None or "police_officer" not in subject.eligible_roles:
             return False
+        if requirement == self.DOMAIN_REQUIREMENT:
+            return self._lifecycle() is not None and bool(self._credential())
         if requirement.startswith("action:police_response:"):
-            return requirement.split(":", 2)[2] == self.ACTION_NAME
-        if requirement != self.DOMAIN_REQUIREMENT:
-            return False
-        if self._lifecycle() is None or not self._credential():
-            return False
-        try:
-            with self._connect() as conn:
-                return self._read_issued_deployment(conn, person_id, world_tick) is not None
-        except Exception:
-            return False
+            base_action = requirement.split(":", 2)[2]
+            transition = self.ACTION_TRANSITIONS.get(base_action)
+            if transition is None or self._lifecycle() is None or not self._credential():
+                return False
+            try:
+                with self._connect() as conn:
+                    return self._read_deployment(
+                        conn, person_id, world_tick, transition[0]
+                    ) is not None
+            except Exception:
+                return False
+        return False
 
     def execute(self, npc_ref: str, action: NPCActionExtensionDefinition,
                 world_tick: int) -> HandlerReceipt:
         person_id = self._person_id(npc_ref)
-        if action.domain != "police_response" or action.base_action != self.ACTION_NAME:
+        transition = self.ACTION_TRANSITIONS.get(action.base_action)
+        if action.domain != "police_response" or transition is None:
             return HandlerReceipt(False, error_code="police_response_action_not_supported",
                                   retryable=False)
+        expected_status, command, resulting_status = transition
         lifecycle = self._lifecycle()
         credential = self._credential()
         if person_id is None or lifecycle is None or not credential:
@@ -185,7 +192,7 @@ class PostgresNPCActionPoliceResponseHandler:
         try:
             self._require_bp42("npc.act", "npc/simulation/dispatch_execute", "simulation_cycle")
             with self._connect() as conn:
-                context = self._read_issued_deployment(conn, person_id, world_tick)
+                context = self._read_deployment(conn, person_id, world_tick, expected_status)
             if context is None:
                 return HandlerReceipt(False, error_code="bp11_issued_deployment_unavailable",
                                       retry_after_tick=world_tick + 1, retryable=True)
@@ -193,11 +200,11 @@ class PostgresNPCActionPoliceResponseHandler:
             source_ref = f"npc-action:{action.action_id}:{world_tick}"
             reason = f"{action.base_action} ({action.context})"
             result = lifecycle.transition(
-                credential, context["deployment_id"], command="acknowledge",
-                expected_status="issued", reason=reason[:500], source_ref=source_ref,
+                credential, context["deployment_id"], command=command,
+                expected_status=expected_status, reason=reason[:500], source_ref=source_ref,
                 idempotency_key=idempotency_key, effective_tick=world_tick,
             )
-            if (not isinstance(result, dict) or result.get("status") != "acknowledged"
+            if (not isinstance(result, dict) or result.get("status") != resulting_status
                     or type(result.get("event_id")) is not int):
                 return HandlerReceipt(False, error_code="bp11_dispatch_acknowledgement_invalid_result",
                                       retryable=False)

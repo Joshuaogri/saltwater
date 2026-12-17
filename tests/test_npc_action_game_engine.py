@@ -20,8 +20,8 @@ class NPCActionGameEngineTests(unittest.TestCase):
     def test_four_thousand_catalogue_is_unique_and_extension_activation_is_truthful(self):
         validate_all_npc_game_action_ids()
         self.assertEqual(len(NPC_ACTIONS) + len(NPC_ACTION_EXTENSIONS), 4000)
-        self.assertEqual(sum(a.runtime_status == "implemented" for a in NPC_ACTION_EXTENSIONS), 110)
-        self.assertEqual(sum(a.runtime_status == "not_implemented" for a in NPC_ACTION_EXTENSIONS), 1890)
+        self.assertEqual(sum(a.runtime_status == "implemented" for a in NPC_ACTION_EXTENSIONS), 120)
+        self.assertEqual(sum(a.runtime_status == "not_implemented" for a in NPC_ACTION_EXTENSIONS), 1880)
         for index, action in enumerate(NPC_ACTIONS, 1):
             receipt = self.executor.execute("person:game-test", action, index)
             self.assertTrue(receipt.success, action.action_id)

@@ -26,6 +26,11 @@ POLICE_PATROL_ACTIVITY_TYPES = {
     "Request supervisory guidance": "assistance",
 }
 
+POLICE_RESPONSE_TRANSITIONS = {
+    "Acknowledge a dispatched incident": ("issued", "acknowledge", "acknowledged"),
+    "Update dispatch on progress": ("acknowledged", "mobilise", "mobilising"),
+}
+
 @dataclass(frozen=True, slots=True)
 class NPCActionExtensionDefinition:
     action_id: str
@@ -60,7 +65,7 @@ def _build_actions() -> tuple[NPCActionExtensionDefinition, ...]:
                      and base_action in POLICE_PATROL_ACTIVITY_TYPES)
                     or
                     (row["domain"] == "police_response"
-                     and base_action == "Acknowledge a dispatched incident")
+                     and base_action in POLICE_RESPONSE_TRANSITIONS)
                 )
                 actions.append(NPCActionExtensionDefinition(
                     action_id=f"NPC-ACT-{sequence:04d}",
@@ -101,8 +106,8 @@ def validate_extension_catalogue(actions: Iterable[NPCActionExtensionDefinition]
         domain_actions = tuple(item for item in items if item.domain == row["domain"])
         if len(domain_actions) != 100 or len({item.base_action for item in domain_actions}) != 10:
             raise ValueError(f"domain {row['domain']} must contain 100 actions and ten base operations")
-    if (sum(item.runtime_status == "implemented" for item in items) != 110
-            or sum(item.runtime_status == "not_implemented" for item in items) != 1890):
-        raise ValueError("only the 100 BP10 patrol and 10 BP11 dispatch context variants with canonical owners may be active")
+    if (sum(item.runtime_status == "implemented" for item in items) != 120
+            or sum(item.runtime_status == "not_implemented" for item in items) != 1880):
+        raise ValueError("only the 100 BP10 patrol and 20 BP11 dispatch context variants with canonical owners may be active")
 
 validate_extension_catalogue()
