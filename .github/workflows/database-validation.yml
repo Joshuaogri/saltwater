@@ -258,7 +258,7 @@ jobs:
       - name: Run the read-only migration baseline auditor on the disposable chain
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
-        run: python scripts/audit_migration_baseline.py
+        run: python -m scripts.audit_migration_baseline
 
       - name: Prove checksum drift and schema drift are rejected
         env:
