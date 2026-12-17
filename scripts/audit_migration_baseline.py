@@ -89,12 +89,35 @@ def audit(database_url: str) -> dict:
                     "checksum_status": checksum_status,
                     "schema_fingerprint_sha256": _checksum(fingerprint),
                 })
-            unledgered = [
-                {"version": m.version, "filename": m.filename,
-                 "status": "UNVERIFIED_NOT_STAMPED",
-                 "instruction": "Do not infer application from object names; compare complete live definitions first."}
-                for m in migrations if m.version not in recorded
-            ]
+            historical_alias_source_versions = {
+                int(alias["current_source"].split("/")[-1][:4])
+                for alias in HISTORICAL_LEDGER_ALIASES.values()
+            }
+            unledgered = []
+            for migration in migrations:
+                if migration.version in historical_alias_source_versions:
+                    unledgered.append({
+                        "version": migration.version,
+                        "filename": migration.filename,
+                        "status": "HISTORICAL_ALIAS_ALREADY_RECORDED_AT_OLD_VERSION",
+                        "instruction": "Do not replay this SQL; the exact historical body is already represented by its legacy ledger row."
+                    })
+                elif migration.version in recorded:
+                    alias = HISTORICAL_LEDGER_ALIASES.get(migration.version)
+                    if alias and alias["ledger_name"] != migration.name:
+                        unledgered.append({
+                            "version": migration.version,
+                            "filename": migration.filename,
+                            "status": "CURRENT_SOURCE_VERSION_COLLIDES_WITH_HISTORICAL_LEDGER_ALIAS",
+                            "instruction": "This current migration is not the migration recorded at this version; resolve the version collision through a reviewed forward-only baseline."
+                        })
+                else:
+                    unledgered.append({
+                        "version": migration.version,
+                        "filename": migration.filename,
+                        "status": "UNVERIFIED_NOT_STAMPED",
+                        "instruction": "Do not infer application from object names; compare complete live definitions first."
+                    })
             objects = {}
             for version, names in CRITICAL_OBJECTS.items():
                 objects[version] = {}
