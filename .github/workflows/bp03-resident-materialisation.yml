@@ -299,7 +299,7 @@ jobs:
             END IF;
           END $$;
           SQL
-      - name: Run read-only BP03 production-importer preflight
+      - name: Run BP03 production-importer preflight without canonical writes
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
       - name: Import exactly 9,000 canonical people and current residences
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
