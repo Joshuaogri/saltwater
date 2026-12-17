@@ -74,7 +74,8 @@ class PostgresBP16PlayerService:
 
     def __init__(self, connect: Callable[[], Any], kernel: Any, player_id: str,
                  access_policy: GameAccessPolicy | None = None,
-                 specialist_workflow: Any | None = None):
+                 specialist_workflow: Any | None = None,
+                 location_validator: Any | None = None):
         if not callable(connect):
             raise TypeError("trusted PostgreSQL connection factory required")
         if not player_id or not isinstance(player_id, str):
@@ -82,7 +83,7 @@ class PostgresBP16PlayerService:
         self._connect = connect
         self._kernel = kernel
         self._player_id = player_id
-        self._port = PostgresInvestigationPort(connect)
+        self._port = PostgresInvestigationPort(connect, location_validator=location_validator)
         self._policy = access_policy or player_investigation_access_policy()
         self._specialist_workflow = specialist_workflow
 

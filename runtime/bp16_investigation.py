@@ -16,7 +16,7 @@ TASK_STATES = frozenset({"OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "BLOCKE
 ITEM_KINDS = frozenset({
     "WORKSTREAM", "OBJECTIVE", "LEAD", "HYPOTHESIS", "DECISION",
     "SPECIALIST_REQUEST", "REVIEW", "HANDOVER", "DEPENDENCY", "TEAM_MEMBER",
-    "CHRONOLOGY_NOTE", "TASK_RESULT", "SPECIALIST_PROGRESS",
+    "CHRONOLOGY_NOTE", "TASK_RESULT", "SPECIALIST_PROGRESS", "SCENE",
 })
 LEAD_DISPOSITIONS = frozenset({
     "UNASSESSED", "ACCEPTED", "ASSIGNED", "ACTIVE", "AWAITING_RESPONSE",
@@ -31,6 +31,36 @@ PROTECTED_KEYS = frozenset({
     "hidden_truth", "perpetrator", "culprit", "accomplice", "generator_truth",
     "secret_solution", "bp14_truth",
 })
+
+
+
+def _validate_scene_attributes(values: Mapping[str, Any]) -> None:
+    """Require a stable scene owner and BP02 or explicitly off-map context."""
+    if not isinstance(values, Mapping):
+        raise InvestigationError("scene attributes must be a mapping")
+    location_ref = values.get("location_ref")
+    owner_ref = values.get("scene_owner_ref")
+    if not isinstance(owner_ref, str) or not owner_ref.strip() or len(owner_ref) > 200:
+        raise InvestigationError("scene requires a stable scene_owner_ref")
+    if not isinstance(location_ref, str) or not location_ref.strip() or len(location_ref) > 200:
+        raise InvestigationError("scene requires a canonical BP02 or explicit off-map location_ref")
+    if location_ref.startswith("bp02:"):
+        parts = location_ref.split(":", 2)
+        if len(parts) != 3 or parts[1] not in {
+            "bp02_district", "bp02_neighbourhood", "bp02_parcel", "bp02_road",
+            "bp02_node", "bp02_segment", "bp02_address", "bp02_access_point",
+        } or not parts[2].strip():
+            raise InvestigationError("scene BP02 location_ref is malformed or unsupported")
+    elif location_ref.startswith("offmap:"):
+        parts = location_ref.split(":", 2)
+        if len(parts) != 3 or not parts[1].strip() or not parts[2].strip():
+            raise InvestigationError("off-map scene context needs a jurisdiction and description")
+    else:
+        raise InvestigationError("scene location must be bp02:... or explicitly offmap:...")
+    if values.get("time_basis", "SIMULATION_TICK") not in {
+        "SIMULATION_TICK", "SOURCE_REPORTED", "UNKNOWN"
+    }:
+        raise InvestigationError("scene time_basis must be SIMULATION_TICK, SOURCE_REPORTED or UNKNOWN")
 
 
 class InvestigationError(ValueError):
@@ -431,6 +461,8 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
     if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
         raise InvestigationError("record IDs must be unique within an investigation")
     attrs = _attributes({**dict(attributes), "version_no": 1})
+    if kind == "SCENE":
+        _validate_scene_attributes(dict(attrs))
     if kind == "LEAD" and status == "OPEN":
         status = "UNASSESSED"
     if kind == "LEAD" and status not in LEAD_DISPOSITIONS:
@@ -501,6 +533,8 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
         raise InvestigationError("invalid specialist request outcome")
     attrs_dict = dict(item.attributes if attributes is None else _attributes(attributes))
     attrs_dict["version_no"] = current_version + 1
+    if item.kind == "SCENE":
+        _validate_scene_attributes(attrs_dict)
     if item.kind == "SPECIALIST_REQUEST" and status in {"FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "CLARIFICATION"}:
         if not attrs_dict.get("response_ref") or not attrs_dict.get("source_version"):
             raise InvestigationError("a specialist outcome requires the owner's response reference and exact source version")
@@ -1498,6 +1532,9 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
         "asset_reservation_changes": tuple(tuple(x) for x in t.get("asset_reservation_changes", ()))}) for t in snapshot["tasks"])
     items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
         x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
+    for item in items:
+        if item.kind == "SCENE":
+            _validate_scene_attributes(dict(item.attributes))
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
         snapshot["status"], snapshot["created_by"], _tick(snapshot["created_tick"]),
         tasks, tuple(snapshot["source_refs"]), events, items, snapshot["version"])

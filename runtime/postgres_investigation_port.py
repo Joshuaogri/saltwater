@@ -13,13 +13,38 @@ class PostgresInvestigationPortError(RuntimeError):
     """The BP16 investigation persistence boundary failed."""
 
 
+class PostgresBP16LocationReferenceValidator:
+    """Resolve in-city scenes through BP02; off-map references remain context only."""
+
+    def validate_in_transaction(self, conn, location_ref: str) -> None:
+        if not isinstance(location_ref, str) or not location_ref.strip():
+            raise ValueError("scene location_ref is required")
+        if location_ref.startswith("offmap:"):
+            parts = location_ref.split(":", 2)
+            if len(parts) != 3 or not parts[1].strip() or not parts[2].strip():
+                raise ValueError("off-map scene context is malformed")
+            return
+        if not location_ref.startswith("bp02:"):
+            raise ValueError("scene location must resolve through BP02 or be explicitly off-map")
+        with conn.cursor() as cur:
+            cur.execute("SELECT sw_runtime.resolve_bp02_location(%s)", (location_ref,))
+            row = cur.fetchone()
+        if not row or type(row[0]) is not int or row[0] <= 0:
+            raise ValueError("scene location does not resolve to a canonical BP02 spatial ID")
+
+
 class PostgresInvestigationPort:
     """Small BP38/BP39-facing adapter; SQL owns atomicity and event append."""
 
-    def __init__(self, connect: Callable[[], Any]):
+    def __init__(self, connect: Callable[[], Any], location_validator: Any | None = None):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
+        if location_validator is not None and not callable(
+            getattr(location_validator, "validate_in_transaction", None)
+        ):
+            raise TypeError("location_validator must provide validate_in_transaction")
         self._connect = connect
+        self._location_validator = location_validator
 
     @staticmethod
     def _text(value: str, field: str, maximum: int = 200) -> str:
@@ -36,6 +61,15 @@ class PostgresInvestigationPort:
             raise ValueError("expected_version must be a non-negative integer")
         if type(tick) is not int or tick < investigation.created_tick:
             raise ValueError("tick must be a non-negative tick at or after creation")
+        for item in investigation.items:
+            if item.kind == "SCENE":
+                if self._location_validator is None:
+                    raise PostgresInvestigationPortError(
+                        "scene persistence requires the BP02/off-map location validator"
+                    )
+                self._location_validator.validate_in_transaction(
+                    conn, dict(item.attributes).get("location_ref")
+                )
         snapshot = investigation_snapshot(investigation)
         try:
             encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False)

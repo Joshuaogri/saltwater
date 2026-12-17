@@ -1511,6 +1511,33 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(restored_task.owner_ref, "npc-director:two")
         self.assertEqual(restored_task.assignment_history, task.assignment_history)
 
+    def test_scene_records_keep_separate_owners_and_require_bp02_or_offmap_context(self):
+        scene_a = add_work_item(self.inv, record_id="SCENE-A", kind="SCENE",
+            actor_ref="player", tick=2, reason="Record first scene",
+            attributes={"scene_owner_ref":"team:alpha",
+                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "time_basis":"SIMULATION_TICK"})
+        scene_b = add_work_item(scene_a, record_id="SCENE-B", kind="SCENE",
+            actor_ref="player", tick=3, reason="Record external scene",
+            attributes={"scene_owner_ref":"team:bravo",
+                        "location_ref":"offmap:external:Port of departure",
+                        "time_basis":"SOURCE_REPORTED"})
+        restored = restore_investigation(investigation_snapshot(scene_b))
+        scenes = [item for item in restored.items if item.kind == "SCENE"]
+        self.assertEqual(len(scenes), 2)
+        self.assertEqual(dict(scenes[0].attributes)["scene_owner_ref"], "team:alpha")
+        self.assertEqual(dict(scenes[1].attributes)["scene_owner_ref"], "team:bravo")
+        self.assertEqual(dict(scenes[0].attributes)["location_ref"], "bp02:bp02_address:SW-ADDR-001")
+        self.assertEqual(dict(scenes[1].attributes)["location_ref"], "offmap:external:Port of departure")
+        with self.assertRaises(InvestigationError):
+            add_work_item(self.inv, record_id="SCENE-BAD", kind="SCENE",
+                actor_ref="player", tick=2, reason="Reject non-canonical location",
+                attributes={"scene_owner_ref":"team:alpha", "location_ref":"location:unknown"})
+        with self.assertRaises(InvestigationError):
+            add_work_item(self.inv, record_id="SCENE-NO-OWNER", kind="SCENE",
+                actor_ref="player", tick=2, reason="Reject missing owner",
+                attributes={"location_ref":"offmap:external:Somewhere"})
+
 
 if __name__ == "__main__":
     unittest.main()

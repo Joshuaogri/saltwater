@@ -1,6 +1,9 @@
 import unittest
-from runtime.bp16_investigation import create_investigation
-from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
+from runtime.bp16_investigation import create_investigation, add_work_item
+from runtime.postgres_investigation_port import (
+    PostgresInvestigationPort, PostgresInvestigationPortError,
+    PostgresBP16LocationReferenceValidator,
+)
 
 
 class Cursor:
@@ -118,6 +121,36 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         port = PostgresInvestigationPort(lambda: Broken())
         with self.assertRaises(PostgresInvestigationPortError):
             port.get("INV-1")
+
+    def test_scene_persistence_requires_validator_and_checks_bp02_reference(self):
+        scene = add_work_item(self.inv, record_id="SCENE-1", kind="SCENE", actor_ref="player",
+            tick=11, reason="Record scene", attributes={"scene_owner_ref":"team:one",
+            "location_ref":"bp02:bp02_address:SW-ADDR-001"})
+        class RecordingValidator:
+            def __init__(self): self.refs = []
+            def validate_in_transaction(self, conn, ref): self.refs.append(ref)
+        validator = RecordingValidator()
+        cursor = Cursor(("INV-1", 1, False))
+        port = PostgresInvestigationPort(lambda: Connection(cursor), location_validator=validator)
+        port.save(scene, expected_version=0, actor_ref="player", tick=11,
+                  reason="Save scene", idempotency_key="bp16:scene:1")
+        self.assertEqual(validator.refs, ["bp02:bp02_address:SW-ADDR-001"])
+        with self.assertRaises(PostgresInvestigationPortError):
+            PostgresInvestigationPort(lambda: Connection(Cursor(("INV-1", 1, False)))).save(
+                scene, expected_version=0, actor_ref="player", tick=11,
+                reason="Reject unvalidated scene", idempotency_key="bp16:scene:2")
+
+    def test_bp02_location_validator_resolves_spatial_id_and_keeps_offmap_context_nonspatial(self):
+        validator = PostgresBP16LocationReferenceValidator()
+        cursor = Cursor((17,))
+        validator.validate_in_transaction(Connection(cursor), "bp02:bp02_address:SW-ADDR-001")
+        self.assertIn("sw_runtime.resolve_bp02_location", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
+        offmap_cursor = Cursor()
+        validator.validate_in_transaction(Connection(offmap_cursor), "offmap:external:Port of departure")
+        self.assertEqual(offmap_cursor.calls, [])
+        with self.assertRaises(ValueError):
+            validator.validate_in_transaction(Connection(Cursor((None,))), "bp02:bp02_address:UNKNOWN")
 
 
 if __name__ == "__main__":

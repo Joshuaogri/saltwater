@@ -45,7 +45,9 @@ from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
-from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.postgres_investigation_port import (
+    PostgresInvestigationPort, PostgresBP16LocationReferenceValidator,
+)
 from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
 from runtime.bp16_npc_assignment_service import PostgresBP16NPCAssignmentService
 from runtime.bp16_npc_task_result_service import PostgresBP16NPCTaskResultService
@@ -861,10 +863,13 @@ def create_postgres_player_application(
         command_options["npc_interview_responder"] = npc_interview_responder
     if npc_source_authorizer is not None:
         command_options["npc_source_authorizer"] = npc_source_authorizer
-    investigations = PostgresBP16PlayerService(connect, kernel, profile.player_id)
+    bp16_location_validator = PostgresBP16LocationReferenceValidator()
+    investigations = PostgresBP16PlayerService(
+        connect, kernel, profile.player_id, location_validator=bp16_location_validator,
+    )
     command_options["investigation_service"] = investigations
     specialist_workflow = PostgresBP16SpecialistWorkflowService(
-        connect, PostgresInvestigationPort(connect),
+        connect, PostgresInvestigationPort(connect, location_validator=bp16_location_validator),
         PostgresBP16SpecialistOwnerPort(connect), investigations.access_policy,
         PostgresBP30AuthorityResolver(connect),
     )
