@@ -51,4 +51,16 @@ $$;
 COMMENT ON FUNCTION sw_people.enforce_population_cap() IS
   'Uncapped distinct living-person counter guard; serializes admissions and prevents negative counts.';
 
+CREATE OR REPLACE VIEW sw_people.population_reconciliation AS
+SELECT
+ pc.living_included::integer AS counter_total,
+ ps.total_living_countable::integer AS ledger_total,
+ (pc.living_included-ps.total_living_countable)::integer AS difference,
+ true AS within_cap, -- compatibility column; Saltwater population is uncapped.
+ (pc.living_included=ps.total_living_countable
+  AND pc.living_included>=0) AS reconciled
+FROM sw_people.population_counter pc
+CROSS JOIN sw_people.population_summary ps
+WHERE pc.singleton=1;
+
 COMMIT;
