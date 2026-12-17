@@ -120,6 +120,17 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
             LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
             WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
+              -- The BP02 bridge owns its indexes too; pg_attribute exposes each
+              -- index key as a separate relation and must not fingerprint it.
+              AND NOT EXISTS (
+                SELECT 1
+                FROM pg_index bp02_idx
+                JOIN pg_class bp02_table ON bp02_table.oid=bp02_idx.indrelid
+                JOIN pg_namespace bp02_ns ON bp02_ns.oid=bp02_table.relnamespace
+                WHERE bp02_idx.indexrelid=c.oid
+                  AND bp02_ns.nspname='sw_runtime'
+                  AND bp02_table.relname='bp02_identity_map'
+              )
               AND a.attnum>0 AND NOT a.attisdropped
             ORDER BY n.nspname,c.relname,a.attnum
         """),
