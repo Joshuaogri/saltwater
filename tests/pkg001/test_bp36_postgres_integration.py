@@ -55,7 +55,6 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ("social_context.membership.end", "membership:*", "social_context_recording"),
             ("social_context.household.read", "household:*", "social_context_access"),
             ("social_context.membership.read", "membership:*", "social_context_access"),
-            ("social_context.membership.read", "membership:*", "social_context_membership_history"),
             ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
             ("social_context.relationship.transition", "relationship:*", "social_context_recording"),
             ("social_context.relationship.read", "relationship:*", "social_context_access"),
@@ -265,6 +264,16 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             idempotency_key=f"bp36:integration:membership-rejoin:{suffix}",
         )
         self.assertNotEqual(rejoined_id, membership_id)
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO sw_auth.permission_grant
+                  (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                VALUES ('social_context.membership.read',%s,'social_context_membership_history',
+                        'allow',%s,%s,now()-interval '1 minute')
+                """,
+                (f"membership:{membership_id}", principal_id, policy_version),
+            )
         current = writer.get_household(household_id, actor_kind="player", actor_ref=actor_ref)
         self.assertEqual(len(current["memberships"]), 1)
         self.assertEqual(current["memberships"][0]["membership_id"], rejoined_id)
