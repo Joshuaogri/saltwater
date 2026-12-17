@@ -102,6 +102,10 @@ jobs:
           python -m runtime.bp02_operational_geography_package
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+      - name: Apply PKG-001 runtime foundation before dependent BP03 migrations (disposable PostgreSQL only)
+        env:
+          PGPASSWORD: test-only-password
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0002_runtime_city_population.sql
       - name: Diagnose per-component fingerprint changes after BP02 setup
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
@@ -314,12 +318,10 @@ jobs:
           grep -q "division by zero" /tmp/bp38-failed-migration.log
           rollback_check="$(psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -Atc "SELECT CASE WHEN to_regclass('sw_core.bp38_atomicity_probe') IS NULL AND NOT EXISTS (SELECT 1 FROM sw_ops.schema_migration WHERE version = ${failure_version_num}) THEN 'PASS' ELSE 'FAIL' END")"
           test "$rollback_check" = "PASS"
-      - name: Apply PKG-001 proposal to disposable PostgreSQL only
+      - name: Verify PKG-001 runtime foundation acceptance on disposable PostgreSQL only
         env:
           PGPASSWORD: test-only-password
-        run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/proposals/0002_runtime_city_population.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/database_acceptance.sql
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/database_acceptance.sql
       - name: Test guarded legacy checksum adoption in disposable database only
         env:
           PGPASSWORD: test-only-password
