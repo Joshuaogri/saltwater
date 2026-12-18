@@ -16,6 +16,8 @@ BEGIN
     OR to_regclass('sw_core.simulation_event') IS NULL
     OR to_regclass('sw_core.event_type') IS NULL
     OR to_regclass('sw_geo.bp02_address') IS NULL
+    OR to_regclass('sw_people.person_residence') IS NULL
+    OR to_regclass('sw_people.person_residence_history') IS NULL
     OR to_regprocedure('sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text)') IS NULL THEN
   RAISE EXCEPTION 'BP03 clean residence namespace prerequisites are incomplete';
  END IF;
@@ -179,6 +181,63 @@ BEGIN
   'BP03:RESIDENCE-END-POPULATION:'||v_event_id,p_actor_ref,p_reason);
  RETURN (SELECT living_included FROM sw_people.population_counter WHERE singleton=1);
 END $$;
+
+-- Preserve the already-materialised BP03 residence ledger when moving ownership.
+-- Existing IDs, event references, source references and full audit history are retained.
+DO $bp03_legacy_backfill$
+BEGIN
+ IF EXISTS (
+  SELECT 1
+  FROM sw_people.person_residence l
+  FULL JOIN sw_bp03.person_residence n USING(residence_id)
+  WHERE l.residence_id IS NOT NULL AND n.residence_id IS NOT NULL
+   AND ROW(l.person_id,l.address_source_id,l.residence_kind,l.residence_status,
+      l.effective_from_tick,l.effective_to_tick,l.source_ref,l.last_event_id,l.created_at)
+    IS DISTINCT FROM
+       ROW(n.person_id,n.address_source_id,n.residence_kind,n.residence_status,
+      n.effective_from_tick,n.effective_to_tick,n.source_ref,n.last_event_id,n.created_at)
+ ) THEN
+  RAISE EXCEPTION 'BP03 legacy residence IDs already exist with conflicting content';
+ END IF;
+ IF EXISTS (
+  SELECT 1
+  FROM sw_people.person_residence_history l
+  FULL JOIN sw_bp03.person_residence_history n USING(event_id)
+  WHERE l.event_id IS NOT NULL AND n.event_id IS NOT NULL
+   AND ROW(l.person_id,l.event_kind,l.prior_address_source_id,l.new_address_source_id,
+      l.prior_residence_kind,l.new_residence_kind,l.effective_tick,l.actor_ref,l.reason,l.recorded_at)
+    IS DISTINCT FROM
+       ROW(n.person_id,n.event_kind,n.prior_address_source_id,n.new_address_source_id,
+      n.prior_residence_kind,n.new_residence_kind,n.effective_tick,n.actor_ref,n.reason,n.recorded_at)
+ ) THEN
+  RAISE EXCEPTION 'BP03 legacy residence history already exists with conflicting content';
+ END IF;
+ INSERT INTO sw_bp03.person_residence
+  (residence_id,person_id,address_source_id,residence_kind,residence_status,
+   effective_from_tick,effective_to_tick,source_ref,last_event_id,created_at)
+ OVERRIDING SYSTEM VALUE
+ SELECT l.residence_id,l.person_id,l.address_source_id,l.residence_kind,l.residence_status,
+   l.effective_from_tick,l.effective_to_tick,l.source_ref,l.last_event_id,l.created_at
+ FROM sw_people.person_residence l
+ WHERE NOT EXISTS (
+  SELECT 1 FROM sw_bp03.person_residence n WHERE n.residence_id=l.residence_id
+ );
+ INSERT INTO sw_bp03.person_residence_history
+  (event_id,person_id,event_kind,prior_address_source_id,new_address_source_id,
+   prior_residence_kind,new_residence_kind,effective_tick,actor_ref,reason,recorded_at)
+ SELECT l.event_id,l.person_id,l.event_kind,l.prior_address_source_id,l.new_address_source_id,
+   l.prior_residence_kind,l.new_residence_kind,l.effective_tick,l.actor_ref,l.reason,l.recorded_at
+ FROM sw_people.person_residence_history l
+ WHERE NOT EXISTS (
+  SELECT 1 FROM sw_bp03.person_residence_history n WHERE n.event_id=l.event_id
+ );
+ PERFORM setval(
+  pg_get_serial_sequence('sw_bp03.person_residence','residence_id'),
+  GREATEST(COALESCE(max(residence_id),1),1),
+  max(residence_id) IS NOT NULL
+ ) FROM sw_bp03.person_residence;
+END
+$bp03_legacy_backfill$;
 
 GRANT USAGE ON SCHEMA sw_bp03 TO sw_game_command,sw_game_readonly;
 REVOKE ALL ON sw_bp03.person_residence,sw_bp03.person_residence_history FROM PUBLIC,sw_game_command,sw_game_readonly;
