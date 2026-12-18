@@ -74,7 +74,7 @@ CREATE TABLE sw_bp03.population_qualification_event (
 
 CREATE TABLE sw_bp03.population_counter (
   singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
-  living_included integer NOT NULL CHECK(living_included>=0),
+  living_included integer NOT NULL CHECK(living_included BETWEEN 0 AND 10000),
   updated_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
 
