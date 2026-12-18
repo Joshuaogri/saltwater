@@ -103,6 +103,7 @@ Migration `0131_bp03_legacy_schema_retirement.sql` now provides the final legacy
 - Checks canonical people and optional residence, simulation, movement, routine, relevance, knowledge, attribute and household transfers are not behind the legacy source.
 - Rejects any remaining external stored function or view dependency on `sw_people`.
 - Replaces the two name-registry compatibility functions with canonical-only BP03 versions and removes the legacy schema from the `sw_names.sync_person_name` trigger function search path (the trigger itself disappears with the legacy person table).
+- Conditionally adapts BP39 `sw_runtime.capture_checkpoint_manifest` and `validate_checkpoint_manifest` to read `sw_bp03.population_counter`, when those optional functions are installed.
 - Drops the six old cross-domain foreign keys, then drops `sw_people` with CASCADE.
 
 **Full isolated cutover test passed** on Neon branch `bp03-live-residence-preservation-validation` using a fresh `sw_bp03_validation_0131` schema. The complete 0118–0130 chain transferred the live snapshot, and 0131 removed the legacy schema:
