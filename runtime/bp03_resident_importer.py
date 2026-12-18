@@ -1,7 +1,8 @@
 """Atomic, replay-safe BP03 opening resident importer.
 
-Default mode is read-only preflight. Writes are restricted to saltwater_test unless
-the operator explicitly supplies both production opt-in flags and the DB is neondb.
+Default mode is read-only preflight. Writes are allowed on saltwater_test, or on the
+single pinned validation branch with --allow-validation. Production writes require
+both explicit production opt-in flags and the pinned production branch.
 No household membership or occupancy is inferred from dwelling allocation.
 """
 from __future__ import annotations
