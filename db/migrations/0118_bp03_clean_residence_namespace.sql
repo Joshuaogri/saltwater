@@ -131,7 +131,7 @@ CREATE TABLE sw_bp03.person_residence (
   person_id integer NOT NULL REFERENCES sw_bp03.person(person_id),
   address_source_id text NOT NULL REFERENCES sw_geo.bp02_address(source_id),
   residence_kind text NOT NULL CHECK(residence_kind IN ('permanent','temporary','institutional')),
-  residence_status text NOT NULL CHECK(residence_status IN ('current','ended')),
+  residence_status text NOT NULL DEFAULT 'current' CHECK(residence_status IN ('current','ended')),
   effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
   effective_to_tick bigint,
   source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
