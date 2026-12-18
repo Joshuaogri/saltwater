@@ -326,6 +326,8 @@ jobs:
             END IF;
           END $;
           SQL
+      - name: Unit-test stopped bootstrap runtime gate
+        run: python -m unittest discover -s tests -p 'test_bp03_runtime_gate.py' -v
       - name: Run BP03 production-importer preflight without canonical writes
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
       - name: Import exactly 9,000 canonical people and current residences
