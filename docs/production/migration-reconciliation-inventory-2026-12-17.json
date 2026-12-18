@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_for": "Saltwater production reconciliation, 2026-12-17",
+  "generated_for": "Saltwater production reconciliation, 2026-12-19",
   "repository": "Joshuaogri/saltwater",
-  "branch": "main",
+  "branch": "bp03-clean-schema-integration",
   "migration_directory": "db/migrations",
   "assessment_mode": "read_only",
   "important": "Status is limited to sampled production evidence in the linked audit report. It is not a complete semantic migration audit. Never infer migration application from object presence; never synthesize ledger rows or replay unverified migrations.",
@@ -978,6 +978,160 @@
         "!trigger:sw_people.population_state.population_cap_guard",
         "!trigger:sw_people.population_state.population_accounting_guard",
         "!sw_people.maintain_population_counter"
+      ]
+    },
+    {
+      "version": 118,
+      "filename": "0118_bp03_clean_residence_namespace.sql",
+      "path": "db/migrations/0118_bp03_clean_residence_namespace.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.person",
+        "+sw_bp03.person_lifecycle",
+        "+sw_bp03.person_residence"
+      ]
+    },
+    {
+      "version": 119,
+      "filename": "0119_bp03_identity_preserving_transfer.sql",
+      "path": "db/migrations/0119_bp03_identity_preserving_transfer.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.person",
+        "+sw_bp03.person_residence",
+        "+sw_bp03.person_simulation_profile"
+      ]
+    },
+    {
+      "version": 120,
+      "filename": "0120_bp03_native_population_residence_writers.sql",
+      "path": "db/migrations/0120_bp03_native_population_residence_writers.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.set_population_qualifications",
+        "+sw_bp03.set_person_residence",
+        "+sw_bp03.end_person_residence"
+      ]
+    },
+    {
+      "version": 121,
+      "filename": "0121_bp03_native_household_writers.sql",
+      "path": "db/migrations/0121_bp03_native_household_writers.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.create_household",
+        "+sw_bp03.add_household_member"
+      ]
+    },
+    {
+      "version": 122,
+      "filename": "0122_bp03_native_simulation_routine_movement_writers.sql",
+      "path": "db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.record_person_movement",
+        "+sw_bp03.person_routine_current"
+      ]
+    },
+    {
+      "version": 123,
+      "filename": "0123_bp03_native_knowledge_attribute_writers.sql",
+      "path": "db/migrations/0123_bp03_native_knowledge_attribute_writers.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.acquire_person_knowledge",
+        "+sw_bp03.claim_person_attribute"
+      ]
+    },
+    {
+      "version": 124,
+      "filename": "0124_bp03_native_person_lifecycle_writers.sql",
+      "path": "db/migrations/0124_bp03_native_person_lifecycle_writers.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.create_person"
+      ]
+    },
+    {
+      "version": 125,
+      "filename": "0125_bp03_shared_name_registry_adapter.sql",
+      "path": "db/migrations/0125_bp03_shared_name_registry_adapter.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_names.guard_reservation"
+      ]
+    },
+    {
+      "version": 126,
+      "filename": "0126_bp03_person_death_replay_integrity.sql",
+      "path": "db/migrations/0126_bp03_person_death_replay_integrity.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.record_person_death"
+      ]
+    },
+    {
+      "version": 127,
+      "filename": "0127_bp03_shared_identity_foreign_keys.sql",
+      "path": "db/migrations/0127_bp03_shared_identity_foreign_keys.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_auth.principal",
+        "+sw_player.identity_binding",
+        "+sw_police.personnel"
+      ]
+    },
+    {
+      "version": 128,
+      "filename": "0128_bp03_shared_identity_writer_adapters.sql",
+      "path": "db/migrations/0128_bp03_shared_identity_writer_adapters.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_police.accept_recruit_intake",
+        "+sw_police.link_recruit_application_to_intake"
+      ]
+    },
+    {
+      "version": 129,
+      "filename": "0129_bp03_lifecycle_history_projection.sql",
+      "path": "db/migrations/0129_bp03_lifecycle_history_projection.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.person_lifecycle_event",
+        "+sw_bp03.person_population_state_at_tick"
+      ]
+    },
+    {
+      "version": 130,
+      "filename": "0130_bp03_profile_history_projection.sql",
+      "path": "db/migrations/0130_bp03_profile_history_projection.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "+sw_bp03.person_profile_event"
+      ]
+    },
+    {
+      "version": 131,
+      "filename": "0131_bp03_legacy_schema_retirement.sql",
+      "path": "db/migrations/0131_bp03_legacy_schema_retirement.sql",
+      "status": "unverified_not_stamped",
+      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
+      "expected_object_assertions": [
+        "!sw_people schema",
+        "+sw_bp03.person"
       ]
     }
   ]
