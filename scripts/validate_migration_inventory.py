@@ -19,8 +19,8 @@ def validate() -> list[str]:
     errors: list[str] = []
     rows = data.get("migrations", [])
     versions = [row.get("version") for row in rows]
-    if versions != list(range(1, 118)):
-        errors.append(f"expected exactly contiguous versions 1..117, got {versions[:3]}...{versions[-3:]}")
+    if versions != list(range(1, 132)):
+        errors.append(f"expected exactly contiguous versions 1..131, got {versions[:3]}...{versions[-3:]}")
     paths = set()
     for row in rows:
         filename = row.get("filename", "")
@@ -55,4 +55,4 @@ if __name__ == "__main__":
     failures = validate()
     if failures:
         raise SystemExit("\\n".join(failures))
-    print("PASS: inventory covers all 117 migration files exactly once.")
+    print("PASS: inventory covers all 131 migration files exactly once.")
