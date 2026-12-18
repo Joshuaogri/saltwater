@@ -42,7 +42,7 @@ Object presence samples do not establish migration application. Versions 3–39,
 2. Run `scripts/preflight_production_schema_snapshot.py` with the `--schema-only-confirmed` attestation and record its SHA-256 and file size.
 3. Run `scripts/inspect_bp03_cutover.sql` inside a read-only transaction, then compare the complete production catalog against a clean replay and the repository migration inventory. Reconcile every table, column, type, sequence, constraint, index, function, trigger, view, policy, grant, role membership and extension.
 4. Resolve all unledgered migration identities and the historical version-0102 alias. Never fabricate migration ledger rows or replay a migration solely because an object exists.
-5. Take and verify a recoverable production backup and agree a maintenance window.
+5. Take and verify a recoverable production backup and agree a maintenance window. Before the first migration, quiesce world-tick advancement through the supported runtime pause/maintenance control; preserve the existing player session and tick 56. Do not reset the runtime, remove the player, or reopen bootstrap.
 6. Obtain explicit approval for the specific production migration and, separately, the destructive legacy-schema retirement. The existing rule against production Neon writes remains in force until that approval.
 
 ## Forward-only migration sequence after baseline approval
@@ -55,7 +55,7 @@ Apply only after the exact live schema has been reconciled:
 4. `0120`–`0128` — install native BP03 writers and shared identity adapters; validate the replacement foreign keys before removing any legacy foreign keys.
 5. `0129_bp03_lifecycle_history_projection.sql` — transfer all 18,005 lifecycle-history rows and install the historical state reader.
 6. `0130_bp03_profile_history_projection.sql` — transfer all 9,003 profile-history rows and make new person creation write canonical profile events.
-7. Run read-only row-level and count comparisons. Confirm all current residences still resolve to active BP02 addresses, the runtime remains stopped, the player identity remains unchanged, and the population counter remains 9,003.
+7. Run read-only row-level and count comparisons. Confirm all current residences still resolve to active BP02 addresses, tick advancement remains quiesced, the runtime state/player session/world tick are preserved exactly, and the population counter remains 9,003.
 8. Only after separate explicit approval, apply `0131_bp03_legacy_schema_retirement.sql` with `saltwater.allow_legacy_bp03_retirement=true`. This removes six old cross-domain foreign keys and drops `sw_people` after its preflight proves that all source histories have canonical copies and no external functions/views still depend on the old schema.
 
 **Do not run the 9,000-person importer against production.** Production already contains the 9,000 residents. Migration 0119 transfers them; it is not a fresh import.
@@ -72,7 +72,7 @@ Apply only after the exact live schema has been reconciled:
 - Six new shared-identity foreign keys are validated before old FK removal.
 - Name reservation, recruit appointment, player identity binding, checkpoint population reads and runtime movement all use canonical BP03.
 - After retirement: `sw_people` absent, zero external stored-function references to `sw_people`, and all canonical readers/tests pass.
-- Runtime can resume with the same player and world tick after the approved maintenance window.
+- Runtime can resume with the same player session and unchanged world tick after the approved maintenance window; no tick-zero/bootstrap operation is replayed.
 
 ## Disposable evidence
 
