@@ -215,6 +215,6 @@ $$;
 COMMENT ON FUNCTION sw_police.accept_recruit_intake(
   uuid,integer,text,text,uuid,text,text,text
 ) IS
-  'Authorised recruit appointment. Requires a linked BP06 Personnel File, final Academy Commandant approval, age eligibility and a matching BP42 Director audit when the credential-free Director principal acts; resolves the latest append-only file version and reuses its existing canonical person.'
+  'Authorised recruit appointment. Requires a linked BP06 Personnel File, final Academy Commandant approval, age eligibility and a matching BP42 Director audit when the credential-free Director principal acts; resolves the latest append-only file version and reuses its existing canonical person.';
 
 COMMIT;
