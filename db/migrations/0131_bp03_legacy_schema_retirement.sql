@@ -199,7 +199,7 @@ $function$
 ;
 
 CREATE OR REPLACE FUNCTION sw_names.sync_person_name()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_names,sw_geo,sw_core AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_names,sw_geo,sw_core AS $$
 DECLARE
   v_full_name text;
   v_tick bigint;
@@ -243,7 +243,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END
-$;
+$$;
 
 DO $retirement_preflight$
 DECLARE
