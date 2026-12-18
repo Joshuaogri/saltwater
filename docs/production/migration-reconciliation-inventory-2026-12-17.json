@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_for": "Saltwater production reconciliation, 2026-12-19",
+  "generated_for": "Saltwater production reconciliation, 2026-12-17",
   "repository": "Joshuaogri/saltwater",
-  "branch": "bp03-clean-schema-integration",
+  "branch": "main",
   "migration_directory": "db/migrations",
   "assessment_mode": "read_only",
   "important": "Status is limited to sampled production evidence in the linked audit report. It is not a complete semantic migration audit. Never infer migration application from object presence; never synthesize ledger rows or replay unverified migrations.",
@@ -11,16 +11,16 @@
       "version": 1,
       "filename": "0001_foundation.sql",
       "path": "db/migrations/0001_foundation.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 2,
       "filename": "0002_migration_integrity.sql",
       "path": "db/migrations/0002_migration_integrity.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
@@ -323,64 +323,64 @@
       "version": 40,
       "filename": "0040_game_execution_roles.sql",
       "path": "db/migrations/0040_game_execution_roles.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 41,
       "filename": "0041_runtime_population_foundation.sql",
       "path": "db/migrations/0041_runtime_population_foundation.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 42,
       "filename": "0042_actor_session_authorization.sql",
       "path": "db/migrations/0042_actor_session_authorization.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 43,
       "filename": "0043_single_player_recruit_entry.sql",
       "path": "db/migrations/0043_single_player_recruit_entry.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 44,
       "filename": "0044_player_identity_activation.sql",
       "path": "db/migrations/0044_player_identity_activation.sql",
-      "status": "checksum_exact_match",
-      "notes": "Read-only 2026-12-19 SHA-256 recomputation matched the live migration ledger checksum exactly. This confirms the ledger row/source body match only; it does not establish a complete contiguous migration baseline.",
+      "status": "not_audited_in_current_sequence",
+      "notes": "Migrations 0001–0044 require a separate full production reconciliation; no status inferred.",
       "expected_object_assertions": []
     },
     {
       "version": 45,
       "filename": "0045_bp37_tick_scheduling.sql",
       "path": "db/migrations/0045_bp37_tick_scheduling.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: sw_runtime.schedule is present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 46,
       "filename": "0046_bp35_event_dispatch.sql",
       "path": "db/migrations/0046_bp35_event_dispatch.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: All three event-work relations are present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 47,
       "filename": "0047_bp39_checkpoint_recovery.sql",
       "path": "db/migrations/0047_bp39_checkpoint_recovery.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Both checkpoint-manifest and event-claim-recovery relations are absent; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
         "!sw_runtime.checkpoint_manifest",
         "!sw_runtime.event_claim_recovery"
@@ -390,32 +390,32 @@
       "version": 48,
       "filename": "0048_universal_name_registry.sql",
       "path": "db/migrations/0048_universal_name_registry.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: All three name-registry relations are present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 49,
       "filename": "0049_bp03_population_qualification_union.sql",
       "path": "db/migrations/0049_bp03_population_qualification_union.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Population qualification history and both legacy writers are present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
       "expected_object_assertions": []
     },
     {
       "version": 50,
       "filename": "0050_bp03_person_residence.sql",
       "path": "db/migrations/0050_bp03_person_residence.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Legacy person residence table and writer are present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 51,
       "filename": "0051_bp03_household_membership.sql",
       "path": "db/migrations/0051_bp03_household_membership.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: BP04/BP02 address link and legacy household relations are absent; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
         "!sw_geo.bp04_bp02_address_link",
         "!sw_people.household",
@@ -426,24 +426,24 @@
       "version": 52,
       "filename": "0052_bp03_individual_simulation_promotion.sql",
       "path": "db/migrations/0052_bp03_individual_simulation_promotion.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Legacy person simulation state is present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 53,
       "filename": "0053_bp03_person_routines_and_movement.sql",
       "path": "db/migrations/0053_bp03_person_routines_and_movement.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Legacy person routine and movement relations are present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_present",
+      "notes": "Sampled expected objects were found; complete definitions, constraints, indexes, triggers, grants and data invariants are not thereby certified.",
       "expected_object_assertions": []
     },
     {
       "version": 54,
       "filename": "0054_bp03_person_knowledge_boundaries.sql",
       "path": "db/migrations/0054_bp03_person_knowledge_boundaries.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Legacy person knowledge-item relation is absent; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
         "!sw_people.person_knowledge_item"
       ]
@@ -452,8 +452,8 @@
       "version": 55,
       "filename": "0055_bp03_person_attribute_claims.sql",
       "path": "db/migrations/0055_bp03_person_attribute_claims.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: Legacy person attribute-claim relation is absent; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "sampled_objects_missing",
+      "notes": "The sampled expected production object(s) for this migration were absent in the read-only audit.",
       "expected_object_assertions": [
         "!sw_people.person_attribute_claim"
       ]
@@ -462,8 +462,8 @@
       "version": 56,
       "filename": "0056_bp02_runtime_geography_and_person_name_provenance.sql",
       "path": "db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql",
-      "status": "object_presence_sampled_unverified",
-      "notes": "Read-only 2026-12-19 object sample: BP02 identity map is present; ledger row absent. Object presence/absence does not prove migration application.",
+      "status": "partial_or_incomplete",
+      "notes": "Some expected objects exist, but required companion objects, data or exact definitions remain absent or unverified.",
       "expected_object_assertions": [
         "+sw_runtime.bp02_identity_map"
       ]
@@ -839,8 +839,8 @@
       "version": 102,
       "filename": "0102_bp38_bp20_surveillance_schema_contract.sql",
       "path": "db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql",
-      "status": "historical_alias_checksum_match",
-      "notes": "Live version-0102 ledger checksum matches the documented historical alias for current source 0111_player_command_authorization_lookup.sql. Do not replay the alias or treat version 0111 as independently applied.",
+      "status": "historical_definition_or_identity_conflict",
+      "notes": "Production version-0102 ledger row is a historical player-command migration; current repository 0102 is a BP20 schema contract. Current surveillance contract is absent.",
       "expected_object_assertions": [
         "!contract:investigations.surveillance.operation"
       ]
@@ -978,160 +978,6 @@
         "!trigger:sw_people.population_state.population_cap_guard",
         "!trigger:sw_people.population_state.population_accounting_guard",
         "!sw_people.maintain_population_counter"
-      ]
-    },
-    {
-      "version": 118,
-      "filename": "0118_bp03_clean_residence_namespace.sql",
-      "path": "db/migrations/0118_bp03_clean_residence_namespace.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.person",
-        "+sw_bp03.person_lifecycle",
-        "+sw_bp03.person_residence"
-      ]
-    },
-    {
-      "version": 119,
-      "filename": "0119_bp03_identity_preserving_transfer.sql",
-      "path": "db/migrations/0119_bp03_identity_preserving_transfer.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.person",
-        "+sw_bp03.person_residence",
-        "+sw_bp03.person_simulation_profile"
-      ]
-    },
-    {
-      "version": 120,
-      "filename": "0120_bp03_native_population_residence_writers.sql",
-      "path": "db/migrations/0120_bp03_native_population_residence_writers.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.set_population_qualifications",
-        "+sw_bp03.set_person_residence",
-        "+sw_bp03.end_person_residence"
-      ]
-    },
-    {
-      "version": 121,
-      "filename": "0121_bp03_native_household_writers.sql",
-      "path": "db/migrations/0121_bp03_native_household_writers.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.create_household",
-        "+sw_bp03.add_household_member"
-      ]
-    },
-    {
-      "version": 122,
-      "filename": "0122_bp03_native_simulation_routine_movement_writers.sql",
-      "path": "db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.record_person_movement",
-        "+sw_bp03.person_routine_current"
-      ]
-    },
-    {
-      "version": 123,
-      "filename": "0123_bp03_native_knowledge_attribute_writers.sql",
-      "path": "db/migrations/0123_bp03_native_knowledge_attribute_writers.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.acquire_person_knowledge",
-        "+sw_bp03.claim_person_attribute"
-      ]
-    },
-    {
-      "version": 124,
-      "filename": "0124_bp03_native_person_lifecycle_writers.sql",
-      "path": "db/migrations/0124_bp03_native_person_lifecycle_writers.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.create_person"
-      ]
-    },
-    {
-      "version": 125,
-      "filename": "0125_bp03_shared_name_registry_adapter.sql",
-      "path": "db/migrations/0125_bp03_shared_name_registry_adapter.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_names.guard_reservation"
-      ]
-    },
-    {
-      "version": 126,
-      "filename": "0126_bp03_person_death_replay_integrity.sql",
-      "path": "db/migrations/0126_bp03_person_death_replay_integrity.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.record_person_death"
-      ]
-    },
-    {
-      "version": 127,
-      "filename": "0127_bp03_shared_identity_foreign_keys.sql",
-      "path": "db/migrations/0127_bp03_shared_identity_foreign_keys.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_auth.principal",
-        "+sw_player.identity_binding",
-        "+sw_police.personnel"
-      ]
-    },
-    {
-      "version": 128,
-      "filename": "0128_bp03_shared_identity_writer_adapters.sql",
-      "path": "db/migrations/0128_bp03_shared_identity_writer_adapters.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_police.accept_recruit_intake",
-        "+sw_police.link_recruit_application_to_intake"
-      ]
-    },
-    {
-      "version": 129,
-      "filename": "0129_bp03_lifecycle_history_projection.sql",
-      "path": "db/migrations/0129_bp03_lifecycle_history_projection.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.person_lifecycle_event",
-        "+sw_bp03.person_population_state_at_tick"
-      ]
-    },
-    {
-      "version": 130,
-      "filename": "0130_bp03_profile_history_projection.sql",
-      "path": "db/migrations/0130_bp03_profile_history_projection.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "+sw_bp03.person_profile_event"
-      ]
-    },
-    {
-      "version": 131,
-      "filename": "0131_bp03_legacy_schema_retirement.sql",
-      "path": "db/migrations/0131_bp03_legacy_schema_retirement.sql",
-      "status": "unverified_not_stamped",
-      "notes": "Added on bp03-clean-schema-integration after the 2026-12-17 inventory snapshot. Disposable validation only; production application is not evidenced and must not be inferred.",
-      "expected_object_assertions": [
-        "!sw_people schema",
-        "+sw_bp03.person"
       ]
     }
   ]
