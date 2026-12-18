@@ -796,7 +796,7 @@ class BP04Lookup:
                               e.effective_from_tick, e.effective_to_tick,
                               e.source_ref, e.evidence_class
                        FROM sw_hr.employment AS e
-                       JOIN sw_people.person AS p ON p.person_id=e.person_id
+                       JOIN sw_bp03.person AS p ON p.person_id=e.person_id
                        WHERE e.employer_business_id=%s
                        ORDER BY e.effective_from_tick, e.employment_id""",
                     (business_id,),
