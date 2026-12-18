@@ -515,7 +515,7 @@ jobs:
                OR v_historical_included<>9000 OR NOT v_legacy_schema_absent
                OR v_external_legacy_function_refs<>0 THEN
               RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, obsolete cap %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
-                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,
+                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,v_population_limit,
                 v_lifecycle_event_count,v_qualification_event_count,v_profile_event_count,v_historical_included,
                 v_legacy_schema_absent,v_external_legacy_function_refs;
             END IF;
