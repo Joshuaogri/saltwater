@@ -320,6 +320,10 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+            if not apply:
+                # PostgreSQL permits transaction-local temporary staging while
+                # rejecting every write to persistent production relations.
+                conn.execute("SET TRANSACTION READ ONLY")
             identity = conn.execute("""
               SELECT current_database(),
                      current_setting('neon.project_id',true),
