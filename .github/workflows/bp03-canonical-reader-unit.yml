@@ -35,6 +35,9 @@ on:
       - "tests/pkg001/test_postgres_npc_dispatch.py"
       - "tests/pkg001/test_opening_police_staffing_allocation.py"
       - "tests/pkg001/test_runtime_kernel.py"
+      - "scripts/audit_migration_baseline.py"
+      - "scripts/validate_migration_inventory.py"
+      - "docs/production/migration-reconciliation-inventory-2026-12-17.json"
       - ".github/workflows/bp03-canonical-reader-unit.yml"
       - "mcp-worker/src/runtime-kernel.ts"
       - "mcp-worker/tests/runtime-kernel-bp03.test.mjs"
@@ -60,6 +63,8 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL adapter dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate complete migration source inventory
+        run: python scripts/validate_migration_inventory.py
       - name: Run canonical BP03 NPC population reader tests
         run: python -m unittest tests.test_postgres_npc_action_population -v
       - name: Enforce canonical BP03 runtime boundary
