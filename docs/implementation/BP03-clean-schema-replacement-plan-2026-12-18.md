@@ -107,3 +107,10 @@ These are the baseline figures for a new read-only preflight. They must be fresh
 ## Acceptance gate
 
 BP03 is not production-ready until all new-schema and transfer tests pass, all repository callers use the new owner schema, every legacy BP03-owned object is accounted for, production baseline data matches exactly after transfer, and the explicit production cutover is authorized.
+
+
+## Migration 0125 — shared name registry adapter
+
+Added `db/migrations/0125_bp03_shared_name_registry_adapter.sql`. The existing `sw_names.guard_reservation()` policy is retained, including normalized-name verification, global exact/fuzzy uniqueness, generator-manifest validation, canonical-name uniqueness, and geographic root exceptions. Person identity validation now checks the clean `sw_bp03.person` namespace first and retains legacy `sw_people.person` fallback for identities not yet transferred.
+
+Isolated Neon validation on branch `bp03-live-residence-preservation-validation-20261218` installed the migration successfully. A canonical reservation for a test person present only in `sw_bp03.person` was accepted in the global namespace. This verifies the previously failing name-registry dependency at trigger level; it is not yet a full `create_person` end-to-end test against the complete clean BP03 schema. The test was isolated from production.
