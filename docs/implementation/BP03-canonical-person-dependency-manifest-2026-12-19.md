@@ -70,6 +70,23 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Migration 0128 and BP06 shared-function validation
+
+Migration `0128_bp03_shared_identity_writer_adapters.sql` now replaces the shared identity paths that were still coupled to legacy BP03:
+
+- Name reservation now locks/checks `sw_bp03.person` first, retaining a legacy fallback while the old schema is still live.
+- Player identity binding now joins canonical BP03 person, lifecycle and qualification records instead of legacy `sw_people.person/population_state`.
+- BP06 application-to-intake linking now checks the canonical BP03 person identity.
+- Recruit appointment now uses the final 0110 Academy Commandant gate, latest append-only Personnel File version, age 0–35 check, BP42 Director audit condition, and canonical BP03 living/inclusion checks. It reuses the applicant's person ID and sets `active_police_service=true` through the BP03 qualification writer while preserving usual-resident and physically-present flags.
+
+The adapter migration was applied successfully to an isolated shadow BP03 schema after installing the full 0118 schema and 0120 population writer there. Catalog checks confirmed:
+
+- No `sw_people` references remain in the player binder, BP06 application linker, or final recruit appointment function.
+- The recruit appointment function retains the Academy decision gate and Personnel File link, and calls the BP03 qualification writer.
+- The name-reservation function retains only the deliberate legacy compatibility fallback.
+
+This validates function creation and dependency wiring against the shadow schema. End-to-end execution of the full recruitment transaction still requires a purpose-built disposable Personnel File/Academy fixture.
+
 ## Production function-body evidence — read-only audit, 2026-12-19
 
 A catalog scan of user-defined functions/procedures whose stored definitions contain `sw_people.` found **27 functions**:
