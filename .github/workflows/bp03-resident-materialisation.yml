@@ -315,7 +315,7 @@ jobs:
       - name: Verify pristine stopped bootstrap state is preserved
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF NOT EXISTS (
               SELECT 1 FROM sw_runtime.state
@@ -324,7 +324,7 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'disposable world must remain stopped at tick zero for BP03 data preparation';
             END IF;
-          END $;
+          END $$;
           SQL
       - name: Unit-test stopped bootstrap runtime gate
         run: python -m unittest discover -s tests -p 'test_bp03_runtime_gate.py' -v
