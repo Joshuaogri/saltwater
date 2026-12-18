@@ -45,9 +45,23 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 
 These migrations passed selected isolated validation. That does not prove every cross-blueprint caller or every production catalog dependency has been migrated.
 
+## Production catalog evidence — read-only audit, 2026-12-19
+
+The live production branch `saltwater-game-runtime` was queried with SELECT-only catalog SQL. The result is a direct inbound-FK inventory, not an inferred source-code search:
+
+- `sw_people.person` has **18 inbound foreign keys**:
+  - `sw_auth.principal` and `sw_auth.session`
+  - `sw_core.event_person_ref`
+  - 12 legacy `sw_people` tables (movement, relevance, residence/history, routines, simulation/history, population/history/qualification, profile history)
+  - `sw_player.identity_binding`
+  - `sw_police.personnel` (both personnel person and supervisor person)
+- `sw_people.person_routine` has **1 inbound self-reference** from `sw_people.person_routine` (`supersedes_routine_id`).
+- These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
+- The production catalog was not changed by this audit.
+
 ## Foreign-key and shared-identity risk
 
-The canonical person table has a new BP03-owned identity key. Existing domains may have foreign keys to `sw_people.person(person_id)` or store person IDs without declared foreign keys. Replacing the person table therefore requires a complete inbound-FK and code-reference inventory, plus validation that every shared person ID is preserved exactly. A simple schema rename or table drop is unsafe.
+The canonical person table has a new BP03-owned identity key. The live catalog confirms 18 inbound foreign keys to `sw_people.person` and one self-reference to `sw_people.person_routine`. Existing domains also store person IDs without declared foreign keys. Replacing the person table therefore requires a dependency-ordered FK migration and validation that every shared person ID is preserved exactly. A simple schema rename or table drop is unsafe.
 
 ## Required remaining audit before cutover
 
