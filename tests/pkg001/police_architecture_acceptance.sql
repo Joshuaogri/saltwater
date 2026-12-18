@@ -1,3 +1,4 @@
+-- Reconciled baseline includes 24 additional authorised Academy posts.
 \set ON_ERROR_STOP on
 DO $bp05$
 DECLARE
