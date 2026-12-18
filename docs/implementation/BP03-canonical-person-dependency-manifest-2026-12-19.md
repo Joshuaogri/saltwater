@@ -9,7 +9,7 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 
 ## Safety boundary
 
-- Production Neon remains unchanged.
+- Production Neon remains unchanged. The latest read-only check confirms `sw_bp03` is absent and `sw_people.person` is still present on the live runtime branch.
 - Do not drop, rename, truncate, or revoke legacy `sw_people` objects during this work.
 - Do not run the identity-preserving transfer against production without explicit cutover authorization.
 - The 9,000-person canonical importer and exact replay passed only on disposable PostgreSQL.
