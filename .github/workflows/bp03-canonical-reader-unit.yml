@@ -36,6 +36,7 @@ on:
       - "tests/pkg001/test_opening_police_staffing_allocation.py"
       - "tests/pkg001/test_runtime_kernel.py"
       - "scripts/audit_migration_baseline.py"
+      - "scripts/inspect_bp03_cutover.sql"
       - "scripts/validate_migration_inventory.py"
       - "docs/production/migration-reconciliation-inventory-2026-12-17.json"
       - ".github/workflows/bp03-canonical-reader-unit.yml"
@@ -67,6 +68,12 @@ jobs:
         run: python scripts/validate_migration_inventory.py
       - name: Compile production baseline audit tooling
         run: python -m py_compile scripts/audit_migration_baseline.py scripts/validate_migration_inventory.py
+      - name: Verify BP03 production inspection remains read-only
+        run: |
+          if grep -En '^[[:space:]]*(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE|GRANT|REVOKE)\\b' scripts/inspect_bp03_cutover.sql; then
+            echo "BP03 production inspection SQL must remain SELECT-only" >&2
+            exit 1
+          fi
       - name: Run canonical BP03 NPC population reader tests
         run: python -m unittest tests.test_postgres_npc_action_population -v
       - name: Enforce canonical BP03 runtime boundary
