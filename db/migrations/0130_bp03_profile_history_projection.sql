@@ -131,8 +131,8 @@ BEGIN
   active_police_service,effective_tick,last_event_id)
  VALUES(v_id,false,false,false,v_tick,v_pop_event);
  INSERT INTO sw_bp03.person_lifecycle_event
-  (event_id,person_id,old_life_status,new_life_status,effective_tick)
- VALUES(v_pop_event,v_id,NULL,1,v_tick);
+  (event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick)
+ VALUES(v_pop_event,v_id,NULL,1,NULL,0,v_tick);
  INSERT INTO sw_bp03.population_qualification_event
   (event_id,person_id,old_usual_resident,new_usual_resident,
    old_physically_present,new_physically_present,
