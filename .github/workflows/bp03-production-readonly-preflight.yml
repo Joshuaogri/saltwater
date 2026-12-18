@@ -1,0 +1,63 @@
+name: BP03 Production Read-only Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-production-readonly-preflight
+  cancel-in-progress: false
+
+jobs:
+  production-readonly-preflight:
+    name: Check 9,000 BP03 names and BP02 crosswalk (no resident import)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_READONLY_URL }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install importer dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+
+      - name: Require a separately scoped read-only Neon connection
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::error::Add the GitHub Actions secret SALTWATER_NEON_READONLY_URL containing a Neon connection for a role that can SELECT the BP03 source tables and create temporary tables, but cannot write persistent data."
+            exit 1
+          fi
+
+      - name: Run BP03 production preflight only
+        run: |
+          set -euo pipefail
+          python -m runtime.bp03_resident_importer --expected-database neondb | tee bp03-production-readonly-preflight.json
+
+      - name: Publish preflight report
+        if: always()
+        run: |
+          {
+            echo "## BP03 production read-only preflight"
+            echo
+            echo "- Canonical resident import: not run"
+            echo "- Production Neon writes: not permitted by this workflow"
+            echo "- Vercel and Render: not used"
+            echo
+            if [[ -f bp03-production-readonly-preflight.json ]]; then
+              echo '```json'
+              cat bp03-production-readonly-preflight.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
