@@ -95,11 +95,12 @@ jobs:
       - name: Reconcile disposable bootstrap fingerprint with migration 0058
         run: |
           python - <<'PY'
+          import os
           import sys
           import psycopg
           sys.path.insert(0, "scripts")
           import migrate
-          with psycopg.connect("$DATABASE_URL") as conn:
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               fingerprint = migrate.schema_fingerprint(conn)
               with conn.cursor() as cur:
                   cur.execute("""
