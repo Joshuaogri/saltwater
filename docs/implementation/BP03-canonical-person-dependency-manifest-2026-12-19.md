@@ -70,6 +70,12 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Active runtime legacy-schema guard
+
+A repository-wide static regression test now scans Python runtime modules, API modules and MCP worker TypeScript for `sw_people.` references. The only allowlisted source is `runtime/sw_db_001_resident_residence_materializer.py`, which is the isolated legacy-schema SW-DB-001 acceptance fixture.
+
+After porting the staffing, mailbox, social-context, Python and TypeScript movement, BP04 lookup, Chief selection, NPC dispatch, police-cohort, road-travel, suspect/offender and dispatch-assignment callers, the guard passed in GitHub Actions run **50410205417**. The same run passed the four canonical Python reader suites, MCP worker TypeScript type-check and MCP worker regression tests.
+
 ## Migration 0129 historical lifecycle projection
 
 The repository-wide guard exposed a deeper BP03 gap: the clean schema had current lifecycle state and qualification history, but no canonical lifecycle-history table or tick-specific historical reader. BP05 Chief selection still depended on legacy `sw_people.population_state_at_tick`.
