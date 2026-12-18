@@ -25,7 +25,7 @@ class PostgresNPCDispatchFactory:
         FROM sw_police.personnel p
         JOIN sw_police.personnel_service_current service
           ON service.personnel_id = p.personnel_id
-        JOIN sw_people.person person ON person.person_id = p.person_id
+        JOIN sw_bp03.person person ON person.person_id = p.person_id
         CROSS JOIN LATERAL (
             SELECT world_tick FROM sw_runtime.state WHERE singleton = 1
         ) runtime
