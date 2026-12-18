@@ -25,6 +25,7 @@ on:
       - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
       - "db/proposals/0270_bp05_opening_academy_establishment.sql"
       - "tests/pkg001/bp05_opening_academy_establishment_acceptance.sql"
+      - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "db/proposals/0250_bp15_persistent_case_ledger.sql"
       - "db/proposals/0241_bp08_controlled_unit_deployment_orders.sql"
