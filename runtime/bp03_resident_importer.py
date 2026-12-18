@@ -285,7 +285,7 @@ def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None
       JOIN bp03_opening_expected e ON e.person_source_ref=p.source_ref
     """).fetchone()[0]
     residences = conn.execute("""
-      SELECT count(*) FROM sw_people.person_residence r
+      SELECT count(*) FROM sw_bp03.person_residence r
       JOIN bp03_opening_expected e
         ON r.source_ref=%s||e.allocation_ref
     """, (RESIDENCE_PREFIX,)).fetchone()[0]
@@ -311,7 +311,7 @@ def verify_complete_import(conn, batch_id: int) -> dict:
         AND p.middle_name IS NOT DISTINCT FROM e.middle_name
         AND p.family_name=e.family_name
       JOIN sw_people.population_state ps ON ps.person_id=p.person_id
-      JOIN sw_people.person_residence r ON r.person_id=p.person_id
+      JOIN sw_bp03.person_residence r ON r.person_id=p.person_id
         AND r.source_ref=%s||e.allocation_ref
         AND r.address_source_id=e.bp02_address_source_id
       LEFT JOIN sw_names.name_reservation nr ON nr.entity_type='PERSON'
@@ -447,7 +447,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                     'Opening-world civilian identity and permanent address seed; no household composition inferred',
                     allocation_row.middle_name
                   );
-                  PERFORM sw_people.set_person_residence(
+                  PERFORM sw_bp03.set_person_residence(
                     created_person_id,
                     allocation_row.bp02_address_source_id,
                     'permanent',
