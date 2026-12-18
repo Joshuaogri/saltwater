@@ -49,7 +49,7 @@ Object presence samples do not establish migration application. Versions 3–39,
 
 Apply only after the exact live schema has been reconciled:
 
-1. `0117_bp03_uncapped_population.sql` — remove the obsolete 10,000-person BP03 cap while preserving the live population counter.
+1. `0117_bp03_uncapped_population.sql` (historical filename) — replace the legacy population-accounting trigger while preserving the hard 10,000-person ceiling in `sw_core.world_config` and the legacy counter.
 2. `0118_bp03_clean_residence_namespace.sql` — create the canonical BP03-owned schema.
 3. `0119_bp03_identity_preserving_transfer.sql` — transfer the existing people, current population state, residences/history, simulation state/history, routines, movements and other optional legacy BP03 data while preserving IDs.
 4. `0120`–`0128` — install native BP03 writers and shared identity adapters; validate the replacement foreign keys before removing any legacy foreign keys.
@@ -69,6 +69,7 @@ Apply only after the exact live schema has been reconciled:
 - 9,003 simulation profiles and 9,003 simulation-history rows preserved.
 - All 56 existing movement events preserved.
 - Population counter remains 9,003; no duplicate residents.
+- The hard ceiling remains exactly 10,000 in `sw_core.world_config`, and the canonical `sw_bp03.population_counter` rejects 10,001.
 - Six new shared-identity foreign keys are validated before old FK removal.
 - Name reservation, recruit appointment, player identity binding, checkpoint population reads and runtime movement all use canonical BP03.
 - After retirement: `sw_people` absent, zero external stored-function references to `sw_people`, and all canonical readers/tests pass.
