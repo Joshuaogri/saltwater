@@ -9,6 +9,11 @@ SELECT 'schema_and_runtime' AS section,
          'transaction_read_only', current_setting('transaction_read_only'),
          'legacy_sw_people_present', to_regnamespace('sw_people') IS NOT NULL,
          'canonical_sw_bp03_present', to_regnamespace('sw_bp03') IS NOT NULL,
+         'canonical_population_counter_hard_cap_present', EXISTS(
+           SELECT 1 FROM pg_constraint
+           WHERE conrelid=to_regclass('sw_bp03.population_counter')
+             AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
+         ),
          'runtime', (SELECT to_jsonb(s) FROM sw_runtime.state s WHERE singleton=1)
        ) AS details;
 
