@@ -18,6 +18,7 @@ ALTER TABLE sw_people.population_counter
   CHECK (living_included >= 0);
 
 DROP TRIGGER IF EXISTS population_cap_guard ON sw_people.population_state;
+DROP TRIGGER IF EXISTS population_accounting_guard ON sw_people.population_state;
 DROP FUNCTION IF EXISTS sw_people.enforce_population_cap();
 
 CREATE OR REPLACE FUNCTION sw_people.maintain_population_counter()
