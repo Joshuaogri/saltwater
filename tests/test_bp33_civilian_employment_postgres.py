@@ -49,7 +49,8 @@ class BP33PostgresResolverTests(unittest.TestCase):
         self.assertEqual(result.person_id, 101)
         self.assertEqual(result.person_ref, "101")
         self.assertEqual(cursor.calls[0][1], (101,))
-        self.assertIn("sw_people.person", cursor.calls[0][0])
+        self.assertIn("sw_bp03.person", cursor.calls[0][0])
+        self.assertNotIn("sw_people.person", cursor.calls[0][0])
         self.assertTrue(cursor.calls[0][0].lstrip().upper().startswith("SELECT"))
 
     def test_rejects_noncanonical_or_nonpositive_person_reference_without_query(self):
