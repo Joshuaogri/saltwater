@@ -243,11 +243,9 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
 
 
 def validate_runtime_and_population(conn, additional_residents: int) -> tuple[int, int, int]:
-    """Accept either a pristine stopped bootstrap world or an already-running world.
-
-    BP03 is opening-world data preparation: it must not require starting gameplay.
-    The bootstrap path is deliberately exact (stopped, no player, tick zero, open).
-    The importer never changes runtime state; the residence functions use its tick.
+    """Accept a stopped or ready bootstrap world at tick zero with no player, or an
+    already-running player-present world. Runtime state is never changed; the
+    residence functions use the current committed tick.
     """
     runtime = conn.execute("""
       SELECT state,player_present,world_tick,bootstrap_open
@@ -255,7 +253,7 @@ def validate_runtime_and_population(conn, additional_residents: int) -> tuple[in
     """).fetchone()
     bootstrap_ready = (
         runtime is not None
-        and runtime[0] == 0
+        and runtime[0] in (0, 1)
         and runtime[1] is False
         and int(runtime[2]) == 0
         and runtime[3] is True
@@ -268,8 +266,8 @@ def validate_runtime_and_population(conn, additional_residents: int) -> tuple[in
     )
     if not (bootstrap_ready or live_ready):
         raise RuntimeError(
-            "resident import requires either a pristine stopped tick-zero bootstrap "
-            "world or a running player-present world; runtime state is never changed: "
+            "resident import requires a stopped/ready tick-zero bootstrap "
+            "world with no player or a running player-present world; runtime state is never changed: "
             f"{runtime!r}"
         )
     current = conn.execute("""
