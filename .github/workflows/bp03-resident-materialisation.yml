@@ -441,6 +441,76 @@ jobs:
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
       - name: Replay the exact 9,000-person import without duplication
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
+      - name: Verify canonical BP03 shared identity cutover adapters
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            v_fk_count integer;
+            v_person_count bigint;
+            v_residence_count bigint;
+            v_lifecycle_count bigint;
+            v_qualification_count bigint;
+            v_counter integer;
+            v_definition text;
+          BEGIN
+            SELECT count(*) INTO v_fk_count
+            FROM pg_constraint
+            WHERE conname IN (
+              'principal_person_id_bp03_fkey',
+              'session_active_person_id_bp03_fkey',
+              'event_person_ref_person_id_bp03_fkey',
+              'identity_binding_person_id_bp03_fkey',
+              'personnel_person_id_bp03_fkey',
+              'personnel_supervisor_person_id_bp03_fkey'
+            ) AND convalidated;
+            IF v_fk_count<>6 THEN
+              RAISE EXCEPTION 'expected six validated shared BP03 identity FKs, found %',v_fk_count;
+            END IF;
+
+            SELECT count(*) INTO v_person_count FROM sw_bp03.person;
+            SELECT count(*) INTO v_lifecycle_count FROM sw_bp03.person_lifecycle;
+            SELECT count(*) INTO v_qualification_count FROM sw_bp03.person_qualification;
+            SELECT count(*) INTO v_residence_count
+            FROM sw_bp03.person_residence WHERE residence_status='current';
+            SELECT living_included INTO v_counter
+            FROM sw_bp03.population_counter WHERE singleton=true;
+            IF v_person_count<>9000 OR v_lifecycle_count<>9000
+               OR v_qualification_count<>9000 OR v_residence_count<>9000
+               OR v_counter<>9000 THEN
+              RAISE EXCEPTION 'BP03 canonical totals mismatch: people %, lifecycle %, qualifications %, current residences %, population %',
+                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter;
+            END IF;
+
+            SELECT p.prosrc INTO v_definition
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='sw_player' AND p.proname='bind_accepted_identity';
+            IF v_definition IS NULL OR v_definition ILIKE '%sw_people.%'
+               OR v_definition NOT ILIKE '%sw_bp03.person_lifecycle%'
+               OR v_definition NOT ILIKE '%sw_bp03.person_qualification%' THEN
+              RAISE EXCEPTION 'player identity binder is not on canonical BP03';
+            END IF;
+
+            SELECT p.prosrc INTO v_definition
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='sw_police' AND p.proname='link_recruit_application_to_intake';
+            IF v_definition IS NULL OR v_definition ILIKE '%sw_people.%'
+               OR v_definition NOT ILIKE '%sw_bp03.person%' THEN
+              RAISE EXCEPTION 'BP06 application linker is not on canonical BP03';
+            END IF;
+
+            SELECT p.prosrc INTO v_definition
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='sw_police' AND p.proname='accept_recruit_intake';
+            IF v_definition IS NULL OR v_definition ILIKE '%sw_people.%'
+               OR v_definition NOT ILIKE '%academy_head_decision%'
+               OR v_definition NOT ILIKE '%set_population_qualifications%'
+               OR v_definition NOT ILIKE '%personnel_file_record_id%' THEN
+              RAISE EXCEPTION 'BP06 recruit appointment lost canonical BP03 or Academy/Personnel File gates';
+            END IF;
+          END
+          $;
+          SQL
       - name: Record canonical importer acceptance
         if: always()
         run: |
