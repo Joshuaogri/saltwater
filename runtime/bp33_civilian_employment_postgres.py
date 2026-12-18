@@ -22,7 +22,7 @@ class BP33ReferenceResolutionError(RuntimeError):
 class PostgresBP33CanonicalResolver:
     _PERSON_SQL = """
         SELECT person_id
-        FROM sw_people.person
+        FROM sw_bp03.person
         WHERE person_id = %s
     """
     _BUSINESS_SQL = """
