@@ -59,6 +59,15 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Production function-body evidence — read-only audit, 2026-12-19
+
+A catalog scan of user-defined functions/procedures whose stored definitions contain `sw_people.` found **27 functions**:
+
+- Cross-domain functions: `sw_names.guard_reservation`, `sw_names.reserve_name`, `sw_player.bind_accepted_identity`, and `sw_police.accept_recruit_intake`.
+- Legacy BP03 functions in `sw_people`: person creation, residence/population qualification, population-cap enforcement, simulation/routine/movement writers, death, history recorders, and immutability/identity guards.
+- The recruit appointment function in particular still validates applicants against `sw_people.person` and `sw_people.population_state`; a forward migration must replace that body with BP03 lifecycle/qualification checks before the old tables can be retired.
+- This is a stored-definition text scan. It does not prove the absence of dynamic SQL assembled at runtime, application SQL, external clients, or dependencies not tracked by PostgreSQL catalogs.
+
 ## Foreign-key and shared-identity risk
 
 The canonical person table has a new BP03-owned identity key. The live catalog confirms 18 inbound foreign keys to `sw_people.person` and one self-reference to `sw_people.person_routine`. Existing domains also store person IDs without declared foreign keys. Replacing the person table therefore requires a dependency-ordered FK migration and validation that every shared person ID is preserved exactly. A simple schema rename or table drop is unsafe.
@@ -67,7 +76,7 @@ The canonical person table has a new BP03-owned identity key. The live catalog c
 
 1. Continue the repository-wide search of tracked source files, SQL migration/proposal, view, function, trigger, and tests for `sw_people` references; classify each as historical, active runtime, compatibility, or unrelated. The four active Python readers above have been ported; the SW-DB-001 materializer is a disposable legacy-schema fixture.
 2. Enumerate all inbound foreign keys to `sw_people.person` and BP03-owned legacy tables in a disposable clone of the current production catalog.
-3. Enumerate views, materialized views, functions, triggers, row-level security policies, grants, and dynamic SQL that depend on legacy BP03 objects.
+3. Complete the remaining view, materialized-view, trigger, row-level security, grant, dynamic-SQL, and application-query audit. The initial production function-body scan found 27 functions containing `sw_people.`; cross-domain dependencies include name registry, player identity binding, and recruit appointment.
 4. Identify and port any remaining active BP06 recruitment appointment consumer to canonical BP03 identity and qualification, preserving existing authorization. The 0108 migration remains immutable historical SQL.
 5. Add integration tests using actual BP04 dwelling/property tables (not mock-only tables) and validate NPC population, civilian employment, roster, recruitment, materialization and history readers against canonical BP03.
 6. Build a forward-only compatibility/retirement migration with an explicit dependency-ordered object manifest and rollback/restore plan.
