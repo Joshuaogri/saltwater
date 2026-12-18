@@ -70,6 +70,29 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Complete legacy BP03 table inventory — production read-only snapshot
+
+The live `sw_people` schema has 14 base tables and four views. Exact base-table row counts:
+
+| Legacy table | Rows | Canonical destination / treatment |
+|---|---:|---|
+| `person` | 9,003 | `sw_bp03.person` (0119) |
+| `population_state` | 9,003 | `person_lifecycle` + `person_qualification` (0119) |
+| `population_counter` | 1 | Rebuilt from canonical qualifications (0119) |
+| `population_history` | 18,005 | `person_lifecycle_event` (0129) |
+| `population_qualification_history` | 9,003 | `population_qualification_event` (0119) |
+| `person_residence` | 9,000 | `person_residence` (0119) |
+| `person_residence_history` | 9,000 | `residence_event` (0119) |
+| `person_simulation_state` | 9,003 | `person_simulation_profile` (0119) |
+| `person_simulation_history` | 9,003 | `person_simulation_event` (0119) |
+| `person_movement_event` | 56 | `person_movement` (0119) |
+| `person_routine` | 0 | `person_routine` (0119) |
+| `person_relevance_promotion` | 0 | `person_relevance_promotion` (0119) |
+| `profile_history` | 9,003 | `person_profile_event` (0130) |
+| `residence` | 0 | Empty legacy table; no data to transfer |
+
+Production does not currently contain legacy `person_knowledge_item` or `person_attribute_claim` tables, so there is no hidden row set in those names to transfer. The four legacy views are replaced by the four BP03-owned views created in 0118.
+
 ## Migration 0130 profile-history preservation
 
 The production inventory found two additional legacy tables not handled by migration 0119: `sw_people.profile_history` and `sw_people.residence`. The first contains **9,003** initial profile snapshots (one per canonical person); all 9,003 snapshots match the current legacy person name/source fields. The second contains **zero rows**.
