@@ -2,7 +2,7 @@ name: BP03 isolated 9,000-resident materialisation
 
 on:
   push:
-    branches: [main]
+    branches: [main, bp03-clean-schema-integration]
     paths:
       - ".github/workflows/bp03-resident-materialisation.yml"
       - "runtime/bp03_resident_importer.py"
@@ -10,6 +10,7 @@ on:
       - "runtime/opening_resident_dwelling_allocation.py"
       - "tests/test_bp03_runtime_gate.py"
       - "db/migrations/0050_bp03_person_residence.sql"
+      - "db/migrations/0118_bp03_clean_residence_namespace.sql"
       - "db/proposals/0002_runtime_city_population.sql"
       - "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
       - "data/property/saltwater-property-world-v1.json.gz"
@@ -35,9 +36,10 @@ concurrency:
 jobs:
   bp03-resident-materialisation:
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
+      github.ref != 'refs/heads/bp03-clean-schema-integration' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
-      github.event_name == 'push'
+      github.event_name == 'push')
     name: Disposable PostgreSQL BP03 proof
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -314,7 +316,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0050_bp03_person_residence.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0118_bp03_clean_residence_namespace.sql
       - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
