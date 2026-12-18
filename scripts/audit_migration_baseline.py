@@ -36,6 +36,7 @@ CRITICAL_OBJECTS = {
     "0054": ["sw_people.person_knowledge_item"],
     "0055": ["sw_people.person_attribute_claim"],
     "0056": ["sw_runtime.bp02_identity_map"],
+    "0117": ["sw_people.maintain_population_counter"],
     "0118": ["sw_bp03.person", "sw_bp03.person_lifecycle", "sw_bp03.person_residence"],
     "0119": ["sw_bp03.person", "sw_bp03.person_residence", "sw_bp03.person_simulation_profile"],
     "0120": ["sw_bp03.set_population_qualifications", "sw_bp03.set_person_residence"],
@@ -176,6 +177,35 @@ def audit(database_url: str) -> dict:
             legacy_schema_present = conn.execute(
                 "SELECT to_regnamespace('sw_people') IS NOT NULL"
             ).fetchone()[0]
+            population_cap = {
+                "world_config_limit": conn.execute(
+                    "SELECT living_population_limit FROM sw_core.world_config WHERE world_id=1"
+                ).fetchone()[0],
+                "legacy_counter_hard_cap_check": bool(conn.execute("""
+                    SELECT EXISTS(
+                      SELECT 1 FROM pg_constraint
+                      WHERE conrelid='sw_people.population_counter'::regclass
+                        AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
+                    )
+                """).fetchone()[0]),
+                "legacy_cap_trigger_present": bool(conn.execute("""
+                    SELECT EXISTS(
+                      SELECT 1 FROM pg_trigger
+                      WHERE tgrelid='sw_people.population_state'::regclass
+                        AND tgname='population_cap_guard' AND NOT tgisinternal
+                    )
+                """).fetchone()[0]),
+                "legacy_cap_function_present": bool(conn.execute(
+                    "SELECT to_regprocedure('sw_people.enforce_population_cap()') IS NOT NULL"
+                ).fetchone()[0]),
+                "canonical_counter_hard_cap_check": bool(conn.execute("""
+                    SELECT EXISTS(
+                      SELECT 1 FROM pg_constraint
+                      WHERE conrelid=to_regclass('sw_bp03.population_counter')
+                        AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
+                    )
+                """).fetchone()[0]),
+            }
             runtime = None
             if conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0]:
                 runtime = conn.execute("""
@@ -193,6 +223,7 @@ def audit(database_url: str) -> dict:
                 "critical_object_presence": objects,
                 "record_counts": counts,
                 "legacy_schema_present": bool(legacy_schema_present),
+                "population_cap": population_cap,
                 "runtime_state": runtime,
                 "automatic_baseline_adoption": False,
                 "production_write_performed": False,
