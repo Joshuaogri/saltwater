@@ -111,7 +111,7 @@ jobs:
       - name: Download the verified BP02 package from the supplied successful run
         uses: actions/download-artifact@v4
         with:
-          name: bp02-operational-geography-v1-package
+          artifact-ids: 17161656514
           path: build
           repository: ${{ github.repository }}
           run-id: ${{ steps.bp02.outputs.run_id }}
@@ -310,7 +310,7 @@ jobs:
       - name: Download the accepted BP02 geography package
         uses: actions/download-artifact@v4
         with:
-          name: bp02-operational-geography-v1-package
+          artifact-ids: 17161656514
           path: build
           repository: ${{ github.repository }}
           run-id: ${{ steps.bp02.outputs.run_id }}
