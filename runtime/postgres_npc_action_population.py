@@ -58,13 +58,15 @@ class PostgresNPCActionPopulationReader:
                    AND e.effective_from_tick<=%s
                    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
                ), ARRAY[]::text[]) AS employment_role_titles
-        FROM sw_people.person p
-        JOIN sw_people.population_state ps ON ps.person_id=p.person_id
+        FROM sw_bp03.person p
+        JOIN sw_bp03.person_lifecycle pl ON pl.person_id=p.person_id
+        JOIN sw_bp03.person_qualification pq ON pq.person_id=p.person_id
         LEFT JOIN sw_police.personnel pe
           ON pe.person_id=p.person_id AND pe.service_status='active'
         WHERE p.person_id=%s
-          AND ps.life_status=1 AND ps.scope_status=1
-          AND ps.effective_tick<=%s
+          AND pl.life_status=1 AND pl.effective_tick<=%s
+          AND pq.effective_tick<=%s
+          AND (pq.usual_resident OR pq.physically_present OR pq.active_police_service)
           AND NOT EXISTS (
             SELECT 1 FROM sw_player.identity_binding b
             WHERE b.person_id=p.person_id
@@ -112,7 +114,7 @@ class PostgresNPCActionPopulationReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         self._RESOLVE_SQL,
-                        (world_tick, world_tick, world_tick, world_tick, person_id, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, person_id, world_tick, world_tick),
                     )
                     row = cur.fetchone()
         except Exception as exc:
@@ -160,19 +162,21 @@ class PostgresNPCActionPopulationReader:
                                    AND e.effective_from_tick<=%s
                                    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>%s)
                                ), ARRAY[]::text[]) AS employment_role_titles
-                        FROM sw_people.person p
-                        JOIN sw_people.population_state ps ON ps.person_id=p.person_id
+                        FROM sw_bp03.person p
+                        JOIN sw_bp03.person_lifecycle pl ON pl.person_id=p.person_id
+                        JOIN sw_bp03.person_qualification pq ON pq.person_id=p.person_id
                         LEFT JOIN sw_police.personnel pe
                           ON pe.person_id=p.person_id AND pe.service_status='active'
-                        WHERE ps.life_status=1 AND ps.scope_status=1
-                          AND ps.effective_tick<=%s
+                        WHERE pl.life_status=1 AND pl.effective_tick<=%s
+                          AND pq.effective_tick<=%s
+                          AND (pq.usual_resident OR pq.physically_present OR pq.active_police_service)
                           AND NOT EXISTS (
                             SELECT 1 FROM sw_player.identity_binding b
                             WHERE b.person_id=p.person_id
                           )
                         ORDER BY p.person_id
                         """,
-                        (world_tick, world_tick, world_tick, world_tick, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, world_tick, world_tick),
                     )
                     rows = cur.fetchall()
             subjects = []
