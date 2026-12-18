@@ -107,6 +107,21 @@ The live `sw_people` schema has 14 base tables and four views. Exact base-table 
 
 Production does not currently contain legacy `person_knowledge_item` or `person_attribute_claim` tables, so there is no hidden row set in those names to transfer. The four legacy views are replaced by the four BP03-owned views created in 0118.
 
+## Final fresh-install proof after legacy schema removal
+
+The complete disposable PostgreSQL workflow passed on run **50412355344** after applying migrations 0118–0131, retiring `sw_people`, and then importing the approved BP02 geography and BP03 residents.
+
+Verified in the same fresh database:
+
+- BP02: all **9,000** BP04 address/parcel crosswalks validated and imported.
+- BP03: **9,000** distinct people, **9,000** current permanent residences, population counter **9,000**.
+- History: **9,000** lifecycle events, **18,000** qualification events, **9,000** profile events; the tick-zero historical projection returned **9,000** included living residents.
+- The legacy `sw_people` schema was absent, and no external stored function still referenced it.
+- Exact import replay returned `ALREADY_IMPORTED_EXACTLY`; persistent database growth on replay was **0.000 MB**.
+- Initial import increased the disposable database from **9.060 MB** to **67.641 MB**, a measured growth of **58.581 MB**.
+
+This is the strongest current BP03 import-and-retirement proof. The measured 58.581 MB is a disposable-run observation, not a guaranteed production upload size. Production remains unchanged.
+
 ## Migration 0131 guarded legacy schema retirement
 
 Migration `0131_bp03_legacy_schema_retirement.sql` now provides the final legacy-schema retirement path. It is deliberately destructive and refuses to run unless the caller explicitly sets `saltwater.allow_legacy_bp03_retirement=true`. Before dropping the schema it:
