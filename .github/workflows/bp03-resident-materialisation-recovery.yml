@@ -94,7 +94,7 @@ jobs:
               "source_hashes": {
                   "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
                   "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
-                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2f0f5fb5a5e",
+                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2c0f5fb5a5e",
               },
           }
           assert len(package) == manifest["compressed_bytes"]
@@ -272,7 +272,7 @@ jobs:
               "source_hashes": {
                   "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
                   "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
-                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2f0f5fb5a5e",
+                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2c0f5fb5a5e",
               },
           }
           assert len(raw) == manifest["compressed_bytes"]
