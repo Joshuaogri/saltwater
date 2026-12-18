@@ -25,7 +25,7 @@ Object presence samples do not establish migration application. Versions 3–39,
 
 1. Obtain a private plain-SQL schema-only dump of the production database using `pg_dump --schema-only`. Do not include table data, secrets, or connection strings in the shared artifact.
 2. Run `scripts/preflight_production_schema_snapshot.py` with the `--schema-only-confirmed` attestation and record its SHA-256 and file size.
-3. Compare the complete production catalog against a clean replay and the repository migration inventory. Reconcile every table, column, type, sequence, constraint, index, function, trigger, view, policy, grant, role membership and extension.
+3. Run `scripts/inspect_bp03_cutover.sql` inside a read-only transaction, then compare the complete production catalog against a clean replay and the repository migration inventory. Reconcile every table, column, type, sequence, constraint, index, function, trigger, view, policy, grant, role membership and extension.
 4. Resolve all unledgered migration identities and the historical version-0102 alias. Never fabricate migration ledger rows or replay a migration solely because an object exists.
 5. Take and verify a recoverable production backup and agree a maintenance window.
 6. Obtain explicit approval for the specific production migration and, separately, the destructive legacy-schema retirement. The existing rule against production Neon writes remains in force until that approval.
