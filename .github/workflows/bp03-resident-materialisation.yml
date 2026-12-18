@@ -522,7 +522,7 @@ jobs:
             WHERE state.life_status=1 AND state.scope_status=1;
             IF v_person_count<>9000 OR v_lifecycle_count<>9000
                OR v_qualification_count<>9000 OR v_residence_count<>9000
-               OR v_counter<>9000 OR v_population_limit<>10000 OR NOT v_cap_constraint OR NOT v_cap_rejected
+               OR v_counter<>9000 OR v_population_limit IS DISTINCT FROM 10000 OR NOT v_cap_constraint OR NOT v_cap_rejected
                OR v_lifecycle_event_count<>9000
                OR v_qualification_event_count<>18000 OR v_profile_event_count<>9000
                OR v_historical_included<>9000 OR NOT v_legacy_schema_absent
