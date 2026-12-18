@@ -70,6 +70,20 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Production migration-ledger reconciliation — read-only evidence, 2026-12-19
+
+The live production ledger contains only eight rows: versions `1, 2, 40, 41, 42, 43, 44, 102`.
+
+The stored SHA-256 checksums were independently recomputed from the current repository SQL source. Exact matches were confirmed for versions **1, 2, 40, 41, 42, 43 and 44**. Version **102** matches the repository's documented historical alias checksum for `0111_player_command_authorization_lookup.sql`; it must not be replayed as a new version-0111 migration.
+
+Only version 2 has a stored global schema fingerprint. Versions 1, 40–44 and 102 have NULL fingerprints. There are no ledger rows for versions 3–39, 45–101, or 103–131. The 0118–0131 BP03 migrations remain unledgered and have not been applied to production.
+
+A read-only sample of critical objects found:
+- Present: 0045 schedule; 0046 event-work tables; 0048 name-registry tables; 0049 qualification history and writers; 0050 residence table/writer; 0052 simulation state; 0053 routine/movement tables; 0056 BP02 identity map.
+- Missing: 0047 checkpoint-manifest/recovery tables; 0051 BP04/BP02 address link and household tables; 0054 knowledge-item table; 0055 attribute-claim table.
+
+These object observations do **not** prove which unledgered migrations were applied. The full production schema-to-migration baseline remains unverified and is a hard production-cutover blocker. A private, attested `pg_dump --schema-only` snapshot and complete catalog comparison are still required before any production migration history can be adopted or advanced.
+
 ## Complete legacy BP03 table inventory — production read-only snapshot
 
 The live `sw_people` schema has 14 base tables and four views. Exact base-table row counts:
