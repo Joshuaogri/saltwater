@@ -181,6 +181,13 @@ def audit(database_url: str) -> dict:
                 "world_config_limit": conn.execute(
                     "SELECT living_population_limit FROM sw_core.world_config WHERE world_id=1"
                 ).fetchone()[0],
+                "world_config_cap_constraint_present": bool(conn.execute("""
+                    SELECT EXISTS(
+                      SELECT 1 FROM pg_constraint
+                      WHERE conrelid='sw_core.world_config'::regclass
+                        AND conname='world_config_living_population_limit_check'
+                    )
+                """).fetchone()[0]),
                 "legacy_counter_hard_cap_check": bool(conn.execute("""
                     SELECT EXISTS(
                       SELECT 1 FROM pg_constraint
