@@ -19,8 +19,8 @@ class PostgresBP33CandidateProfileProvider:
     _CLAIMS_SQL = """
         SELECT claims.person_id, claims.attribute_code, claims.attribute_value,
                claims.claim_status, claims.confidence
-        FROM sw_people.person_attribute_claim_current claims
-        JOIN sw_people.population_state population
+        FROM sw_bp03.person_attribute_claim_current claims
+        JOIN sw_bp03.person_lifecycle population
           ON population.person_id = claims.person_id
          AND population.life_status = 1
         WHERE claims.attribute_code IN ('occupation_ref', 'skill_ref')
