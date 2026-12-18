@@ -184,14 +184,14 @@ def audit(database_url: str) -> dict:
                 "legacy_counter_hard_cap_check": bool(conn.execute("""
                     SELECT EXISTS(
                       SELECT 1 FROM pg_constraint
-                      WHERE conrelid='sw_people.population_counter'::regclass
+                      WHERE conrelid=to_regclass('sw_people.population_counter')
                         AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
                     )
                 """).fetchone()[0]),
                 "legacy_cap_trigger_present": bool(conn.execute("""
                     SELECT EXISTS(
                       SELECT 1 FROM pg_trigger
-                      WHERE tgrelid='sw_people.population_state'::regclass
+                      WHERE tgrelid=to_regclass('sw_people.population_state')
                         AND tgname='population_cap_guard' AND NOT tgisinternal
                     )
                 """).fetchone()[0]),
