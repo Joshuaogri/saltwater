@@ -20,7 +20,7 @@ class FakeConnection:
     def execute(self, sql, params=None):
         if "FROM sw_runtime.state" in sql:
             return FakeResult(self.runtime)
-        if "FROM sw_people.population_counter" in sql:
+        if "FROM sw_bp03.population_counter" in sql:
             return FakeResult((self.population,) if self.population is not None else None)
         raise AssertionError("Unexpected SQL in runtime-gate unit test")
 
