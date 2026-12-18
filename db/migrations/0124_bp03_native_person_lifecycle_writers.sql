@@ -68,7 +68,7 @@ BEGIN
  SELECT event_type_id,clock_timestamp(),v_tick,'person',v_id,p_source_ref||':initial-state',
   jsonb_build_object('life_status',1,'usual_resident',false,'physically_present',false,'active_police_service',false),
   'SW-BP03:PERSON_INITIAL:'||v_id
- FROM sw_core.event_type WHERE event_code='PERSON_LIFECYCLE_CHANGED'
+ FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
  RETURNING event_id INTO v_pop_event;
  IF v_pop_event IS NULL THEN RAISE EXCEPTION 'PERSON_LIFECYCLE_CHANGED event type missing'; END IF;
  INSERT INTO sw_bp03.person_lifecycle(person_id,life_status,effective_tick,last_event_id)
