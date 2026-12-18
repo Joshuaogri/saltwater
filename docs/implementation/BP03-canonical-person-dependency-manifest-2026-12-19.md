@@ -107,6 +107,27 @@ For the 18 relations in `sw_people`, production grants show:
 
 This is additional proof that the legacy schema is still an active runtime write surface. A retirement plan must include role-grant transfer/revocation sequencing, not just table and FK changes. No grants were changed.
 
+## Migration 0127 validation evidence — isolated Neon copy
+
+Migration `0127_bp03_shared_identity_foreign_keys.sql` adds six validated canonical-person FKs while deliberately retaining all six legacy FKs:
+
+- `sw_auth.principal.person_id`
+- `sw_auth.session.active_person_id`
+- `sw_core.event_person_ref.person_id`
+- `sw_player.identity_binding.person_id`
+- `sw_police.personnel.person_id`
+- `sw_police.personnel.supervisor_person_id`
+
+The first attempt against the existing test schema correctly failed closed: that schema had only three test canonical people while authentication/player/personnel rows referenced legacy IDs 1–3 and 60 sessions referenced person 3. No data was changed by that failed transaction.
+
+Because the Neon project has reached its branch limit, a new branch could not be created. The migration was then exercised transactionally on the existing isolated live-preservation validation branch using a separate shadow canonical-person table populated with all **9,003** legacy person IDs. Results:
+
+- 3 principals, 60 active-person sessions, 1 identity binding and 3 personnel links were checked.
+- All six new foreign keys were installed and marked validated.
+- All six legacy foreign keys remained in place.
+- The test used a shadow target schema, not the production `sw_bp03` namespace; this proves the FK migration logic and data coverage against the live snapshot, but does not replace a final exact-schema upgrade rehearsal after 0118/0119.
+- Production remained untouched.
+
 ## Foreign-key and shared-identity risk
 
 The canonical person table has a new BP03-owned identity key. The live catalog confirms 18 inbound foreign keys to `sw_people.person` and one self-reference to `sw_people.person_routine`. Existing domains also store person IDs without declared foreign keys. Replacing the person table therefore requires a dependency-ordered FK migration and validation that every shared person ID is preserved exactly. A simple schema rename or table drop is unsafe.
