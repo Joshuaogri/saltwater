@@ -59,4 +59,38 @@ INSERT INTO sw_police.authorised_post_event(post_id,event_code,prior_status,new_
 SELECT post_id,'authorised',NULL,'vacant',0,'BP05:OPENING-ACADEMY-ESTABLISHMENT-V1',
  'system:opening-academy-establishment','Opening Academy post initially vacant.'
 FROM inserted;
+
+-- Give every added Academy post an explicit structural line supervisor.
+-- The civilian Commandant reports through the existing Academy Branch Head;
+-- the remaining Academy appointments report to the Commandant post.
+WITH academy_posts AS (
+  SELECT p.post_id,p.position_id,d.position_code
+  FROM sw_police.authorised_post p
+  JOIN sw_police.position_definition d USING(position_id)
+  WHERE p.source_ref='BP05:OPENING-ACADEMY-ESTABLISHMENT-V1'
+), supervisors AS (
+  SELECT a.post_id,
+         CASE WHEN a.position_code='ACADEMY_COMMANDANT'
+           THEN 'SWPS-POST-SWPS-UNIT-ACADEMY-SWPS-POS-BRANCHHEAD-001'
+           ELSE 'SWPS-POST-SWPS-UNIT-ACADEMY-SWPS-POS-ACADEMY-COMMANDANT-001'
+         END AS supervisor_post_id
+  FROM academy_posts a
+)
+INSERT INTO sw_police.position_reporting_relationship(
+ relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
+ effective_from_tick,relationship_scope,authority_ref,actor_ref,reason,source_ref
+)
+SELECT 'SWPS-POST-REL-'||s.post_id,s.post_id,s.supervisor_post_id,
+ 'direct_line_management',0,'COMPONENT','BP05:OPENING-ACADEMY-ESTABLISHMENT-V1',
+ 'system:opening-academy-establishment',
+ 'Initial Academy post line-management hierarchy',
+ 'BP05:OPENING-ACADEMY-ESTABLISHMENT-V1'
+FROM supervisors s
+WHERE NOT EXISTS (
+ SELECT 1 FROM sw_police.position_reporting_relationship r
+ WHERE r.subordinate_post_id=s.post_id
+   AND r.relationship_type='direct_line_management'
+   AND r.effective_to_tick IS NULL
+);
+
 COMMIT;

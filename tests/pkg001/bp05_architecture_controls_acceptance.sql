@@ -45,8 +45,8 @@ BEGIN
     RAISE EXCEPTION 'functional coverage support relationships are incomplete';
   END IF;
   IF (SELECT count(*) FROM sw_police.position_reporting_relationship
-      WHERE relationship_type='direct_line_management' AND effective_to_tick IS NULL)<>499 THEN
-    RAISE EXCEPTION 'all 499 non-Chief authorised posts must have one current line supervisor';
+      WHERE relationship_type='direct_line_management' AND effective_to_tick IS NULL)<>523 THEN
+    RAISE EXCEPTION 'all 523 non-Chief authorised posts must have one current line supervisor';
   END IF;
   IF EXISTS (
     SELECT 1 FROM sw_police.authorised_post p
@@ -165,10 +165,10 @@ BEGIN
     RAISE EXCEPTION 'structure-change history mutation was not rejected';
   END IF;
 
-  IF (SELECT count(*) FROM sw_police.authorised_post)<>500
-     OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>500
+  IF (SELECT count(*) FROM sw_police.authorised_post)<>524
+     OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>524
      OR (SELECT count(*) FROM sw_police.personnel)<>0 THEN
-    RAISE EXCEPTION 'BP05 architecture controls must not fabricate staffing or change the vacant establishment';
+    RAISE EXCEPTION 'BP05 architecture controls must not fabricate staffing or change the 524-post vacant establishment';
   END IF;
 END
 $bp05$;
