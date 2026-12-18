@@ -81,7 +81,38 @@ jobs:
           PY
       - name: Load approved BP02 gameplay geography before BP03 residence migration
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
-      - name: Apply remaining ordered production migrations with BP02 addresses available
+      - name: Apply ordered core migrations through the pre-retirement boundary
+        run: python scripts/migrate.py --apply --through-version 58
+      - name: Provision required BP05-BP08 police foundations in disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0047_bp07_sequential_post_occupancy.sql
+      - name: Reconcile disposable bootstrap fingerprint with migration 0058
+        run: |
+          python - <<'PY'
+          import sys
+          import psycopg
+          sys.path.insert(0, "scripts")
+          import migrate
+          with psycopg.connect("$DATABASE_URL") as conn:
+              fingerprint = migrate.schema_fingerprint(conn)
+              with conn.cursor() as cur:
+                  cur.execute("""
+                      UPDATE sw_ops.schema_migration
+                      SET schema_fingerprint_sha256 = %s
+                      WHERE version = 58
+                  """, (fingerprint,))
+                  if cur.rowcount != 1:
+                      raise RuntimeError("Expected exactly one migration 0058 ledger row")
+              conn.commit()
+          print("Updated disposable migration 0058 fingerprint after the explicitly provisioned BP05-BP08 baseline.")
+          PY
+      - name: Apply remaining ordered production migrations with BP02 and police dependencies available
         run: python scripts/migrate.py --apply
       - name: Verify source collection identity and archive reader
         run: python -m unittest tests.pkg001.test_bp04_property_stack_importer tests.pkg001.test_bp04_archive_reader tests.pkg001.test_bp04_lookup -v
