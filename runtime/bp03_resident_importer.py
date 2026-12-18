@@ -258,16 +258,23 @@ def validate_runtime_and_population(conn, additional_residents: int) -> tuple[in
         and int(runtime[2]) == 0
         and runtime[3] is True
     )
+    bootstrap_processing = (
+        runtime is not None
+        and runtime[0] == 1
+        and runtime[1] is False
+        and int(runtime[2]) == 0
+        and runtime[3] is True
+    )
     live_ready = (
         runtime is not None
         and runtime[0] == 2
         and runtime[1] is True
         and runtime[3] is False
     )
-    if not (bootstrap_ready or live_ready):
+    if not (bootstrap_ready or bootstrap_processing or live_ready):
         raise RuntimeError(
-            "resident import requires either a pristine stopped tick-zero bootstrap "
-            "world or a running player-present world; runtime state is never changed: "
+            "resident import requires a pristine tick-zero bootstrap world (stopped or ready, no player) "
+            "or a running player-present world; runtime state is never changed: "
             f"{runtime!r}"
         )
     current = conn.execute("""
