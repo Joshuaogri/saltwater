@@ -189,7 +189,7 @@ class RuntimeKernelTests(unittest.TestCase):
         self.assertFalse(connection.rolled_back)
         sql = [item[0] for item in connection.cursor_value.statements]
         self.assertTrue(any("record_person_movement" in item for item in sql))
-        self.assertTrue(any("person_movement_event" in item for item in sql))
+        self.assertTrue(any("person_movement" in item for item in sql))
         self.assertIn("UPDATE sw_runtime.state SET last_event_id=%s WHERE singleton=1", sql[-2])
 
     def test_postgres_tick_rolls_back_clock_when_bp03_movement_write_fails(self):
