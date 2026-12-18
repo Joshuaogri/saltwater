@@ -1,0 +1,73 @@
+# BP03 production cutover runbook — 2026-12-19
+
+## Current decision
+
+**Code and disposable acceptance: passed. Production cutover: blocked pending a complete schema/migration baseline and explicit authorization.**
+
+No production migration, import, schema deletion, or write was performed while preparing this runbook.
+
+## Confirmed production starting point
+
+- Database branch: `saltwater-game-runtime`.
+- Runtime: running, player present, bootstrap closed, world tick 56.
+- Canonical people: 9,003 total; 9,000 usual residents and 3 active police-service people.
+- Current legacy residences: 9,000, with 9,000 history rows.
+- Legacy profile history: 9,003 rows.
+- Legacy population lifecycle history: 18,005 rows.
+- Legacy population qualification history: 9,003 rows.
+- Legacy BP03 cap: 10,000 still present.
+- `sw_bp03` is absent; `sw_people` is present.
+- The migration ledger contains only versions 1, 2, 40–44 and historical alias 102. Checksums for 1, 2 and 40–44 match current source exactly; 102 matches the documented historical alias for source 0111.
+
+Object presence samples do not establish migration application. Versions 3–39, 45–101 and 103–131 still need a complete baseline reconciliation.
+
+## Required preconditions — do not bypass
+
+1. Obtain a private plain-SQL schema-only dump of the production database using `pg_dump --schema-only`. Do not include table data, secrets, or connection strings in the shared artifact.
+2. Run `scripts/preflight_production_schema_snapshot.py` with the `--schema-only-confirmed` attestation and record its SHA-256 and file size.
+3. Compare the complete production catalog against a clean replay and the repository migration inventory. Reconcile every table, column, type, sequence, constraint, index, function, trigger, view, policy, grant, role membership and extension.
+4. Resolve all unledgered migration identities and the historical version-0102 alias. Never fabricate migration ledger rows or replay a migration solely because an object exists.
+5. Take and verify a recoverable production backup and agree a maintenance window.
+6. Obtain explicit approval for the specific production migration and, separately, the destructive legacy-schema retirement. The existing rule against production Neon writes remains in force until that approval.
+
+## Forward-only migration sequence after baseline approval
+
+Apply only after the exact live schema has been reconciled:
+
+1. `0117_bp03_uncapped_population.sql` — remove the obsolete 10,000-person BP03 cap while preserving the live population counter.
+2. `0118_bp03_clean_residence_namespace.sql` — create the canonical BP03-owned schema.
+3. `0119_bp03_identity_preserving_transfer.sql` — transfer the existing people, current population state, residences/history, simulation state/history, routines, movements and other optional legacy BP03 data while preserving IDs.
+4. `0120`–`0128` — install native BP03 writers and shared identity adapters; validate the replacement foreign keys before removing any legacy foreign keys.
+5. `0129_bp03_lifecycle_history_projection.sql` — transfer all 18,005 lifecycle-history rows and install the historical state reader.
+6. `0130_bp03_profile_history_projection.sql` — transfer all 9,003 profile-history rows and make new person creation write canonical profile events.
+7. Run read-only row-level and count comparisons. Confirm all current residences still resolve to active BP02 addresses, the runtime remains stopped, the player identity remains unchanged, and the population counter remains 9,003.
+8. Only after separate explicit approval, apply `0131_bp03_legacy_schema_retirement.sql` with `saltwater.allow_legacy_bp03_retirement=true`. This removes six old cross-domain foreign keys and drops `sw_people` after its preflight proves that all source histories have canonical copies and no external functions/views still depend on the old schema.
+
+**Do not run the 9,000-person importer against production.** Production already contains the 9,000 residents. Migration 0119 transfers them; it is not a fresh import.
+
+## Acceptance gates
+
+- 9,003 canonical people, preserving existing person IDs.
+- 9,000 current permanent residences and their history, with exact source-reference and address integrity.
+- 18,005 lifecycle-history rows and 9,003 original qualification-history rows preserved.
+- 9,003 profile-history rows preserved.
+- 9,003 simulation profiles and 9,003 simulation-history rows preserved.
+- All 56 existing movement events preserved.
+- Population counter remains 9,003; no duplicate residents.
+- Six new shared-identity foreign keys are validated before old FK removal.
+- Name reservation, recruit appointment, player identity binding, checkpoint population reads and runtime movement all use canonical BP03.
+- After retirement: `sw_people` absent, zero external stored-function references to `sw_people`, and all canonical readers/tests pass.
+- Runtime can resume with the same player and world tick after the approved maintenance window.
+
+## Disposable evidence
+
+The final clean disposable workflow passed after applying 0118–0131, dropping `sw_people`, and only then importing the 9,000-person opening population:
+
+- GitHub Actions run: https://github.com/Joshuaogri/saltwater/actions/runs/50412355344
+- 9,000 people and 9,000 current residences.
+- 9,000 lifecycle events, 18,000 qualification events, 9,000 profile events.
+- Tick-zero historical projection included all 9,000 living residents.
+- Exact replay: `ALREADY_IMPORTED_EXACTLY`, zero database growth.
+- Initial disposable database growth: 58.581 MB (9.060 MB to 67.641 MB). This is a measured disposable-run result, not a guaranteed production upload size.
+
+The production cutover remains unexecuted until the baseline artifact, backup, maintenance window and explicit approvals are in place.
