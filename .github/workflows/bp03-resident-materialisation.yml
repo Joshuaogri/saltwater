@@ -34,8 +34,8 @@ concurrency:
 jobs:
   bp03-resident-materialisation:
     if: >-
-      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '') or
-      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success') or
+      (github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       github.event_name == 'push'
     name: Disposable PostgreSQL BP03 proof
     runs-on: ubuntu-latest
@@ -237,8 +237,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
   bp03-canonical-import:
     if: >-
-      (github.event_name == 'workflow_run' and github.event.workflow_run.conclusion == 'success') or
-      (github.event_name == 'workflow_dispatch' and inputs.bp02_run_id != '') or
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
       github.event_name == 'push'
     name: Disposable PostgreSQL canonical 9,000-person importer
     runs-on: ubuntu-latest
