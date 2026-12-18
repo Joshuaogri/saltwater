@@ -397,6 +397,21 @@ BEGIN
     RAISE EXCEPTION 'legacy population cap trigger/function remains; migration 0117 is incomplete';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_core.world_config
+    WHERE world_id=1 AND living_population_limit=10000
+  ) THEN
+    RAISE EXCEPTION 'canonical cutover must preserve Saltwater hard population ceiling of 10,000';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='sw_bp03.population_counter'::regclass
+      AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
+  ) THEN
+    RAISE EXCEPTION 'canonical BP03 population counter is missing its hard 10,000-person check';
+  END IF;
+
   SELECT count(*) INTO v_fk_count
   FROM pg_constraint con
   JOIN pg_class target ON target.oid=con.confrelid
