@@ -12,7 +12,7 @@ CREATE FUNCTION sw_bp03.create_person(
 SET search_path=pg_catalog,sw_bp03,sw_runtime,sw_core,sw_names
 AS $fn$
 DECLARE v_id integer; v_tick bigint; v_event bigint; v_pop_event bigint;
- x sw_bp03.person%ROWTYPE; v_display text;
+ x sw_bp03.person%ROWTYPE; v_display text; v_name_key text; v_name_id bigint; v_name_existing sw_names.name_reservation%ROWTYPE;
 BEGIN
  IF p_given_name IS NULL OR length(btrim(p_given_name)) NOT BETWEEN 1 AND 100
   OR p_family_name IS NULL OR length(btrim(p_family_name)) NOT BETWEEN 1 AND 100
@@ -44,8 +44,25 @@ BEGIN
  INSERT INTO sw_bp03.person(given_name,middle_name,family_name,created_tick,source_ref,last_event_id)
  VALUES(btrim(p_given_name),NULLIF(btrim(p_middle_name),''),btrim(p_family_name),v_tick,p_source_ref,v_event)
  RETURNING person_id INTO v_id;
- PERFORM sw_names.reserve_name('PERSON',v_id,'canonical',v_display,p_source_ref,p_actor_ref,p_reason,
-  v_tick,NULLIF(current_setting('sw_names.generation_batch_id',true),'')::bigint);
+ v_name_key:=sw_names.normalize_name(v_display);
+ SELECT * INTO v_name_existing FROM sw_names.name_reservation
+  WHERE normalized_key=v_name_key AND namespace_slot='GLOBAL';
+ IF FOUND THEN
+  IF v_name_existing.entity_type<>'PERSON' OR v_name_existing.entity_id<>v_id
+   OR v_name_existing.name_form<>'canonical' THEN
+   RAISE EXCEPTION 'canonical name is already permanently reserved: %',v_display;
+  END IF;
+  v_name_id:=v_name_existing.reservation_id;
+ ELSE
+  INSERT INTO sw_names.name_reservation(entity_type,entity_id,name_form,display_name,
+   normalized_key,namespace_slot,source_ref,actor_ref,reason,generation_batch_id)
+  VALUES('PERSON',v_id,'canonical',v_display,v_name_key,'GLOBAL',p_source_ref,p_actor_ref,p_reason,
+   NULLIF(current_setting('sw_names.generation_batch_id',true),'')::bigint)
+  RETURNING reservation_id INTO v_name_id;
+  INSERT INTO sw_names.name_event(reservation_id,event_code,effective_tick,source_ref,actor_ref,reason)
+  VALUES(v_name_id,'reserved',v_tick,p_source_ref,p_actor_ref,p_reason),
+        (v_name_id,'activated',v_tick,p_source_ref,p_actor_ref,p_reason);
+ END IF;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,
   source_ref,attributes,idempotency_key)
  SELECT event_type_id,clock_timestamp(),v_tick,'person',v_id,p_source_ref||':initial-state',
