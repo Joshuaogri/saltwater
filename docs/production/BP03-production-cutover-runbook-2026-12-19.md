@@ -24,6 +24,21 @@ Object presence samples do not establish migration application. Versions 3–39,
 ## Required preconditions — do not bypass
 
 1. Obtain a private plain-SQL schema-only dump of the production database using `pg_dump --schema-only`. Do not include table data, secrets, or connection strings in the shared artifact.
+   Use your local protected `DATABASE_URL` environment variable; do not paste or upload it. Preserve owners and ACLs (do not pass `--no-owner` or `--no-privileges`):
+
+   ```bash
+   pg_dump --schema-only --format=plain --file=saltwater-production-schema-only.sql "$DATABASE_URL"
+   pg_dump --version
+   python scripts/preflight_production_schema_snapshot.py saltwater-production-schema-only.sql \
+     --project-id misty-breeze-20463094 \
+     --branch-id br-small-frog-bdu9xqr9 \
+     --database-name neondb \
+     --server-version "18.7 (fc890652)" \
+     --pg-dump-version "$(pg_dump --version)" \
+     --schema-only-confirmed \
+     --output bp03-schema-snapshot-metadata.json
+   ```
+   The preflight prints only metadata (including byte/MB size and SHA-256), rejects likely data statements, and does not restore or change production. Review the dump privately for secrets before sharing it.
 2. Run `scripts/preflight_production_schema_snapshot.py` with the `--schema-only-confirmed` attestation and record its SHA-256 and file size.
 3. Run `scripts/inspect_bp03_cutover.sql` inside a read-only transaction, then compare the complete production catalog against a clean replay and the repository migration inventory. Reconcile every table, column, type, sequence, constraint, index, function, trigger, view, policy, grant, role membership and extension.
 4. Resolve all unledgered migration identities and the historical version-0102 alias. Never fabricate migration ledger rows or replay a migration solely because an object exists.
