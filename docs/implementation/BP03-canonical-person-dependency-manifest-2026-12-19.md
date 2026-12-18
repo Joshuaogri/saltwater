@@ -19,11 +19,11 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 
 | File | Legacy object references observed | Cutover implication |
 |---|---|---|
-| `runtime/sw_db_001_resident_residence_materializer.py` | `sw_people.person`, `person_residence`, `population_state`, `set_person_residence` | Materializer remains bound to legacy identity, residence and qualification state. Must be ported to BP03 writers and canonical tables, including its own audit/ledger foreign keys. |
-| `runtime/postgres_npc_action_population.py` | `sw_people.person`, `population_state` | NPC population query and action eligibility need canonical BP03 reads. |
-| `runtime/bp33_civilian_candidate_profiles.py` | `sw_people.person_attribute_claim_current`, `population_state` | Civilian profile reader needs BP03 attribute-claim view and canonical qualification/lifecycle join. |
-| `runtime/bp33_civilian_employment_postgres.py` | `sw_people.person` | Employment persistence needs canonical person lookup. |
-| `runtime/bp33_civilian_roster_postgres.py` | `sw_people.person` | Civilian roster reader needs canonical person lookup. |
+| `runtime/sw_db_001_resident_residence_materializer.py` | `sw_people.person`, `person_residence`, `population_state`, `set_person_residence` | Disposable SW-DB-001 fixture materializer; retains the legacy fixture schema for its isolated acceptance path. Not an active game-runtime consumer and not part of production cutover. |
+| `runtime/postgres_npc_action_population.py` | Previously `sw_people.person`, `population_state` | **Ported** to `sw_bp03.person`, `person_lifecycle`, and `person_qualification`; unit assertions updated. Execution of the Python test has not yet been evidenced. |
+| `runtime/bp33_civilian_candidate_profiles.py` | Previously legacy BP03 attribute-claim view and population state | **Ported** to `sw_bp03.person_attribute_claim_current` and `sw_bp03.person_lifecycle`; unit assertions updated. Python test execution not yet evidenced. |
+| `runtime/bp33_civilian_employment_postgres.py` | Previously `sw_people.person` | **Ported** resolver lookup to `sw_bp03.person`; unit assertion updated. Python test execution not yet evidenced. |
+| `runtime/bp33_civilian_roster_postgres.py` | Previously `sw_people.person` | **Ported** roster identity join to `sw_bp03.person`; unit assertion updated. Python test execution not yet evidenced. |
 
 ## Confirmed migration and database dependencies
 
@@ -51,10 +51,10 @@ The canonical person table has a new BP03-owned identity key. Existing domains m
 
 ## Required remaining audit before cutover
 
-1. Search every tracked source file, SQL migration/proposal, view, function, trigger, and test for `sw_people` references; classify each as historical, active runtime, compatibility, or unrelated.
+1. Continue the repository-wide search of tracked source files, SQL migration/proposal, view, function, trigger, and tests for `sw_people` references; classify each as historical, active runtime, compatibility, or unrelated. The four active Python readers above have been ported; the SW-DB-001 materializer is a disposable legacy-schema fixture.
 2. Enumerate all inbound foreign keys to `sw_people.person` and BP03-owned legacy tables in a disposable clone of the current production catalog.
 3. Enumerate views, materialized views, functions, triggers, row-level security policies, grants, and dynamic SQL that depend on legacy BP03 objects.
-4. Port the five confirmed runtime consumers above and the BP06 recruitment appointment path to canonical BP03 reads/writers, preserving identity IDs and existing authorization rules.
+4. Identify and port any remaining active BP06 recruitment appointment consumer to canonical BP03 identity and qualification, preserving existing authorization. The 0108 migration remains immutable historical SQL.
 5. Add integration tests using actual BP04 dwelling/property tables (not mock-only tables) and validate NPC population, civilian employment, roster, recruitment, materialization and history readers against canonical BP03.
 6. Build a forward-only compatibility/retirement migration with an explicit dependency-ordered object manifest and rollback/restore plan.
 7. Reconcile the full production migration ledger and full live catalog fingerprint before considering any production migration. Preserve historical ledger version 102; do not stamp a synthetic contiguous prefix.
