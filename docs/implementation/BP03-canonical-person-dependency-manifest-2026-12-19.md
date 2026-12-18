@@ -70,6 +70,14 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Hard population ceiling preservation
+
+Saltwater's hard population ceiling is **10,000**, not unlimited. The live production database confirms `sw_core.world_config.living_population_limit=10000`, with a CHECK constraint fixing that value, and the legacy population counter also has a 0–10,000 CHECK plus `population_cap_guard`.
+
+The earlier draft of migration 0117 would have removed this ceiling. It has been corrected on this branch (the historical filename `0117_bp03_uncapped_population.sql` is retained for version continuity): it now replaces the legacy counter-accounting trigger while preserving the 10,000 limit and rejecting any adjusted counter above it. Migration 0118 now gives the canonical `sw_bp03.population_counter` a `BETWEEN 0 AND 10000` check. Migration 0131 refuses retirement unless both the world-config cap and canonical counter check are present. The disposable acceptance workflow attempts to set the counter to 10,001 and requires PostgreSQL to reject it.
+
+The earlier disposable run **50412355344** passed schema retirement and 9,000-person import before this cap correction; it is not the final cap acceptance proof. A new full run is required against the corrected 0117/0118/0131 chain.
+
 ## Production migration-ledger reconciliation — read-only evidence, 2026-12-19
 
 The live production ledger contains only eight rows: versions `1, 2, 40, 41, 42, 43, 44, 102`.
