@@ -53,7 +53,7 @@ def main() -> None:
             cur.execute(
                 """
                 SELECT person_id, source_ref, given_name, middle_name, family_name
-                FROM sw_people.person
+                FROM sw_bp03.person
                 WHERE source_ref LIKE %s
                 """,
                 (SOURCE_PREFIX + "SWPSEED-%",),
@@ -102,8 +102,8 @@ def main() -> None:
                   (SELECT count(*) FROM sw_police.personnel_service_engagement) AS engagements,
                   (SELECT count(*) FROM sw_police.personnel_service_event WHERE event_kind='appointed') AS appointment_events,
                   (SELECT count(*) FROM sw_police.opening_personnel_cohort_member) AS cohort_links,
-                  (SELECT count(*) FROM sw_people.person) AS canonical_people,
-                  (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) AS included_population
+                  (SELECT count(*) FROM sw_bp03.person) AS canonical_people,
+                  (SELECT living_included FROM sw_bp03.population_counter WHERE singleton=1) AS included_population
                 """
             )
             dossiers, engagements, appointment_events, links, people, population = cur.fetchone()
