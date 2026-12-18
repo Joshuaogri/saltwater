@@ -19,7 +19,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: ["BP02 Operational Geography Package — PostgreSQL 18.7 Source Validation"]
+    workflows: ["BP02 Operational Geography — Approved Neon Production Release"]
     types: [completed]
     branches: [main]
 
@@ -68,16 +68,12 @@ jobs:
       - name: Resolve successful BP02 package run
         id: bp02
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT_BP02_RUN_ID: ${{ github.event.workflow_run.id || inputs.bp02_run_id || '' }}
         run: |
           set -euo pipefail
-          run_id="${EVENT_BP02_RUN_ID:-}"
+          run_id="${EVENT_BP02_RUN_ID:-46014720819}"
           if [[ -z "$run_id" ]]; then
-            run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/432692651/runs?branch=main&status=completed&per_page=50" --jq '.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main") | .id' | head -n1)"
-          fi
-          if [[ -z "$run_id" ]]; then
-            echo "::error::No successful BP02 package run found on main"
+            echo "::error::No production-approved BP02 release run was supplied"
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
@@ -108,13 +104,18 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
 
-      - name: Download the pinned production-approved BP02 package
+      - name: Download the production-approved BP02 package
         env:
           GH_TOKEN: ${{ github.token }}
           BP02_RUN_ID: ${{ steps.bp02.outputs.run_id }}
         run: |
           set -euo pipefail
-          artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/17161656514")"
+          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${BP02_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "bp02-operational-geography-v1-production-package" and .expired == false) | .id' | head -n1)"
+          if [[ -z "$artifact_id" ]]; then
+            echo "::error::No unexpired production-approved BP02 artifact found for run $BP02_RUN_ID"
+            exit 1
+          fi
+          artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id")"
           artifact_run_id="$(jq -r '.workflow_run.id' <<<"$artifact_meta")"
           artifact_expired="$(jq -r '.expired' <<<"$artifact_meta")"
           [[ "$artifact_run_id" == "$BP02_RUN_ID" ]]
@@ -123,7 +124,7 @@ jobs:
           curl --fail --silent --show-error --location \
             --header "Authorization: Bearer $GH_TOKEN" \
             --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17161656514/zip" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id/zip" \
             --output /tmp/bp02-approved-artifact.zip
           unzip -o /tmp/bp02-approved-artifact.zip -d build
 
@@ -281,16 +282,12 @@ jobs:
       - name: Resolve successful BP02 package run
         id: bp02
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT_BP02_RUN_ID: ${{ github.event.workflow_run.id || inputs.bp02_run_id || '' }}
         run: |
           set -euo pipefail
-          run_id="${EVENT_BP02_RUN_ID:-}"
+          run_id="${EVENT_BP02_RUN_ID:-46014720819}"
           if [[ -z "$run_id" ]]; then
-            run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/432692651/runs?branch=main&status=completed&per_page=50" --jq '.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main") | .id' | head -n1)"
-          fi
-          if [[ -z "$run_id" ]]; then
-            echo "::error::No successful BP02 package run found on main"
+            echo "::error::No production-approved BP02 release run was supplied"
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
@@ -317,13 +314,18 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0050_bp03_person_residence.sql
-      - name: Download the pinned production-approved BP02 geography package
+      - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
           BP02_RUN_ID: ${{ steps.bp02.outputs.run_id }}
         run: |
           set -euo pipefail
-          artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/17161656514")"
+          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${BP02_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "bp02-operational-geography-v1-production-package" and .expired == false) | .id' | head -n1)"
+          if [[ -z "$artifact_id" ]]; then
+            echo "::error::No unexpired production-approved BP02 artifact found for run $BP02_RUN_ID"
+            exit 1
+          fi
+          artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id")"
           artifact_run_id="$(jq -r '.workflow_run.id' <<<"$artifact_meta")"
           artifact_expired="$(jq -r '.expired' <<<"$artifact_meta")"
           [[ "$artifact_run_id" == "$BP02_RUN_ID" ]]
@@ -332,7 +334,7 @@ jobs:
           curl --fail --silent --show-error --location \
             --header "Authorization: Bearer $GH_TOKEN" \
             --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17161656514/zip" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id/zip" \
             --output /tmp/bp02-approved-artifact.zip
           unzip -o /tmp/bp02-approved-artifact.zip -d build
       - name: Verify downloaded BP02 geography package
