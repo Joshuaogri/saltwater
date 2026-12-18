@@ -301,7 +301,7 @@ class BP36SocialContextTests(unittest.TestCase):
         self.assertEqual(cursor.params, (42, 8, 8))
         self.assertIn("acquired_tick<=%s", cursor.query)
         self.assertIn("recorded_tick<=%s", cursor.query)
-        self.assertIn("FROM sw_people.person_knowledge_item", cursor.query)
+        self.assertIn("FROM sw_bp03.person_knowledge", cursor.query)
         self.assertEqual(len(audit.records), 5)
         self.assertTrue(all(item.allowed for item in audit.records))
 
@@ -407,7 +407,7 @@ class BP36SocialContextTests(unittest.TestCase):
         self.assertEqual(gate["record_count"], 27)
         self.assertEqual(gate["checkpoint_tick"], 120)
         self.assertEqual(conn.cursor_value.calls[0][1], (120, 120))
-        self.assertIn("sw_people.person_knowledge_item", conn.cursor_value.calls[0][0])
+        self.assertIn("sw_bp03.person_knowledge", conn.cursor_value.calls[0][0])
         self.assertIn("sw_core.simulation_event", conn.cursor_value.calls[0][0])
         self.assertTrue(conn.closed)
 
