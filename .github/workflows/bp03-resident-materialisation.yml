@@ -314,7 +314,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0050_bp03_person_residence.sql
+          psql -v ON_ERROR_STOP=1 -f db/bp03/001_clean_population_schema.sql
       - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -396,7 +396,25 @@ jobs:
             END IF;
           END $$;
           SQL
-      - name: Unit-test stopped bootstrap runtime gate
+      - name: Enter ready player-absent bootstrap processing state in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE sw_runtime.state
+          SET state=1
+          WHERE singleton=1 AND state=0 AND NOT player_present
+            AND bootstrap_open AND world_tick=0;
+          DO $
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM sw_runtime.state
+              WHERE singleton=1 AND state=1 AND NOT player_present
+                AND bootstrap_open AND world_tick=0
+            ) THEN
+              RAISE EXCEPTION 'disposable BP03 bootstrap processing state was not established';
+            END IF;
+          END $;
+          SQL
+      - name: Unit-test stopped and ready bootstrap runtime gates
         run: python -m unittest discover -s tests -p 'test_bp03_runtime_gate.py' -v
       - name: Run BP03 production-importer preflight without canonical writes
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
