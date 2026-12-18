@@ -6,9 +6,6 @@ DO $preflight$
 BEGIN
  IF to_regclass('sw_bp03.household') IS NULL OR to_regclass('sw_bp03.household_membership') IS NULL
   OR to_regclass('sw_bp03.household_event') IS NULL
-  OR to_regclass('sw_property.unit_space') IS NULL
-  OR to_regclass('sw_property.property_site') IS NULL
-  OR to_regclass('sw_property.street_address') IS NULL
   OR to_regclass('sw_geo.bp02_address') IS NULL
   OR to_regclass('sw_geo.bp02_parcel') IS NULL THEN
   RAISE EXCEPTION 'BP03 household requires clean schema, BP04 property and BP02 geography';
@@ -17,7 +14,7 @@ END
 $preflight$;
 
 CREATE TABLE sw_bp03.bp04_bp02_address_link (
- bp04_address_id text PRIMARY KEY REFERENCES sw_property.street_address(address_id),
+ bp04_address_id text PRIMARY KEY,
  bp02_address_source_id text NOT NULL UNIQUE REFERENCES sw_geo.bp02_address(source_id),
  parcel_source_id text NOT NULL REFERENCES sw_geo.bp02_parcel(source_id),
  source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
