@@ -36,6 +36,20 @@ CRITICAL_OBJECTS = {
     "0054": ["sw_people.person_knowledge_item"],
     "0055": ["sw_people.person_attribute_claim"],
     "0056": ["sw_runtime.bp02_identity_map"],
+    "0118": ["sw_bp03.person", "sw_bp03.person_lifecycle", "sw_bp03.person_residence"],
+    "0119": ["sw_bp03.person", "sw_bp03.person_residence", "sw_bp03.person_simulation_profile"],
+    "0120": ["sw_bp03.set_population_qualifications", "sw_bp03.set_person_residence"],
+    "0121": ["sw_bp03.create_household", "sw_bp03.add_household_member"],
+    "0122": ["sw_bp03.record_person_movement", "sw_bp03.person_routine_current"],
+    "0123": ["sw_bp03.acquire_person_knowledge", "sw_bp03.claim_person_attribute"],
+    "0124": ["sw_bp03.create_person"],
+    "0125": ["sw_names.guard_reservation"],
+    "0126": ["sw_bp03.record_person_death"],
+    "0127": ["sw_auth.principal", "sw_player.identity_binding", "sw_police.personnel"],
+    "0128": ["sw_police.accept_recruit_intake", "sw_police.link_recruit_application_to_intake"],
+    "0129": ["sw_bp03.person_lifecycle_event", "sw_bp03.person_population_state_at_tick"],
+    "0130": ["sw_bp03.person_profile_event"],
+    "0131": ["sw_bp03.person"],
 }
 
 
@@ -141,6 +155,14 @@ def audit(database_url: str) -> dict:
                 "people": "sw_people.person",
                 "population_state": "sw_people.population_state",
                 "person_residences": "sw_people.person_residence",
+                "legacy_population_history": "sw_people.population_history",
+                "legacy_profile_history": "sw_people.profile_history",
+                "legacy_residence": "sw_people.residence",
+                "canonical_people": "sw_bp03.person",
+                "canonical_residences": "sw_bp03.person_residence",
+                "canonical_lifecycle_events": "sw_bp03.person_lifecycle_event",
+                "canonical_profile_events": "sw_bp03.person_profile_event",
+                "canonical_population_counter": "sw_bp03.population_counter",
                 "name_reservations": "sw_names.name_reservation",
                 "bp02_addresses": "sw_geo.bp02_address",
                 "bp02_parcels": "sw_geo.bp02_parcel",
@@ -151,6 +173,9 @@ def audit(database_url: str) -> dict:
                     counts[key] = int(conn.execute(f"SELECT count(*) FROM {relation}").fetchone()[0])
                 else:
                     counts[key] = None
+            legacy_schema_present = conn.execute(
+                "SELECT to_regnamespace('sw_people') IS NOT NULL"
+            ).fetchone()[0]
             runtime = None
             if conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0]:
                 runtime = conn.execute("""
@@ -167,6 +192,7 @@ def audit(database_url: str) -> dict:
                 "unledgered_migrations": unledgered,
                 "critical_object_presence": objects,
                 "record_counts": counts,
+                "legacy_schema_present": bool(legacy_schema_present),
                 "runtime_state": runtime,
                 "automatic_baseline_adoption": False,
                 "production_write_performed": False,
