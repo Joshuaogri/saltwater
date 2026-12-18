@@ -1,0 +1,44 @@
+name: BP03 canonical person reader unit checks
+
+on:
+  push:
+    branches:
+      - bp03-clean-schema-integration
+    paths:
+      - "runtime/postgres_npc_action_population.py"
+      - "runtime/bp33_civilian_employment_postgres.py"
+      - "runtime/bp33_civilian_roster_postgres.py"
+      - "runtime/bp33_civilian_candidate_profiles.py"
+      - "tests/test_postgres_npc_action_population.py"
+      - "tests/test_bp33_civilian_employment_postgres.py"
+      - "tests/test_bp33_civilian_roster_postgres.py"
+      - "tests/test_bp33_civilian_candidate_profiles.py"
+      - ".github/workflows/bp03-canonical-reader-unit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-canonical-reader-unit
+  cancel-in-progress: true
+
+jobs:
+  canonical-reader-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL adapter dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Run canonical BP03 NPC population reader tests
+        run: python -m unittest tests.test_postgres_npc_action_population -v
+      - name: Run BP33 canonical employment resolver tests
+        run: python -m unittest tests.test_bp33_civilian_employment_postgres -v
+      - name: Run BP33 canonical roster reader tests
+        run: python -m unittest tests.test_bp33_civilian_roster_postgres -v
+      - name: Run BP33 canonical candidate profile tests
+        run: python -m unittest tests.test_bp33_civilian_candidate_profiles -v
