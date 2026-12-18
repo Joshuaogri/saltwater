@@ -379,6 +379,18 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise RuntimeError("person and residence replay states do not match")
             additional_residents = 0 if people == EXPECTED else EXPECTED
             before, projected, runtime_tick = validate_runtime_and_population(conn, additional_residents)
+            population_limit_row = conn.execute("""
+              SELECT living_population_limit FROM sw_core.world_config WHERE world_id=1
+            """).fetchone()
+            if population_limit_row is None:
+                raise RuntimeError("canonical world population-limit record is missing")
+            population_limit = (
+                int(population_limit_row[0]) if population_limit_row[0] is not None else None
+            )
+            if population_limit is not None and projected > population_limit:
+                raise RuntimeError(
+                    f"opening population would exceed the configured limit: {projected} > {population_limit}"
+                )
             name_preflight = None
             if people == 0:
                 name_preflight = validate_name_preflight(conn, candidates)
@@ -401,7 +413,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 "name_preflight": name_preflight,
                 "population_before": before,
                 "population_after": projected,
-                "population_limit": None,
+                "population_limit": population_limit,
                 "runtime_tick_preserved": runtime_tick,
             }
             if not apply:
