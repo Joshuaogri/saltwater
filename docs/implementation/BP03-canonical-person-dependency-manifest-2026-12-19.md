@@ -129,7 +129,7 @@ Isolated Neon shadow validation passed: **9,003** source profile events copied t
 
 A repository-wide static regression test now scans Python runtime modules, API modules and MCP worker TypeScript for `sw_people.` references. The only allowlisted source is `runtime/sw_db_001_resident_residence_materializer.py`, which is the isolated legacy-schema SW-DB-001 acceptance fixture.
 
-After porting the staffing, mailbox, social-context, Python and TypeScript movement, BP04 lookup, Chief selection, NPC dispatch, police-cohort, road-travel, suspect/offender and dispatch-assignment callers, the guard passed in GitHub Actions run **50410205417**. The same run passed the four canonical Python reader suites, MCP worker TypeScript type-check and MCP worker regression tests.
+After porting the staffing, mailbox, social-context, Python and TypeScript movement, BP04 lookup, Chief selection, NPC dispatch, police-cohort, road-travel, suspect/offender and dispatch-assignment callers, the guard passed in GitHub Actions run **50410205417**. The expanded canonical-reader run **50410990183** then passed the four canonical Python reader suites, repository-wide legacy-reference guard, MCP worker TypeScript type-check and regression tests, plus ten affected BP02/BP04/BP05/BP11/BP18/BP36/BP41/NPC-dispatch/staffing/runtime-kernel test modules.
 
 ## Migration 0129 historical lifecycle projection
 
