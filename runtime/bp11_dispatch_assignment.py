@@ -364,7 +364,7 @@ class PostgresAutomaticDispatchAssignmentService:
                                 JOIN sw_police.personnel_service_current p USING(personnel_id)
                                 JOIN sw_police.personnel personnel
                                   ON personnel.personnel_id=m.personnel_id
-                                JOIN sw_people.person person
+                                JOIN sw_bp03.person person
                                   ON person.person_id=personnel.person_id
                                 LEFT JOIN sw_police.career_episode ce
                                   ON ce.personnel_id=m.personnel_id
