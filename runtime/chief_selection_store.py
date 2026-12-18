@@ -48,7 +48,7 @@ class PostgresChiefSelectionStore:
                                sn.service_number,
                                rd.rank_order
                         FROM sw_police.personnel p
-                        CROSS JOIN LATERAL sw_people.population_state_at_tick(p.person_id,%s::bigint) population
+                        CROSS JOIN LATERAL sw_bp03.person_population_state_at_tick(p.person_id,%s::bigint) population
                         JOIN LATERAL sw_police.personnel_service_at_tick(p.personnel_id,%s::bigint) ps
                           ON ps.personnel_category='sworn_officer'
                          AND ps.service_state IN ('active','probationary','leave','notice')
@@ -162,7 +162,7 @@ class PostgresChiefSelectionStore:
                             """
                             SELECT p.person_id,h.life_status,h.scope_status,h.effective_tick
                             FROM sw_police.personnel p
-                            CROSS JOIN LATERAL sw_people.population_state_at_tick(
+                            CROSS JOIN LATERAL sw_bp03.person_population_state_at_tick(
                               p.person_id,%s::bigint
                             ) h
                             WHERE p.personnel_id=%s
