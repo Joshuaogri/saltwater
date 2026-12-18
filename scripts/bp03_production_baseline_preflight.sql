@@ -8,7 +8,7 @@ WITH checks(check_name, passed, observed, required) AS (
          current_database(), 'neondb'
   UNION ALL
   SELECT 'game_command_role', EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_command'),
-         COALESCE((SELECT 'present, NOINHERIT='||rolinherit::text FROM pg_roles WHERE rolname='sw_game_command'),'missing'),
+         COALESCE((SELECT 'present, NOINHERIT='||(NOT rolinherit)::text FROM pg_roles WHERE rolname='sw_game_command'),'missing'),
          'present'
   UNION ALL
   SELECT 'game_readonly_role', EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_readonly'),
