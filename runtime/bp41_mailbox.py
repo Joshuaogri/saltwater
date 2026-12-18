@@ -96,7 +96,7 @@ class PostgresBP41PersonnelDirectory:
                         SELECT p.person_id,
                                trim(concat_ws(' ',p.given_name,p.middle_name,p.family_name)) AS display_name
                         FROM sw_police.personnel personnel
-                        JOIN sw_people.person p ON p.person_id=personnel.person_id
+                        JOIN sw_bp03.person p ON p.person_id=personnel.person_id
                         JOIN sw_police.personnel_service_current service
                           ON service.personnel_id=personnel.personnel_id
                          AND service.service_state IN ('active','probationary')
