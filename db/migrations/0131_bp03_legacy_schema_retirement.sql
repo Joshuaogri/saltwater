@@ -198,6 +198,53 @@ END
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION sw_names.sync_person_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_names,sw_geo,sw_core AS $
+DECLARE
+  v_full_name text;
+  v_tick bigint;
+  v_prior text;
+  v_new_id bigint;
+  v_old_id bigint;
+  v_generation_batch_id bigint;
+BEGIN
+  -- A controlled import may set this transaction-local context before inserting
+  -- people. The AFTER trigger creates the canonical reservation, so provenance
+  -- must be supplied here rather than in a later idempotent reserve_name call.
+  v_generation_batch_id := NULLIF(current_setting('sw_names.generation_batch_id', true), '')::bigint;
+  IF NEW.given_name IS NULL OR btrim(NEW.given_name)=''
+     OR NEW.family_name IS NULL OR btrim(NEW.family_name)='' THEN
+    RAISE EXCEPTION 'every canonical person requires given and family names';
+  END IF;
+  v_full_name := concat_ws(' ',NULLIF(btrim(NEW.given_name),''),NULLIF(btrim(NEW.middle_name),''),NULLIF(btrim(NEW.family_name),''));
+  SELECT world_tick INTO v_tick FROM sw_core.simulation_event WHERE event_id=NEW.last_event_id;
+  IF v_tick IS NULL THEN RAISE EXCEPTION 'person naming requires its committed event'; END IF;
+
+  IF TG_OP='UPDATE' THEN
+    v_prior := concat_ws(' ',NULLIF(btrim(OLD.given_name),''),NULLIF(btrim(OLD.middle_name),''),NULLIF(btrim(OLD.family_name),''));
+  END IF;
+
+  v_new_id := sw_names.reserve_name(
+    'PERSON',NEW.person_id,'canonical',v_full_name,
+    COALESCE(NEW.source_ref,'person:'||NEW.person_id::text),
+    'domain-trigger',CASE WHEN TG_OP='INSERT' THEN 'person creation' ELSE 'person profile change' END,
+    v_tick,v_generation_batch_id
+  );
+
+  IF TG_OP='UPDATE' AND sw_names.normalize_name(v_prior) <> sw_names.normalize_name(v_full_name) THEN
+    SELECT reservation_id INTO v_old_id FROM sw_names.name_reservation
+      WHERE entity_type='PERSON' AND entity_id=NEW.person_id
+        AND normalized_key=sw_names.normalize_name(v_prior) AND name_form='canonical';
+    IF v_old_id IS NOT NULL AND sw_names.latest_status(v_old_id)='active' THEN
+      PERFORM sw_names.change_status(v_old_id,'superseded',v_tick,
+        COALESCE(NEW.source_ref,'person:'||NEW.person_id::text),
+        'domain-trigger','person canonical name changed');
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$;
+
 DO $retirement_preflight$
 DECLARE
   v_fk_count integer;
