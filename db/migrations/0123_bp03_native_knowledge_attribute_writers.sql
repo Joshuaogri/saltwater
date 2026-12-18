@@ -137,24 +137,7 @@ BEGIN
 END
 $fn$;
 
-CREATE VIEW sw_bp03.person_knowledge_summary AS
-SELECT person_id,count(*)::bigint AS knowledge_item_count,max(acquired_tick) AS latest_acquisition_tick
-FROM sw_bp03.person_knowledge GROUP BY person_id;
-CREATE VIEW sw_bp03.person_attribute_claim_current AS
-SELECT c.* FROM sw_bp03.person_attribute_claim c
-JOIN sw_runtime.state rs ON rs.singleton=1 AND c.effective_tick<=rs.world_tick
-WHERE NOT EXISTS(SELECT 1 FROM sw_bp03.person_attribute_claim n
- WHERE n.supersedes_claim_id=c.claim_id AND n.effective_tick<=rs.world_tick);
-CREATE VIEW sw_bp03.person_attribute_claim_summary AS
-SELECT person_id,attribute_code,count(*)::bigint AS claim_count,
- count(*) FILTER(WHERE claim_status='disputed')::bigint AS disputed_claim_count,
- max(effective_tick) AS latest_effective_tick
-FROM sw_bp03.person_attribute_claim GROUP BY person_id,attribute_code;
 
-CREATE TRIGGER person_knowledge_immutable BEFORE UPDATE OR DELETE ON sw_bp03.person_knowledge
- FOR EACH ROW EXECUTE FUNCTION sw_bp03.reject_append_only_mutation();
-CREATE TRIGGER person_attribute_claim_immutable BEFORE UPDATE OR DELETE ON sw_bp03.person_attribute_claim
- FOR EACH ROW EXECUTE FUNCTION sw_bp03.reject_append_only_mutation();
 
 REVOKE ALL ON FUNCTION sw_bp03.record_person_knowledge(integer,text,text,bigint,integer,bigint,numeric,text,text,text)
  FROM PUBLIC,sw_game_command,sw_game_readonly;
