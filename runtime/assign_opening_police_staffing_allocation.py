@@ -389,7 +389,7 @@ def main() -> None:
                 SELECT person.source_ref,member.personnel_id,personnel.personnel_category
                 FROM sw_police.opening_personnel_cohort_member member
                 JOIN sw_police.personnel personnel USING(personnel_id)
-                JOIN sw_people.person person ON person.person_id=member.person_id
+                JOIN sw_bp03.person person ON person.person_id=member.person_id
                 WHERE member.cohort_code='OPENING-POLICE-500'
                 """
             )
