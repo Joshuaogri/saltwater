@@ -55,7 +55,6 @@ CREATE TABLE sw_bp03.person_qualification (
   active_police_service boolean NOT NULL DEFAULT false,
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   last_event_id bigint NOT NULL REFERENCES sw_core.simulation_event(event_id),
-  CHECK(usual_resident OR physically_present OR active_police_service OR (NOT usual_resident AND NOT physically_present AND NOT active_police_service))
 );
 CREATE INDEX person_qualification_flags_idx
  ON sw_bp03.person_qualification(usual_resident,physically_present,active_police_service);
