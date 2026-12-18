@@ -162,7 +162,7 @@ class PlayerRoadTravelReaderTests(unittest.TestCase):
         reader = PostgresPlayerRoadTravelReader(lambda: connection)
         self.assertEqual(reader.latest_position(3), ("NODE-B", 12))
         sql = connection.fake_cursor.calls[0][0]
-        self.assertIn("sw_people.person_movement_event", sql)
+        self.assertIn("sw_bp03.person_movement", sql)
         self.assertIn("m.to_location_ref", sql)
         self.assertIn("player-road-step:", sql)
 
