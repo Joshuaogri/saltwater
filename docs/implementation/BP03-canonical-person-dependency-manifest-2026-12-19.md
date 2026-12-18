@@ -79,6 +79,15 @@ A catalog scan of user-defined functions/procedures whose stored definitions con
 - The recruit appointment function in particular still validates applicants against `sw_people.person` and `sw_people.population_state`; a forward migration must replace that body with BP03 lifecycle/qualification checks before the old tables can be retired.
 - This is a stored-definition text scan. It does not prove the absence of dynamic SQL assembled at runtime, application SQL, external clients, or dependencies not tracked by PostgreSQL catalogs.
 
+## Production versus branch function divergence
+
+A direct read of live production function definitions found material divergence from the branch's forward migration set:
+
+- Production `sw_police.accept_recruit_intake` is still the older implementation: it creates a new `sw_people.person`, inserts `sw_people.population_state`, and checks the old 10,000-person cap. The branch's migration 0108 instead requires an existing Personnel File person and reuses that identity. The production migration ledger does not show version 0108 among its recorded entries.
+- Production `sw_player.bind_accepted_identity` still joins `sw_people.person` and `sw_people.population_state` to verify an accepted living recruit.
+- Production `sw_names.guard_reservation` and `sw_names.reserve_name` still validate PERSON identities exclusively against `sw_people.person`. The branch's migration 0125 adapter is not reflected in the live function definitions.
+- Therefore the current production functions are not aligned with the branch's intended clean BP03 architecture. Do not apply isolated replacement functions before the full migration ledger, shared foreign keys, and cross-domain transaction paths are reconciled.
+
 ## Production views, triggers, and row-security evidence — read-only audit, 2026-12-19
 
 - Four production views in `sw_people` have catalog-tracked dependencies on legacy BP03 relations: `person_movement_summary`, `person_routine_current`, `person_simulation_summary`, and `population_summary`.
