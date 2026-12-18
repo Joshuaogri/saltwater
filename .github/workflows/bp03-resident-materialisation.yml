@@ -19,6 +19,8 @@ on:
       - "db/migrations/0127_bp03_shared_identity_foreign_keys.sql"
       - "db/migrations/0128_bp03_shared_identity_writer_adapters.sql"
       - "db/migrations/0129_bp03_lifecycle_history_projection.sql"
+      - "db/migrations/0130_bp03_profile_history_projection.sql"
+      - "db/migrations/0131_bp03_legacy_schema_retirement.sql"
       - "db/migrations/0120_bp03_native_population_residence_writers.sql"
       - "db/migrations/0121_bp03_native_household_writers.sql"
       - "db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql"
@@ -354,6 +356,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0127_bp03_shared_identity_foreign_keys.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0128_bp03_shared_identity_writer_adapters.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0129_bp03_lifecycle_history_projection.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0130_bp03_profile_history_projection.sql
+      - name: Retire legacy BP03 schema in disposable PostgreSQL
+        env:
+          PGOPTIONS: "-c saltwater.allow_legacy_bp03_retirement=true"
+        run: psql -v ON_ERROR_STOP=1 -f db/migrations/0131_bp03_legacy_schema_retirement.sql
       - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -456,7 +463,10 @@ jobs:
             v_counter integer;
             v_lifecycle_event_count bigint;
             v_qualification_event_count bigint;
+            v_profile_event_count bigint;
             v_historical_included bigint;
+            v_legacy_schema_absent boolean;
+            v_external_legacy_function_refs integer;
             v_definition text;
           BEGIN
             SELECT count(*) INTO v_fk_count
@@ -482,6 +492,12 @@ jobs:
             FROM sw_bp03.population_counter WHERE singleton=true;
             SELECT count(*) INTO v_lifecycle_event_count FROM sw_bp03.person_lifecycle_event;
             SELECT count(*) INTO v_qualification_event_count FROM sw_bp03.population_qualification_event;
+            SELECT count(*) INTO v_profile_event_count FROM sw_bp03.person_profile_event;
+            SELECT to_regnamespace('sw_people') IS NULL INTO v_legacy_schema_absent;
+            SELECT count(*) INTO v_external_legacy_function_refs
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname<>'sw_people' AND p.prokind IN ('f','p')
+              AND (p.prosrc ILIKE '%sw_people.%' OR pg_get_functiondef(p.oid) ILIKE '%sw_people.%');
             SELECT count(*) INTO v_historical_included
             FROM sw_bp03.person p
             CROSS JOIN LATERAL sw_bp03.person_population_state_at_tick(p.person_id,0::bigint) state
@@ -489,10 +505,13 @@ jobs:
             IF v_person_count<>9000 OR v_lifecycle_count<>9000
                OR v_qualification_count<>9000 OR v_residence_count<>9000
                OR v_counter<>9000 OR v_lifecycle_event_count<>9000
-               OR v_qualification_event_count<>18000 OR v_historical_included<>9000 THEN
-              RAISE EXCEPTION 'BP03 totals/history mismatch: people %, lifecycle %, qualifications %, residences %, population %, lifecycle events %, qualification events %, tick-zero included %',
+               OR v_qualification_event_count<>18000 OR v_profile_event_count<>9000
+               OR v_historical_included<>9000 OR NOT v_legacy_schema_absent
+               OR v_external_legacy_function_refs<>0 THEN
+              RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
                 v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,
-                v_lifecycle_event_count,v_qualification_event_count,v_historical_included;
+                v_lifecycle_event_count,v_qualification_event_count,v_profile_event_count,v_historical_included,
+                v_legacy_schema_absent,v_external_legacy_function_refs;
             END IF;
 
             SELECT p.prosrc INTO v_definition
