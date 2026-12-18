@@ -349,7 +349,7 @@ CREATE OR REPLACE FUNCTION sw_police.accept_recruit_intake(
 ) RETURNS uuid
 LANGUAGE plpgsql
 SET search_path = pg_catalog, sw_police, sw_auth, sw_core, sw_runtime, sw_bp03, sw_player
-AS $
+AS $$
 DECLARE
   v_intake sw_police.recruit_intake%ROWTYPE;
   v_file sw_core.canonical_record%ROWTYPE;
