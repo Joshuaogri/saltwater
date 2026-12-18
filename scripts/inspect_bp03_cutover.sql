@@ -217,10 +217,15 @@ SELECT 'legacy_population_cap' AS section,
            SELECT jsonb_agg(pg_get_constraintdef(oid))
            FROM pg_constraint WHERE conrelid='sw_people.population_counter'::regclass
          ),
-         'population_counter_triggers', (
+         'population_state_triggers', (
            SELECT jsonb_agg(pg_get_triggerdef(t.oid,true))
            FROM pg_trigger t
-           WHERE t.tgrelid='sw_people.population_counter'::regclass AND NOT t.tgisinternal
+           WHERE t.tgrelid='sw_people.population_state'::regclass AND NOT t.tgisinternal
+         ),
+         'population_cap_trigger_present', EXISTS (
+           SELECT 1 FROM pg_trigger t
+           WHERE t.tgrelid='sw_people.population_state'::regclass
+             AND t.tgname='population_cap_guard' AND NOT t.tgisinternal
          ),
          'population_cap_function_present', to_regprocedure('sw_people.enforce_population_cap()') IS NOT NULL
        ) AS details;
