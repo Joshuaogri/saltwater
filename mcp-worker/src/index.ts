@@ -6,6 +6,7 @@ import {
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
+import { safeErrorDetails } from "./diagnostics.js";
 
 interface Env {
   MCP_RESOURCE: string;
@@ -373,7 +374,13 @@ async function executeSaltwaterCommand(
     return result.ok === true
       ? `Saltwater: ${message}`
       : `Command rejected: ${message}`;
-  } catch {
+  } catch (error) {
+    const details = safeErrorDetails(error, env.SALTWATER_PLAYER_ACCESS_KEY);
+    console.error("Saltwater upstream request failed", {
+      stage,
+      errorName: details.errorName,
+      errorMessage: details.errorMessage
+    });
     return `Saltwater connection failed at ${stage}. Retry once; if it repeats, inspect the Worker invocation log.`;
   }
 }
