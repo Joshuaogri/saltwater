@@ -37,7 +37,7 @@ class PostgresBP33CivilianRosterReadPort:
               ON b.business_id = e.employer_business_id
             LEFT JOIN sw_property.organisation o
               ON o.organisation_id = e.employer_organisation_id
-            JOIN sw_people.person p
+            JOIN sw_bp03.person p
               ON p.person_id = e.person_id
             WHERE e.employment_status = 'active'
               AND e.effective_from_tick <= %s
