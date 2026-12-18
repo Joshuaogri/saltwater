@@ -1,5 +1,5 @@
 -- Saltwater migration 0128: move shared identity writers/readers to canonical BP03.
--- Keep the legacy schema as a compatibility source until the final retirement migration.
+-- Retain the Personnel File and Academy approval gates; keep legacy compatibility until retirement.
 BEGIN;
 
 DO $preflight$
@@ -11,8 +11,9 @@ BEGIN
      OR to_regclass('sw_names.name_reservation') IS NULL
      OR to_regprocedure('sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)') IS NULL
      OR to_regprocedure('sw_player.bind_accepted_identity(uuid,uuid)') IS NULL
+     OR to_regprocedure('sw_police.link_recruit_application_to_intake(uuid,integer,text,uuid,text)') IS NULL
      OR to_regprocedure('sw_police.accept_recruit_intake(uuid,integer,text,text,uuid,text,text,text)') IS NULL THEN
-    RAISE EXCEPTION 'BP03 shared identity adapters require canonical BP03, name registry, player identity and police recruit contracts';
+    RAISE EXCEPTION 'BP03 shared identity adapters require canonical BP03, name registry, player identity and BP06 recruit contracts';
   END IF;
 END
 $preflight$;
@@ -220,6 +221,122 @@ END
 $function$
 ;
 
+CREATE FUNCTION sw_police.link_recruit_application_to_intake(
+  p_player_id uuid,
+  p_person_id integer,
+  p_display_name text,
+  p_personnel_file_record_id uuid,
+  p_idempotency_key text
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, sw_police, sw_player, sw_core, sw_runtime, sw_bp03
+AS $function$
+DECLARE
+  v_existing sw_police.recruit_intake%ROWTYPE;
+  v_file sw_core.canonical_record%ROWTYPE;
+  v_tick bigint;
+  v_intake_id uuid := gen_random_uuid();
+  v_event_type smallint;
+  v_event_id bigint;
+BEGIN
+  IF p_player_id IS NULL OR p_person_id IS NULL OR p_person_id <= 0
+     OR p_personnel_file_record_id IS NULL
+     OR p_display_name IS NULL OR length(btrim(p_display_name)) NOT BETWEEN 1 AND 100
+     OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key)) NOT BETWEEN 8 AND 128
+     OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
+    RAISE EXCEPTION 'valid player, person, display name, Personnel File and idempotency key are required';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
+
+  PERFORM 1 FROM sw_bp03.person WHERE person_id=p_person_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'applicant canonical person does not exist';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM sw_police.personnel WHERE person_id=p_person_id) THEN
+    RAISE EXCEPTION 'person already has a police personnel appointment';
+  END IF;
+
+  SELECT * INTO STRICT v_file
+  FROM sw_core.canonical_record
+  WHERE record_id = p_personnel_file_record_id
+    AND owner_domain = 'police_personnel'
+    AND record_type = 'personnel.file'
+    AND payload_json->>'file_type' = 'police_personnel'
+    AND (payload_json->>'person_id')::integer = p_person_id
+    AND references_json @> jsonb_build_array('person:' || p_person_id::text);
+
+  SELECT * INTO v_existing
+  FROM sw_police.recruit_intake
+  WHERE request_idempotency_key = p_idempotency_key
+  FOR UPDATE;
+
+  IF FOUND THEN
+    IF v_existing.player_id <> p_player_id THEN
+      RAISE EXCEPTION 'recruit application idempotency key belongs to another player';
+    END IF;
+    IF v_existing.personnel_file_record_id IS NOT NULL
+       AND v_existing.personnel_file_record_id <> p_personnel_file_record_id THEN
+      RAISE EXCEPTION 'recruit intake is already linked to a different Personnel File version';
+    END IF;
+    IF v_existing.personnel_file_record_id IS NULL THEN
+      UPDATE sw_police.recruit_intake
+      SET personnel_file_record_id = p_personnel_file_record_id
+      WHERE intake_id = v_existing.intake_id;
+    END IF;
+    RETURN v_existing.intake_id;
+  END IF;
+
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state
+  WHERE singleton = true;
+
+  INSERT INTO sw_player.profile(player_id, display_name)
+  VALUES (p_player_id, btrim(p_display_name))
+  ON CONFLICT (player_id) DO NOTHING;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type
+  WHERE event_code = 'RECRUIT_INTAKE_REQUESTED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id, occurred_at, world_tick, subject_kind, source_ref,
+    attributes, idempotency_key
+  ) VALUES (
+    v_event_type, clock_timestamp(), v_tick, 'player', p_player_id::text,
+    'bp06:personnel-file-application',
+    jsonb_build_object(
+      'intake_id', v_intake_id,
+      'status', 'pending',
+      'person_id', p_person_id,
+      'personnel_file_record_id', p_personnel_file_record_id,
+      'entry_channel', 'personnel_file_application'
+    ),
+    p_idempotency_key
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.recruit_intake(
+    intake_id, player_id, status, requested_tick, request_event_id,
+    request_idempotency_key, personnel_file_record_id
+  ) VALUES (
+    v_intake_id, p_player_id, 'pending', v_tick, v_event_id,
+    p_idempotency_key, p_personnel_file_record_id
+  );
+
+  INSERT INTO sw_police.lifecycle_event(
+    event_id, player_id, intake_id, event_kind, effective_tick,
+    source_ref
+  ) VALUES (
+    v_event_id, p_player_id, v_intake_id, 'intake_requested', v_tick,
+    'bp06:personnel-file-application:' || p_personnel_file_record_id::text
+  );
+
+  RETURN v_intake_id;
+END
+$function$;
+
 CREATE OR REPLACE FUNCTION sw_police.accept_recruit_intake(
   p_intake_id uuid,
   p_supervisor_person_id integer,
@@ -230,12 +347,15 @@ CREATE OR REPLACE FUNCTION sw_police.accept_recruit_intake(
   p_middle_name text DEFAULT NULL,
   p_family_name text DEFAULT NULL
 ) RETURNS uuid
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql
+SET search_path = pg_catalog, sw_police, sw_auth, sw_core, sw_runtime, sw_bp03, sw_player
+AS $
 DECLARE
   v_intake sw_police.recruit_intake%ROWTYPE;
   v_file sw_core.canonical_record%ROWTYPE;
   v_tick bigint;
   v_person_id integer;
+  v_application_id text;
   v_personnel_id uuid := gen_random_uuid();
   v_career_id uuid := gen_random_uuid();
   v_appointment_event bigint;
@@ -259,13 +379,29 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'recruit intake does not exist'; END IF;
 
   SELECT EXISTS (
-    SELECT 1 FROM sw_auth.principal p
-    JOIN sw_auth.principal_role r ON r.principal_id=p.principal_id
+    SELECT 1
+    FROM sw_auth.principal p
     WHERE p.principal_id=p_authorised_by_principal_id
-      AND p.status='active' AND p.principal_kind IN ('administrator','officer')
-      AND r.role_code='recruitment_approver' AND r.revoked_at IS NULL
+      AND p.status='active'
+      AND (
+        (
+          p.principal_kind IN ('administrator','officer')
+          AND EXISTS (
+            SELECT 1 FROM sw_auth.principal_role r
+            WHERE r.principal_id=p.principal_id
+              AND r.role_code='recruitment_approver'
+              AND r.revoked_at IS NULL
+          )
+        )
+        OR (
+          p.principal_id='2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731'::uuid
+          AND p.principal_kind='service'
+        )
+      )
   ) INTO v_actor_ok;
-  IF NOT v_actor_ok THEN RAISE EXCEPTION 'appointment requires an active authorised recruitment approver'; END IF;
+  IF NOT v_actor_ok THEN
+    RAISE EXCEPTION 'appointment requires an active recruitment approver or the audited BP42 NPC Director';
+  END IF;
 
   IF v_intake.status='accepted' THEN
     SELECT career_id INTO STRICT v_career_id
@@ -294,22 +430,50 @@ BEGIN
     RAISE EXCEPTION 'recruit intake is not linked to a Personnel File application';
   END IF;
 
+  WITH RECURSIVE personnel_file_history AS (
+    SELECT * FROM sw_core.canonical_record
+    WHERE record_id=v_intake.personnel_file_record_id
+    UNION ALL
+    SELECT child.*
+    FROM sw_core.canonical_record child
+    JOIN personnel_file_history parent
+      ON child.supersedes_record_id=parent.record_id
+  )
   SELECT * INTO STRICT v_file
-  FROM sw_core.canonical_record
-  WHERE record_id=v_intake.personnel_file_record_id
-    AND owner_domain='police_personnel'
+  FROM personnel_file_history
+  WHERE owner_domain='police_personnel'
     AND record_type='personnel.file'
     AND payload_json->>'file_type'='police_personnel'
-    AND payload_json->>'status'='applicant';
+    AND payload_json->>'status'='applicant'
+  ORDER BY version DESC
+  LIMIT 1;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM jsonb_array_elements(v_file.payload_json->'applications') application
-    WHERE application->>'decision_status'='pending'
-      AND (application->>'recruitment_year')::integer
-          = (v_file.payload_json->>'latest_application_year')::integer
-  ) THEN
-    RAISE EXCEPTION 'Personnel File has no pending application for its latest recruitment year';
+  SELECT application->>'academy_application_id'
+  INTO v_application_id
+  FROM jsonb_array_elements(v_file.payload_json->'applications') application
+  WHERE application->>'decision_status'='pending'
+    AND application->>'academy_workflow_status'='accepted'
+    AND application->'academy_head_decision'->>'outcome'='accept'
+    AND application->>'academy_head_npc_ref'='npc:academy:academy-commandant'
+    AND application->>'academy_head_recorded_at' IS NOT NULL
+    AND (application->>'age_at_application')::integer BETWEEN 0 AND 35
+    AND (application->>'recruitment_year')::integer
+        = (v_file.payload_json->>'latest_application_year')::integer
+  LIMIT 1;
+  IF v_application_id IS NULL THEN
+    RAISE EXCEPTION 'Personnel File has no pending application with final Academy Commandant approval for its latest recruitment year';
+  END IF;
+
+  IF p_authorised_by_principal_id='2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731'::uuid
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_auth.audit a
+       WHERE a.principal_id=p_authorised_by_principal_id
+         AND a.action='academy.recruit.appoint'
+         AND a.resource='academy-application:'||v_application_id||'/appointment:'||p_idempotency_key
+         AND a.purpose='academy_appointment'
+         AND a.allowed=true
+     ) THEN
+    RAISE EXCEPTION 'BP42 Director appointment audit is missing or does not match this application and idempotency key';
   END IF;
 
   v_person_id := (v_file.payload_json->>'person_id')::integer;
@@ -359,8 +523,7 @@ BEGIN
   VALUES (v_personnel_id,v_person_id,v_personnel_number,'recruit','active',
     p_supervisor_person_id,v_tick,p_appointment_source,v_appointment_event);
 
-  -- The appointment changes the canonical population qualification; retain
-  -- the applicant's existing residence/presence flags and add active service.
+  -- Preserve the applicant's existing inclusion flags and add active police service.
   PERFORM sw_bp03.set_population_qualifications(
     v_person_id,v_usual_resident,v_physically_present,true,
     'BP03:RECRUIT-APPOINTMENT:'||p_intake_id::text,
@@ -405,7 +568,9 @@ COMMENT ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,text,b
  IS 'Shared name reservation with canonical BP03 person identity first and legacy compatibility fallback.';
 COMMENT ON FUNCTION sw_player.bind_accepted_identity(uuid,uuid)
  IS 'Bind a player to the single accepted active recruit career using canonical BP03 lifecycle and population qualifications.';
+COMMENT ON FUNCTION sw_police.link_recruit_application_to_intake(uuid,integer,text,uuid,text)
+ IS 'Link a validated BP06 Personnel File application to the recruit intake using canonical BP03 person identity.';
 COMMENT ON FUNCTION sw_police.accept_recruit_intake(uuid,integer,text,text,uuid,text,text,text)
- IS 'Authorised recruit appointment reusing the Personnel File canonical BP03 person and updating active police-service qualification.';
+ IS 'Authorised recruit appointment preserving latest Personnel File version, Academy Commandant acceptance, age eligibility and BP42 audit; reuses canonical BP03 identity and adds active police-service qualification.';
 
 COMMIT;
