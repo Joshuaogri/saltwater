@@ -59,3 +59,23 @@ This is a successful schema and one-person integration proof, not the completed 
 6. Prepare a production forward-only installation plan and report exact source transfer size before any production operation.
 
 No production schema changes, resident imports, or gameplay changes have been made.
+
+
+## Subsequent active-runtime discovery — 2026-12-18
+
+A separate read-only audit identified the actual running world branch as Neon branch `saltwater-game-runtime` (`br-small-frog-bdu9xqr9`), not the default `production` branch used as the parent of this prototype.
+
+The active game-runtime branch already contains:
+
+- 9,003 canonical people in total.
+- Exactly 9,000 BP03 civilian seed people.
+- Exactly 9,000 usual residents.
+- Exactly 9,000 current permanent residence assignments.
+- Exactly 9,000 distinct residents with current residences linked to active BP02 addresses.
+- Exactly 9,000 active canonical SW-UNS name reservations for those seeded people.
+- Population counter 9,003, including three other canonical people.
+- Running runtime, player present, world tick 56.
+
+The active runtime also has `sw_people.person_residence`, `sw_people.person_residence_history`, `sw_people.set_person_residence` and `sw_people.end_person_residence` installed and populated. Migration versions 0050 and 0117 are not recorded in its main migration ledger, despite the 0050 residence objects and records being present.
+
+**Deployment decision:** this clean-schema prototype is not the production path and must not be merged or deployed. Re-importing 9,000 people or creating a parallel residence store would risk duplication. Preserve the active runtime schema and data; continue with read-only migration provenance and ledger reconciliation there. No changes were made to the active runtime branch.
