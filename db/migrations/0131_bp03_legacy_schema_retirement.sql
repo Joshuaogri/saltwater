@@ -425,6 +425,84 @@ BEGIN
     RAISE EXCEPTION 'external view or materialized view still depends on sw_people';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    JOIN pg_class rel ON rel.oid=t.tgrelid
+    JOIN pg_namespace rel_ns ON rel_ns.oid=rel.relnamespace
+    JOIN pg_proc fn ON fn.oid=t.tgfoid
+    JOIN pg_namespace fn_ns ON fn_ns.oid=fn.pronamespace
+    WHERE NOT t.tgisinternal
+      AND rel_ns.nspname<>'sw_people'
+      AND fn_ns.nspname='sw_people'
+  ) THEN
+    RAISE EXCEPTION 'external trigger still calls a function owned by sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname<>'sw_people'
+      AND (COALESCE(qual,'') ILIKE '%sw_people.%'
+        OR COALESCE(with_check,'') ILIKE '%sw_people.%')
+  ) THEN
+    RAISE EXCEPTION 'external row-security policy still references sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_attrdef d
+    JOIN pg_class rel ON rel.oid=d.adrelid
+    JOIN pg_namespace n ON n.oid=rel.relnamespace
+    WHERE n.nspname<>'sw_people'
+      AND pg_get_expr(d.adbin,d.adrelid) ILIKE '%sw_people.%'
+  ) THEN
+    RAISE EXCEPTION 'external column default still references sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint con
+    JOIN pg_class rel ON rel.oid=con.conrelid
+    JOIN pg_namespace n ON n.oid=rel.relnamespace
+    WHERE n.nspname<>'sw_people' AND con.contype<>'f'
+      AND pg_get_constraintdef(con.oid,true) ILIKE '%sw_people.%'
+  ) THEN
+    RAISE EXCEPTION 'external non-foreign-key constraint still references sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname<>'sw_people' AND indexdef ILIKE '%sw_people.%'
+  ) THEN
+    RAISE EXCEPTION 'external index expression still references sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute a
+    JOIN pg_class rel ON rel.oid=a.attrelid
+    JOIN pg_namespace rel_ns ON rel_ns.oid=rel.relnamespace
+    JOIN pg_type typ ON typ.oid=a.atttypid
+    JOIN pg_namespace type_ns ON type_ns.oid=typ.typnamespace
+    WHERE rel_ns.nspname<>'sw_people' AND type_ns.nspname='sw_people'
+      AND a.attnum>0 AND NOT a.attisdropped
+  ) THEN
+    RAISE EXCEPTION 'external table column still uses a type owned by sw_people';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace fn_ns ON fn_ns.oid=p.pronamespace
+    JOIN pg_type return_type ON return_type.oid=p.prorettype
+    JOIN pg_namespace return_ns ON return_ns.oid=return_type.typnamespace
+    LEFT JOIN LATERAL unnest(p.proargtypes::oid[]) arg(type_oid) ON true
+    LEFT JOIN pg_type arg_type ON arg_type.oid=arg.type_oid
+    LEFT JOIN pg_namespace arg_ns ON arg_ns.oid=arg_type.typnamespace
+    WHERE fn_ns.nspname<>'sw_people'
+      AND (return_ns.nspname='sw_people' OR arg_ns.nspname='sw_people')
+  ) THEN
+    RAISE EXCEPTION 'external routine signature still uses a type owned by sw_people';
+  END IF;
+
   SELECT count(*) INTO v_people_legacy FROM sw_people.person;
   SELECT count(*) INTO v_people_canonical FROM sw_bp03.person;
   IF v_people_canonical<v_people_legacy THEN
