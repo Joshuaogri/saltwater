@@ -70,6 +70,14 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Migration 0130 profile-history preservation
+
+The production inventory found two additional legacy tables not handled by migration 0119: `sw_people.profile_history` and `sw_people.residence`. The first contains **9,003** initial profile snapshots (one per canonical person); all 9,003 snapshots match the current legacy person name/source fields. The second contains **zero rows**.
+
+Migration `0130_bp03_profile_history_projection.sql` adds append-only `sw_bp03.person_profile_event`, copies all profile-history rows with their original event IDs, values, effective ticks and timestamps, and updates `sw_bp03.create_person` to write a canonical initial profile event for newly created people.
+
+Isolated Neon shadow validation passed: **9,003** source profile events copied to **9,003** canonical events, with **zero row-level mismatches**. The empty legacy `sw_people.residence` table has no data to transfer and remains part of the legacy retirement checklist.
+
 ## Active runtime legacy-schema guard
 
 A repository-wide static regression test now scans Python runtime modules, API modules and MCP worker TypeScript for `sw_people.` references. The only allowlisted source is `runtime/sw_db_001_resident_residence_materializer.py`, which is the isolated legacy-schema SW-DB-001 acceptance fixture.
