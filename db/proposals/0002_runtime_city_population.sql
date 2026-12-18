@@ -159,7 +159,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF runtime_state = 1 AND current_tick = 0
+  IF runtime_state = 0 AND NOT present AND current_tick = 0
      AND (SELECT bootstrap_open FROM sw_runtime.state WHERE singleton = 1)
      AND event_code IN ('GEO_CREATED','GEO_VERSIONED','PERSON_CREATED',
                         'POPULATION_STATE_CHANGED','RESIDENCE_CHANGED') THEN
