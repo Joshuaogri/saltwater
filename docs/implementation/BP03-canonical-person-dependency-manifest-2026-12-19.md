@@ -93,6 +93,30 @@ The live `sw_people` schema has 14 base tables and four views. Exact base-table 
 
 Production does not currently contain legacy `person_knowledge_item` or `person_attribute_claim` tables, so there is no hidden row set in those names to transfer. The four legacy views are replaced by the four BP03-owned views created in 0118.
 
+## Migration 0131 guarded legacy schema retirement
+
+Migration `0131_bp03_legacy_schema_retirement.sql` now provides the final legacy-schema retirement path. It is deliberately destructive and refuses to run unless the caller explicitly sets `saltwater.allow_legacy_bp03_retirement=true`. Before dropping the schema it:
+
+- Requires all six new shared-identity foreign keys to be validated.
+- Requires exactly six external foreign keys to remain on the legacy schema.
+- Requires every source lifecycle, profile and qualification-history row to exist identically in canonical BP03.
+- Checks canonical people and optional residence, simulation, movement, routine, relevance, knowledge, attribute and household transfers are not behind the legacy source.
+- Rejects any remaining external stored function or view dependency on `sw_people`.
+- Replaces the two name-registry compatibility functions with canonical-only BP03 versions.
+- Drops the six old cross-domain foreign keys, then drops `sw_people` with CASCADE.
+
+**Full isolated cutover test passed** on Neon branch `bp03-live-residence-preservation-validation` using a fresh `sw_bp03_validation_0131` schema. The complete 0118–0130 chain transferred the live snapshot, and 0131 removed the legacy schema:
+
+- 9,003 canonical people.
+- 18,005 lifecycle events.
+- 9,003 profile events.
+- 9,000 current residences and 9,000 residence events.
+- Six validated shared-identity foreign keys.
+- Zero external stored-function references to `sw_people`.
+- `to_regnamespace('sw_people')` returned false after retirement.
+
+The destructive retirement migration has **not** been run on production. It is now included in the disposable importer workflow with the explicit test-only GUC and a post-retirement 9,000-person import acceptance check.
+
 ## Migration 0130 profile-history preservation
 
 The production inventory found two additional legacy tables not handled by migration 0119: `sw_people.profile_history` and `sw_people.residence`. The first contains **9,003** initial profile snapshots (one per canonical person); all 9,003 snapshots match the current legacy person name/source fields. The second contains **zero rows**.
