@@ -39,7 +39,7 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 
 ## Focused reader test evidence
 
-The new focused workflow `.github/workflows/bp03-canonical-reader-unit.yml` completed successfully on commit `52d33c7c3f46285f8c073fa785d6565caaf3900b` (run **50407285547**). All four test modules passed:
+The focused workflow `.github/workflows/bp03-canonical-reader-unit.yml` completed successfully twice: run **50407285547** on the workflow-add commit, and run **50407386552** on commit `152181eacdf195314b09b761a59a1586b14d7df4` after strengthening the delayed-event `resolve()` assertions. All four test modules passed in both runs:
 
 - `tests.test_postgres_npc_action_population`
 - `tests.test_bp33_civilian_employment_postgres`
