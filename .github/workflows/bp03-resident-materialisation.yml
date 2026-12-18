@@ -114,9 +114,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0106_bp06_recruit_application_personnel_file.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0107_bp06_recruit_intake_personnel_file_link.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0110_bp06_require_academy_approval_for_recruit_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
@@ -329,6 +326,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0106_bp06_recruit_application_personnel_file.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0107_bp06_recruit_intake_personnel_file_link.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0110_bp06_require_academy_approval_for_recruit_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
