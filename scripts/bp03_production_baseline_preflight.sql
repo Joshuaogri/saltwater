@@ -107,6 +107,6 @@ FROM checks
 ORDER BY CASE WHEN passed THEN 1 ELSE 0 END, check_name;
 
 -- Separate ledger evidence: inspect only; never stamp or rewrite migration history.
-SELECT version, name, checksum, fingerprint
+SELECT version, migration_name, checksum_sha256, schema_fingerprint_sha256
 FROM sw_ops.schema_migration
 ORDER BY version;
