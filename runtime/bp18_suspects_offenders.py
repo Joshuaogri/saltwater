@@ -220,7 +220,7 @@ def bind_bp03_identity_from_postgres(
     """Bind only to a pre-existing BP03 person found by exact source_ref.
 
     The injected connection is read-only at the application boundary: this
-    adapter issues SELECT only and never calls sw_people.create_person.
+    adapter issues SELECT only and never calls legacy person creator.
     """
     if not callable(connect):
         raise SuspectError("an injected BP03 person repository connection is required")
@@ -231,7 +231,7 @@ def bind_bp03_identity_from_postgres(
         with conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT person_id,source_ref FROM sw_people.person WHERE source_ref=%s",
+                    "SELECT person_id,source_ref FROM sw_bp03.person WHERE source_ref=%s",
                     (role_record.person_ref,),
                 )
                 row = cur.fetchone()
