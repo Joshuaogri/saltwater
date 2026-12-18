@@ -329,6 +329,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0099_bp38_canonical_domain_record_store.sql
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO sw_auth.policy_version(policy_version,description,active)
+          VALUES ('saltwater-policy-v1','Initial single-player Saltwater gameplay policy',true)
+          ON CONFLICT (policy_version) DO NOTHING;
+          SQL
           psql -v ON_ERROR_STOP=1 -f db/migrations/0101_bp38_schema_contracts_and_read_models.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0106_bp06_recruit_application_personnel_file.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0107_bp06_recruit_intake_personnel_file_link.sql
