@@ -444,7 +444,7 @@ jobs:
       - name: Verify canonical BP03 shared identity cutover adapters
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           DECLARE
             v_fk_count integer;
             v_person_count bigint;
@@ -509,7 +509,7 @@ jobs:
               RAISE EXCEPTION 'BP06 recruit appointment lost canonical BP03 or Academy/Personnel File gates';
             END IF;
           END
-          $;
+          $$;
           SQL
       - name: Record canonical importer acceptance
         if: always()
