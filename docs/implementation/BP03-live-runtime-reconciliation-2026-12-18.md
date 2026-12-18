@@ -63,6 +63,8 @@ Verified on the isolated child branch:
 
 The migration is also being rechecked by the disposable GitHub Actions importer workflow against a fresh database where the legacy residence tables are absent. In that case the migration must create an empty clean namespace without requiring legacy tables.
 
+Migration 0117 was also applied on the same isolated branch before 0118, matching repository order. It removed the old population ceiling and installed the replacement counter-maintenance trigger while preserving all 9,003 people, the 9,003 population counter, all 9,000 clean current residences, and the running player-present runtime at tick 56. The resulting `living_population_limit` is NULL, and the old cap trigger/function are absent. This is isolated validation only; production remains unchanged.
+
 ## BP03 decision
 
 The resident data target is already present in live production: 9,000 residents and 9,000 current permanent residences. The remaining work is schema ownership and migration governance, not another population import.
