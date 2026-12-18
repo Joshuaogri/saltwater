@@ -18,6 +18,7 @@ on:
       - "db/migrations/0118_bp03_clean_residence_namespace.sql"
       - "db/migrations/0127_bp03_shared_identity_foreign_keys.sql"
       - "db/migrations/0128_bp03_shared_identity_writer_adapters.sql"
+      - "db/migrations/0129_bp03_lifecycle_history_projection.sql"
       - "db/migrations/0120_bp03_native_population_residence_writers.sql"
       - "db/migrations/0121_bp03_native_household_writers.sql"
       - "db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql"
@@ -352,6 +353,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0126_bp03_person_death_replay_integrity.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0127_bp03_shared_identity_foreign_keys.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0128_bp03_shared_identity_writer_adapters.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0129_bp03_lifecycle_history_projection.sql
       - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -452,6 +454,9 @@ jobs:
             v_lifecycle_count bigint;
             v_qualification_count bigint;
             v_counter integer;
+            v_lifecycle_event_count bigint;
+            v_qualification_event_count bigint;
+            v_historical_included bigint;
             v_definition text;
           BEGIN
             SELECT count(*) INTO v_fk_count
@@ -475,11 +480,19 @@ jobs:
             FROM sw_bp03.person_residence WHERE residence_status='current';
             SELECT living_included INTO v_counter
             FROM sw_bp03.population_counter WHERE singleton=true;
+            SELECT count(*) INTO v_lifecycle_event_count FROM sw_bp03.person_lifecycle_event;
+            SELECT count(*) INTO v_qualification_event_count FROM sw_bp03.population_qualification_event;
+            SELECT count(*) INTO v_historical_included
+            FROM sw_bp03.person p
+            CROSS JOIN LATERAL sw_bp03.person_population_state_at_tick(p.person_id,0::bigint) state
+            WHERE state.life_status=1 AND state.scope_status=1;
             IF v_person_count<>9000 OR v_lifecycle_count<>9000
                OR v_qualification_count<>9000 OR v_residence_count<>9000
-               OR v_counter<>9000 THEN
-              RAISE EXCEPTION 'BP03 canonical totals mismatch: people %, lifecycle %, qualifications %, current residences %, population %',
-                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter;
+               OR v_counter<>9000 OR v_lifecycle_event_count<>9000
+               OR v_qualification_event_count<>18000 OR v_historical_included<>9000 THEN
+              RAISE EXCEPTION 'BP03 totals/history mismatch: people %, lifecycle %, qualifications %, residences %, population %, lifecycle events %, qualification events %, tick-zero included %',
+                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,
+                v_lifecycle_event_count,v_qualification_event_count,v_historical_included;
             END IF;
 
             SELECT p.prosrc INTO v_definition
