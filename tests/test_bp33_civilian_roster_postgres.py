@@ -83,6 +83,8 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertEqual(len(cursor.executed), 3)
         self.assertTrue(all(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql, _ in cursor.executed))
         self.assertEqual(cursor.executed[0][1], (10, 10, 10, 10))
+        self.assertIn("JOIN sw_bp03.person p", cursor.executed[0][0])
+        self.assertNotIn("sw_people.person", cursor.executed[0][0])
         self.assertIn("OFFSET", cursor.executed[0][0])
         self.assertIn("SELECT COUNT(*) FROM eligible", cursor.executed[0][0])
 
