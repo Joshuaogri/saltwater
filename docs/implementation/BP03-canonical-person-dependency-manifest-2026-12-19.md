@@ -75,6 +75,18 @@ A catalog scan of user-defined functions/procedures whose stored definitions con
 - The `sw_people` schema currently has **zero row-level security policies** according to `pg_policies`.
 - Together with the 19 inbound foreign keys and 27 function-body references above, this confirms the old schema is still deeply integrated. No drop/rename/retirement SQL is safe at this stage.
 
+## Production privilege evidence — read-only audit, 2026-12-19
+
+For the 18 relations in `sw_people`, production grants show:
+
+- `saltwater_runtime_app`: SELECT on all 18; INSERT, UPDATE, and DELETE on 17.
+- `saltwater_bp03_import` and `saltwater_bp03_preflight`: SELECT only on all 18.
+- `sw_game_readonly`: SELECT only on all 18.
+- The database owner retains full table privileges.
+- Column-level privileges show the same split: runtime app has INSERT/UPDATE on 141 columns and SELECT on 155; both BP03 import/preflight roles have SELECT on 155 only.
+
+This is additional proof that the legacy schema is still an active runtime write surface. A retirement plan must include role-grant transfer/revocation sequencing, not just table and FK changes. No grants were changed.
+
 ## Foreign-key and shared-identity risk
 
 The canonical person table has a new BP03-owned identity key. The live catalog confirms 18 inbound foreign keys to `sw_people.person` and one self-reference to `sw_people.person_routine`. Existing domains also store person IDs without declared foreign keys. Replacing the person table therefore requires a dependency-ordered FK migration and validation that every shared person ID is preserved exactly. A simple schema rename or table drop is unsafe.
@@ -83,7 +95,7 @@ The canonical person table has a new BP03-owned identity key. The live catalog c
 
 1. Continue the repository-wide search of tracked source files, SQL migration/proposal, view, function, trigger, and tests for `sw_people` references; classify each as historical, active runtime, compatibility, or unrelated. The four active Python readers above have been ported; the SW-DB-001 materializer is a disposable legacy-schema fixture.
 2. Enumerate all inbound foreign keys to `sw_people.person` and BP03-owned legacy tables in a disposable clone of the current production catalog.
-3. Complete the remaining grant, dynamic-SQL, and application-query audit. Production read-only checks have now identified four dependent views, 17 non-internal triggers, zero `sw_people` RLS policies, and 27 function bodies containing `sw_people.`.
+3. Complete the remaining dynamic-SQL and application-query audit. Production read-only checks have identified four dependent views, 17 non-internal triggers, zero `sw_people` RLS policies, 27 function bodies containing `sw_people.`, and active runtime DML grants on 17 legacy tables.
 4. Identify and port any remaining active BP06 recruitment appointment consumer to canonical BP03 identity and qualification, preserving existing authorization. The 0108 migration remains immutable historical SQL.
 5. Add integration tests using actual BP04 dwelling/property tables (not mock-only tables) and validate NPC population, civilian employment, roster, recruitment, materialization and history readers against canonical BP03.
 6. Build a forward-only compatibility/retirement migration with an explicit dependency-ordered object manifest and rollback/restore plan.
