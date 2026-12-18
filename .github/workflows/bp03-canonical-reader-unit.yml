@@ -1,4 +1,4 @@
-name: BP03 canonical person reader unit checks
+name: BP03 canonical person and runtime reader checks
 
 on:
   push:
@@ -14,6 +14,10 @@ on:
       - "tests/test_bp33_civilian_roster_postgres.py"
       - "tests/test_bp33_civilian_candidate_profiles.py"
       - ".github/workflows/bp03-canonical-reader-unit.yml"
+      - "mcp-worker/src/runtime-kernel.ts"
+      - "mcp-worker/tests/runtime-kernel-bp03.test.mjs"
+      - "mcp-worker/package.json"
+      - "mcp-worker/tsconfig.json"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +30,7 @@ concurrency:
 jobs:
   canonical-reader-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,3 +46,15 @@ jobs:
         run: python -m unittest tests.test_bp33_civilian_roster_postgres -v
       - name: Run BP33 canonical candidate profile tests
         run: python -m unittest tests.test_bp33_civilian_candidate_profiles -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install MCP worker dependencies
+        working-directory: mcp-worker
+        run: npm install --no-package-lock --ignore-scripts
+      - name: Type-check MCP worker runtime
+        working-directory: mcp-worker
+        run: npm run check
+      - name: Run MCP worker regression tests
+        working-directory: mcp-worker
+        run: npm run test:parser
