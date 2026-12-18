@@ -9,7 +9,7 @@ SELECT 'schema_and_runtime' AS section,
          'transaction_read_only', current_setting('transaction_read_only'),
          'legacy_sw_people_present', to_regnamespace('sw_people') IS NOT NULL,
          'canonical_sw_bp03_present', to_regnamespace('sw_bp03') IS NOT NULL,
-         'runtime', (SELECT to_jsonb(s) FROM sw_runtime.state s WHERE singleton=true)
+         'runtime', (SELECT to_jsonb(s) FROM sw_runtime.state s WHERE singleton=1)
        ) AS details;
 
 SELECT 'migration_ledger' AS section,
