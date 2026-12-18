@@ -60,7 +60,7 @@ class PostgresPlayerRoadTravelReader:
             with conn.cursor() as cur:
                 cur.execute(
                     """SELECT m.to_location_ref,m.occurred_tick
-                       FROM sw_people.person_movement_event m
+                       FROM sw_bp03.person_movement m
                        WHERE m.person_id=%s
                          AND m.source_ref LIKE 'player-road-step:%%'
                        ORDER BY m.occurred_tick DESC,m.movement_id DESC LIMIT 1""",
