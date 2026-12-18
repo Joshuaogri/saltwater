@@ -168,7 +168,9 @@ SELECT true,count(*)::integer
 FROM sw_bp03.person_lifecycle l
 JOIN sw_bp03.person_qualification q USING(person_id)
 WHERE l.life_status=1
- AND (q.usual_resident OR q.physically_present OR q.active_police_service);
+ AND (q.usual_resident OR q.physically_present OR q.active_police_service)
+ON CONFLICT(singleton) DO UPDATE SET
+ living_included=EXCLUDED.living_included,updated_at=transaction_timestamp();
 
 DO $verify$
 DECLARE
