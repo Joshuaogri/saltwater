@@ -312,27 +312,19 @@ jobs:
       - name: Import BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
 
-      - name: Open the disposable world at tick zero
+      - name: Verify pristine stopped bootstrap state is preserved
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
-          UPDATE sw_runtime.state
-          SET state=1
-          WHERE singleton=1 AND state=0 AND bootstrap_open=true
-            AND player_present=false AND world_tick=0;
-          UPDATE sw_runtime.state
-          SET state=2,player_present=true,bootstrap_open=false
-          WHERE singleton=1 AND state=1 AND bootstrap_open=true
-            AND player_present=false AND world_tick=0;
-          DO $$
+          DO $
           BEGIN
             IF NOT EXISTS (
               SELECT 1 FROM sw_runtime.state
-              WHERE singleton=1 AND state=2 AND player_present
-                AND NOT bootstrap_open AND world_tick=0
+              WHERE singleton=1 AND state=0 AND NOT player_present
+                AND bootstrap_open AND world_tick=0
             ) THEN
-              RAISE EXCEPTION 'disposable world did not reach running tick-zero state';
+              RAISE EXCEPTION 'disposable world must remain stopped at tick zero for BP03 data preparation';
             END IF;
-          END $$;
+          END $;
           SQL
       - name: Run BP03 production-importer preflight without canonical writes
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
