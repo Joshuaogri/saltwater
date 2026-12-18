@@ -188,7 +188,7 @@ BEGIN
   SELECT count(*) INTO v_history FROM sw_bp03.residence_event;
   SELECT count(*) INTO v_source_history FROM sw_people.person_residence_history;
   SELECT living_included INTO v_counter FROM sw_bp03.population_counter WHERE singleton=true;
-  SELECT living_included INTO v_expected_counter FROM sw_people.population_counter WHERE singleton=true;
+  SELECT living_included INTO v_expected_counter FROM sw_people.population_counter WHERE singleton=1;
   IF v_people<>v_source_people OR v_residences<>v_source_residences
      OR v_history<>v_source_history OR v_counter<>v_expected_counter THEN
     RAISE EXCEPTION 'BP03 transfer count mismatch: people %/%, residences %/%, history %/%, population %/%',
