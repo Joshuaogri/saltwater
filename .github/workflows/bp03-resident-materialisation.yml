@@ -29,7 +29,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: bp03-resident-materialisation
+  group: bp03-resident-materialisation-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
