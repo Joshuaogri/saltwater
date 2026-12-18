@@ -17,6 +17,19 @@ Read-only comparison of the active production game-runtime branch's live object 
 | 0055 | Person attribute claims and sourced claim writer | Relation and writer absent | Not installed |
 | 0056 | BP02 runtime identity map and geography/name provenance bridge | Identity map exists with exactly 4,914 rows: 8 districts, 24 neighbourhoods, 420 parcels, 42 roads, 367 nodes, 685 segments, 420 addresses and 2,948 access points | Expected row counts match; full definitions and provenance-trigger comparison remain |
 
+## Definition-level discrepancy found
+
+The live catalogue shows:
+
+- `sw_people.person_name_registry_sync` is an `AFTER INSERT OR UPDATE OF given_name, middle_name, family_name` trigger invoking `sw_names.sync_person_name()`.
+- The source of migration 0056 explicitly drops that trigger and recreates it as `AFTER UPDATE OF given_name, middle_name, family_name` only. The source also documents that person creation registers names through the controlled, provenance-aware `create_person` path rather than an automatic insert trigger.
+- The live `sw_names.sync_person_name()` definition declares older implementation variables (`v_new_id`, `v_old_id`) not present in the 0056 source definition.
+- The live `sw_names.sync_geography_name()` definition likewise declares an older implementation shape than the final function body in migration 0056.
+
+This is a confirmed difference between the live definitions and migration 0056 source. The cause is not yet established: a later migration may intentionally have changed these objects, or production may contain partial/older application of 0056. Do not alter either function or trigger until all later migration sources and the live migration provenance are reconciled. In particular, do not simply replay 0056: its preflight requires a stopped tick-zero runtime, while production is running at tick 56.
+
+Other inspected controlled writer functions (canonical person creation, population qualification, residence assignment/end, detail-tier changes, routines, movement and BP02 location resolution) exist with SECURITY DEFINER and pinned search paths. This is a positive safety signal, not proof their full bodies exactly match source. Their complete semantic comparison and the table/sequence grant audit remain open.
+
 ## Important migration-order finding
 
 Migration 0056's source preflight explicitly requires a stopped runtime at world tick zero. Production is already running with a player present at tick 56. Therefore migration 0056 must not be replayed against production. Its 4,914-row identity map is already present, but that fact alone does not prove every 0056 function, trigger, grant and data-provenance step matches the source.
@@ -33,7 +46,8 @@ The live ledger remains eight entries: 1, 2, 40, 41, 42, 43, 44 and historical 1
 
 ## Next safe steps
 
-1. Compare complete definitions and grants for the already-present 0049, 0050, 0052, 0053 and 0056 objects against source.
-2. Review missing 0051, 0054 and 0055 as forward-only additions, including whether their preflights and dependencies can be satisfied on a live tick-56 world.
-3. Keep 0117/0118 on isolated validation until a reviewed production change plan exists.
-4. Preserve the current 9,003 people, 9,000 residences and tick-56 runtime. No production import or migration is authorised by this report.
+1. Trace the live name-trigger/function divergence through all later migration sources and determine the intended final definition.
+2. Compare complete definitions and grants for the already-present 0049, 0050, 0052, 0053 and 0056 objects against source.
+3. Review missing 0051, 0054 and 0055 as forward-only additions, including whether their preflights and dependencies can be satisfied on a live tick-56 world.
+4. Keep 0117/0118 on isolated validation until a reviewed production change plan exists.
+5. Preserve the current 9,003 people, 9,000 residences and tick-56 runtime. No production import or migration is authorised by this report.
