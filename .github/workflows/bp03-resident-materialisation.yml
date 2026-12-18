@@ -11,6 +11,13 @@ on:
       - "tests/test_bp03_runtime_gate.py"
       - "db/migrations/0050_bp03_person_residence.sql"
       - "db/migrations/0118_bp03_clean_residence_namespace.sql"
+      - "db/migrations/0120_bp03_native_population_residence_writers.sql"
+      - "db/migrations/0121_bp03_native_household_writers.sql"
+      - "db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql"
+      - "db/migrations/0123_bp03_native_knowledge_attribute_writers.sql"
+      - "db/migrations/0124_bp03_native_person_lifecycle_writers.sql"
+      - "db/migrations/0125_bp03_shared_name_registry_adapter.sql"
+      - "db/migrations/0126_bp03_person_death_replay_integrity.sql"
       - "db/proposals/0002_runtime_city_population.sql"
       - "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
       - "data/property/saltwater-property-world-v1.json.gz"
@@ -317,6 +324,13 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0118_bp03_clean_residence_namespace.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0120_bp03_native_population_residence_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0121_bp03_native_household_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0122_bp03_native_simulation_routine_movement_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0123_bp03_native_knowledge_attribute_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0124_bp03_native_person_lifecycle_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0125_bp03_shared_name_registry_adapter.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0126_bp03_person_death_replay_integrity.sql
       - name: Download the production-approved BP02 geography package
         env:
           GH_TOKEN: ${{ github.token }}
