@@ -20,9 +20,9 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 | File | Legacy object references observed | Cutover implication |
 |---|---|---|
 | `runtime/sw_db_001_resident_residence_materializer.py` | `sw_people.person`, `person_residence`, `population_state`, `set_person_residence` | Disposable SW-DB-001 fixture materializer; retains the legacy fixture schema for its isolated acceptance path. Not an active game-runtime consumer and not part of production cutover. |
-| `runtime/postgres_npc_action_population.py` | Previously `sw_people.person`, `population_state` | **Ported** to `sw_bp03.person`, `person_lifecycle`, and `person_qualification`; unit assertions updated. Execution of the Python test has not yet been evidenced. |
-| `runtime/bp33_civilian_candidate_profiles.py` | Previously legacy BP03 attribute-claim view and population state | **Ported** to `sw_bp03.person_attribute_claim_current` and `sw_bp03.person_lifecycle`; unit assertions updated. Python test execution not yet evidenced. |
-| `runtime/bp33_civilian_employment_postgres.py` | Previously `sw_people.person` | **Ported** resolver lookup to `sw_bp03.person`; unit assertion updated. Python test execution not yet evidenced. |
+| `runtime/postgres_npc_action_population.py` | Previously `sw_people.person`, `population_state` | **Ported** to `sw_bp03.person`, `person_lifecycle`, and `person_qualification`; unit assertions updated; focused GitHub Actions run passed. |
+| `runtime/bp33_civilian_candidate_profiles.py` | Previously legacy BP03 attribute-claim view and population state | **Ported** to `sw_bp03.person_attribute_claim_current` and `sw_bp03.person_lifecycle`; unit assertions updated; focused GitHub Actions run passed. |
+| `runtime/bp33_civilian_employment_postgres.py` | Previously `sw_people.person` | **Ported** resolver lookup to `sw_bp03.person`; unit assertion updated; focused GitHub Actions run passed. |
 | `runtime/bp33_civilian_roster_postgres.py` | Previously `sw_people.person` | **Ported** roster identity join to `sw_bp03.person`; unit assertion updated. Python test execution not yet evidenced. |
 
 ## Confirmed migration and database dependencies
@@ -36,6 +36,17 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 | `db/migrations/0116_bp03_runtime_movement_api_permissions.sql` | Legacy movement event and writer permissions | Historical permission migration; confirm current runtime role grants on canonical movement objects. |
 | `db/migrations/0119_bp03_identity_preserving_transfer.sql` | Reads legacy people, population, residence, household, simulation and evidence tables | One-time transfer migration; only for an explicitly approved controlled cutover. |
 | `db/migrations/0125_bp03_shared_name_registry_adapter.sql` | Checks canonical BP03 first, then legacy BP03 fallback | Transitional compatibility adapter; fallback cannot remain after legacy identity is retired. |
+
+## Focused reader test evidence
+
+The new focused workflow `.github/workflows/bp03-canonical-reader-unit.yml` completed successfully on commit `52d33c7c3f46285f8c073fa785d6565caaf3900b` (run **50407285547**). All four test modules passed:
+
+- `tests.test_postgres_npc_action_population`
+- `tests.test_bp33_civilian_employment_postgres`
+- `tests.test_bp33_civilian_roster_postgres`
+- `tests.test_bp33_civilian_candidate_profiles`
+
+This proves the Python adapter contracts and query expectations, not a live database integration against production.
 
 ## Canonical migration chain already present
 
