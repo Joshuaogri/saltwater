@@ -325,8 +325,9 @@ def verify_complete_import(conn, batch_id: int) -> dict:
     return {
         "people": result[0],
         "distinct_people": result[1],
-        "current_permanent_residences": result[2],
+        "distinct_residence_records": result[2],
         "usual_residents": result[3],
+        "current_permanent_residences": result[4],
         "active_name_reservations_in_generation_batch": result[5],
     }
 
