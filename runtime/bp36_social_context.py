@@ -376,7 +376,7 @@ class PersonKnowledgeProjection:
 class PostgresBP03PersonKnowledgeReader:
     """Read an NPC's existing BP03 knowledge through BP42 and BP36 chronology.
 
-    This adapter reuses sw_people.person_knowledge_item. It does not create a
+    This adapter reuses sw_bp03.person_knowledge. It does not create a
     second knowledge store, copy hidden truth, or expose the referenced content.
     """
     def __init__(self, connect, authorize):
@@ -405,7 +405,7 @@ class PostgresBP03PersonKnowledgeReader:
                         SELECT knowledge_id, person_id, knowledge_kind,
                                information_ref, source_event_id, source_person_id,
                                acquired_tick, confidence, source_ref
-                        FROM sw_people.person_knowledge_item
+                        FROM sw_bp03.person_knowledge
                         WHERE person_id=%s
                           AND acquired_tick<=%s
                           AND recorded_tick<=%s
@@ -756,7 +756,7 @@ def bp36_bp03_knowledge_restore_validator(connect, checkpoint_tick: int):
                                     OR e.event_id IS NULL
                                     OR e.world_tick>k.acquired_tick
                                )::bigint
-                        FROM sw_people.person_knowledge_item k
+                        FROM sw_bp03.person_knowledge k
                         LEFT JOIN sw_core.simulation_event e
                           ON e.event_id=k.source_event_id
                         """,
@@ -770,7 +770,7 @@ def bp36_bp03_knowledge_restore_validator(connect, checkpoint_tick: int):
                 "checkpoint_tick": checkpoint_tick,
                 "record_count": total,
                 "invalid_chronology_or_source_count": invalid,
-                "source": "sw_people.person_knowledge_item",
+                "source": "sw_bp03.person_knowledge",
             }
         except Exception as exc:
             return {
