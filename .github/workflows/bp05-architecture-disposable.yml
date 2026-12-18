@@ -23,6 +23,8 @@ on:
       - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
       - "db/proposals/0247_bp08_position_qualification_policy_gate.sql"
       - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
+      - "db/proposals/0270_bp05_opening_academy_establishment.sql"
+      - "tests/pkg001/bp05_opening_academy_establishment_acceptance.sql"
       - "db/proposals/0250_bp15_persistent_case_ledger.sql"
       - "db/proposals/0241_bp08_controlled_unit_deployment_orders.sql"
       - "db/proposals/0251_bp08_bp12_handover_accountability.sql"
@@ -138,6 +140,7 @@ jobs:
       - name: Apply BP05 structural architecture
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0270_bp05_opening_academy_establishment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
@@ -243,6 +246,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0215_bp06_upstream_status_conflict_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0216_bp06_personnel_completeness_reader.sql
+      - name: Verify the APF-001..034 opening Academy establishment
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_opening_academy_establishment_acceptance.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
