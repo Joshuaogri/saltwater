@@ -22,6 +22,7 @@ CANDIDATE_PATH = ROOT / "data/people/saltwater-opening-civilian-resident-seed-v1
 EXPECTED = 9000
 PRODUCTION_PROJECT_ID = "misty-breeze-20463094"
 PRODUCTION_BRANCH_ID = "br-still-cloud-bdvaw8u4"
+VALIDATION_BRANCH_ID = "br-bitter-voice-bd4u05e4"
 ACTOR = "BP03-opening-world-importer"
 REASON = "Opening-world civilian identity and permanent address seed; no household composition inferred"
 RESIDENCE_PREFIX = "SW-BP03:OPENING-RESIDENCE:"
@@ -285,7 +286,7 @@ def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None
       JOIN bp03_opening_expected e ON e.person_source_ref=p.source_ref
     """).fetchone()[0]
     residences = conn.execute("""
-      SELECT count(*) FROM sw_people.person_residence r
+      SELECT count(*) FROM sw_bp03.person_residence r
       JOIN bp03_opening_expected e
         ON r.source_ref=%s||e.allocation_ref
     """, (RESIDENCE_PREFIX,)).fetchone()[0]
@@ -311,7 +312,7 @@ def verify_complete_import(conn, batch_id: int) -> dict:
         AND p.middle_name IS NOT DISTINCT FROM e.middle_name
         AND p.family_name=e.family_name
       JOIN sw_people.population_state ps ON ps.person_id=p.person_id
-      JOIN sw_people.person_residence r ON r.person_id=p.person_id
+      JOIN sw_bp03.person_residence r ON r.person_id=p.person_id
         AND r.source_ref=%s||e.allocation_ref
         AND r.address_source_id=e.bp02_address_source_id
       LEFT JOIN sw_names.name_reservation nr ON nr.entity_type='PERSON'
@@ -332,12 +333,18 @@ def verify_complete_import(conn, batch_id: int) -> dict:
 
 
 def run(database_url: str, expected_database: str, apply: bool, allow_production: bool,
-        confirm_production: bool) -> dict:
-    production = expected_database == "neondb"
+        confirm_production: bool, allow_validation: bool = False) -> dict:
+    validation = expected_database == "neondb" and allow_validation
+    production = expected_database == "neondb" and not validation
     if production and apply and not (allow_production and confirm_production):
         raise PermissionError("production writes require both --allow-production and --confirm-production-import")
-    if not production and expected_database != "saltwater_test":
-        raise PermissionError("only saltwater_test is permitted without explicit production opt-in")
+    if validation and not apply:
+        # Validation preflight is also allowed; the flag merely selects the exact isolated branch.
+        pass
+    elif expected_database == "neondb" and not production:
+        raise PermissionError("neondb validation requires --allow-validation")
+    elif expected_database != "saltwater_test" and not production:
+        raise PermissionError("only saltwater_test is permitted without explicit validation or production opt-in")
     candidates, allocation, candidate_bytes, property_bytes = load_sources()
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
@@ -354,6 +361,12 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             dbname, project_id, branch_id = identity
             if dbname != expected_database:
                 raise PermissionError(f"expected database {expected_database!r}, connected to {dbname!r}")
+            if validation and (project_id != PRODUCTION_PROJECT_ID or branch_id != VALIDATION_BRANCH_ID):
+                raise PermissionError(
+                    "validation import target mismatch: "
+                    f"expected isolated Neon project/branch {PRODUCTION_PROJECT_ID}/{VALIDATION_BRANCH_ID}, "
+                    f"connected to {project_id}/{branch_id}"
+                )
             if production and (project_id != PRODUCTION_PROJECT_ID or branch_id != PRODUCTION_BRANCH_ID):
                 raise PermissionError(
                     "production import target mismatch: "
@@ -447,7 +460,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                     'Opening-world civilian identity and permanent address seed; no household composition inferred',
                     allocation_row.middle_name
                   );
-                  PERFORM sw_people.set_person_residence(
+                  PERFORM sw_bp03.set_person_residence(
                     created_person_id,
                     allocation_row.bp02_address_source_id,
                     'permanent',
@@ -482,11 +495,12 @@ def main() -> None:
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--confirm-production-import", action="store_true")
+    parser.add_argument("--allow-validation", action="store_true", help="permit writes only to the pinned isolated BP03 validation branch")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
     result = run(args.database_url,args.expected_database,args.apply,
-                 args.allow_production,args.confirm_production_import)
+                 args.allow_production,args.confirm_production_import,args.allow_validation)
     print(json.dumps(result,indent=2,sort_keys=True))
 
 
