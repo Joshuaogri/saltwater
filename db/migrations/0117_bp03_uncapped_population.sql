@@ -23,6 +23,7 @@ ALTER TABLE sw_people.population_counter
 
 -- Replace the old cap-only trigger with one serialized accounting writer that also enforces the same cap.
 DROP TRIGGER IF EXISTS population_cap_guard ON sw_people.population_state;
+DROP TRIGGER IF EXISTS population_accounting_guard ON sw_people.population_state;
 DROP FUNCTION IF EXISTS sw_people.enforce_population_cap();
 
 CREATE OR REPLACE FUNCTION sw_people.maintain_population_counter()
