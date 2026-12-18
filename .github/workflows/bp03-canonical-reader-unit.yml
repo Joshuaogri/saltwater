@@ -25,6 +25,16 @@ on:
       - "tests/test_bp33_civilian_roster_postgres.py"
       - "tests/test_bp33_civilian_candidate_profiles.py"
       - "tests/test_bp03_canonical_runtime_boundary.py"
+      - "tests/pkg001/test_bp02_player_road_travel.py"
+      - "tests/pkg001/test_bp04_lookup.py"
+      - "tests/pkg001/test_chief_selection_store.py"
+      - "tests/pkg001/test_bp11_dispatch_assignment.py"
+      - "tests/pkg001/test_bp18_suspects_offenders.py"
+      - "tests/pkg001/test_bp36_social_context.py"
+      - "tests/pkg001/test_bp41_mailbox.py"
+      - "tests/pkg001/test_postgres_npc_dispatch.py"
+      - "tests/pkg001/test_opening_police_staffing_allocation.py"
+      - "tests/pkg001/test_runtime_kernel.py"
       - ".github/workflows/bp03-canonical-reader-unit.yml"
       - "mcp-worker/src/runtime-kernel.ts"
       - "mcp-worker/tests/runtime-kernel-bp03.test.mjs"
@@ -72,3 +82,23 @@ jobs:
       - name: Run MCP worker regression tests
         working-directory: mcp-worker
         run: npm run test:parser
+      - name: Run tests.pkg001.test_bp02_player_road_travel canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp02_player_road_travel -v
+      - name: Run tests.pkg001.test_bp04_lookup canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp04_lookup -v
+      - name: Run tests.pkg001.test_chief_selection_store canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_chief_selection_store -v
+      - name: Run tests.pkg001.test_bp11_dispatch_assignment canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp11_dispatch_assignment -v
+      - name: Run tests.pkg001.test_bp18_suspects_offenders canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp18_suspects_offenders -v
+      - name: Run tests.pkg001.test_bp36_social_context canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp36_social_context -v
+      - name: Run tests.pkg001.test_bp41_mailbox canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+      - name: Run tests.pkg001.test_postgres_npc_dispatch canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_postgres_npc_dispatch -v
+      - name: Run tests.pkg001.test_opening_police_staffing_allocation canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_opening_police_staffing_allocation -v
+      - name: Run tests.pkg001.test_runtime_kernel canonical BP03 contract tests
+        run: python -m unittest tests.pkg001.test_runtime_kernel -v
