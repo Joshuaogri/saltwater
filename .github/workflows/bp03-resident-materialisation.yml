@@ -464,6 +464,8 @@ jobs:
             v_qualification_count bigint;
             v_counter integer;
             v_population_limit integer;
+            v_cap_constraint boolean;
+            v_cap_rejected boolean:=false;
             v_lifecycle_event_count bigint;
             v_qualification_event_count bigint;
             v_profile_event_count bigint;
@@ -495,6 +497,17 @@ jobs:
             FROM sw_bp03.population_counter WHERE singleton=true;
             SELECT living_population_limit INTO v_population_limit
             FROM sw_core.world_config WHERE world_id=1;
+            SELECT EXISTS (
+              SELECT 1 FROM pg_constraint
+              WHERE conrelid='sw_bp03.population_counter'::regclass
+                AND contype='c' AND pg_get_constraintdef(oid) ILIKE '%10000%'
+            ) INTO v_cap_constraint;
+            BEGIN
+              UPDATE sw_bp03.population_counter SET living_included=10001 WHERE singleton=true;
+              RAISE EXCEPTION 'expected BP03 hard population cap to reject 10,001';
+            EXCEPTION WHEN check_violation THEN
+              v_cap_rejected:=true;
+            END;
             SELECT count(*) INTO v_lifecycle_event_count FROM sw_bp03.person_lifecycle_event;
             SELECT count(*) INTO v_qualification_event_count FROM sw_bp03.population_qualification_event;
             SELECT count(*) INTO v_profile_event_count FROM sw_bp03.person_profile_event;
@@ -509,13 +522,13 @@ jobs:
             WHERE state.life_status=1 AND state.scope_status=1;
             IF v_person_count<>9000 OR v_lifecycle_count<>9000
                OR v_qualification_count<>9000 OR v_residence_count<>9000
-               OR v_counter<>9000 OR v_population_limit IS NOT NULL
+               OR v_counter<>9000 OR v_population_limit<>10000 OR NOT v_cap_constraint OR NOT v_cap_rejected
                OR v_lifecycle_event_count<>9000
                OR v_qualification_event_count<>18000 OR v_profile_event_count<>9000
                OR v_historical_included<>9000 OR NOT v_legacy_schema_absent
                OR v_external_legacy_function_refs<>0 THEN
-              RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, obsolete cap %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
-                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,v_population_limit,
+              RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, hard cap %, cap constraint present %, 10,001 rejected %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
+                v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,v_population_limit,v_cap_constraint,v_cap_rejected,
                 v_lifecycle_event_count,v_qualification_event_count,v_profile_event_count,v_historical_included,
                 v_legacy_schema_absent,v_external_legacy_function_refs;
             END IF;
