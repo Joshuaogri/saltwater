@@ -83,7 +83,7 @@ These are the baseline figures for a new read-only preflight. They must be fresh
 | `sw_people.person_attribute_claim` | `sw_bp03.person_attribute_claim` | Preserve claim IDs, supersession chain, evidence and provenance |
 | BP02 geography | shared FK/reference | Do not duplicate or rewrite BP02 geography |
 
-## Required delivery sequence
+## Current implementation evidence\n\n- Migration `0118_bp03_clean_residence_namespace.sql` has been rewritten from a residence-only patch into a clean-install schema for 17 BP03 tables, 6 read views, append-only evidence triggers, constraints and indexes.\n- The schema was executed successfully on the isolated Neon validation branch `br-icy-resonance-bdy3nyxl` under temporary schema name `sw_bp03_v2_test`; the validation reported 17 tables, 6 views, 8 non-internal triggers, 286 constraints and 45 indexes.\n- This proves DDL syntax and object creation only. It does not yet prove data transfer, writer-function behavior, runtime integration, caller compatibility or production readiness.\n- The validation branch is not production. No production schema or records were changed.\n\n## Required delivery sequence
 
 1. Freeze the target schema contract and enumerate every legacy BP03-owned table, view, function, trigger, index, sequence and grant.
 2. Implement a single clean-install migration that creates the complete `sw_bp03` domain without depending on legacy BP03 tables.
