@@ -85,7 +85,7 @@ REVOKE ALL ON FUNCTION sw_bp03.person_population_state_at_tick(integer,bigint)
 GRANT EXECUTE ON FUNCTION sw_bp03.person_population_state_at_tick(integer,bigint)
  TO sw_game_command;
 
-CREATE FUNCTION sw_bp03.create_person(
+CREATE OR REPLACE FUNCTION sw_bp03.create_person(
  p_given_name text,p_family_name text,p_source_ref text,p_actor_ref text,p_reason text,
  p_middle_name text DEFAULT NULL
 ) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
