@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE_PATH = ROOT / "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
 EXPECTED = 9000
 PRODUCTION_PROJECT_ID = "misty-breeze-20463094"
-PRODUCTION_BRANCH_ID = "br-small-frog-bdu9xqr9"
+PRODUCTION_BRANCH_ID = "br-still-cloud-bdvaw8u4"
 ACTOR = "BP03-opening-world-importer"
 REASON = "Opening-world civilian identity and permanent address seed; no household composition inferred"
 RESIDENCE_PREFIX = "SW-BP03:OPENING-RESIDENCE:"
@@ -241,12 +241,35 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
 
 
 def validate_runtime_and_population(conn, additional_residents: int) -> tuple[int, int, int]:
+    """Accept either a pristine stopped bootstrap world or an already-running world.
+
+    BP03 is opening-world data preparation: it must not require starting gameplay.
+    The bootstrap path is deliberately exact (stopped, no player, tick zero, open).
+    The importer never changes runtime state; the residence functions use its tick.
+    """
     runtime = conn.execute("""
-      SELECT state,player_present,world_tick
+      SELECT state,player_present,world_tick,bootstrap_open
       FROM sw_runtime.state WHERE singleton=1
     """).fetchone()
-    if runtime is None or runtime[0] != 2 or runtime[1] is not True:
-        raise RuntimeError(f"resident import requires a running, player-present world; it will not change runtime state: {runtime!r}")
+    bootstrap_ready = (
+        runtime is not None
+        and runtime[0] == 0
+        and runtime[1] is False
+        and int(runtime[2]) == 0
+        and runtime[3] is True
+    )
+    live_ready = (
+        runtime is not None
+        and runtime[0] == 2
+        and runtime[1] is True
+        and runtime[3] is False
+    )
+    if not (bootstrap_ready or live_ready):
+        raise RuntimeError(
+            "resident import requires either a pristine stopped tick-zero bootstrap "
+            "world or a running player-present world; runtime state is never changed: "
+            f"{runtime!r}"
+        )
     current = conn.execute("""
       SELECT living_included FROM sw_people.population_counter WHERE singleton=1
     """).fetchone()
