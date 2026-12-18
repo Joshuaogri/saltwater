@@ -215,10 +215,10 @@ export class PostgresRuntimeStore implements RuntimeStore {
     if(!Number.isInteger(movement.occurred_tick)||movement.occurred_tick!==nextTick)throw new KernelError("BP03 movement must be recorded at the exact clock tick being committed");
     if(typeof movement.source_ref!=="string"||!movement.source_ref.startsWith("player-road-step:")||movement.source_ref!==event.idempotencyKey)throw new KernelError("BP03 movement source reference must match the player road step idempotency key");
     if(typeof movement.actor_ref!=="string"||!movement.actor_ref.startsWith("player:"))throw new KernelError("BP03 movement actor must be the authenticated player");
-    await tx.query(`SELECT sw_people.record_person_movement($1::integer,$2::text,$3::text,$4::text,$5::text,$6::numeric,$7::bigint,$8::text,$9::text,$10::text)`,
+    await tx.query(`SELECT sw_bp03.record_person_movement($1::integer,$2::text,$3::text,$4::text,$5::text,$6::numeric,$7::bigint,$8::text,$9::text,$10::text)`,
       [event.subjectId,movement.from_location_ref,movement.to_location_ref,movement.movement_kind,movement.travel_mode,
        movement.confidence,movement.occurred_tick,movement.source_ref,movement.actor_ref,movement.reason]);
-    const found=await tx.query<{event_id:number}>(`SELECT event_id FROM sw_people.person_movement_event WHERE person_id=$1 AND source_ref=$2`,
+    const found=await tx.query<{event_id:number}>(`SELECT event_id FROM sw_bp03.person_movement WHERE person_id=$1 AND source_ref=$2`,
       [event.subjectId,movement.source_ref]);
     if(!found.rows[0])throw new KernelError("BP03 movement record could not be verified");
     await tx.query(`UPDATE sw_runtime.state SET last_event_id=$1 WHERE singleton=1`,[Number(found.rows[0].event_id)]);
