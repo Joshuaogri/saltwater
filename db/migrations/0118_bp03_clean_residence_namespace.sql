@@ -41,9 +41,9 @@ CREATE TABLE IF NOT EXISTS sw_bp03.person_residence (
     OR (residence_status='ended' AND effective_to_tick IS NOT NULL
         AND effective_to_tick>=effective_from_tick))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS bp03_person_one_current_residence
+CREATE UNIQUE INDEX IF NOT EXISTS person_one_current_residence
  ON sw_bp03.person_residence(person_id) WHERE residence_status='current';
-CREATE INDEX IF NOT EXISTS bp03_person_residence_address_history
+CREATE INDEX IF NOT EXISTS person_residence_address_history
  ON sw_bp03.person_residence(address_source_id,person_id);
 
 CREATE TABLE IF NOT EXISTS sw_bp03.person_residence_history (
