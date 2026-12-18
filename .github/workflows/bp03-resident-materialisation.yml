@@ -259,7 +259,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0050_bp03_person_residence.sql
       - name: Download the accepted BP02 geography package
         uses: actions/download-artifact@v4
         with:
