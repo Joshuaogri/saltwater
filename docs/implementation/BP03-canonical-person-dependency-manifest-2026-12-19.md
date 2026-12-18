@@ -23,7 +23,7 @@ Record repository-visible dependencies on the legacy `sw_people` namespace befor
 | `runtime/postgres_npc_action_population.py` | Previously `sw_people.person`, `population_state` | **Ported** to `sw_bp03.person`, `person_lifecycle`, and `person_qualification`; unit assertions updated; focused GitHub Actions run passed. |
 | `runtime/bp33_civilian_candidate_profiles.py` | Previously legacy BP03 attribute-claim view and population state | **Ported** to `sw_bp03.person_attribute_claim_current` and `sw_bp03.person_lifecycle`; unit assertions updated; focused GitHub Actions run passed. |
 | `runtime/bp33_civilian_employment_postgres.py` | Previously `sw_people.person` | **Ported** resolver lookup to `sw_bp03.person`; unit assertion updated; focused GitHub Actions run passed. |
-| `runtime/bp33_civilian_roster_postgres.py` | Previously `sw_people.person` | **Ported** roster identity join to `sw_bp03.person`; unit assertion updated. Python test execution not yet evidenced. |
+| `runtime/bp33_civilian_roster_postgres.py` | Previously `sw_people.person` | **Ported** roster identity join to `sw_bp03.person`; unit tests passed in canonical-reader workflow run `50413137307`. |
 
 ## Confirmed migration and database dependencies
 
@@ -148,6 +148,20 @@ Migration `0131_bp03_legacy_schema_retirement.sql` now provides the final legacy
 - `to_regnamespace('sw_people')` returned false after retirement.
 
 The destructive retirement migration has **not** been run on production. It is now included in the disposable importer workflow with the explicit test-only GUC and a post-retirement 9,000-person import acceptance check.
+
+## Final canonical-reader and migration-source regression — 2026-12-19
+
+GitHub Actions run **50413137307** completed successfully on the working branch. It passed:
+- Full migration source inventory validation (all 131 migration files represented exactly once).
+- Python compilation of the production baseline audit tooling.
+- Canonical BP03 NPC population, BP33 employment, BP33 roster and candidate-profile reader tests.
+- Repository-wide static runtime boundary guard (only the isolated SW-DB-001 legacy fixture materializer remains allowlisted).
+- MCP worker TypeScript type-check and regression tests.
+- Ten affected BP02/BP04/BP05/BP11/BP18/BP36/BP41/NPC dispatch/staffing/runtime-kernel test modules.
+
+Run: https://github.com/Joshuaogri/saltwater/actions/runs/50413137307
+
+This closes the previously unverified roster-reader test item. It does not close the production migration-baseline blocker.
 
 ## Migration 0130 profile-history preservation
 
