@@ -4,8 +4,15 @@ name: BP04 canonical property stack — 113-table disposable PostgreSQL 16/18 be
 
 on:
   workflow_dispatch:
+    inputs:
+      bp02_run_id:
+        description: "Successful BP02 operational-geography package workflow run ID"
+        required: true
+        default: "46014610799"
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -48,6 +55,30 @@ jobs:
         run: python scripts/migrate.py --apply --through-version 49
       - name: Apply BP02 operational geography schema in disposable PostgreSQL
         run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+      - name: Download approved BP02 package artifact from its successful workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: bp02-operational-geography-v1-package
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.bp02_run_id }}
+          path: build
+          merge-multiple: true
+      - name: Verify downloaded BP02 package and manifest before import
+        run: |
+          python - <<'PY'
+          import gzip, hashlib, json
+          from pathlib import Path
+          package = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
+          manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
+          assert hashlib.sha256(package).hexdigest() == manifest["package_sha256"]
+          payload = json.loads(gzip.decompress(package))
+          assert payload["release_id"] == "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
+          assert payload["gameplay_release_accepted"] is True
+          assert payload["production_seed_approved"] is True
+          assert payload["database_write_performed"] is False
+          print(json.dumps({"package_sha256": manifest["package_sha256"], "release_id": payload["release_id"], "production_seed_approved": payload["production_seed_approved"]}, sort_keys=True))
+          PY
       - name: Load approved BP02 gameplay geography before BP03 residence migration
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Apply remaining ordered production migrations with BP02 addresses available
