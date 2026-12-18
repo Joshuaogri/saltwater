@@ -79,6 +79,9 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(subject.npc_ref, "person:11")
         self.assertEqual(subject.eligible_roles, ("resident", "police_officer", "employed", "teacher"))
         self.assertIn("p.person_id=%s", connection.cursor_instance.statement)
+        self.assertIn("sw_bp03.person_lifecycle", connection.cursor_instance.statement)
+        self.assertIn("sw_bp03.person_qualification", connection.cursor_instance.statement)
+        self.assertNotIn("sw_people.population_state", connection.cursor_instance.statement)
         self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 11, 25, 25))
 
     def test_does_not_resolve_player_bound_or_out_of_scope_npc(self):
