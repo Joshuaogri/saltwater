@@ -70,6 +70,12 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## TypeScript player movement integration
+
+The MCP player runtime also had a live BP03 movement writer call outside the Python readers. `mcp-worker/src/runtime-kernel.ts` now writes through `sw_bp03.record_person_movement` and verifies against `sw_bp03.person_movement`, including the returned simulation-event ID used to update runtime state.
+
+A regression test `mcp-worker/tests/runtime-kernel-bp03.test.mjs` asserts that the runtime uses the canonical writer/table and contains no `sw_people.` reference. The combined Python/TypeScript reader workflow passed on run **50409426941**, including TypeScript type-check and MCP worker regression tests.
+
 ## Migration 0128 and BP06 shared-function validation
 
 Migration `0128_bp03_shared_identity_writer_adapters.sql` now replaces the shared identity paths that were still coupled to legacy BP03:
