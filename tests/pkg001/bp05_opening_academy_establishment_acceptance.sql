@@ -12,8 +12,8 @@ BEGIN
  SELECT count(*) INTO v_training FROM sw_police.authorised_post
  WHERE component_id='SWPS-UNIT-ACADEMY' AND position_id='SWPS-POS-TRAINING'
  AND post_status<>'abolished';
- IF v_total<>34 OR v_civilian<>18 OR v_mixed<>6 OR v_training<>10 THEN
-  RAISE EXCEPTION 'Expected 34 Academy posts (18 civilian new, 6 mixed new, 10 existing training); got total %, civilian %, mixed %, training %',
+ IF v_total<>36 OR v_civilian<>18 OR v_mixed<>6 OR v_training<>10 THEN
+  RAISE EXCEPTION 'Expected 36 authorised posts (34 APF posts plus 2 reserved sworn command posts); got total %, civilian new positions %, mixed new positions %, existing training posts %',
    v_total,v_civilian,v_mixed,v_training;
  END IF;
  IF EXISTS (SELECT 1 FROM sw_police.position_definition
