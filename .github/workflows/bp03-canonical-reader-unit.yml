@@ -38,7 +38,7 @@ on:
       - "scripts/audit_migration_baseline.py"
       - "scripts/inspect_bp03_cutover.sql"
       - "scripts/validate_migration_inventory.py"
-      - "docs/production/migration-reconciliation-inventory-2026-12-17.json"
+      - "docs/production/migration-reconciliation-inventory-2026-12-19.json"
       - ".github/workflows/bp03-canonical-reader-unit.yml"
       - "mcp-worker/src/runtime-kernel.ts"
       - "mcp-worker/tests/runtime-kernel-bp03.test.mjs"
