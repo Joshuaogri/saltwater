@@ -22,7 +22,7 @@ BEGIN
     RAISE EXCEPTION 'rank catalogue must contain nine substantive ranks and must not treat recruit as a rank';
   END IF;
   SELECT count(*) INTO v_positions FROM sw_police.position_definition;
-  IF v_positions<>24 THEN RAISE EXCEPTION 'expected 24 position definitions, found %',v_positions; END IF;
+  IF v_positions<>48 THEN RAISE EXCEPTION 'expected 48 position definitions including 24 Academy additions, found %',v_positions; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.position_definition
     WHERE position_code='CHIEF_OF_POLICE'
@@ -33,12 +33,12 @@ BEGIN
     RAISE EXCEPTION 'Chief position must accept every substantive sworn rank without forcing rank promotion';
   END IF;
   SELECT count(*) INTO v_posts FROM sw_police.authorised_post;
-  IF v_posts<>500 THEN RAISE EXCEPTION 'expected 500 authorised establishment posts, found %',v_posts; END IF;
-  IF (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>500
+  IF v_posts<>524 THEN RAISE EXCEPTION 'expected 524 authorised establishment posts including 24 Academy additions, found %',v_posts; END IF;
+  IF (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>524
      OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status<>'vacant')<>0 THEN
-    RAISE EXCEPTION 'initial 500-post establishment must be vacant, not fictitiously staffed';
+    RAISE EXCEPTION 'initial 524-post establishment must be vacant, not fictitiously staffed';
   END IF;
-  IF (SELECT count(*) FROM sw_police.authorised_post_event)<>500 THEN
+  IF (SELECT count(*) FROM sw_police.authorised_post_event)<>524 THEN
     RAISE EXCEPTION 'each authorised post must have its initial history event';
   END IF;
   SELECT count(*) INTO v_reporting FROM sw_police.reporting_relationship;
