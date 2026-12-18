@@ -438,7 +438,7 @@ class PostgresRuntimeStore:
                         if not movement["actor_ref"].startswith("player:"):
                             raise KernelError("BP03 movement actor must be the authenticated player")
                         cur.execute(
-                            """SELECT sw_people.record_person_movement(
+                            """SELECT sw_bp03.record_person_movement(
                                 %s::integer,%s::text,%s::text,%s::text,%s::text,
                                 %s::numeric,%s::bigint,%s::text,%s::text,%s::text
                             )""",
@@ -456,7 +456,7 @@ class PostgresRuntimeStore:
                             ),
                         )
                         cur.execute(
-                            "SELECT event_id FROM sw_people.person_movement_event WHERE person_id=%s AND source_ref=%s",
+                            "SELECT event_id FROM sw_bp03.person_movement WHERE person_id=%s AND source_ref=%s",
                             (event.subject_id, movement["source_ref"]),
                         )
                         movement_row = cur.fetchone()
