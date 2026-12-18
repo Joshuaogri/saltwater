@@ -338,13 +338,10 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     production = expected_database == "neondb" and not validation
     if production and apply and not (allow_production and confirm_production):
         raise PermissionError("production writes require both --allow-production and --confirm-production-import")
-    if validation and not apply:
-        # Validation preflight is also allowed; the flag merely selects the exact isolated branch.
-        pass
-    elif expected_database == "neondb" and not production:
-        raise PermissionError("neondb validation requires --allow-validation")
-    elif expected_database != "saltwater_test" and not production:
-        raise PermissionError("only saltwater_test is permitted without explicit validation or production opt-in")
+    if expected_database == "neondb" and not (validation or production):
+        raise PermissionError("neondb requires explicit validation or production mode")
+    if expected_database not in ("saltwater_test", "neondb"):
+        raise PermissionError("only saltwater_test or the explicitly pinned Neon branch is permitted")
     candidates, allocation, candidate_bytes, property_bytes = load_sources()
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
