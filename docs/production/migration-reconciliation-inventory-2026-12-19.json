@@ -970,8 +970,8 @@
       "version": 117,
       "filename": "0117_bp03_uncapped_population.sql",
       "path": "db/migrations/0117_bp03_uncapped_population.sql",
-      "status": "not_applied_population_cap_remains",
-      "notes": "Legacy 10,000 cap trigger/function and constraints remain; replacement accounting trigger/function are absent.",
+      "status": "source_corrected_unverified_not_stamped",
+      "notes": "Historical filename retained for version continuity. Current branch source has been corrected to preserve Saltwater's 10,000 hard population ceiling; it is not applied to production and remains unverified against the full production baseline.",
       "expected_object_assertions": [
         "+sw_people.enforce_population_cap",
         "+sw_people.population_cap_guard",
