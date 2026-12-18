@@ -124,3 +124,8 @@ Added `db/migrations/0126_bp03_person_death_replay_integrity.sql`. The prior dea
 ## Migration 0126 — isolated functional validation
 
 Installed migration 0126 against the isolated BP03 validation schema (schema-qualified copy of the migration on the existing live-data validation branch). The death writer successfully processed a test death for person 3, returned the unchanged living-population count of 9,003, and accepted an exact replay with the same source reference, actor and reason. A replay with different source provenance was rejected as expected. No production branch was modified. This validates the already-deceased replay branch and the first-time death update path for a person without current residence or household membership; it does not yet exercise the guard rejection for a person with an active residence or membership.
+
+
+## Disposable importer workflow integration
+
+Updated `.github/workflows/bp03-resident-materialisation.yml` so the canonical disposable importer path installs migrations 0120–0126 immediately after the clean BP03 schema migration 0118. Added those migration files to the workflow path filters. The 0119 live-data transfer is intentionally not run in this clean seed-import workflow: it is a separate identity-preserving legacy-to-clean transfer path and must not be applied to an empty seed-import target. This aligns disposable schema setup with the current native writer stack without touching production. No workflow run was observed for the workflow-file commit at the time of this note.
