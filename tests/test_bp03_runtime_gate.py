@@ -32,6 +32,12 @@ class BP03RuntimeGateTests(unittest.TestCase):
         )
         self.assertEqual((before, after, tick), (500, 9500, 0))
 
+    def test_ready_player_absent_tick_zero_bootstrap_is_allowed(self):
+        before, after, tick = validate_runtime_and_population(
+            FakeConnection((1, False, 0, True)), 9000
+        )
+        self.assertEqual((before, after, tick), (500, 9500, 0))
+
     def test_running_player_present_world_remains_allowed(self):
         before, after, tick = validate_runtime_and_population(
             FakeConnection((2, True, 17, False)), 9000
@@ -43,7 +49,6 @@ class BP03RuntimeGateTests(unittest.TestCase):
             (0, False, 1, True),
             (0, True, 0, True),
             (0, False, 0, False),
-            (1, False, 0, True),
         ):
             with self.subTest(runtime=runtime):
                 with self.assertRaises(RuntimeError):
