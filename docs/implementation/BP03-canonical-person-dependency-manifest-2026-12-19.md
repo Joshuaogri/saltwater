@@ -78,6 +78,8 @@ The stored SHA-256 checksums were independently recomputed from the current repo
 
 Only version 2 has a stored global schema fingerprint. Versions 1, 40–44 and 102 have NULL fingerprints. There are no ledger rows for versions 3–39, 45–101, or 103–131. The 0118–0131 BP03 migrations remain unledgered and have not been applied to production.
 
+Additional catalog checks found **zero** external triggers calling a function owned by `sw_people`, zero external RLS policies, zero external column defaults, zero external non-FK constraints, zero external index expressions, zero external table columns using `sw_people` composite types, and zero external routine signatures using `sw_people` types. The only external catalog dependencies observed are the six person foreign keys listed above. The expanded SELECT-only audit is in `scripts/inspect_bp03_cutover.sql`.
+
 A read-only sample of critical objects found:
 - Present: 0045 schedule; 0046 event-work tables; 0048 name-registry tables; 0049 qualification history and writers; 0050 residence table/writer; 0052 simulation state; 0053 routine/movement tables; 0056 BP02 identity map.
 - Missing: 0047 checkpoint-manifest/recovery tables; 0051 BP04/BP02 address link and household tables; 0054 knowledge-item table; 0055 attribute-claim table.
