@@ -73,7 +73,7 @@ BEGIN
    END,
    GREATEST(l.effective_tick,q.effective_tick)
  FROM LATERAL (
-   SELECT e.new_life_status,e.effective_tick,e.event_id
+   SELECT e.new_life_status,e.new_scope_status,e.effective_tick,e.event_id
    FROM sw_bp03.person_lifecycle_event e
    WHERE e.person_id=p_person_id AND e.effective_tick<=p_world_tick
    ORDER BY e.effective_tick DESC,e.event_id DESC LIMIT 1
