@@ -217,7 +217,12 @@ ORDER BY grantee,privilege_type;
 
 SELECT 'legacy_population_cap' AS section,
        jsonb_build_object(
-         'world_config_limit', (SELECT living_population_limit FROM sw_core.world_config LIMIT 1),
+         'world_config_limit', (SELECT living_population_limit FROM sw_core.world_config WHERE world_id=1),
+         'world_config_cap_constraint_present', EXISTS(
+           SELECT 1 FROM pg_constraint
+           WHERE conrelid='sw_core.world_config'::regclass
+             AND conname='world_config_living_population_limit_check'
+         ),
          'population_counter_constraints', (
            SELECT jsonb_agg(pg_get_constraintdef(oid))
            FROM pg_constraint WHERE conrelid='sw_people.population_counter'::regclass
