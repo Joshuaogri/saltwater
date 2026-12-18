@@ -271,7 +271,7 @@ def validate_runtime_and_population(conn, additional_residents: int) -> tuple[in
             f"{runtime!r}"
         )
     current = conn.execute("""
-      SELECT living_included FROM sw_people.population_counter WHERE singleton=1
+      SELECT living_included FROM sw_bp03.population_counter WHERE singleton=true
     """).fetchone()
     if current is None:
         raise RuntimeError("canonical population counter is missing")
@@ -281,7 +281,7 @@ def validate_runtime_and_population(conn, additional_residents: int) -> tuple[in
 
 def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None]:
     people = conn.execute("""
-      SELECT count(*) FROM sw_people.person p
+      SELECT count(*) FROM sw_bp03.person p
       JOIN bp03_opening_expected e ON e.person_source_ref=p.source_ref
     """).fetchone()[0]
     residences = conn.execute("""
@@ -306,11 +306,13 @@ def verify_complete_import(conn, batch_id: int) -> dict:
                AND nr.generation_batch_id=%s
                AND sw_names.latest_status(nr.reservation_id)='active')
       FROM bp03_opening_expected e
-      JOIN sw_people.person p ON p.source_ref=e.person_source_ref
+      JOIN sw_bp03.person p ON p.source_ref=e.person_source_ref
         AND p.given_name=e.given_name
         AND p.middle_name IS NOT DISTINCT FROM e.middle_name
         AND p.family_name=e.family_name
-      JOIN sw_people.population_state ps ON ps.person_id=p.person_id
+      JOIN sw_bp03.person_lifecycle pl ON pl.person_id=p.person_id
+      AND pl.life_status=1
+      JOIN sw_bp03.person_qualification ps ON ps.person_id=p.person_id
       JOIN sw_bp03.person_residence r ON r.person_id=p.person_id
         AND r.source_ref=%s||e.allocation_ref
         AND r.address_source_id=e.bp02_address_source_id
@@ -461,7 +463,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                   FROM bp03_opening_expected
                   ORDER BY allocation_ref
                 LOOP
-                  created_person_id := sw_people.create_person(
+                  created_person_id := sw_bp03.create_person(
                     allocation_row.given_name,
                     allocation_row.family_name,
                     allocation_row.person_source_ref,
@@ -484,7 +486,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
 
             verified = verify_complete_import(conn, batch_id)
             after = conn.execute("""
-              SELECT living_included FROM sw_people.population_counter WHERE singleton=1
+              SELECT living_included FROM sw_bp03.population_counter WHERE singleton=true
             """).fetchone()[0]
             if int(after) != before + EXPECTED:
                 raise RuntimeError(f"population counter did not increase by exactly 9,000: {before} -> {after}")
