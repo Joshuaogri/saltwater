@@ -70,6 +70,27 @@ The live production branch `saltwater-game-runtime` was queried with SELECT-only
 - These 19 FK dependencies are still present in production. They must be migrated or deliberately retained through a compatibility strategy before the legacy person/routine objects can be retired.
 - The production catalog was not changed by this audit.
 
+## Migration 0129 historical lifecycle projection
+
+The repository-wide guard exposed a deeper BP03 gap: the clean schema had current lifecycle state and qualification history, but no canonical lifecycle-history table or tick-specific historical reader. BP05 Chief selection still depended on legacy `sw_people.population_state_at_tick`.
+
+Migration `0129_bp03_lifecycle_history_projection.sql` now:
+
+- Creates append-only `sw_bp03.person_lifecycle_event`.
+- Transfers the full legacy `sw_people.population_history` into the canonical lifecycle event table after identity transfer.
+- Replaces person creation and death writers so new lifecycle and qualification events are recorded in canonical BP03.
+- Adds `sw_bp03.person_population_state_at_tick`, reconstructing historical life status and inclusion from lifecycle and qualification event streams.
+- Preserves fail-closed behavior when either historical stream is missing.
+
+Isolated Neon shadow validation against the live tick-56 snapshot passed:
+
+- **18,005** lifecycle events copied from **18,005** legacy history rows.
+- **9,003** qualification events copied from **9,003** legacy qualification-history rows.
+- **9,003** canonical people returned historical state.
+- Compared every person at tick 56 against the legacy population-history projection: **zero mismatches** in life status, included/not-included result, or effective tick.
+
+`runtime/chief_selection_store.py` now calls the canonical historical projection. The 0129 migration is integrated into the disposable canonical importer workflow; the full 9,000-person rerun will verify its fresh-import history counts and tick-zero projection.
+
 ## TypeScript player movement integration
 
 The MCP player runtime also had a live BP03 movement writer call outside the Python readers. `mcp-worker/src/runtime-kernel.ts` now writes through `sw_bp03.record_person_movement` and verifies against `sw_bp03.person_movement`, including the returned simulation-event ID used to update runtime state.
