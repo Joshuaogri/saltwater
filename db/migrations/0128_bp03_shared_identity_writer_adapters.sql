@@ -221,7 +221,7 @@ END
 $function$
 ;
 
-CREATE FUNCTION sw_police.link_recruit_application_to_intake(
+CREATE OR REPLACE FUNCTION sw_police.link_recruit_application_to_intake(
   p_player_id uuid,
   p_person_id integer,
   p_display_name text,
