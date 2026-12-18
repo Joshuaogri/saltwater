@@ -171,7 +171,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
             if "FROM sw_police.unit_membership m" in query
         )
         self.assertIn("JOIN sw_police.personnel personnel", crew_query)
-        self.assertIn("JOIN sw_people.person person", crew_query)
+        self.assertIn("JOIN sw_bp03.person person", crew_query)
         self.assertIn("sw_player.identity_binding player_binding", crew_query)
 
     def test_service_principal_dispatches_without_officer_person_identity(self):
