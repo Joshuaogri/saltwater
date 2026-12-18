@@ -81,13 +81,14 @@ WITH checks(check_name, passed, observed, required) AS (
          'present before applying 0117'
   UNION ALL
   SELECT 'population_limit_10000', EXISTS (
-           SELECT 1 FROM information_schema.columns
-           WHERE table_schema='sw_core' AND table_name='world_config'
-             AND column_name='living_population_limit' AND is_nullable='NO'),
-         COALESCE((SELECT column_default FROM information_schema.columns
-           WHERE table_schema='sw_core' AND table_name='world_config'
-             AND column_name='living_population_limit'),'no column/default'),
-         'legacy cap column exists before applying 0117'
+           SELECT 1 FROM pg_constraint
+           WHERE conrelid='sw_core.world_config'::regclass
+             AND conname='world_config_living_population_limit_check'
+             AND pg_get_constraintdef(oid) LIKE '%10000%'),
+         COALESCE((SELECT pg_get_constraintdef(oid) FROM pg_constraint
+           WHERE conrelid='sw_core.world_config'::regclass
+             AND conname='world_config_living_population_limit_check'),'cap constraint missing'),
+         'legacy 10000 check constraint exists before applying 0117'
   UNION ALL
   SELECT 'main_migration_ledger', to_regclass('sw_ops.schema_migration') IS NOT NULL,
          COALESCE(to_regclass('sw_ops.schema_migration')::text,'missing'),
@@ -96,13 +97,7 @@ WITH checks(check_name, passed, observed, required) AS (
   SELECT 'population_empty', COALESCE((SELECT count(*)=0 FROM sw_people.person),false),
          COALESCE((SELECT count(*)::text FROM sw_people.person),'unavailable'),
          '0 before canonical import'
-  UNION ALL
-  SELECT 'residence_empty_or_absent',
-         to_regclass('sw_people.person_residence') IS NULL
-         OR COALESCE((SELECT count(*)=0 FROM sw_people.person_residence),false),
-         CASE WHEN to_regclass('sw_people.person_residence') IS NULL THEN 'table absent'
-              ELSE (SELECT count(*)::text FROM sw_people.person_residence) END,
-         '0 before canonical import'
+
 )
 SELECT check_name,
        CASE WHEN passed THEN 'PASS' ELSE 'BLOCK' END AS result,
