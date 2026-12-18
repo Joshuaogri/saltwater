@@ -205,6 +205,7 @@ DECLARE
   v_people_canonical bigint;
   v_source_count bigint;
   v_target_count bigint;
+  v_external_function_refs text;
   item record;
 BEGIN
   IF current_setting('saltwater.allow_legacy_bp03_retirement',true) IS DISTINCT FROM 'true' THEN
@@ -237,12 +238,15 @@ BEGIN
     RAISE EXCEPTION 'all six canonical shared identity FKs must be validated before legacy FK removal';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-    WHERE n.nspname<>'sw_people' AND p.prokind IN ('f','p')
-      AND (p.prosrc ILIKE '%sw_people.%' OR pg_get_functiondef(p.oid) ILIKE '%sw_people.%')
-  ) THEN
-    RAISE EXCEPTION 'external stored function still references sw_people; refusing schema retirement';
+  SELECT string_agg(format('%I.%I(%s)',n.nspname,p.proname,
+             pg_get_function_identity_arguments(p.oid)), ', ' ORDER BY n.nspname,p.proname)
+  INTO v_external_function_refs
+  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname<>'sw_people' AND p.prokind IN ('f','p')
+    AND (p.prosrc ILIKE '%sw_people.%' OR pg_get_functiondef(p.oid) ILIKE '%sw_people.%');
+  IF v_external_function_refs IS NOT NULL THEN
+    RAISE EXCEPTION 'external stored functions still reference sw_people: %',
+      v_external_function_refs;
   END IF;
 
   IF EXISTS (
