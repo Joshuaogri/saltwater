@@ -119,3 +119,8 @@ Isolated Neon validation on branch `bp03-live-residence-preservation-validation-
 ## Migration 0126 — death replay provenance
 
 Added `db/migrations/0126_bp03_person_death_replay_integrity.sql`. The prior death writer returned success for any request once a person was already marked deceased, even if the new request supplied different provenance. The replacement accepts only an exact replay of the source reference, actor, reason and recorded death event; conflicting repeat requests are rejected. First-time death processing retains the requirement to end current household membership and residence before death and updates qualification/lifecycle state through the shared event stream. This migration is authored on the feature branch; isolated functional execution remains outstanding.
+
+
+## Migration 0126 — isolated functional validation
+
+Installed migration 0126 against the isolated BP03 validation schema (schema-qualified copy of the migration on the existing live-data validation branch). The death writer successfully processed a test death for person 3, returned the unchanged living-population count of 9,003, and accepted an exact replay with the same source reference, actor and reason. A replay with different source provenance was rejected as expected. No production branch was modified. This validates the already-deceased replay branch and the first-time death update path for a person without current residence or household membership; it does not yet exercise the guard rejection for a person with an active residence or membership.
