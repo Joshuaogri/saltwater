@@ -57,6 +57,7 @@ jobs:
           POSTGRES_PASSWORD: test-only
           POSTGRES_USER: saltwater_test
           POSTGRES_DB: saltwater_test
+          POSTGRES_INITDB_ARGS: "-c max_locks_per_transaction=256"
         ports:
           - 5432:5432
         options: >-
@@ -64,7 +65,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-          postgres -c max_locks_per_transaction=256
     env:
       PGHOST: localhost
       PGPORT: 5432
@@ -272,6 +272,7 @@ jobs:
           POSTGRES_PASSWORD: test-only
           POSTGRES_USER: saltwater_test
           POSTGRES_DB: saltwater_test
+          POSTGRES_INITDB_ARGS: "-c max_locks_per_transaction=256"
         ports:
           - 5432:5432
         options: >-
@@ -279,7 +280,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-          postgres -c max_locks_per_transaction=256
     env:
       PGHOST: localhost
       PGPORT: 5432
