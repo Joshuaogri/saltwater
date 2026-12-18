@@ -21,6 +21,8 @@ CREATE TABLE sw_bp03.person_lifecycle_event (
   person_id integer NOT NULL REFERENCES sw_bp03.person(person_id),
   old_life_status smallint CHECK(old_life_status IS NULL OR old_life_status IN (1,2)),
   new_life_status smallint NOT NULL CHECK(new_life_status IN (1,2)),
+  old_scope_status smallint CHECK(old_scope_status IS NULL OR old_scope_status IN (0,1,2)),
+  new_scope_status smallint CHECK(new_scope_status IS NULL OR new_scope_status IN (0,1,2)),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
@@ -36,8 +38,8 @@ BEGIN
   IF to_regclass('sw_people.population_history') IS NOT NULL THEN
     EXECUTE 'SELECT count(*) FROM sw_people.population_history' INTO source_count;
     INSERT INTO sw_bp03.person_lifecycle_event
-      (event_id,person_id,old_life_status,new_life_status,effective_tick,recorded_at)
-    SELECT event_id,person_id,old_life_status,new_life_status,effective_tick,recorded_at
+      (event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at)
+    SELECT event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at
     FROM sw_people.population_history
     ORDER BY effective_tick,event_id;
     SELECT count(*) INTO target_count FROM sw_bp03.person_lifecycle_event;
@@ -61,8 +63,14 @@ BEGIN
  END IF;
  RETURN QUERY
  SELECT p_person_id,l.new_life_status,
-   CASE WHEN q.new_usual_resident OR q.new_physically_present OR q.new_active_police_service
-        THEN 1::smallint ELSE 0::smallint END,
+   CASE
+     WHEN (q.effective_tick,q.event_id)>(l.effective_tick,l.event_id)
+       THEN CASE WHEN q.new_usual_resident OR q.new_physically_present OR q.new_active_police_service
+                 THEN 1::smallint ELSE 0::smallint END
+     ELSE COALESCE(l.new_scope_status,
+       CASE WHEN q.new_usual_resident OR q.new_physically_present OR q.new_active_police_service
+            THEN 1::smallint ELSE 0::smallint END)
+   END,
    GREATEST(l.effective_tick,q.effective_tick)
  FROM LATERAL (
    SELECT e.new_life_status,e.effective_tick,e.event_id
@@ -157,8 +165,8 @@ BEGIN
   active_police_service,effective_tick,last_event_id)
  VALUES(v_id,false,false,false,v_tick,v_pop_event);
  INSERT INTO sw_bp03.person_lifecycle_event
-  (event_id,person_id,old_life_status,new_life_status,effective_tick)
- VALUES(v_pop_event,v_id,NULL,1,v_tick);
+  (event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick)
+ VALUES(v_pop_event,v_id,NULL,1,NULL,0,v_tick);
  INSERT INTO sw_bp03.population_qualification_event
   (event_id,person_id,old_usual_resident,new_usual_resident,
    old_physically_present,new_physically_present,
@@ -231,8 +239,10 @@ BEGIN
  IF v_event IS NULL THEN RAISE EXCEPTION 'PERSON_LIFECYCLE_CHANGED event type missing'; END IF;
 
  INSERT INTO sw_bp03.person_lifecycle_event
-  (event_id,person_id,old_life_status,new_life_status,effective_tick)
- VALUES(v_event,p_person_id,x.life_status,2,v_tick);
+  (event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick)
+ VALUES(v_event,p_person_id,x.life_status,2,
+   CASE WHEN q.usual_resident OR q.physically_present OR q.active_police_service THEN 1 ELSE 0 END,
+   0,v_tick);
  INSERT INTO sw_bp03.population_qualification_event
   (event_id,person_id,old_usual_resident,new_usual_resident,
    old_physically_present,new_physically_present,
