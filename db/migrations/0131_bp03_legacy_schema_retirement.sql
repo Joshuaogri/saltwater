@@ -380,12 +380,6 @@ BEGIN
     RAISE EXCEPTION 'expected both legacy sw_people and canonical sw_bp03 schemas before retirement';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM sw_core.world_config
-    WHERE living_population_limit IS NOT NULL
-  ) THEN
-    RAISE EXCEPTION 'obsolete population ceiling remains; migration 0117 must be applied before BP03 retirement';
-  END IF;
   IF to_regprocedure('sw_people.enforce_population_cap()') IS NOT NULL
      OR EXISTS (
        SELECT 1 FROM pg_trigger t
