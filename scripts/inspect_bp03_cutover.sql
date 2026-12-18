@@ -84,6 +84,85 @@ JOIN pg_namespace target_ns ON target_ns.oid=target_rel.relnamespace
 WHERE target_ns.nspname='sw_people' AND view_ns.nspname<>'sw_people'
 ORDER BY view_ns.nspname,view_rel.relname,target_rel.relname;
 
+SELECT 'external_triggers_using_legacy_functions' AS section,
+       jsonb_build_object(
+         'table_schema', rel_ns.nspname,
+         'table', rel.relname,
+         'trigger', t.tgname,
+         'function_schema', fn_ns.nspname,
+         'function', fn.proname
+       ) AS details
+FROM pg_trigger t
+JOIN pg_class rel ON rel.oid=t.tgrelid
+JOIN pg_namespace rel_ns ON rel_ns.oid=rel.relnamespace
+JOIN pg_proc fn ON fn.oid=t.tgfoid
+JOIN pg_namespace fn_ns ON fn_ns.oid=fn.pronamespace
+WHERE NOT t.tgisinternal AND rel_ns.nspname<>'sw_people' AND fn_ns.nspname='sw_people'
+ORDER BY rel_ns.nspname,rel.relname,t.tgname;
+
+SELECT 'external_policy_references' AS section,
+       jsonb_build_object('schema',schemaname,'table',tablename,'policy',policyname,
+         'qual',qual,'with_check',with_check) AS details
+FROM pg_policies
+WHERE schemaname<>'sw_people'
+  AND (COALESCE(qual,'') ILIKE '%sw_people.%'
+       OR COALESCE(with_check,'') ILIKE '%sw_people.%')
+ORDER BY schemaname,tablename,policyname;
+
+SELECT 'external_column_defaults' AS section,
+       jsonb_build_object('schema',n.nspname,'table',c.relname,'column',a.attname,
+         'expression',pg_get_expr(d.adbin,d.adrelid)) AS details
+FROM pg_attrdef d
+JOIN pg_class c ON c.oid=d.adrelid
+JOIN pg_namespace n ON n.oid=c.relnamespace
+JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=d.adnum
+WHERE n.nspname<>'sw_people' AND pg_get_expr(d.adbin,d.adrelid) ILIKE '%sw_people.%'
+ORDER BY n.nspname,c.relname,a.attname;
+
+SELECT 'external_non_fk_constraints' AS section,
+       jsonb_build_object('schema',n.nspname,'table',c.relname,'constraint',con.conname,
+         'definition',pg_get_constraintdef(con.oid,true)) AS details
+FROM pg_constraint con
+JOIN pg_class c ON c.oid=con.conrelid
+JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname<>'sw_people' AND con.contype<>'f'
+  AND pg_get_constraintdef(con.oid,true) ILIKE '%sw_people.%'
+ORDER BY n.nspname,c.relname,con.conname;
+
+SELECT 'external_index_expressions' AS section,
+       jsonb_build_object('schema',schemaname,'table',tablename,'index',indexname,
+         'definition',indexdef) AS details
+FROM pg_indexes
+WHERE schemaname<>'sw_people' AND indexdef ILIKE '%sw_people.%'
+ORDER BY schemaname,tablename,indexname;
+
+SELECT 'external_columns_using_legacy_types' AS section,
+       jsonb_build_object('schema',rel_ns.nspname,'table',rel.relname,'column',a.attname,
+         'type',format_type(a.atttypid,a.atttypmod)) AS details
+FROM pg_attribute a
+JOIN pg_class rel ON rel.oid=a.attrelid
+JOIN pg_namespace rel_ns ON rel_ns.oid=rel.relnamespace
+JOIN pg_type typ ON typ.oid=a.atttypid
+JOIN pg_namespace type_ns ON type_ns.oid=typ.typnamespace
+WHERE rel_ns.nspname<>'sw_people' AND type_ns.nspname='sw_people'
+  AND a.attnum>0 AND NOT a.attisdropped
+ORDER BY rel_ns.nspname,rel.relname,a.attname;
+
+SELECT 'external_routine_signatures_using_legacy_types' AS section,
+       jsonb_build_object('schema',fn_ns.nspname,'function',p.proname,
+         'arguments',pg_get_function_identity_arguments(p.oid),
+         'return_type',format_type(p.prorettype,NULL)) AS details
+FROM pg_proc p
+JOIN pg_namespace fn_ns ON fn_ns.oid=p.pronamespace
+LEFT JOIN LATERAL unnest(p.proargtypes::oid[]) arg(type_oid) ON true
+LEFT JOIN pg_type arg_type ON arg_type.oid=arg.type_oid
+LEFT JOIN pg_namespace arg_ns ON arg_ns.oid=arg_type.typnamespace
+JOIN pg_type return_type ON return_type.oid=p.prorettype
+JOIN pg_namespace return_ns ON return_ns.oid=return_type.typnamespace
+WHERE fn_ns.nspname<>'sw_people'
+  AND (arg_ns.nspname='sw_people' OR return_ns.nspname='sw_people')
+ORDER BY fn_ns.nspname,p.proname;
+
 SELECT 'legacy_bp03_triggers' AS section,
        jsonb_build_object(
          'table', c.relname,
