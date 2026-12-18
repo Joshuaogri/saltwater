@@ -463,6 +463,7 @@ jobs:
             v_lifecycle_count bigint;
             v_qualification_count bigint;
             v_counter integer;
+            v_population_limit integer;
             v_lifecycle_event_count bigint;
             v_qualification_event_count bigint;
             v_profile_event_count bigint;
@@ -492,6 +493,8 @@ jobs:
             FROM sw_bp03.person_residence WHERE residence_status='current';
             SELECT living_included INTO v_counter
             FROM sw_bp03.population_counter WHERE singleton=true;
+            SELECT living_population_limit INTO v_population_limit
+            FROM sw_core.world_config WHERE world_id=1;
             SELECT count(*) INTO v_lifecycle_event_count FROM sw_bp03.person_lifecycle_event;
             SELECT count(*) INTO v_qualification_event_count FROM sw_bp03.population_qualification_event;
             SELECT count(*) INTO v_profile_event_count FROM sw_bp03.person_profile_event;
@@ -506,11 +509,12 @@ jobs:
             WHERE state.life_status=1 AND state.scope_status=1;
             IF v_person_count<>9000 OR v_lifecycle_count<>9000
                OR v_qualification_count<>9000 OR v_residence_count<>9000
-               OR v_counter<>9000 OR v_lifecycle_event_count<>9000
+               OR v_counter<>9000 OR v_population_limit IS NOT NULL
+               OR v_lifecycle_event_count<>9000
                OR v_qualification_event_count<>18000 OR v_profile_event_count<>9000
                OR v_historical_included<>9000 OR NOT v_legacy_schema_absent
                OR v_external_legacy_function_refs<>0 THEN
-              RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
+              RAISE EXCEPTION 'BP03 totals/history/retirement mismatch: people %, lifecycle %, qualifications %, residences %, population %, obsolete cap %, lifecycle events %, qualification events %, profile events %, tick-zero included %, legacy schema absent %, external legacy function refs %',
                 v_person_count,v_lifecycle_count,v_qualification_count,v_residence_count,v_counter,
                 v_lifecycle_event_count,v_qualification_event_count,v_profile_event_count,v_historical_included,
                 v_legacy_schema_absent,v_external_legacy_function_refs;
