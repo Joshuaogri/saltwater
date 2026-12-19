@@ -101,3 +101,41 @@ No new runtime feature, DDL, migration or test was created by this candidate map
 ## 5. Blueprint completion boundary
 
 The project dashboard and active BP09 specification §23G record BP09 as **COMPLETE** at the accepted BP09-owned resource lifecycle implementation and disposable PostgreSQL verification boundary. This candidate database matrix is a supplemental Architecture v2 traceability exercise. It does not reopen BP09, change its approved completion status, or impose a new requirement to execute 58 separate tests. The open status here applies only to the new row-by-row database assertion mapping.
+
+
+## 6. Assertion-level evidence review — 2026-12-19
+
+The following is based on direct inspection of the active SQL/test sources and the recorded GitHub Actions run steps. It distinguishes executable behavioural assertions from schema-presence checks and source-contract tests.
+
+### 6.1 Verified current run evidence
+
+**Integrated disposable PostgreSQL run 48163029238** completed successfully. Its job step list explicitly includes:
+- `Verify BP09 resource inventory and dispatch readiness` — success.
+- `Verify BP08 dispatch readiness degrades when required BP09 resources become unserviceable` — success.
+- `Verify BP09 consolidated resource lifecycle schema` — success.
+
+The run's consolidated lifecycle SQL is explicitly a schema-object gate. It verifies presence of 63 named objects and 49 named functions, typed event-subject column/index, at least 20 active resource categories, model-category FK, vehicle readiness output column and the data-disposal trigger. It does **not** invoke all 49 functions or test every RES scenario.
+
+**Disposable PostgreSQL run 47589673737** also completed successfully and its job step list includes BP09 resource inventory/readiness and consolidated lifecycle schema acceptance. It is an older proof and is not substituted for the later integrated run.
+
+**Fast-feedback run 47589673755** completed successfully, including the `fast-police-resources` job. Its steps show a focused database-free regression group; this is source-level regression evidence, not SQL behavioural execution.
+
+### 6.2 Direct assertions and scenario links
+
+| RES IDs | Actual assertion/source | Evidence classification |
+|---|---|---|
+| RES-002, RES-006, RES-009 | `resource_readiness_acceptance.sql`: baseline contains 527 registered assets, 500 allocations, 27 available assets; allocation/lifecycle states reconcile; no serialized asset has multiple active allocations; 39 requirements and seven ready unit projections reconcile | Baseline inventory/readiness assertions; partial scenario coverage, not full registration/receipt/allocation lifecycle |
+| RES-009, RES-020–RES-024 (interface only) | Run 48163029238: BP09 resource inventory/readiness and BP08 resource degradation steps passed; `bp08_bp09_resource_readiness_degradation_acceptance.sql` proves making an allocated required resource unserviceable degrades BP09 and BP08 readiness | Direct resource-readiness integration proof; does not individually prove vehicle inspection, crew eligibility, task compatibility or fuel/charge scenarios |
+| RES-010 | `bp09_asset_reservation_acceptance.sql`: reserve, idempotent replay, overlap rejection, active-reservation location guard, release, release replay, rollback after release, reservation rollback after writer failure, fulfilment projection, expiry rejection and append-only history | Direct disposable SQL behavioural assertions exist. The dedicated workflow is configured in `.github/workflows/bp09-asset-reservation-disposable.yml`; a completed run ID/current execution was not located in the inspected evidence, so execution is **not independently verified here** |
+| RES-043 | `test_bp09_stock_substitute_sql_contract.py`: matching UOM, protected original item/quantities, authorised append-only approval and replay ordering | Source-contract assertions only; no current behavioural SQL run evidence inspected |
+| RES-001–058 (selected architecture controls) | `test_bp09_lifecycle_chain_contract.py`: 15 source-contract tests for migration ordering, one-time chain inclusion, event subject typing, vehicle integration, trusted tick, category catalogue, closure controls and readiness workflow wiring | Source-contract assertions; these tests inspect source/workflow text and are not database behaviour tests |
+
+### 6.3 Current evidence classification
+
+- **Run-verified:** BP09 baseline inventory/readiness, BP08 readiness degradation from BP09 resource serviceability, consolidated lifecycle schema-object gate.
+- **Behavioural test source exists, run not independently evidenced in this audit:** reservation lifecycle (RES-010).
+- **Source-contract only in inspected evidence:** substitute approval (RES-043) and lifecycle-chain/order/guard contracts.
+- **Not individually proven by these broad gates:** the remaining scenario-specific exception, security, custody, stock, calibration, vehicle, facility, recall, loan, disposal, population-cap and pause behaviours.
+
+No 58-row PASS count is claimed. BP09 remains COMPLETE at its already accepted §23G implementation boundary. This supplemental audit does not reopen or alter that completion decision.
+
