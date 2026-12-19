@@ -188,13 +188,13 @@ def verify_empty_bootstrap_target(conn) -> None:
     with conn.cursor() as cur:
         cur.execute("""
             SELECT nspname FROM pg_namespace
-            WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
+            WHERE left(nspname,3) <> 'pg_' AND nspname <> 'information_schema'
             ORDER BY nspname
         """)
         schemas = [row[0] for row in cur.fetchall()]
         if schemas != ["public"]:
             raise RuntimeError(f"Fresh bootstrap requires only public schema; found {schemas!r}")
-        cur.execute("SELECT rolname FROM pg_roles WHERE rolname LIKE 'sw_%' ORDER BY rolname")
+        cur.execute("SELECT rolname FROM pg_roles WHERE left(rolname,3)='sw_' ORDER BY rolname")
         roles = [row[0] for row in cur.fetchall()]
         if roles:
             raise RuntimeError(f"Fresh bootstrap refuses pre-existing Saltwater roles: {roles!r}")
@@ -269,6 +269,55 @@ def _verify_target(database_url: str, disposable: bool) -> dict:
     return verify_provider_target(database_url, api_key)
 
 
+def _plan(migrations: list[Migration], applied: set[int], through_version: int, target: dict) -> tuple[list[Migration], str, int]:
+    pending = [m for m in migrations if m.version <= through_version and m.version not in applied]
+    plan_payload = {
+        "target": target,
+        "through_version": through_version,
+        "migrations": [
+            {
+                "version": m.version,
+                "name": m.name,
+                "sha256": m.checksum,
+                "artifact_bytes": m.artifact_bytes,
+                "manifest_sha256": m.manifest_checksum,
+            }
+            for m in pending
+        ],
+    }
+    return pending, hashlib.sha256(
+        json.dumps(plan_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest(), sum(m.artifact_bytes for m in pending)
+
+
+def preflight(conn, migrations: list[Migration], through_version: int, target: dict) -> dict:
+    if through_version < 1 or through_version > len(migrations):
+        raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
+    if _exists(conn, "sw_core.schema_migration"):
+        verify(conn, migrations, allow_pending=True)
+        applied = {row[0] for row in _ledger_rows(conn)}
+    else:
+        verify_empty_bootstrap_target(conn)
+        applied = set()
+    pending, plan_sha, artifact_bytes = _plan(migrations, applied, through_version, target)
+    database_bytes = _database_size(conn)
+    report = {
+        "status": "PREFLIGHT_PASS",
+        "target": target,
+        "through_version": through_version,
+        "pending_migrations": [m.filename for m in pending],
+        "artifact_bytes": artifact_bytes,
+        "artifact_mb_decimal": round(artifact_bytes / 1_000_000, 6),
+        "database_bytes_before": database_bytes,
+        "database_mb_before": round(database_bytes / 1_000_000, 3),
+        "plan_sha256": plan_sha,
+        "approval_reference_required": f"APPROVED:{plan_sha}",
+        "no_database_writes": True,
+    }
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return report
+
+
 def apply(
     conn,
     migrations: list[Migration],
@@ -276,11 +325,16 @@ def apply(
     approval_reference: str,
     commit_sha: str,
     disposable: bool,
+    target: dict,
+    expected_plan_sha256: str | None,
+    expected_database_bytes: int | None,
 ) -> None:
     if through_version < 1 or through_version > len(migrations):
         raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
     if not approval_reference.strip():
         raise ValueError("An explicit approval reference is required for every apply operation")
+    if not disposable and (not expected_plan_sha256 or expected_database_bytes is None):
+        raise ValueError("Production apply requires the reviewed preflight plan SHA-256 and database byte baseline")
 
     with conn.cursor() as cur:
         cur.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
@@ -301,8 +355,25 @@ def apply(
             if through_version < 1:
                 raise RuntimeError("Fresh database requires migration 0001 first")
 
-        selected = [migration for migration in migrations if migration.version <= through_version]
-        for migration in selected:
+        pending, actual_plan_sha, artifact_bytes = _plan(migrations, applied, through_version, target)
+        current_database_bytes = _database_size(conn)
+        if not disposable:
+            if actual_plan_sha != expected_plan_sha256:
+                raise RuntimeError("Production preflight plan SHA-256 changed; request a fresh preflight")
+            if current_database_bytes != expected_database_bytes:
+                raise RuntimeError("Production database size changed since preflight; request a fresh preflight")
+            if approval_reference != f"APPROVED:{actual_plan_sha}":
+                raise RuntimeError("Production approval reference must exactly match APPROVED:<preflight plan SHA-256>")
+        print(json.dumps({
+            "operation": "approved_apply_gate",
+            "target": target,
+            "pending_migrations": [m.filename for m in pending],
+            "artifact_bytes": artifact_bytes,
+            "database_bytes_before": current_database_bytes,
+            "plan_sha256": actual_plan_sha,
+            "approval_reference_verified": True,
+        }, sort_keys=True))
+        for migration in pending:
             if migration.version in applied:
                 continue
             expected_version = len(applied) + 1
@@ -359,8 +430,8 @@ def apply(
                              database_bytes_after,approval_reference,outcome)
                         VALUES ('migration',%s,%s,%s,%s,%s,%s,%s,%s,'succeeded')
                     """, (
-                        "DISPOSABLE_POSTGRES" if disposable else EXPECTED_PROJECT_ID,
-                        "DISPOSABLE_POSTGRES" if disposable else EXPECTED_BRANCH_ID,
+                        "DISPOSABLE_POSTGRES" if disposable else target["project_id"],
+                        "DISPOSABLE_POSTGRES" if disposable else target["branch_id"],
                         "saltwater_test" if disposable else EXPECTED_DATABASE,
                         migration.checksum,migration.artifact_bytes,before_bytes,
                         after_bytes,approval_reference,
@@ -391,23 +462,30 @@ def main() -> int:
     parser.add_argument("--migrations", type=Path, default=ROOT / "db/migrations")
     parser.add_argument("--manifests", type=Path, default=ROOT / "db/schema-manifests")
     parser.add_argument("--apply", action="store_true", help="apply migrations; never implied")
+    parser.add_argument("--preflight", action="store_true", help="measure an exact target and migration plan without writes")
     parser.add_argument("--disposable", action="store_true", help="explicitly target localhost saltwater_test only")
-    parser.add_argument("--through-version", type=int, help="apply only through this exact version")
-    parser.add_argument("--approval-reference", help="specific operation approval reference; required with --apply")
+    parser.add_argument("--through-version", type=int, help="preflight/apply only through this exact version")
+    parser.add_argument("--approval-reference", help="must equal APPROVED:<plan SHA-256> for production apply")
+    parser.add_argument("--expected-plan-sha256", help="SHA-256 from the reviewed production preflight report")
+    parser.add_argument("--expected-database-bytes", type=int, help="exact database byte baseline from preflight")
     parser.add_argument("--git-commit-sha", help="full source commit SHA; defaults to GITHUB_SHA or git HEAD")
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report pending migrations")
     args = parser.parse_args()
 
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
-    if args.apply and args.through_version is None:
-        parser.error("--apply requires --through-version")
-    if not args.apply and args.through_version is not None:
-        parser.error("--through-version requires --apply")
+    if args.apply and args.preflight:
+        parser.error("--apply and --preflight are mutually exclusive")
+    if (args.apply or args.preflight) and args.through_version is None:
+        parser.error("--apply and --preflight require --through-version")
+    if not (args.apply or args.preflight) and args.through_version is not None:
+        parser.error("--through-version requires --apply or --preflight")
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
-    if args.allow_pending and args.apply:
-        parser.error("--allow-pending is read-only and cannot be combined with --apply")
+    if args.allow_pending and (args.apply or args.preflight):
+        parser.error("--allow-pending is read-only verification only")
+    if not args.apply and (args.expected_plan_sha256 or args.expected_database_bytes is not None):
+        parser.error("expected preflight values are accepted only with --apply")
 
     try:
         migrations = discover(args.migrations, args.manifests)
@@ -421,12 +499,16 @@ def main() -> int:
             if not args.apply:
                 with conn.cursor() as cur:
                     cur.execute("SET default_transaction_read_only=on")
-                verify(conn, migrations, allow_pending=args.allow_pending)
+                if args.preflight:
+                    preflight(conn,migrations,args.through_version,target)
+                else:
+                    verify(conn,migrations,allow_pending=args.allow_pending)
             else:
                 commit_sha = _git_commit_sha(args.git_commit_sha)
                 apply(
                     conn,migrations,args.through_version,args.approval_reference,
-                    commit_sha,args.disposable,
+                    commit_sha,args.disposable,target,args.expected_plan_sha256,
+                    args.expected_database_bytes,
                 )
         print(json.dumps({"target": target, "result": "PASS"}, sort_keys=True))
         return 0
