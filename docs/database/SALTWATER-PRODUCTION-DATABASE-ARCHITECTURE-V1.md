@@ -1,6 +1,6 @@
 # Saltwater Production Database Architecture v1
 
-**Status:** REVIEWED — NOT APPROVED FOR DDL OR MIGRATION (namespace/runtime reconciliation required)  
+**Status:** REVIEWED — LIMITED FOUNDATION 0001–0003 IMPLEMENTED AND DISPOSABLY VERIFIED; DOMAIN DDL NOT YET APPROVED  
 **Authority:** Saltwater BP-01–BP-44, current approved canon and user decisions  
 **Repository:** `Joshuaogri/saltwater`, branch `main` only  
 **Database:** Existing Saltwater Neon project, `production` branch and `neondb` database only  
@@ -243,15 +243,15 @@ A database baseline is not production-ready until all gates pass:
 
 ## 12. Current status and next build sequence
 
-This is the approved starting architecture proposal for the fresh database build. It is not yet a deployed schema, migration, seed or import.
+This remains the logical architecture for the fresh database build, but it is not an approved physical schema for all 44 blueprints. The limited foundation migrations 0001–0003 now exist on GitHub main and have passed clean-install, catalogue-fingerprint, idempotent-replay and forced-rollback acceptance on disposable PostgreSQL 18.7. They create the bootstrap/ledger/security roles and a disabled SW-UNS storage/routine layer; they do not create BP02–BP44 domain tables or import gameplay data.
 
 Build sequence:
-1. Reconcile this architecture against every original BP-01–BP-44 specification and the current runtime contracts; resolve only genuine ownership conflicts.
-2. Create the new `db/migrations/0001–0016` set from this design, with tests and a single fresh migration runner. Do not restore the removed SQL or proposal files.
-3. Validate all new migrations against disposable PostgreSQL and run schema/security/invariant tests.
-4. Measure the exact migration artifact size and projected/actual database growth.
-5. Obtain the explicit production-write approval required by SW-OPERATING-001.
-6. Apply to the one approved Neon production target and verify every object and checksum.
+1. Reconcile each remaining domain schema against its original BP-01–BP-44 specification and exact runtime SQL contracts; resolve only demonstrated ownership conflicts.
+2. Continue the fresh migration sequence from 0004 with small, owner-specific migrations. Do not restore the removed SQL or proposal files.
+3. Validate each exact migration increment against disposable PostgreSQL and run the relevant schema/security/invariant tests.
+4. Measure the exact migration artifact size and current production database size before any proposed production write.
+5. Obtain the explicit production-write approval required by SW-OPERATING-001 for that specific operation.
+6. Apply only the approved migration to the one permitted Neon production target and verify every object, checksum and ledger record.
 7. Only after schema verification, plan separate BP02/BP03/BP04 data imports, each with its own measured size and approval.
 
 **No production write, seed, import, branch creation, plan upgrade, Vercel operation or Render operation is authorised by this design document.**
@@ -263,20 +263,20 @@ Architecture V1 remains a useful logical starting document, but its 15-schema na
 
 The full comparison is in [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md), and the underlying runtime references are in [SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md](SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md).
 
-The live production Neon database currently contains only `public` and no application tables/routines. The current `main` tree has 217 SQL files, but no migration/proposal directory. The existing V1 migration count/purpose list is therefore conceptual only and must not be implemented as written until the complete BP criteria, runtime contracts and physical object catalogue are reconciled.
+The live production Neon database still contains only `public` and no application tables/routines. The current `main` tree contains 220 SQL files, including the fresh `db/migrations/0001–0003` foundation. The old V1 migration count/purpose list remains withdrawn as a domain sequence and must not be implemented as written until the complete BP criteria, runtime contracts and physical object catalogue are reconciled.
 
-**No migration, schema write, seed or import is authorised by this review.** New DDL must be created as a fresh single migration sequence beginning at 0001, validated in disposable PostgreSQL, and remain subject to the separate measured-size and explicit production-approval rule.
+**No production migration, schema write, seed or import is authorised by this review.** The fresh foundation has been validated only on disposable PostgreSQL. Continue from 0004 only after the exact domain owner contracts and dependencies are reconciled, and retain the separate measured-size and explicit production-approval gate.
 
 
 ## 13. Mandatory implementation hold — 2026-12-19
 
-This document remains a logical architecture proposal only. **Sections 3, 4, 6, 8 and 12 are not an approved physical schema, DDL catalogue, migration sequence or implementation instruction. Do not generate migrations 0001–0016 from their schema names, UUID assumptions, table lists or order.**
+This document remains a logical architecture for the full database, not an approved physical schema or DDL catalogue for BP02–BP44. **Sections 3, 4, 6, 8 and 12 are not an approved domain migration sequence or implementation instruction. Do not generate migrations 0004 onward from their schema names, UUID assumptions, table lists or provisional order.**
 
 The source-led reconciliation has identified material conflicts with current runtime contracts: owner-specific numeric and text identities; physical namespaces including sw_names, sw_property, sw_runtime, sw_auth, sw_hr, sw_governance, sw_social and sw_incident; BP38's existing canonical record tables in sw_core; BP42's durable schema in sw_auth; BP35/BP37 shared event and tick contracts; and BP02/BP03/BP04 name-owner dependencies. The existing migration runner and fingerprint also rely on a legacy global ledger plus an independent BP02 ledger and omit BP02 geography from fingerprint coverage. The legacy production migration workflow has been disabled.
 
-The controlling implementation record is now [SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md](SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md), together with [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md), the runtime PostgreSQL dependency inventory and the BP01–BP44 ownership/persistence matrix. These records are still open design reconciliation, not approval to write DDL.
+The controlling implementation record is [SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md](SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md), together with [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md), the runtime PostgreSQL dependency inventory and the BP01–BP44 ownership/persistence matrix. Migrations 0001–0003 are a narrowly scoped fresh foundation; the remaining domain reconciliation is still open.
 
-The old 16-step migration purpose table is withdrawn as a sequencing authority. The fresh migration sequence remains unnumbered beyond the requirement that the first new migration be 0001. The actual migration dependency graph must be derived from exact owner DDL and runtime contracts, not from a desired tidy grouping of blueprints.
+The old 16-step migration purpose table is withdrawn as a sequencing authority. Versions 0001–0003 are already assigned to bootstrap and SW-UNS. The actual domain migration dependency graph from 0004 onward must be derived from exact owner DDL and runtime contracts, not from a desired tidy grouping of blueprints.
 
 No production Neon write is authorised. The existing approval gate remains mandatory: before any specific production migration, report its exact artifact size in MB and the measured current production database size, then obtain explicit approval for that specific write. GitHub push checks may only become read-only parity detection; no automatic Neon application is permitted.
 
@@ -327,8 +327,23 @@ Migration 0001 must **not** create the universal entity registry, SW-UNS naming 
 
 ### Subsequent migration sequence
 
-No final migration count or numbering beyond 0001 is approved yet. Each later migration must be small and single-purpose, with an owner BP, exact object inventory, typed key/FK contract, dependencies, security grants, transaction/lock rules, preconditions, postconditions, checksum and disposable PostgreSQL acceptance. BP02 uses the same global ledger; there is no independent BP02 migration stream. Gameplay data remains separate from all schema migrations.
+Migrations 0001–0003 are now the implemented fresh foundation: 0001 bootstrap/ledger/roles; 0002 SW-UNS storage and normalizer; 0003 controlled SW-UNS routines and transaction-bound preflight. SW-UNS owner contracts remain disabled until BP02, BP03 and BP04 owner tables and grants exist. Each domain migration from 0004 must be small and single-purpose, with an owner BP, exact object inventory, typed key/FK contract, dependencies, security grants, transaction/lock rules, preconditions, postconditions, checksum and disposable PostgreSQL acceptance. BP02 uses the same global ledger; there is no independent BP02 migration stream. Gameplay data remains separate from all schema migrations.
 
 ### Bootstrap readiness rule
 
-0001 is ready for disposable validation only after the migration runner, exact-target guard, owner-role bootstrap, deterministic fingerprint and rollback/idempotency tests are implemented. It is ready for production only after those tests pass, exact SQL artifact size and live database size are measured, and the user explicitly approves that specific production migration. A GitHub commit, read-only production probe or green unit test is not production-write approval.
+Migrations 0001–0003 passed clean-install, exact-target-independent disposable validation, deterministic catalogue fingerprints, idempotent replay and forced rollback on PostgreSQL 18.7. They are not production-ready merely because disposable tests passed. Before production application, measure the exact SQL artifact size and live production database size, verify the exact project/branch/database identity, and obtain explicit approval for that specific write. A GitHub commit, read-only production probe or green unit test is not production-write approval.
+
+
+## 14. Fresh foundation implementation status — 2026-12-19
+
+The source-controlled fresh baseline currently consists of:
+
+| Migration | Implemented scope | Current proof |
+|---|---|---|
+| 0001 | Core migration ledger, database-operation evidence and minimum owner/runtime/verifier roles | Disposable PostgreSQL 18.7 clean install, fingerprint, replay and rollback passed |
+| 0002 | `sw_names` storage, ICU normalizer, `pg_trgm`, typed but disconnected owner contracts, namespace slots and verifier registry view | Disposable PostgreSQL 18.7 clean install and normalizer/trigram/ACL/append-only acceptance passed |
+| 0003 | Controlled SW-UNS reservation/search/status routines, owner fail-closed validation, append-only name events and same-transaction generation preflight | Disposable PostgreSQL 18.7 routine acceptance, replay and forced 0004 rollback passed |
+
+This is a deliberate staged exception to the earlier instruction that SW-UNS must wait for owner tables: its storage and routines are installed but **all owner contracts remain disconnected**, so no geography/person/business reservation can succeed until the owning BP tables and least-privilege row-lock grants are installed. It is not a universal entity registry and it does not import names or world entities.
+
+The current fresh sequence is not a production schema yet. No production Neon migration, seed or import has been applied.
