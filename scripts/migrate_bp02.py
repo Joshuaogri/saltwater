@@ -63,6 +63,10 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
         raise PermissionError("Production requires --allow-production")
     if actual != "neondb" and allow_production:
         raise ValueError("--allow-production is valid only for neondb")
+    if actual == "neondb":
+        # The production geography schema is owned by sw_geo_owner. The
+        # guarded executor is explicitly allowed to SET ROLE to that owner.
+        conn.execute("SET ROLE sw_geo_owner")
 
     plan = migration_plan()
     if through_version is not None and not 1 <= through_version <= len(plan):
