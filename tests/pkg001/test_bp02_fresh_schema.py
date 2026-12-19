@@ -1,4 +1,4 @@
-"""BP02 fresh-schema acceptance. All inserted data is rolled back or disposable-only."""
+"""BP02 fresh-schema acceptance. All inserted data is rolled back or disposable-only; no production data is touched."""
 from __future__ import annotations
 
 import gzip
