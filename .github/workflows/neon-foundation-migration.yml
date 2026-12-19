@@ -1,4 +1,4 @@
-name: Apply Saltwater foundation migration with storage measurement
+name: DISABLED — legacy Saltwater production foundation migration
 
 on:
   workflow_dispatch:
@@ -8,6 +8,10 @@ permissions:
 
 jobs:
   apply-foundation:
+    # Disabled: this legacy path bypasses the current fresh-architecture review,
+    # exact target identity guard, measured artifact approval and explicit per-operation
+    # production authorization. It also references the removed legacy migration file.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
