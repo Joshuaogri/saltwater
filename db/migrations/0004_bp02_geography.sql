@@ -5,8 +5,9 @@ SET LOCAL ROLE sw_migration_executor;
 
 CREATE ROLE sw_geo_owner
   NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_geo_owner TO sw_migration_executor WITH ADMIN OPTION;
-GRANT sw_geo_owner TO sw_migration_executor;
+-- CREATEROLE gives the creator an ADMIN-only membership; add the SET-only
+-- membership required to switch into the owner role for DDL.
+GRANT sw_geo_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
 RESET ROLE;
 
 CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
