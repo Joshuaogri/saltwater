@@ -228,3 +228,47 @@ This contract inventory is not enough to author production DDL. Before Architect
 - migration dependency and expected storage footprint.
 
 No production write, schema creation, migration, seed or import is authorised by this document.
+
+
+## 10. BP09 police resource schema contract inventory — `sw_police`
+
+The active BP09 resource adapter and SQL acceptance use the existing `sw_police` physical namespace. The logical owner is BP09; the schema name does not make BP05/BP06/BP08 the owner of resource lifecycle meaning.
+
+### 10.1 Runtime reader contract
+
+`runtime/bp09_resource_service.py` reads:
+- `sw_police.unit_resource_readiness`
+- `sw_police.unit_resource_requirement`
+- `sw_police.resource_model`
+- `sw_police.resource_allocation`
+- `sw_police.resource_asset`
+
+The eight tests in `tests/pkg001/test_bp09_resource_service.py` cover bounded readiness/inventory reads, field-level redaction, default-deny, player-principal rejection, unknown unit and invalid unit ID. The exact column/result shapes must be taken from the current adapter before DDL authoring.
+
+### 10.2 Lifecycle object families
+
+The active `tests/pkg001/bp09_resource_lifecycle_acceptance.sql` references 63 unique qualified resource objects, grouped as:
+
+- Catalogue/model/policy: `resource_category`, `resource_model`, `resource_model_operating_policy`, `resource_model_effective_policy`.
+- Asset identity, receipt and custody: `resource_asset`, `resource_asset_identity`, `resource_asset_receipt`, `resource_asset_receipt_queue`, `resource_asset_receipt_inspection`, `resource_asset_receipt_inspection_status`, `resource_asset_receipt_discrepancy_resolution`, `resource_asset_custody`, `resource_asset_custody_event`.
+- Inspection, defect, work and calibration: `resource_asset_inspection`, `resource_asset_defect`, `resource_work_order`, `resource_work_order_event`, `resource_calibration_requirement`, `resource_asset_calibration`, `resource_asset_calibration_status`, `resource_data_sanitisation`.
+- Vehicle: `vehicle_profile`, `vehicle_operational_event`, `vehicle_dispatch_readiness`.
+- Stock and procurement receipt: `stock_item`, `stock_lot`, `stock_event`, `stock_inventory_status`, `resource_stock_receipt`, `resource_stock_receipt_inspection`, `resource_stock_receipt_discrepancy_resolution`, `resource_stock_receipt_status`, `stock_request`, `stock_request_line`, `stock_request_commitment`, `stock_request_event`, `stock_request_status`, `stocktake_count`, `stock_request_substitute_approval`, `stock_request_substitute_history`.
+- Facility use: `facility_use`, `facility_use_event`, `facility_use_readiness`.
+- Exception/recall: `resource_exception_case`, `resource_recall`, `resource_recall_target`, `resource_recall_closure`, `resource_recall_scope_snapshot`.
+- Reservation: `resource_asset_reservation`, `resource_asset_reservation_event`, `resource_asset_reservation_status`.
+- External loan/diversion: `resource_external_loan`, `resource_external_loan_event`, `resource_external_loan_status`, `resource_external_loan_escalation`, `resource_external_loan_return_assessment`, `resource_unit_diversion`, `resource_unit_diversion_event`, `resource_unit_diversion_status`.
+- Digital entitlement/capacity: `digital_resource_catalog`, `digital_entitlement`, `digital_entitlement_event`, `digital_entitlement_status`, `digital_resource_capacity_status`.
+
+### 10.3 Lifecycle function inventory
+
+The same SQL acceptance checks for the presence of 49 `sw_police` functions:
+
+`move_resource_asset`, `issue_resource_asset`, `return_resource_asset`, `record_resource_asset_inspection`, `report_resource_asset_defect`, `open_resource_work_order`, `start_resource_work_order`, `complete_resource_work_order`, `resolve_resource_asset_defect`, `accept_resource_work_order`, `record_resource_asset_calibration`, `record_vehicle_operation`, `record_stock_movement`, `record_facility_use`, `record_resource_exception`, `apply_resource_recall`, `close_resource_recall`, `change_digital_entitlement`, `publish_resource_model_policy`, `expand_resource_recall_scope`, `reserve_resource_asset`, `change_resource_asset_reservation`, `record_resource_asset_receipt`, `resolve_resource_asset_receipt_discrepancy`, `accept_resource_asset_receipt`, `reject_resource_asset_receipt`, `record_resource_asset_receipt_inspection`, `record_resource_stock_receipt`, `record_resource_stock_receipt_inspection`, `resolve_resource_stock_receipt_discrepancy`, `accept_resource_stock_receipt`, `reject_resource_stock_receipt`, `record_stock_request`, `reserve_stock_request`, `issue_stock_request`, `release_stock_request_commitment`, `decide_stock_request`, `record_stocktake_count`, `reconcile_stocktake_variance`, `open_resource_external_loan`, `return_resource_external_loan`, `divert_resource_asset_to_unit`, `return_diverted_resource_asset`, `record_external_loan_escalation`, `assess_returned_external_loan_asset`, `digital_entitlement_allows`, `approve_stock_request_substitute`, `record_resource_data_sanitisation`, `cancel_resource_work_order`.
+
+### 10.4 Important acceptance limitation
+
+The consolidated SQL file explicitly describes itself as schema-object acceptance: it verifies required tables/functions exist, selected catalogue/constraint/projection/trigger properties exist, and does **not** execute all behavioural edge cases. Behavioural evidence resides in focused resource tests, reservation acceptance, lifecycle-chain tests and cross-owner readiness tests. The 63 object references and 49 function-presence checks are not 63/49 behavioural passes and do not constitute a physical DDL specification.
+
+The current tree does not contain the historical `db/proposals/` SQL sources referenced by older BP09/BP15/BP11 traceability records. Do not restore those as migrations. Recover exact function signatures, table columns, constraints, grants and transaction semantics from current runtime adapters and approved source specifications; where absent, author fresh DDL in the new Architecture v2 sequence after design approval.
+
