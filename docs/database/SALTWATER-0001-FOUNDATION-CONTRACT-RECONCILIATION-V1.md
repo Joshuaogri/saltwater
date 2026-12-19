@@ -1,0 +1,133 @@
+# Saltwater fresh migration 0001 foundation contract reconciliation
+
+**Version:** 0.1 — source-level audit, 2026-12-19  
+**Status:** OPEN — FOUNDATION DDL NOT APPROVED  
+**Repository:** `Joshuaogri/saltwater`, branch `main`  
+**Authority:** SW-OPERATING-001; SW-UNS-001; BP01–BP44; BP38 schema ownership; BP39 persistence; BP42 security.  
+**Target:** Existing Neon project `misty-breeze-20463094`, production branch `br-still-cloud-bdvaw8u4`, database `neondb` only.  
+**Scope:** Reconcile the first fresh migration's identity, naming, event, ledger and dependency contracts. This document is not DDL, does not approve a migration, and does not authorise a production write.
+
+## 1. Decision
+
+Do not author or apply migration `0001` from Architecture V1 as currently written.
+
+The first migration must establish a safe versioned migration authority and only those shared objects whose ownership and exact contracts are proven. It must not impose a universal UUID registry, install incomplete owner-dependent naming functions, or create a second clock/event/identity authority.
+
+## 2. Evidence inspected
+
+The audit inspected:
+
+- `runtime/postgres_naming.py` — the current DB-API naming adapter and exact function calls/casts.
+- `runtime/naming.py` — the canonical Python normalization implementation.
+- `runtime/bp01_foundations.py` — global canon and exact hidden-truth trigger contract.
+- `docs/blueprint/decisions/SW-UNS-001-universal-naming-standard.md` — adopted universal identity/name policy.
+- `tests/pkg001/test_postgres_naming.py` — adapter contract tests.
+- `tests/pkg001/naming_acceptance.sql` — expected cross-domain naming behaviour and dependencies.
+- `runtime/bp38_record_store.py` — BP38 in-memory reference store and its declared persistence boundary.
+- `runtime/postgres_security.py` — durable BP42 session, grant, delegation and audit SQL dependencies.
+- `docs/database/SALTWATER-PRODUCTION-DATABASE-ARCHITECTURE-V1.md` and the current namespace/runtime inventories.
+
+The live production catalogue was separately inspected read-only earlier in this review. It contains only `public` and no user tables, routines or migration ledger. No production write occurred.
+
+## 3. Identity-key mismatch — resolve before DDL
+
+Architecture V1 states that all domain primary keys are stable UUIDs. Existing source contracts do not support treating that as a settled universal rule:
+
+| Existing owner/API path | Observed identifier contract |
+|---|---|
+| `sw_names.reserve_name` | entity type text, entity ID `bigint`; the adapter also casts generation batch ID to `bigint` |
+| `sw_names.reserve_business_name` | stable business identity `text` (the adapter validates up to 120 characters) |
+| `sw_names.reserve_text_entity_name` | stable property/building/premises/organisation identity `text` (up to 120 characters) |
+| Naming search results | reservation ID `bigint`; text-identity search returns `entity_ref` and no numeric `entity_id` |
+| SW-UNS-001 | every entity has a permanent opaque identity; names are labels, never keys |
+| BP02/BP03/BP04 acceptance sources | geography uses `spatial_id`; people use `person_id`; built-world sources use stable typed text IDs in relevant adapters |
+
+**Required decision:** produce an owner-by-owner primary-key catalogue from the active BP specifications and surviving runtime adapters. Preserve each owner's stable identity and use typed owner references. If any owner is deliberately migrated to UUID, specify the compatibility adapter and prove all dependent runtime and acceptance contracts. Do not force all owners through a generic `entity_id` column or a polymorphic foreign key.
+
+## 4. Naming authority and dependency order
+
+SW-UNS-001 requires one global canonical-name authority, permanent name history, cross-type collision checks, explicit ambiguity, and only the exact Saltwater sovereign/city exception.
+
+The current adapter exposes these database calls:
+
+- `reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)`
+- `reserve_business_name(text,text,text,text,text,text,bigint,bigint)`
+- `reserve_text_entity_name(text,text,text,text,text,text,text,bigint,bigint)`
+- `search_text_entity_name(text,text)`
+- `search_business_name(text)`
+- `record_generation_batch(text,smallint,smallint,text,bigint,bytea,integer,text,text,text)`
+- `add_alias(text,bigint,text,text,text,text,bigint)`
+- `change_status(bigint,text,bigint,text,text,text)`
+- `search_name(text)`
+
+These are adapter-observed argument types, not recovered historical function definitions. Return types, internal locking, full constraints, grants and function bodies remain unproven.
+
+The surviving acceptance SQL demonstrates owner dependencies on:
+
+- `sw_geo.entity` and `sw_geo.version` for geography identity and name changes;
+- `sw_people.person` for complete person identity and name changes;
+- `sw_core.simulation_event` and `sw_core.event_type` for attributed person/geography changes;
+- `sw_runtime.state` for trusted in-world tick and pause/player-presence gating;
+- `sw_names.registry`, `name_reservation` and `name_event` for name reservation, history and search.
+
+Therefore the complete naming writer cannot be treated as an isolated, owner-independent 0001 feature. Its schema may be provisioned earlier only if its foreign-key/owner-registration design does not depend on absent owner tables; owner-bound functions, triggers and grants must follow their actual dependencies. The final migration graph must show this explicitly.
+
+The accepted sovereign/city exception is exact: two separate geography entities named Saltwater, both returned as ambiguous by name-only search; no alias or third entity may use that normalized name. This must remain a constrained pair-specific exception, not a general duplicate-name allowance.
+
+## 5. Normalizer parity and atomicity
+
+The Python adapter calls `normalize_name` before database access, but the database remains authoritative. The acceptance SQL expects `sw_names.normalize_name` to enforce Unicode case-fold collision behaviour (including `Straße` versus `STRASSE`), canonical renames, former-name retention, collision rejection, and transactional creation/reservation.
+
+Before implementation, acceptance must prove Python/database normalizer parity for the adopted SW-UNS-001 rules. A Python pre-check is not a uniqueness constraint. Reservation and owner creation/rename must share one transaction; a failed owner write must not leave a successful reservation, and concurrent duplicate requests must not both succeed.
+
+The current adapter intentionally does not commit or roll back: the caller owns the transaction. New SQL writers must preserve this contract.
+
+## 6. Shared event and clock dependency
+
+The naming acceptance fixture records owner changes through `sw_core.simulation_event` and obtains the current in-world tick from `sw_runtime.state`. This means migration order must not install naming triggers that require event or clock objects before their owners are available.
+
+BP35 remains the one event execution authority and BP37 the one clock authority. A database migration must persist their approved records, not create a second event engine or clock. Naming operations must not advance the fictional tick. Pause/player-absence gates must be consumed from the authoritative runtime state, not caller-supplied values.
+
+## 7. BP38 record-store boundary
+
+The inspected `runtime/bp38_record_store.py` declares its in-memory implementation to be a deterministic reference adapter for tests/previews, not durable production persistence. A generic canonical-record table in `sw_core` must not be added merely because the architecture diagram lists it. Before including it in 0001, reconcile the active BP38/BP39 specifications, any durable adapter actually present on `main`, exact record/event columns, typed references, idempotency and recovery ownership.
+
+The canonical record envelope must not replace domain-owned tables or typed foreign keys.
+
+## 8. 0001 foundation requirements and exclusions
+
+Before DDL is authored, the foundation package needs a complete, source-backed specification for:
+
+1. The one fresh migration ledger and runner contract: version, immutable name, SHA-256 checksum, Git commit, applied timestamp, schema fingerprint, ordering, advisory lock, transaction and failure behaviour.
+2. A safe bootstrap order for creating the owning schema and its ledger without a second ledger or a partially trusted bootstrap state.
+3. The exact BP35/BP37 shared event/tick persistence contracts that are genuinely required by later migrations, with no duplicate runtime authority.
+4. BP42 migration-owner/runtime role boundaries and the initial least-privilege grants; runtime must not alter schema or migration history.
+5. The SW-UNS-001 naming schema's owner registration and dependency graph, with numeric and text owner identifiers preserved where required.
+6. A schema fingerprint and read-only parity check that detects missing, extra and drifted objects without applying production writes.
+7. Disposable PostgreSQL acceptance for clean install, repeat refusal, checksum mismatch, out-of-order history, interrupted transaction rollback, normalizer parity, concurrent name reservation and typed owner integrity.
+
+Do not put the following in 0001 without a separately evidenced owner contract: a universal UUID entity registry; owner-dependent naming triggers before owner tables exist; generic polymorphic foreign keys; duplicate event/clock/schedule systems; gameplay population, geography, businesses or police seed data; concealed case truth; or an unverified BP38 durable-record implementation.
+
+## 9. Migration and production gates
+
+- New migrations start at `0001`; no deleted historical migration/proposal files are restored.
+- All schema changes remain on GitHub `main` and must be reflected on the one permitted Neon production branch after the specific production write is explicitly approved.
+- Before any production migration, measure the exact migration artifact size in MB and the current production database size in MB; present both and obtain approval for that specific operation.
+- Disposable PostgreSQL validation is required before production approval; it is not a Neon branch.
+- A push-triggered workflow may perform read-only parity detection/reporting only. It must not apply migrations automatically.
+- No Vercel builds/deployments or Render operations.
+
+## 10. Open decisions blocking 0001
+
+| ID | Blocking decision | Required evidence |
+|---|---|---|
+| FND-01 | Owner-specific primary-key types | BP02/BP03/BP04 and all runtime identity adapters reconciled |
+| FND-02 | Exact migration-ledger bootstrap | runner source, lock and failure tests |
+| FND-03 | BP35/BP37 event/tick DDL ownership | exact source contracts and BP37 pause/player-presence tests |
+| FND-04 | SW-UNS schema/function dependency order | complete owner FK/registration plan and SQL acceptance mapping |
+| FND-05 | Python/database name-normalizer parity | deterministic shared test vectors |
+| FND-06 | BP38 durable canonical-record boundary | active BP38/BP39 contract and durable adapter evidence |
+| FND-07 | BP42 initial roles and grants | exact principal/session/role model and least-privilege test |
+| FND-08 | Complete migration fingerprint scope | deterministic object inventory and drift test |
+
+**Disposition:** migration 0001 is not yet specified sufficiently for safe DDL. The next design work is to close FND-01 through FND-08 from current source and active BP ownership. No migration file has been created, no SQL has been executed against production, and no Neon data has been changed.
