@@ -55,6 +55,24 @@ class NeonTargetGuardTests(unittest.TestCase):
         self.assertEqual(result["endpoint_id"], EXPECTED_ENDPOINT_ID)
         self.assertEqual(result["connection_mode"], "direct")
 
+    def test_accepts_provider_endpoint_when_compute_is_idle_or_suspended(self):
+        idle = {"endpoints": [{**self.endpoints["endpoints"][0], "current_state": "idle"}]}
+        responses = [Response(self.branch), Response(idle)]
+        result = verify_provider_target(
+            self.database_url, "not-a-real-key",
+            lambda *args, **kwargs: responses.pop(0),
+        )
+        self.assertEqual(result["connection_mode"], "direct")
+
+    def test_rejects_unavailable_endpoint_state(self):
+        unavailable = {"endpoints": [{**self.endpoints["endpoints"][0], "current_state": "stopped"}]}
+        responses = [Response(self.branch), Response(unavailable)]
+        with self.assertRaisesRegex(TargetGuardError, "active or idle state"):
+            verify_provider_target(
+                self.database_url, "not-a-real-key",
+                lambda *args, **kwargs: responses.pop(0),
+            )
+
     def test_rejects_pooled_connection(self):
         with self.assertRaisesRegex(TargetGuardError, "Pooled"):
             verify_provider_target(
