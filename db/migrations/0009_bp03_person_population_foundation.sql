@@ -446,5 +446,6 @@ RESET ROLE;
 SET LOCAL ROLE sw_names_owner;
 GRANT USAGE ON SCHEMA sw_names TO sw_people_owner;
 GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint) TO sw_people_owner;
+GRANT SELECT ON sw_names.generation_batch,sw_names.name_reservation TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 RESET ROLE;
 COMMIT;
