@@ -1,0 +1,179 @@
+name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - "tests/database/test_fresh_*.py"
+      - "tests/database/test_neon_target_guard.py"
+      - ".github/workflows/fresh-db-bootstrap-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-fresh-db-disposable-validation
+  cancel-in-progress: false
+
+jobs:
+  clean-install-and-rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: disposable-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Run fresh migration, fingerprint and target-guard unit tests
+        run: |
+          python -m unittest -v \
+            tests.database.test_fresh_migrate \
+            tests.database.test_fresh_schema_fingerprint \
+            tests.database.test_neon_target_guard
+
+      - name: Apply fresh 0001 to disposable PostgreSQL 18
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py \
+            --disposable --apply --through-version 1 \
+            --approval-reference DISPOSABLE_VALIDATION
+
+      - name: Verify clean install, role boundaries and append-only ledgers
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --disposable
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $acceptance$
+          BEGIN
+            IF (SELECT count(*) FROM sw_core.schema_migration) <> 1 THEN
+              RAISE EXCEPTION 'expected exactly one fresh migration ledger row';
+            END IF;
+            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 1 THEN
+              RAISE EXCEPTION 'expected exactly one successful migration operation record';
+            END IF;
+            IF has_schema_privilege('sw_game_command','sw_core','USAGE')
+               OR has_schema_privilege('sw_game_readonly','sw_core','USAGE') THEN
+              RAISE EXCEPTION 'game roles must not access the migration schema';
+            END IF;
+            IF NOT has_table_privilege('sw_schema_verifier','sw_core.schema_migration','SELECT')
+               OR has_table_privilege('sw_schema_verifier','sw_core.schema_migration','INSERT')
+               OR has_table_privilege('sw_schema_verifier','sw_core.schema_migration','UPDATE')
+               OR has_table_privilege('sw_schema_verifier','sw_core.schema_migration','DELETE') THEN
+              RAISE EXCEPTION 'schema verifier must have SELECT only';
+            END IF;
+            IF (SELECT rolcanlogin OR rolsuper OR rolcreatedb OR NOT rolcreaterole OR rolinherit
+                FROM pg_roles WHERE rolname='sw_migration_executor') THEN
+              RAISE EXCEPTION 'migration executor role attributes are incorrect';
+            END IF;
+          END
+          $acceptance$;
+          SET ROLE sw_core_owner;
+          DO $append_only$
+          BEGIN
+            BEGIN
+              UPDATE sw_core.schema_migration SET migration_name=migration_name;
+              RAISE EXCEPTION 'schema migration UPDATE unexpectedly succeeded';
+            EXCEPTION WHEN SQLSTATE '55000' THEN
+              NULL;
+            END;
+            BEGIN
+              TRUNCATE sw_core.schema_migration;
+              RAISE EXCEPTION 'schema migration TRUNCATE unexpectedly succeeded';
+            EXCEPTION WHEN SQLSTATE '55000' THEN
+              NULL;
+            END;
+            BEGIN
+              DELETE FROM sw_core.database_operation;
+              RAISE EXCEPTION 'database operation DELETE unexpectedly succeeded';
+            EXCEPTION WHEN SQLSTATE '55000' THEN
+              NULL;
+            END;
+          END
+          $append_only$;
+          RESET ROLE;
+          SQL
+
+      - name: Verify idempotent replay performs no second migration
+        run: |
+          set -euo pipefail
+          before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
+          python scripts/fresh_migrate.py --disposable --apply --through-version 1 --approval-reference DISPOSABLE_IDEMPOTENCY
+          after=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "1"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "1"
+          echo "database_bytes_before_idempotent_replay=$before"
+          echo "database_bytes_after_idempotent_replay=$after"
+          test "$before" = "$after"
+
+      - name: Prove failed migration rolls back DDL and ledger atomically
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          mkdir -p "$tmp/migrations" "$tmp/manifests"
+          cp db/migrations/0001_database_bootstrap.sql "$tmp/migrations/"
+          cp db/schema-manifests/0001.json "$tmp/manifests/0001.json"
+          python - "$tmp" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          manifest=json.loads((root/"manifests/0001.json").read_text())
+          manifest["migration_version"]=2
+          (root/"manifests/0002.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          (root/"migrations/0002_forced_rollback.sql").write_text(
+              "BEGIN;\nSET LOCAL ROLE sw_migration_executor;\n"
+              "SET LOCAL ROLE sw_core_owner;\n"
+              "CREATE TABLE sw_core.should_rollback(id integer);\n"
+              "SELECT 1/0;\nCOMMIT;\n"
+          )
+          PY
+          if python scripts/fresh_migrate.py --disposable --apply --through-version 2 \
+              --approval-reference DISPOSABLE_ROLLBACK \
+              --migrations "$tmp/migrations" --manifests "$tmp/manifests"; then
+            echo "::error::The deliberately failing migration unexpectedly succeeded."
+            exit 1
+          fi
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "1"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_core.should_rollback') IS NULL")" = "t"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "1"
+          echo "Atomic DDL and ledger rollback verified."
+
+      - name: Publish disposable validation summary
+        if: always()
+        run: |
+          {
+            echo "## Saltwater fresh database bootstrap"
+            echo
+            echo "- Target: disposable PostgreSQL 18.7 only"
+            echo "- Neon production: not connected or modified"
+            echo "- Vercel and Render: not used"
+            echo "- Scope: fresh 0001 install, fingerprint, role boundaries, append-only ledgers, idempotency and rollback"
+          } >> "$GITHUB_STEP_SUMMARY"
