@@ -645,3 +645,38 @@ A read-only expression probe against the existing PostgreSQL 18.7 production ser
 A separate read-only probe evaluated the four SQL-representable invalid cases (empty-after-trim, punctuation-only, line-feed and tab): all were correctly identified for rejection by the tested empty-key/control-character checks. NUL and lone-surrogate inputs cannot be represented as PostgreSQL UTF-8 text parameters; the companion test therefore treats client-boundary rejection as the expected result for those two vectors.
 
 This is materially stronger implementation evidence for the expression design, but it is **not** a completed database acceptance run: the tested expression was issued as a read-only query, not installed as `sw_names.normalize_name`; the companion PostgreSQL test has not run against a disposable instance; the production ICU/Python Unicode-version compatibility gate is still unresolved; and `pg_trgm` similarity/operator-class parity remains a separate requirement. No persistent object or production data changed.
+
+
+
+## 27. FND-07 bootstrap role boundary and production executor capability — 2026-12-19
+
+### Existing application-role evidence
+
+The surviving security acceptance scripts establish these concrete group-role expectations:
+
+- `sw_game_readonly` is a non-mutating application group. It may SELECT only approved player-safe data/projections. Existing acceptance checks deny INSERT/UPDATE/DELETE on `sw_people.person`, deny UPDATE on `sw_runtime.state`, and require SELECT on the approved naming registry/read projection.
+- `sw_game_command` is not a general writer. It must not directly mutate people, runtime state, the shared event envelope, name reservations, name events or generator manifests. It may execute only explicitly granted controlled functions such as `sw_names.reserve_name`, `sw_names.record_generation_batch`, and the BP42 decision-scoped grant reader.
+- Neither game role may enumerate `sw_auth.principal`, `session`, `permission_grant` or delegated-authority records.
+- `sw_auth.matching_permission_grants` must be SECURITY DEFINER, have fixed `search_path=pg_catalog,sw_auth`, be executable by `sw_game_command`, and not be executable by `sw_game_readonly` or PUBLIC.
+- BP42 session/grant administration and append-only security audit are not direct game-command responsibilities. Runtime database roles are not human/player principals.
+
+### Live production connection capability (read-only inspection)
+
+The only permitted production branch was confirmed as project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4` named `production`, database `neondb`, PostgreSQL 18.7. The read-only inspection connection role was `neondb_owner`; catalogue inspection reports `rolsuper=false`, `rolcreaterole=true`, `rolcreatedb=true`, `rolinherit=true`. This shows the current owner connection has role-creation capability, but it is not a reason to use that identity as an application login or to bypass a dedicated migration executor.
+
+### Fresh bootstrap decision still required
+
+For 0001, the minimum group-role contract is:
+1. a dedicated migration executor distinct from all runtime logins;
+2. an owner role for the bootstrap schema/ledger;
+3. a read-only schema-verifier identity that can inspect the ledger/catalogue but cannot write;
+4. `sw_game_command` and `sw_game_readonly` as NOLOGIN group roles, with no grants on the migration ledger;
+5. no application/player/NPC credential provisioned as part of schema migration.
+
+The executor's actual login/secret, membership/SET ROLE chain, schema-owner roles, default privileges, PUBLIC revocations, and Neon provider role-creation boundaries must be proven before writing the bootstrap SQL. Do not create a broad CREATEROLE runtime role. The exact per-object grant matrix for the full 15+ namespace candidate set remains open.
+
+### Production workflow containment
+
+The following legacy or insufficiently guarded workflows were disabled on `main`: the old global/BP02 ledger verifier, temporary production write probe, independent BP02 migration workflow, legacy BP38 baseline comparison, secret-only Neon storage baselines, and the legacy BP02/BP03 production schema/data release paths. Their prior assumptions include removed migration files, the prohibited second BP02 ledger, stale production byte baselines or no exact target attestation. The disabled files are preserved as historical evidence and have not been deleted.
+
+FND-07 remains open. No production role, schema, grant, migration or gameplay data was changed.
