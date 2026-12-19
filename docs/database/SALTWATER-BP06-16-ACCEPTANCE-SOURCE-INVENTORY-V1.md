@@ -73,3 +73,8 @@ The following owning test files exist in the current tree (file existence is not
 - Continue application SQL/runtime dependency extraction before producing the physical Architecture v2 table/column catalogue.
 
 No code, test, schema, migration, Neon data or deployment was changed by this inventory.
+
+
+## 7. BP16 criterion-level register
+
+The full 120-item BP16 database traceability register has now been created at [SALTWATER-BP16-CRITERION-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP16-CRITERION-DATABASE-TRACEABILITY-V1.md). It maps each INV-AT ID to the owning investigation record family, persistence class and candidate test/evidence group. The conflicting BP16 status snapshots remain unresolved and must be reconciled against the BP43 evidence ledger before any completion percentage is reported.
