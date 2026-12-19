@@ -76,7 +76,7 @@ Saltwater's hard population ceiling is **10,000**, not unlimited. The live produ
 
 The earlier draft of migration 0117 would have removed this ceiling. It has been corrected on this branch (the historical filename `0117_bp03_uncapped_population.sql` is retained for version continuity): it now replaces the legacy counter-accounting trigger while preserving the 10,000 limit and rejecting any adjusted counter above it. Migration 0118 now gives the canonical `sw_bp03.population_counter` a `BETWEEN 0 AND 10000` check. Migration 0131 refuses retirement unless both the world-config cap and canonical counter check are present. The disposable acceptance workflow attempts to set the counter to 10,001 and requires PostgreSQL to reject it.
 
-The earlier disposable run **50412355344** passed schema retirement and 9,000-person import before this cap correction; it is not the final cap acceptance proof. A new full run is required against the corrected 0117/0118/0131 chain.
+The final disposable run **50414155060** passed the corrected 0117/0118/0131 chain and explicitly verified that 10,001 is rejected. The previous 50412355344 result is superseded for hard-cap acceptance.
 
 ## Production migration-ledger reconciliation — read-only evidence, 2026-12-19
 
@@ -119,7 +119,7 @@ Production does not currently contain legacy `person_knowledge_item` or `person_
 
 ## Final fresh-install proof after legacy schema removal
 
-The complete disposable PostgreSQL workflow passed on run **50412355344** after applying migrations 0118–0131, retiring `sw_people`, and then importing the approved BP02 geography and BP03 residents.
+The final cap-corrected disposable PostgreSQL workflow passed on run **50414155060** after applying migrations 0117–0131, retiring `sw_people`, and then importing the approved BP02 geography and BP03 residents.
 
 Verified in the same fresh database:
 
@@ -127,10 +127,11 @@ Verified in the same fresh database:
 - BP03: **9,000** distinct people, **9,000** current permanent residences, population counter **9,000**.
 - History: **9,000** lifecycle events, **18,000** qualification events, **9,000** profile events; the tick-zero historical projection returned **9,000** included living residents.
 - The legacy `sw_people` schema was absent, and no external stored function still referenced it.
+- The 10,000 world-config ceiling and canonical population-counter check were present; the attempt to set the counter to 10,001 was rejected.
 - Exact import replay returned `ALREADY_IMPORTED_EXACTLY`; persistent database growth on replay was **0.000 MB**.
 - Initial import increased the disposable database from **9.060 MB** to **67.641 MB**, a measured growth of **58.581 MB**.
 
-This is the strongest current BP03 import-and-retirement proof. The measured 58.581 MB is a disposable-run observation, not a guaranteed production upload size. Production remains unchanged.
+This is the strongest current BP03 import-and-retirement proof, including the 10,000 hard-cap test. The measured 58.581 MB is a disposable-run observation, not a guaranteed production upload size. Production remains unchanged.
 
 ## Migration 0131 guarded legacy schema retirement
 
@@ -155,7 +156,7 @@ Migration `0131_bp03_legacy_schema_retirement.sql` now provides the final legacy
 - Zero external stored-function references to `sw_people`.
 - `to_regnamespace('sw_people')` returned false after retirement.
 
-The destructive retirement migration has **not** been run on production. It is now included in the disposable importer workflow with the explicit test-only GUC and a post-retirement 9,000-person import acceptance check.
+The destructive retirement migration has **not** been run on production. It is included in the disposable importer workflow with the explicit test-only GUC, a post-retirement 9,000-person import acceptance check and the canonical 10,000 hard-cap assertion.
 
 ## Final canonical-reader and migration-source regression — 2026-12-19
 
