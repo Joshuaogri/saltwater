@@ -108,6 +108,11 @@ def verify_database(database_url: str, read_only: bool = False, connect=psycopg.
     try:
         with connect(database_url, autocommit=True) as conn:
             with conn.cursor() as cursor:
+                if read_only:
+                    # Enforce read-only mode at the PostgreSQL session level before
+                    # running the identity query; autocommit applies it to the next
+                    # statement's transaction.
+                    cursor.execute("SET default_transaction_read_only=on")
                 cursor.execute("""
                     SELECT current_database(), current_user,
                            current_setting('server_version'),
