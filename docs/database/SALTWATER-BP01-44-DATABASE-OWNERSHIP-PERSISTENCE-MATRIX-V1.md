@@ -170,3 +170,8 @@ A first runtime/test source review (2026-12-19) refined the persistence status f
 ### Persistence adapter verification note — BP21–BP24
 
 The next runtime/test source review found that BP21 explicitly describes itself as database-free with persistence delegated to BP38/BP39; BP22 explicitly states no database persistence; BP23 explicitly states no persistence/Neon writes; and BP24 explicitly states no persistence/Neon writes. Their inspected owning tests do not demonstrate BP38-backed save/restore across independent store instances. This leaves formal recovery requirements BP21-AT-09, BP22-AT-09, BP23-AT-10 and BP24-AT-09 unproven by the inspected adapters/tests. A repository-wide caller/writer search remains necessary before implementation. See the BP17–BP44 traceability register §2. This is not a claim that no external caller persists these objects; it is an identified gap in the owning runtime modules.
+
+
+### Persistence adapter verification note — BP25–BP28
+
+Static review of the current BP25–BP28 runtime modules found no persistence/store adapter for BP25; BP26 explicitly declares no persistence; BP27 declares no I/O or persistence; and BP28 declares no I/O or persistence. Their inspected owning tests exercise domain transitions and interfaces but do not prove BP38-backed save/restore. This leaves BP25-AT-10, BP26-AT-12, BP27-AT-10 and BP28-AT-09 recovery requirements unproven by the inspected adapters/tests. Connect existing records to the canonical BP38 persistence interface and test continuity across recovery; do not introduce a second store. See traceability register §3. This is not yet a repository-wide proof that no caller persists these records.
