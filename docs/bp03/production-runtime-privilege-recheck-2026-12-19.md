@@ -5,7 +5,7 @@ Method: read-only PostgreSQL privilege checks using `has_table_privilege`, `has_
 
 ## Findings
 
-- Effective table-level write access (any of INSERT, UPDATE, DELETE, TRUNCATE) exists on **75 relations**.
+- Effective INSERT, UPDATE and DELETE access exists on **67 base tables and 8 views** (75 relations total). There are 76 relations with SELECT access. No TRUNCATE, REFERENCES or TRIGGER privileges were found. The earlier 66-permission summary needs reconciliation: this fresh catalog query counts 67 base tables and should supersede that provisional count pending source-query comparison.
 - The role has no CREATE privilege in any of the 11 non-system schemas inspected.
 - It has USAGE on 9 schemas; it lacks USAGE on `sw_governance` and `sw_names`.
 - It can EXECUTE 49 of 120 user-schema functions, distributed as follows:
