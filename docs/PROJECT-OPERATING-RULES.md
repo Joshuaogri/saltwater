@@ -70,6 +70,21 @@ Prefer existing working infrastructure and GitHub-based source checks or GitHub 
 
 This restriction does not authorize any Neon write. The separate production Neon approval and measured-size rule in this document remains in force. No platform, connector, API, CI service, or external provider may be used to bypass the user's cost-protection requirement.
 
+## 5B. Mandatory GitHub-to-Neon schema and migration parity
+
+**Every schema or migration change made in Saltwater GitHub must be reflected in the corresponding Neon database branch.** GitHub `main` is the versioned source of truth for migration files; Neon is the live database state. A schema change is not complete merely because its SQL file, application code, or disposable test has been committed.
+
+For every schema/migration change:
+- Identify the exact Neon project and target branch before applying anything. Keep production, runtime, validation and disposable branches distinct; never assume that a successful disposable run updated production.
+- Apply the ordered, versioned migration to the intended Neon branch using the repository's established migration mechanism. Use a direct (non-pooled) Neon connection for migrations.
+- Verify the resulting schema and migration-history record in that same Neon branch, and run the relevant checks. Record the migration version, target branch, outcome and evidence.
+- Keep migration files, schema expectations and Neon migration history in agreement. Detect and resolve missing, unapplied, out-of-order, duplicated or drifted migrations before declaring parity.
+- When a schema change is intentionally branch-specific or not approved for production, state that explicitly and identify the branch where it is reflected. Do not imply production parity from a validation-branch result.
+- **Production safety remains unchanged:** do not apply a production Neon migration or schema write without the user's explicit approval for that specific operation and a measured upload/import size in MB first. Read-only inspection and disposable/validation-branch testing do not authorize a production write.
+- Never silently skip a required Neon application because a GitHub commit or CI test passed. If a migration cannot safely be applied, report the exact blocker and leave the task open.
+
+This is a standing rule for all Saltwater work, including BP03 and every later blueprint. It does not authorize gameplay activation, population import, or any other production data write.
+
 ## 6. Completion standard
 
 A blueprint is complete only when its original active specification has been reconciled to implemented behaviour and reproducible acceptance evidence. A passing focused test, green workflow, code presence, or historical consolidated test does not by itself complete an entire blueprint.
