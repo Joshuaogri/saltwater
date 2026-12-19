@@ -782,12 +782,24 @@ A read-only SQL expression using NFKC, ICU case-folding, the SW-UNS punctuation 
 
 ### Candidate migration 0002
 
-`db/migrations/0002_sw_uns_registry_storage.sql` and `db/schema-manifests/0002.json` have been authored on GitHub main. They provision a dedicated `sw_names_owner`, `sw_names` schema, trusted `pg_trgm` extension, ICU-backed `normalize_name` function, typed owner-contract rows (all disabled), generation-batch storage, name-reservation storage, append-only name events, uniqueness/search indexes and least-privilege grants. No names or generated candidates are imported.
+`db/migrations/0002_sw_uns_registry_storage.sql` and `db/schema-manifests/0002.json` are authored on GitHub main. They provision the dedicated `sw_names_owner`, `sw_names` schema, trusted `pg_trgm` extension, ICU-backed `normalize_name` function, typed owner-contract rows (all disabled), generation-batch storage, name-reservation storage with `GLOBAL`/`SOVEREIGN_ROOT` namespace slots, the `sw_names.registry` read model, append-only name events, uniqueness/search indexes and least-privilege grants. No names or generated candidates are imported.
 
-The migration is not yet proven on disposable PostgreSQL 18.7. The updated manual acceptance workflow includes the Python normalizer vector test, but the first successful run preceded that addition. The stored SQL function still needs a full vector run; Python `pg_trgm_similarity` versus extension `similarity` parity also remains open.
+**Disposable acceptance passed** on PostgreSQL 18.7 in GitHub Actions run `50505043565` (commit `48a80489`). The run performed a clean 0001–0002 install, read-only preflight, per-migration catalogue fingerprint verification, role/ACL checks, append-only TRUNCATE checks, stored SQL normalizer vectors, Python/PostgreSQL trigram parity, idempotent replay and a deliberately failing migration rollback.
+
+- Total migration artifact: 19,790 bytes (0.019790 decimal MB).
+- 0001 bootstrap: 5,041 bytes; disposable database growth 196,608 bytes.
+- 0002 naming registry: 14,749 bytes; disposable database growth 425,984 bytes.
+- Final disposable database size: 8,558,271 bytes (8.558 MB).
+- 0001 fingerprint: `e158d42f56384b73c9281f373c8196cd15394f34322bc11d719d77e22c2c225d`.
+- 0002 fingerprint: `e65305c84fb32bad4cb48ba67e088d00ee442609f02aefafe591424c0573373a`.
+- Python/PostgreSQL normalizer: 37 valid vectors matched; invalid-input rejection checks passed, with NUL/lone-surrogate rejection correctly occurring at the client encoding boundary.
+- Python `pg_trgm_similarity` and PostgreSQL `pg_trgm.similarity`: 12 comparison pairs matched, including underscore word-boundary behavior.
+- Idempotent replay added no second ledger or operation record; forced 0003 rollback left the two successful migration records intact and created no test table.
+
+This proves the current 0001–0002 candidate on disposable PostgreSQL only. The workflow is back to manual-only. **No production Neon schema, extension, role or data has been created.**
 
 ### FND-04/FND-05 disposition
 
-- FND-04: adapter signatures, caller-owned transaction boundary and owner-specific numeric/text identity distinction are documented. Physical owner validators and actual lock/permission integration remain open until BP02, BP03 and BP04 tables are migrated.
-- FND-05: Python normalizer semantics are documented; PostgreSQL expression parity passed 37/37 valid vectors read-only. Stored-function disposable parity and trigram-similarity parity remain open.
+- FND-04: adapter signatures, caller-owned transaction boundary and owner-specific numeric/text identity distinction are documented. Physical owner validators and lock/permission integration remain open until BP02, BP03 and BP04 owner tables are migrated.
+- FND-05: closed for the version-1 normalizer and trigram scorer: stored SQL normalizer and 37 valid vectors pass; 12 trigram parity pairs pass. Future normalizer-version migration and owner-level integration remain separate acceptance work.
 - No production naming schema, extension, role or data has been created.
