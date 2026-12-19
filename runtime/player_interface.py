@@ -563,10 +563,17 @@ class PlayerCommandInterface:
             selected_case_id = self.selected_case_id
             if selected_case_id is None:
                 return CommandResult(False, "Select a case with case show <case-id> before requesting its hidden truth.")
+            self._bp42_require(
+                "reveal_hidden_truth",
+                f"hidden_truth/case/{selected_case_id}",
+                "player_requested_reveal",
+            )
             result = self.hidden_truth_revealer(self.profile.player_id, selected_case_id)
             if not isinstance(result, str) or not result.strip():
                 return CommandResult(False, "No revealable hidden truth is available.")
             return CommandResult(True, result)
+        except PermissionError:
+            return CommandResult(False, "Access denied.")
         except Exception:
             return CommandResult(False, "Hidden-truth reveal is unavailable.")
 

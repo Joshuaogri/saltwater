@@ -925,9 +925,19 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         interface.set_bp42_authorizer(
             lambda action, resource, purpose: (
-                action == "bp15.case.read_field"
-                and resource.startswith("case:CASE-")
-                and purpose == "case_view"
+                (
+                    action == "bp15.case.read_field"
+                    and resource.startswith("case:CASE-")
+                    and purpose == "case_view"
+                )
+                or (
+                    action == "reveal_hidden_truth"
+                    and resource in {
+                        "hidden_truth/case/CASE-001",
+                        "hidden_truth/case/CASE-002",
+                    }
+                    and purpose == "player_requested_reveal"
+                )
             )
         )
         no_selection = interface.execute("bingo")
@@ -945,6 +955,35 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         interface.execute("case show CASE-002")
         interface.execute("bingo")
         self.assertEqual(calls[-1], (self.profile.player_id, "CASE-002"))
+    def test_bingo_requires_a_bp42_authorizer_even_with_a_selected_case(self):
+        class CasePort:
+            def get_case(self, case_id):
+                return {
+                    "case_id": case_id, "title": "Test case", "case_state": "ACTIVE",
+                    "owner_ref": "npc-director:case-owner", "last_event_tick": 1,
+                }
+
+        calls = []
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, case_port=CasePort(),
+            hidden_truth_revealer=lambda player_id, case_id: (
+                calls.append((player_id, case_id)) or "Hidden case truth."
+            ),
+        )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp15.case.read_field"
+                and resource == "case:CASE-003"
+                and purpose == "case_view"
+            )
+        )
+        self.assertTrue(interface.execute("case show CASE-003").ok)
+        interface.set_bp42_authorizer(None)
+        denied = interface.execute("bingo")
+        self.assertFalse(denied.ok)
+        self.assertIn("Access denied", denied.message)
+        self.assertEqual(calls, [])
+
     def test_case_selection_survives_fresh_command_interface_for_same_session(self):
         calls = []
         class CasePort:
@@ -976,6 +1015,13 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             hidden_truth_revealer=lambda player_id, case_id: (
                 calls.append((player_id, case_id)) or "Hidden case truth."
             ),
+        )
+        second.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "reveal_hidden_truth"
+                and resource == "hidden_truth/case/CASE-001"
+                and purpose == "player_requested_reveal"
+            )
         )
         result = second.execute("bingo")
         self.assertTrue(result.ok, result.message)

@@ -454,11 +454,27 @@ class AuthorizedPlayerCommandGateway:
         set_authorizer = getattr(type(self.commands), "set_bp42_authorizer", None)
         authorizer_token = None
         def bp42_authorize(action: str, resource: str, purpose: str) -> bool:
+            # Bingo was already checked by the gateway using the exact parsed
+            # trigger, authenticated player principal and selected case resource.
+            # Let the domain command enforce that same decision without recording
+            # a duplicate authorization event.
+            if (
+                reveal
+                and action == "reveal_hidden_truth"
+                and resource == authorization_args["resource"]
+                and purpose == "player_requested_reveal"
+            ):
+                return True
             scoped = self.authorization.decide(
                 credential,
                 action=action,
                 resource=resource,
                 purpose=purpose,
+                reveal_trigger=(
+                    command.original_text
+                    if action == "reveal_hidden_truth" and command.token == "bingo"
+                    else None
+                ),
                 expected_principal_id=self.principal_id,
                 expected_principal_kind=PrincipalKind.PLAYER,
             )
