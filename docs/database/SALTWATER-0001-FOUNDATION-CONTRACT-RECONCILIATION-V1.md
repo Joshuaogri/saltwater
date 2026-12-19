@@ -575,3 +575,47 @@ A further source inspection of runtime/bp02_parcel_address_identity.py, runtime/
 ### FND-01 disposition refinement
 
 The source now proves three different identity representations in the active integration surface: BP02 portable text source IDs with a separate spatial surrogate, BP03 integer person_id at the existing creation boundary, and BP04 stable text IDs for built-world records. A generic UUID primary-key rewrite would break current adapters unless each boundary is explicitly migrated and compatibility-tested. The owner identity catalogue must record the stable public/source ID and physical key separately, including typed crosswalks and replay behaviour. FND-01 remains open; no universal UUID conversion or physical key type is selected here.
+
+
+
+## 24. FND-01 architecture identity correction and FND-05 live PostgreSQL capability probe — 2026-12-19
+
+### Architecture identity correction
+
+Architecture V1 contained a universal UUID primary-key rule and required every entity to be duplicated into a generic `sw_core.entity` registry. Those rules conflict with the active integration evidence already recorded in §§17 and 23. The architecture was corrected on `main` in commit `53adc09c422e2fb037508f2a8246cc52006fdf21`:
+
+- Identity is owner-specific; UUIDs are permitted only where the owner contract and all adapters/import/replay paths support them.
+- No generic entity row is required for every domain record. Domain-owned primary keys remain authoritative.
+- BP02 portable SWP-/SWA- source IDs remain distinct from any geography-owned physical surrogate.
+- BP03 person key type must remain compatible with the current `sw_people.create_person` call boundary until a versioned adapter change is designed and proven.
+- BP04 stable text business/property/building/premises/organisation IDs are preserved.
+- Cross-domain relationships require typed owner references and enforceable foreign keys; the shared naming registry is not a substitute identity master.
+
+The source file was read back from `main` after the commit. This corrects the documented architecture contradiction; it does not close FND-01 until the complete owner-key catalogue and FK compatibility matrix exist.
+
+### Live PostgreSQL 18 normalizer capability probe (read-only)
+
+The permitted production target was queried read-only. Observed values:
+
+- Database: `neondb`; server: PostgreSQL `18.7 (fc890652)`.
+- Database size at probe: `10,903,552` bytes (10.904 decimal MB).
+- ICU collations available: `853`; `und-x-icu` exists.
+- Recorded and actual ICU collation versions for `und-x-icu` both report `153.121`.
+- PostgreSQL built-in `normalize(text, NFKC)` returned `Foundry Street` for full-width `Ｆｏｕｎｄｒｙ　Street`.
+- `casefold(text)` under `und-x-icu` returned `strasse` for `Straße`; the combined NFKC → ICU casefold → NFKC probe returned `strasse` for `Ｓｔｒａße`.
+
+This establishes that the live PostgreSQL major version exposes native primitives capable of implementing important portions of Python normalizer v1 without installing an extension. It does **not** establish complete parity. The probe did not test punctuation translation, control/surrogate rejection, whitespace collapsing, Python Unicode `\w` semantics, road suffix mapping, empty/punctuation-only values, ICU/Python Unicode-version compatibility, or the complete output byte-for-byte vector set. No persistent SQL function, collation, extension, schema object or data was created or changed.
+
+### FND-05 next required implementation proof
+
+Before a fresh `sw_names.normalize_name` function is accepted:
+1. Pin the supported Python Unicode data version and the PostgreSQL ICU collation/version contract; fail closed on an unreviewed version mismatch.
+2. Define one versioned shared vector file covering all transformations and rejection cases from §18.
+3. Implement the PostgreSQL function using explicit NFKC and deterministic ICU casefold semantics, plus reviewed punctuation/control/whitespace/token/suffix handling.
+4. Run the same vector corpus against Python and a disposable PostgreSQL 18 instance; compare normalized UTF-8 bytes exactly.
+5. Add deterministic generated Unicode/property cases and retain normalizer version in every generator manifest.
+6. Verify the `pg_trgm` extension/operator-class and similarity behaviour separately; do not confuse similarity parity with normalizer parity.
+
+### Updated disposition
+
+FND-01 is materially clarified but remains open pending the complete identity/FK matrix. FND-05 has a viable PostgreSQL 18 implementation direction, but remains open pending a source-controlled SQL implementation and disposable byte-exact parity evidence. No production write, migration, extension installation, workflow run, Vercel operation, Render operation or Neon branch creation occurred.
