@@ -63,15 +63,18 @@ class FreshMigrationRunnerTests(unittest.TestCase):
             unwrap_transaction(source)
 
     def test_ledger_validation_requires_exact_migration_and_manifest_hashes(self):
-        migration = Migration(
-            1, "database_bootstrap", Path("0001_database_bootstrap.sql"),
-            "a" * 64, Path("0001.json"), "b" * 64,
-        )
-        row = (1, "database_bootstrap", "a" * 64, "b" * 64, "c" * 40, 100, "d" * 64)
-        self.assertEqual(validate_ledger_rows([row], [migration]), {1})
-        bad = (1, "database_bootstrap", "a" * 64, "f" * 64, "c" * 40, 100, "d" * 64)
-        with self.assertRaisesRegex(RuntimeError, "manifest checksum drift"):
-            validate_ledger_rows([bad], [migration])
+        with tempfile.TemporaryDirectory() as tmp:
+            migration_path = Path(tmp) / "0001_database_bootstrap.sql"
+            migration_path.write_bytes(b"x" * 100)
+            migration = Migration(
+                1, "database_bootstrap", migration_path,
+                "a" * 64, Path("0001.json"), "b" * 64,
+            )
+            row = (1, "database_bootstrap", "a" * 64, "b" * 64, "c" * 40, 100, "d" * 64)
+            self.assertEqual(validate_ledger_rows([row], [migration]), {1})
+            bad = (1, "database_bootstrap", "a" * 64, "f" * 64, "c" * 40, 100, "d" * 64)
+            with self.assertRaisesRegex(RuntimeError, "manifest checksum drift"):
+                validate_ledger_rows([bad], [migration])
 
     def test_preflight_plan_is_bound_to_target_and_artifact(self):
         with tempfile.TemporaryDirectory() as tmp:
