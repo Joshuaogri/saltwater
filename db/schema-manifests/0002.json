@@ -13,42 +13,54 @@
       "superuser": false,
       "createdb": false,
       "createrole": false,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     },
     "sw_game_command": {
       "login": false,
       "superuser": false,
       "createdb": false,
       "createrole": false,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     },
     "sw_game_readonly": {
       "login": false,
       "superuser": false,
       "createdb": false,
       "createrole": false,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     },
     "sw_migration_executor": {
       "login": false,
       "superuser": false,
       "createdb": false,
       "createrole": true,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     },
     "sw_names_owner": {
       "login": false,
       "superuser": false,
       "createdb": false,
       "createrole": false,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     },
     "sw_schema_verifier": {
       "login": false,
       "superuser": false,
       "createdb": false,
       "createrole": false,
-      "inherit": false
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
     }
   },
   "role_memberships": [
