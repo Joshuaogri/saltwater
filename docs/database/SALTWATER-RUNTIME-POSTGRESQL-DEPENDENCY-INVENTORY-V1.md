@@ -82,3 +82,18 @@ Do not recreate the deleted historical migration system or apply test SQL as mig
 6. Produce the complete table/column/constraint/function/grant catalogue and migration dependency graph. No migration authoring or Neon writes until this is complete and separately approved.
 
 No production SQL write, data import, Vercel build/deployment or Render operation was performed by this inventory.
+
+
+### SQL file role count (current tree)
+
+The 217 SQL files currently break down as follows:
+
+| Location | Files | Interpretation |
+|---|---:|---|
+| `db/benchmarks/` | 9 | Storage/performance benchmark fixtures, not migration DDL |
+| `db/seed/` | 1 | BP03 opening police identity materialisation seed, not schema migration |
+| `scripts/` | 1 | Legacy baseline inspection script |
+| `tests/` | 206 | Test fixtures, acceptance and validation SQL; not production migration inputs |
+| **Total** | **217** | No current migration/proposal directory |
+
+This means no production DDL should be reconstructed by bulk-applying the existing SQL files. Their purpose must be preserved and each test fixture's required schema must be traced to the new approved DDL.
