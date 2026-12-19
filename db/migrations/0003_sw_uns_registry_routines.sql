@@ -253,6 +253,7 @@ DECLARE
   v_batch_domain text;
   v_batch_normalizer smallint;
   v_previous_threshold text;
+  v_has_conflict boolean;
 BEGIN
   v_key := sw_names.normalize_name(p_display_name);
   IF p_effective_tick < 0 OR btrim(p_source_ref)='' OR btrim(p_actor_ref)='' OR btrim(p_reason)='' THEN
@@ -392,8 +393,9 @@ BEGIN
       AND sw_names.similarity(r.normalized_key,v_key) >= 0.90
     ORDER BY sw_names.similarity(r.normalized_key,v_key) DESC,r.reservation_id
     LIMIT 1;
+    v_has_conflict := FOUND;
     PERFORM set_config('pg_trgm.similarity_threshold',v_previous_threshold,true);
-    IF FOUND THEN
+    IF v_has_conflict THEN
       RAISE EXCEPTION 'near-duplicate name requires review: % conflicts with %',
         p_display_name,v_conflict.display_name
         USING ERRCODE='P0001';
