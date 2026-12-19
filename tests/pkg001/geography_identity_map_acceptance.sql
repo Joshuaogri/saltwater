@@ -125,7 +125,7 @@ BEGIN
   END IF;
   IF current_setting('server_version_num')::integer < 180000
      OR current_setting('server_version_num')::integer >= 190000 THEN
-    RAISE EXCEPTION 'geography identity-map fixture requires disposable PostgreSQL 16';
+    RAISE EXCEPTION 'geography identity-map fixture requires disposable PostgreSQL 18';
   END IF;
   IF (SELECT count(*) FROM expected_geography_identity) <> 100 THEN
     RAISE EXCEPTION 'identity map must contain exactly 100 non-root records';
