@@ -1,106 +1,15 @@
-name: Saltwater BP02 schema sync to production Neon
+name: DISABLED — legacy Saltwater BP02 Neon schema sync
+
+# Disabled on 2026-12-19. Saltwater permits one fresh global migration ledger,
+# not a separate BP02 ledger. This legacy workflow could write production on
+# push and expects a migration directory that is absent from main.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/domain-migrations/bp02/**"
-      - "scripts/migrate_bp02.py"
-      - ".github/workflows/neon-bp02-schema-sync.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: saltwater-neon-bp02-schema-sync
-  cancel-in-progress: false
-
 jobs:
-  apply-and-verify:
-    if: github.ref == 'refs/heads/main'
+  disabled:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install migration runner
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
-
-      - name: Refuse any Neon target other than Saltwater production
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import os
-          import psycopg
-
-          url = os.environ.get("DATABASE_URL", "")
-          if not url:
-              raise SystemExit("DATABASE_URL secret is missing.")
-          expected = ("neondb", "misty-breeze-20463094", "br-still-cloud-bdvaw8u4")
-          with psycopg.connect(url, autocommit=True) as conn:
-              actual = conn.execute("""
-                  SELECT current_database(),
-                         current_setting('neon.project_id', true),
-                         current_setting('neon.branch_id', true)
-              """).fetchone()
-          print(f"database={actual[0]}")
-          print(f"neon_project_id={actual[1]}")
-          print(f"neon_branch_id={actual[2]}")
-          if tuple(actual) != expected:
-              raise SystemExit(
-                  "Refusing migration: connection is not the exact Saltwater production database/branch."
-              )
-          PY
-
-      - name: Measure production database before BP02 migration
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
-          echo "database_bytes_before_bp02_migration=$before"
-          echo "database_mb_before_bp02_migration=$(awk "BEGIN {printf \"%.3f\", $before/1000000}")"
-
-      - name: Apply pending BP02 domain migrations
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python scripts/migrate_bp02.py --apply --expected-database neondb --allow-production
-
-      - name: Verify BP02 migration ledger and source checksums
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: python scripts/migrate_bp02.py --verify --expected-database neondb
-
-      - name: Verify the BP02 runtime identity bridge contents
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          identity_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_runtime.bp02_identity_map;")
-          echo "bp02_identity_map_rows=$identity_count"
-          test "$identity_count" = "4914"
-          resolver_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM (VALUES ('bp02:bp02_district:SW-D01'), ('bp02:bp02_address:SWA-0016C360DEB8F4C9')) AS v(location_ref) WHERE sw_runtime.resolve_bp02_location(location_ref) IS NOT NULL;")
-          echo "bp02_resolver_smoke_rows=$resolver_count"
-          test "$resolver_count" = "2"
-          before_bytes=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
-          echo "database_bytes_after_bp02_migration=$before_bytes"
-          echo "database_mb_after_bp02_migration=$(awk "BEGIN {printf \"%.3f\", $before_bytes/1000000}")"
-
-      - name: Report the resulting BP02 production migration ledger
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c \
-            "SELECT version, migration_name, checksum_sha256, applied_at FROM sw_geo.bp02_schema_migration ORDER BY version;"
+      - run: echo "Disabled pending approved fresh-start database architecture."
