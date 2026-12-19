@@ -231,6 +231,32 @@ class PostgresNameRegistry:
             raise RuntimeError("generator manifest registration returned no identifier")
         return int(row[0])
 
+    def preflight_generation_batch(
+        self, generation_batch_id: int, display_names: Iterable[str],
+    ) -> int:
+        """Persist and preflight the exact candidate list in the caller's transaction.
+
+        The SQL preflight binds the manifest and candidate rows to the current
+        transaction. The caller must reserve names using this batch ID before
+        committing; this adapter never commits or rolls back.
+        """
+        names = tuple(display_names)
+        if generation_batch_id <= 0:
+            raise ValueError("a positive generation batch ID is required")
+        if not names:
+            raise ValueError("cannot preflight an empty candidate list")
+        for display_name in names:
+            normalize_name(display_name)
+        with self._connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT sw_names.preflight_generation_batch(%s::bigint,%s::text[])",
+                (generation_batch_id, list(names)),
+            )
+            row = cursor.fetchone()
+        if not row:
+            raise RuntimeError("generation-batch preflight returned no candidate count")
+        return int(row[0])
+
     def add_alias(
         self, entity_type: str, entity_id: int, alias: str, *,
         source_ref: str, actor_ref: str, reason: str, effective_tick: int,
