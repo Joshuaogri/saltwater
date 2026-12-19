@@ -700,3 +700,44 @@ The guard requires `NEON_API_KEY` and `DATABASE_URL`; it does not print either s
 The provider metadata currently reports branch logical size `35,291,136` bytes (provider logical-size metric), while PostgreSQL `pg_database_size(neondb)` reports `10,903,552` bytes. These are different measurements and must never be substituted for each other. The latter is the required database-size baseline for migration sizing.
 
 FND-02 remains open until the fresh migration runner uses this guard before any DDL, and the disposable bootstrap/rollback/concurrency tests pass. No production write occurred.
+
+
+## 29. Fresh 0001 bootstrap implementation and disposable PostgreSQL 18.7 proof — 2026-12-19
+
+### Implemented on GitHub main
+
+- `db/migrations/0001_database_bootstrap.sql`: first fresh migration. It creates only the bootstrap security/ledger layer; it does not import people, geography, properties, gameplay or other world data.
+- `db/schema-manifests/0001.json`: versioned, explicit manifest for the `public` and `sw_core` schemas, five Saltwater group roles, their internal membership and the sole baseline extension `plpgsql`.
+- `scripts/fresh_migrate.py`: single global ledger runner, contiguous migration discovery, checksums and manifest hashes, advisory lock, atomic DDL+ledger insert, idempotent replay and fail-closed production target check.
+- `scripts/fresh_schema_fingerprint.py`: transactional PostgreSQL catalogue fingerprint. It runs on the same transaction/connection as uncommitted DDL, so the fingerprint and migration ledger entry are atomic. It covers database/schema ownership and ACLs, relations, columns, constraints, indexes, sequences, types, enums, routines, aggregates, triggers, policies, rules, collations, operators/opclasses/families, casts, text search, conversions, default privileges, role attributes/memberships, database role settings, publications, languages and event triggers.
+- `scripts/neon_target_guard.py`: exact Neon API project/branch/endpoint attestation, direct non-pooled host match, TLS requirement and independent PostgreSQL database/version check.
+- Unit tests in `tests/database/test_fresh_migrate.py`, `test_fresh_schema_fingerprint.py` and `test_neon_target_guard.py`.
+
+### Disposable proof
+
+GitHub Actions run `50502657534` completed successfully on PostgreSQL 18.7. The job log confirms:
+
+- 16 included unit tests passed.
+- 0001 applied atomically; schema fingerprint recorded as `3f2f4583d70d09a693998668e711a7d32a7d7c6577ec3fe15a5179282a9e900e`.
+- The 5,041-byte migration increased the disposable database from 7,935,679 to 8,132,287 bytes (196,608 bytes growth).
+- Read-only verification matched the ledger and live catalogue.
+- Idempotent replay left both database size and migration/operation row counts unchanged.
+- A deliberately failing 0002 test raised division-by-zero; its new table and ledger entry were both rolled back. The original single 0001 ledger row remained.
+
+The 16-test run did not yet include `tests.pkg001.test_naming_normalizer_vectors`; that suite has since been added to the manual disposable workflow and still requires its own successful execution.
+
+### Production safeguards
+
+The runner has two separate stages:
+1. `--preflight --through-version N` measures the exact pending migration bytes, current database bytes, target identity and plan SHA-256 without writes.
+2. Production `--apply` requires the exact reviewed plan SHA, exact database byte baseline and approval reference `APPROVED:<plan SHA-256>`. A changed database size, migration checksum, manifest or target invalidates that approval.
+
+The migration executor is a NOLOGIN, NOINHERIT CREATEROLE group role; it is distinct from player/NPC runtime roles. The core owner role owns the bootstrap schema. The schema verifier is SELECT-only. The game command/read-only roles have no access to the bootstrap schema. The migration and operation ledgers are protected by append-only update/delete/truncate triggers.
+
+The disposable workflow is manual-only after its one-shot proof run. Legacy migration workflows that rely on the removed two-ledger design, old proposals, secret-only target selection or unapproved production writes have been disabled. No Neon production schema, role, grant or data has been changed.
+
+### Remaining 0001 acceptance boundary
+
+The bootstrap SQL and runner are proven on disposable PostgreSQL 18.7, but not yet installed on production Neon. The provider API key required by the new target guard must be available to the future read-only/approved workflow. Production preflight must be run and reviewed before any apply. No production approval has been supplied.
+
+FND-02 is now implemented for the first fresh migration and has disposable proof; later migration concurrency, role-provisioning and clean-install tests remain required as the schema grows. FND-07 bootstrap roles are implemented and tested, while the complete owner/grant matrix for all domain schemas remains open. FND-08 fingerprint coverage is implemented for the current manifest and tested on PostgreSQL 18.7; the manifest must expand with each later migration.
