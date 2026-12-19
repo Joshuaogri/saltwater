@@ -58,30 +58,44 @@ def load_sources() -> tuple[dict, dict, bytes, bytes]:
     return candidates, allocation, candidate_bytes, property_bytes
 
 
-def stage_expected(conn, candidates: dict, allocation: dict) -> None:
+def prepare_session_temp_tables(conn) -> None:
+    """Create session-local staging before entering the read-only preflight transaction."""
     conn.execute("""
-        CREATE TEMP TABLE bp03_opening_expected(
-          allocation_ref text PRIMARY KEY,
-          candidate_ref text NOT NULL UNIQUE,
-          person_source_ref text NOT NULL UNIQUE,
-          given_name text NOT NULL,
-          middle_name text,
-          family_name text NOT NULL,
-          display_name text NOT NULL,
-          unit_id text NOT NULL UNIQUE,
-          property_id text NOT NULL,
-          building_id text NOT NULL,
-          premises_id text NOT NULL,
-          bp04_address_id text NOT NULL,
-          source_candidate_parcel_id text NOT NULL,
-          bp04_address_source_ref text NOT NULL,
-          bp02_address_source_id text NOT NULL,
-          bp02_parcel_source_id text NOT NULL,
-          neighbourhood_id text NOT NULL,
-          property_world_sha256 text NOT NULL,
-          allocation_manifest_sha256 text NOT NULL
-        ) ON COMMIT DROP
+      CREATE TEMP TABLE bp03_opening_expected(
+        allocation_ref text PRIMARY KEY,
+        candidate_ref text NOT NULL UNIQUE,
+        person_source_ref text NOT NULL UNIQUE,
+        given_name text NOT NULL,
+        middle_name text,
+        family_name text NOT NULL,
+        display_name text NOT NULL,
+        unit_id text NOT NULL UNIQUE,
+        property_id text NOT NULL,
+        building_id text NOT NULL,
+        premises_id text NOT NULL,
+        bp04_address_id text NOT NULL,
+        source_candidate_parcel_id text NOT NULL,
+        bp04_address_source_ref text NOT NULL,
+        bp02_address_source_id text NOT NULL,
+        bp02_parcel_source_id text NOT NULL,
+        neighbourhood_id text NOT NULL,
+        property_world_sha256 text NOT NULL,
+        allocation_manifest_sha256 text NOT NULL
+      )
     """)
+    conn.execute("""
+      CREATE TEMP TABLE bp03_candidate_name_stage(
+        display_name text NOT NULL,
+        normalized_key text NOT NULL
+      )
+    """)
+    conn.execute("""
+      CREATE INDEX bp03_candidate_name_stage_trgm_idx
+      ON bp03_candidate_name_stage USING gin(normalized_key sw_names.gin_trgm_ops)
+    """)
+
+
+def stage_expected(conn, candidates: dict, allocation: dict) -> None:
     candidates_by_ref = {r["candidate_ref"]: r for r in candidates["records"]}
     rows = []
     for a in allocation["records"]:
@@ -176,16 +190,6 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
     """Read-only SW-UNS conflict check using the same 0.90 fuzzy threshold as reservation guards."""
     names = [r["display_name"] for r in candidates["records"]]
     conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
-    conn.execute("""
-      CREATE TEMP TABLE bp03_candidate_name_stage(
-        display_name text NOT NULL,
-        normalized_key text NOT NULL
-      ) ON COMMIT DROP
-    """)
-    conn.execute("""
-      CREATE INDEX bp03_candidate_name_stage_trgm_idx
-      ON bp03_candidate_name_stage USING gin(normalized_key sw_names.gin_trgm_ops)
-    """)
     with conn.cursor() as cur:
         cur.executemany("""
           INSERT INTO bp03_candidate_name_stage(display_name,normalized_key)
@@ -361,6 +365,12 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     candidates, allocation, candidate_bytes, property_bytes = load_sources()
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
+        # PostgreSQL forbids CREATE TEMP TABLE after a transaction has been
+        # marked READ ONLY. Prepare session-local scratch tables first; their
+        # subsequent row writes are temporary-only and remain inside the
+        # guarded transaction.
+        prepare_session_temp_tables(conn)
+        conn.commit()
         with conn.transaction():
             # Preflight can use transaction-local TEMP tables while PostgreSQL blocks
             # writes to every non-temporary relation. Apply mode remains read/write and
