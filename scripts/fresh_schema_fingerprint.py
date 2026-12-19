@@ -26,7 +26,7 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
         manifest = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise FingerprintError(f"Cannot load schema manifest: {exc}") from exc
-    required = {"manifest_version", "schemas", "roles", "role_memberships", "extensions"}
+    required = {"manifest_version", "migration_version", "schemas", "roles", "role_memberships", "extensions"}
     if not isinstance(manifest, dict) or not required.issubset(manifest):
         raise FingerprintError("Schema manifest is missing required fields")
     if manifest["manifest_version"] != 1:
