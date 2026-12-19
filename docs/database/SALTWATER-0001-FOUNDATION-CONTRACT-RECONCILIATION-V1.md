@@ -306,3 +306,31 @@ The source and acceptance establish that the security schema, tables, functions,
 Preserve the existing BP42 principal/session/grant/audit model; do not replace it with generic PostgreSQL role checks or treat sw_game_command as a human principal. Before DDL, prepare a per-schema object privilege matrix with separate migration-owner, runtime-command, runtime-readonly, application login, service, audit-review and isolated-test identities. Runtime roles must not own schemas, alter migrations, create objects, grant privileges, read raw secrets, enumerate policy catalogues or mutate audit history. The migration identity must not be used by runtime application connections.
 
 The exact owner/migration/runtime role bootstrap and complete object grants remain unproven. FND-07 stays open. No credentials, database roles, grants or production objects were created or changed.
+
+
+## 16. FND-08 existing schema fingerprint and read-only workflow audit
+
+The existing scripts/migrate.py fingerprint implementation and .github/workflows/neon-migration-ledger-readonly.yml were inspected directly.
+
+### Existing fingerprint coverage
+
+The current global fingerprint enumerates nine catalogue groups for schemas whose names begin sw_: schemas, relations, columns, constraints, indexes, routines, triggers and policies (eight named groups; the query list contains the eight groups shown in source). It captures schema ACL text, relation kind/RLS flags/ACL/view definitions, column type/nullability/default/identity/generated attributes, constraint definitions, index definitions, routine identity arguments/kind/ACL/function definitions, trigger definitions/enabled state, and row-security policy expressions.
+
+However, this is explicitly a historical global-runner fingerprint, not a complete fresh-database fingerprint:
+- It excludes the entire sw_geo schema.
+- It excludes selected BP02 objects in sw_runtime and selected BP02/name-integration routines and triggers.
+- It does not inventory PostgreSQL types/enums/domains/composites, extension membership/version, sequences as independent state (sequence relations are named but sequence values/ownership semantics are not represented), collations, operator classes, text-search objects, publications/subscriptions, default privileges, role attributes/memberships, database-level settings, or ownership as a first-class independent catalogue.
+- Its schema scope is inferred from the sw_ prefix rather than an explicit approved schema manifest, so unexpected or missing owner schemas are not fully governed by a fixed expected list.
+- The legacy global runner reads sw_ops.schema_migration and the separate BP02 runner maintains another ledger, so the fingerprint cannot prove a unified migration history.
+
+The current fingerprint is useful historical code to learn from, but its exclusions and catalogue coverage must not be copied into the fresh design.
+
+### Existing read-only workflow limitation
+
+The existing manually dispatched neon-migration-ledger-readonly workflow invokes the legacy global and BP02 ledgers and reads DATABASE_URL from a GitHub secret. It does not independently attest the connected Neon project ID, branch ID and database name against the only permitted Saltwater target before reporting success. It is therefore not a compliant fresh-schema parity detector, despite being read-only. It must remain non-authoritative until replaced with a single-ledger, exact-target, fresh-fingerprint verifier.
+
+### FND-08 disposition
+
+The fresh verifier must compare a deterministic explicit allowlist of approved schemas and a complete object catalogue against the exact source-controlled desired schema and the single migration ledger. It must report missing, extra and changed objects by category; verify owners, grants, RLS, default privileges and security-definer routine properties; detect unapproved extensions and schema creation; and include the exact Neon project/branch/database identity in its read-only report. It must never apply DDL, create a ledger, repair drift or write an audit row during parity detection.
+
+A schema fingerprint is a comparison artifact, not a substitute for migration checksums or semantic acceptance. A matching fingerprint cannot prove gameplay behaviour, data correctness or domain acceptance. FND-08 remains open until the exact fresh object manifest, canonical serialization and disposable PostgreSQL drift tests are specified. No production query beyond the already authorised read-only inspection, no migration, and no workflow run occurred during this audit.
