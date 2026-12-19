@@ -41,7 +41,7 @@ The following currently inspected test files contain 83 test functions in total 
 - `test_bp12_authorised_location_history.py`: requires separate extraction
 - `test_bp12_incident_created_handler.py`: requires separate extraction
 
-The exact test function names are retained in the source files; do not create artificial BP12-AT IDs.
+Two additional BP12 test files (location-history and incident-created-handler) were identified but not counted in this selected total. The exact test function names are retained in the source files; do not create artificial BP12-AT IDs.
 
 ### 2.3 Database boundary correction
 
