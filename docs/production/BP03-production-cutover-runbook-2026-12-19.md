@@ -148,3 +148,11 @@ The final cap-corrected disposable workflow passed on run **50414155060** after 
 - Initial disposable database growth: **58.581 MB** (9.060 MB to 67.641 MB). This is a measured disposable-run result, not a guaranteed production upload size.
 
 The production cutover remains unexecuted until the baseline artifact, complete live-upgrade rehearsal, backup, maintenance window and explicit approvals are in place.
+
+## Read-only production catalog snapshot — 2026-12-19
+
+A structured catalog snapshot was captured from production branch `br-small-frog-bdu9xqr9` in database `neondb` and committed as `docs/bp03/production-catalog-inventory-2026-12-19.json` (commit `12b3b9c95c2909f35ddd33be43e4cf001901ca9e`). It records the 11 non-system schemas, relation identifiers/kinds, 120 user-schema function signatures/languages, and all 64 non-internal trigger identifiers. The capture is metadata only; it contains no table rows, credentials, or connection strings.
+
+The exact catalog counts from the same capture are 75 tables, 9 views, 19 sequences, 120 functions, 64 non-internal triggers, 1,024 constraints, and 169 indexes. These replace the earlier rough inventory figures of 1,218 constraints and 399 indexes, which were not reproducible from the catalog-count query and must not be used as authoritative totals. The snapshot is a point-in-time inventory, not a migration provenance record: matching current objects to migration files still requires replay/schema comparison and historical evidence.
+
+The next reconciliation pass must compare this complete object inventory and the private schema-only dump against the ordered migration source, recording each migration as evidenced-applied, evidenced-not-applied, superseded/altered, baseline-origin, or unresolved. No migration ledger entries are to be fabricated.
