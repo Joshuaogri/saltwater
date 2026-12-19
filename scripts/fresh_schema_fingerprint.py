@@ -149,7 +149,17 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             f"found {actual_extensions!r}"
         )
 
+    extension_membership = _rows(conn, """
+        SELECT e.extname,pg_describe_object(d.classid,d.objid,d.objsubid),d.deptype
+        FROM pg_depend d
+        JOIN pg_extension e
+          ON d.refclassid='pg_extension'::regclass AND d.refobjid=e.oid
+        WHERE d.deptype='e'
+        ORDER BY e.extname,2
+    """)
+
     catalogue = {
+        "extension_membership": extension_membership,
         "database": _rows(conn, """
             SELECT d.datname,pg_get_userbyid(d.datdba),d.encoding,
                    d.datlocale,d.datlocprovider,d.daticurules,
@@ -380,6 +390,33 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             JOIN pg_am am ON am.oid=f.opfmethod
             WHERE n.nspname=ANY(%s)
             ORDER BY n.nspname,f.opfname
+        """, (schemas,)),
+        "operator_family_operators": _rows(conn, """
+            SELECT n.nspname,f.opfname,am.amname,
+                   amop.amoplefttype::regtype::text,amop.amoprighttype::regtype::text,
+                   amop.amopstrategy,amop.amoppurpose,amop.amopopr::regoperator::text,
+                   COALESCE(sort_family.opfname,'')
+            FROM pg_amop amop
+            JOIN pg_opfamily f ON f.oid=amop.amopfamily
+            JOIN pg_namespace n ON n.oid=f.opfnamespace
+            JOIN pg_am am ON am.oid=amop.amopmethod
+            LEFT JOIN pg_opfamily sort_family ON sort_family.oid=amop.amopsortfamily
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,f.opfname,amop.amopstrategy,
+                     amop.amoplefttype,amop.amoprighttype
+        """, (schemas,)),
+        "operator_family_procedures": _rows(conn, """
+            SELECT n.nspname,f.opfname,am.amname,
+                   amproc.amproclefttype::regtype::text,
+                   amproc.amprocrighttype::regtype::text,
+                   amproc.amprocnum,amproc.amproc::regproc::text
+            FROM pg_amproc amproc
+            JOIN pg_opfamily f ON f.oid=amproc.amprocfamily
+            JOIN pg_namespace n ON n.oid=f.opfnamespace
+            JOIN pg_am am ON am.oid=f.opfmethod
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,f.opfname,amproc.amprocnum,
+                     amproc.amproclefttype,amproc.amprocrighttype
         """, (schemas,)),
         "operators": _rows(conn, """
             SELECT n.nspname,o.oprname,o.oprkind,
