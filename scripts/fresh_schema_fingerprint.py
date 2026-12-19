@@ -16,7 +16,7 @@ import psycopg
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "db/schema_manifest.json"
+DEFAULT_MANIFEST = ROOT / "db/schema-manifests/0001.json"
 HEADER_LINES = (
     re.compile(r"^-- Dumped from database version:.*$"),
     re.compile(r"^-- Dumped by pg_dump version:.*$"),
