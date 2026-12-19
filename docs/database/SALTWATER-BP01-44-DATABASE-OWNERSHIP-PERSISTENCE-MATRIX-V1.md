@@ -175,3 +175,8 @@ The next runtime/test source review found that BP21 explicitly describes itself 
 ### Persistence adapter verification note — BP25–BP28
 
 Static review of the current BP25–BP28 runtime modules found no persistence/store adapter for BP25; BP26 explicitly declares no persistence; BP27 declares no I/O or persistence; and BP28 declares no I/O or persistence. Their inspected owning tests exercise domain transitions and interfaces but do not prove BP38-backed save/restore. This leaves BP25-AT-10, BP26-AT-12, BP27-AT-10 and BP28-AT-09 recovery requirements unproven by the inspected adapters/tests. Connect existing records to the canonical BP38 persistence interface and test continuity across recovery; do not introduce a second store. See traceability register §3. This is not yet a repository-wide proof that no caller persists these records.
+
+
+### Persistence adapter verification note — BP29–BP32
+
+Static review found BP29 and BP30 explicitly declare no I/O or persistence; BP31 declares no I/O; BP32 declares no I/O. Their inspected runtime modules have no BP38-backed save/restore adapter or independent-store recovery test. This leaves BP29-AT-09, BP30-AT-10, BP31-AT-10 and BP32-AT-10 unproven by the inspected adapters/tests. Some legacy/SQL acceptance scripts exist and need schema/runner/evidence reconciliation; their existence does not prove current runtime persistence or live production schema. See traceability register §4.
