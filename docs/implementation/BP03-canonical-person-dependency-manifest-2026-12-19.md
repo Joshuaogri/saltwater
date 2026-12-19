@@ -168,7 +168,7 @@ GitHub Actions run **50413137307** completed successfully on the working branch.
 - MCP worker TypeScript type-check and regression tests.
 - Ten affected BP02/BP04/BP05/BP11/BP18/BP36/BP41/NPC dispatch/staffing/runtime-kernel test modules.
 
-Run: https://github.com/Joshuaogri/saltwater/actions/runs/50413137307
+Run: https://github.com/Joshuaogri/saltwater/actions/runs/50414505521 (latest complete regression run; includes the corrected hard-cap audit fields and expanded read-only catalog SQL guard). Earlier run 50413137307 also passed.
 
 This closes the previously unverified roster-reader test item. It does not close the production migration-baseline blocker.
 
