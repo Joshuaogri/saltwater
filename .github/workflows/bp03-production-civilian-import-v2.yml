@@ -1,0 +1,144 @@
+name: BP03 guarded production civilian import
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_civilian_only:
+        description: Confirm exactly 9,000 BP03 civilians and BP04 residences; no police identities
+        required: true
+        type: boolean
+        default: false
+      expected_database_bytes:
+        description: Exact production database byte baseline from reviewed preflight
+        required: true
+        type: string
+        default: "8298496"
+      expected_allocation_manifest_sha256:
+        description: Exact BP03 allocation manifest SHA-256 from reviewed preflight
+        required: true
+        type: string
+        default: "22fe2c5a90d87f831ce75f04ac196c6c5fdb03e475c9da12fa86a526cd7506f1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-production-civilian-import-v2
+  cancel-in-progress: false
+
+jobs:
+  import-civilians:
+    if: inputs.confirm_civilian_only == true
+    name: Import exactly 9,000 BP03 civilians into production Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      EXPECTED_ALLOCATION_MANIFEST_SHA256: ${{ inputs.expected_allocation_manifest_sha256 }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install importer dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+
+      - name: Require dedicated production importer credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::error::Missing SALTWATER_NEON_BP03_IMPORT_URL repository secret."
+            exit 1
+          fi
+          if [[ "${EXPECTED_DATABASE_BYTES}" != "8298496" ]]; then
+            echo "::error::Production byte baseline differs from reviewed preflight. Stop and rerun read-only preflight."
+            exit 1
+          fi
+          if [[ "${EXPECTED_ALLOCATION_MANIFEST_SHA256}" != "22fe2c5a90d87f831ce75f04ac196c6c5fdb03e475c9da12fa86a526cd7506f1" ]]; then
+            echo "::error::Allocation manifest differs from reviewed BP03 source. Stop and rerun read-only preflight."
+            exit 1
+          fi
+
+      - name: Run production read-only preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m runtime.bp03_resident_importer --expected-database neondb | tee bp03-production-civilian-preflight.json
+
+      - name: Enforce reviewed plan and database baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys
+          with open("bp03-production-civilian-preflight.json", encoding="utf-8") as f:
+              report = json.load(f)
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          expected_manifest = os.environ["EXPECTED_ALLOCATION_MANIFEST_SHA256"]
+          checks = {
+              "status": report.get("status") == "PREFLIGHT_PASS_NO_CANONICAL_WRITES",
+              "target": report.get("database") == "neondb"
+                  and report.get("neon_project_id") == "misty-breeze-20463094"
+                  and report.get("neon_branch_id") == "br-still-cloud-bdvaw8u4",
+              "population_empty": report.get("population_before") == 0,
+              "runtime_tick_zero": report.get("runtime_tick_preserved") == 0,
+              "candidate_count": report.get("source_candidate_count") == 9000,
+              "allocation_count": report.get("crosswalk", {}).get("allocation_rows_crosschecked") == 9000,
+              "bp02_approved": report.get("crosswalk", {}).get("bp02_production_seed_approved") is True,
+              "manifest": report.get("allocation_manifest_sha256") == expected_manifest,
+              "database_bytes": report.get("persistent_database_size_before_bytes") == expected_bytes,
+              "name_conflicts_zero": all(report.get("name_preflight", {}).get(k) == 0 for k in (
+                  "duplicate_normalized_name_groups",
+                  "exact_existing_name_conflicts",
+                  "fuzzy_existing_name_conflicts",
+                  "internal_fuzzy_name_conflicts",
+              )),
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("Guard failed; production import was not started.")
+          PY
+
+      - name: Atomically import exactly 9,000 civilians and BP04 residences
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m runtime.bp03_resident_importer --expected-database neondb --apply --allow-production --confirm-production-import | tee bp03-production-civilian-import.json
+
+      - name: Record scope and result
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP03 production civilian import"
+            echo
+            echo "- Scope: exactly 9,000 civilian identities, SW-UNS reservations, population states and current permanent BP04 residences."
+            echo "- Production target: Saltwater / neondb / br-still-cloud-bdvaw8u4."
+            echo "- The separate 500-person police identity seed was not invoked."
+            echo "- No Vercel or Render operations."
+            echo
+            if [[ -f bp03-production-civilian-import.json ]]; then
+              echo "Importer result:"
+              cat bp03-production-civilian-import.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload production import evidence
+        if: always() && hashFiles('bp03-production-civilian-preflight.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp03-production-civilian-import-evidence
+          path: |
+            bp03-production-civilian-preflight.json
+            bp03-production-civilian-import.json
+          if-no-files-found: ignore
+          retention-days: 30
