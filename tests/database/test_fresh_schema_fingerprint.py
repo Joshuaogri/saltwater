@@ -26,6 +26,10 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         )
         self.assertEqual(manifest["extensions"], ["plpgsql"])
         self.assertEqual(manifest["pg_catalog_collations"], ["und-x-icu"])
+        self.assertTrue(all(
+            role["replication"] is False and role["bypassrls"] is False
+            for role in manifest["roles"].values()
+        ))
 
     def test_rejects_unsorted_or_duplicate_schema_allowlist(self):
         value = {
