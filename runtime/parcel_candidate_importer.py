@@ -68,8 +68,8 @@ def import_candidates(conn, data, manifest_sha):
         with conn.cursor() as cur:
             cur.execute("SELECT current_setting('server_version_num')::int")
             version = cur.fetchone()[0]
-            if not 160000 <= version < 170000:
-                raise RuntimeError("BP04-03 importer requires PostgreSQL 16")
+            if not 180000 <= version < 190000:
+                raise RuntimeError("BP04-03 importer requires PostgreSQL 18")
             cur.execute("SELECT pg_database_size(current_database())")
             before_bytes = cur.fetchone()[0]
 
