@@ -122,6 +122,9 @@ The physical schema order must respect the active domain ownership matrix and fo
 - Multiple active specifications explicitly say their compact implementation is in-session only, no Neon write was made, or no owner-specific schema is yet defined. These are genuine persistence gaps, not missing code imports.
 - BP03/BP04 disabled SW-UNS contracts are authoritative direct indicators of missing owner schemas. Do not mark those entity types connected until their owner tables and identity constraints exist.
 
+- `docs/implementation/BP03-production-migration-baseline-reconciliation-2026-12-17.md` and older BP03 deployment-readiness records describe the separate historical `saltwater-game-runtime` branch and a 0040–0056 migration chain. They are not the current production branch or current `main` migration sequence. The current production branch is `br-still-cloud-bdvaw8u4`; its verified ledger is 0001–0004 only. Do not replay or copy the old 0040–0056 sequence into this fresh baseline.
+- The current tree has no `db/proposals/` directory. BP03 SQL acceptance files and importer code call `sw_people.*` routines, but the actual owner DDL/routines are absent from the current migration tree. Historical proposal references and old disposable-run results are useful requirements/evidence only; they are not current production schema.
+
 ## 6. Safety, change and production rules
 
 This audit was read-only. No production data, schema, roles, grants, migration ledger, import or seed was changed. No Neon branch was created. No Vercel build/deployment or Render operation was performed.
