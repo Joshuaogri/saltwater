@@ -266,3 +266,43 @@ The existing focused integration suite `tests/pkg001/test_bp38_postgres_integrat
 **The durable BP38 adapter is already implemented and must be preserved.** FND-06 is narrowed from “does a durable adapter exist?” to “reconcile the existing BP38 physical schema contract and its migration provenance into the fresh 0001+ migration sequence.” The exact current schema DDL and authoritative fresh migration file are not present in the current `main` migration tree, and production Neon has no user schema objects. Do not copy historical proposal files into the fresh migration baseline or replace the adapter. Extract the exact table, view, constraint, trigger, index and function contract from surviving source/tests/blueprint, then author a new fresh migration only after dependencies and BP42 grants are resolved.
 
 BP39 remains the separate owner of checkpoint/recovery execution. Its existing adapter and acceptance SQL consume the BP38/runtime schema; they do not make BP38 a second recovery authority. No Neon write or workflow run occurred during this correction.
+
+
+## 15. FND-07 BP42 security-owner and initial-grant follow-up
+
+The active BP42 specification, runtime/security.py, runtime/postgres_security.py, focused PostgreSQL tests and tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql were inspected.
+
+### Durable identity/session/policy contract already present in source
+
+The PostgreSQL security adapters depend on the BP42-owned sw_auth namespace and the following durable records/readers:
+
+- sw_auth.principal: stable principal UUID, issuer, subject and principal kind;
+- sw_auth.session: session/principal binding, credential digest, issue/expiry, status, policy version and revocation;
+- sw_auth.principal_role: role assignment and revocation;
+- sw_auth.policy_version: immutable historical policy versions with an active-version selector;
+- sw_auth.permission_grant: scoped action/resource/purpose/effect grants, attached to principal, role or principal kind, with validity/revocation;
+- sw_auth.audit: durable authorization/security audit records;
+- sw_auth.matching_permission_grants(session, action, resource, purpose, effective_time): database-side grant resolver constrained to the verified session.
+
+The Python AuthorizationService separates authentication/session verification, permission decision, and audit append. PostgresSessionVerifier, PostgresGrantProvider and PostgresAuditSink consume the durable schema. A separate PostgresAuditReader requires its own explicit audit-review permission and returns bounded metadata; inability to authorize or audit the review fails closed.
+
+The focused disposable PostgreSQL tests cover session/principal binding, active policy version, role and principal grants, explicit deny precedence, expiry/revocation, durable append-only audit, policy replacement without rewriting historical audit, audit-reader separation, and composition of the player command gateway. The BP42 SQL acceptance also explicitly rejects direct permission-grant enumeration by ordinary game roles.
+
+### Runtime database role boundary
+
+Existing SQL acceptance names sw_game_command and sw_game_readonly as runtime database roles. These are not human/persona principals; they are constrained database execution roles. The acceptance expects them not to have direct SELECT on protected permission-grant catalogues or recovery artifacts, and not to execute protected administrative/recovery functions. Runtime domain services must use approved, narrowly scoped functions/readers and BP42 checks rather than broad table grants.
+
+The source and acceptance establish that the security schema, tables, functions, and least-privilege runtime grants are part of the required physical contract. They do not provide a complete fresh-install bootstrap specification for:
+- schema/table owner roles and their NOLOGIN/inheritance attributes;
+- a distinct migration executor identity and its membership/assumption path;
+- runtime login principals and secret delivery (not to be created in DDL);
+- default privileges for future BP schemas/tables/functions;
+- exact grants/revokes for every BP42 object and every domain-owner schema;
+- the controlled mechanism for SECURITY DEFINER functions, fixed search paths and ownership;
+- how the migration ledger is readable to parity checks but immutable to runtime roles.
+
+### FND-07 disposition
+
+Preserve the existing BP42 principal/session/grant/audit model; do not replace it with generic PostgreSQL role checks or treat sw_game_command as a human principal. Before DDL, prepare a per-schema object privilege matrix with separate migration-owner, runtime-command, runtime-readonly, application login, service, audit-review and isolated-test identities. Runtime roles must not own schemas, alter migrations, create objects, grant privileges, read raw secrets, enumerate policy catalogues or mutate audit history. The migration identity must not be used by runtime application connections.
+
+The exact owner/migration/runtime role bootstrap and complete object grants remain unproven. FND-07 stays open. No credentials, database roles, grants or production objects were created or changed.
