@@ -78,8 +78,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0004_bp02_geography.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test <<'SQL'
           SET ROLE sw_geo_owner;
-          \\i db/domain-migrations/bp02/0001_source_archive.sql
-          \\i db/domain-migrations/bp02/0002_operational_geography.sql
+          \i db/domain-migrations/bp02/0001_source_archive.sql
+          \i db/domain-migrations/bp02/0002_operational_geography.sql
           RESET ROLE;
           SQL
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0005_bp38_canonical_record_store.sql
