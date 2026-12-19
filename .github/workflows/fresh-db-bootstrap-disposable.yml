@@ -51,11 +51,16 @@ jobs:
             tests.database.test_neon_target_guard \
             tests.pkg001.test_naming_normalizer_vectors
 
-      - name: Apply fresh 0001 to disposable PostgreSQL 18
+      - name: Preflight exact 0001–0002 plan without writes
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --disposable --preflight --through-version 2
+
+      - name: Apply fresh 0001–0002 to disposable PostgreSQL 18
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
-            --disposable --apply --through-version 1 \
+            --disposable --apply --through-version 2 \
             --approval-reference DISPOSABLE_VALIDATION
 
       - name: Verify clean install, role boundaries and append-only ledgers
@@ -65,10 +70,10 @@ jobs:
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $acceptance$
           BEGIN
-            IF (SELECT count(*) FROM sw_core.schema_migration) <> 1 THEN
+            IF (SELECT count(*) FROM sw_core.schema_migration) <> 2 THEN
               RAISE EXCEPTION 'expected exactly one fresh migration ledger row';
             END IF;
-            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 1 THEN
+            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 2 THEN
               RAISE EXCEPTION 'expected exactly one successful migration operation record';
             END IF;
             IF has_schema_privilege('sw_game_command','sw_core','USAGE')
@@ -117,10 +122,10 @@ jobs:
         run: |
           set -euo pipefail
           before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          python scripts/fresh_migrate.py --disposable --apply --through-version 1 --approval-reference DISPOSABLE_IDEMPOTENCY
+          python scripts/fresh_migrate.py --disposable --apply --through-version 2 --approval-reference DISPOSABLE_IDEMPOTENCY
           after=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "1"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "1"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "2"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "2"
           echo "database_bytes_before_idempotent_replay=$before"
           echo "database_bytes_after_idempotent_replay=$after"
           test "$before" = "$after"
