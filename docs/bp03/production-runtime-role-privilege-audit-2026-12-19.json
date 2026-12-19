@@ -1,0 +1,91 @@
+{
+  "captured_at": "2026-12-19",
+  "target": {
+    "project_id": "misty-breeze-20463094",
+    "branch_id": "br-small-frog-bdu9xqr9",
+    "database": "neondb"
+  },
+  "method": "Read-only has_*_privilege and pg_roles/pg_auth_members queries. Counts cover ordinary/partitioned tables and views in sw_core, sw_runtime, sw_geo, sw_people, sw_bp03, sw_police, sw_names, sw_ops; function counts cover functions in the same schemas.",
+  "role_attributes": [
+    {
+      "role": "saltwater_runtime_app",
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false
+    },
+    {
+      "role": "sw_game_command",
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false
+    },
+    {
+      "role": "sw_game_readonly",
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false
+    }
+  ],
+  "aggregate_privileges": [
+    {
+      "role": "saltwater_runtime_app",
+      "select_relations": 67,
+      "insert_relations": 66,
+      "update_relations": 66,
+      "delete_relations": 66,
+      "executable_functions": 47,
+      "total_functions": 108
+    },
+    {
+      "role": "sw_game_command",
+      "select_relations": 6,
+      "insert_relations": 0,
+      "update_relations": 0,
+      "delete_relations": 0,
+      "executable_functions": 67,
+      "total_functions": 108
+    },
+    {
+      "role": "sw_game_readonly",
+      "select_relations": 53,
+      "insert_relations": 0,
+      "update_relations": 0,
+      "delete_relations": 0,
+      "executable_functions": 43,
+      "total_functions": 108
+    }
+  ],
+  "membership_edges": [
+    {
+      "member_role": "neondb_owner",
+      "granted_role": "sw_game_command",
+      "admin_option": true
+    },
+    {
+      "member_role": "neondb_owner",
+      "granted_role": "sw_game_readonly",
+      "admin_option": true
+    }
+  ],
+  "focused_checks": [
+    {
+      "object": "sw_people.person_movement_event",
+      "runtime_select": true,
+      "runtime_insert": false,
+      "runtime_update": false,
+      "runtime_delete": false
+    },
+    {
+      "object": "sw_people.record_person_movement(integer,text,text,text,text,numeric,bigint,text,text,text)",
+      "runtime_execute": true
+    }
+  ],
+  "interpretation": "The narrow access contract described in migration 0116 is present for the legacy movement ledger. The runtime role also has broad DML privileges on many other relations; this capture does not establish whether each grant is intended. The sw_game_command and sw_game_readonly roles have no direct table DML in the inspected schemas. Compare all grants to a reviewed role/object allowlist before production cutover.",
+  "production_changed": false
+}
