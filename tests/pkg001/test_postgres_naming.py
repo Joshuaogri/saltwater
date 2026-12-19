@@ -202,6 +202,28 @@ class PostgresNamingAdapterTests(unittest.TestCase):
         self.assertEqual(self.connection.value.params[5], bytes.fromhex(digest))
         self.assertEqual(self.connection.value.params[2], 1)
 
+    def test_generation_batch_preflight_uses_transaction_bound_database_function(self):
+        self.connection.value.one = (2,)
+        count = self.registry.preflight_generation_batch(
+            8, ("Amara Nneka Okafor", "Kelechi Mira Mensah")
+        )
+        self.assertEqual(count, 2)
+        self.assertIn("sw_names.preflight_generation_batch", self.connection.value.query)
+        self.assertIn("%s::text[]", self.connection.value.query)
+        self.assertEqual(
+            self.connection.value.params,
+            (8, ["Amara Nneka Okafor", "Kelechi Mira Mensah"]),
+        )
+        self.assertEqual(self.connection.commits, 0)
+        self.assertEqual(self.connection.rollbacks, 0)
+
+    def test_generation_batch_preflight_rejects_empty_or_invalid_candidates_before_database_call(self):
+        with self.assertRaises(ValueError):
+            self.registry.preflight_generation_batch(8, ())
+        with self.assertRaises(ValueError):
+            self.registry.preflight_generation_batch(8, ("   ",))
+        self.assertIsNone(self.connection.value.query)
+
     def test_alias_and_retirement_use_controlled_database_functions(self):
         alias_id = self.registry.add_alias(
             "PERSON", 12, "Nneka", source_ref="fixture", actor_ref="test",
