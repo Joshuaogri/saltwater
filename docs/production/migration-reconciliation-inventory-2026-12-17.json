@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_for": "Saltwater production reconciliation, 2026-12-17",
+  "generated_for": "Saltwater saltwater-game-runtime branch reconciliation, 2026-12-17",
   "repository": "Joshuaogri/saltwater",
   "branch": "main",
   "migration_directory": "db/migrations",
   "assessment_mode": "read_only",
-  "important": "Status is limited to sampled production evidence in the linked audit report. It is not a complete semantic migration audit. Never infer migration application from object presence; never synthesize ledger rows or replay unverified migrations.",
+  "important": "This sampled inventory pertains to Neon branch saltwater-game-runtime (br-small-frog-bdu9xqr9), not the production branch (br-still-cloud-bdvaw8u4). Status is limited to sampled evidence and is not a complete semantic migration audit. For the current production branch, see docs/production/PRODUCTION_MIGRATION_RECONCILIATION_2026-12-19.md. Never infer migration application from object presence; never synthesize ledger rows or replay unverified migrations.",
   "migrations": [
     {
       "version": 1,
@@ -980,5 +980,7 @@
         "!sw_people.maintain_population_counter"
       ]
     }
-  ]
+  ],
+  "branch_name": "saltwater-game-runtime",
+  "branch_id": "br-small-frog-bdu9xqr9"
 }
