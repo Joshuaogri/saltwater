@@ -182,3 +182,108 @@ Therefore:
 ## 8. Production and change status
 
 This review is documentation-only. No Neon SQL was executed for this review and no database state was changed. No production migration, seed, import, branch operation, plan upgrade, Vercel build/deployment or Render operation was performed.
+
+
+---
+
+## 9. Second review pass — BP13–BP34 and original 52-division crosswalk
+
+**Review date:** 2026-12-19  
+**Reviewed against:** current `main` versions of BP13–BP34 specifications, BP17–BP44 streamlined acceptance catalogue, BP15/BP16/BP17 detailed specifications, the 52-division source JSON, and the complete 52→44 crosswalk.
+
+### 9.1 Review coverage and interpretation
+
+The original BP13–BP34 specifications have now been inspected, including the detailed BP15, BP16 and BP17 specifications and the compact implementation specifications for BP18–BP34. The original 52-division crosswalk has also been inspected across S01–S52, together with X01–X10, C01–C09, P01–P10 and M01–M09.
+
+The crosswalk records 168 source requirement IDs and 60 source test IDs (228 total) mapped to one or more BP destinations. That is **mapping coverage**, not proof that every requirement has been incorporated into the target specifications, assigned a single accountable owner, implemented, or verified. The crosswalk's own audit checklist still leaves several semantic controls unchecked, including incorporation into target specifications, primary ownership/interface resolution, and conflict review. Its top-level statement that all target specifications have been semantically reviewed at draft level must not be treated as closure of those unchecked controls.
+
+The source JSON still identifies itself as `DRAFT_FOR_USER_REVIEW`. Its original wording remains the preserved source; the active 44-BP structure and its approval authority come from the master blueprint and SW-CANON-003. Do not silently promote the source JSON's draft metadata to approval.
+
+### 9.2 Domain requirements that Architecture v1 does not model adequately
+
+Architecture v1 is a useful high-level schema map, but its table list is not a complete lossless entity catalogue. The following are concrete omissions or underspecified contracts found by comparing it with the active specifications:
+
+| BP | Required durable domain concepts to resolve in Architecture v2 | V1 issue |
+|---|---|---|
+| BP13 | Versioned native offence taxonomy, 29 crime categories, 8 non-crime categories, 196 selectable families, classification decisions and append-only reclassification lineage | V1 lists only `offence_definition`; it does not distinguish catalogue versioning and classification decision history. |
+| BP14 | Occurrence identity, archetype/source version, fixed concealed truth, contextual/time-gated facts, alternative explanations and strict player/NPC knowledge projections | V1 names occurrence/truth but does not catalogue the time-gated contextual and source-bounded knowledge records or their transaction/security boundary. |
+| BP15 | Case master/lifecycle, occurrence links, parties, case events, assignment and administrative snapshots, reviews, referrals, handovers and closure controls | V1 lists a thin case set; it omits multiple already-implemented administrative and owner-handoff records. |
+| BP16 | Investigations, workstreams, leads, hypotheses/alternatives, tasks, requests, dispatch/progression, decisions, review, handover and typed BP17–BP27 owner-record references | V1 has no BP16 table group and does not describe the existing typed specialist owner-record persistence contracts. |
+| BP17 | Case participants, role episodes, restricted contact points/preferences, availability, needs, risk/safeguarding, referrals/support episodes, liaison and correction history | V1 reduces this to victim/witness records; this is insufficient for the explicit 12-criterion catalogue and detailed specification. |
+| BP18 | Case-specific POI/suspect/offender roles, involvement and allegation links, identity associations, role decisions, alternative/disputed assertions and source-version links | V1 reduces this to suspect records and does not preserve the specified independent role and confidence dimensions. |
+| BP19 | Interview sessions, participants/roles, ordered turns, notices, derivative/translation records, disputes and source-turn lineage | V1 lists interview/event only; the specification requires transcript/derivative lineage and append-only corrections. |
+| BP20 | Operation lifecycle, fictional authority/scope, registered source and availability, observation records with effective periods/limitations, links and summaries | V1 lists only surveillance operation. |
+| BP21 | Intelligence reports, separate source-reliability and information-credibility evaluations, source links, analytical products/alternatives, dissemination and supersession/withdrawal history | V1 lists only intelligence record. |
+| BP22 | Scene lifecycle, access events, search areas/progress, notes, recovery requests and source references | V1 lists scene/access only; search coverage and recovery handoff are not explicit. |
+| BP23 | Exhibit registration/intake, custodian and location, transfer dispatch/accept/reject, condition, packaging/seal, forensic submission/return and quarantine history | V1 lists exhibit/custody event only; the acknowledged-transfer state machine and other custody facts are not explicit. |
+| BP24 | Examination request, assignment, method, findings by type, limitations, quality review, report and addenda | V1 lists request/result but omits the distinct finding/review/report/addendum lifecycle. |
+| BP25 | Separate arrest consideration/decision/execution, warrant draft/issue/refusal/variation/expiry, search authority/execution and BP23 seizure references | V1 lists warrant/arrest only; independent actions and outcomes are not enumerated. |
+| BP26 | Custody episode/intake, receiving acknowledgement, facility/cell reference, welfare/contact events, transfer pending/accept/reject and release authority | V1 lists episode/event only; transfer acknowledgement and facility placement contracts are absent. |
+| BP27 | Legal referral, NPC review outcome, charge reference, disclosure links to exact source versions, court filing and filing acknowledgement | V1 lists referral only and omits the distinct charge/disclosure/filing states. |
+| BP28 | Proceeding, hearing, source-material treatment, verdict, court orders and sentence references | V1 lists hearing/order/outcome but not the material-treatment lifecycle and exact filing handoff. |
+| BP29 | Sentence receipt, custodial admission acknowledgement, community supervision, completion and court-order-linked release execution | V1 lists correction episode/event but not the separate execution states. |
+| BP30 | Governance decisions, independent execution grants, review/stay/remedy and downstream owner acknowledgements | V1 lists governance body/policy only; decision and review history are not fully represented. |
+| BP31 | Standards matter, allegations, source links, screening/investigation/review, allegation-level findings and separate outcomes | V1 lists conduct case but not the separate allegation/finding/outcome lifecycles. |
+| BP32 | Versioned course catalogue, enrolment, session attendance, completion, assessment, qualification award/expiry and honours referrals/decisions | V1 lists course/enrolment/progress but does not enumerate the full expanded Academy award and honours workflow. |
+| BP33 | Employment and contract, civilian occupation/skills/specialisation, requisition/vacancy/hiring, individual roster, leave and verified attendance/payroll handoff | V1 lists employment/attendance/leave but omits the existing civilian employment/requisition/roster implementation contracts. |
+| BP34 | Approved budgets, commitments/reservations, settlement/cancellation, balanced journal lines, payroll, procurement and supplier invoice lifecycle | V1 lists generic transaction and procurement request but does not enumerate the balanced journal and budget-commitment model. |
+
+These are design requirements, not instructions to create one table for every bullet. Architecture v2 must normalize the concepts into a compact model while preserving each owner lifecycle and every required relationship. In-session-only modules must be explicitly classified as either (a) intentionally transient gameplay state, (b) a domain record that must be persisted for the approved long-term game, or (c) a deferred integration with a named BP38/BP39 persistence contract. Do not silently convert a compact module into a new independent persistence engine.
+
+### 9.3 Ownership and physical-schema corrections
+
+1. **BP12 incident ownership remains a blocking V1 defect.** V1 places `incident` and incident master tables in `sw_comms`. BP11 owns call intake/CAD/dispatch/communications; BP12 owns the incident master and command lifecycle. The physical namespace/table ownership must be corrected and the call-to-incident cardinality/association history defined.
+2. **BP36 must be explicit.** It owns relationship assertions, verification/dispute history, households and membership history. It must not be omitted or hidden inside a generic people JSON payload. BP03 remains the person authority.
+3. **BP35/BP37 physical co-location is not ownership transfer.** BP35 owns execution/causality; BP37 owns clock/calendar/schedule semantics. If tables are physically grouped, their table-level owner and writer contract must remain explicit.
+4. **BP38/BP39 are not a universal JSON dump.** Domain-owned relational records remain authoritative. Shared record envelopes, provenance, correction, recovery and integrity metadata must not replace typed domain relationships.
+5. **BP42 must protect every path.** The case-truth gate, participant contact data, interview/intelligence sources, evidence and report outputs require explicit field/resource-level policies and tests; UI hiding is not access control.
+6. **BP41/BP43/BP44 must remain separate domains.** Notification delivery, acceptance evidence and configuration/change approval are not interchangeable generic audit records.
+
+### 9.4 Critical repository and production-state contradictions
+
+A read-only source audit found operational contradictions that must be resolved before any migration design can be called executable:
+
+- `SW-OPERATING-001 §5C` and Architecture v1 specify a fresh, single global migration authority beginning at `0001`, with no independent BP02 ledger.
+- The repository tree on current `main` does **not** contain `db/migrations/` or `db/domain-migrations/bp02/`; the GitHub Contents API returned 404 for both paths. However, `scripts/migrate.py`, `scripts/migrate_bp02.py` and several workflows still reference those paths.
+- `docs/production/GITHUB_TO_NEON_SCHEMA_SYNCHRONISATION.md` still documents two automatic push-triggered production migration streams and explicitly says BP02 uses an independent ledger. This conflicts with §5C's single-ledger rule and the production approval gate.
+- `.github/workflows/neon-bp02-schema-sync.yml` has a `push` trigger and directly invokes the BP02 runner with `--apply`; this is not an explicit per-operation production approval gate. Its source also assumes the missing `db/domain-migrations/bp02/` directory.
+- `.github/workflows/neon-production-migrations.yml` is manual-only but is a BP04-specific historical release workflow; it invokes the global runner and refers to a separate legacy release sequence. It must not be mistaken for the approved fresh-start global workflow.
+- `docs/production/PRODUCTION_MIGRATION_RECONCILIATION_2026-12-19.md` claims 117 global migration files (0001–0117), while the current GitHub tree and Contents API do not expose `db/migrations/`. The same report describes a production global ledger containing only versions 1 and 2, a separate BP02 ledger through version 3, and a live schema with 115 `sw_property` tables plus runtime objects. These facts require a fresh, read-only repository-to-production reconciliation; they cannot be reconciled by relying on the document text alone.
+- The production synchronization document reports the global schema fingerprint is already drifted. Therefore no pending migration may be inferred safe from a migration number or object-name check.
+- Architecture v1's claim that `public` remains empty and all application objects reside in its proposed 15-schema layout is not yet proven against the documented current production inventory.
+
+**Required response:** freeze migration execution; do not repair the mismatch by recreating old files, fabricating ledger rows, running either existing runner, applying a migration, or using another Neon branch. First establish the exact current `main` tree and the exact read-only production catalogue/ledger, then produce a reviewed disposition for every existing object and every missing/untracked migration. The fresh architecture must explicitly say whether it is a clean target design to be introduced by a separately approved migration plan or a migration of the actual existing production schema. It cannot claim both.
+
+### 9.5 BP13–BP34 review conclusions
+
+- BP13/BP14/BP15 separation is mandatory: classification is not occurrence truth; occurrence truth is not case administration; the case-specific exact-command reveal remains isolated.
+- BP16 is a substantial investigative-work domain and must not disappear into generic case JSON or be merged into BP15.
+- BP17/BP18 participant roles are independent, case-scoped and historised; neither creates people or establishes guilt.
+- BP19–BP24 retain their distinct source and lifecycle records. Intelligence is not evidence; surveillance observation is not exhibit custody; scene recovery is not exhibit registration; forensic interpretation is not raw result.
+- BP25–BP29 are separate arrest/search, custody, legal, court and sentence-execution authorities. Their handoffs require explicit acknowledgements and typed source references.
+- BP30/BP31/BP32/BP33/BP34 are separate governance, standards, training, employment and finance owners. Approval, finding, qualification, employment/attendance and accounting are not interchangeable states.
+- The compact/in-session implementation status in several BP specifications is not itself a decision to discard the domain from the long-term database. Architecture v2 must document persistence scope and recovery expectations per criterion and owner.
+
+### 9.6 Updated review status
+
+| Review area | Result |
+|---|---|
+| BP13–BP34 specification inspection | Completed for this review pass |
+| Detailed BP15/BP16/BP17 ownership review | Inspected |
+| 52 source division mappings S01–S52 | Inspected |
+| Cross-cutting rules X01–X10 | Inspected |
+| Canon/principles/governance fields C/P/M | Inspected |
+| Crosswalk semantic incorporation and ownership audit | Still open; crosswalk checklist contains unchecked items |
+| BP01–BP44 requirement-to-table matrix | Not yet produced |
+| Full table/column/type/constraint/index catalogue | Not yet produced |
+| Current production schema-to-repository reconciliation | Blocked by conflicting source documentation and missing migration paths |
+| Architecture v2 approval | Not approved |
+| New migrations / production writes | Not started; not authorised |
+
+## 10. Next required design work
+
+1. Reconcile the live production catalogue and migration ledger read-only against the exact current GitHub tree, using only the existing production branch and no writes.
+2. Reconcile the BP01–BP44 requirements and 52→44 source IDs to a single owner/table/interface matrix, resolving every unchecked crosswalk semantic control.
+3. Define the durable/transient/deferred persistence decision for every criterion, particularly BP19–BP34 compact modules and BP35/BP37 shared runtime state.
+4. Produce the complete relational entity and column catalogue, including typed FK/cardinality, state transitions, transaction boundaries, sensitivity, retention, index/query justification and tests.
+5. Replace the coarse 16-migration proposal only after the complete catalogue and actual production disposition are settled. Do not create or apply migrations during this review.
