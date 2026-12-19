@@ -96,3 +96,8 @@ For every RES row:
 6. Preserve cross-owner authority: BP03 person cap, BP04 facility, BP06 employment, BP23 evidence, BP30 authorisation, BP32 qualification, BP37 time and BP42 access.
 
 No new runtime feature, DDL, migration or test was created by this candidate mapping. No production Neon write or import was performed.
+
+
+## 5. Blueprint completion boundary
+
+The project dashboard and active BP09 specification §23G record BP09 as **COMPLETE** at the accepted BP09-owned resource lifecycle implementation and disposable PostgreSQL verification boundary. This candidate database matrix is a supplemental Architecture v2 traceability exercise. It does not reopen BP09, change its approved completion status, or impose a new requirement to execute 58 separate tests. The open status here applies only to the new row-by-row database assertion mapping.
