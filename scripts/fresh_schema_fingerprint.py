@@ -62,7 +62,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         row[0] for row in _rows(conn, """
             SELECT nspname
             FROM pg_namespace
-            WHERE nspname NOT LIKE 'pg_%'
+            WHERE left(nspname,3) <> 'pg_'
               AND nspname <> 'information_schema'
             ORDER BY nspname
         """)
@@ -76,7 +76,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
                rolinherit,rolreplication,rolbypassrls
         FROM pg_roles
-        WHERE rolname LIKE 'sw_%'
+        WHERE left(rolname,3)='sw_'
         ORDER BY rolname
     """)
     if [row[0] for row in actual_roles] != roles:
@@ -106,8 +106,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         FROM pg_auth_members am
         JOIN pg_roles granted ON granted.oid=am.roleid
         JOIN pg_roles member ON member.oid=am.member
-        WHERE granted.rolname LIKE 'sw_%'
-          AND member.rolname LIKE 'sw_%'
+        WHERE left(granted.rolname,3)='sw_'
+          AND left(member.rolname,3)='sw_'
         ORDER BY granted.rolname,member.rolname
     """)
     actual_memberships = [
