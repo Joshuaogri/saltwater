@@ -25,6 +25,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
              "sw_migration_executor", "sw_schema_verifier"],
         )
         self.assertEqual(manifest["extensions"], ["plpgsql"])
+        self.assertEqual(manifest["pg_catalog_collations"], ["und-x-icu"])
 
     def test_rejects_unsorted_or_duplicate_schema_allowlist(self):
         value = {
