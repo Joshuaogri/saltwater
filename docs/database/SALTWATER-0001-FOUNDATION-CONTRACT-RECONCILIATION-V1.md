@@ -334,3 +334,80 @@ The existing manually dispatched neon-migration-ledger-readonly workflow invokes
 The fresh verifier must compare a deterministic explicit allowlist of approved schemas and a complete object catalogue against the exact source-controlled desired schema and the single migration ledger. It must report missing, extra and changed objects by category; verify owners, grants, RLS, default privileges and security-definer routine properties; detect unapproved extensions and schema creation; and include the exact Neon project/branch/database identity in its read-only report. It must never apply DDL, create a ledger, repair drift or write an audit row during parity detection.
 
 A schema fingerprint is a comparison artifact, not a substitute for migration checksums or semantic acceptance. A matching fingerprint cannot prove gameplay behaviour, data correctness or domain acceptance. FND-08 remains open until the exact fresh object manifest, canonical serialization and disposable PostgreSQL drift tests are specified. No production query beyond the already authorised read-only inspection, no migration, and no workflow run occurred during this audit.
+
+
+## 17. FND-04 SW-UNS naming dependency and owner-write integration follow-up
+
+The active SW-UNS-001 standard, runtime naming adapters, naming acceptance SQL, and BP02/BP03/BP04 naming tests were reconciled. This section supersedes any assumption that the shared naming registry can be installed as a self-contained first migration.
+
+### Ownership and dependency graph
+
+- BP38 owns the authoritative shared naming registry, reservation/history model, uniqueness enforcement and controlled registry functions. SW-UNS-001 is the policy authority, not a second data store.
+- BP02 owns geography identity and canonical address/road/place names. The surviving acceptance contract uses sw_geo.entity and sw_geo.version. Geography identity remains owner-specific; portable source IDs and spatial_id are distinct representations and must be joined through the approved owner mapping.
+- BP03 owns canonical person identity and legal/full-name lifecycle through sw_people.person. Person names cannot be generated or renamed by inserting directly into the shared registry without a BP03-owned person operation and event provenance.
+- BP04 owns business, property, building, premises and organisation identity. Its business adapter uses stable text business IDs; its text-entity adapter accepts stable text IDs for other BP04 entity types. BP04 imports preserve those IDs and must not be rewritten as generated numeric keys.
+- BP35 owns the shared event envelope in sw_core; BP37 owns the trusted tick/runtime state in sw_runtime. Naming changes consume these authorities and must never create their own event stream or clock.
+- BP42 authorizes protected reservation, lookup, correction and review operations. BP44 governs controlled vocabulary/configuration version changes. BP43 owns cross-domain naming acceptance and regression evidence.
+
+### Required dependency order
+
+A safe fresh migration sequence must provision owner tables before installing any FK, trigger or writer that refers to them. The current source implies this partial order (not yet a final migration-number plan):
+
+1. Establish the single global migration authority and approved database roles.
+2. Provision BP35/BP37 event and trusted-clock prerequisites required by domain writes.
+3. Provision the minimum BP02 geography identity/version records and BP03 person identity, plus BP04 business/property identity tables, using their own canonical key contracts.
+4. Provision BP38 shared naming registry, immutable history/reservation structures, typed owner-reference rules and the exact Saltwater two-root exception.
+5. Install owner-specific BP02/BP03/BP04 controlled naming adapters, triggers or service functions only after their owner tables, event references, tick and BP42 checks exist.
+6. Install cross-domain search, near-duplicate review, audit projections and BP43 acceptance only after all relevant owners are present.
+
+This is a dependency graph, not permission to pull all BP02–BP04 domain schemas into migration 0001. The first migration should contain only the true bootstrap prerequisites and ledger/roles; owner schema DDL should follow its owning migration sequence.
+
+### Specific integration constraints from surviving tests
+
+- Geography version changes are expected to preserve spatial identity and create a new canonical-name reservation while superseding the former name.
+- Person creation requires a BP35 PERSON_CREATED event and BP37 tick; the active adapter explicitly reserves the complete canonical name through the controlled BP38 function. The historical test comments state that an earlier implicit INSERT-time naming trigger was removed, so do not restore that trigger by assumption.
+- Person profile changes use a BP35 PERSON_PROFILE_CHANGED event and preserve the prior full name as superseded history.
+- BP04 business creation and name reservation share one caller-owned PostgreSQL transaction. The adapter intentionally does not commit/rollback. A failed business creation must roll back both owner row and name reservation.
+- Business and other BP04 text-entity lookups must return the stable text owner reference without inventing a numeric entity ID.
+- Shared canonical names and aliases collide across owner types. The only duplicate canonical key is the exact Saltwater sovereign-root/playable-city pair; name-only search must return both as ambiguous.
+- Direct registry writes must not bypass the reservation functions, owner authorization or immutable name-event history.
+- Reservation concurrency uses database uniqueness/advisory locking and owner-row locking; the surviving BP04 test explicitly checks advisory-lock-before-owner-row-lock order. Do not invent a conflicting lock order without reconciling BP02/BP03/BP04 writers.
+
+### FND-04 disposition
+
+The logical owner graph and key integration constraints are now documented. FND-04 remains open because the fresh physical DDL and exact owner FK/reference strategy, transaction/lock order across BP02/BP03/BP04, BP35/BP37 and BP42, and per-operation grants are not present in the current migration tree. No owner schema is copied into 0001 and no historical migration is restored.
+
+## 18. FND-05 Python/PostgreSQL normalizer parity follow-up
+
+The current Python normalizer in runtime/naming.py is version 1. Its exact transformation sequence is:
+
+1. Unicode NFKC normalization;
+2. canonical punctuation translation for typographic apostrophes, quote marks and dash variants;
+3. reject Unicode control and surrogate characters;
+4. locale-independent Unicode casefold;
+5. trim leading/trailing whitespace and remove apostrophes;
+6. convert hyphen/dash runs to spaces;
+7. convert remaining non-word runs to spaces using Unicode word semantics;
+8. collapse tokens with one ASCII space;
+9. map the final token through the versioned road suffix map (rd→road, st→street, ave/av→avenue, cres→crescent, cl→close, ln→lane, dr→drive, sq→square, pl→place, ct→court, mews→mews).
+
+The display spelling is retained separately and is not rewritten by the comparison key. The Python implementation exposes NORMALIZER_VERSION=1. The near-duplicate helper computes PostgreSQL pg_trgm-compatible Jaccard similarity over padded word trigrams.
+
+### Existing evidence and limits
+
+- tests/pkg001/test_naming.py verifies Python NFKC/casefold, full-width compatibility characters, punctuation/spacing, road suffix equivalence, display preservation and control-character rejection.
+- tests/pkg001/naming_acceptance.sql requires PostgreSQL normalize_name to reject the Straße/STRASSE case-fold collision and applies the database function when comparing canonical keys.
+- tests/pkg001/test_business_naming_postgres.py compares Python pg_trgm_similarity with PostgreSQL sw_names.similarity and show_trgm for selected pairs, verifies 0.90 near-duplicate review behaviour, and performs a 29,602-entry cross-domain opening-name preflight through sw_names.normalize_name.
+- The adapter persists normalizer_version in generation-batch manifests, and the business acceptance expects normalizer version 1.
+- These are source-level test contracts. The SQL definition of sw_names.normalize_name and the DDL defining its collation/extension/operator classes are absent from current main, so this audit cannot prove that PostgreSQL implements the same Unicode normalization, punctuation map, whitespace semantics, road-suffix map, invalid-character rejection or version behavior as Python.
+- The existing SQL acceptance tests one Unicode case-fold collision, not the complete parity matrix. Selected pg_trgm similarity pairs do not prove all normalizer transformations match.
+
+### Required parity contract before fresh DDL
+
+Create one versioned shared test-vector catalogue from NORMALIZER_VERSION=1 and the SW-UNS-001 rules. Each vector must include input UTF-8, expected normalized key or rejection, and category. Cover NFKC compatibility forms, Unicode casefold expansions, combining marks, apostrophe/dash/quote variants, whitespace/control/surrogate handling, punctuation-only/empty input, every road suffix, locale-independent behavior, and Saltwater root exception separately from normalization. Execute the same vectors against Python and PostgreSQL and compare exact UTF-8 output byte-for-byte. Add randomized deterministic Unicode/property tests and ensure generator manifests pin the normalizer version. Verify pg_trgm operator class, extension ownership/version and similarity parity independently from normalization.
+
+The SQL normalizer must not silently use a different locale/collation or a narrower built-in lower()/regexp_replace() approximation. If exact NFKC+casefold parity cannot be implemented with approved PostgreSQL facilities, define one reviewed deterministic database implementation and prove it with the vectors before exposing reservation functions. Any future normalizer change requires a versioned compatibility/migration plan; never silently recompute existing permanent reservation keys in place.
+
+### FND-05 disposition
+
+Python normalizer v1 and meaningful Python/SQL acceptance expectations exist, but exact PostgreSQL function source and full parity evidence are missing. FND-05 remains open; no new normalizer implementation or schema DDL has been written. No tests or production SQL were run during this audit.
