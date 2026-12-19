@@ -1,0 +1,91 @@
+name: Saltwater global schema sync to production Neon
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "scripts/migrate.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-neon-global-schema-sync
+  cancel-in-progress: false
+
+jobs:
+  apply-and-verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install migration runner
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Refuse any Neon target other than Saltwater production
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import psycopg
+
+          url = os.environ.get("DATABASE_URL", "")
+          if not url:
+              raise SystemExit("DATABASE_URL secret is missing.")
+          expected = ("neondb", "misty-breeze-20463094", "br-still-cloud-bdvaw8u4")
+          with psycopg.connect(url, autocommit=True) as conn:
+              actual = conn.execute("""
+                  SELECT current_database(),
+                         current_setting('neon.project_id', true),
+                         current_setting('neon.branch_id', true)
+              """).fetchone()
+          print(f"database={actual[0]}")
+          print(f"neon_project_id={actual[1]}")
+          print(f"neon_branch_id={actual[2]}")
+          if tuple(actual) != expected:
+              raise SystemExit(
+                  "Refusing migration: connection is not the exact Saltwater production database/branch."
+              )
+          PY
+
+      - name: Apply all verified pending global migrations in order
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/migrate.py --apply
+
+      - name: Verify every global migration checksum and live schema fingerprint
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGOPTIONS: "-c default_transaction_read_only=on"
+        run: python scripts/migrate.py
+
+      - name: Report the resulting production migration ledger
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGOPTIONS: "-c default_transaction_read_only=on"
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              rows = conn.execute("""
+                  SELECT version, migration_name, rtrim(checksum_sha256),
+                         COALESCE(rtrim(schema_fingerprint_sha256), 'NULL')
+                  FROM sw_ops.schema_migration ORDER BY version
+              """).fetchall()
+              for row in rows:
+                  print("|".join(map(str, row)))
+          PY
