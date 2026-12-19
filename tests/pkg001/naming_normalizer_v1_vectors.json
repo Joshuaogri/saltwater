@@ -1,0 +1,221 @@
+{
+  "normalizer_version": 1,
+  "unicode_semantics": "Python unicodedata NFKC + casefold + SW-UNS punctuation and road-suffix rules",
+  "cases": [
+    {
+      "input": "Straße",
+      "expected": "strasse",
+      "category": "unicode-casefold-expansion"
+    },
+    {
+      "input": "Ｓｔｒａße",
+      "expected": "strasse",
+      "category": "nfkc-and-casefold"
+    },
+    {
+      "input": "Ｆｏｕｎｄｒｙ　Street",
+      "expected": "foundry street",
+      "category": "nfkc-fullwidth-and-ideographic-space"
+    },
+    {
+      "input": "Café Road",
+      "expected": "café road",
+      "category": "combining-mark-composition"
+    },
+    {
+      "input": "A̸ Road",
+      "expected": "a road",
+      "category": "non-composing-combining-mark"
+    },
+    {
+      "input": "St. John’s Road",
+      "expected": "st johns road",
+      "category": "typographic-apostrophe"
+    },
+    {
+      "input": "St. John‘ s Road",
+      "expected": "st john s road",
+      "category": "left-single-quote"
+    },
+    {
+      "input": "DʼArcy Road",
+      "expected": "darcy road",
+      "category": "modifier-apostrophe"
+    },
+    {
+      "input": "O＇Brien Road",
+      "expected": "obrien road",
+      "category": "fullwidth-apostrophe"
+    },
+    {
+      "input": "North‐Bank Road",
+      "expected": "north bank road",
+      "category": "hyphen"
+    },
+    {
+      "input": "North‑Bank Road",
+      "expected": "north bank road",
+      "category": "nonbreaking-hyphen"
+    },
+    {
+      "input": "North‒Bank Road",
+      "expected": "north bank road",
+      "category": "figure-dash"
+    },
+    {
+      "input": "North–Bank Road",
+      "expected": "north bank road",
+      "category": "en-dash"
+    },
+    {
+      "input": "North—Bank Road",
+      "expected": "north bank road",
+      "category": "em-dash"
+    },
+    {
+      "input": "North−Bank Road",
+      "expected": "north bank road",
+      "category": "minus-sign"
+    },
+    {
+      "input": "“Harbour” Road",
+      "expected": "harbour road",
+      "category": "curly-double-quotes"
+    },
+    {
+      "input": "„Harbour” Road",
+      "expected": "harbour road",
+      "category": "low-double-quote"
+    },
+    {
+      "input": "  Bellview   Road  ",
+      "expected": "bellview road",
+      "category": "whitespace-collapse"
+    },
+    {
+      "input": "Bellview Road",
+      "expected": "bellview road",
+      "category": "nonbreaking-space"
+    },
+    {
+      "input": "Bellview　Road",
+      "expected": "bellview road",
+      "category": "ideographic-space"
+    },
+    {
+      "input": "東京 Road",
+      "expected": "東京 road",
+      "category": "unicode-letters"
+    },
+    {
+      "input": "München Rd",
+      "expected": "münchen road",
+      "category": "accented-latin"
+    },
+    {
+      "input": "A__B Road",
+      "expected": "a__b road",
+      "category": "underscore-retention"
+    },
+    {
+      "input": "foo...bar Road",
+      "expected": "foo bar road",
+      "category": "punctuation-collapse"
+    },
+    {
+      "input": "A​B Road",
+      "expected": "a b road",
+      "category": "format-character-separator"
+    },
+    {
+      "input": "Foundry rd",
+      "expected": "foundry road",
+      "category": "suffix-rd"
+    },
+    {
+      "input": "Foundry st",
+      "expected": "foundry street",
+      "category": "suffix-st"
+    },
+    {
+      "input": "Foundry ave",
+      "expected": "foundry avenue",
+      "category": "suffix-ave"
+    },
+    {
+      "input": "Foundry av",
+      "expected": "foundry avenue",
+      "category": "suffix-av"
+    },
+    {
+      "input": "Foundry cres",
+      "expected": "foundry crescent",
+      "category": "suffix-cres"
+    },
+    {
+      "input": "Foundry cl",
+      "expected": "foundry close",
+      "category": "suffix-cl"
+    },
+    {
+      "input": "Foundry ln",
+      "expected": "foundry lane",
+      "category": "suffix-ln"
+    },
+    {
+      "input": "Foundry dr",
+      "expected": "foundry drive",
+      "category": "suffix-dr"
+    },
+    {
+      "input": "Foundry sq",
+      "expected": "foundry square",
+      "category": "suffix-sq"
+    },
+    {
+      "input": "Foundry pl",
+      "expected": "foundry place",
+      "category": "suffix-pl"
+    },
+    {
+      "input": "Foundry ct",
+      "expected": "foundry court",
+      "category": "suffix-ct"
+    },
+    {
+      "input": "Foundry mews",
+      "expected": "foundry mews",
+      "category": "suffix-mews"
+    },
+    {
+      "input": "   ",
+      "expected": null,
+      "category": "empty-after-trim"
+    },
+    {
+      "input": "—…",
+      "expected": null,
+      "category": "punctuation-only"
+    },
+    {
+      "input": "Road\nName",
+      "expected": null,
+      "category": "control-line-feed"
+    },
+    {
+      "input": "Road\tName",
+      "expected": null,
+      "category": "control-tab"
+    },
+    {
+      "input": "Road\u0000Name",
+      "expected": null,
+      "category": "control-nul"
+    },
+    {
+      "input": "\ud800",
+      "expected": null,
+      "category": "surrogate"
+    }
+  ]
+}
