@@ -17,6 +17,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import psycopg
 
 from scripts.fresh_schema_fingerprint import FingerprintError, fingerprint, load_manifest
@@ -33,7 +37,6 @@ MIGRATION_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9_]+)\.sql$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 LOCK_KEY = 0x5357414C544E4557  # "SWALTNEW"
-ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass(frozen=True)
