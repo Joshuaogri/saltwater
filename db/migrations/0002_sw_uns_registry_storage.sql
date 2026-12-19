@@ -1,4 +1,5 @@
 -- SW-UNS storage and normalization baseline.
+-- pg_trgm is installed only in the owned sw_names schema; no world data is seeded.
 -- This migration creates no entity records and imports no canon/population/business data.
 BEGIN;
 
