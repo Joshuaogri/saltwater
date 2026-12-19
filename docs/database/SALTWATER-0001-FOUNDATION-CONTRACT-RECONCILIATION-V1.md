@@ -702,7 +702,7 @@ The provider metadata currently reports branch logical size `35,291,136` bytes (
 FND-02 remains open until the fresh migration runner uses this guard before any DDL, and the disposable bootstrap/rollback/concurrency tests pass. No production write occurred.
 
 
-## 29. Fresh 0001 bootstrap implementation and disposable PostgreSQL 18.7 proof — 2026-12-19
+## 29. Provisional 0001 security-bootstrap slice and disposable PostgreSQL 18.7 proof — 2026-12-19
 
 ### Implemented on GitHub main
 
@@ -737,6 +737,8 @@ The migration executor is a NOLOGIN, NOINHERIT CREATEROLE group role; it is dist
 The disposable workflow is manual-only after its one-shot proof run. Legacy migration workflows that rely on the removed two-ledger design, old proposals, secret-only target selection or unapproved production writes have been disabled. No Neon production schema, role, grant or data has been changed.
 
 ### Remaining 0001 acceptance boundary
+
+**This is not yet the complete Architecture V1 migration 0001.** The committed file is a provisional security/ledger bootstrap slice. It does not yet create the full approved schema set, shared entity/name registry, audit/event foundation or all ownership contracts described by Architecture V1. The architecture document remains marked reviewed but not approved for production DDL. The migration must be reconciled with the approved SW-NAM-001 scope and the BP02/BP03/BP04 owner identity contracts before it can be considered a complete 0001 baseline.
 
 The bootstrap SQL and runner are proven on disposable PostgreSQL 18.7, but not yet installed on production Neon. The provider API key required by the new target guard must be available to the future read-only/approved workflow. Production preflight must be run and reviewed before any apply. No production approval has been supplied.
 
