@@ -368,3 +368,43 @@ These findings are scoped to the exact owning modules/tests inspected, not a com
 **Immediate Architecture v2 implication:** the table/function catalogue must be derived from actual runtime SQL dependencies and the active criteria, not merely the conceptual domain names. It must include the exact dependencies expected by BP35–BP40 and the BP36/BP33 adapters where retained, or document an approved compatibility/refactoring path. It must also resolve durable persistence for the specialist domains BP17–BP34 and BP41/BP44 without creating parallel stores. Live production currently has none of these application schemas/functions.
 
 No test suites were executed as part of this static review. No Neon writes, Vercel builds/deployments or Render operations were performed.
+
+
+## 15. Expanded source denominator and runtime SQL inventory
+
+Additional criterion/source inventories are now committed:
+
+- `docs/database/SALTWATER-BP01-05-CRITERION-DATABASE-TRACEABILITY-V1.md`: all **232** formal BP01–BP05 criteria extracted and verified (47 + 37 + 51 + 48 + 49).
+- `docs/database/SALTWATER-BP06-16-ACCEPTANCE-SOURCE-INVENTORY-V1.md`: preserves the actual source types for BP06–BP16. BP06–BP11 contain 382 numbered scenarios (30 + 44 + 40 + 58 + 90 + 120), which are not formal criterion denominators. BP12 and BP15 do not expose separate formal criterion denominators in their current specs; BP13 has a 10-row criterion-to-test reconciliation; BP14's 48-test suite and 1,600/1,960 scenario catalogues are not criteria; BP16 has 120 formal INV-AT criteria.
+- `docs/database/SALTWATER-BP16-CRITERION-DATABASE-TRACEABILITY-V1.md`: all **120** INV-AT criteria mapped to logical record families. BP16's current specification contains conflicting disposition snapshots (91 PASS/20 PARTIAL/9 N-A versus 65 PASS/31 PARTIAL/24 BLOCKED); the BP43 register must resolve this before status claims.
+- `docs/database/SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md`: runtime SQL dependencies extracted from 27 PostgreSQL/store/recovery/persistence-named runtime modules, plus the separately inspected event/scheduling modules. The references span **13 schema namespaces**.
+
+Across the explicit formal catalogues currently normalized here, 651 IDs are present: 232 (BP01–BP05) + 120 (BP16) + 299 (BP17–BP44). This is not a complete project criterion denominator because BP06–BP15 still require their original source-specific normalization and must not be inferred from the 382 scenario IDs.
+
+### 15.1 DDL source gap confirmed
+
+A fresh current-tree inventory found 217 `.sql` files, but the `db/` tree contains only `db/benchmarks/` and `db/seed/`; there are no `db/migrations/`, `db/domain-migrations/` or `db/proposals/` files/directories. The test SQL files are fixtures/acceptance scripts, not a production migration stream. The runtime dependency inventory records the exact qualified SQL object references and owner mapping.
+
+This confirms that Architecture v2 cannot simply select and apply a current migration directory. It must create a new complete DDL specification and new migration sequence from the active BP ownership/criteria plus verified runtime contracts. Historical proposal/migration files must not be restored as the new baseline. Test/benchmark SQL must not be treated as migration DDL.
+
+### 15.2 Architecture v2 readiness
+
+The design work now has:
+- a first-pass BP01–BP44 logical ownership/persistence matrix;
+- full BP01–BP05 formal criterion rows;
+- full BP16 formal criterion rows;
+- full BP17–BP44 formal criterion rows and candidate assertion locators;
+- BP06–BP16 scenario/denominator source inventory;
+- a 13-schema runtime SQL dependency inventory;
+- live production Neon baseline evidence.
+
+Still outstanding before Architecture v2 can be approved:
+1. Normalize BP06–BP15 original acceptance sources without converting scenario counts into criteria.
+2. Reconcile BP16's conflicting BP43 dispositions.
+3. Finish exact assertion mapping and execution evidence for the 651 normalized formal criteria, including all remaining candidate locators marked unverified.
+4. Search the remaining runtime modules for SQL dependencies not covered by the 27 database/store-named modules.
+5. Classify all 217 SQL files by role and reconcile each relevant test/fixture with its actual DDL dependencies.
+6. Specify every table/column/type/nullability/PK/FK/unique/check/exclusion/index, function signature, grant and transaction/idempotency boundary.
+7. Validate the complete fresh migration set in disposable PostgreSQL, then report its measured artifact size and current production database baseline before seeking approval for any production write.
+
+No production Neon write, Vercel build/deployment or Render operation was performed.
