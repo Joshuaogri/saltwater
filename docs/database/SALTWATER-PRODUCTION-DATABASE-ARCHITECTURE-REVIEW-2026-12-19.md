@@ -471,3 +471,14 @@ The candidate RES-001–058 mapping now has a source-level assertion assessment.
 The resource-readiness SQL checks the opening 527-asset/500-allocation baseline and seven unit readiness projections. The BP08/BP09 degradation SQL directly proves readiness falls when a required allocated resource becomes unserviceable. Reservation SQL contains detailed behavioural assertions (idempotency, overlap rejection, reservation lock, rollback, fulfilment, expiry and append-only history), but this audit did not independently locate a completed run ID for its dedicated workflow. Substitute approval and lifecycle-chain coverage are source-contract tests only in the inspected evidence.
 
 No blanket 58-scenario pass count is claimed, and the existing BP09 COMPLETE decision under §23G is unchanged. No production database operation was performed.
+
+
+## 22. BP09 historical writer-source availability
+
+A fresh recursive inspection of GitHub `main` found zero files under `db/proposals/`. This includes the BP09 writer SQL paths still referenced by `.github/workflows/pkg001-disposable-postgres.yml` and by source-contract tests. The current tree retains the BP09 scenario specification, resource readiness reader, reservation and lifecycle acceptance SQL, workflow text and test source—but not the historical writer definitions.
+
+This changes the status of the supplemental writer-interface audit: exact historical function signatures, PostgreSQL argument/result types, internal lock order and transaction implementation cannot be recovered from the current tree. The acceptance SQL identifies expected writer names and observable behaviours, not full definitions. The successful 2026-12-08 disposable run remains historical evidence of the code that existed and ran at that time; it does not establish that those SQL source files remain present today or that the fresh production schema has been installed.
+
+No deleted proposal chain was restored. The BP09 completion verdict under §23G is preserved at its historical accepted boundary, while the separate fresh database build must recreate required BP09 writers in the new 0001-based migration architecture. Those writers must be newly specified from original BP09 requirements, surviving acceptance SQL, runtime call sites and cross-blueprint ownership/authority contracts. Missing details are not to be guessed. The old proposal-invoking workflow also requires later reconciliation with the fresh migration workflow; it was not triggered or modified in this audit.
+
+No production Neon write, Vercel operation or Render operation occurred.
