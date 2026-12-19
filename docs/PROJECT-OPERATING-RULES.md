@@ -75,11 +75,12 @@ This restriction does not authorize any Neon write. The separate production Neon
 **Every schema or migration change made in Saltwater GitHub must be reflected in the corresponding Neon database branch.** GitHub `main` is the versioned source of truth for migration files; Neon is the live database state. A schema change is not complete merely because its SQL file, application code, or disposable test has been committed.
 
 For every schema/migration change:
-- Identify the exact Neon project and target branch before applying anything. Keep production, runtime, validation and disposable branches distinct; never assume that a successful disposable run updated production.
-- Apply the ordered, versioned migration to the intended Neon branch using the repository's established migration mechanism. Use a direct (non-pooled) Neon connection for migrations.
+- The only permitted Neon target for Saltwater is project `misty-breeze-20463094`, branch `production` (`br-still-cloud-bdvaw8u4`), database `neondb`. Do not inspect, connect to, create, use, or write to any other Neon branch for Saltwater.
+- Apply the ordered, versioned migration to that exact production target using the repository's established migration mechanism. Verify project ID, branch ID and database name from the live connection before any write. Use a direct (non-pooled) Neon connection for migrations.
+- Disposable PostgreSQL may be used for automated tests; it is not a Neon branch and must not be used as a reason to create or use another Neon branch.
 - Verify the resulting schema and migration-history record in that same Neon branch, and run the relevant checks. Record the migration version, target branch, outcome and evidence.
 - Keep migration files, schema expectations and Neon migration history in agreement. Detect and resolve missing, unapplied, out-of-order, duplicated or drifted migrations before declaring parity.
-- When a schema change is intentionally branch-specific or not approved for production, state that explicitly and identify the branch where it is reflected. Do not imply production parity from a validation-branch result.
+- No Saltwater runtime, staging, validation or development Neon branches are permitted. Schema validation before production uses disposable PostgreSQL only.
 - **Production safety remains unchanged:** do not apply a production Neon migration or schema write without the user's explicit approval for that specific operation and a measured upload/import size in MB first. Read-only inspection and disposable/validation-branch testing do not authorize a production write.
 - Never silently skip a required Neon application because a GitHub commit or CI test passed. If a migration cannot safely be applied, report the exact blocker and leave the task open.
 
@@ -90,3 +91,9 @@ This is a standing rule for all Saltwater work, including BP03 and every later b
 A blueprint is complete only when its original active specification has been reconciled to implemented behaviour and reproducible acceptance evidence. A passing focused test, green workflow, code presence, or historical consolidated test does not by itself complete an entire blueprint.
 
 **Default instruction:** read first, preserve what works, fix or finish only what is already approved, prove it, and stop. No feature expansion without explicit user instruction.
+
+## 5C. Fresh production database baseline
+
+The user directed a fresh database design rather than restoration of the removed historical migration system. The current clean design authority is [Saltwater Production Database Architecture v1](database/SALTWATER-PRODUCTION-DATABASE-ARCHITECTURE-V1.md). Do not restore the deleted legacy SQL migrations or proposal files as the new schema baseline. New migrations start at version `0001` with new checksums and a new migration ledger. Historical files may be consulted only as non-authoritative evidence of old behaviour; they are not migration inputs.
+
+The fresh design does not itself authorise production writes. Before the first production migration or any later production seed/import, report the exact artifact/import size and measured current database size in MB, then obtain the required explicit approval for that specific write. A schema migration must never insert gameplay population, geography or business data.
