@@ -396,3 +396,73 @@ The pinned BP07 dependency contract separately identifies `sw_police.unit_member
 - The old SQL definitions remain absent, and the live production database has no installed application schema. No exact physical function signature, lock order, RLS policy or transaction implementation is inferred here.
 
 **Disposition:** BP06 has a reusable executable personnel verifier. BP08 has executable roster eligibility and assignment behaviour, but no proven reusable BP09 membership/custodian adapter. The BP09 writer specification is therefore improved but remains **not migration-ready**. No production database write, migration, import, deployment or workflow run was performed.
+
+
+## 12. BP32 qualification and BP04 facility ownership reconciliation (2026-12-19)
+
+This section reconciles the surviving BP32, BP06, BP08 and BP04 source contracts relevant to BP09 inspection, maintenance, calibration, facility use and task eligibility. It does not reopen BP32 or BP04 completion and does not authorize DDL.
+
+### 12.1 BP32 qualification is a controlled award, not a course-completion flag
+
+The active BP32 specification explicitly separates enrolment, attendance, completion, assessment and qualification award. A qualification award requires a passing assessment, exact course/qualification version, explicit authority and issuer, and a validity end tick that must be after the award tick when present. Qualification validity is evaluated at the current simulation tick; expiry is inclusive through the stated valid-to tick and invalid from the following tick. Suspension, revocation and reinstatement are separate attributable actions with authority and evidence references.
+
+The current Python implementation in `runtime/bp32_training.py` confirms:
+- `award_qualification` rejects a learner who has not passed the assessment or whose course lacks a linked qualification/version;
+- it records award, authority, issuer, validity tick and an immutable event;
+- `qualification_is_valid` checks the current tick against the validity end;
+- `change_qualification_status` controls suspension, revocation and reinstatement and requires authority/evidence references.
+
+BP32's own specification says BP06 owns the personnel qualification register and BP32 supplies exact award evidence. It also says the expanded Academy remains in-session; durable restart persistence or production Neon integration is not claimed.
+
+The surviving `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` describes the cross-domain durable contract: BP30 approves qualification definition and award; BP32 registers the definition, assessment outcome and award; BP32 publishes the approved award to BP06; BP06 exposes `personnel_qualification_current`; post eligibility requires a verified current qualification; a caller-provided BP32-looking string is not award evidence; expiry and later revocation invalidate the gate. This is a detailed acceptance source, not proof that these relations/functions exist in current production.
+
+**BP09 consequence:** where a resource task requires a specialist qualification (for example, a maintenance, calibration, inspection or technical operation), BP09 must consume BP06's current verified qualification projection at the authoritative BP37 tick, using the exact qualification reference/version required by the approved BP05/BP09 task policy. It must not infer competence from course attendance, completion, rank, job title, unit membership or an unverified award reference. BP09 must not issue, publish, suspend or revoke qualifications. The qualification requirement itself must be defined by the owning policy (BP05/BP09 as applicable) and approved through BP30; BP32 is the source of award evidence and BP06 is the personnel eligibility authority.
+
+**Important distinction:** the BP32 Python implementation is in-session. The SQL acceptance file demonstrates the intended integrated PostgreSQL contract, but the missing historical SQL definitions and empty live production schema mean the exact fresh BP06/BP32 database interfaces and their current installation cannot be assumed. The fresh migration design must explicitly implement and test the cross-owner contract before any BP09 writer relies on it.
+
+### 12.2 BP08 unit capability readiness is not an individual qualification
+
+The surviving `bp08_capability_qualification_readiness_acceptance.sql` confirms that unit capability qualification readiness is reported as `unknown` when no approved requirement is configured; once a requirement is configured, insufficient verified qualified members is reported as a capability `gap`. Requirements are tied to declared unit capabilities, effective ticks, approval references and source references, and policy history is immutable.
+
+The BP11 task acceptance further requires a selected crew to have current verified task-capability qualification, the capability to be declared by the selected unit, and the qualification policy to be known at the deployment tick.
+
+**BP09 consequence:** an individual qualification, a unit's capability requirement, a unit's current qualified-member readiness, and a selected crew's task qualification are four different checks. A resource maintenance/inspection writer must perform only the individual qualification gate required by that task. A unit deployment or task dispatch decision remains BP08/BP11-owned. BP09 must not mark a unit ready or substitute a unit-level capability projection for the individual competence check.
+
+### 12.3 BP04 facility identity and operational-state ownership
+
+The active BP04 specification identifies facilities, premises and physical built-world relationships as BP04-owned canonical entities. It distinguishes facility owner organisation from facility operator organisation and models facility services separately from the facility itself. The surviving facility acceptance SQL confirms:
+- `sw_property.facility` owns facility identity and links owner organisation, operator organisation and property;
+- `sw_property.facility_service` owns declared service type/status, declared capacity and BP37 schedule reference;
+- `sw_property.facility_service_operational_state` exposes current observed availability/capacity state;
+- `sw_property.facility_service_event` records append-only operational changes with effective tick, recorded tick, actor, source, idempotency key and event payload;
+- service availability and temporary closure are time-sensitive, and operational capacity events do not overwrite the declared capacity profile;
+- supplier/service disruptions retain causal event and dependency references.
+
+The facility health/transport acceptance further demonstrates that healthcare and transport service profiles link back to BP04 facility/service identity, BP02 route references and BP37 timetable references. BP04 stores only service metadata needed for world continuity; it explicitly avoids duplicating clinical charts or person health records.
+
+**BP09 consequence:** `record_facility_use` and any facility-linked resource writer must reference the canonical BP04 `facility_id` (and, where relevant, service/premises reference). BP09 may own the police resource, its custody, reservation, condition, maintenance and the attributable use event. It must not create a second facility identity, overwrite facility owner/operator, change BP04 service availability/capacity, mutate BP04's event history, or claim the BP04 property record. If the operation requires a facility to be open/available or a particular service to be operational, BP09 must consume the BP04 time-valid operational-state projection at the same trusted tick; a facility's declared active status alone is not proof of actual availability.
+
+BP04 owns physical facility identity; BP09 owns police equipment and resource lifecycle. The fact that BP09 may use or maintain equipment located at a facility does not transfer facility ownership. A facility repair or service disruption remains BP04-owned unless the event specifically concerns a BP09-owned resource.
+
+### 12.4 Updated BP09 writer-family eligibility and ownership matrix
+
+| Writer family | Required owner checks | BP09 responsibility | Explicit non-responsibility |
+|---|---|---|---|
+| Asset inspection / defect report | BP06 actor eligibility where role requires it; BP32/BP06 current qualification only for regulated/specialist task; BP04 facility availability only if site access is required | Record asset condition, inspection/defect event and evidence reference | Does not certify a qualification or change facility operational state |
+| Work order open/start/complete/accept/cancel | BP30 authority for controlled transitions; BP32 award evidence through BP06 where the task requires a qualified technician; BP04 facility/service check if work is site-dependent | Own work order and resource condition/lifecycle | Does not change facility identity, service profile or BP04 service event history |
+| Calibration | Exact current BP06 verified qualification where calibration policy requires it; BP30 authority and BP37 tick | Record calibration result, evidence and due/validity facts for the resource | Does not issue a BP32 qualification or infer competence from rank/course attendance |
+| Facility use | Canonical BP04 facility/service reference; BP04 operational availability at the trusted tick if required by use policy; BP30/BP42 actor authorization | Record use of BP09-owned resource at the facility and any BP09-specific use event | Does not own facility, operator, service capacity, schedule or availability |
+| Facility-linked stock/asset receipt | BP04 facility reference for destination; BP34 procurement/contract reference when applicable; BP30 authority for acceptance/discrepancy decisions | Record BP09 stock/asset receipt and custody | Does not create premises, supplier identity or procurement/payment ledger |
+| Unit task resource allocation | BP08 current membership/custodian interface; BP08/BP11 capability/task policy where the selected task requires it; BP06/BP32 individual qualification | Check resource suitability and record BP09 allocation/custody | Does not make unit deployment or crew qualification decisions |
+
+### 12.5 Fresh-design requirements before BP09 DDL
+
+1. Define a single BP06 current verified qualification reader contract with person/personnel reference, qualification reference and version, current simulation tick, verification status, validity and revocation semantics. Do not let BP09 read BP32 training session state directly.
+2. Define which BP09 operation/task categories require which qualifications. Do not impose a blanket technician qualification where the approved policy does not require one.
+3. Ensure BP30 definition/award approvals are independently verifiable and BP32 award publication to BP06 is idempotent and source-attributed.
+4. Preserve BP37's inclusive expiry semantics consistently across BP06 eligibility, BP08 capability readiness and BP09 task gates.
+5. Define the BP04 facility/service reader contract with effective tick, actual availability, temporary closure and any required capacity/service facts. A missing/unknown operational-state record must not be silently treated as available.
+6. Preserve BP04 declared facility/service profiles and append-only operational event history. BP09 writers may only reference BP04 identities and emit BP09-owned resource events.
+7. Do not assume the legacy SQL function signatures, RLS, locks or transaction internals are available; current source proves observable contracts and ownership, not the old implementation.
+
+**Disposition:** BP32 award/validity rules and BP04 facility/service ownership are source-evidenced. The exact fresh durable BP06 qualification reader and BP04 facility operational-state interfaces remain to be specified and implemented in the new 0001-based schema. BP09 remains **not migration-ready**. No production write, import, migration or deployment was performed.
