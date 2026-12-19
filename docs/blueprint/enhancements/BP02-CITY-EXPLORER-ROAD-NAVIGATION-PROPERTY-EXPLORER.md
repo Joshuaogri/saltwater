@@ -1,9 +1,9 @@
 # BP02 Gameplay Enhancement — City Explorer, Road Navigation and Property Explorer
 
-**Status:** City Explorer, Property Explorer, map-click Point A/B selection and route preview implemented; BP02/BP35/BP37 travel backend committed and focused tests passed; runtime contract 0284 applied to saltwater-game-runtime; live player-session travel E2E and production route-query verification remain outstanding  
+**Status:** City Explorer, Property Explorer, map-click Point A/B selection, route preview and BP35/BP37 travel backend implemented; automated travel verification passed; approved BP02 operational geography is deployed to production Neon; a direct production road-segment lookup passed; live authenticated player-session travel E2E and full runtime route-query verification remain outstanding  
 **Target:** Extend the existing Saltwater map and player interface without reopening BP02's verified completion  
 **Branch:** main  
-**Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. Runtime contract 0284 is applied only to saltwater-game-runtime (one event type and one player permission); no geography identities, duplicate property register, player movement, or world-clock state were changed. The default Neon branch remains untouched.
+**Data policy:** Reuse accepted BP02 geography and existing BP04 property lookup. The separate approved BP02 geography release is now deployed to production Neon. Runtime contract 0284 is applied only to saltwater-game-runtime (one event type and one player permission); this enhancement has not created geography identities, a duplicate property register, player movement records or world-clock state.
 
 ## 1. Objective
 
@@ -78,7 +78,7 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - [x] Add direct map-click endpoint selection: the first canonical BP02 junction fills Point A, the next fills Point B, and clearing the form resets selection order. The UI continues to submit previews through the existing authenticated `navigate` command; no parallel API was added. Website tests passed in [run 48975001710](https://github.com/Joshuaogri/saltwater/actions/runs/48975001710), Chromium smoke passed in [run 48975001703](https://github.com/Joshuaogri/saltwater/actions/runs/48975001703), and GitHub Pages deployment succeeded in [run 48975001746](https://github.com/Joshuaogri/saltwater/actions/runs/48975001746).
 - [ ] Property-to-road selection remains gated on a verified BP10 connector. BP04 property/access-point locators alone are not assumed to be physical/legal entrances.
 
-### Slice 3 — Actual player movement (requested 12 December 2026; implementation in progress)
+### Slice 3 — Actual player movement (backend implemented; live player-session verification pending)
 - Design and implement a BP35/BP37-owned movement lifecycle: current position, selected route, next leg, movement ticks, interruption, rerouting, arrival and history.
 - Reuse the structured BP02 route plan and existing BP37 `RetirementTickCoordinator`; do not duplicate the graph, create a second clock, or create a parallel movement table.
 - Persist journey state and current position in the existing append-only `sw_core.simulation_event` stream. Each completed road segment is recorded as metadata on the same `CLOCK_ADVANCE` event that commits its tick. Journey start/stop/completion use one typed `PLAYER_ROAD_JOURNEY_STATE_CHANGED` event.
@@ -87,15 +87,15 @@ These are gameplay/interface enhancements. They do not change the BP02 completio
 - Paused/absent runtime state prevents movement. A due NPC/simulation task failure preserves any already committed movement and tick; the player can continue after the task is resolved.
 - Stopping preserves the last completed junction. Rerouting is performed from that current junction. Movement history remains append-only in the event stream.
 - Car and walking modes use the existing BP02 graph constraints. No vehicle ownership/inventory, live traffic, closures, physical accessibility or ETA is introduced.
-- The event type and narrowly scoped `player.command.travel` permission are prepared in [runtime contract proposal 0284](../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql). No Neon write or production migration has been applied.
+- The event type and narrowly scoped `player.command.travel` permission from [runtime contract proposal 0284](../../../db/proposals/0284_bp02_player_road_travel_event_contract.sql) are applied only to `saltwater-game-runtime`. The separate BP02 geography migrations and seed were applied to the approved production `neondb` target on 2026-12-19; this travel slice did not create a second geography schema or movement table.
 - Test pause/absence rules, replay, interruption, position integrity, persistence, authorization and browser interaction before enabling travel in the live game.
-- Backend implementation evidence: [BP02 player road travel verification](https://github.com/Joshuaogri/saltwater/actions/runs/48976598429) passed. The authenticated command gateway has a separate `player.command.travel` permission check; [website tests](https://github.com/Joshuaogri/saltwater/actions/runs/48976447710), [Chromium smoke](https://github.com/Joshuaogri/saltwater/actions/runs/48976447663) and [GitHub Pages deployment](https://github.com/Joshuaogri/saltwater/actions/runs/48976447706) passed. These checks do not constitute live travel E2E because the runtime contract is installed but live player-session travel E2E remains outstanding.
+- Backend implementation evidence: [BP02 player road travel verification](https://github.com/Joshuaogri/saltwater/actions/runs/48976598429) passed. The authenticated command gateway has a separate `player.command.travel` permission check; [website tests](https://github.com/Joshuaogri/saltwater/actions/runs/48976447710), [Chromium smoke](https://github.com/Joshuaogri/saltwater/actions/runs/48976447663) and [GitHub Pages deployment](https://github.com/Joshuaogri/saltwater/actions/runs/48976447706) passed. These checks do not constitute live travel E2E: the runtime contract is installed, but an authenticated player session has not yet completed a live start/continue/stop journey against the deployed runtime.
 
 ## 5. Acceptance principles
 
 - BP02 remains **COMPLETE — VERIFIED FOR FICTIONAL GAMEPLAY**.
 - Existing 420 property/address identities, 685 road segments, 42 named roads and 54 mapped geography features are reused; displayed inventory counts must be checked against the source manifest before being presented as live totals.
-- No production Neon writes, migrations, seeds, imports or uploads.
+- This enhancement adds no further geography schema, migration or seed. The separately approved BP02 operational geography release is already deployed; live player movement still requires authenticated runtime verification.
 - No fabricated map coordinates, addresses, access points, route lengths, ETAs or live conditions.
 - No gameplay mutations from search, inspection or route preview.
 - The browser must remain usable without a graphical map; text search and location descriptions remain available.
@@ -109,7 +109,7 @@ The player-facing route preview is now wired through the authenticated command r
 
 The operational geography package is already recorded as deployed in the BP02 production release history. This enhancement performs no production write. The graph reader checks the accepted release manifest and verifies that the segment count and graph version are consistent before planning. The access-point resolver continues to require the existing approved connector function; the 2,948 gameplay access-point locators are not treated as verified physical entrances merely because they exist.
 
-The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. The road-name reader has its own accepted-release guard and does not change the existing BP10 patrol graph-reader contract. Focused tests cover the SQL lookup contract, canonical endpoint aggregation and fail-closed release state. Chromium coverage verifies atlas-label selection, unique junction choices, endpoint selection and route-preview submission. These checks use fixtures/mocked browser API responses; a live authenticated route lookup against the production Neon graph has not been exercised. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
+The route form now supports selecting a named road from the atlas and resolving it to exact BP02 junction node IDs. The lookup uses the canonical road-name table joined to accepted road segments; it does not inspect or infer nodes from SVG coordinates. The road-name reader has its own accepted-release guard and does not change the existing BP10 patrol graph-reader contract. Focused tests cover the SQL lookup contract, canonical endpoint aggregation and fail-closed release state. Chromium coverage verifies atlas-label selection, unique junction choices, endpoint selection and route-preview submission. These checks use fixtures/mocked browser API responses. A direct read-only production lookup has since verified canonical segment `SWS-0010` between `SWN-10-01` and `SWN-11-01` (500 fictional metres, public, motor-vehicle enabled); a full authenticated route lookup through the deployed player runtime has not been exercised. Property-to-road routing remains gated on the approved BP10 physical/legal connector and is not inferred from a BP04 property record. No ETA, live traffic, closure status or physical accessibility is claimed. Actual vehicle movement remains Slice 3 and requires its own BP35/BP37 integration and verification.
 
 ## 7. Universal Location Search
 
@@ -124,7 +124,7 @@ This is a unified interface over existing sources, not a new location database. 
 - The website already has a read-only find property / find address / inspect property / inspect address path through the authenticated player API and BP04 lookup.
 - The Property Explorer now provides read-only search and exact-ID inspection through the existing BP04 lookup.
 - The City Explorer now searches and focuses atlas labels; selecting a named road also loads exact junction choices for route endpoints. Road Navigation provides a text-first route preview; it does not yet draw a route overlay on the atlas.
-- The player route-preview service is separate from patrol execution and reuses the deterministic graph algorithm. Actual driving remains unimplemented and requires BP35/BP37 movement integration.
+- The player route-preview service is separate from patrol execution and reuses the deterministic graph algorithm. The BP35/BP37 movement backend is implemented and automated verification passed; actual live player-session travel remains unverified.
 - No implementation or live data change is implied by this scope document.
 
 ## City Explorer category index
