@@ -277,9 +277,9 @@ jobs:
             echo "::error::The deliberately failing migration unexpectedly succeeded."
             exit 1
           fi
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "3"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "4"
           test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_geo.should_rollback') IS NULL")" = "t"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "3"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "4"
           echo "Atomic DDL and ledger rollback verified."
 
       - name: Publish disposable validation summary
