@@ -1,0 +1,78 @@
+name: BP03 production read-only preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-production-readonly-preflight-v2
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate BP03 opening population against production (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_READONLY_URL }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install preflight dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+
+      - name: Require dedicated read-only production credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::error::Missing SALTWATER_NEON_READONLY_URL repository secret. Configure it with a production Neon role restricted to SELECT and TEMP; do not use an importer or owner credential."
+            exit 1
+          fi
+
+      - name: Run exact-target BP03 read-only preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m runtime.bp03_resident_importer --expected-database neondb | tee bp03-production-readonly-preflight.json
+
+      - name: Publish preflight evidence
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP03 production read-only preflight"
+            echo
+            echo "- Expected target: Saltwater production Neon / neondb"
+            echo "- Exact Neon project and branch are enforced by the importer."
+            echo "- Persistent production writes: none; only transaction-local temporary staging is used."
+            echo "- Resident import: not run."
+            echo "- Police identity seed: not run."
+            echo "- Vercel and Render: not used."
+            echo
+            if [[ -f bp03-production-readonly-preflight.json ]]; then
+              echo "### Machine-readable report"
+              echo '```json'
+              cat bp03-production-readonly-preflight.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload preflight report
+        if: always() && hashFiles('bp03-production-readonly-preflight.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp03-production-readonly-preflight
+          path: bp03-production-readonly-preflight.json
+          if-no-files-found: ignore
+          retention-days: 14
