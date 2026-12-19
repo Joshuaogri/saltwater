@@ -159,18 +159,19 @@ jobs:
             EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
             END;
             BEGIN
-              TRUNCATE sw_names.generation_batch;
-              RAISE EXCEPTION 'generation_batch TRUNCATE unexpectedly succeeded';
-            EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
-            END;
-            BEGIN
               TRUNCATE sw_names.generation_batch_candidate;
               RAISE EXCEPTION 'generation_batch_candidate TRUNCATE unexpectedly succeeded';
             EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
             END;
             BEGIN
-              TRUNCATE sw_names.name_reservation;
+              TRUNCATE sw_names.name_reservation,sw_names.name_event;
               RAISE EXCEPTION 'name_reservation TRUNCATE unexpectedly succeeded';
+            EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+            END;
+            BEGIN
+              TRUNCATE sw_names.generation_batch,sw_names.generation_batch_candidate,
+                       sw_names.name_reservation,sw_names.name_event;
+              RAISE EXCEPTION 'generation_batch TRUNCATE unexpectedly succeeded';
             EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
             END;
           END
