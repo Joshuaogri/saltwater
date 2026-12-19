@@ -522,3 +522,28 @@ The current main tree has no db/migrations/ or db/proposals/ directory. The hist
 ### FND-03 disposition refinement
 
 The logical/runtime contract and historical disposable verification are now established. FND-03 remains open only for a fresh source-controlled DDL reconstruction based on current adapters/specifications, exact BP35/BP37/BP39/BP42 ownership and grants, one global migration ledger, current deterministic schema fingerprint, and reproducible disposable PostgreSQL acceptance. The fresh DDL must retain the same owner interfaces and single runtime/clock/event authority; it must not be a blind copy of the historical proposal design.
+
+
+## 22. FND-07 exact game-role privilege boundary from surviving acceptance
+
+The surviving security_boundary.sql, auth_persistence_acceptance.sql, bp42_decision_scoped_permission_reader_acceptance.sql and bp42_delegated_authority_acceptance.sql were inspected to make the initial privilege requirements concrete.
+
+### sw_game_readonly
+
+The read-only game role may read approved player-safe projections such as the runtime tick, geography, people and the permitted shared name registry/catalogue. It must not INSERT, UPDATE or DELETE canonical person rows, mutate runtime state, or gain access to protected BP42 grant/session/principal catalogues. The acceptance explicitly checks that a direct runtime-state UPDATE fails.
+
+### sw_game_command
+
+The command role is not a general table-writer. It must not directly INSERT/UPDATE/DELETE canonical people, UPDATE runtime state, INSERT the shared simulation-event envelope, or INSERT naming reservations/name events/generation batches. It may EXECUTE narrowly scoped controlled operations such as the approved BP38/BP42 naming reservation and generation-manifest functions, and the scoped BP42 grant reader where explicitly granted. It must not directly enumerate sw_auth.permission_grant, sw_auth.session, sw_auth.principal or delegated-authority records.
+
+### BP42 security-definer reader boundary
+
+The acceptance requires sw_auth.matching_permission_grants to be SECURITY DEFINER with fixed search_path exactly pg_catalog, sw_auth; executable by sw_game_command; not executable by sw_game_readonly; and not executable by PUBLIC. Raw permission-grant catalogue access is denied to both game roles. The delegated-authority writer is executable only by the command role and is not directly readable by either game role. Audit history is append-only; ordinary game roles cannot mutate it.
+
+### BP42 owner/operator separation
+
+The durable auth_persistence acceptance establishes that principal/session/role/grant/policy and audit administration is not a game-command responsibility. Session and grant lifecycle changes must pass the BP42-controlled writer boundary, and audit rows cannot be rewritten after the fact. The fresh bootstrap must provision owner roles and SECURITY DEFINER ownership so these guarantees survive role membership changes and default privileges.
+
+### Remaining privilege-matrix work
+
+These tests establish concrete negative grants for the two game roles and one scoped reader/writer pair. They do not define every grant for all 14+ runtime schemas, the migration executor, database owner, service identities, BP39 recovery operator, audit reviewer, or BP43 test identity. Nor do they establish production login roles or credential delivery. The final matrix must enumerate every table/view/sequence/function by owner and access mode, including future-object default privileges and PUBLIC revocations. FND-07 remains open until that complete matrix and disposable role-switch acceptance exist.
