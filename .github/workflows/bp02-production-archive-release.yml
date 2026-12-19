@@ -48,6 +48,8 @@ jobs:
           test "$RECOVERY_POINT" = "br-gentle-moon-bdtc0y32" || { echo "::error::Unexpected recovery-point reference."; exit 1; }
 
   deploy-bp02-archive:
+    # Disabled with the legacy archive release; no production data writes are permitted from this workflow.
+    if: false
     needs: validate-release-request
     runs-on: ubuntu-latest
     timeout-minutes: 20
