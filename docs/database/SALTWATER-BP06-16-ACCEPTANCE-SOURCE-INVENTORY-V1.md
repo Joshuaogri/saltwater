@@ -26,15 +26,12 @@ The active BP01–BP44 dashboard requires a defensible distinction between forma
 
 **Scenario subtotal:** BP06–BP11 contain 382 numbered scenarios (30 + 44 + 40 + 58 + 90 + 120). This is a test-scenario inventory, **not** 382 formal acceptance criteria.
 
-## 3. BP16 disposition conflict — do not use an unverified summary
+## 3. BP16 disposition reconciliation — resolved
 
-The current BP16 specification contains inconsistent criterion-disposition snapshots:
-- Its opening status reports 91 PASS, 20 PARTIAL and 9 NOT APPLICABLE (120 total).
-- Its later closeout text reports 65 PASS, 31 PARTIAL and 24 BLOCKED (120 total).
+The current BP43 evidence register contains 120 criterion rows. Direct counting gives **93 PASS, 18 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED**. This is independently consistent with the BP16 INV-AT reconciliation ledger and the BP43 reconciliation test, which asserts 18 PARTIAL and zero BLOCKED.
 
-These are materially different outcomes. The later text includes current detailed blockers and should not be silently overwritten, but the authoritative BP43 TestDefinition/TestResult evidence register must be reconciled to the exact current commit before using either count as the definitive current status. For database design, all 120 INV-AT IDs remain in scope regardless of their current status.
+The BP16 specification and BP43 register contained stale summary snapshots (91/20/9 and 65/31/24). Those summaries have now been corrected on `main` to the row-level BP43 disposition. The active compact release gate remains separate at **21/30 PASS and 9/30 PARTIAL**. NOT APPLICABLE is not counted as PASS. The 120 historical IDs remain in traceability, but the compact 30-item gate controls current release status.
 
-The active BP16 specification explicitly states that the 120 IDs have BP43 evidence definitions/results, but that does not mean all are passed. The database mapping must preserve the distinction between PASS, PARTIAL, BLOCKED and approved N/A.
 
 ## 4. Existing focused test-source inventory
 
