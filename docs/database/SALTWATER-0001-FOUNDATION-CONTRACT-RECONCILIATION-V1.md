@@ -27,7 +27,7 @@ The audit inspected:
 - `runtime/postgres_security.py` — durable BP42 session, grant, delegation and audit SQL dependencies.
 - `docs/database/SALTWATER-PRODUCTION-DATABASE-ARCHITECTURE-V1.md` and the current namespace/runtime inventories.
 
-The live production catalogue was separately inspected read-only earlier in this review. It contains only `public` and no user tables, routines or migration ledger. No production write occurred.
+The live production catalogue was separately inspected read-only and then rechecked on 2026-12-19. It contains the four fresh migrations 0001–0004, 30 application tables and the `sw_core`, `sw_geo` and `sw_names` schemas. The database is PostgreSQL 18.7 and measured 12,713,984 bytes. It has no `sw_auth`, `sw_people`, `sw_incident`, `sw_crime` or `sw_police` schema. No production write occurred during this audit.
 
 ## 3. Identity-key mismatch — resolve before DDL
 
@@ -859,13 +859,13 @@ The 0002–0004 schema manifests preserve all distinct PostgreSQL grant records 
 | FND-04 SW-UNS owner dependencies | SW-UNS and BP02 geography are present and tested. BP03 people and BP04 owner tables/functions and their event/clock/security integrations are not part of migrations 0001–0004. | OPEN — owner graph only partially provisioned. |
 | FND-05 normalizer parity | Current PostgreSQL normalizer v1 vector corpus passed byte-for-byte against Python in run 50513876897. | CLOSED FOR NORMALIZER V1 CORPUS; future version changes require new vectors and migration evidence. |
 | FND-06 BP38 durable records | Durable adapter is confirmed, but its complete physical schema contract is not in migrations 0001–0004. | OPEN — fresh BP38 DDL and dependency integration required. |
-| FND-07 BP42 security | Initial foundation roles exist; full `sw_auth` principal/session/policy/grant/audit schema and per-object least-privilege matrix are not integrated in migrations 0001–0004. | OPEN — BP42 durable schema/grants required. |
+| FND-07 BP42 security | Production role audit confirms `sw_core_owner`, `sw_geo_owner`, `sw_names_owner`, `sw_migration_executor`, `sw_schema_verifier`, `sw_game_command` and `sw_game_readonly` exist; all are NOLOGIN. The migration executor has CREATEROLE and SET-only memberships for the existing owner roles. No `sw_auth_owner`, `sw_auth` schema or dedicated player-runtime login exists. | OPEN — initial foundation roles are present; BP42 schema, object grants, runtime login and secret-delivery boundary remain required. |
 | FND-08 schema fingerprint/parity | Explicit manifests and fresh catalogue fingerprints matched for all objects in migrations 0001–0004; drift tests and read-only parity workflow exist. | CLOSED FOR CURRENT 0001–0004 SCOPE; expand manifests as further owner schemas are added. |
 
 ### Current production position
 
-The production Neon database was separately measured read-only at 10,903,552 bytes (10.903552 MB), PostgreSQL 18.7, database `neondb`. It still has no application migration ledger and none of migrations 0001–0004 installed. The read-only production parity workflow correctly reports this as an alarm.
+The production Neon database was rechecked read-only on 2026-12-19: 12,713,984 bytes (12.713984 MB), PostgreSQL 18.7, database `neondb`; 30 application tables; four migration-ledger rows; latest migration 0004. Its installed application schemas are `sw_core`, `sw_geo` and `sw_names`. `sw_game_command` and `sw_game_readonly` are NOLOGIN group roles; the available `neondb_owner` connection is privileged and is not suitable as the player runtime identity. No `sw_auth` schema or application login exists.
 
 The corrected four-migration SQL artifact totals 86,388 bytes (0.086388 MB). The combined SQL plus four JSON manifests total approximately 0.095 MB as measured from the current source contents. Disposable growth is not treated as a guaranteed production growth estimate.
 
-**No production DDL was executed.** The successful disposable run does not, by itself, authorise a production write. The remaining production gate is to reconcile the foundation/owner dependencies, verify the exact current production target and runner approval plan, and obtain approval for the specific production apply. Push-triggered Neon parity remains read-only until that gate is explicitly changed.
+**No production DDL was executed during this audit.** The successful disposable run does not, by itself, authorise a production write. The remaining production gate is to reconcile the foundation/owner dependencies, verify the exact current production target and runner approval plan, and obtain approval for the specific production apply. Push-triggered Neon parity remains read-only.
