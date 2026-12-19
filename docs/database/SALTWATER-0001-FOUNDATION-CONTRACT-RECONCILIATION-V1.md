@@ -411,3 +411,52 @@ The SQL normalizer must not silently use a different locale/collation or a narro
 ### FND-05 disposition
 
 Python normalizer v1 and meaningful Python/SQL acceptance expectations exist, but exact PostgreSQL function source and full parity evidence are missing. FND-05 remains open; no new normalizer implementation or schema DDL has been written. No tests or production SQL were run during this audit.
+
+
+## 19. FND-02 fresh single-ledger bootstrap and runner contract
+
+The existing scripts/migrate.py and tests/database/test_migrate.py were inspected at function and assertion level. The historical runner has reusable primitives, but the fresh runner contract is now specified below without restoring its old SQL or ledger.
+
+### Reusable proven source behavior
+
+- Migration discovery accepts only four-digit ordered filenames and hashes exact file bytes with SHA-256.
+- Discovery rejects nonconforming filenames, duplicate names and gaps in the sequence beginning at 0001.
+- Ledger validation rejects unknown versions, name/identity mismatch, checksum drift and gaps in recorded history.
+- The runner obtains a PostgreSQL advisory lock before applying and releases it in a finally block.
+- It owns transaction boundaries: SQL files contain one outer BEGIN/COMMIT pair, which the runner unwraps; nested transaction control is rejected; each migration body and its ledger record execute in one transaction.
+- A migration is recorded only after its SQL body executes; the existing runner verifies the resulting version/name/checksum record.
+- Default mode is read-only verification; application requires an explicit --apply flag.
+- Unit tests cover ordered discovery, exact-byte hashing, prefix selection, invalid upper bounds, gap rejection, filename rejection, ledger gaps, unknown versions, identity/checksum mismatch and transaction-wrapper validation.
+
+### Required fresh bootstrap behavior
+
+The first fresh migration, 0001, must create only the minimum global operations schema and the one migration ledger required to record itself, plus the reviewed bootstrap roles/privileges needed to continue safely. The runner acquires the stable global advisory lock before it checks for the ledger. If the ledger is absent, only the exact source-controlled 0001 bootstrap is eligible; it creates the ledger and its own ledger row in the same transaction. If any part fails, both ledger and all 0001 objects roll back, leaving the database at the known empty baseline. A second attempt may then run the same exact 0001 bytes.
+
+The runner must refuse an absent ledger if any non-bootstrap application object is already present, unless a separately reviewed and explicitly approved baseline-adoption procedure is supplied. There is no automatic adoption of legacy objects or ledgers.
+
+The one ledger must record at least version, immutable migration name, SHA-256 of exact migration bytes, Git commit SHA, applied timestamp and deterministic post-migration schema fingerprint. It must enforce primary-key uniqueness on version and immutable identity/checksum once recorded. Runtime application roles receive no INSERT/UPDATE/DELETE/DDL privilege on the ledger. Only the migration executor may append a version, and no normal workflow may rewrite historical rows.
+
+### Fresh runner hard gates
+
+Before any connection can execute DDL, the runner must independently verify the exact Neon target identity using trusted connection/provider metadata and database identity, not a user-supplied label alone: project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4, database neondb. A direct non-pooled connection is required. If project/branch identity cannot be independently attested, the runner must refuse production apply. Disposable PostgreSQL uses an explicit test-only mode and cannot satisfy the production identity gate.
+
+Additional requirements:
+- one global ledger and one global advisory lock across all owner schemas, including BP02 geography;
+- lock namespace/version documented and stable across runner versions;
+- reject unknown, duplicate, missing, reordered, edited or out-of-order migration files before executing any pending SQL;
+- verify the entire existing ledger and live schema before applying the first pending migration;
+- apply exactly the explicitly approved migration prefix, not automatically every file on main;
+- capture exact artifact bytes and MB size, current production DB size and expected growth before seeking approval;
+- no automatic write from a push-triggered workflow; push workflows are read-only parity reports only;
+- calculate and store the post-migration fingerprint inside the same transaction as the migration ledger row;
+- after commit, reopen/read back the ledger and complete schema fingerprint on the same exact target;
+- return nonzero and report the first mismatch without attempting repair;
+- prohibit application login credentials from being used as migration executor credentials.
+
+### Disposable acceptance matrix before production approval
+
+The new runner must have isolated PostgreSQL tests for: empty-database bootstrap; atomic rollback of a deliberately failing 0001; exact idempotent verification after successful 0001; refusal when the ledger is absent but unrelated objects exist; second-ledger/legacy-ledger detection; wrong project/branch/database rejection; pooled-connection rejection; missing/edited/extra/out-of-order migration rejection; duplicate version/name rejection; checksum mismatch; transaction interruption; concurrent runner serialization; lock release after failure; runtime-role denial of ledger mutation; and fingerprint readback after each migration.
+
+### FND-02 disposition
+
+The migration runner's reusable behavior and the new fresh bootstrap requirements are now explicit. The old global runner cannot be used unchanged because it points to the removed legacy migration tree and sw_ops ledger contract, excludes BP02 geography from its fingerprint, lacks the exact production target attestation, and permits applying the complete pending prefix when invoked with --apply. The independent BP02 runner remains prohibited. The new runner source and 0001 SQL are not yet implemented because FND-01/FND-03/FND-07/FND-08 and the exact bootstrap role contract must be closed first. No production SQL or workflow was run.
