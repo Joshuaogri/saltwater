@@ -2,25 +2,9 @@ name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
 # Temporary one-shot push validation for fresh BP02 migration 0004; restored to manual-only after evidence.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/migrations/**"
-      - "db/schema-manifests/**"
-      - "tests/pkg001/test_bp02_fresh_schema.py"
-      - "tests/pkg001/test_sw_uns_registry_routines.py"
-      - "tests/pkg001/geography_identity_map_acceptance.sql"
-      - "tests/pkg001/test_naming.py"
-      - "tests/pkg001/test_postgres_naming.py"
-      - "tests/pkg001/test_naming_normalizer_v1_vectors.py"
-      - "tests/pkg001/test_pg_trgm_similarity_parity.py"
-      - "tests/pkg001/naming_normalizer_v1_vectors.json"
-      - "runtime/naming.py"
-      - "runtime/postgres_naming.py"
-      - "runtime/parcel_candidate_importer.py"
-      - "runtime/parcel_dossier_importer.py"
+  # Manual-only: this workflow validates the 0001-0004 baseline. Update its through-version,
+  # manifests and acceptance assertions before enabling push triggers for a later migration.
   workflow_dispatch:
-
 permissions:
   contents: read
 
