@@ -149,6 +149,9 @@ jobs:
           - name: legacy-artifact-retirement
             # Regression sentinels for SQL proposal files removed by the fresh-schema reset.
             tests: "tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract tests.pkg001.test_bp10_lifecycle_chain_contract"
+          - name: legacy-artifact-retirement
+            # Regression sentinels for pre-fresh-schema SQL proposals and migrations.
+            tests: "tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract tests.pkg001.test_bp10_lifecycle_chain_contract tests.pkg001.test_bp05_chief_term_event_bridge_migration"
           - name: finance-and-accounting
             # BP34 balanced ledger journals, budget limits and controlled commitments.
             tests: "tests.pkg001.test_bp34_finance"

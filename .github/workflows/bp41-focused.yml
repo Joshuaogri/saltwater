@@ -11,7 +11,6 @@ on:
       - "runtime/bp16_task_deadline_notifications.py"
       - "db/migrations/0105_bp16_task_overdue_event.sql"
       - "tests/pkg001/test_bp16_task_deadline_notifications.py"
-      - "db/migrations/0104_bp05_chief_term_event_bp35_bridge.sql"
       - "tests/pkg001/test_bp05_chief_term_lifecycle_handler.py"
       - "tests/pkg001/test_bp05_chief_term_event_bridge_migration.py"
       - "runtime/event_engine.py"
@@ -56,7 +55,7 @@ jobs:
       - name: Run event engine completion listener tests
         run: python -m unittest tests.pkg001.test_event_engine -v
       - name: Run BP05 Chief lifecycle event bridge tests
-        run: python -m unittest tests.pkg001.test_bp05_chief_term_lifecycle_handler tests.pkg001.test_bp05_chief_term_event_bridge_migration -v
+        run: python -m unittest tests.pkg001.test_bp05_chief_term_lifecycle_handler -v
       - name: Run BP16 overdue-task notification tests
         run: python -m unittest tests.pkg001.test_bp16_task_deadline_notifications -v
       - name: Run BP41 NPC Director integration tests
