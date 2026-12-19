@@ -55,7 +55,7 @@ The live production database has only `public`; none of the application schemas 
 
 ## 5. Current disposition
 
-**Architecture V1 is not ready to be translated directly into DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with the current runtime SQL contracts. The next design pass must resolve these differences and produce one canonical namespace/object map before any migration files are authored.
+**Architecture V1 is not ready to be translated directly into domain DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with current runtime SQL contracts. The fresh foundation exception is now implemented as migrations 0001–0003: database bootstrap/ledger/security roles, SW-UNS storage and normalizer, and SW-UNS controlled routines. These three migrations do not provision BP02 geography, BP03 people, BP04 property, or the remaining blueprint-owned persistence. All domain migration authoring remains gated on the complete canonical namespace/object map, exact owner contracts, and disposable acceptance.
 
 
 ## 6. BP12 incident namespace added by targeted follow-up
@@ -63,3 +63,14 @@ The live production database has only `public`; none of the application schemas 
 A targeted inspection of `runtime/bp12_incident_service.py`, `bp12_incident_operational_events.py`, `bp12_incident_location_history.py` and `bp12_incident_supervision.py` found a fourteenth runtime namespace: **`sw_incident`**. It contains the incident master/current projection, location/history, decision/assessment, operational timeline and command handover interfaces. The previous 13-schema inventory omitted it because BP12 modules were not named as PostgreSQL/store modules.
 
 The runtime inventory and namespace count are corrected in [SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md](SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md). BP12 remains logical owner of incident master and command/decision history. BP11 call/CAD and BP10 field activity records remain separate sources linked by typed references. The complete runtime scan is still outstanding; this is not a claim that 14 is the final schema count.
+
+
+## 8. Fresh foundation implementation update — 2026-12-19
+
+The limited fresh baseline now exists on GitHub main:
+
+- `0001_database_bootstrap.sql`: migration ledger, operation evidence and least-privilege foundation roles.
+- `0002_sw_uns_registry_storage.sql`: `sw_names` storage, ICU normalizer, `pg_trgm`, namespace slots and verifier read model.
+- `0003_sw_uns_registry_routines.sql`: controlled SW-UNS APIs, owner-contract fail-closed checks, transaction-bound generation preflight and append-only events.
+
+All three passed clean-install, fingerprint, replay and rollback acceptance on disposable PostgreSQL 18.7. The owner contract rows remain disabled until their actual domain tables and grants are installed. This is not evidence that the full runtime dependency inventory or the BP01–BP44 physical schema is complete. No production Neon DDL or data import has been performed.
