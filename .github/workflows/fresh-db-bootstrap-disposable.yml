@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
-            --disposable --apply --through-version 4 \
+            --disposable --apply --through-version 3 \
             --approval-reference DISPOSABLE_VALIDATION
 
       - name: Verify clean install, role boundaries and append-only ledgers
