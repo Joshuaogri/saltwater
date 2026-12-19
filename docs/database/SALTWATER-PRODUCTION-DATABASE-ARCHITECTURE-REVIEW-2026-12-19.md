@@ -462,3 +462,12 @@ No test was re-run and no production database operation was performed in this au
 ## 20. BP16 historical disposition conflict resolved
 
 Directly counted the 120 BP43 evidence-register rows and verified the independent BP16 reconciliation/test contract. The canonical historical disposition is **93 PASS, 18 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED**. The stale 91/20/9 and 65/31/24 summary snapshots have been corrected in the BP16 specification, BP43 evidence register and BP06–BP16 source inventory. The active compact release gate remains **21/30 PASS, 9/30 PARTIAL**; historical 120-ID dispositions do not replace it. No PARTIAL or NOT APPLICABLE item was promoted to PASS.
+
+
+## 21. BP09 RES assertion evidence audit
+
+The candidate RES-001–058 mapping now has a source-level assertion assessment. Current integrated disposable run 48163029238 has successful steps for BP09 resource inventory/readiness, BP08 readiness degradation from unserviceable BP09 assets, and the BP09 consolidated schema-object gate. The consolidated gate verifies required object/function presence and selected structural controls; it does not exercise all lifecycle functions or all 58 scenarios.
+
+The resource-readiness SQL checks the opening 527-asset/500-allocation baseline and seven unit readiness projections. The BP08/BP09 degradation SQL directly proves readiness falls when a required allocated resource becomes unserviceable. Reservation SQL contains detailed behavioural assertions (idempotency, overlap rejection, reservation lock, rollback, fulfilment, expiry and append-only history), but this audit did not independently locate a completed run ID for its dedicated workflow. Substitute approval and lifecycle-chain coverage are source-contract tests only in the inspected evidence.
+
+No blanket 58-scenario pass count is claimed, and the existing BP09 COMPLETE decision under §23G is unchanged. No production database operation was performed.
