@@ -145,7 +145,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
     catalogue = {
         "database": _rows(conn, """
             SELECT d.datname,pg_get_userbyid(d.datdba),d.encoding,
-                   d.datcollate,d.datctype,d.datlocprovider,d.daticulocale,
+                   d.datlocale,d.datlocprovider,d.daticurules,
                    d.datcollversion,COALESCE(d.datacl::text,'')
             FROM pg_database d WHERE d.datname=current_database()
         """),
@@ -273,9 +273,9 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         """, (schemas,)),
         "collations": _rows(conn, """
             SELECT n.nspname,c.collname,c.collprovider,c.collisdeterministic,
-                   c.collencoding,c.collcollate,c.collctype,c.colliculocale,
+                   c.collencoding,c.colllocale,c.collicurules,
                    c.collversion,pg_collation_actual_version(c.oid),
-                   pg_get_userbyid(c.collowner),COALESCE(c.collacl::text,'')
+                   pg_get_userbyid(c.collowner)
             FROM pg_collation c
             JOIN pg_namespace n ON n.oid=c.collnamespace
             WHERE n.nspname=ANY(%s)
@@ -284,16 +284,16 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         "operator_classes": _rows(conn, """
             SELECT n.nspname,o.opcname,am.amname,o.opcdefault,
                    o.opcintype::regtype::text,pg_get_userbyid(o.opcowner),
-                   COALESCE(o.opcacl::text,'')
+                   f.opfname
             FROM pg_opclass o
             JOIN pg_namespace n ON n.oid=o.opcnamespace
             JOIN pg_am am ON am.oid=o.opcmethod
+            JOIN pg_opfamily f ON f.oid=o.opcfamily
             WHERE n.nspname=ANY(%s)
             ORDER BY n.nspname,o.opcname
         """, (schemas,)),
         "operator_families": _rows(conn, """
-            SELECT n.nspname,f.opfname,am.amname,pg_get_userbyid(f.opfowner),
-                   COALESCE(f.opfacl::text,'')
+            SELECT n.nspname,f.opfname,am.amname,pg_get_userbyid(f.opfowner)
             FROM pg_opfamily f
             JOIN pg_namespace n ON n.oid=f.opfnamespace
             JOIN pg_am am ON am.oid=f.opfmethod
@@ -306,8 +306,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
                    o.oprresult::regtype::text,o.oprcode::regproc::text,
                    o.oprcom::regoperator::text,o.oprnegate::regoperator::text,
                    o.oprrest::regproc::text,o.oprjoin::regproc::text,
-                   o.oprcanmerge,o.oprcanhash,o.oprisstrict,o.oprretset,
-                   pg_get_userbyid(o.oprowner),COALESCE(o.opracl::text,'')
+                   o.oprcanmerge,o.oprcanhash,pg_get_userbyid(o.oprowner)
             FROM pg_operator o
             JOIN pg_namespace n ON n.oid=o.oprnamespace
             WHERE n.nspname=ANY(%s)
@@ -315,18 +314,19 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         """, (schemas,)),
         "text_search_configurations": _rows(conn, """
             SELECT n.nspname,c.cfgname,pg_get_userbyid(c.cfgowner),
-                   c.cfgparser::regparser::text,COALESCE(c.cfgacl::text,'')
+                   p.prsname
             FROM pg_ts_config c
             JOIN pg_namespace n ON n.oid=c.cfgnamespace
+            JOIN pg_ts_parser p ON p.oid=c.cfgparser
             WHERE n.nspname=ANY(%s)
             ORDER BY n.nspname,c.cfgname
         """, (schemas,)),
         "text_search_dictionaries": _rows(conn, """
             SELECT n.nspname,d.dictname,pg_get_userbyid(d.dictowner),
-                   d.dicttemplate::regdictionary::text,d.dictinitoption,
-                   COALESCE(d.dictacl::text,'')
+                   t.tmplname,d.dictinitoption
             FROM pg_ts_dict d
             JOIN pg_namespace n ON n.oid=d.dictnamespace
+            JOIN pg_ts_template t ON t.oid=d.dicttemplate
             WHERE n.nspname=ANY(%s)
             ORDER BY n.nspname,d.dictname
         """, (schemas,)),
