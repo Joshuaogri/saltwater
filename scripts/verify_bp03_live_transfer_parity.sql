@@ -122,6 +122,113 @@ BEGIN
      SELECT event_id,person_id,old_given_name,new_given_name,old_middle_name,new_middle_name,old_family_name,new_family_name,old_source_ref,new_source_ref,effective_tick,recorded_at FROM sw_people.profile_history)
   ) THEN RAISE EXCEPTION 'person_profile_event field parity failed'; END IF;
 
+  -- Optional legacy relations must be copied exactly when present; absent
+  -- legacy relations must not leave unexpected canonical rows.
+  IF to_regclass('sw_people.household') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT household_id,household_ref,unit_id,bp04_address_id,address_source_id,household_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_people.household
+       EXCEPT ALL
+       SELECT household_id,household_ref,unit_id,bp04_address_id,address_source_id,household_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_bp03.household)
+      UNION ALL
+      (SELECT household_id,household_ref,unit_id,bp04_address_id,address_source_id,household_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_bp03.household
+       EXCEPT ALL
+       SELECT household_id,household_ref,unit_id,bp04_address_id,address_source_id,household_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_people.household)
+    ) THEN RAISE EXCEPTION 'household field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.household) THEN
+    RAISE EXCEPTION 'canonical household rows exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.household_member') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT household_member_id,household_id,person_id,member_role,membership_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_people.household_member
+       EXCEPT ALL
+       SELECT household_member_id,household_id,person_id,member_role,membership_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_bp03.household_membership)
+      UNION ALL
+      (SELECT household_member_id,household_id,person_id,member_role,membership_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_bp03.household_membership
+       EXCEPT ALL
+       SELECT household_member_id,household_id,person_id,member_role,membership_status,effective_from_tick,effective_to_tick,source_ref,last_event_id FROM sw_people.household_member)
+    ) THEN RAISE EXCEPTION 'household_membership field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.household_membership) THEN
+    RAISE EXCEPTION 'canonical household membership rows exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.household_history') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT event_id,household_id,person_id,event_kind,prior_role,new_role,effective_tick,source_ref,actor_ref,reason,recorded_at FROM sw_people.household_history
+       EXCEPT ALL
+       SELECT event_id,household_id,person_id,event_kind,prior_role,new_role,effective_tick,source_ref,actor_ref,reason,recorded_at FROM sw_bp03.household_event)
+      UNION ALL
+      (SELECT event_id,household_id,person_id,event_kind,prior_role,new_role,effective_tick,source_ref,actor_ref,reason,recorded_at FROM sw_bp03.household_event
+       EXCEPT ALL
+       SELECT event_id,household_id,person_id,event_kind,prior_role,new_role,effective_tick,source_ref,actor_ref,reason,recorded_at FROM sw_people.household_history)
+    ) THEN RAISE EXCEPTION 'household_event field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.household_event) THEN
+    RAISE EXCEPTION 'canonical household events exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.person_relevance_promotion') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT person_id,promoted_tick,trigger_kind,trigger_ref,reason,actor_ref,event_id,permanent,recorded_at FROM sw_people.person_relevance_promotion
+       EXCEPT ALL
+       SELECT person_id,promoted_tick,trigger_kind,trigger_ref,reason,actor_ref,event_id,permanent,recorded_at FROM sw_bp03.person_relevance_promotion)
+      UNION ALL
+      (SELECT person_id,promoted_tick,trigger_kind,trigger_ref,reason,actor_ref,event_id,permanent,recorded_at FROM sw_bp03.person_relevance_promotion
+       EXCEPT ALL
+       SELECT person_id,promoted_tick,trigger_kind,trigger_ref,reason,actor_ref,event_id,permanent,recorded_at FROM sw_people.person_relevance_promotion)
+    ) THEN RAISE EXCEPTION 'person_relevance_promotion field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.person_relevance_promotion) THEN
+    RAISE EXCEPTION 'canonical relevance promotions exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.person_routine') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT routine_id,person_id,routine_code,location_ref,schedule_spec,valid_from_tick,valid_to_tick,supersedes_routine_id,source_ref,actor_ref,reason,event_id,recorded_tick,recorded_at FROM sw_people.person_routine
+       EXCEPT ALL
+       SELECT routine_id,person_id,routine_code,location_ref,schedule_spec,valid_from_tick,valid_to_tick,supersedes_routine_id,source_ref,actor_ref,reason,event_id,recorded_tick,recorded_at FROM sw_bp03.person_routine)
+      UNION ALL
+      (SELECT routine_id,person_id,routine_code,location_ref,schedule_spec,valid_from_tick,valid_to_tick,supersedes_routine_id,source_ref,actor_ref,reason,event_id,recorded_tick,recorded_at FROM sw_bp03.person_routine
+       EXCEPT ALL
+       SELECT routine_id,person_id,routine_code,location_ref,schedule_spec,valid_from_tick,valid_to_tick,supersedes_routine_id,source_ref,actor_ref,reason,event_id,recorded_tick,recorded_at FROM sw_people.person_routine)
+    ) THEN RAISE EXCEPTION 'person_routine field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.person_routine) THEN
+    RAISE EXCEPTION 'canonical routines exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.person_knowledge_item') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT knowledge_id,person_id,knowledge_kind,information_ref,source_event_id,source_person_id,acquired_tick,recorded_tick,confidence,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_knowledge_item
+       EXCEPT ALL
+       SELECT knowledge_id,person_id,knowledge_kind,information_ref,source_event_id,source_person_id,acquired_tick,recorded_tick,confidence,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_knowledge)
+      UNION ALL
+      (SELECT knowledge_id,person_id,knowledge_kind,information_ref,source_event_id,source_person_id,acquired_tick,recorded_tick,confidence,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_knowledge
+       EXCEPT ALL
+       SELECT knowledge_id,person_id,knowledge_kind,information_ref,source_event_id,source_person_id,acquired_tick,recorded_tick,confidence,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_knowledge_item)
+    ) THEN RAISE EXCEPTION 'person_knowledge field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.person_knowledge) THEN
+    RAISE EXCEPTION 'canonical knowledge rows exist without a legacy source';
+  END IF;
+
+  IF to_regclass('sw_people.person_attribute_claim') IS NOT NULL THEN
+    IF EXISTS (
+      (SELECT claim_id,person_id,attribute_code,attribute_value,claim_status,confidence,effective_tick,recorded_tick,source_event_id,supersedes_claim_id,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_attribute_claim
+       EXCEPT ALL
+       SELECT claim_id,person_id,attribute_code,attribute_value,claim_status,confidence,effective_tick,recorded_tick,source_event_id,supersedes_claim_id,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_attribute_claim)
+      UNION ALL
+      (SELECT claim_id,person_id,attribute_code,attribute_value,claim_status,confidence,effective_tick,recorded_tick,source_event_id,supersedes_claim_id,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_attribute_claim
+       EXCEPT ALL
+       SELECT claim_id,person_id,attribute_code,attribute_value,claim_status,confidence,effective_tick,recorded_tick,source_event_id,supersedes_claim_id,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_attribute_claim)
+    ) THEN RAISE EXCEPTION 'person_attribute_claim field parity failed'; END IF;
+  ELSIF EXISTS (SELECT 1 FROM sw_bp03.person_attribute_claim) THEN
+    RAISE EXCEPTION 'canonical attribute claims exist without a legacy source';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_bp03.person_residence r
+    LEFT JOIN sw_geo.bp02_address a ON a.source_id=r.address_source_id
+    WHERE r.residence_status='current'
+      AND (a.source_id IS NULL OR a.operational_status<>'ACTIVE_IN_GAME')
+  ) THEN RAISE EXCEPTION 'canonical current residence does not resolve to an active BP02 address'; END IF;
+
   IF (SELECT count(*) FROM sw_bp03.person) <> (SELECT count(*) FROM sw_people.person)
      OR (SELECT count(*) FROM sw_bp03.person) <> 9003 THEN
     RAISE EXCEPTION 'person count mismatch against the known live opening state';
