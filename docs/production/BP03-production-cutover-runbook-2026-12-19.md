@@ -222,3 +222,24 @@ The live `sw_people.person_residence` and `sw_people.person_residence_history` d
 - The live tables contain 9,000 rows each (current residence and history).
 
 This is a strong **definition-level match** for migration 0050, but not proof of migration provenance: catalog definitions do not establish whether the migration ran, was manually applied, or was produced by an earlier equivalent schema path. The ledger entry is still absent. Classification for 0050: **schema definition matches; migration provenance unknown; replay unsafe**.
+
+
+### BP03 migration 0049–0055 object-presence reconciliation (read-only)
+
+A fresh live-catalog check on `br-small-frog-bdu9xqr9` found:
+
+| Migration | Expected object family | Live evidence | Classification |
+|---|---|---|---|
+| 0049 | Population qualification state/history and counter | `population_state`, `population_qualification_history`, `population_counter` exist | Present; definition/provenance comparison still required |
+| 0050 | Current residence and residence history | Both exist; 0050 definition-level comparison above matches | Definition match; provenance unknown |
+| 0051 | Household, household-member/history and BP04↔BP02 address link | All four relations absent | Expected effects absent; prerequisites must be checked before any apply |
+| 0052 | Individual simulation state/history and relevance promotion | All three relations exist | Present; definition/provenance comparison still required |
+| 0053 | Person routine and movement event | Both relations exist | Present; definition/provenance comparison still required |
+| 0054 | Person knowledge item | Relation absent | Expected effect absent |
+| 0055 | Person attribute claim | Relation absent | Expected effect absent |
+
+The live branch therefore does **not** have a complete 0049–0055 schema footprint. This is not merely a missing ledger-row problem. In particular, 0051's household relations are absent and its migration source requires BP04 property relations (`sw_property.property_site`, `street_address`, `unit_space`, `premises`) and a geography crosswalk. Migrations 0054 and 0055 also have missing expected target relations. These migrations must not be represented as applied based on adjacent BP03 objects.
+
+The live catalog additionally contains two similarly named partial unique indexes on current residence (`person_one_current_residence` and `person_one_current_residence_uq`). Their definitions and dependency/ownership details require reconciliation; do not drop or rename either as cleanup.
+
+Next safe step: inspect migration prerequisites and the exact 0049/0052/0053 definitions against the catalog, then build a dependency-aware migration plan that distinguishes absent effects from equivalent existing effects. No production DDL or DML was run.
