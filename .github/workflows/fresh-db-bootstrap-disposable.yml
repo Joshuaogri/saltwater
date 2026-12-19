@@ -205,30 +205,32 @@ jobs:
           tmp=$(mktemp -d)
           mkdir -p "$tmp/migrations" "$tmp/manifests"
           cp db/migrations/0001_database_bootstrap.sql "$tmp/migrations/"
+          cp db/migrations/0002_sw_uns_registry_storage.sql "$tmp/migrations/"
           cp db/schema-manifests/0001.json "$tmp/manifests/0001.json"
+          cp db/schema-manifests/0002.json "$tmp/manifests/0002.json"
           python - "$tmp" <<'PY'
           import json,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          manifest=json.loads((root/"manifests/0001.json").read_text())
-          manifest["migration_version"]=2
-          (root/"manifests/0002.json").write_text(json.dumps(manifest,indent=2)+"\n")
-          (root/"migrations/0002_forced_rollback.sql").write_text(
+          manifest=json.loads((root/"manifests/0002.json").read_text())
+          manifest["migration_version"]=3
+          (root/"manifests/0003.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          (root/"migrations/0003_forced_rollback.sql").write_text(
               "BEGIN;\nSET LOCAL ROLE sw_migration_executor;\n"
-              "SET LOCAL ROLE sw_core_owner;\n"
-              "CREATE TABLE sw_core.should_rollback(id integer);\n"
+              "SET LOCAL ROLE sw_names_owner;\n"
+              "CREATE TABLE sw_names.should_rollback(id integer);\n"
               "SELECT 1/0;\nCOMMIT;\n"
           )
           PY
-          if python scripts/fresh_migrate.py --disposable --apply --through-version 2 \
+          if python scripts/fresh_migrate.py --disposable --apply --through-version 3 \
               --approval-reference DISPOSABLE_ROLLBACK \
               --migrations "$tmp/migrations" --manifests "$tmp/manifests"; then
             echo "::error::The deliberately failing migration unexpectedly succeeded."
             exit 1
           fi
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "1"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_core.should_rollback') IS NULL")" = "t"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "1"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "2"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_names.should_rollback') IS NULL")" = "t"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "2"
           echo "Atomic DDL and ledger rollback verified."
 
       - name: Publish disposable validation summary
@@ -240,5 +242,5 @@ jobs:
             echo "- Target: disposable PostgreSQL 18.7 only"
             echo "- Neon production: not connected or modified"
             echo "- Vercel and Render: not used"
-            echo "- Scope: fresh 0001 install, fingerprint, role boundaries, append-only ledgers, idempotency and rollback"
+            echo "- Scope: fresh 0001–0002 install, SW-UNS normalizer/trigram parity, role boundaries, append-only ledgers, idempotency and rollback"
           } >> "$GITHUB_STEP_SUMMARY"
