@@ -61,12 +61,13 @@ AS $normalize$
 DECLARE
   v_value text;
 BEGIN
-  IF p_value ~ '[[:cntrl:]]' THEN
+  v_value := normalize(p_value, NFKC);
+  IF v_value ~ '[[:cntrl:]]' THEN
     RAISE EXCEPTION 'name contains a control character'
       USING ERRCODE='22023';
   END IF;
 
-  v_value := casefold(normalize(p_value, NFKC) COLLATE "und-x-icu");
+  v_value := casefold(v_value COLLATE "und-x-icu");
   v_value := translate(v_value, chr(39) || '‘’‚‛ʼ', '');
   v_value := translate(v_value, '‐‑‒–—−-', '       ');
   v_value := translate(v_value, '“”„‟', '    ');
