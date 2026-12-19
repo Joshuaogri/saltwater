@@ -687,3 +687,12 @@ The final closure work adds controlled work-order cancellation that preserves co
 Cross-blueprint controls remain with their owning divisions rather than being duplicated in BP09: personnel separation and unit disbandment (BP06/BP08), qualification (BP32), procurement/budget/contracts (BP34), time/pause (BP37), evidence and forensic release (BP23/BP24), property/utility records (BP02/BP04), and permissions/security/access revocation (BP42). BP09 records the relevant resource state and references at those boundaries.
 
 **Release boundary:** no production Neon migration or data import was performed. BP09 is implementation-complete and disposable-validated in GitHub; production installation remains a separate release operation requiring the migration package size in MB and the user's production-write approval.
+
+
+## 23H. Current repository source-availability clarification — 2026-12-19
+
+The historical completion verdict in §23G and its 2026-12-08 disposable run evidence are retained. A fresh recursive inspection of current GitHub `main`, however, finds no `db/proposals/` directory. The current workflow and source-contract tests still reference the historical BP09 proposal chain, but the proposal SQL definitions are not present in the current tree. Surviving materials include this BP09 specification, the runtime resource-readiness reader, lifecycle/reservation acceptance SQL, and source-contract tests.
+
+This is a source-availability and future fresh-database implementation issue, not a retroactive invalidation of the historical run and not a reopening of BP09's accepted implementation boundary. The historical proposal files must not be restored as the new schema baseline. The new 0001-based database architecture must specify BP09 writers afresh from this original specification, surviving acceptance assertions, runtime interfaces and cross-blueprint contracts. Exact signatures, PostgreSQL types, lock ordering, transaction boundaries and grants remain unverified until that fresh design is completed.
+
+No production Neon migration or data import is authorised by this clarification.
