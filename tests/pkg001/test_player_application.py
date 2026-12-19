@@ -1158,6 +1158,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         principal_id = uuid4()
         commands = Mock()
         commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.selected_case_id = "CASE-001"
         commands.execute.return_value = CommandResult(True, "Hidden truth")
         authorization = Mock(spec=AuthorizationService)
         authorization.decide.return_value = SimpleNamespace(allowed=True, principal_id=principal_id)
@@ -1169,11 +1170,27 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertTrue(result.ok)
         authorization.decide.assert_called_once_with(
             "opaque-token", action="reveal_hidden_truth",
-            resource=f"player:{commands.profile.player_id}",
+            resource="hidden_truth/case/CASE-001",
             purpose="player_requested_reveal", reveal_trigger="bingo",
             expected_principal_id=principal_id,
+            expected_principal_kind=PrincipalKind.PLAYER,
         )
         commands.execute.assert_called_once_with("bingo")
+
+    def test_gateway_bingo_requires_selected_case_before_authorization(self):
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.selected_case_id = None
+        authorization = Mock(spec=AuthorizationService)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(), activation=object(), commands=commands
+        )
+        gateway = bind_authorized_player_commands(application, authorization, uuid4())
+        result = gateway.execute("opaque-token", "bingo")
+        self.assertFalse(result.ok)
+        self.assertIn("case show", result.message)
+        authorization.decide.assert_not_called()
+        commands.execute.assert_not_called()
 
     def test_gateway_rejects_non_exact_bingo_before_authorization(self):
         commands = Mock()

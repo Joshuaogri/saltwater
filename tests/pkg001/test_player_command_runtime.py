@@ -226,7 +226,7 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         self.assertNotIn("password=hidden", logged)
 
     def test_trusted_hidden_truth_revealer_is_passed_into_player_application(self):
-        revealer = lambda player_id: "Hidden truth for " + player_id
+        revealer = lambda player_id, case_id: "Hidden truth for " + player_id + " / " + case_id
         gateway = Mock()
         gateway.execute.return_value = CommandResult(True, "Hidden truth")
         with patch(
@@ -243,6 +243,11 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
             result = runtime.execute("opaque-credential", "bingo")
         self.assertTrue(result.ok)
         self.assertIs(create_app.call_args.kwargs["hidden_truth_revealer"], revealer)
+        self.assertIs(create_app.call_args.kwargs["case_selection_store"], runtime._case_selection_store)
+        self.assertEqual(
+            create_app.call_args.kwargs["case_selection_key"],
+            str(self.verifier.session.session_id),
+        )
         gateway.execute.assert_called_once_with("opaque-credential", "bingo")
 
     def test_trusted_npc_director_providers_reach_composed_player_application(self):

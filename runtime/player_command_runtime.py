@@ -19,6 +19,7 @@ from runtime.player_interface import CommandResult, PlayerProfile
 from runtime.security import AuthorizationService, PrincipalKind, SessionVerifier
 from runtime.bp04_lookup import BP04Lookup
 from runtime.bp38_record_store import InMemoryRecordStore
+from runtime.player_case_selection import InMemoryPlayerCaseSelectionStore
 
 
 logger = logging.getLogger(__name__)
@@ -116,7 +117,7 @@ class PostgresPlayerCommandRuntime:
         verifier: SessionVerifier,
         authorization: AuthorizationService,
         bp04_lookup: BP04Lookup | None = None,
-        hidden_truth_revealer: Callable[[str], str] | None = None,
+        hidden_truth_revealer: Callable[[str, str], str] | None = None,
         npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
         npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
         npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
@@ -124,6 +125,7 @@ class PostgresPlayerCommandRuntime:
         npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
         allow_test_principals: bool = False,
         context_resolver: Any | None = None,
+        case_selection_store: Any | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -139,6 +141,11 @@ class PostgresPlayerCommandRuntime:
             raise TypeError("authorization must be an AuthorizationService")
         if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
             raise TypeError("hidden_truth_revealer must be a trusted callable")
+        if case_selection_store is not None and any(
+            not callable(getattr(case_selection_store, name, None))
+            for name in ("get_selected", "select", "clear")
+        ):
+            raise TypeError("case_selection_store must provide get_selected, select and clear")
         if npc_interview_responder is not None and not callable(npc_interview_responder):
             raise TypeError("npc_interview_responder must be a trusted callable")
         if npc_source_authorizer is not None and not callable(npc_source_authorizer):
@@ -159,6 +166,12 @@ class PostgresPlayerCommandRuntime:
         self._authorization = authorization
         self._bp04_lookup = bp04_lookup
         self._hidden_truth_revealer = hidden_truth_revealer
+        # Case selection is session UI context, not world data. Reuse one store
+        # across the fresh command application composed for each request.
+        self._case_selection_store = (
+            case_selection_store if case_selection_store is not None
+            else InMemoryPlayerCaseSelectionStore()
+        )
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
         self._npc_investigation_task_action_provider = npc_investigation_task_action_provider
@@ -194,6 +207,8 @@ class PostgresPlayerCommandRuntime:
             application = create_postgres_player_application(
                 self._connect, context.profile, bp04_lookup=self._get_bp04_lookup,
                 hidden_truth_revealer=self._hidden_truth_revealer,
+                case_selection_store=self._case_selection_store,
+                case_selection_key=str(session.session_id),
                 npc_investigation_proposal_provider=self._npc_investigation_proposal_provider,
                 npc_investigation_context_provider=self._npc_investigation_context_provider,
                 npc_investigation_task_action_provider=self._npc_investigation_task_action_provider,

@@ -2,6 +2,7 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.player_case_selection import InMemoryPlayerCaseSelectionStore
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
@@ -922,6 +923,13 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 calls.append((player_id, case_id)) or "Hidden case truth."
             ),
         )
+        interface.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp15.case.read_field"
+                and resource.startswith("case:CASE-")
+                and purpose == "case_view"
+            )
+        )
         no_selection = interface.execute("bingo")
         self.assertFalse(no_selection.ok)
         self.assertIn("case show", no_selection.message)
@@ -937,6 +945,52 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         interface.execute("case show CASE-002")
         interface.execute("bingo")
         self.assertEqual(calls[-1], (self.profile.player_id, "CASE-002"))
+    def test_case_selection_survives_fresh_command_interface_for_same_session(self):
+        calls = []
+        class CasePort:
+            def get_case(self, case_id):
+                return {
+                    "case_id": case_id, "title": "Test case", "case_state": "ACTIVE",
+                    "owner_ref": "npc-director:case-owner", "last_event_tick": 1,
+                }
+
+        selection_store = InMemoryPlayerCaseSelectionStore()
+        first = PlayerCommandInterface(
+            self.kernel, self.profile, case_port=CasePort(),
+            case_selection_store=selection_store, case_selection_key="session-001",
+        )
+        first.set_bp42_authorizer(
+            lambda action, resource, purpose: (
+                action == "bp15.case.read_field"
+                and resource.startswith("case:CASE-")
+                and purpose == "case_view"
+            )
+        )
+        self.assertTrue(first.execute("case show CASE-001").ok)
+
+        # The production runtime composes a new interface per command. The shared
+        # session store must carry only the selected case into the next instance.
+        second = PlayerCommandInterface(
+            self.kernel, self.profile, case_port=CasePort(),
+            case_selection_store=selection_store, case_selection_key="session-001",
+            hidden_truth_revealer=lambda player_id, case_id: (
+                calls.append((player_id, case_id)) or "Hidden case truth."
+            ),
+        )
+        result = second.execute("bingo")
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(calls, [(self.profile.player_id, "CASE-001")])
+
+        # A separate session must not inherit the first session's selection.
+        third = PlayerCommandInterface(
+            self.kernel, self.profile, case_port=CasePort(),
+            case_selection_store=selection_store, case_selection_key="session-002",
+            hidden_truth_revealer=lambda player_id, case_id: "wrong session",
+        )
+        denied = third.execute("bingo")
+        self.assertFalse(denied.ok)
+        self.assertIn("case show", denied.message)
+
     def test_profile_is_game_native_and_does_not_invent_officer(self):
         result = self.interface.execute("profile")
         self.assertTrue(result.ok)

@@ -12,6 +12,7 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.kernel import KernelError, Lifecycle, RuntimeKernel
+from runtime.player_case_selection import InMemoryPlayerCaseSelectionStore
 from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
@@ -104,7 +105,9 @@ class PlayerCommandInterface:
                  case_port: Any | None = None,
                  road_navigation: Any | None = None,
                  road_travel: Any | None = None,
-                 civilian_roster_store: Any | None = None):
+                 civilian_roster_store: Any | None = None,
+                 case_selection_store: Any | None = None,
+                 case_selection_key: str | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -127,6 +130,18 @@ class PlayerCommandInterface:
         self.road_navigation = road_navigation
         self.road_travel = road_travel
         self.civilian_roster_store = civilian_roster_store
+        self.case_selection_store = (
+            case_selection_store if case_selection_store is not None
+            else InMemoryPlayerCaseSelectionStore()
+        )
+        if any(not callable(getattr(self.case_selection_store, name, None))
+               for name in ("get_selected", "select", "clear")):
+            raise TypeError("case_selection_store must provide get_selected, select and clear")
+        self.case_selection_key = (
+            profile.player_id if case_selection_key is None else case_selection_key
+        )
+        if not isinstance(self.case_selection_key, str) or not self.case_selection_key.strip():
+            raise ValueError("case_selection_key must be non-empty text")
         self._bp42_authorize_context: ContextVar[
             Callable[[str, str, str], bool] | None
         ] = ContextVar("player_interface_bp42_authorizer", default=None)
@@ -198,6 +213,11 @@ class PlayerCommandInterface:
             "dispatch": self._dispatch,
             "bingo": self._bingo,
         }
+
+    @property
+    def selected_case_id(self) -> str | None:
+        """Current case selection for this authenticated player session."""
+        return self.case_selection_store.get_selected(self.case_selection_key)
 
     def bind_bp42_authorizer(
         self, authorize: Callable[[str, str, str], bool]
@@ -537,9 +557,10 @@ class PlayerCommandInterface:
         if self.hidden_truth_revealer is None:
             return CommandResult(False, "Hidden-truth reveal service is not connected.")
         try:
-            if self._selected_case_id is None:
+            selected_case_id = self.selected_case_id
+            if selected_case_id is None:
                 return CommandResult(False, "Select a case with case show <case-id> before requesting its hidden truth.")
-            result = self.hidden_truth_revealer(self.profile.player_id, self._selected_case_id)
+            result = self.hidden_truth_revealer(self.profile.player_id, selected_case_id)
             if not isinstance(result, str) or not result.strip():
                 return CommandResult(False, "No revealable hidden truth is available.")
             return CommandResult(True, result)
@@ -617,6 +638,9 @@ class PlayerCommandInterface:
         action = arguments[0] if arguments else ""
         try:
             if action == "show":
+                # A failed or denied new selection must never leave an older case
+                # eligible for a subsequent standalone bingo command.
+                self.case_selection_store.clear(self.case_selection_key)
                 record = self.case_port.get_case(arguments[1])
                 if record is None:
                     return CommandResult(True, "Case not found.")
@@ -633,7 +657,12 @@ class PlayerCommandInterface:
                 )
                 if not visible:
                     return CommandResult(True, f"Case {arguments[1]} has no fields available to this session.")
-                self._selected_case_id = record["case_id"]
+                selected_case_id = record.get("case_id")
+                if (not isinstance(selected_case_id, str)
+                        or not selected_case_id.strip()
+                        or selected_case_id != arguments[1]):
+                    return CommandResult(False, "Case action unavailable.")
+                self.case_selection_store.select(self.case_selection_key, selected_case_id)
                 labels = {
                     "title": "Title",
                     "case_state": "State",

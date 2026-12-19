@@ -328,6 +328,17 @@ class AuthorizedPlayerCommandGateway:
             "expected_principal_id": self.principal_id,
         }
         if reveal:
+            try:
+                selected_case_id = getattr(self.commands, "selected_case_id", None)
+            except Exception:
+                return CommandResult(False, "Case selection is unavailable.")
+            if not isinstance(selected_case_id, str) or not selected_case_id.strip():
+                return CommandResult(
+                    False,
+                    "Select a case with case show <case-id> before requesting its hidden truth.",
+                )
+            authorization_args["resource"] = f"hidden_truth/case/{selected_case_id}"
+            authorization_args["expected_principal_kind"] = PrincipalKind.PLAYER
             authorization_args["reveal_trigger"] = command.original_text
         decision = self.authorization.decide(credential, **authorization_args)
         if not decision.allowed:
@@ -501,6 +512,8 @@ def create_postgres_player_application(
     mailbox_recipient_exists: Callable[[str], bool] | None = None,
     mailbox_npc_exists: Callable[[str], bool] | None = None,
     mailbox_authorize: Callable[[str, str, str, str], bool] | None = None,
+    case_selection_store=None,
+    case_selection_key: str | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -519,6 +532,15 @@ def create_postgres_player_application(
         raise TypeError("BP41 identity resolvers must be trusted callables")
     if mailbox_authorize is not None and not callable(mailbox_authorize):
         raise TypeError("mailbox_authorize must be a trusted BP42 authorization callback")
+    if case_selection_store is not None and any(
+        not callable(getattr(case_selection_store, name, None))
+        for name in ("get_selected", "select", "clear")
+    ):
+        raise TypeError("case_selection_store must provide get_selected, select and clear")
+    if case_selection_key is not None and (
+        not isinstance(case_selection_key, str) or not case_selection_key.strip()
+    ):
+        raise ValueError("case_selection_key must be non-empty text")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if npc_interview_responder is not None and not callable(npc_interview_responder):
@@ -852,6 +874,10 @@ def create_postgres_player_application(
         command_options["civilian_roster_store"] = PostgresCivilianRosterStore(
             civilian_employment_read_connect
         )
+    if case_selection_store is not None:
+        command_options["case_selection_store"] = case_selection_store
+    if case_selection_key is not None:
+        command_options["case_selection_key"] = case_selection_key
     command_options["case_port"] = PostgresCasePort(connect)
     if training_record_store is not None:
         command_options["training_record_store"] = training_record_store
