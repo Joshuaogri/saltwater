@@ -31,6 +31,38 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             for role in manifest["roles"].values()
         ))
 
+    def test_manifest_role_memberships_are_unique_per_pair(self):
+        value = {
+            "manifest_version": 1,
+            "migration_version": 1,
+            "schemas": ["public", "sw_core"],
+            "roles": {"sw_core_owner": {}, "sw_migration_executor": {}},
+            "role_memberships": [
+                {"granted_role": "sw_core_owner", "member": "sw_migration_executor",
+                 "admin_option": False, "inherit_option": False, "set_option": True},
+                {"granted_role": "sw_core_owner", "member": "sw_migration_executor",
+                 "admin_option": True, "inherit_option": False, "set_option": False},
+            ],
+            "extensions": ["plpgsql"],
+            "pg_catalog_collations": ["und-x-icu"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            with self.assertRaisesRegex(FingerprintError, "unique per granted-role/member pair"):
+                load_manifest(path)
+
+    def test_all_committed_manifests_have_unique_role_memberships(self):
+        root = Path(__file__).resolve().parents[2]
+        for manifest_path in sorted((root / "db/schema-manifests").glob("*.json")):
+            with self.subTest(manifest=manifest_path.name):
+                manifest = load_manifest(manifest_path)
+                pairs = [
+                    (entry["granted_role"], entry["member"])
+                    for entry in manifest["role_memberships"]
+                ]
+                self.assertEqual(len(pairs), len(set(pairs)))
+
     def test_rejects_unsorted_or_duplicate_schema_allowlist(self):
         value = {
             "manifest_version": 1,
