@@ -417,8 +417,16 @@ def apply(
 
             with conn.transaction():
                 with conn.cursor() as cur:
-                    if migration.version > 1:
-                        cur.execute("SET LOCAL ROLE sw_migration_executor")
+                    if migration.version > 1 and not re.search(
+                        r"\\bSET\\s+LOCAL\\s+ROLE\\s+sw_migration_executor\\b",
+                        sql, re.IGNORECASE,
+                    ):
+                        raise RuntimeError(
+                            f"{migration.filename} must explicitly enter sw_migration_executor before privileged DDL"
+                        )
+                    # The migration controls its own role transitions. It may
+                    # need the attested session login briefly for database-level
+                    # CREATE grants, then switches to its domain owner role.
                     cur.execute(sql)
 
                 # The catalogue is read on this same transaction so it sees
