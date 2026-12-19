@@ -85,3 +85,8 @@ The full 120-item BP16 database traceability register has now been created at [S
 The source-specific acceptance normalisation for BP12–BP15 is now recorded in [SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md). It preserves BP12's six completion outcomes, BP13's ten criterion-to-test rows, BP14's suite/catalogue acceptance and BP15's narrative/test-function coverage without inventing formal criterion IDs.
 
 The targeted BP12 runtime scan also discovered `sw_incident`, increasing the known runtime schema namespace count from 13 to 14. The runtime dependency inventory and schema reconciliation documents have been corrected. The complete runtime tree scan remains open.
+
+
+## 9. BP06–BP11 scenario index
+
+The 382 BP06–BP11 scenario IDs and their existing evidence-matrix locations are indexed in [SALTWATER-BP06-11-SCENARIO-DATABASE-TRACEABILITY-INDEX-V1.md](SALTWATER-BP06-11-SCENARIO-DATABASE-TRACEABILITY-INDEX-V1.md). Dedicated row-level matrices exist for BP06, BP07, BP08, BP10 and BP11. BP09's 58 RES scenarios are not yet mapped row-by-row to current assertions; its 63-object lifecycle acceptance fixture is not a substitute for that mapping.
