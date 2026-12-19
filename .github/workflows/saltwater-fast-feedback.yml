@@ -46,7 +46,7 @@ jobs:
           - name: runtime-orchestration
             tests: "tests.pkg001.test_runtime_kernel tests.pkg001.test_event_engine tests.pkg001.test_simulation_director tests.pkg001.test_bp08_deployment_event_handler tests.pkg001.test_bp05_organisation_command_handover_handler tests.pkg001.test_bp10_field_activity_handover_handler tests.pkg001.test_bp08_roster_scheduler tests.pkg001.test_player_application tests.pkg001.test_bp07_retirement_scheduler tests.pkg001.test_bp05_chief_term_scheduler tests.pkg001.test_bp05_chief_renewal_scheduler tests.pkg001.test_bp05_chief_succession_scheduler tests.pkg001.test_bp02_player_road_travel tests.pkg001.test_npc_dispatch_assignment_scheduler tests.pkg001.test_npc_dispatch_console tests.pkg001.test_bp11_dispatch_assignment tests.pkg001.test_npc_deployment_progression_scheduler"
           - name: police-resources
-            tests: "tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract"
+            tests: "tests.pkg001.test_bp09_resource_service"
           - name: emergency-communications
             # BP11 text-first contact, callback, channel readiness, staffing capacity and CAD composition regressions.
             tests: "tests.pkg001.test_bp11_emergency_override tests.pkg001.test_bp11_application tests.pkg001.test_bp11_operator_console tests.pkg001.test_bp11_readiness_adapters tests.pkg001.test_bp11_operator_console_port tests.pkg001.test_bp11_cad_lifecycle tests.pkg001.test_bp11_cad_port tests.pkg001.test_bp11_communications_console tests.pkg001.test_bp11_contact_intake tests.pkg001.test_bp11_contact_port tests.pkg001.test_bp11_message_port tests.pkg001.test_bp11_message_transport tests.pkg001.test_bp11_text_records tests.pkg001.test_bp11_text_record_port tests.pkg001.test_bp11_dispatch_assignment tests.pkg001.test_bp11_dispatch_board tests.pkg001.test_bp11_dispatch_creation tests.pkg001.test_bp11_dispatch_lifecycle tests.pkg001.test_bp11_recovery tests.pkg001.test_bp11_com_traceability tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_npc_dispatch_assignment_scheduler"
@@ -146,6 +146,9 @@ jobs:
           - name: npc-action-catalogue
             # Complete 4,000-action game executor, domain routing and role eligibility contracts.
             tests: "tests.test_npc_action_catalogue tests.test_npc_action_supervisor tests.test_npc_action_game_engine tests.test_npc_prerequisite_evaluator tests.test_postgres_npc_action_population tests.pkg001.test_npc_action_domain_handlers"
+          - name: legacy-artifact-retirement
+            # Regression sentinels for SQL proposal files removed by the fresh-schema reset.
+            tests: "tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract tests.pkg001.test_bp10_lifecycle_chain_contract"
           - name: finance-and-accounting
             # BP34 balanced ledger journals, budget limits and controlled commitments.
             tests: "tests.pkg001.test_bp34_finance"
