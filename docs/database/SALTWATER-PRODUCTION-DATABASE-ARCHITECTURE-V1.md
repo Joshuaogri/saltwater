@@ -1,6 +1,6 @@
 # Saltwater Production Database Architecture v1
 
-**Status:** Fresh design baseline — not yet deployed  
+**Status:** REVIEWED — NOT APPROVED FOR DDL OR MIGRATION (namespace/runtime reconciliation required)  
 **Authority:** Saltwater BP-01–BP-44, current approved canon and user decisions  
 **Repository:** `Joshuaogri/saltwater`, branch `main` only  
 **Database:** Existing Saltwater Neon project, `production` branch and `neondb` database only  
@@ -255,3 +255,14 @@ Build sequence:
 7. Only after schema verification, plan separate BP02/BP03/BP04 data imports, each with its own measured size and approval.
 
 **No production write, seed, import, branch creation, plan upgrade, Vercel operation or Render operation is authorised by this design document.**
+
+
+## 12. Review disposition — 2026-12-19
+
+Architecture V1 remains a useful logical starting document, but its 15-schema namespace map is **not approved for direct DDL generation**. The current runtime source references a different set of namespaces and placements, including `sw_property` instead of `sw_world`, `sw_hr`/`sw_governance` instead of `sw_institution`, `sw_runtime` instead of `sw_sim`, `sw_core` rather than `sw_records` for the canonical record envelope, `sw_auth` instead of `sw_security`, and additional `sw_names`/`sw_social` namespaces. BP15/BP16 case and investigation interfaces currently use `sw_police`; BP12 incident master ownership must remain distinct from BP11 communications.
+
+The full comparison is in [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md), and the underlying runtime references are in [SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md](SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md).
+
+The live production Neon database currently contains only `public` and no application tables/routines. The current `main` tree has 217 SQL files, but no migration/proposal directory. The existing V1 migration count/purpose list is therefore conceptual only and must not be implemented as written until the complete BP criteria, runtime contracts and physical object catalogue are reconciled.
+
+**No migration, schema write, seed or import is authorised by this review.** New DDL must be created as a fresh single migration sequence beginning at 0001, validated in disposable PostgreSQL, and remain subject to the separate measured-size and explicit production-approval rule.
