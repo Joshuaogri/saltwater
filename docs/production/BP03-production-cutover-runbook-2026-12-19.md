@@ -361,3 +361,15 @@ This distinction matters because production migration 0055 deliberately has a na
 **Disposition:** production 0054 and 0055 currently lack a verified, matching acceptance run in the checked-in workflow set. The older proposal acceptance evidence remains valid for the proposal implementation only. To close this gap, add production-migration-specific disposable PostgreSQL acceptance coverage using a fixture that has the exact 0049–0053 production prerequisite schema, then run it without connecting to Neon production. The previously selected Neon rehearsal branch is not suitable because it has the newer `sw_bp03` schema family rather than the required `sw_people` prerequisites.
 
 No workflow was triggered, no Neon branch was created, and no database was changed in this review.
+
+
+### Production 0054/0055 disposable acceptance harness prepared
+
+Added a dedicated manual-only GitHub Actions workflow and a PostgreSQL acceptance fixture on `bp03-clean-schema-integration`:
+
+- `.github/workflows/bp03-production-0054-0055-disposable.yml`
+- `tests/pkg001/bp03_production_0054_0055_acceptance.sql`
+
+The workflow builds a disposable PostgreSQL 16 schema from the existing minimal foundation/name/population proposal fixtures, creates the required execution roles using production migration 0040, then applies the **actual production** migrations 0052, 0054 and 0055. Its acceptance transaction creates only disposable test people and verifies sourced knowledge and attribute claims, replay idempotency, chronology rejection, append-only enforcement, supersession/current projection, summary reconciliation, command-function execution grants and absence of direct command-role table INSERT grants. The fixture rolls back its test people and records.
+
+The workflow is deliberately `workflow_dispatch` only: no push or schedule trigger. It has not yet been run, so this is a prepared validation harness, **not a PASS**. It does not connect to Neon, Render or Vercel. The production migration provenance and the previously identified live runtime ACL mismatch remain separate cutover blockers.
