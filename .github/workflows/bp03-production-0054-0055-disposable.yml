@@ -37,9 +37,12 @@ jobs:
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          # The disposable 0002 fixture creates NOLOGIN roles with PostgreSQL's default INHERIT.
+          # Harden those test-only roles to the production 0040 NOINHERIT contract before validating 0040.
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE sw_game_readonly NOINHERIT; ALTER ROLE sw_game_command NOINHERIT;"
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
       - name: Apply production BP03 migration 0052 to disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f db/migrations/0052_bp03_individual_simulation_promotion.sql
       - name: Apply production BP03 migration 0054 to disposable PostgreSQL
