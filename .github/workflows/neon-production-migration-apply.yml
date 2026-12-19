@@ -1,0 +1,100 @@
+name: Saltwater approved Neon production migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run a read-only preflight first; apply only with its exact reviewed values"
+        required: true
+        type: choice
+        options:
+          - preflight
+          - apply
+      through_version:
+        description: "Highest contiguous migration version (currently 4)"
+        required: true
+        default: "4"
+        type: string
+      expected_plan_sha256:
+        description: "Exact plan SHA-256 printed by preflight (apply mode only)"
+        required: false
+        type: string
+      expected_database_bytes:
+        description: "Exact database byte baseline printed by preflight (apply mode only)"
+        required: false
+        type: string
+      approval_reference:
+        description: "Must equal APPROVED:<exact preflight plan SHA-256> (apply mode only)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-neon-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  migration:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install 'psycopg[binary]>=3.2,<4'
+
+      - name: Validate required credentials
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+
+      - name: Read-only production preflight
+        if: inputs.mode == 'preflight'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version "${{ inputs.through_version }}"
+
+      - name: Apply exact reviewed production plan
+        if: inputs.mode == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "${{ inputs.expected_plan_sha256 }}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::A valid preflight plan SHA-256 is required"; exit 1; }
+          [[ "${{ inputs.expected_database_bytes }}" =~ ^[0-9]+$ ]] || { echo "::error::The exact preflight database byte baseline is required"; exit 1; }
+          test "${{ inputs.approval_reference }}" = "APPROVED:${{ inputs.expected_plan_sha256 }}" || { echo "::error::Approval reference does not match the exact plan SHA"; exit 1; }
+          python scripts/fresh_migrate.py --apply \
+            --through-version "${{ inputs.through_version }}" \
+            --approval-reference "${{ inputs.approval_reference }}" \
+            --expected-plan-sha256 "${{ inputs.expected_plan_sha256 }}" \
+            --expected-database-bytes "${{ inputs.expected_database_bytes }}" \
+            --git-commit-sha "${{ github.sha }}"
+
+      - name: Verify production parity after apply
+        if: inputs.mode == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          set -euo pipefail
+          python scripts/neon_target_guard.py --read-only
+          python scripts/fresh_migrate.py
