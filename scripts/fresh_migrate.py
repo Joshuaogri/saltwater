@@ -25,7 +25,6 @@ from scripts.neon_target_guard import (
     EXPECTED_DATABASE,
     EXPECTED_PROJECT_ID,
     TargetGuardError,
-    verify_database,
     verify_provider_target,
 )
 
@@ -223,6 +222,19 @@ def _git_commit_sha(explicit: str | None) -> str:
     if not SHA1_RE.fullmatch(value or ""):
         raise RuntimeError("A full 40-character Git commit SHA is required")
     return value.lower()
+
+
+def _assert_disposable_connection(conn) -> None:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT current_database(),current_setting('server_version'),
+                   current_setting('transaction_read_only')
+        """)
+        database,version,_read_only=cur.fetchone()
+    if database != "saltwater_test" or not version.startswith("18."):
+        raise TargetGuardError(
+            f"Disposable target must be PostgreSQL 18 database saltwater_test; found {database} on {version}"
+        )
 
 
 def _assert_connection_role(conn, disposable: bool) -> None:
@@ -482,6 +494,10 @@ def main() -> int:
         parser.error("--through-version requires --apply or --preflight")
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
+    if args.apply and not args.disposable and (
+        not args.expected_plan_sha256 or args.expected_database_bytes is None
+    ):
+        parser.error("Production --apply requires --expected-plan-sha256 and --expected-database-bytes")
     if args.allow_pending and (args.apply or args.preflight):
         parser.error("--allow-pending is read-only verification only")
     if not args.apply and (args.expected_plan_sha256 or args.expected_database_bytes is not None):
@@ -492,9 +508,9 @@ def main() -> int:
         if not migrations:
             raise RuntimeError("No fresh migrations found")
         target = _verify_target(args.database_url, args.disposable)
-        if not args.apply:
-            verify_database(args.database_url, read_only=False)
         with psycopg.connect(args.database_url, autocommit=True) as conn:
+            if args.disposable:
+                _assert_disposable_connection(conn)
             _assert_connection_role(conn, args.disposable)
             if not args.apply:
                 with conn.cursor() as cur:
@@ -512,7 +528,7 @@ def main() -> int:
                 )
         print(json.dumps({"target": target, "result": "PASS"}, sort_keys=True))
         return 0
-    except (FingerprintError,TargetGuardError,Exception) as exc:
+    except Exception as exc:
         print(f"FRESH MIGRATION FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
