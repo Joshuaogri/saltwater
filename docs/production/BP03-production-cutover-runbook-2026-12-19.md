@@ -77,13 +77,15 @@ Apply only after the exact live schema has been reconciled:
 
 ## Disposable evidence
 
-The final clean disposable workflow passed after applying 0118–0131, dropping `sw_people`, and only then importing the 9,000-person opening population:
+The final cap-corrected disposable workflow passed on run **50414155060** after applying migrations 0117–0131, retiring `sw_people`, and then importing the 9,000-person opening population:
 
-- GitHub Actions run: https://github.com/Joshuaogri/saltwater/actions/runs/50412355344
-- 9,000 people and 9,000 current residences.
+- GitHub Actions run: https://github.com/Joshuaogri/saltwater/actions/runs/50414155060
+- 9,000 distinct people and 9,000 current permanent residences.
 - 9,000 lifecycle events, 18,000 qualification events, 9,000 profile events.
 - Tick-zero historical projection included all 9,000 living residents.
+- `sw_people` absent; no external stored function still referenced it.
+- The 10,000 world-config ceiling and canonical population-counter check were present; a test update to 10,001 was rejected.
 - Exact replay: `ALREADY_IMPORTED_EXACTLY`, zero database growth.
-- Initial disposable database growth: 58.581 MB (9.060 MB to 67.641 MB). This is a measured disposable-run result, not a guaranteed production upload size.
+- Initial disposable database growth: **58.581 MB** (9.060 MB to 67.641 MB). This is a measured disposable-run result, not a guaranteed production upload size.
 
 The production cutover remains unexecuted until the baseline artifact, backup, maintenance window and explicit approvals are in place.
