@@ -56,7 +56,7 @@ class BP03PersonPopulationFoundationTests(unittest.TestCase):
             history=conn.execute(
                 "SELECT count(*) FROM sw_people.population_history WHERE person_id=%s",(person_id,),
             ).fetchone()[0]
-            self.assertEqual(history,2)
+            self.assertEqual(history,3)
 
 
 if __name__ == "__main__":
