@@ -132,3 +132,30 @@ The focused BP-01 workflow was made push-triggered for relevant BP-01 runtime, s
 - Production Neon: **unchanged**; no migrations, seeds, imports, grants or writes were made.
 
 This update corrects the earlier register's host-composition wording: the shared Director and recurring owner schedules are already composed in the trusted player application. The remaining issue is end-to-end durable acceptance and the explicitly conditional BP11 credential/service composition, not absence of a Simulation Director.
+
+
+## 8. Current-main audit checkpoint — 2026-12-19
+
+This checkpoint supersedes the older implementation observations above where current source or runtime inspection differs. It is an audit update, not a completion claim.
+
+### Current source findings
+
+1. **Hidden-truth reveal is still not composed.** `create_postgres_player_application` accepts `hidden_truth_revealer` as an optional injected dependency. The player interface's `bingo` handler fails closed with “Hidden-truth reveal service is not connected” when it is absent. No default BP14-backed PostgreSQL reveal provider is composed by the application factory.
+2. **The reveal target is unresolved in the player interface.** The exact `bingo` command takes no case argument. `case show <case-id>` reads a case but does not establish a selected/current case for the reveal handler. The provider contract currently receives only the player ID. Do not reveal every occurrence as a workaround; BP15/BP40 must provide an explicit, authorised case context before the exact trigger can disclose the corresponding BP14 truth.
+3. **The current hidden-truth firewall test is policy-level, not route-complete.** `tests/pkg001/test_hidden_truth_firewall.py` tests exact-player trigger decisions, ordinary-surface denial and audit-payload separation. It does not exercise every real report, search, notification, dialogue, export, cache, telemetry, error or AI-context route end to end. The four-test file is not sufficient evidence for AC-C05 by itself.
+4. **NPC knowledge integration is still bounded.** The current application can compose BP19 interview-source checks through BP03 knowledge and BP42 credentials. That does not prove every NPC reasoning, dialogue, event, investigation and AI-context consumer is restricted to the NPC's acquired knowledge history. AC-C02 remains open pending owner-level end-to-end tests.
+5. **The shared Director is more integrated than the older register describes.** Current application composition includes BP16 NPC investigation supervision and the shared Simulation Director. Current Director tests cover BP12/BP16/BP33/BP41 activity and pause/absence gates. This closes the earlier “Director absent from host” wording, but not durable restart/restore acceptance for all NPC schedules, deployments and work state.
+6. **Opening police lifecycle is not proven in the current runtime branch.** A read-only inspection of Neon branch `saltwater-game-runtime` found 9,003 rows in `sw_people.person`, 3 rows in `sw_police.personnel`, and 1 row in `sw_police.career_episode`. The committed opening allocation catalogue is a 500-person candidate/allocation dataset (370 unit-post allocations, 110 rank-gated vacancies and 20 reserves); it is not evidence that all 500 people/personnel records are present in this runtime branch. No database writes were made.
+7. **The current runtime branch lacks the BP09 concealed-occurrence schema.** A read-only schema inventory of `saltwater-game-runtime` found no `sw_crime` tables. The Python occurrence generator is database-free and returns a concealed in-memory truth object; this is not a durable, composed player reveal service. No Neon schema change was made.
+8. **Focused BP01 workflow evidence needs refreshing.** The latest dedicated BP01 workflow run identified in the current history is run `48774779843` (20 steps, success). Current `runtime/security.py`, `runtime/application.py`, `runtime/simulation_director.py` and related test files have changed since the earlier 2026-12-07 BP01 evidence. A current-main run is required before counting those tests as current evidence.
+
+### Current disposition
+
+- Design: **DESIGNED**.
+- Foundational source: **SUBSTANTIAL; NOT COMPLETE**.
+- Current-main dedicated BP01 tests: **REVALIDATION REQUIRED**.
+- Whole BP01 verification: **BLOCKED**. AC-C02, AC-C03/AC-C05, AC-A05 and the durable NPC recovery/player-agency integration remain unverified; the 47-row criterion-to-owner/test/evidence map is still required.
+- Production Neon: **unchanged**. Runtime inspection above was read-only; no Neon writes, migrations, seeds or imports were performed.
+- Vercel: **not used**; no build or deployment was triggered.
+
+The next implementation work must stay within the existing BP01–BP44 ownership model: connect BP14 hidden truth through a BP15-selected case and BP42-authorised player route; complete BP03/BP21/BP35/BP42 NPC knowledge-consumer tests; complete durable NPC recovery acceptance through BP35/BP37/BP39; then map and verify all 47 BP01 criteria. Do not mark BP01 complete while any of these gates is open.
