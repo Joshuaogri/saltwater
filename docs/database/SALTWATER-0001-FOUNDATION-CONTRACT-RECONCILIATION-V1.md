@@ -168,3 +168,38 @@ Before DDL, the owner catalogue must explicitly record for each entity:
 6. migration and replay implications.
 
 **No type is selected by this follow-up.** FND-01 remains open until BP02, BP03 and BP04 physical key contracts are reconciled with their importers, readers, writers and acceptance SQL. No migration, import or production write is authorised.
+
+
+## 12. FND-02 existing migration-runner and workflow audit
+
+The current migration tools were inspected before any new runner was proposed.
+
+### Existing global runner — `scripts/migrate.py`
+
+- It expects source files under `db/migrations/`, requires contiguous four-digit versions from 0001, hashes exact file bytes, takes a PostgreSQL advisory lock, applies each file transactionally and validates recorded checksums.
+- Its live ledger contract is `sw_ops.schema_migration`, not a newly approved fresh-ledger contract.
+- Its schema fingerprint explicitly excludes `sw_geo` and selected BP02 bridge objects. It therefore does not represent the single global schema authority required by SW-OPERATING-001 §5B.
+- It verifies a database URL but the inspected runner does not independently prove the Neon project ID and branch ID before a write.
+- The current `main` tree has no `db/migrations/` directory or migration SQL files. This runner is not presently a usable fresh migration package.
+
+### Existing BP02 runner — `scripts/migrate_bp02.py`
+
+- It explicitly maintains a second ledger, `sw_geo.bp02_schema_migration`, and a separate advisory lock.
+- It reports that it never reads or changes `sw_ops.schema_migration`.
+- This is incompatible with the current operating rule requiring one global migration ledger and runner for BP02 and all other schema changes.
+- The current tree has no `db/domain-migrations/bp02/` directory or migration SQL files. Do not restore that independent stream.
+
+### Existing workflow disposition
+
+- `.github/workflows/neon-foundation-migration.yml` was a manually dispatched production-write workflow. It directly applied the legacy `db/migrations/0001_foundation.sql` using `DATABASE_URL`, without the current exact project/branch identity guard or the required specific approval gate. The referenced migration file is absent from current `main`.
+- That legacy workflow has now been disabled with job-level `if: false` on 2026-12-19. The disablement was read back and verified on `main`. Commit: `74c6c41`.
+- `.github/workflows/neon-production-migrations.yml` is already disabled and remains so.
+- `.github/workflows/neon-migration-ledger-readonly.yml` is manually dispatched and read-only, but still invokes the legacy global and independent BP02 ledgers. It is not a valid fresh-schema parity check until rewritten against the approved single-ledger design.
+- `.github/workflows/bp02-independent-domain-migration.yml` provisions disposable PostgreSQL only; it is not a production Neon writer. Its separate-ledger assumptions and references to removed migration files are legacy and must be reconciled before it is treated as current fresh-schema acceptance.
+- No push-triggered fresh-schema parity detector was found in the inspected workflow set. The required future workflow must be read-only on GitHub pushes; production application remains a separate manually approved operation.
+
+### FND-02 disposition
+
+The repository contains useful historical runner logic (checksum validation, ordered discovery, advisory locking and transactional application), but it is **not reusable unchanged**. The new runner must have one ledger for all schemas, exact Neon project/branch/database identity verification, a deterministic complete schema fingerprint, clean-install and interrupted-transaction tests, and a hard separation between read-only parity detection and specifically approved production writes.
+
+No migration was applied. The only workflow change was disabling the unsafe legacy production entry point. No Neon production write, Vercel operation or Render operation occurred.
