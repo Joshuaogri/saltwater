@@ -359,3 +359,71 @@ For every row, BP43 evidence must eventually record: exact test identifier/path 
 This register covers BP17–BP44 only because that is the active consolidated 299-criterion catalogue. BP01–BP16 retain their own active source catalogues and must be mapped in a separate pass using their exact formal denominators. The source-level 52→44 semantic audit is already complete at specification-draft level and is not repeated here.
 
 No code, test, schema or production database was changed by creating this traceability register. This is documentation only. Neon production remains unchanged.
+
+## 1. BP17–BP20 assertion-locator review
+
+**Review scope:** inspected the four current owning test modules and four runtime modules on `main`. This is source inspection, not a test execution. Test method names below are candidate assertion locators; each method still needs assertion-by-assertion confirmation and a recorded current run before any criterion can be marked passed.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP17-AT-01 | `test_person_and_case_are_references_not_duplicate_records` |
+| BP17-AT-02 | `test_victim_and_witness_roles_can_coexist` |
+| BP17-AT-03 | `test_contact_refusal_is_recorded_without_inference`; role-type and status tests |
+| BP17-AT-04 | `test_role_status_preserves_history`; `test_source_links_are_unique_and_history_is_immutable` |
+| BP17-AT-05 | `test_contact_uses_restricted_reference_not_raw_value`; `test_verified_contact_requires_restricted_contact_reference` |
+| BP17-AT-06 | `test_contact_refusal_is_recorded_without_inference`; `test_contact_record_carries_purpose_channel_authority_and_expiry` |
+| BP17-AT-07 | `test_needs_unknown_and_declined_are_distinct`; `test_need_details_preserve_attribution_and_source` |
+| BP17-AT-08 | `test_safeguarding_concern_requires_source_authority_and_keeps_uncertainty` |
+| BP17-AT-09 | `test_support_referral_tracks_consent_disclosure_and_provider_outcome`; `test_pending_referral_consent_must_be_resolved_before_delivery` |
+| BP17-AT-10 | `test_source_links_are_unique_and_history_is_immutable`; `test_source_links_retain_exact_version` |
+| BP17-AT-11 | `test_participant_view_requires_bp42_record_source_and_field_grants`; `test_participant_view_denies_missing_source_permission`; `test_confidentiality_changes_are_attributed_and_authorised` |
+| BP17-AT-12 | `test_bp17_typed_owner_snapshot_round_trips_all_participant_history` |
+| BP18-AT-01 | `test_01_canonical_or_controlled_unresolved_identity`; `test_17_bp03_identity_binding_requires_exact_existing_canonical_row` |
+| BP18-AT-02 | `test_02_roles_and_case_status_are_distinct` |
+| BP18-AT-03 | `test_03_basis_source_confidence_and_limits_required` |
+| BP18-AT-04 | `test_04_status_transition_is_audited_and_validated`; `test_11_corrections_and_sources_preserve_history` |
+| BP18-AT-05 | `test_05_alternative_explanations_are_append_only` |
+| BP18-AT-06 | `test_06_identity_resolution_never_auto_merges`; `test_17_bp03_identity_binding_requires_exact_existing_canonical_row` |
+| BP18-AT-07 | `test_07_cross_case_roles_remain_independent` |
+| BP18-AT-08 | `test_08_bp18_does_not_claim_owner_authority`; `test_14_bp27_charge_must_match_person_case_and_be_authorised` |
+| BP18-AT-09 | `test_09_restricted_identity_fails_closed`; `test_13_bp42_controls_each_role_field_and_denies_by_default`; `test_16_bp42_field_deny_overrides_partial_access` |
+| BP18-AT-10 | `test_10_no_generator_truth_or_rank_fields_in_view`; `test_hidden_truth_firewall.py` is an additional cross-domain candidate |
+| BP18-AT-11 | `test_11_corrections_and_sources_preserve_history`; `test_12_records_are_immutable_and_history_is_monotonic` |
+| BP18-AT-12 | BP18 full module, especially `test_15_bp38_snapshot_is_typed_idempotent_and_preserves_case_identity`, plus adversarial cases above |
+| BP19-AT-01 | `test_interview_references_case_and_participants`; `test_unique_participants_and_purpose_required` |
+| BP19-AT-02 | `test_planned_interview_starts_without_assuming_outcome`; lifecycle, pause/resume and closed-session tests |
+| BP19-AT-03 | `test_unregistered_speaker_rejected`; `test_participant_role_is_recorded_for_registered_person`; `test_participant_role_rejects_unknown_person_and_role` |
+| BP19-AT-04 | `test_turn_sequence_preserves_exact_words_and_speaker`; `test_non_answer_is_explicit_not_inferred` |
+| BP19-AT-05 | `test_generic_turn_path_cannot_bypass_npc_known_source_check`; `test_npc_turn_requires_explicitly_known_source`; `test_npc_known_sources_must_be_explicit_valid_collection` |
+| BP19-AT-06 | `test_npc_turn_cannot_use_bp14_hidden_truth_even_if_listed_as_known` |
+| BP19-AT-07 | `test_non_answer_never_creates_guilt_or_credibility_score` |
+| BP19-AT-08 | Player-controlled lifecycle and interview turn tests in the BP19 module; criterion-level assertion still needs confirmation |
+| BP19-AT-09 | `test_derivative_is_labelled_and_links_original_turns`; `test_translation_requires_languages_and_real_source` |
+| BP19-AT-10 | `test_correction_appends_and_preserves_original`; `test_dispute_appends_without_changing_original` |
+| BP19-AT-11 | `test_bp38_store_round_trips_interview_across_store_instances`; `test_bp38_store_appends_interview_updates_without_losing_history` |
+| BP19-AT-12 | BP19 full module; persistence and adversarial tests above are candidate evidence |
+| BP20-AT-01 | `test_operation_links_existing_case_investigation_and_authority`; `test_required_authority_and_actor` |
+| BP20-AT-02 | `test_source_registration_and_unique_ids`; `test_source_owner_and_effective_period_are_preserved` |
+| BP20-AT-03 | `test_lifecycle_and_immutable_history`; `test_authorized_operation_can_be_activated` |
+| BP20-AT-04 | `test_observation_records_context_and_method`; `test_observation_preserves_uncertainty_and_limits` |
+| BP20-AT-05 | `test_coverage_assessment_never_treats_no_observation_as_absence`; `test_unavailable_sources_report_no_coverage_not_absence` |
+| BP20-AT-06 | `test_derivative_links_original_observation_without_rewriting_it` |
+| BP20-AT-07 | BP20 module's explicit case/investigation/authority references and owner-boundary implementation; criterion-level assertion review remains |
+| BP20-AT-08 | `test_surveillance_view_requires_bp42_operation_sources_and_field_grants`; `test_source_effective_period_blocks_out_of_period_observation` |
+| BP20-AT-09 | `test_bp38_store_round_trips_operation_across_store_instances`; `test_bp38_store_preserves_source_observation_and_derivative_history` |
+
+### 1.1 Persistence compatibility finding
+
+The runtime adapter review found a material difference between the logical matrix and the current code:
+
+- **BP17:** the runtime module has no BP17-specific `Postgres*Store` or persistence adapter. Its test `test_bp17_typed_owner_snapshot_round_trips_all_participant_history` exercises typed encode/decode round-tripping, not a PostgreSQL save/restore across independent store instances. BP17 durable persistence is therefore **not evidenced by the inspected adapter/test**.
+- **BP18:** `persist_role_bp38` and correction helpers use BP38's injected record-store interface. The tests include a typed/idempotent BP38 snapshot case. This is an adapter integration, but the actual production schema is absent and no live Neon persistence is implied.
+- **BP19:** `PostgresInterviewStore` is a domain adapter over BP38's append-only record store; tests round-trip across store instances. The name does not imply direct domain-owned SQL tables.
+- **BP20:** `PostgresSurveillanceStore` similarly delegates to BP38 and has round-trip/history tests.
+- **BP38:** `PostgresRecordStore` currently expects `sw_core.canonical_record` and `sw_core.canonical_record_event`. These are runtime SQL dependencies that Architecture v2 must explicitly account for or replace with a proven compatibility plan. The live Neon production audit found neither schema nor table, so this is an application expectation, not a currently deployed database fact.
+
+**Required resolution:** BP17 needs an approved durable BP38 persistence adapter and a PostgreSQL round-trip/recovery test, or an explicit approved alternative that satisfies BP17-AT-12. Do not claim BP17 persistence complete from encode/decode alone. Architecture v2 must define whether BP38's generic canonical record store remains the approved persistence envelope and, if so, fully specify its typed ownership, access control, event history, constraints, indexes and recovery semantics. No schema change or production write is authorised by this finding.
+
+### 1.2 Test status
+
+The test files were inspected for method names and intended assertions; they were **not executed in this review step**. No criterion in this register is marked passed. Candidate locators must be verified against exact assertion bodies and current test runs before BP43 evidence is accepted.
