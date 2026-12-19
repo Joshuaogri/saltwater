@@ -77,3 +77,8 @@ No production Neon write, migration, data import, Vercel build/deployment or Ren
 A candidate row-level mapping for all 58 RES IDs is now available in [SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md). It deliberately leaves every row's assertion-level evidence disposition open until exact test assertions and current run evidence are checked.
 
 **This does not reopen BP09's accepted blueprint completion status.** The active dashboard and BP09 §23G record BP09 as COMPLETE at its approved resource-lifecycle implementation and disposable-verification boundary. The new matrix closes a separate database-design traceability gap; it does not retroactively impose 58 separately executed tests or change the BP09 completion denominator.
+
+
+## 6. BP09 assertion-level follow-up
+
+The candidate RES mapping now includes an assertion-level evidence assessment in [SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md). Current run 48163029238 directly verifies resource inventory/readiness, BP08 readiness degradation and the BP09 schema-object gate. The reservation SQL has detailed behavioural assertions and a dedicated workflow, but a completed run ID was not independently established in this audit. Substitute approval and lifecycle-chain tests are source-contract checks, not behavioural database runs. No blanket RES-001–058 pass claim is made.
