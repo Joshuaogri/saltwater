@@ -78,3 +78,10 @@ No code, test, schema, migration, Neon data or deployment was changed by this in
 ## 7. BP16 criterion-level register
 
 The full 120-item BP16 database traceability register has now been created at [SALTWATER-BP16-CRITERION-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP16-CRITERION-DATABASE-TRACEABILITY-V1.md). It maps each INV-AT ID to the owning investigation record family, persistence class and candidate test/evidence group. The conflicting BP16 status snapshots remain unresolved and must be reconciled against the BP43 evidence ledger before any completion percentage is reported.
+
+
+## 8. BP12–BP15 source-specific mapping
+
+The source-specific acceptance normalisation for BP12–BP15 is now recorded in [SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md). It preserves BP12's six completion outcomes, BP13's ten criterion-to-test rows, BP14's suite/catalogue acceptance and BP15's narrative/test-function coverage without inventing formal criterion IDs.
+
+The targeted BP12 runtime scan also discovered `sw_incident`, increasing the known runtime schema namespace count from 13 to 14. The runtime dependency inventory and schema reconciliation documents have been corrected. The complete runtime tree scan remains open.
