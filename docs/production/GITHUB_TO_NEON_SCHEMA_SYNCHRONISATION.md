@@ -30,9 +30,11 @@ A schema change is not complete when it is only committed to GitHub. It is compl
 The exact production branch was queried directly through Neon:
 
 - `sw_ops.schema_migration`: versions 1 and 2 only.
-- `sw_geo.bp02_schema_migration`: versions 1 and 2, with checksums matching the two current BP02 migration files.
+- `sw_geo.bp02_schema_migration`: versions 1–3, with checksums matching all three current BP02 migration files. Migration 0003 is now applied and verified on production.
 - The separate `saltwater-game-runtime` branch has eight global ledger rows, including historical version 0102. That historical 0102 row is not present in production and must not be used to describe the production ledger.
 
-The global ledger/schema history is not yet reconciled. The new global workflow deliberately uses the existing runner's fingerprint and checksum barriers, so it will refuse to apply pending global migrations while the live schema differs from the recorded baseline. This is intentional protection, not a successful migration. Complete the read-only reconciliation and establish a reviewed, evidence-backed baseline before expecting the global lane to turn green.
+Migration 0003 created the BP02 runtime identity bridge with 4,914 rows. The database measured 24,903,680 bytes (24.904 MB) immediately before the migration and 26,910,720 bytes (26.911 MB) afterward, a measured increase of 2,007,040 bytes (2.007 MB). The district and address resolver smoke checks passed using source IDs read from the live BP02 tables. The global ledger was not changed by this independent migration.
+
+The global ledger/schema history is not yet reconciled. The new global workflow deliberately uses the existing runner's fingerprint and checksum barriers, so it refuses to apply pending global migrations while the live schema differs from the recorded baseline. This is intentional protection, not a successful global migration. Complete the read-only reconciliation and establish a reviewed, evidence-backed baseline before expecting the global lane to turn green.
 
 No production database changes were made while establishing this policy.
