@@ -1,4 +1,4 @@
-name: Neon connection and storage baseline
+name: DISABLED — legacy Neon storage baseline
 
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   measure-baseline:
+    # Disabled until the fresh exact-production-target read-only verifier replaces this legacy secret-only probe.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Install PostgreSQL client
