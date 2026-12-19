@@ -71,7 +71,7 @@ class SwUnsRegistryRoutineTests(unittest.TestCase):
         with self.connect() as conn:
             self.assert_sqlstate(
                 conn,
-                "SELECT sw_names.reserve_name('GEOGRAPHY',1,'canonical','Test Geography Road','fixture','ci','not connected',0,NULL)",
+                "SELECT sw_names.reserve_name('PERSON',1,'canonical','Test Person Name','fixture','ci','not connected',0,NULL)",
                 (),
                 "55000",
             )
