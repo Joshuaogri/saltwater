@@ -787,3 +787,121 @@ These cases supplement §9.6 and §14.6. They are fresh-design acceptance requir
 - BP09 must implement cross-owner version/locking contract and run A-01–A-17 plus prior proposed cases in disposable PostgreSQL.
 
 **Disposition:** BP05/BP30/BP42 ownership and current source boundaries are now reconciled to a logical BP09 execution contract. Required owner adapters, policy catalogue and acceptance remain unimplemented. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import, workflow run or deployment was performed.
+## 16. BP09 custody invariants, transaction boundaries and concurrency contract (2026-12-19)
+
+This section closes the logical custody/transaction design gap using the active BP09 specification and surviving reservation assertions. It is a fresh-design contract, not recovered historical SQL. The exact physical lock order and SQL implementation remain subject to owner-interface verification and disposable PostgreSQL acceptance.
+
+### 16.1 Canonical asset state and custody are separate facts
+
+BP09 must not collapse the following into one status or one relationship:
+- **Identity/ownership:** which canonical serialized asset exists and which organisation owns it.
+- **Home allocation:** the unit/store/facility pool to which the asset is assigned. Allocation is not possession or permission to issue.
+- **Physical location:** the last verified canonical location. A location label is not proof of custody.
+- **Custody:** the accountable person or external custodian currently holding the asset, with issue/return provenance and effective interval.
+- **Reservation:** a time-bounded claim on future/near-term use for a task and beneficiary. It is not allocation, issue, dispatch authorisation or physical custody.
+- **Serviceability/lifecycle:** operational condition, quarantine, maintenance, recall and disposal state. A return or custody close does not itself restore serviceability.
+- **Operational authorisation:** BP10/BP11 task, crew, driver, access and dispatch controls remain independent of BP09 readiness.
+
+An asset may have one canonical home allocation and a distinct current physical location while diverted/loaned, but it must never have two simultaneous accountable custody holders or two mutually exclusive active custody modes.
+
+### 16.2 Non-negotiable custody invariants
+
+1. A serialized asset has one canonical asset identity and one authoritative current-state row/aggregate. No writer creates a duplicate asset to represent issue, return, transfer or loan.
+2. At most one active internal person-custody record may exist for an asset at a tick. The same applies to external-loan custody and emergency diversion; mutually exclusive modes cannot overlap.
+3. An internal issue requires the asset to be serviceable, not quarantined/recalled/disposed/written off, physically in the expected unit pool, allocated to the issuing unit, not actively reserved, not already issued/loaned/diverted, and the accountable recipient to have current BP06 service and the required BP08 unit relationship. Apply BP32 qualification only when the approved model/task policy requires it.
+4. The issuing officer/custodian is derived from the verified actor context. The beneficiary/recipient is a canonical BP03 person reference. A caller-provided actor label, person ID or unit ID is not proof.
+5. Issue records the actual pre-issue location and home allocation separately. Return closes only the matching open custody record and restores the recorded return location only if the asset remains in the expected issued state. A conflicting move, new custody mode or changed allocation causes a safe conflict; return must not overwrite it.
+6. Return records condition/observations but never auto-clears defects, quarantine, recall, maintenance, failed inspection or expired calibration. Required inspection/repair/acceptance remains a separate lifecycle path.
+7. Active reservation blocks movement, issue and incompatible lifecycle transitions. Fulfilment/release must be an explicit reservation transition. Expiry is derived from BP37 tick; an expired reservation is not silently treated as a successful release or rewritten as history.
+8. Emergency diversion preserves the canonical home unit/allocation and records the receiving unit, expected return tick and actual diversion state. It cannot override person custody, active reservation, external loan or unserviceable state. Return from diversion requires the asset still be in the expected diversion state.
+9. External loan preserves Saltwater ownership and records the counterparty/custodian, agreement, scope, restrictions, due tick and issue/return locations. The external counterparty gains no police principal, unit membership or police authority. Loan return requires the expected external-custody marker and records condition; it does not certify serviceability.
+10. Stock/consumable custody is quantity-ledger based, not serialized-person custody. Stock movement is append-only; balances cannot become negative; pending receipt quantities are not on-hand; acceptance posts each receipt once; issue follows approved lot/expiry/FEFO rules. Do not model a stock lot as one serialized asset.
+11. Work-order completion, inspection pass, calibration pass, custody return and recall closure are distinct facts. None alone silently performs the others' transitions.
+12. Write-off/disposal cannot reactivate an asset. Data-bearing disposal must pass the existing sanitisation gate. Recovery returns to quarantine pending assessment.
+13. Every state transition has a corresponding immutable domain event and provenance. Current-state/status projections are derived from accepted domain facts and may not be independently edited to bypass writer rules.
+14. Every writer rechecks all relevant preconditions at commit. A preflight read is advisory only and cannot authorise a later mutation after state has changed.
+
+### 16.3 Single-transaction boundary
+
+For a BP09 command, one PostgreSQL transaction is the atomic boundary for all same-database effects that constitute that command:
+- idempotency claim/result and canonical request fingerprint;
+- revalidation of the trusted execution context, current BP37 tick/lifecycle snapshot and relevant owner version tokens;
+- BP30 decision revalidation/consumption where the approved policy requires it;
+- BP09 aggregate state and custody/allocation/reservation/stock rows affected by the command;
+- immutable BP09 domain event(s) and the canonical simulation event;
+- same-transaction status/readiness projection updates or durable projection invalidation/outbox fact where the approved architecture requires it;
+- required audit outcome and the durable replay result.
+
+If any required write, event, projection update or audit persistence fails, the entire domain mutation rolls back. A denied attempt may write a security audit denial only through the BP42 audit contract; it must not leave a partial BP09 state/event/idempotency success record. Do not commit a BP09 mutation and then attempt a second transaction to write its required event.
+
+Do not hold PostgreSQL row locks while calling an external HTTP service, model, plugin, NPC planner or other network dependency. Owner adapters must participate in the same database transaction or return versioned, verifiable facts that are revalidated under the transaction before commit. If an owner is in a separate persistence boundary and cannot provide atomic/versioned participation, the operation must fail closed or use an already-approved durable handoff contract; do not pretend a distributed transaction exists.
+
+### 16.4 Deterministic lock-order contract
+
+Current source does not establish a safe complete cross-owner lock order. The following is the required deterministic design rule for fresh DDL; it is not a claim that the order is already implemented:
+
+1. Establish the trusted BP37 tick/lifecycle snapshot using the kernel's approved concurrency contract. Ordinary writers must not take an exclusive lock that serializes every unrelated BP09 operation merely to read the clock. The tick must remain stable for the command; if it changes before commit, retry the whole transaction under a fresh context or reject.
+2. Claim the idempotency key in its unique scope. A concurrent identical request waits for the first result; after it commits, replay returns the stored original result. A same-key/different-request or different-actor attempt returns a conflict and performs no domain mutation.
+3. Acquire all required owner-row locks in one globally documented order, independent of which BP09 writer is called. For cross-owner references, order by canonical owner namespace (BP02, BP03, BP04, BP05, BP06, BP08, BP11, BP12, BP15, BP16, BP23, BP30, BP32, BP34, BP37, BP38, BP39, BP42), then stable entity type, then canonical entity ID. This is a proposed common order; any existing owner lock contract that conflicts must be reconciled before DDL, not worked around with ad hoc per-writer order.
+4. Within BP09, lock the canonical aggregate/root asset or stock item/lot before its dependent reservation, custody, work-order, receipt, loan/diversion, stock-ledger or status rows. For multiple roots, sort by stable canonical ID. For parent/child collections, lock parent before children and children in stable ID order.
+5. Revalidate BP05/BP06/BP08/BP30/BP32/BP34/BP42 version/effective-state facts and BP09 state after locks are acquired. Any changed version, revoked permission, changed appointment/membership, changed reservation, changed lifecycle state or stale tick aborts; never continue on stale preflight data.
+6. Append events and write dependent projections/results only after all required validations and locks succeed. Keep the commit path short; no external calls or user interaction while locks are held.
+
+Use PostgreSQL uniqueness/exclusion constraints as the final concurrency backstop for active custody and overlapping reservations; do not rely on a prior SELECT alone. The precise interval convention and index expressions must be made explicit in DDL and tested at boundary ticks. A deadlock/serialization failure is a retryable whole-command outcome only when the same idempotency key and unchanged request are reused; retries are bounded and must not create duplicate events.
+
+### 16.5 Idempotency and event semantics
+
+- Idempotency is scoped to a canonical writer/action namespace and a stable caller command key; the stored fingerprint includes the canonical target, normalized payload, effective tick semantics, verified invoking principal, domain actor/beneficiary and relevant source reference. It must not hash secrets or raw credentials.
+- First successful execution stores the original result/event identity. An identical replay by the same authorized actor returns that exact result without repeating state changes, event insertion, stock posting, custody open/close or authority consumption.
+- Reuse of a key with a different payload, target, actor or action is a conflict, not a replay. It must not disclose the prior result to an unauthorised caller.
+- A denied or failed transaction does not reserve a successful idempotency result. A security denial may have a separate BP42 audit correlation, but it cannot masquerade as a committed domain command.
+- Domain events are append-only. Corrections are new compensating/corrective events through authorised writers; UPDATE/DELETE of historical custody, reservation, stock, inspection, receipt, loan, diversion, recall or work-order events is prohibited.
+- Event provenance must distinguish verified invoking principal, domain actor, beneficiary/counterparty, source command, action, resource, BP30 decision where applicable, BP37 effective tick, recorded sequence and correlation/idempotency identity. Do not overload a person-only simulation-event subject field for an asset; use the canonical typed/text subject reference contract.
+- Event sequence/order used for latest inspection, receipt inspection, calibration, custody or recall decisions must be the authoritative committed event sequence, not wall-clock timestamps or arbitrary client ordering.
+
+### 16.6 Deadlock, conflict and retry behaviour
+
+1. Two concurrent issues of the same asset: exactly one may commit; the other returns a stable already-issued/conflict outcome and creates no second custody row/event.
+2. Two concurrent reservations for overlapping intervals: exactly one may commit; the other is rejected by both transaction validation and the database constraint.
+3. Reservation versus issue/move/loan/diversion: all contend on the same asset aggregate and only one compatible state transition may commit.
+4. Return versus transfer/diversion/loan: the matching open custody/version token is required; one transition commits, the stale competing command conflicts without overwriting actual location.
+5. Concurrent stock issue/receipt/adjustment: lock the canonical lot/item, enforce non-negative quantity and accepted-receipt uniqueness in the same transaction; no overspend or double posting.
+6. Concurrent recall expansion/closure: freeze the target population at its BP37 snapshot tick; closure is denied until exactly the frozen target set has one valid target outcome each. New targets cannot be inserted after freeze except through the explicitly approved expansion transition.
+7. Concurrent work-order completion/acceptance/cancellation: serialize on the work-order and asset aggregate; only valid state transitions commit. Completion never implies acceptance; cancellation never erases consumed parts/history.
+8. Deadlock, serialization failure or owner-version conflict: rollback all writes and return a retryable conflict classification. Retry the entire command only with the same request identity; never retry individual SQL statements inside a partially committed business operation.
+9. Unique/exclusion violation: translate only known domain constraints into stable domain conflict outcomes. Unexpected database errors fail closed and are surfaced to the controlled runtime error boundary without leaking SQL internals.
+
+### 16.7 Proposed disposable PostgreSQL acceptance cases (not executed)
+
+| ID | Concurrent/atomic scenario | Required assertion |
+|---|---|---|
+| C-01 | Two sessions issue the same available asset to different recipients | Exactly one active custody row and one issue event; loser conflicts |
+| C-02 | Two sessions reserve the same asset for overlapping tick intervals | Exactly one reservation succeeds; exclusion/unique backstop rejects the other |
+| C-03 | Reservation creation races with issue, movement, diversion or external loan | Only one compatible transition commits; no overlapping active state |
+| C-04 | Return races with a transfer or new custody attempt | Matching custody version wins once; stale command cannot restore obsolete location |
+| C-05 | Same idempotency key and identical request replay concurrently | Both callers receive same original result; one state change and one event |
+| C-06 | Same idempotency key reused with different actor, target or payload | Conflict; no second mutation and no disclosure of prior result |
+| C-07 | Failure after custody row insert but before event/projection/audit completion | Entire transaction rolls back, including idempotency success claim |
+| C-08 | Failure after stock ledger posting but before receipt acceptance completes | Receipt and stock movement both roll back |
+| C-09 | Two simultaneous stock issues would drive a lot below zero | One succeeds at most; balance never negative |
+| C-10 | BP30 decision revoked or owner version changes between preflight and commit | Revalidation denies; no BP09 state/event mutation |
+| C-11 | BP37 tick changes or runtime pauses before commit | Abort/re-evaluate under a new trusted context; never commit against stale tick |
+| C-12 | Return after asset has been independently moved or reallocated | Conflict; no restoration to stale pre-issue location |
+| C-13 | Concurrent recall target expansion and closure | Frozen target count/set remains exact; premature closure denied |
+| C-14 | Concurrent work-order complete, accept and cancel attempts | Only legal transition sequence commits; no bypass of inspection/calibration/custody gates |
+| C-15 | Deadlock/serialization failure after locks acquired | Full rollback; bounded whole-command retry returns one result/event |
+| C-16 | Direct UPDATE/DELETE of custody or other immutable event history | Rejected by privilege/trigger guard; correction requires a new authorised event |
+| C-17 | NPC Director service submits action with missing or changed NPC actor attribution | Deny; no custody is assigned to the Director service by substitution |
+
+These cases extend the existing reservation assertions; they are not test results. No new feature is introduced. They specify the transaction guarantees already required by BP09's controlled custody, stock, reservation, recall and lifecycle scope.
+
+### 16.8 Remaining physical-design blockers
+
+- Freeze exact canonical owner table/key/version interfaces and confirm they can participate in one PostgreSQL transaction; the proposed owner order must be reconciled with existing BP02/BP03/BP04/BP05/BP06/BP08/BP30/BP32/BP34/BP37/BP38/BP39/BP42 contracts.
+- Define the precise BP37 snapshot/locking semantics that prevent a tick/lifecycle transition from racing a writer without globally serializing unrelated resource operations.
+- Approve the idempotency ledger owner, unique key scope, canonical request fingerprint and safe replay disclosure rules under BP38/BP42.
+- Approve the canonical event and audit transaction contract, including verified invoking principal versus domain actor attribution.
+- Define exact BP09 aggregate root keys, active custody uniqueness/exclusion constraints, reservation interval boundary and lock sets for every writer family.
+- Turn C-01–C-17 and the earlier reservation, membership, qualification, facility and authorization cases into disposable PostgreSQL behavioural tests after fresh DDL exists.
+
+**Disposition:** the logical BP09 custody invariants, transaction atomicity, idempotency, concurrency outcomes and a proposed deterministic lock hierarchy are now specified. The hierarchy is intentionally marked proposed because current source does not prove compatible physical owner locks or version adapters. BP09 remains **not migration-ready**; no fresh DDL or production write is authorised by this specification.
