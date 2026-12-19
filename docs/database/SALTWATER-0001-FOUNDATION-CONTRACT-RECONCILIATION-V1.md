@@ -203,3 +203,41 @@ The current migration tools were inspected before any new runner was proposed.
 The repository contains useful historical runner logic (checksum validation, ordered discovery, advisory locking and transactional application), but it is **not reusable unchanged**. The new runner must have one ledger for all schemas, exact Neon project/branch/database identity verification, a deterministic complete schema fingerprint, clean-install and interrupted-transaction tests, and a hard separation between read-only parity detection and specifically approved production writes.
 
 No migration was applied. The only workflow change was disabling the unsafe legacy production entry point. No Neon production write, Vercel operation or Render operation occurred.
+
+
+## 13. FND-03 BP35/BP37 event and clock owner follow-up
+
+The shared event, schedule and clock adapters were inspected in `runtime/event_engine.py`, `runtime/scheduling.py`, `runtime/kernel.py`, `runtime/temporal.py` and `runtime/recovery.py`.
+
+### Canonical runtime state and tick
+
+- `runtime/kernel.py` defines one `RuntimeState` with lifecycle, player-presence, bootstrap and `world_tick` state. The PostgreSQL adapter reads `sw_runtime.state`.
+- Lifecycle transitions lock the singleton runtime-state row with `FOR UPDATE`, validate player-presence/bootstrap constraints, update the state and append the corresponding event.
+- Tick advancement also locks the same state row. It requires the runtime to be running and the player present, and the requested tick must equal the current tick plus exactly one. The transaction updates `sw_runtime.state.world_tick`, appends `CLOCK_ADVANCE` to `sw_core.simulation_event`, and updates the last-event reference.
+- The kernel's event insert path resolves `event_type_id` through `sw_core.event_type` and writes the shared `sw_core.simulation_event` envelope with tick, causation/correlation, idempotency and source metadata.
+- BP03 movement supplied during a tick is required to carry the exact tick being committed. The clock transaction does not accept a caller-selected future tick.
+
+### BP35 event work
+
+- `runtime/event_engine.py` has an in-memory reference store and a PostgreSQL adapter.
+- The PostgreSQL adapter submits work through `sw_runtime.submit_event_work`, adds prerequisites through `sw_runtime.add_event_prerequisite`, claims through `sw_runtime.claim_due_event_work()` and finishes through `sw_runtime.finish_event_work`.
+- The due-work claim function takes no caller-supplied tick; the database-side function must derive or validate eligibility against the canonical runtime clock.
+- The engine refuses submission/claim/execution when runtime lifecycle is not RUNNING or the player is absent, and rechecks state around handler execution.
+
+### BP37 schedules and temporal configuration
+
+- `runtime/scheduling.py` explicitly states that the runtime kernel owns clock advancement; scheduling owns tick-based eligibility, not a second clock.
+- `PostgresScheduleStore` uses `sw_runtime.create_schedule`, `claim_due_schedule()`, `release_unstarted_schedule_claim` and `finish_schedule`. Claiming is database-side and does not accept a caller-provided tick.
+- Schedule claims retain claim tokens, attempt counts, retry ticks, expiry and completion state. A due schedule does not itself confer domain-action authority; the owner handler must still enforce its own policy.
+- `runtime/temporal.py` reads the active versioned calendar/timezone configuration through `sw_runtime.get_active_temporal_configuration()`. Civil-time conversion is a projection from canonical ticks, not an independent clock.
+
+### BP39 recovery dependency
+
+- `runtime/recovery.py` calls `sw_runtime.capture_checkpoint_manifest`, `capture_domain_record_manifest`, validation functions and event-claim recovery functions.
+- Recovery may reconcile or quarantine claimed work, but it must not advance the canonical clock or bypass the player-presence/pause boundary.
+
+### FND-03 disposition
+
+The source supports one BP37-owned runtime-state/tick authority, one BP35 event-work engine, one BP37 tick-based schedule store and one shared BP35 event envelope in `sw_core`. These are existing adapter contracts, not proof that their SQL objects are installed in production. The exact DDL, constraints, claim/lease lock order, function bodies, permissions, recovery transaction contract and disposable PostgreSQL acceptance source must be reconciled before 0001 or its immediate dependent migrations are authored.
+
+Do not replace the database-side no-argument due-claim functions with caller-supplied ticks, add a second schedule/queue/clock, or let a background job advance game time while paused or player-absent. FND-03 remains open pending exact owner DDL and acceptance evidence. No tests or production SQL were run for this follow-up.
