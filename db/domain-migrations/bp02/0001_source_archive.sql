@@ -1,7 +1,6 @@
 -- BP02-owned migration stream, anchored to the live 0004 geography foundation.
 -- sw_geo.source_archive is owned by global migration 0004; do not recreate it here.
 BEGIN;
-CREATE SCHEMA IF NOT EXISTS sw_geo;
 DO $preflight$
 BEGIN
   IF to_regclass('sw_geo.source_archive') IS NULL
