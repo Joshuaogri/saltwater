@@ -155,9 +155,15 @@ BEGIN
   RETURN NEW;
 END
 $guard$;
+GRANT USAGE ON SCHEMA sw_runtime TO sw_core_owner,sw_schema_verifier;
+GRANT EXECUTE ON FUNCTION sw_runtime.guard_event_insert() TO sw_core_owner;
+RESET ROLE;
+SET LOCAL ROLE sw_core_owner;
 CREATE TRIGGER simulation_event_runtime_guard
 BEFORE INSERT ON sw_core.simulation_event
 FOR EACH ROW EXECUTE FUNCTION sw_runtime.guard_event_insert();
+RESET ROLE;
+SET LOCAL ROLE sw_runtime_owner;
 
 INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick)
 VALUES(1,0,false,true,0);
