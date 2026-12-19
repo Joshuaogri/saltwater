@@ -14,8 +14,45 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_roles
     WHERE left(rolname,3)='sw_'
+      AND rolname NOT IN ('sw_game_command','sw_game_readonly')
   ) THEN
-    RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* roles';
+    RAISE EXCEPTION 'fresh 0001 bootstrap refuses unexpected pre-existing sw_* roles';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname IN ('sw_game_command','sw_game_readonly')
+      AND (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole
+           OR rolinherit OR rolreplication OR rolbypassrls)
+  ) THEN
+    RAISE EXCEPTION 'Neon-provisioned game roles have unexpected security attributes';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_auth_members am
+    JOIN pg_roles granted ON granted.oid=am.roleid
+    JOIN pg_roles member ON member.oid=am.member
+    JOIN pg_roles grantor ON grantor.oid=am.grantor
+    WHERE (granted.rolname IN ('sw_game_command','sw_game_readonly')
+        OR member.rolname IN ('sw_game_command','sw_game_readonly'))
+      AND NOT (
+        granted.rolname IN ('sw_game_command','sw_game_readonly')
+        AND member.rolname='neondb_owner'
+        AND grantor.rolname='cloud_admin'
+        AND am.admin_option
+        AND NOT am.inherit_option
+        AND NOT am.set_option
+      )
+  ) OR (
+    SELECT count(*) FROM pg_auth_members am
+    JOIN pg_roles granted ON granted.oid=am.roleid
+    JOIN pg_roles member ON member.oid=am.member
+    JOIN pg_roles grantor ON grantor.oid=am.grantor
+    WHERE granted.rolname IN ('sw_game_command','sw_game_readonly')
+       OR member.rolname IN ('sw_game_command','sw_game_readonly')
+  ) NOT IN (0,2) THEN
+    RAISE EXCEPTION 'Neon-provisioned game-role memberships differ from the attested baseline';
   END IF;
 
   IF EXISTS (
@@ -41,8 +78,12 @@ BEGIN
   EXECUTE 'CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
   EXECUTE 'CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB CREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
   EXECUTE 'CREATE ROLE sw_schema_verifier NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
-  EXECUTE 'CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
-  EXECUTE 'CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_command') THEN
+    EXECUTE 'CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_readonly') THEN
+    EXECUTE 'CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  END IF;
 END
 $roles$;
 
