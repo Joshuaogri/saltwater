@@ -28,7 +28,7 @@ The database is a persistence layer, not a second simulation engine. Domain serv
 ## 2. Architecture principles
 
 1. **One database, explicit ownership.** Domain schemas separate ownership without creating separate databases or duplicate identity registries.
-2. **Stable UUID primary keys.** IDs are generated once and never recycled. Human-readable codes are alternate unique keys, not primary identity.
+2. **Owner-specific stable identities.** Each domain retains its proven canonical key and portable/source identifiers. UUIDs may be used only where the owning BP contract and every adapter/import/replay path support them; there is no universal UUID conversion.
 3. **Foreign keys are real.** Cross-domain references use typed foreign keys wherever the owning record is in this database. External/off-map references are explicitly typed and cannot masquerade as local entities.
 4. **Temporal facts are effective-dated.** Residence, employment, ownership, tenancy, assignment, membership, status, permissions and schedules retain history.
 5. **Append-only history for consequential facts.** Corrections are additive, attributable and linked to the superseded fact; no silent rewriting of history.
@@ -67,7 +67,7 @@ A schema is not permission to duplicate another division's authoritative data. F
 
 ### 4.1 Shared identity and naming — `sw_core`
 
-- `entity`: stable UUID, entity type, owning BP, lifecycle state, created/retired timestamps.
+- No generic entity table is presumed. Domain-owned primary keys remain authoritative; shared naming/reference services use typed owner bindings and enforceable owner-specific references.
 - `entity_external_ref`: typed external/off-map identifier and source provenance.
 - `name_registry`: globally unique normalized canonical name, entity UUID, name type, reservation state and effective dates.
 - `name_history`: immutable previous names, normalization, reason, actor and change reference.
@@ -141,10 +141,10 @@ Only the shared Simulation Director advances time. Tick commits, event claims, d
 
 ## 5. Cross-domain identity and foreign-key rules
 
-- Every entity row has a stable UUID and an `sw_core.entity` registration.
-- Shared person links always target `sw_people.person`.
-- Spatial links always target `sw_geo` canonical IDs.
-- Business/property links always target `sw_world` canonical IDs.
+- Every authoritative record uses the primary-key type selected by its owning BP contract. No universal registry row is required for every domain record.
+- Shared person links always target the BP03-owned `sw_people.person` key using its proven physical type.
+- Spatial links target BP02-owned canonical geography keys; portable SWP-/SWA- source IDs remain distinct from any database surrogate key and are crosswalked explicitly.
+- Business/property links target BP04-owned records using their stable text IDs where the current adapters require them; do not replace those IDs with generated numeric/UUID values.
 - Police employee links target both the relevant police personnel record and its one canonical person.
 - Crime/case/justice records link through stable case, occurrence and person IDs; no domain copies the full source record.
 - All effective-dated links prevent overlapping active intervals where the relationship is exclusive.
@@ -163,7 +163,7 @@ Only the shared Simulation Director advances time. Tick commits, event claims, d
 
 ## 7. Indexing, constraints and storage
 
-- Primary keys: UUID; natural identifiers: unique indexes.
+- Primary-key types are selected per owner after the identity catalogue and adapter compatibility review. Portable source IDs, stable business IDs, legacy physical surrogates and person keys are recorded separately; no global UUID mandate.
 - Foreign-key columns are indexed where used for joins, deletes/restrictions or common lookups.
 - Partial indexes cover current/effective records (for example active memberships and open cases).
 - B-tree indexes are default. GIN/JSONB, trigram, PostGIS or vector extensions are not enabled without a demonstrated approved requirement and measured cost.
