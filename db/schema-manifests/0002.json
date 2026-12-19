@@ -70,5 +70,8 @@
   "extensions": [
     "pg_trgm",
     "plpgsql"
+  ],
+  "pg_catalog_collations": [
+    "und-x-icu"
   ]
 }
