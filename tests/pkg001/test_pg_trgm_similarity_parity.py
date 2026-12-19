@@ -1,5 +1,6 @@
 """Parity checks between the Python SW-UNS trigram scorer and PostgreSQL pg_trgm.
 
+The high-similarity typo case also exercises the in-memory review threshold.
 Run against the disposable PostgreSQL 18 naming baseline, never production.
 """
 import os
