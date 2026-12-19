@@ -22,7 +22,7 @@ HEADER_LINES = (
     re.compile(r"^-- Dumped by pg_dump version:.*$"),
     re.compile(r"^-- Started on .*?$"),
     re.compile(r"^-- Completed on .*?$"),
-    re.compile(r"^\\(un)?restrict\\s+.*$"),
+    re.compile(r"^\\(un)?restrict\s+.*$"),
 )
 
 
