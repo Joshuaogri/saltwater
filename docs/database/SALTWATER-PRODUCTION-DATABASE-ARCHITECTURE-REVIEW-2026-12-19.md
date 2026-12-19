@@ -287,3 +287,53 @@ A read-only source audit found operational contradictions that must be resolved 
 3. Define the durable/transient/deferred persistence decision for every criterion, particularly BP19–BP34 compact modules and BP35/BP37 shared runtime state.
 4. Produce the complete relational entity and column catalogue, including typed FK/cardinality, state transitions, transaction boundaries, sensitivity, retention, index/query justification and tests.
 5. Replace the coarse 16-migration proposal only after the complete catalogue and actual production disposition are settled. Do not create or apply migrations during this review.
+
+
+## 11. Live production reconciliation — read-only result
+
+**Checked:** 2026-12-19, against the exact production target only.  
+**Project/branch identity:** verified by Neon project and branch metadata, then independently verified inside PostgreSQL using `current_database()`, `current_setting('neon.project_id')` and `current_setting('neon.branch_id')`.
+
+| Field | Live result |
+|---|---|
+| Project | `Saltwater` / `misty-breeze-20463094` |
+| Branch | `production` / `br-still-cloud-bdvaw8u4` |
+| Database | `neondb` |
+| PostgreSQL | 18.7 |
+| `pg_database_size(current_database())` | 10,903,552 bytes = 10.904 decimal MB |
+| User schemas | `public` only |
+| User tables/partitioned tables | 0 |
+| User views/materialized views | 0 |
+| User sequences | 0 |
+| User routines | 0 |
+| `sw_ops.schema_migration` | absent |
+| `sw_geo.bp02_schema_migration` | absent |
+| `sw_property.import_dataset` | absent |
+| `sw_runtime.bp02_identity_map` | absent |
+
+Neon's branch metadata separately reported `logical_size=49,307,648` bytes. This is a different provider metric from PostgreSQL's measured `pg_database_size`; do not substitute one for the other or describe the difference as unexplained database growth. The project metadata reports a 21,600-second (six-hour) history-retention setting. This is a provider setting, not evidence of an independently created backup or a completed restore test.
+
+The read-only `describe_branch` response also showed only the `public` schema. The direct catalogue queries independently returned only `public` and zero user relations/routines. The direct SQL identity query returned the exact expected project, branch and database identifiers.
+
+### 11.1 Reconciliation against conflicting repository documents
+
+The live production result does **not** match the current text in:
+- `docs/production/GITHUB_TO_NEON_SCHEMA_SYNCHRONISATION.md`, which describes applied global and BP02 migration ledgers and an existing runtime identity map.
+- `docs/production/PRODUCTION_MIGRATION_RECONCILIATION_2026-12-19.md`, which describes global ledger versions 1–2, BP02 versions 1–3, 115 `sw_property` tables, runtime objects and 4,914 BP02 identity mappings.
+- The migration workflows and scripts that expect those ledgers and migration directories.
+
+The current `main` tree also lacks both `db/migrations/` and `db/domain-migrations/bp02/` (GitHub Contents API returned 404 for each). Thus the live database and current repository source do not substantiate the prior reconciliation document's claimed applied objects. Those documents are historical/inconsistent records until corrected through an evidence-backed reconciliation; do not use their stated ledger versions or table counts as current production facts.
+
+### 11.2 Safe conclusion
+
+The current production database is an empty application-schema baseline: it contains only PostgreSQL's `public` schema with no user relations or routines, and no global or BP02 migration ledger. The measured PostgreSQL database size is 10.904 MB. No production write was performed in this audit.
+
+This supports designing a fresh schema baseline, but it does **not** approve one. Before any future write, the repository must first remove or disable conflicting automatic migration paths, establish one migration source/ledger/runner beginning at 0001, complete the full table/column and ownership catalogue, validate it against disposable PostgreSQL, measure the exact migration artifact size, and obtain the user's explicit approval for that specific production operation. The BP02 source geography package remains a separate data-import operation requiring its own size report and approval.
+
+## 12. Updated next steps
+
+1. Correct the stale production synchronization and migration-reconciliation documents using the live evidence above; preserve their previous claims as dated historical notes rather than silently deleting audit history.
+2. Reconcile/disable the obsolete push-triggered production migration workflows and broken legacy runner paths. Do not trigger them and do not apply anything to Neon.
+3. Finish the complete BP01–BP44 requirement-to-owner/table/interface/persistence matrix and resolve the unchecked 52→44 semantic audit controls.
+4. Produce Architecture v2's full relational table/column/constraint/FK/state/permission/retention/query/test catalogue and a dependency-ordered fresh migration specification.
+5. Validate the design and migration set only in disposable PostgreSQL. Production remains unchanged until a separate, explicitly approved write operation.
