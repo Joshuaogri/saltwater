@@ -903,21 +903,40 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 self.assertEqual(self.kernel.status(), before)
                 self.assertEqual(tuple(self.store.events), events_before)
 
-    def test_bingo_requires_injected_trusted_revealer_and_returns_its_result(self):
+    def test_bingo_requires_a_selected_case_and_passes_only_that_case_to_revealer(self):
         unavailable = self.interface.execute("bingo")
         self.assertFalse(unavailable.ok)
         self.assertIn("not connected", unavailable.message)
 
         calls = []
+        class CasePort:
+            def get_case(self, case_id):
+                return {
+                    "case_id": case_id, "title": "Test case", "case_state": "ACTIVE",
+                    "owner_ref": "npc-director:case-owner", "last_event_tick": 1,
+                }
+
         interface = PlayerCommandInterface(
-            self.kernel, self.profile,
-            hidden_truth_revealer=lambda player_id: calls.append(player_id) or "Hidden case truth.",
+            self.kernel, self.profile, case_port=CasePort(),
+            hidden_truth_revealer=lambda player_id, case_id: (
+                calls.append((player_id, case_id)) or "Hidden case truth."
+            ),
         )
+        no_selection = interface.execute("bingo")
+        self.assertFalse(no_selection.ok)
+        self.assertIn("case show", no_selection.message)
+        self.assertEqual(calls, [])
+
+        opened = interface.execute("case show CASE-001")
+        self.assertTrue(opened.ok)
         result = interface.execute("bingo")
         self.assertTrue(result.ok)
         self.assertEqual(result.message, "Hidden case truth.")
-        self.assertEqual(calls, [self.profile.player_id])
+        self.assertEqual(calls, [(self.profile.player_id, "CASE-001")])
 
+        interface.execute("case show CASE-002")
+        interface.execute("bingo")
+        self.assertEqual(calls[-1], (self.profile.player_id, "CASE-002"))
     def test_profile_is_game_native_and_does_not_invent_officer(self):
         result = self.interface.execute("profile")
         self.assertTrue(result.ok)
