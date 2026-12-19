@@ -1,4 +1,4 @@
-name: Saltwater Neon migration ledger read-only verification
+name: DISABLED — legacy Saltwater Neon migration-ledger verification
 
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   verify-production-ledger:
+    # Disabled: this workflow invokes the removed legacy global and independent BP02 ledgers.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
