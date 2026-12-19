@@ -482,3 +482,43 @@ This register supersedes any informal impression that a documented contract is t
 Migration 0001 is **NOT READY FOR DDL**. This is not a Neon connectivity problem. It is a source-contract and migration-governance readiness problem. The next work should close the owner identity catalogue (FND-01) and exact schema namespace/object ownership map, then reconcile the BP35/BP37 and BP42 bootstrap dependencies. Do not start creating empty placeholder schemas or a partial ledger merely to make the production catalogue look populated.
 
 No production Neon writes, migration executions, imports, Vercel operations, Render operations or new Neon branches have occurred in this review.
+
+
+## 21. FND-03 BP35/BP37 physical persistence contract and missing DDL provenance
+
+The BP35-01 and BP37-01 implementation packages, BP37-03 temporal persistence decision, runtime adapters, and surviving event-dispatch acceptance SQL were inspected.
+
+### Shared BP37 runtime-state owner
+
+The one canonical runtime state is represented by sw_runtime.state and is consumed by runtime/kernel.py. The state includes lifecycle, player presence, bootstrap gate, world_tick and last_event_id. Lifecycle changes and tick advancement lock the singleton state row. Tick advancement requires RUNNING plus player-present, increments exactly one tick, writes the corresponding shared sw_core.simulation_event and updates the last-event watermark in the same transaction. No caller-supplied future tick or wall-clock elapsed-time advancement is allowed.
+
+### BP35 event persistence
+
+The approved bounded BP35-01 implementation uses the existing sw_core event identity/envelope and BP37 runtime functions for durable execution work:
+- sw_runtime.event_work;
+- sw_runtime.event_work_attempt (append-only attempts/outcomes);
+- sw_runtime.event_work_prerequisite (causal dependencies);
+- sw_runtime.submit_event_work;
+- sw_runtime.add_event_prerequisite;
+- sw_runtime.claim_due_event_work();
+- sw_runtime.finish_event_work.
+
+Claims use the trusted runtime tick and singleton lifecycle state. Due work ordering is deterministic; causal prerequisites must be completed; claims use tokens; stale tokens fail; attempts are bounded and poison work quarantines; no event intake/claim/handler execution proceeds while paused or player-absent. A pause/stop transition waits for active dispatch to finish. BP35 handlers remain domain-owned and do not manufacture domain success.
+
+The approved BP35 package reports a successful historical disposable PostgreSQL run and measured proposal growth. This is evidence for that bounded increment, not proof that the physical objects exist in current production or that the old SQL proposal file survives in current main.
+
+### BP37 schedule, temporal configuration and recovery
+
+BP37-01 uses the same sw_runtime.state and sw_core.simulation_event; its schedule registry and claim/finalize operations are database-side and due eligibility is derived from world_tick. The implementation package documents historical disposable PostgreSQL acceptance for the bounded schedule increment.
+
+BP37-03 records the immutable temporal configuration registry and active selection, plus append-only activation history. The active temporal configuration is consumed by the runtime and bound into BP39 checkpoint identity/fingerprint validation. It does not create a second clock or select Saltwater's actual calendar values. The design package records a historical disposable PostgreSQL run for this persistence/runtime integration.
+
+BP39 recovery consumes BP37 claims/checkpoints and refuses to resume if unresolved claims or temporal configuration mismatches remain. Recovery must not advance the clock.
+
+### DDL and provenance gap
+
+The current main tree has no db/migrations/ or db/proposals/ directory. The historical BP35-01 and BP37-01 packages describe SQL proposal files 0007 and 0006, and BP37-03 describes historical migration 0057, but those exact SQL files are not present in current main. Their historical CI runs and storage measurements are useful behavioural/physical evidence, but cannot supply the exact source-controlled DDL/checksums required for a fresh migration baseline. Do not reconstruct SQL by guessing from acceptance calls or restore the deleted proposal/migration files.
+
+### FND-03 disposition refinement
+
+The logical/runtime contract and historical disposable verification are now established. FND-03 remains open only for a fresh source-controlled DDL reconstruction based on current adapters/specifications, exact BP35/BP37/BP39/BP42 ownership and grants, one global migration ledger, current deterministic schema fingerprint, and reproducible disposable PostgreSQL acceptance. The fresh DDL must retain the same owner interfaces and single runtime/clock/event authority; it must not be a blind copy of the historical proposal design.
