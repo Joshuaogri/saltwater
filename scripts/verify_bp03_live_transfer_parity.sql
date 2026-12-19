@@ -36,6 +36,31 @@ BEGIN
      SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_people.person)
   ) THEN RAISE EXCEPTION 'person field parity failed'; END IF;
 
+  -- The legacy scope_status is intentionally represented by the three
+  -- canonical qualification flags. Prove the source invariant before
+  -- accepting that projection, and require complete lifecycle/qualification
+  -- coverage for every person on both sides.
+  IF EXISTS (
+    SELECT 1 FROM sw_people.population_state
+    WHERE (scope_status=1) IS DISTINCT FROM
+          (usual_resident OR physically_present OR active_police_service)
+       OR (life_status<>1 AND scope_status=1)
+  ) THEN RAISE EXCEPTION 'legacy population scope cannot be represented by canonical qualification flags'; END IF;
+
+  IF (SELECT count(*) FROM sw_people.population_state)<>(SELECT count(*) FROM sw_people.person)
+     OR (SELECT count(*) FROM sw_people.person_simulation_state)<>(SELECT count(*) FROM sw_people.person)
+     OR (SELECT count(*) FROM sw_bp03.person_lifecycle)<>(SELECT count(*) FROM sw_bp03.person)
+     OR (SELECT count(*) FROM sw_bp03.person_qualification)<>(SELECT count(*) FROM sw_bp03.person) THEN
+    RAISE EXCEPTION 'person lifecycle, qualification, or simulation-state coverage is incomplete';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_people.population_counter)<>1
+     OR (SELECT count(*) FROM sw_bp03.population_counter)<>1
+     OR NOT EXISTS (SELECT 1 FROM sw_people.population_counter WHERE singleton=1)
+     OR NOT EXISTS (SELECT 1 FROM sw_bp03.population_counter WHERE singleton=true) THEN
+    RAISE EXCEPTION 'legacy or canonical population counter singleton is missing or duplicated';
+  END IF;
+
   IF EXISTS (
     (SELECT person_id,life_status,effective_tick,last_event_id FROM sw_people.population_state
      EXCEPT ALL
