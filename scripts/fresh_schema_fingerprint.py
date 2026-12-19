@@ -158,7 +158,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             SELECT n.nspname,c.relname,c.relkind,c.relpersistence,
                    pg_get_userbyid(c.relowner),COALESCE(c.relacl::text,''),
                    COALESCE(c.reloptions::text,''),c.relrowsecurity,
-                   c.relforcerowsecurity,c.relispartition,
+                   c.relforcerowsecurity,c.relispartition,c.relispopulated,c.relreplident,
+                   COALESCE(c.relpartbound::text,''),COALESCE(c.reltablespace::regclass::text,''),
                    COALESCE(pg_get_partkeydef(c.oid),''),
                    COALESCE(pg_get_viewdef(c.oid,true),'')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -170,7 +171,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
                    pg_catalog.format_type(a.atttypid,a.atttypmod),
                    a.attnotnull,COALESCE(pg_get_expr(d.adbin,d.adrelid),''),
                    a.attidentity,a.attgenerated,a.attstorage,a.attcompression,
-                   COALESCE(coll.collname,'')
+                   COALESCE(a.attacl::text,''),COALESCE(coll.collname,'')
             FROM pg_attribute a
             JOIN pg_class c ON c.oid=a.attrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -181,8 +182,10 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         """, (schemas,)),
         "constraints": _rows(conn, """
             SELECT n.nspname,c.relname,con.conname,con.contype,
-                   con.convalidated,con.condeferrable,con.condeferred,
-                   con.confupdtype,con.confdeltype,con.conindid::regclass::text,
+                   con.convalidated,con.condeferrable,con.condeferred,con.conenforced,
+                   con.conislocal,con.coninhcount,con.connoinherit,con.conperiod,
+                   con.confupdtype,con.confdeltype,con.confmatchtype,
+                   CASE WHEN con.conindid=0 THEN '' ELSE con.conindid::regclass::text END,
                    pg_get_constraintdef(con.oid,true)
             FROM pg_constraint con
             JOIN pg_class c ON c.oid=con.conrelid
@@ -193,8 +196,10 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         "indexes": _rows(conn, """
             SELECT n.nspname,t.relname,i.relname,am.amname,
                    x.indisunique,x.indisprimary,x.indisvalid,x.indisready,
-                   x.indnullsnotdistinct,COALESCE(i.reloptions::text,''),
-                   pg_get_indexdef(i.oid)
+                   x.indnullsnotdistinct,x.indisexclusion,x.indimmediate,x.indisclustered,
+                   x.indisreplident,x.indkey::text,x.indcollation::text,x.indclass::text,
+                   x.indoption::text,COALESCE(x.indexprs::text,''),COALESCE(x.indpred::text,''),
+                   COALESCE(i.reloptions::text,''),pg_get_indexdef(i.oid)
             FROM pg_index x
             JOIN pg_class t ON t.oid=x.indrelid
             JOIN pg_class i ON i.oid=x.indexrelid
@@ -219,7 +224,7 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         """, (schemas,)),
         "types": _rows(conn, """
             SELECT n.nspname,t.typname,t.typtype,t.typcategory,t.typisdefined,
-                   t.typlen,t.typbyval,t.typnotnull,COALESCE(t.typdefault,''),
+                   t.typlen,t.typbyval,t.typnotnull,COALESCE(t.typdefaultbin::text,''),COALESCE(t.typdefault,''),
                    pg_get_userbyid(t.typowner),COALESCE(t.typacl::text,''),
                    COALESCE(t.typcollation::regcollation::text,''),
                    COALESCE(t.typbasetype::regtype::text,''),
@@ -246,8 +251,74 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             FROM pg_proc p
             JOIN pg_namespace n ON n.oid=p.pronamespace
             JOIN pg_language l ON l.oid=p.prolang
-            WHERE n.nspname=ANY(%s) AND p.prokind IN ('f','p','a','w')
+            WHERE n.nspname=ANY(%s) AND p.prokind IN ('f','p')
             ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
+        """, (schemas,)),
+        "aggregates": _rows(conn, """
+            SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
+                   a.aggkind,a.aggnumdirectargs,a.aggtransfn::regproc::text,
+                   a.aggfinalfn::regproc::text,a.aggcombinefn::regproc::text,
+                   a.aggserialfn::regproc::text,a.aggdeserialfn::regproc::text,
+                   a.aggmtransfn::regproc::text,a.aggminvtransfn::regproc::text,
+                   a.aggmfinalfn::regproc::text,a.aggfinalextra,a.aggmfinalextra,
+                   a.aggfinalmodify,a.aggmfinalmodify,a.aggsortop::regoperator::text,
+                   a.aggtranstype::regtype::text,a.aggtransspace,
+                   a.aggmtranstype::regtype::text,a.aggmtransspace,
+                   COALESCE(a.agginitval,''),COALESCE(a.aggminitval,'')
+            FROM pg_aggregate a
+            JOIN pg_proc p ON p.oid=a.aggfnoid
+            JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
+        """, (schemas,)),
+        "casts": _rows(conn, """
+            SELECT s.nspname,src.typname,t.nspname,dst.typname,
+                   c.castcontext,c.castmethod,c.castfunc::regproc::text
+            FROM pg_cast c
+            JOIN pg_type src ON src.oid=c.castsource
+            JOIN pg_namespace s ON s.oid=src.typnamespace
+            JOIN pg_type dst ON dst.oid=c.casttarget
+            JOIN pg_namespace t ON t.oid=dst.typnamespace
+            WHERE s.nspname=ANY(%s) OR t.nspname=ANY(%s)
+            ORDER BY s.nspname,src.typname,t.nspname,dst.typname
+        """, (schemas, schemas)),
+        "partitions": _rows(conn, """
+            SELECT child_ns.nspname,child.relname,parent_ns.nspname,parent.relname,
+                   inh.inhseqno,inh.inhdetachpending
+            FROM pg_inherits inh
+            JOIN pg_class child ON child.oid=inh.inhrelid
+            JOIN pg_namespace child_ns ON child_ns.oid=child.relnamespace
+            JOIN pg_class parent ON parent.oid=inh.inhparent
+            JOIN pg_namespace parent_ns ON parent_ns.oid=parent.relnamespace
+            WHERE child_ns.nspname=ANY(%s) OR parent_ns.nspname=ANY(%s)
+            ORDER BY child_ns.nspname,child.relname,inh.inhseqno
+        """, (schemas, schemas)),
+        "partitioned_tables": _rows(conn, """
+            SELECT n.nspname,c.relname,p.partstrat,p.partnatts,p.partdefid,
+                   p.partattrs::text,p.partclass::text,p.partcollation::text,
+                   COALESCE(p.partexprs::text,'')
+            FROM pg_partitioned_table p
+            JOIN pg_class c ON c.oid=p.partrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.relname
+        """, (schemas,)),
+        "text_search_config_map": _rows(conn, """
+            SELECT n.nspname,c.cfgname,m.maptokentype,m.mapseqno,d.dictname
+            FROM pg_ts_config_map m
+            JOIN pg_ts_config c ON c.oid=m.mapcfg
+            JOIN pg_namespace n ON n.oid=c.cfgnamespace
+            JOIN pg_ts_dict d ON d.oid=m.mapdict
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.cfgname,m.maptokentype,m.mapseqno
+        """, (schemas,)),
+        "conversions": _rows(conn, """
+            SELECT n.nspname,c.conname,pg_get_userbyid(c.conowner),
+                   c.conforencoding,c.contoencoding,c.conproc::regproc::text,c.condefault
+            FROM pg_conversion c
+            JOIN pg_namespace n ON n.oid=c.connamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.conname
         """, (schemas,)),
         "triggers": _rows(conn, """
             SELECT n.nspname,c.relname,t.tgname,t.tgenabled,
@@ -347,7 +418,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             ORDER BY r.rolname NULLS FIRST
         """, (roles,)),
         "publications": _rows(conn, """
-            SELECT pubname,puballtables,pubinsert,pubupdate,pubdelete,pubtruncate,pubviaroot
+            SELECT pubname,pg_get_userbyid(pubowner),puballtables,pubinsert,pubupdate,
+                   pubdelete,pubtruncate,pubviaroot,pubgencols
             FROM pg_publication ORDER BY pubname
         """),
         "publication_schemas": _rows(conn, """
@@ -358,7 +430,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             ORDER BY p.pubname,n.nspname
         """),
         "event_triggers": _rows(conn, """
-            SELECT evtname,evtevent,evtenabled,evttags,evtfoid::regproc::text
+            SELECT evtname,evtevent,evtenabled,evttags,evtfoid::regproc::text,
+                   pg_get_userbyid(evtowner)
             FROM pg_event_trigger ORDER BY evtname
         """),
     }
