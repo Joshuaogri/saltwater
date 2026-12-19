@@ -1,4 +1,4 @@
-name: Saltwater BP02 archive-only production release
+name: DISABLED — legacy Saltwater production operation
 
 # Manual-only. The BP02 schema is already present in production; this workflow
 # verifies its checksum and inserts only the immutable SW-GEO-V1 source archive.
@@ -32,7 +32,8 @@ concurrency:
 
 jobs:
   validate-release-request:
-    runs-on: ubuntu-latest
+    # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
+    if: false
     steps:
       - name: Require main, explicit release confirmation and recorded recovery point
         env:
