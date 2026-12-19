@@ -12,6 +12,18 @@ BEGIN
     RAISE EXCEPTION 'BP03 parity audit requires both legacy and canonical person schemas';
   END IF;
 
+  -- These relations are confirmed in the live production source inventory.
+  -- Treat their absence as an incomplete rehearsal, never as an optional skip.
+  IF to_regclass('sw_people.population_qualification_history') IS NULL
+     OR to_regclass('sw_people.person_simulation_state') IS NULL
+     OR to_regclass('sw_people.person_simulation_history') IS NULL
+     OR to_regclass('sw_people.person_movement_event') IS NULL
+     OR to_regclass('sw_people.population_history') IS NULL
+     OR to_regclass('sw_people.profile_history') IS NULL
+     OR to_regclass('sw_people.person_residence_history') IS NULL THEN
+    RAISE EXCEPTION 'BP03 parity audit is missing a required live legacy source relation';
+  END IF;
+
   IF EXISTS (
     (SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_people.person
      EXCEPT ALL
