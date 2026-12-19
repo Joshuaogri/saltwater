@@ -273,7 +273,7 @@ A read-only source audit found operational contradictions that must be resolved 
 | 52 source division mappings S01–S52 | Inspected |
 | Cross-cutting rules X01–X10 | Inspected |
 | Canon/principles/governance fields C/P/M | Inspected |
-| Crosswalk semantic incorporation and ownership audit | Still open; crosswalk checklist contains unchecked items |
+| Crosswalk semantic incorporation and ownership audit | Complete at specification-draft level per whole-blueprint semantic audit §17; crosswalk checklist reconciled on 2026-12-19 |
 | BP01–BP44 requirement-to-table matrix | Not yet produced |
 | Full table/column/type/constraint/index catalogue | Not yet produced |
 | Current production schema-to-repository reconciliation | Blocked by conflicting source documentation and missing migration paths |
@@ -283,7 +283,7 @@ A read-only source audit found operational contradictions that must be resolved 
 ## 10. Next required design work
 
 1. Reconcile the live production catalogue and migration ledger read-only against the exact current GitHub tree, using only the existing production branch and no writes.
-2. Reconcile the BP01–BP44 requirements and 52→44 source IDs to a single owner/table/interface matrix, resolving every unchecked crosswalk semantic control.
+2. Build criterion-to-code-to-test-to-evidence traceability from the active BP01–BP44 catalogues; the 52→44 source semantic audit is complete at specification-draft level and must not be repeated without new contradictory evidence.
 3. Define the durable/transient/deferred persistence decision for every criterion, particularly BP19–BP34 compact modules and BP35/BP37 shared runtime state.
 4. Produce the complete relational entity and column catalogue, including typed FK/cardinality, state transitions, transaction boundaries, sensitivity, retention, index/query justification and tests.
 5. Replace the coarse 16-migration proposal only after the complete catalogue and actual production disposition are settled. Do not create or apply migrations during this review.
@@ -337,3 +337,12 @@ This supports designing a fresh schema baseline, but it does **not** approve one
 3. Finish the complete BP01–BP44 requirement-to-owner/table/interface/persistence matrix and resolve the unchecked 52→44 semantic audit controls.
 4. Produce Architecture v2's full relational table/column/constraint/FK/state/permission/retention/query/test catalogue and a dependency-ordered fresh migration specification.
 5. Validate the design and migration set only in disposable PostgreSQL. Production remains unchanged until a separate, explicitly approved write operation.
+
+
+## 13. Audit-status correction — whole-blueprint semantic audit closeout
+
+A further read of the complete current `SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT.md` established that its §17 final integrated disposition is **SPECIFICATION AUDIT COMPLETE**. It confirms all 52 source divisions, 168 source requirements, 60 source tests, 228 source IDs, 44 target divisions and 44 target specification files were reviewed; findings A18–A22 were corrected/verified; and no further semantic omission, invalid target reference, obsolete canon statement or competing authoritative owner remained in the integrated scan.
+
+Accordingly, this architecture review's earlier wording that the crosswalk semantic incorporation/ownership audit remained open was too broad and is corrected here. The crosswalk checklist was reconciled to the final audit on 2026-12-19. The correct remaining gap is **criterion-to-code-to-test-to-evidence reconciliation**, plus the database-specific physical catalogue and runtime compatibility work. Specification-draft semantic completion does not approve each BP design, establish implementation, pass acceptance, or prove production persistence.
+
+The BP01–BP44 database ownership/persistence matrix is now committed as `docs/database/SALTWATER-BP01-44-DATABASE-OWNERSHIP-PERSISTENCE-MATRIX-V1.md`. It is a first-pass logical matrix, not an approved physical schema. The next task is criterion-level mapping followed by application SQL/runtime compatibility inspection.
