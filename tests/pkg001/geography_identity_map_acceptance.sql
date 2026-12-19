@@ -14,6 +14,40 @@ CREATE TEMP TABLE expected_geography_identity (
   source_ref text NOT NULL
 ) ON COMMIT DROP;
 
+INSERT INTO sw_geo.entity(entity_code,kind)
+VALUES ('saltwater-state',1),('saltwater-city',2)
+ON CONFLICT (entity_code) DO NOTHING;
+
+DO $roots$
+BEGIN
+  IF (SELECT count(*) FROM sw_geo.entity
+      WHERE (entity_code='saltwater-state' AND kind=1)
+         OR (entity_code='saltwater-city' AND kind=2)) <> 2 THEN
+    RAISE EXCEPTION 'the two canonical Saltwater root identities are missing or have the wrong kinds';
+  END IF;
+END
+$roots$;
+
+SELECT set_config('sw_names.actor_ref','test:geography-identity-map',true);
+SELECT set_config('sw_names.reason','disposable acceptance fixture',true);
+SELECT set_config('sw_names.source_ref','TEST:SW-GEO-V1:root-pair',true);
+
+INSERT INTO sw_geo.version
+  (spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code)
+SELECT spatial_id,1,0,NULL,'Saltwater',true,'SW-GEO-V1:root-pair',1
+FROM sw_geo.entity
+WHERE entity_code IN ('saltwater-state','saltwater-city')
+ON CONFLICT (spatial_id,version_no) DO NOTHING;
+
+DO $root_names$
+BEGIN
+  IF (SELECT count(*) FROM sw_names.search_name('Saltwater')) <> 2
+     OR NOT (SELECT bool_and(ambiguous) FROM sw_names.search_name('Saltwater')) THEN
+    RAISE EXCEPTION 'the two canonical Saltwater roots must be reserved before identity-map validation';
+  END IF;
+END
+$root_names$;
+
 INSERT INTO expected_geography_identity
   (source_id,entity_code,entity_kind,display_name,parent_entity_code,source_ref)
 VALUES
