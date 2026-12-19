@@ -383,3 +383,10 @@ The initial harness review caught and corrected an ordering issue before executi
 GitHub Actions run `50483733439` (attempt 1) successfully built the disposable prerequisite schema and applied production migrations 0052, 0054 and 0055. The acceptance step failed immediately before executing its SQL assertions because the fixture's first line contained a malformed doubled-backslash psql meta-command (`\\set`). This was a harness syntax error, not a migration application failure.
 
 Removed the unnecessary meta-command; the workflow already invokes psql with `-v ON_ERROR_STOP=1`. The correction is commit `a69ba973e63570582008a0982bd4ddc92556e8c4`. A new path-filtered push run `50483826225` (attempt 2) was created and is queued. No Neon database was involved; the failed disposable job's PostgreSQL service container was stopped and removed normally. Acceptance remains unverified until attempt 2 completes.
+
+
+### Production 0054/0055 disposable acceptance: PASS
+
+GitHub Actions run `50483826225` completed successfully. Its job log confirms the canonical disposable prerequisite schema built; production migrations 0052, 0054 and 0055 all applied; the complete 0054/0055 acceptance SQL completed its assertion block and rolled back its fixtures; and the disposable database footprint was 9,960,471 bytes (about 9.50 MiB / 9.50 MB decimal conversion: 9.96 MB). The workflow then stopped and removed its PostgreSQL service container.
+
+This proves those migrations and the tested writer/replay/chronology/immutability/grant behaviors on the canonical disposable prerequisite schema. It does not prove live production migration provenance, complete schema reconciliation, or runtime least-privilege readiness. No Neon writes occurred.
