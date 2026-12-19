@@ -701,3 +701,8 @@ No production Neon migration or data import is authorised by this clarification.
 ### Fresh writer design reference — 2026-12-19
 
 The source-derived fresh writer inventory is documented in `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md`. It is a design draft only. Historical proposal SQL remains absent and must not be restored; exact signatures, PostgreSQL types, transaction/locking rules and authorization contracts remain open before fresh DDL. This note does not change BP09's recorded completion boundary or authorize production writes.
+
+
+### BP30/BP42/BP37 fresh writer contract reference — 2026-12-19
+
+The source-derived fresh writer design now includes proposed per-operation BP42 action IDs/resource scopes, BP30 authority action/scope categories, verified-principal binding and BP37 current-tick/pause invariants. These are design proposals only: they are not active grants, BP30 decisions or implemented writer integrations. The officer reader's existing authorization path is not treated as proof of write authorization. See `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md` §§9–10. No BP09 completion status or production database state is changed.
