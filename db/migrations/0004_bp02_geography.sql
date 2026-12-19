@@ -49,15 +49,21 @@ CREATE TABLE sw_geo.version (
   parent_id integer REFERENCES sw_geo.entity(spatial_id) ON DELETE RESTRICT,
   name text NOT NULL CHECK (btrim(name) <> '' AND length(name) <= 255),
   active boolean NOT NULL DEFAULT true,
-  geometry_format smallint NOT NULL CHECK (geometry_format BETWEEN 1 AND 4),
-  geometry_payload bytea NOT NULL CHECK (octet_length(geometry_payload) > 0),
-  geometry_sha256 bytea NOT NULL CHECK (octet_length(geometry_sha256)=32),
+  geometry_format smallint CHECK (geometry_format BETWEEN 1 AND 4),
+  geometry_payload bytea,
+  geometry_sha256 bytea,
   coordinate_reference_id text REFERENCES sw_geo.coordinate_reference(crs_id) ON DELETE RESTRICT,
   source_ref text NOT NULL CHECK (btrim(source_ref) <> ''),
   reason_code smallint NOT NULL CHECK (reason_code > 0),
   recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (spatial_id,version_no),
-  CHECK (parent_id IS NULL OR parent_id <> spatial_id)
+  CHECK (parent_id IS NULL OR parent_id <> spatial_id),
+  CHECK (
+    (geometry_format IS NULL AND geometry_payload IS NULL AND geometry_sha256 IS NULL)
+    OR
+    (geometry_format IS NOT NULL AND geometry_payload IS NOT NULL AND geometry_sha256 IS NOT NULL
+      AND octet_length(geometry_payload)>0 AND octet_length(geometry_sha256)=32)
+  )
 );
 
 CREATE TABLE sw_geo.source_archive (
