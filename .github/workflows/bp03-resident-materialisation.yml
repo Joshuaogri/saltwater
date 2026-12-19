@@ -273,11 +273,11 @@ jobs:
           {
             echo "## BP03 9,000-resident canonical materialisation"
             echo
-            echo "- Commit: `$GITHUB_SHA`"
-            echo "- Database: disposable PostgreSQL `saltwater_test`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Database: disposable PostgreSQL saltwater_test"
             echo "- Production Neon: not used"
             echo "- Vercel and Render: not used"
-            echo "- BP02 package run: `${{ steps.bp02.outputs.run_id }}`"
+            echo "- BP02 package run: ${{ steps.bp02.outputs.run_id }}"
             echo "- Scope: 9,000 canonical residents, 9,000 distinct BP04 unit references, 500 opening police identities"
             echo "- First import and exact replay must both pass"
             echo "- Runtime remains stopped at world tick zero"
