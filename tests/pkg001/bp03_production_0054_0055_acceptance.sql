@@ -1,4 +1,3 @@
-\\set ON_ERROR_STOP on
 BEGIN;
 -- Bring the disposable runtime to its normal command-capable state.
 UPDATE sw_runtime.state SET state=1,player_present=false
