@@ -91,7 +91,7 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
         cursor = Cursor(error=RuntimeError("restricted truth and database password"))
         revealer = PostgresCaseHiddenTruthRevealer(lambda: Connection(cursor))
         with self.assertRaises(CaseHiddenTruthRevealError) as raised:
-            revealer("PLAYER-1", "SW-CASE-1")
+            revealer("PLAYER-1", "SW-CASE-1", uuid4())
         self.assertNotIn("database password", str(raised.exception))
         self.assertNotIn("restricted truth", str(raised.exception))
 

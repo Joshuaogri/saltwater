@@ -968,7 +968,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         calls = []
         interface = PlayerCommandInterface(
             self.kernel, self.profile, case_port=CasePort(),
-            hidden_truth_revealer=lambda player_id, case_id: (
+            hidden_truth_revealer=lambda player_id, case_id, session_id: (
                 calls.append((player_id, case_id)) or "Hidden case truth."
             ),
         )
@@ -1015,7 +1015,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         second = PlayerCommandInterface(
             self.kernel, self.profile, case_port=CasePort(),
             case_selection_store=selection_store, case_selection_key="session-001",
-            hidden_truth_revealer=lambda player_id, case_id: (
+            hidden_truth_revealer=lambda player_id, case_id, session_id: (
                 calls.append((player_id, case_id)) or "Hidden case truth."
             ),
         )
