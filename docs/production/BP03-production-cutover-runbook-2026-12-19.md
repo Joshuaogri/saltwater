@@ -334,3 +334,19 @@ The existing branch previously selected for isolated BP03 rehearsal, `br-rapid-h
 A read-only preflight query against the rehearsal branch failed because `sw_people.person` does not exist. No DDL was attempted and no branch was changed. Therefore 0054 remains an isolated-rehearsal candidate only in principle; there is currently no verified compatible rehearsal target. Migration 0055 remains blocked behind 0054. Do not run either migration on this branch or production. A compatible disposable PostgreSQL fixture or explicitly approved isolated branch with the exact legacy BP03 prerequisite schema is required before testing.
 
 No production or rehearsal data, schema, grants or migration ledgers were changed in this check.
+
+
+### 0049/0052/0053 live-definition and invariant follow-through
+
+A read-only catalog pass on the populated `saltwater-game-runtime` branch (`br-small-frog-bdu9xqr9`) fetched the live PostgreSQL definitions for the 0049/0052/0053 writer and trigger functions, trigger attachments, and constraints on the corresponding population, simulation, routine and movement tables.
+
+**Positive definition evidence:**
+- 0049's live qualification-history recorder, append-only rejection function and population-cap trigger function are present. The live population scope consistency check enforces that `scope_status=1` exactly when at least one of usual-resident, physically-present or active-police-service is true.
+- 0052's live simulation-state initializer, tier-change writer, persistent-promotion writer and append-only history guards are present. Tier bounds, required provenance lengths, event foreign keys, permanent promotion and history uniqueness checks are represented in live constraints.
+- 0053's live routine and movement recorder functions and append-only guards are present. Routine validity/supersession constraints, movement chronology, confidence, travel-mode and provenance constraints are represented in the live catalog.
+- The live trigger attachments include the expected qualification history append/cap guards, person simulation-state initializer, and immutable qualification/simulation/promotion/routine/movement history triggers.
+- Current invariants reconcile: 9,003 people, 9,003 population states, 9,003 countable living union, and population counter 9,003; this consists of 9,000 usual residents and 3 active police-service people. There are 9,003 simulation states and 9,003 simulation-history rows; 56 movement events and zero routines.
+
+**Limit of conclusion:** this is a definition-and-invariant review, not migration provenance or a full byte-for-byte semantic equivalence proof. The migration ledger still does not record 0049, 0052 or 0053 as applied on this branch. The live catalog therefore supports “expected objects and key invariants present; provenance unresolved,” not “migrations verified applied.” It does not clear the previously recorded direct-DML privilege-governance blocker or the incomplete migration-baseline reconciliation.
+
+All checks were read-only. No production DDL, DML, grants, migration ledger, workflow, deployment or secret values were changed or accessed.
