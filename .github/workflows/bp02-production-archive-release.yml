@@ -34,6 +34,7 @@ jobs:
   validate-release-request:
     # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
     if: false
+    runs-on: ubuntu-latest
     steps:
       - name: Require main, explicit release confirmation and recorded recovery point
         env:
