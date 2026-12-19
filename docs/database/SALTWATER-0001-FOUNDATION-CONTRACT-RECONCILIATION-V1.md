@@ -743,3 +743,51 @@ The disposable workflow is manual-only after its one-shot proof run. Legacy migr
 The bootstrap SQL and runner are proven on disposable PostgreSQL 18.7, but not yet installed on production Neon. The provider API key required by the new target guard must be available to the future read-only/approved workflow. Production preflight must be run and reviewed before any apply. No production approval has been supplied.
 
 FND-02 is now implemented for the first fresh migration and has disposable proof; later migration concurrency, role-provisioning and clean-install tests remain required as the schema grows. FND-07 bootstrap roles are implemented and tested, while the complete owner/grant matrix for all domain schemas remains open. FND-08 fingerprint coverage is implemented for the current manifest and tested on PostgreSQL 18.7; the manifest must expand with each later migration.
+
+
+## 30. FND-04/FND-05 SW-UNS naming dependency and normalizer reconciliation — 2026-12-19
+
+### Observed adapter contract
+
+`runtime/postgres_naming.py` is the active PostgreSQL adapter. It does not commit or roll back; the caller owns the surrounding transaction. Its observed SQL call shapes are:
+
+- `reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)`
+- `reserve_business_name(text,text,text,text,text,text,bigint,bigint)`
+- `reserve_text_entity_name(text,text,text,text,text,text,text,bigint,bigint)`
+- `search_name(text)`, `search_business_name(text)`, `search_text_entity_name(text,text)`
+- `record_generation_batch(text,smallint,smallint,text,bigint,bytea,integer,text,text,text)`
+- `add_alias(text,bigint,text,text,text,text,bigint)`
+- `change_status(bigint,text,bigint,text,text,text)`
+
+These are observed adapter argument shapes, not proof of existing production SQL functions. The fresh production database currently has no `sw_names` schema or naming routines.
+
+The adapter distinguishes numeric owner references (`entity_id bigint`, used for geography/person) from stable text references (`entity_ref text`, used for business/property/building/premises/organisation). This is not a universal UUID identity model. BP02's portable source IDs such as `SWP-...` and `SWA-...` remain separate from the legacy `spatial_id bigint` surrogate. BP03's immutable `person_id` is authoritative, but its fresh physical SQL type still needs owner approval; an old fixture using integer is not sufficient proof. BP04 stable text IDs remain text.
+
+The current fresh SW-UNS storage candidate therefore uses a typed owner contract plus separate numeric/text reference slots. It does not create a generic entity table. All owner contracts are initially disabled; a name cannot be reserved against an owner until that owner's fresh table and explicit validator are installed and tested. The candidate owner relation names are not enabled by metadata alone.
+
+### Python normalizer contract
+
+`runtime/naming.py` version 1 performs Unicode NFKC normalization, Unicode case-folding, punctuation/apostrophe normalization, non-word separator collapse, whitespace trimming and approved terminal road-suffix expansion. It rejects control characters and names that normalize to an empty key. The SQL implementation must remain byte-for-byte behaviorally aligned at the normalized-key level.
+
+### PostgreSQL 18 capability and read-only parity proof
+
+Read-only inspection of the exact production Neon database established:
+
+- PostgreSQL server version `180007` (18.7).
+- Built-in `casefold(text)` and `normalize(text,text)` are available.
+- ICU collation `pg_catalog."und-x-icu"` exists; recorded collation version and actual version both report `153.121`.
+- `pg_trgm` default version `1.6` is available, trusted and relocatable. It is **not installed** in production.
+
+A read-only SQL expression using NFKC, ICU case-folding, the SW-UNS punctuation rules, Unicode alphanumeric filtering and suffix expansion matched all 37 valid normalizer vectors (zero mismatches). Separate read-only probes confirmed rejection classification for control characters and empty/punctuation-only names. This is expression-level parity evidence, not a deployed SQL function or a write test.
+
+### Candidate migration 0002
+
+`db/migrations/0002_sw_uns_registry_storage.sql` and `db/schema-manifests/0002.json` have been authored on GitHub main. They provision a dedicated `sw_names_owner`, `sw_names` schema, trusted `pg_trgm` extension, ICU-backed `normalize_name` function, typed owner-contract rows (all disabled), generation-batch storage, name-reservation storage, append-only name events, uniqueness/search indexes and least-privilege grants. No names or generated candidates are imported.
+
+The migration is not yet proven on disposable PostgreSQL 18.7. The updated manual acceptance workflow includes the Python normalizer vector test, but the first successful run preceded that addition. The stored SQL function still needs a full vector run; Python `pg_trgm_similarity` versus extension `similarity` parity also remains open.
+
+### FND-04/FND-05 disposition
+
+- FND-04: adapter signatures, caller-owned transaction boundary and owner-specific numeric/text identity distinction are documented. Physical owner validators and actual lock/permission integration remain open until BP02, BP03 and BP04 tables are migrated.
+- FND-05: Python normalizer semantics are documented; PostgreSQL expression parity passed 37/37 valid vectors read-only. Stored-function disposable parity and trigram-similarity parity remain open.
+- No production naming schema, extension, role or data has been created.
