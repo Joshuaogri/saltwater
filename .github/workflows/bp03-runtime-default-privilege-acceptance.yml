@@ -1,0 +1,38 @@
+name: BP03 runtime default-privilege acceptance
+
+on:
+  push:
+    branches: [bp03-clean-schema-integration]
+    paths:
+      - "tests/pkg001/bp03_runtime_default_privilege_acceptance.sql"
+      - ".github/workflows/bp03-runtime-default-privilege-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bp03_acl_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bp03_acl_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run default-privilege regression acceptance
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d bp03_acl_test -X -v ON_ERROR_STOP=1 \
+            -f tests/pkg001/bp03_runtime_default_privilege_acceptance.sql
