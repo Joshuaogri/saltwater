@@ -115,6 +115,10 @@ def import_package(conn, payload: dict, manifest: dict, compressed: bytes,
             raise PermissionError("Package identity map does not approve production seeding")
     elif allow_production:
         raise ValueError("--allow-production is valid only for neondb")
+    if actual_database == "neondb":
+        # Keep all BP02 operational records owned by the existing geography
+        # owner; the guarded production executor has SET ROLE membership.
+        conn.execute("SET ROLE sw_geo_owner")
 
     counts = validate_package(payload, manifest, compressed)
     package_sha = hashlib.sha256(compressed).hexdigest()
