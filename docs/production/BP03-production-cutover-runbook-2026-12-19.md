@@ -192,3 +192,20 @@ The two non-login game roles have no elevated role attributes. The inspected mem
 **Privilege review remains open:** the runtime application role has broad DML on many other relations. The capture does not prove those grants are wrong, but no reviewed role/object allowlist has yet been compared. Before cutover, classify each runtime grant as required, excessive, or obsolete and validate the final allowlist against application behavior. Do not revoke or modify production grants as part of this audit.
 
 No production privileges or data were changed.
+
+
+## 2026-12-19 follow-up: migration 0050 is not safe to replay
+
+A fresh read-only inspection of the live runtime branch `saltwater-game-runtime`
+(`br-small-frog-bdu9xqr9`) confirmed:
+
+- `sw_ops.schema_migration` contains versions `1, 2, 40, 41, 42, 43, 44, 102`.
+- It contains no ordinary ledger entries for BP03 migrations `0049` through `0055`.
+- Both `sw_people.person_residence` and `sw_people.person_residence_history` already exist in the live catalog, and the residence table contains 9,000 rows.
+- Repository migration `0050_bp03_person_residence.sql` explicitly raises an exception if either of those two relations already exists. Therefore replaying 0050 against the live branch is not a valid way to repair the missing ledger entry; it is expected to fail at its own preflight.
+- The same production catalog contains the legacy BP03 population, simulation, routine and movement relations. Their presence is evidence of current schema state, not proof of which migration created them.
+- The BP02 domain ledger is separate (`sw_geo.bp02_schema_migration`) and records versions 1 and 2; it must not be conflated with the application migration ledger.
+
+Conclusion: the production baseline remains **unreconciled**, and migrations 0049–0055 must not be blindly replayed. The next reconciliation must compare the full definitions (columns, constraints, indexes, triggers, functions, grants and dependencies) of each existing object with its repository migration source, then classify the result as exact match, compatible drift, conflicting drift, or unknown provenance. Where an object predates the migration ledger or has no trustworthy provenance, record that uncertainty rather than manufacturing an applied-migration entry.
+
+All queries for this follow-up were read-only. No production schema, data, migration ledger or permissions were changed.
