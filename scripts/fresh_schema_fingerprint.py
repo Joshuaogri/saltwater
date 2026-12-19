@@ -516,8 +516,98 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
     return catalogue
 
 
+# BP02 operational geography has its own append-only domain migration ledger
+# (sw_geo.bp02_schema_migration). These objects were added after global migration
+# 0004 and must not be mistaken for drift in the global migration fingerprint.
+# The 0004-owned sw_geo foundation tables bp02_parcel and bp02_address remain included.
+BP02_DOMAIN_TABLES = frozenset({
+    "bp02_schema_migration",
+    "bp02_release",
+    "bp02_district",
+    "bp02_neighbourhood",
+    "bp02_feature",
+    "bp02_road",
+    "bp02_node",
+    "bp02_segment",
+    "bp02_route",
+    "bp02_route_node",
+    "bp02_route_segment",
+    "bp02_access_point",
+    "bp02_bridge_connector",
+})
+
+
+def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
+    """Remove only BP02-domain-owned objects from the global schema fingerprint."""
+    tables = BP02_DOMAIN_TABLES
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if row[0] == "sw_geo" and row[1] in tables
+    }
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_geo" and (row[1] in tables or row[1] in index_names))
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["constraints"] = [
+        row for row in catalogue["constraints"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["indexes"] = [
+        row for row in catalogue["indexes"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    excluded_types = tables | frozenset("_" + name for name in tables)
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_geo" and row[1] in excluded_types)
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_geo" and row[1] in excluded_types)
+    ]
+    catalogue["triggers"] = [
+        row for row in catalogue["triggers"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["policies"] = [
+        row for row in catalogue["policies"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["rules"] = [
+        row for row in catalogue["rules"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if not (
+            (row[0] == "sw_geo" and row[1] in tables)
+            or (row[2] == "sw_geo" and row[3] in tables)
+        )
+    ]
+    catalogue["partitioned_tables"] = [
+        row for row in catalogue["partitioned_tables"]
+        if not (row[0] == "sw_geo" and row[1] in tables)
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(
+            str(row[1]).strip('"') in {f"sw_geo.{name}", f'"sw_geo"."{name}"'}
+            for name in tables
+        )
+    ]
+    return catalogue
+
+
 def fingerprint(conn, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    catalogue = collect_catalogue(conn, manifest)
+    catalogue = exclude_bp02_domain_objects(collect_catalogue(conn, manifest))
     payload = {
         "manifest_version": manifest["manifest_version"],
         "manifest": manifest,
