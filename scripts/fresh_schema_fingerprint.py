@@ -37,6 +37,22 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
         raise FingerprintError("Manifest schemas must be unique and sorted")
     if not isinstance(manifest["roles"], dict):
         raise FingerprintError("Manifest roles must be an object")
+    memberships = manifest.get("role_memberships")
+    if not isinstance(memberships, list):
+        raise FingerprintError("Manifest role_memberships must be a list")
+    membership_keys = []
+    for membership in memberships:
+        if not isinstance(membership, dict) or not {
+            "granted_role", "member", "admin_option", "inherit_option", "set_option"
+        }.issubset(membership):
+            raise FingerprintError("Manifest role membership entry is malformed")
+        if membership["granted_role"] not in manifest["roles"] or membership["member"] not in manifest["roles"]:
+            raise FingerprintError("Manifest role membership references an undeclared role")
+        if not all(isinstance(membership[key], bool) for key in ("admin_option", "inherit_option", "set_option")):
+            raise FingerprintError("Manifest role membership options must be booleans")
+        membership_keys.append((membership["granted_role"], membership["member"]))
+    if len(membership_keys) != len(set(membership_keys)):
+        raise FingerprintError("Manifest role memberships must be unique per granted-role/member pair")
     if not isinstance(manifest["extensions"], list) or manifest["extensions"] != sorted(set(manifest["extensions"])):
         raise FingerprintError("Manifest extensions must be unique and sorted")
     catalog_collations = manifest["pg_catalog_collations"]
