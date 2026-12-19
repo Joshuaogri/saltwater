@@ -1,7 +1,17 @@
 name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
-# Manual-only: avoid repeated CI runs while the fresh schema baseline is under active design.
+# Temporary one-shot push validation for fresh BP02 migration 0004; restored to manual-only after evidence.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "tests/pkg001/test_bp02_fresh_schema.py"
+      - "tests/pkg001/test_sw_uns_registry_routines.py"
+      - "tests/pkg001/geography_identity_map_acceptance.sql"
+      - "runtime/parcel_candidate_importer.py"
+      - "runtime/parcel_dossier_importer.py"
   workflow_dispatch:
 
 permissions:
