@@ -89,7 +89,7 @@ jobs:
           identity_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_runtime.bp02_identity_map;")
           echo "bp02_identity_map_rows=$identity_count"
           test "$identity_count" = "4914"
-          resolver_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM (VALUES ('bp02:bp02_district:SW-D01'), ('bp02:bp02_address:SWN-10-01')) AS v(location_ref) WHERE sw_runtime.resolve_bp02_location(location_ref) IS NOT NULL;")
+          resolver_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM (VALUES ('bp02:bp02_district:SW-D01'), ('bp02:bp02_address:SWA-0016C360DEB8F4C9')) AS v(location_ref) WHERE sw_runtime.resolve_bp02_location(location_ref) IS NOT NULL;")
           echo "bp02_resolver_smoke_rows=$resolver_count"
           test "$resolver_count" = "2"
           before_bytes=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
