@@ -196,10 +196,44 @@ def verify_empty_bootstrap_target(conn) -> None:
         schemas = [row[0] for row in cur.fetchall()]
         if schemas != ["public"]:
             raise RuntimeError(f"Fresh bootstrap requires only public schema; found {schemas!r}")
-        cur.execute("SELECT rolname FROM pg_roles WHERE left(rolname,3)='sw_' ORDER BY rolname")
-        roles = [row[0] for row in cur.fetchall()]
-        if roles:
-            raise RuntimeError(f"Fresh bootstrap refuses pre-existing Saltwater roles: {roles!r}")
+        cur.execute("""
+            SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+                   rolinherit,rolreplication,rolbypassrls
+            FROM pg_roles WHERE left(rolname,3)='sw_' ORDER BY rolname
+        """)
+        role_rows = cur.fetchall()
+        adopted = {
+            "sw_game_command": (False, False, False, False, False, False, False),
+            "sw_game_readonly": (False, False, False, False, False, False, False),
+        }
+        actual_names = {row[0] for row in role_rows}
+        if actual_names - set(adopted):
+            raise RuntimeError(
+                f"Fresh bootstrap refuses unexpected pre-existing Saltwater roles: {sorted(actual_names-set(adopted))!r}"
+            )
+        for row in role_rows:
+            if tuple(row[1:]) != adopted[row[0]]:
+                raise RuntimeError(f"Provider role {row[0]} has unexpected security attributes")
+        cur.execute("""
+            SELECT granted.rolname,member.rolname,grantor.rolname,
+                   am.admin_option,am.inherit_option,am.set_option
+            FROM pg_auth_members am
+            JOIN pg_roles granted ON granted.oid=am.roleid
+            JOIN pg_roles member ON member.oid=am.member
+            JOIN pg_roles grantor ON grantor.oid=am.grantor
+            WHERE granted.rolname IN ('sw_game_command','sw_game_readonly')
+               OR member.rolname IN ('sw_game_command','sw_game_readonly')
+            ORDER BY granted.rolname,member.rolname,grantor.rolname
+        """)
+        memberships = cur.fetchall()
+        expected = {
+            ("sw_game_command", "neondb_owner", "cloud_admin", True, False, False),
+            ("sw_game_readonly", "neondb_owner", "cloud_admin", True, False, False),
+        }
+        if memberships and set(memberships) != expected:
+            raise RuntimeError(f"Provider game-role memberships differ from the attested Neon baseline: {memberships!r}")
+        if memberships and len(memberships) != len(expected):
+            raise RuntimeError("Provider game-role memberships contain duplicates")
         cur.execute("""
             SELECT count(*) FROM pg_class c
             JOIN pg_namespace n ON n.oid=c.relnamespace
