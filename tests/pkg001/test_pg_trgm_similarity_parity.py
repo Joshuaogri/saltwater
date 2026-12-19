@@ -1,4 +1,7 @@
-"""Parity checks between the Python SW-UNS trigram scorer and PostgreSQL pg_trgm."""
+"""Parity checks between the Python SW-UNS trigram scorer and PostgreSQL pg_trgm.
+
+Run against the disposable PostgreSQL 18 naming baseline, never production.
+"""
 import os
 import unittest
 
