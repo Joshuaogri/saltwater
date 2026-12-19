@@ -167,11 +167,13 @@ CREATE TABLE sw_names.name_reservation (
     REFERENCES sw_names.entity_type_contract(entity_type) ON DELETE RESTRICT,
   entity_id bigint,
   entity_ref text,
+  namespace_slot text NOT NULL DEFAULT 'GLOBAL'
+    CHECK (namespace_slot IN ('GLOBAL','SOVEREIGN_ROOT')),
   name_form text NOT NULL CHECK (
     name_form IN ('canonical','preferred','alias','trading','legal','former','call_sign')
   ),
   display_name text NOT NULL CHECK (btrim(display_name) <> '' AND length(display_name) <= 240),
-  normalized_key text GENERATED ALWAYS AS (sw_names.normalize_name(display_name)) STORED,
+  normalized_key text NOT NULL,
   normalizer_version smallint NOT NULL DEFAULT 1 CHECK (normalizer_version > 0),
   status text NOT NULL DEFAULT 'active'
     CHECK (status IN ('active','superseded','retired','rejected')),
@@ -179,7 +181,7 @@ CREATE TABLE sw_names.name_reservation (
   source_ref text NOT NULL CHECK (btrim(source_ref) <> ''),
   actor_ref text NOT NULL CHECK (btrim(actor_ref) <> ''),
   reason text NOT NULL CHECK (btrim(reason) <> ''),
-  effective_tick bigint NOT NULL CHECK (effective_tick >= 0),
+  effective_tick bigint NOT NULL DEFAULT 0 CHECK (effective_tick >= 0),
   generation_batch_id bigint
     REFERENCES sw_names.generation_batch(generation_batch_id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -189,7 +191,12 @@ CREATE TABLE sw_names.name_reservation (
     (entity_type IN ('BUSINESS','PROPERTY','BUILDING','PREMISES','ORGANISATION')
       AND entity_id IS NULL AND entity_ref IS NOT NULL AND btrim(entity_ref) <> '')
   ),
-  CHECK (normalized_key <> 'saltwater' OR entity_type='GEOGRAPHY')
+  CHECK (normalized_key = sw_names.normalize_name(display_name)),
+  CHECK (
+    (namespace_slot='GLOBAL' AND normalized_key <> 'saltwater')
+    OR
+    (namespace_slot='SOVEREIGN_ROOT' AND normalized_key='saltwater' AND entity_type='GEOGRAPHY')
+  )
 );
 
 CREATE TABLE sw_names.name_event (
@@ -210,11 +217,11 @@ CREATE TABLE sw_names.name_event (
 
 CREATE UNIQUE INDEX name_reservation_global_key_uq
   ON sw_names.name_reservation(normalized_key)
-  WHERE status <> 'rejected' AND normalized_key <> 'saltwater';
+  WHERE status <> 'rejected' AND namespace_slot='GLOBAL';
 
 CREATE UNIQUE INDEX name_reservation_saltwater_root_uq
   ON sw_names.name_reservation(entity_type,entity_id)
-  WHERE status <> 'rejected' AND normalized_key='saltwater';
+  WHERE status <> 'rejected' AND namespace_slot='SOVEREIGN_ROOT';
 
 CREATE UNIQUE INDEX name_reservation_active_canonical_numeric_uq
   ON sw_names.name_reservation(entity_type,entity_id)
@@ -244,6 +251,16 @@ CREATE INDEX name_event_reservation_order_idx
 CREATE INDEX generation_batch_candidate_key_idx
   ON sw_names.generation_batch_candidate(normalized_key);
 
+CREATE VIEW sw_names.registry
+WITH (security_barrier=true)
+AS
+SELECT reservation_id,entity_type,entity_id,entity_ref,namespace_slot,
+       name_form,display_name,normalized_key,normalizer_version,status,
+       ambiguous,source_ref,actor_ref,reason,effective_tick,
+       generation_batch_id,created_at
+FROM sw_names.name_reservation
+WHERE status <> 'rejected';
+
 CREATE FUNCTION sw_names.reject_append_only_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -266,12 +283,12 @@ BEGIN
   END IF;
 
   IF ROW(
-      NEW.entity_type,NEW.entity_id,NEW.entity_ref,NEW.name_form,
+      NEW.entity_type,NEW.entity_id,NEW.entity_ref,NEW.namespace_slot,NEW.name_form,
       NEW.display_name,NEW.normalized_key,NEW.normalizer_version,
       NEW.source_ref,NEW.actor_ref,NEW.reason,NEW.effective_tick,
       NEW.generation_batch_id,NEW.created_at
     ) IS DISTINCT FROM ROW(
-      OLD.entity_type,OLD.entity_id,OLD.entity_ref,OLD.name_form,
+      OLD.entity_type,OLD.entity_id,OLD.entity_ref,OLD.namespace_slot,OLD.name_form,
       OLD.display_name,OLD.normalized_key,OLD.normalizer_version,
       OLD.source_ref,OLD.actor_ref,OLD.reason,OLD.effective_tick,
       OLD.generation_batch_id,OLD.created_at
@@ -328,6 +345,7 @@ GRANT SELECT ON
   sw_names.name_reservation,
   sw_names.name_event
 TO sw_schema_verifier;
+GRANT SELECT ON sw_names.registry TO sw_schema_verifier;
 
 GRANT EXECUTE ON FUNCTION sw_names.normalize_name(text)
 TO sw_game_command,sw_game_readonly,sw_schema_verifier;
