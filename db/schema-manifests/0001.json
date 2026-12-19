@@ -48,13 +48,6 @@
       "admin_option": false,
       "inherit_option": false,
       "set_option": true
-    },
-    {
-      "granted_role": "sw_migration_executor",
-      "member": "neondb_owner",
-      "admin_option": false,
-      "inherit_option": false,
-      "set_option": true
     }
   ],
   "extensions": [
