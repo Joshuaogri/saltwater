@@ -48,7 +48,8 @@ jobs:
           python -m unittest -v \
             tests.database.test_fresh_migrate \
             tests.database.test_fresh_schema_fingerprint \
-            tests.database.test_neon_target_guard
+            tests.database.test_neon_target_guard \
+            tests.pkg001.test_naming_normalizer_vectors
 
       - name: Apply fresh 0001 to disposable PostgreSQL 18
         run: |
