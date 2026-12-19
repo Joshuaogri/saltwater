@@ -547,3 +547,31 @@ The durable auth_persistence acceptance establishes that principal/session/role/
 ### Remaining privilege-matrix work
 
 These tests establish concrete negative grants for the two game roles and one scoped reader/writer pair. They do not define every grant for all 14+ runtime schemas, the migration executor, database owner, service identities, BP39 recovery operator, audit reviewer, or BP43 test identity. Nor do they establish production login roles or credential delivery. The final matrix must enumerate every table/view/sequence/function by owner and access mode, including future-object default privileges and PUBLIC revocations. FND-07 remains open until that complete matrix and disposable role-switch acceptance exist.
+
+
+## 23. FND-01 importer-level identity contract refinement
+
+A further source inspection of runtime/bp02_parcel_address_identity.py, runtime/bp03_resident_importer.py and runtime/bp04_property_stack_importer.py confirms that source IDs are first-class integration keys, not disposable staging labels.
+
+### BP02 identity bridge
+
+- BP02 derives deterministic portable parcel/address references using SHA-256-derived SWP-/SWA- string IDs from source identities.
+- The identity adapter explicitly states that database surrogate spatial IDs are never embedded in portable manifests.
+- BP03's resident allocation joins BP02 address and parcel records by their stable source IDs and crosswalks those to BP04 address references. The bridge therefore must preserve both the portable source identity and any BP02-owned physical surrogate without conflating them.
+
+### BP03 person identity
+
+- The resident importer stages candidate/allocation/source references as text and then invokes the BP03-owned sw_people.create_person operation to create the canonical person.
+- Its surviving local PL/pgSQL declaration uses created_person_id integer, and downstream person/name/residence/population references use that returned person_id.
+- This confirms the legacy BP03 integration contract is integer-typed at the call boundary. It does not establish that a new schema must retain integer forever; any alternative requires a deliberately versioned adapter and tests proving every current reader/writer/import replay path remains compatible.
+
+### BP04 built-world identity
+
+- The property-stack importer consumes owner IDs directly from its source records: organisation_id, property_id, address_id, building_id, premises_id, unit_id, access_point_id, business_id, establishment_id and many related record IDs.
+- These IDs are carried as text in the import manifest/adapter contract and are excluded from generic update-on-conflict mutable columns; the IDs are stable identity, not replaceable generated values.
+- BP04 business naming separately requires stable text business IDs, while property/building/premises/organisation naming uses stable text entity references.
+- The live runtime namespace contract is sw_property, not the conceptual sw_world name in Architecture V1.
+
+### FND-01 disposition refinement
+
+The source now proves three different identity representations in the active integration surface: BP02 portable text source IDs with a separate spatial surrogate, BP03 integer person_id at the existing creation boundary, and BP04 stable text IDs for built-world records. A generic UUID primary-key rewrite would break current adapters unless each boundary is explicitly migrated and compatibility-tested. The owner identity catalogue must record the stable public/source ID and physical key separately, including typed crosswalks and replay behaviour. FND-01 remains open; no universal UUID conversion or physical key type is selected here.
