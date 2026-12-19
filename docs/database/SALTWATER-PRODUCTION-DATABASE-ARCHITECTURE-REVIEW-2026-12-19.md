@@ -560,3 +560,17 @@ BP09 fresh writer specification §15 now reconciles the command-authority and ac
 The section adds a six-stage logical writer decision sequence and 17 proposed acceptance cases covering rank without appointment, acting authority expiry/scope, BP30/BP42 non-substitution, factual observations without unnecessary approvals, independent execution, NPC Director versus NPC officer attribution, system/test principals, external borrowers and paused/player-absent runtime. These cases are proposed, not executed.
 
 **Disposition:** logical BP05/BP30/BP42 execution semantics are now specified for BP09. Physical BP05 reader, BP30 per-writer decision catalogue/durable integration, BP42 NPC service-delegation adapter, BP44 action-catalogue approval and cross-owner transactional version/locking remain blockers. BP09 remains **not migration-ready**. No DDL, migration, test run, production Neon write, import, workflow run, Vercel operation or Render operation was performed.
+
+## 28. BP09 custody, transaction and concurrency contract
+
+BP09 fresh writer specification §16 now defines the logical custody invariants and transaction/concurrency rules required before new DDL.
+
+- Distinguishes canonical asset identity/ownership, home allocation, physical location, internal/external custody, reservation, serviceability and task/dispatch authorisation. These are independent facts and state dimensions.
+- Requires one active accountable custody mode per serialized asset; issue only from the correct serviceable allocated unit pool to a currently eligible recipient; return closes only the matching custody record and cannot overwrite changed location/allocation or silently restore serviceability.
+- Preserves the existing BP09 rules for reservations, external loans, unit diversion, stock ledger, recalls, work orders, inspection/calibration, quarantine, write-off and sanitisation.
+- Defines a single PostgreSQL transaction for idempotency, trusted context revalidation, owner-version checks, BP09 state, immutable domain/simulation events, dependent projections and required audit. No network/service call may be made while database locks are held.
+- Specifies a proposed deterministic lock hierarchy: trusted BP37 snapshot, idempotency claim, cross-owner references in a common canonical namespace/entity/key order, BP09 aggregate root before dependent rows, then event/projection writes. The hierarchy is explicitly proposed, not source-proven; owner lock/version contracts must be reconciled before DDL.
+- Defines same-key/same-request replay, same-key/different-request conflict, immutable event history, safe whole-transaction retry and race outcomes for issue, reservation, movement, return, stock, recall and work-order transitions.
+- Adds 17 proposed disposable PostgreSQL concurrency/atomicity acceptance cases C-01–C-17. They have not been executed.
+
+**Disposition:** logical custody and transaction design is materially more complete, but physical owner transaction participation, BP37 tick stability, BP38 idempotency ownership, BP42 audit integration, exact constraints/lock sets and disposable behavioural tests remain open. BP09 remains **not migration-ready**. No DDL, migration, test run, production Neon write, import, workflow run, Vercel operation or Render operation was performed.
