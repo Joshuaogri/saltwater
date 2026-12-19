@@ -180,3 +180,8 @@ Static review of the current BP25–BP28 runtime modules found no persistence/st
 ### Persistence adapter verification note — BP29–BP32
 
 Static review found BP29 and BP30 explicitly declare no I/O or persistence; BP31 declares no I/O; BP32 declares no I/O. Their inspected runtime modules have no BP38-backed save/restore adapter or independent-store recovery test. This leaves BP29-AT-09, BP30-AT-10, BP31-AT-10 and BP32-AT-10 unproven by the inspected adapters/tests. Some legacy/SQL acceptance scripts exist and need schema/runner/evidence reconciliation; their existence does not prove current runtime persistence or live production schema. See traceability register §4.
+
+
+### Persistence adapter verification note — BP33–BP36
+
+BP33 persistence is partial: separate civilian employment/roster PostgreSQL adapters exist and depend on `sw_people`, `sw_property` and `sw_hr`; the compact core HR module remains reference-only. BP34 explicitly has no I/O/database persistence. BP35 has a PostgreSQL event-work adapter expecting `sw_runtime.claim_due_event_work()` and durable event receipts. BP36 has PostgreSQL relationship/household/membership writers in `runtime/bp36_postgres.py` and BP39 restore validation, expecting `sw_social` structures. None of the expected schemas exist in live production. See traceability register §5. These are code-level persistence interfaces, not production persistence evidence.
