@@ -533,3 +533,16 @@ The BP04 contract resolves canonical facility/service relationship, declared pro
 Both contracts are bound to one trusted BP37 tick and BP42 principal/action/resource/purpose context. They require fail-closed owner lookups, field-level disclosure, pause/absence mutation freeze and a transaction/serialization design that prevents stale eligibility between check and commit. The specification records 21 proposed acceptance cases covering qualification evidence and time boundaries, facility unknown/closure/restoration/capacity/schedule semantics, and BP37/BP42 execution boundaries. These are proposed requirements, not executed passes.
 
 **Remaining blockers:** physical BP06 and BP04 reader interfaces; BP08 reusable unit membership/custodian reader; exact BP05/BP09 task-to-qualification mapping; BP30/BP42 action and actor policy; and fresh-schema concurrency, grants, redaction and audit implementation. BP09 remains **not migration-ready**. No DDL, workflow run, production Neon write, import, Vercel operation or Render operation was performed.
+
+
+## 26. BP09 BP08 unit-membership reader contract specified
+
+BP09 fresh writer specification §14 now defines the narrow BP08 membership verification contract needed for unit-scoped resource allocation, issue/return, transfer and external-loan workflows.
+
+The ownership boundary is explicit: BP08 owns personnel-to-unit membership, posting, attachment, command-role and deployment relationships; BP09 owns asset custody, issue/return, reservation and allocation. Membership does not prove roster assignment, command authority, deployment or custody. An external borrower need not be a police unit member; the accountable police issuer/custodian must satisfy the applicable BP08/BP09 checks.
+
+The existing protected unit_roster_at_tick(session_id, unit_id, tick) is not assumed to be a suitable BP09 internal predicate. Its acceptance source demonstrates a BP42-protected officer-facing roster listing with deny precedence, current-tick and effective-interval filters, and no direct game-role access to the membership table. The full row contract and narrow transaction-internal predicate are not established by the surviving source. BP09 must not guess its result shape or bypass its authorization boundary.
+
+The fresh logical membership result covers primary/secondary/temporary attachment type, effective interval, host/home distinction, relationship-purpose eligibility, BP06 service eligibility, BP08 unit state, provenance and version token. Fifteen proposed acceptance cases cover membership types, expired/ended attachments, inactive personnel/units, ambiguity, authorization, stale ticks, concurrent changes, external loans and transfers. These are proposed requirements, not executed passes.
+
+**Remaining blockers:** implement the narrow BP08 owner reader and relationship-purpose policy; finish BP05/BP30/BP42 authority and actor semantics; define BP09 custody transaction and cross-owner serialization; then implement and run the fresh-schema acceptance cases in disposable PostgreSQL. BP09 remains **not migration-ready**. No DDL, workflow run, production Neon write, import, Vercel operation or Render operation was performed.
