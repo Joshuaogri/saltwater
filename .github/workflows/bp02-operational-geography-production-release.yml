@@ -1,4 +1,4 @@
-name: BP02 Operational Geography — Approved Neon Production Release
+name: DISABLED — legacy Saltwater production operation
 
 on:
   workflow_dispatch:
@@ -12,7 +12,8 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
