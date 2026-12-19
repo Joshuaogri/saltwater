@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from typing import Any, Callable
+from uuid import UUID
 
 
 class CaseHiddenTruthRevealError(RuntimeError):
@@ -89,8 +90,7 @@ class PostgresCaseHiddenTruthRevealer:
         lines.append(f"Solution fixed at tick: {fixed_tick}")
         return "\n".join(lines)
 
-    def __call__(self, player_id: str, case_id: str, session_id) -> str:
-        from uuid import UUID
+    def __call__(self, player_id: str, case_id: str, session_id: UUID) -> str:
         player_id = self._required_text(player_id, "player_id", 128)
         case_id = self._required_text(case_id, "case_id", 128)
         if not isinstance(session_id, UUID):

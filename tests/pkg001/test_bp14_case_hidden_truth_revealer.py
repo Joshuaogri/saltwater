@@ -70,7 +70,7 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
         ])
         result = PostgresCaseHiddenTruthRevealer(
             lambda: Connection(cursor)
-        )("PLAYER-1", "SW-CASE-1")
+        )("PLAYER-1", "SW-CASE-1", uuid4())
         self.assertIn("OCC-001", result)
         self.assertIn("OCC-002", result)
         self.assertIn("motive two", result)

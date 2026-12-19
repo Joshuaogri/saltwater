@@ -91,7 +91,7 @@ class PlayerCommandInterface:
                  bp04_lookup: Any | None = None,
                  dispatch_console: Any | None = None,
                  npc_dispatch_console: Any | None = None,
-                 hidden_truth_revealer: Callable[[str, str], str] | None = None,
+                 hidden_truth_revealer: Callable[[str, str, UUID], str] | None = None,
                  chief_renewal: Any | None = None,
                  chief_selection_cycle: Any | None = None,
                  chief_appointment: Any | None = None,
