@@ -69,12 +69,17 @@ def stage_expected(conn, candidates: dict, allocation: dict) -> None:
           family_name text NOT NULL,
           display_name text NOT NULL,
           unit_id text NOT NULL UNIQUE,
+          property_id text NOT NULL,
+          building_id text NOT NULL,
+          premises_id text NOT NULL,
           bp04_address_id text NOT NULL,
           source_candidate_parcel_id text NOT NULL,
           bp04_address_source_ref text NOT NULL,
           bp02_address_source_id text NOT NULL,
           bp02_parcel_source_id text NOT NULL,
-          neighbourhood_id text NOT NULL
+          neighbourhood_id text NOT NULL,
+          property_world_sha256 text NOT NULL,
+          allocation_manifest_sha256 text NOT NULL
         ) ON COMMIT DROP
     """)
     candidates_by_ref = {r["candidate_ref"]: r for r in candidates["records"]}
@@ -84,14 +89,17 @@ def stage_expected(conn, candidates: dict, allocation: dict) -> None:
         rows.append((
             a["allocation_ref"], a["candidate_ref"], c["source_ref"],
             c["given_name"], c.get("middle_name"), c["family_name"], c["display_name"],
-            a["unit_id"], a["bp04_address_id"], a["source_candidate_parcel_id"],
+            a["unit_id"], a["property_id"], a["building_id"], a["premises_id"],
+            a["bp04_address_id"], a["source_candidate_parcel_id"],
             a["bp04_address_source_ref"], a["bp02_address_source_id"],
             a["bp02_parcel_source_id"], a["neighbourhood_id"],
+            allocation["source_datasets"]["property_world"]["compressed_sha256"],
+            allocation["manifest_sha256"],
         ))
     with conn.cursor() as cur:
         cur.executemany("""
           INSERT INTO bp03_opening_expected VALUES
-          (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+          (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
         """, rows)
     if conn.execute("SELECT count(*) FROM bp03_opening_expected").fetchone()[0] != EXPECTED:
         raise RuntimeError("BP03 expected source staging did not reconcile to 9,000")
@@ -288,6 +296,7 @@ def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None
       SELECT count(*) FROM sw_people.person_residence r
       JOIN bp03_opening_expected e
         ON r.source_ref=%s||e.allocation_ref
+       AND r.bp04_unit_source_id=e.unit_id
     """, (RESIDENCE_PREFIX,)).fetchone()[0]
     batch = conn.execute("""
       SELECT batch_id FROM sw_names.generation_batch WHERE manifest_sha256=%s
@@ -300,6 +309,7 @@ def verify_complete_import(conn, batch_id: int) -> dict:
       SELECT count(*),
              count(DISTINCT p.person_id),
              count(DISTINCT r.residence_id),
+             count(DISTINCT r.bp04_unit_source_id),
              count(*) FILTER (WHERE ps.usual_resident),
              count(*) FILTER (WHERE r.residence_kind='permanent' AND r.residence_status='current'),
              count(*) FILTER (WHERE nr.reservation_id IS NOT NULL
@@ -314,20 +324,30 @@ def verify_complete_import(conn, batch_id: int) -> dict:
       JOIN sw_people.person_residence r ON r.person_id=p.person_id
         AND r.source_ref=%s||e.allocation_ref
         AND r.address_source_id=e.bp02_address_source_id
+        AND r.bp04_unit_source_id=e.unit_id
+        AND r.bp04_property_source_id=e.property_id
+        AND r.bp04_building_source_id=e.building_id
+        AND r.bp04_premises_source_id=e.premises_id
+        AND r.bp04_address_id=e.bp04_address_id
+        AND r.bp04_source_candidate_parcel_id=e.source_candidate_parcel_id
+        AND r.bp04_address_source_ref=e.bp04_address_source_ref
+        AND r.bp04_property_world_sha256=e.property_world_sha256
+        AND r.bp03_allocation_manifest_sha256=e.allocation_manifest_sha256
       LEFT JOIN sw_names.name_reservation nr ON nr.entity_type='PERSON'
         AND nr.entity_id=p.person_id AND nr.name_form='canonical'
         AND nr.normalized_key=sw_names.normalize_name(e.display_name)
       WHERE true
     """, (batch_id, RESIDENCE_PREFIX)).fetchone()
-    expected = (EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED)
+    expected = (EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED, EXPECTED)
     if tuple(result) != expected:
         raise RuntimeError(f"BP03 full import reconciliation failed: actual={tuple(result)!r}, expected={expected!r}")
     return {
         "people": result[0],
         "distinct_people": result[1],
         "current_permanent_residences": result[2],
-        "usual_residents": result[3],
-        "active_name_reservations_in_generation_batch": result[5],
+        "distinct_bp04_dwelling_units": result[3],
+        "usual_residents": result[4],
+        "active_name_reservations_in_generation_batch": result[6],
     }
 
 
@@ -435,7 +455,10 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
               BEGIN
                 FOR allocation_row IN
                   SELECT given_name,middle_name,family_name,person_source_ref,
-                         bp02_address_source_id,allocation_ref
+                         bp02_address_source_id,bp02_parcel_source_id,allocation_ref,
+                         unit_id,property_id,building_id,premises_id,bp04_address_id,
+                         source_candidate_parcel_id,bp04_address_source_ref,
+                         property_world_sha256,allocation_manifest_sha256
                   FROM bp03_opening_expected
                   ORDER BY allocation_ref
                 LOOP
@@ -453,7 +476,17 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                     'permanent',
                     'SW-BP03:OPENING-RESIDENCE:' || allocation_row.allocation_ref,
                     'BP03-opening-world-importer',
-                    'Opening-world civilian identity and permanent address seed; no household composition inferred'
+                    'Opening-world civilian identity and permanent address seed; no household composition inferred',
+                    allocation_row.unit_id,
+                    allocation_row.property_id,
+                    allocation_row.building_id,
+                    allocation_row.premises_id,
+                    allocation_row.bp04_address_id,
+                    allocation_row.source_candidate_parcel_id,
+                    allocation_row.bp04_address_source_ref,
+                    allocation_row.bp02_parcel_source_id,
+                    allocation_row.property_world_sha256,
+                    allocation_row.allocation_manifest_sha256
                   );
                 END LOOP;
               END

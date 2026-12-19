@@ -374,13 +374,13 @@ $fn$;
 GRANT USAGE ON SCHEMA sw_people TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 GRANT SELECT ON sw_people.person,sw_people.profile_history,sw_people.population_state,
   sw_people.population_counter,sw_people.population_history,sw_people.population_qualification_history,
-  sw_people.population_summary TO sw_game_readonly,sw_schema_verifier;
+  sw_people.population_summary TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 GRANT EXECUTE ON FUNCTION sw_people.create_person(text,text,text,text,text,text),
   sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text),
   sw_people.record_person_death(integer,text,text,text) TO sw_game_command;
-REVOKE ALL ON sw_people.person,sw_people.profile_history,sw_people.population_state,
-  sw_people.population_counter,sw_people.population_history,sw_people.population_qualification_history
-  FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON sw_people.person,sw_people.profile_history,
+  sw_people.population_state,sw_people.population_counter,sw_people.population_history,
+  sw_people.population_qualification_history FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.create_person(text,text,text,text,text,text),
   sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text),
   sw_people.record_person_death(integer,text,text,text) FROM PUBLIC;
