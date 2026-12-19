@@ -241,22 +241,23 @@ BEGIN
       AND (a.source_id IS NULL OR a.operational_status<>'ACTIVE_IN_GAME')
   ) THEN RAISE EXCEPTION 'canonical current residence does not resolve to an active BP02 address'; END IF;
 
+  -- Counts are compared to the exact source snapshot. The production opening
+  -- baseline (9,003 people, 9,000 residences) is separately asserted by the
+  -- production preflight; this audit can therefore also run on older rehearsals.
   IF (SELECT count(*) FROM sw_bp03.person) <> (SELECT count(*) FROM sw_people.person)
-     OR (SELECT count(*) FROM sw_bp03.person) <> 9003 THEN
-    RAISE EXCEPTION 'person count mismatch against the known live opening state';
+     OR (SELECT count(*) FROM sw_bp03.person_simulation_profile) <> (SELECT count(*) FROM sw_people.person_simulation_state)
+     OR (SELECT count(*) FROM sw_bp03.person_simulation_event) <> (SELECT count(*) FROM sw_people.person_simulation_history)
+     OR (SELECT count(*) FROM sw_bp03.person_movement) <> (SELECT count(*) FROM sw_people.person_movement_event)
+     OR (SELECT count(*) FROM sw_bp03.person_lifecycle_event) <> (SELECT count(*) FROM sw_people.population_history)
+     OR (SELECT count(*) FROM sw_bp03.person_profile_event) <> (SELECT count(*) FROM sw_people.profile_history)
+     OR (SELECT count(*) FROM sw_bp03.person_residence) <> (SELECT count(*) FROM sw_people.person_residence)
+     OR (SELECT count(*) FROM sw_bp03.residence_event) <> (SELECT count(*) FROM sw_people.person_residence_history)
+     OR (SELECT count(*) FROM sw_bp03.population_qualification_event) <> (SELECT count(*) FROM sw_people.population_qualification_history) THEN
+    RAISE EXCEPTION 'one or more canonical row counts differ from the exact legacy source snapshot';
   END IF;
-  IF (SELECT count(*) FROM sw_bp03.person_simulation_profile) <> 9003
-     OR (SELECT count(*) FROM sw_bp03.person_simulation_event) <> 9003
-     OR (SELECT count(*) FROM sw_bp03.person_movement) <> 56
-     OR (SELECT count(*) FROM sw_bp03.person_lifecycle_event) <> 18005
-     OR (SELECT count(*) FROM sw_bp03.person_profile_event) <> 9003
-     OR (SELECT count(*) FROM sw_bp03.person_residence) <> 9000
-     OR (SELECT count(*) FROM sw_bp03.residence_event) <> 9000
-     OR (SELECT count(*) FROM sw_bp03.population_qualification_event) <> 9003 THEN
-    RAISE EXCEPTION 'one or more canonical history/profile/residence counts differ from the verified live baseline';
-  END IF;
-  IF (SELECT living_included FROM sw_bp03.population_counter WHERE singleton=true) <> 9003 THEN
-    RAISE EXCEPTION 'canonical population counter is not 9003';
+  IF (SELECT living_included FROM sw_bp03.population_counter WHERE singleton=true)
+     <> (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) THEN
+    RAISE EXCEPTION 'canonical population counter differs from the legacy source';
   END IF;
 END
 $parity$;
