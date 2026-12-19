@@ -1,4 +1,4 @@
-name: BP03 production 9,000-resident import
+name: DISABLED — legacy Saltwater production operation
 
 on:
   workflow_dispatch:
@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   bp03-production-import:
-    if: ${{ inputs.confirm_bp03_import == true }}
+    # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
+    if: false
     name: Preflight and atomically import BP03 residents into production Neon
     runs-on: ubuntu-latest
     timeout-minutes: 90
