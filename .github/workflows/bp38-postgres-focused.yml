@@ -19,6 +19,7 @@ on:
       - "db/migrations/0008_bp35_runtime_event_foundation.sql"
       - "db/migrations/0009_bp03_person_population_foundation.sql"
       - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
+      - "scripts/fresh_schema_fingerprint.py"
       - "db/schema-manifests/0005.json"
       - "db/schema-manifests/0006.json"
       - "db/schema-manifests/0007.json"
@@ -76,12 +77,25 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0002_sw_uns_registry_storage.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0003_sw_uns_registry_routines.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0004_bp02_geography.sql
+          python scripts/fresh_schema_fingerprint.py --manifest db/schema-manifests/0004.json > /tmp/global-v4-before-bp02-domain.json
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test <<'SQL'
           SET ROLE sw_geo_owner;
           \i db/domain-migrations/bp02/0001_source_archive.sql
           \i db/domain-migrations/bp02/0002_operational_geography.sql
           RESET ROLE;
           SQL
+          python scripts/fresh_schema_fingerprint.py --manifest db/schema-manifests/0004.json > /tmp/global-v4-after-bp02-domain.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          before = json.loads(Path("/tmp/global-v4-before-bp02-domain.json").read_text())
+          after = json.loads(Path("/tmp/global-v4-after-bp02-domain.json").read_text())
+          print("global_v4_before=" + before["sha256"])
+          print("global_v4_after=" + after["sha256"])
+          print("before_components=" + json.dumps(before["components"], sort_keys=True))
+          print("after_components=" + json.dumps(after["components"], sort_keys=True))
+          assert before["sha256"] == after["sha256"], "BP02 domain migrations changed the global fingerprint"
+          PY
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0005_bp38_canonical_record_store.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
