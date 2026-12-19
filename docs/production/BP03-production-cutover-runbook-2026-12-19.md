@@ -18,6 +18,9 @@ Migration 0131 was then executed on this non-production branch only, with its ex
 - 3 canonical people, 0 canonical residences, 5 lifecycle events, 3 profile events, 56 movements
 - population counter 3 and hard population ceiling 10,000
 - all 420 BP02 addresses and 420 parcels retained
+- runtime state preserved: world tick 56, calendar day 0/minute 0, bootstrap closed, player present
+- 27 validated foreign keys now reference canonical `sw_bp03` identities; zero external foreign keys still reference `sw_people`
+- zero external stored functions still contain `sw_people` references
 
 The branch's temporary 0.25-CU compute endpoint was suspended immediately after verification. No production branch, production schema, production data, or production migration ledger was changed.
 
