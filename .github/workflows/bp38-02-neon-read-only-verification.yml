@@ -1,4 +1,4 @@
-name: BP38-02 read-only Neon baseline verification
+name: DISABLED — legacy BP38-02 Neon baseline verification
 
 # Manual only. Replays migration 0001 into disposable PostgreSQL, then inspects
 # Neon with server-enforced read-only transactions. No production DDL/DML.
@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   compare-neon-baseline:
+    # Disabled: this workflow depends on the removed legacy foundation migration and verifier.
+    if: false
     runs-on: ubuntu-latest
     services:
       reference-postgres:
