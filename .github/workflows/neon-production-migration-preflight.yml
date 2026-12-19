@@ -50,8 +50,8 @@ jobs:
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
-          # Print the current v4 catalogue fingerprint for reconciliation.
-          python scripts/fresh_schema_fingerprint.py --manifest db/schema-manifests/0004.json | tee /tmp/live-v4-fingerprint.json
+          # fresh_migrate verifies the live catalogue against the manifest
+          # recorded for the latest contiguous production migration (currently v9).
           # Read-only preflight reports exact pending migrations, package bytes,
           # database baseline and approval hash. It never applies SQL.
           python scripts/fresh_migrate.py --preflight --through-version 10
