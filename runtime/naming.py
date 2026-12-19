@@ -10,7 +10,6 @@ import re
 from functools import lru_cache
 import unicodedata
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher
 from typing import Iterable, Mapping
 
 
@@ -119,7 +118,9 @@ class NameRegistry:
     def _near_matches(self, key: str) -> tuple[str, ...]:
         found = set()
         for record in self.records:
-            ratio = SequenceMatcher(a=key, b=record.normalized_key).ratio()
+            # Keep the in-memory reference registry aligned with the
+            # authoritative PostgreSQL pg_trgm/Jaccard collision threshold.
+            ratio = pg_trgm_similarity(key, record.normalized_key)
             if ratio >= self.review_threshold and key != record.normalized_key:
                 found.add(record.display_name)
         return tuple(sorted(found, key=str.casefold))
