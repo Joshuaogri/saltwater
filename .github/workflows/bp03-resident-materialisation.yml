@@ -39,7 +39,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: bp03-resident-materialisation-${{ github.sha }}
+  group: bp03-resident-materialisation
   cancel-in-progress: false
 
 jobs:
@@ -58,6 +58,7 @@ jobs:
           POSTGRES_PASSWORD: test-only
           POSTGRES_USER: saltwater_test
           POSTGRES_DB: saltwater_test
+          POSTGRES_INITDB_ARGS: "--set=max_connections=901 --set=max_locks_per_transaction=64"
         ports:
           - 5432:5432
         options: >-
