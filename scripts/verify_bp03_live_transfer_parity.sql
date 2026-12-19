@@ -18,6 +18,8 @@ BEGIN
      OR to_regclass('sw_people.person_simulation_state') IS NULL
      OR to_regclass('sw_people.person_simulation_history') IS NULL
      OR to_regclass('sw_people.person_movement_event') IS NULL
+     OR to_regclass('sw_people.person_routine') IS NULL
+     OR to_regclass('sw_people.person_relevance_promotion') IS NULL
      OR to_regclass('sw_people.population_history') IS NULL
      OR to_regclass('sw_people.profile_history') IS NULL
      OR to_regclass('sw_people.person_residence_history') IS NULL THEN
