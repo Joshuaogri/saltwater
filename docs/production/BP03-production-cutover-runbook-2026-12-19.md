@@ -170,3 +170,11 @@ Committed `docs/bp03/production-migration-ledger-reconciliation-2026-12-19.json`
 The manifest classifies 8 identities as ledger-recorded and checksum-verified, and 123 as `unaccounted_requires_historical_reconciliation`. The latter status deliberately does **not** mean unapplied. The ledger's version 102 is explicitly mapped to repository migration 0111 by matching checksum; repository migration 0102 remains a separate unaccounted identity. The manifest includes every migration filename and sequence number, plus the evidence category and a per-file reconciliation instruction.
 
 This is a complete inventory of the mismatch, not a completed schema provenance analysis. No migration was applied, no ledger entry was fabricated, and production remains unchanged.
+
+## Production privilege and dependency catalog capture
+
+Committed `docs/bp03/production-privileges-dependencies-2026-12-19.json` at `3b97b3389ae381aab5f5b81094143f04ae5cbd36`. This read-only capture records 272 relation owner/ACL entries, 16 schema owner/ACL entries, 19 role memberships, 19 default-privilege entries, all 64 non-internal trigger definitions and their function definitions, and 106 view dependency edges. The relation and dependency queries were rerun with an expanded row limit and confirmed complete (not truncated).
+
+At capture time, all 272 catalogued relations were owned by `neondb_owner`; 102 had explicit relation ACL values. No row-level security policies were returned by `pg_policies`. These observations are environment-specific and must be compared with the intended target-role/security model before cutover; absence of policies is not itself proof that privileges are correct.
+
+The capture advances the catalog evidence, but does not replace a complete schema-only dump, full function/dependency graph, grant validation under the actual runtime roles, or migration-by-migration replay comparison. It does not resolve the 123 unaccounted migration identities. No production DDL, DML, grants, or migration ledger changes were made.
