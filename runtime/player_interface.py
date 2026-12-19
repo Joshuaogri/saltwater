@@ -115,7 +115,7 @@ class PlayerCommandInterface:
         self.dispatch_console = dispatch_console
         self.npc_dispatch_console = npc_dispatch_console
         self.hidden_truth_revealer = hidden_truth_revealer
-remove obsolete instance selection        self.chief_renewal = chief_renewal
+        self.chief_renewal = chief_renewal
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service

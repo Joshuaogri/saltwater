@@ -76,7 +76,7 @@ jobs:
       - name: Test persistence checkpoint and recovery contracts
         run: python -m unittest discover -s tests/pkg001 -p "test_recovery.py" -v
       - name: Test case-scoped PostgreSQL hidden-truth reveal adapter
-        run: python -m unittest tests.pkg001.test_bp14_case_hidden_truth_revealer -v
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp14_case_hidden_truth_revealer.py" -v
       - name: Test hidden-truth firewall across ordinary information surfaces
         run: python -m unittest discover -s tests/pkg001 -p "test_hidden_truth_firewall.py" -v
       - name: Test shared Simulation Director lifecycle and player-presence boundary
