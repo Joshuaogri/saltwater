@@ -123,3 +123,31 @@ The first run's final unit-test step exposed a CI dependency issue: the test dis
 5. Re-run the global sync workflow only after the recorded baseline and live schema agree.
 
 **Current decision:** BP02 schema synchronisation is complete through version 3. Global GitHub-to-Neon synchronisation is installed but correctly blocked by the unresolved global baseline fingerprint. No global migration, BP03 resident import, or BP04 archive import was performed in this reconciliation.
+
+
+
+## Superseding live verification — 2026-12-19
+
+**This section supersedes the production-state claims in Sections 1–5 above for the current production state.** The earlier contents are retained as historical audit evidence and are not current ledger/schema facts.
+
+A later direct, read-only Neon audit on 2026-12-19 verified the exact target inside PostgreSQL:
+
+| Field | Current live value |
+|---|---|
+| Project ID | `misty-breeze-20463094` |
+| Branch ID | `br-still-cloud-bdvaw8u4` (`production`) |
+| Database | `neondb` |
+| PostgreSQL | 18.7 |
+| Database size | 10,903,552 bytes / 10.904 decimal MB |
+| User schemas | `public` only |
+| User tables, views, materialized views, sequences, routines | 0 |
+| `sw_ops.schema_migration` | absent |
+| `sw_geo.bp02_schema_migration` | absent |
+| `sw_runtime.bp02_identity_map` | absent |
+| `sw_property.import_dataset` | absent |
+
+Neon's branch metadata separately reports a logical-size metric of 49,307,648 bytes; it is not interchangeable with PostgreSQL's `pg_database_size` measurement. The project metadata reports a six-hour history-retention setting, which is not proof of an independent backup or tested restore.
+
+The current `main` tree also lacks `db/migrations/` and `db/domain-migrations/bp02/`; both GitHub Contents API lookups returned 404. Consequently, the earlier statements about 117 current global migration files, live global/BP02 ledgers, 115 `sw_property` tables and 4,914 BP02 identity-map rows are not supported by the current repository tree or current live production catalogue.
+
+No production write occurred during this later verification. Do not recreate old migration files, fabricate ledger rows, run either legacy migration runner, or apply schema/data. The fresh single-ledger 0001 design remains a proposal pending complete Architecture v2, disposable PostgreSQL validation, measured artifact size and specific user approval.
