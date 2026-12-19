@@ -2,6 +2,8 @@
 
 > **MANDATORY FIRST READ — NO FEATURE EXPANSION:** Before any Saltwater task or work session, read [Project Operating Rules](docs/PROJECT-OPERATING-RULES.md). Feature expansion is frozen. Only fix, finish, integrate, test, audit, or document already-approved scope. Preserve completed work; do not duplicate it.
 
+> **MANDATORY GITHUB–NEON PARITY:** Every Saltwater schema or migration change committed to GitHub must also be applied to its explicitly intended Neon branch and verified there. A GitHub commit or disposable test alone is not database completion. Production Neon writes still require specific user approval and a measured size report in MB. See [Project Operating Rules §5B](docs/PROJECT-OPERATING-RULES.md).
+
 > **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
 >
 > **Use the original BP-01–BP-44 division specifications only. BP-44 is the required structural and documentation standard for all division work.** Follow its level of detail and control discipline: purpose, binding canon, scope and exclusions, ownership, entities/data, lifecycle and state transitions, rules/invariants, inputs/outputs and interfaces, dependencies, permissions, exceptions, cross-system effects, acceptance criteria/tests, evidence, and change control. Tailor sections to the domain; do not copy BP-44's domain content into other divisions.
