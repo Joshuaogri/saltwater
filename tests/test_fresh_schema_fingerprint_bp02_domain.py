@@ -14,6 +14,7 @@ class BP02DomainFingerprintBoundaryTests(unittest.TestCase):
             ],
             "columns": [
                 ("sw_geo", "bp02_release", 1, "release_id"),
+                ("sw_geo", "bp02_release_pkey", 1, "release_id"),
                 ("sw_geo", "bp02_address", 1, "source_id"),
             ],
             "constraints": [
