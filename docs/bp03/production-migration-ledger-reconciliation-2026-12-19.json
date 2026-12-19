@@ -1,0 +1,1214 @@
+{
+  "report_version": 1,
+  "created_at_utc": "2026-12-19",
+  "repository": "Joshuaogri/saltwater",
+  "branch": "bp03-clean-schema-integration",
+  "production_target": {
+    "project_id": "misty-breeze-20463094",
+    "branch_id": "br-small-frog-bdu9xqr9",
+    "database_name": "neondb"
+  },
+  "method": "Repository migration filenames were enumerated from the branch tree and compared with the read-only production sw_ops.schema_migration ledger. The eight recorded identities and checksum matches are based on prior direct verification. No migrations were applied and no ledger rows were inserted or altered.",
+  "summary": {
+    "repository_migration_files": 131,
+    "ledger_recorded_checksum_verified": 8,
+    "unaccounted": 123,
+    "unaccounted_means": "unknown provenance; not proof of not-applied",
+    "ledger_versions": [
+      1,
+      2,
+      40,
+      41,
+      42,
+      43,
+      44,
+      102
+    ],
+    "special_alias": {
+      "ledger_version": 102,
+      "repository_migration": "0111_player_command_authorization_lookup.sql",
+      "not_repository_migration": "0102_bp38_bp20_surveillance_schema_contract.sql"
+    }
+  },
+  "migrations": [
+    {
+      "sequence": 1,
+      "filename": "0001_foundation.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 1,
+      "ledger_name": "foundation",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 1; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 2,
+      "filename": "0002_migration_integrity.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 2,
+      "ledger_name": "migration_integrity",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 2; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 3,
+      "filename": "0003_bp04_compressed_source_archive.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 4,
+      "filename": "0004_bp04_building_services_utilities.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 5,
+      "filename": "0005_bp04_property_maintenance_repairs.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 6,
+      "filename": "0006_bp04_property_security_access.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 7,
+      "filename": "0007_bp04_property_valuation_tax.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 8,
+      "filename": "0008_bp04_source_collection_mapping.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 9,
+      "filename": "0009_bp04_business_operating_schedules.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 10,
+      "filename": "0010_bp04_lawful_use_building_control.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 11,
+      "filename": "0011_bp04_property_title_lifecycle.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 12,
+      "filename": "0012_bp04_property_rights_boundaries.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 13,
+      "filename": "0013_bp04_agreement_event_history.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 14,
+      "filename": "0014_bp04_agreement_lifecycle_transitions.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 15,
+      "filename": "0015_bp04_subletting_occupancy_relationships.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 16,
+      "filename": "0016_bp04_agreement_assignment.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 17,
+      "filename": "0017_bp04_property_ownership_transfer_writer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 18,
+      "filename": "0018_bp04_occupancy_handover.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 19,
+      "filename": "0019_bp04_subletting_idempotency_race_fix.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 20,
+      "filename": "0020_bp04_subletting_handover_serialization.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 21,
+      "filename": "0021_bp04_effective_dated_joint_ownership_interests.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 22,
+      "filename": "0022_bp04_occupancy_dispute_register.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 23,
+      "filename": "0023_bp04_joint_title_transfer_writer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 24,
+      "filename": "0024_bp04_contractual_right_consent_lifecycle.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 25,
+      "filename": "0025_bp04_subletting_end_start_serialization.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 26,
+      "filename": "0026_bp04_subletting_replay_end_serialization.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 27,
+      "filename": "0027_bp04_third_party_staff_finance_interfaces.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 28,
+      "filename": "0028_bp04_facility_health_transport_profiles.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 29,
+      "filename": "0029_bp04_third_party_occupancy_end_writer_fix.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 30,
+      "filename": "0030_bp33_npc_employment_population_integration.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 31,
+      "filename": "0031_bp34_rent_payment_tenancy_separation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 32,
+      "filename": "0032_bp34_rent_schedule_guard_alias_fix.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 33,
+      "filename": "0033_bp04_explicit_letting_authority.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 34,
+      "filename": "0034_bp04_letting_authority_validation_hardening.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 35,
+      "filename": "0035_bp04_facility_operational_state.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 36,
+      "filename": "0036_bp04_business_operational_state.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 37,
+      "filename": "0037_bp04_stock_movement_ledger.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 38,
+      "filename": "0038_bp04_lifecycle_attribution.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 39,
+      "filename": "0039_bp04_facility_dependency_impact_projection.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 40,
+      "filename": "0040_game_execution_roles.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 40,
+      "ledger_name": "0040_game_execution_roles",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 40; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 41,
+      "filename": "0041_runtime_population_foundation.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 41,
+      "ledger_name": "0041_runtime_population_foundation",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 41; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 42,
+      "filename": "0042_actor_session_authorization.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 42,
+      "ledger_name": "0042_actor_session_authorization",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 42; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 43,
+      "filename": "0043_single_player_recruit_entry.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 43,
+      "ledger_name": "0043_single_player_recruit_entry",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 43; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 44,
+      "filename": "0044_player_identity_activation.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 44,
+      "ledger_name": "0044_player_identity_activation",
+      "evidence": "checksum-verified",
+      "note": "Production ledger version 44; repository checksum previously compared and matched."
+    },
+    {
+      "sequence": 45,
+      "filename": "0045_bp37_tick_scheduling.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 46,
+      "filename": "0046_bp35_event_dispatch.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 47,
+      "filename": "0047_bp39_checkpoint_recovery.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 48,
+      "filename": "0048_universal_name_registry.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 49,
+      "filename": "0049_bp03_population_qualification_union.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 50,
+      "filename": "0050_bp03_person_residence.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 51,
+      "filename": "0051_bp03_household_membership.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 52,
+      "filename": "0052_bp03_individual_simulation_promotion.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 53,
+      "filename": "0053_bp03_person_routines_and_movement.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 54,
+      "filename": "0054_bp03_person_knowledge_boundaries.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 55,
+      "filename": "0055_bp03_person_attribute_claims.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 56,
+      "filename": "0056_bp02_runtime_geography_and_person_name_provenance.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 57,
+      "filename": "0057_bp37_temporal_configuration_persistence.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 58,
+      "filename": "0058_bp05_chief_interview_assessment_persistence.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 59,
+      "filename": "0059_bp07_exact_boundary_retirement.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 60,
+      "filename": "0060_bp07_service_credit_decision_ledger.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 61,
+      "filename": "0061_bp05_chief_term_ledger.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 62,
+      "filename": "0062_bp05_chief_term_lifecycle_writer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 63,
+      "filename": "0063_bp05_structure_change_access_controls.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 64,
+      "filename": "0064_bp05_structure_change_runtime_guard.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 65,
+      "filename": "0065_bp05_reorganisation_ownership_history.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 66,
+      "filename": "0066_bp05_function_coverage_supersession.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 67,
+      "filename": "0067_bp30_governance_authority_records.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 68,
+      "filename": "0068_bp05_coordinated_reorganisation_writer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 69,
+      "filename": "0069_bp05_coordinated_reporting_graph.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 70,
+      "filename": "0070_bp08_temporal_post_ownership_readers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 71,
+      "filename": "0071_bp06_temporal_personnel_reporting_readers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 72,
+      "filename": "0072_bp42_decision_scoped_permission_reader.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 73,
+      "filename": "0073_bp03_historical_population_state_reader.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 74,
+      "filename": "0074_bp05_player_renewal_command_boundary.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 75,
+      "filename": "0075_bp08_bp42_protected_unit_roster_reader.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 76,
+      "filename": "0076_bp08_unit_command_role_reconciliation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 77,
+      "filename": "0077_bp08_unit_post_staffing_reconciliation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 78,
+      "filename": "0078_bp08_vacancy_rank_fit_candidates.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 79,
+      "filename": "0079_bp08_vacancy_qualification_candidates.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 80,
+      "filename": "0080_bp08_roster_planning_foundation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 81,
+      "filename": "0081_bp08_roster_slot_npc_candidate_readiness.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 82,
+      "filename": "0082_bp08_bp33_roster_availability.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 83,
+      "filename": "0083_bp08_bp33_roster_attendance_evidence.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 84,
+      "filename": "0084_bp08_completed_shift_attendance_reconciliation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 85,
+      "filename": "0085_bp33_work_rest_policy_registry.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 86,
+      "filename": "0086_bp08_bp33_full_shift_work_rest_readiness.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 87,
+      "filename": "0087_bp33_controlled_work_rest_policy_writer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 88,
+      "filename": "0088_bp08_exact_work_rest_policy_binding.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 89,
+      "filename": "0089_bp08_full_shift_leave_coverage.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 90,
+      "filename": "0090_bp08_consolidated_roster_eligibility.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 91,
+      "filename": "0091_bp08_upcoming_shift_candidate_coverage.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 92,
+      "filename": "0092_bp08_controlled_npc_roster_assignment.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 93,
+      "filename": "0093_bp08_roster_assignment_lifecycle.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 94,
+      "filename": "0094_bp08_roster_plan_lifecycle.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 95,
+      "filename": "0095_bp08_assignment_attendance_reconciliation.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 96,
+      "filename": "0096_bp10_accepted_field_activity_handover.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 97,
+      "filename": "0097_bp12_bp10_handover_timeline_projection.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 98,
+      "filename": "0098_bp38_simulation_event_subject_reference.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 99,
+      "filename": "0099_bp38_canonical_domain_record_store.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 100,
+      "filename": "0100_bp39_domain_record_checkpoint_manifest.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 101,
+      "filename": "0101_bp38_schema_contracts_and_read_models.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 102,
+      "filename": "0102_bp38_bp20_surveillance_schema_contract.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 103,
+      "filename": "0103_bp42_npc_director_audit_principal.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 104,
+      "filename": "0104_bp05_chief_term_event_bp35_bridge.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 105,
+      "filename": "0105_bp16_task_overdue_event.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 106,
+      "filename": "0106_bp06_recruit_application_personnel_file.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 107,
+      "filename": "0107_bp06_recruit_intake_personnel_file_link.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 108,
+      "filename": "0108_bp06_existing_person_recruit_appointment.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 109,
+      "filename": "0109_bp06_offline_application_event.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 110,
+      "filename": "0110_bp06_require_academy_approval_for_recruit_appointment.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 111,
+      "filename": "0111_player_command_authorization_lookup.sql",
+      "status": "ledger_recorded_checksum_verified",
+      "ledger_version": 102,
+      "ledger_name": "0102_player_command_authorization_lookup",
+      "evidence": "checksum-verified-alias",
+      "note": "Production ledger version 102 is a historical alias for repository migration 0111; checksum matched 0111, not repository file 0102."
+    },
+    {
+      "sequence": 112,
+      "filename": "0112_bp42_delegated_authority_lifecycle.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 113,
+      "filename": "0113_bp15_case_owner_assignment_event.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 114,
+      "filename": "0114_tester_identity_and_isolated_actor.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 115,
+      "filename": "0115_oauth_authorization_codes.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 116,
+      "filename": "0116_bp03_runtime_movement_api_permissions.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 117,
+      "filename": "0117_bp03_uncapped_population.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 118,
+      "filename": "0118_bp03_clean_residence_namespace.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 119,
+      "filename": "0119_bp03_identity_preserving_transfer.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 120,
+      "filename": "0120_bp03_native_population_residence_writers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 121,
+      "filename": "0121_bp03_native_household_writers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 122,
+      "filename": "0122_bp03_native_simulation_routine_movement_writers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 123,
+      "filename": "0123_bp03_native_knowledge_attribute_writers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 124,
+      "filename": "0124_bp03_native_person_lifecycle_writers.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 125,
+      "filename": "0125_bp03_shared_name_registry_adapter.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 126,
+      "filename": "0126_bp03_person_death_replay_integrity.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 127,
+      "filename": "0127_bp03_shared_identity_foreign_keys.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 128,
+      "filename": "0128_bp03_shared_identity_writer_adapters.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 129,
+      "filename": "0129_bp03_lifecycle_history_projection.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 130,
+      "filename": "0130_bp03_profile_history_projection.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    },
+    {
+      "sequence": 131,
+      "filename": "0131_bp03_legacy_schema_retirement.sql",
+      "status": "unaccounted_requires_historical_reconciliation",
+      "ledger_version": null,
+      "ledger_name": null,
+      "evidence": "no_direct_production_ledger_identity",
+      "note": "Not classified as unapplied. Determine baseline-origin, applied-before-ledger, superseded, altered, or not-applied using schema-only dump, historical snapshots, migration source and replay comparison."
+    }
+  ]
+}
