@@ -51,16 +51,16 @@ jobs:
             tests.database.test_neon_target_guard \
             tests.pkg001.test_naming_normalizer_vectors
 
-      - name: Preflight exact 0001–0003 plan without writes
+      - name: Preflight exact 0001–0004 plan without writes
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --disposable --preflight --through-version 3
+          python scripts/fresh_migrate.py --disposable --preflight --through-version 4
 
-      - name: Apply fresh 0001–0003 to disposable PostgreSQL 18
+      - name: Apply fresh 0001–0004 to disposable PostgreSQL 18
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
-            --disposable --apply --through-version 3 \
+            --disposable --apply --through-version 4 \
             --approval-reference DISPOSABLE_VALIDATION
 
       - name: Verify clean install, role boundaries and append-only ledgers
@@ -70,11 +70,11 @@ jobs:
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $acceptance$
           BEGIN
-            IF (SELECT count(*) FROM sw_core.schema_migration) <> 3 THEN
-              RAISE EXCEPTION 'expected exactly three fresh migration ledger rows';
+            IF (SELECT count(*) FROM sw_core.schema_migration) <> 4 THEN
+              RAISE EXCEPTION 'expected exactly four fresh migration ledger rows';
             END IF;
-            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 3 THEN
-              RAISE EXCEPTION 'expected exactly three successful migration operation records';
+            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 4 THEN
+              RAISE EXCEPTION 'expected exactly four successful migration operation records';
             END IF;
             IF has_schema_privilege('sw_game_command','sw_core','USAGE')
                OR has_schema_privilege('sw_game_readonly','sw_core','USAGE') THEN
@@ -117,8 +117,26 @@ jobs:
               RAISE EXCEPTION 'runtime roles must execute the pure normalizer';
             END IF;
             IF (SELECT count(*) FROM sw_names.entity_type_contract) <> 7
-               OR (SELECT count(*) FROM sw_names.entity_type_contract WHERE connected) <> 0 THEN
-              RAISE EXCEPTION 'owner adapters must remain disabled until their domain schemas exist';
+               OR (SELECT count(*) FROM sw_names.entity_type_contract WHERE connected) <> 1
+               OR NOT EXISTS (
+                 SELECT 1 FROM sw_names.entity_type_contract
+                 WHERE entity_type='GEOGRAPHY' AND connected
+                   AND owner_schema='sw_geo' AND owner_relation='entity'
+                   AND identity_column='spatial_id' AND identity_kind='numeric'
+               ) THEN
+              RAISE EXCEPTION 'BP02 geography owner adapter must be connected and other owner adapters remain disabled';
+            END IF;
+            IF NOT has_schema_privilege('sw_game_readonly','sw_geo','USAGE')
+               OR NOT has_table_privilege('sw_game_readonly','sw_geo.entity','SELECT')
+               OR has_table_privilege('sw_game_command','sw_geo.entity','INSERT')
+               OR NOT has_table_privilege('sw_schema_verifier','sw_geo.source_archive','SELECT')
+               OR NOT has_column_privilege('sw_names_owner','sw_geo.entity','name_lock_version','UPDATE') THEN
+              RAISE EXCEPTION 'BP02 geography owner/runtime/verifier privilege boundary is incorrect';
+            END IF;
+            IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_geo') <> 'sw_geo_owner'
+               OR (SELECT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolinherit
+                   FROM pg_roles WHERE rolname='sw_geo_owner') THEN
+              RAISE EXCEPTION 'sw_geo owner role or schema ownership is incorrect';
             END IF;
             IF (SELECT extnamespace::regnamespace::text FROM pg_extension WHERE extname='pg_trgm') <> 'sw_names'
                OR (SELECT pg_get_userbyid(extowner) FROM pg_extension WHERE extname='pg_trgm') <> 'sw_names_owner' THEN
@@ -206,14 +224,22 @@ jobs:
           set -euo pipefail
           python -m unittest -v tests.pkg001.test_sw_uns_registry_routines
 
+      - name: Run BP02 fresh geography schema acceptance
+        env:
+          SALTWATER_NORMALIZER_PG_DSN: ${{ env.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          python -m unittest -v tests.pkg001.test_bp02_fresh_schema
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f tests/pkg001/geography_identity_map_acceptance.sql
+
       - name: Verify idempotent replay performs no second migration
         run: |
           set -euo pipefail
           before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          python scripts/fresh_migrate.py --disposable --apply --through-version 3 --approval-reference DISPOSABLE_IDEMPOTENCY
+          python scripts/fresh_migrate.py --disposable --apply --through-version 4 --approval-reference DISPOSABLE_IDEMPOTENCY
           after=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "3"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "3"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "4"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "4"
           echo "database_bytes_before_idempotent_replay=$before"
           echo "database_bytes_after_idempotent_replay=$after"
           test "$before" = "$after"
@@ -226,31 +252,33 @@ jobs:
           cp db/migrations/0001_database_bootstrap.sql "$tmp/migrations/"
           cp db/migrations/0002_sw_uns_registry_storage.sql "$tmp/migrations/"
           cp db/migrations/0003_sw_uns_registry_routines.sql "$tmp/migrations/"
+          cp db/migrations/0004_bp02_geography.sql "$tmp/migrations/"
           cp db/schema-manifests/0001.json "$tmp/manifests/0001.json"
           cp db/schema-manifests/0002.json "$tmp/manifests/0002.json"
           cp db/schema-manifests/0003.json "$tmp/manifests/0003.json"
+          cp db/schema-manifests/0004.json "$tmp/manifests/0004.json"
           python - "$tmp" <<'PY'
           import json,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          manifest=json.loads((root/"manifests/0003.json").read_text())
-          manifest["migration_version"]=4
-          (root/"manifests/0004.json").write_text(json.dumps(manifest,indent=2)+"\n")
-          (root/"migrations/0004_forced_rollback.sql").write_text(
+          manifest=json.loads((root/"manifests/0004.json").read_text())
+          manifest["migration_version"]=5
+          (root/"manifests/0005.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          (root/"migrations/0005_forced_rollback.sql").write_text(
               "BEGIN;\nSET LOCAL ROLE sw_migration_executor;\n"
-              "SET LOCAL ROLE sw_names_owner;\n"
-              "CREATE TABLE sw_names.should_rollback(id integer);\n"
+              "SET LOCAL ROLE sw_geo_owner;\n"
+              "CREATE TABLE sw_geo.should_rollback(id integer);\n"
               "SELECT 1/0;\nCOMMIT;\n"
           )
           PY
-          if python scripts/fresh_migrate.py --disposable --apply --through-version 4 \
+          if python scripts/fresh_migrate.py --disposable --apply --through-version 5 \
               --approval-reference DISPOSABLE_ROLLBACK \
               --migrations "$tmp/migrations" --manifests "$tmp/manifests"; then
             echo "::error::The deliberately failing migration unexpectedly succeeded."
             exit 1
           fi
           test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "3"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_names.should_rollback') IS NULL")" = "t"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_geo.should_rollback') IS NULL")" = "t"
           test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "3"
           echo "Atomic DDL and ledger rollback verified."
 
@@ -263,5 +291,5 @@ jobs:
             echo "- Target: disposable PostgreSQL 18.7 only"
             echo "- Neon production: not connected or modified"
             echo "- Vercel and Render: not used"
-            echo "- Scope: fresh 0001–0003 install, SW-UNS routine acceptance, normalizer/trigram parity, role boundaries, append-only ledgers, idempotency and rollback"
+            echo "- Scope: fresh 0001–0004 install, SW-UNS routine acceptance, BP02 geography identity/archive/owner acceptance, normalizer/trigram parity, role boundaries, append-only ledgers, idempotency and rollback"
           } >> "$GITHUB_STEP_SUMMARY"
