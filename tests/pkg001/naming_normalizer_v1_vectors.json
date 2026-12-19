@@ -43,6 +43,16 @@
       "category": "modifier-apostrophe"
     },
     {
+      "input": "foo‚bar Road",
+      "expected": "foo bar road",
+      "category": "low-single-quote-as-punctuation-separator"
+    },
+    {
+      "input": "foo‛bar Road",
+      "expected": "foo bar road",
+      "category": "high-reversed-single-quote-as-punctuation-separator"
+    },
+    {
       "input": "O＇Brien Road",
       "expected": "obrien road",
       "category": "fullwidth-apostrophe"
