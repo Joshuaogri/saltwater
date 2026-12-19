@@ -117,3 +117,58 @@ This updated evidence map records 51 PASS, 0 PARTIAL and 0 UNVERIFIED criteria. 
 **Next BP03 closeout targets:** none. All 51 criteria have passing evidence. Health and general education remain reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Production population materialisation and any further scope change remain separate activities subject to their existing approval controls.
 
 No production Neon connection, migration, seed, import or write was performed.
+
+
+---
+
+## Production readiness revalidation — 2026-12-19
+
+This section supersedes the earlier statement that no full opening-world materialisation proof existed. It does **not** claim production deployment.
+
+### Current-main implementation and disposable proof
+
+- BP03-owned migrations are present:
+  - `0009_bp03_person_population_foundation.sql`
+  - `0010_bp03_person_residence_unit_reference.sql`
+- The BP38 focused PostgreSQL 18 integration workflow passed, including BP03 canonical-person, population and residence tests: [workflow 50537495418](https://github.com/Joshuaogri/saltwater/actions/runs/50537495418).
+- The complete disposable BP03 opening-world materialisation passed: [workflow 50536617796](https://github.com/Joshuaogri/saltwater/actions/runs/50536617796).
+- The run verified 9,000 civilian identities, 9,000 distinct BP04 dwelling-unit references, 500 opening police identities, 9,500 counted people, zero exact/fuzzy name conflicts, and a stopped tick-zero runtime.
+- Exact replay returned `ALREADY_IMPORTED_EXACTLY`; it created no duplicate records and added zero bytes.
+- The first 9,000-resident import increased the disposable database from 10,559,488 to 62,431,232 bytes: **51,871,744 bytes (51.872 MB)**. This is a measured disposable result, not a guaranteed production size.
+
+The 500-person opening cohort contains 418 sworn officers and 82 civilian employees. BP03 creates canonical identities and active-police-service population qualifications only; BP06 dossiers, ranks, appointments and BP08 memberships remain separately owned. The 9,000 residence assignments reference unique BP04 units and BP02 addresses; they do not infer household membership.
+
+### Production Neon migration preflight
+
+The read-only preflight passed against the exact production target:
+
+- Project: `misty-breeze-20463094`
+- Branch: `br-still-cloud-bdvaw8u4` (`production`)
+- Database: `neondb`
+- Database size before migration: 19,734,528 bytes (19.735 MB)
+- Applied global migrations: 0001–0004
+- Pending migrations: 0005–0010
+- Migration SQL artifact: 66,894 bytes (0.066894 MB)
+- Plan SHA-256: `ec542a3ef4ab5f88a9267c70f41991e456403ccce2faa33cbd10960cb81d93b2`
+- Required approval reference: `APPROVED:ec542a3ef4ab5f88a9267c70f41991e456403ccce2faa33cbd10960cb81d93b2`
+
+The read-only preflight is [workflow 50537495472](https://github.com/Joshuaogri/saltwater/actions/runs/50537495472). It verified the current schema fingerprint, exact production project/branch/database, checksums and migration order. It performed no database writes.
+
+The six pending SQL migrations are:
+1. BP38 canonical record store
+2. BP38 schema contracts and read models
+3. BP20 surveillance record contract
+4. BP35 runtime event foundation
+5. BP03 person/population foundation
+6. BP03 person/residence unit reference
+
+Additional source and execution sizes:
+- Civilian candidate seed: 253,576 bytes compressed.
+- BP04 property-world source: 10,205,713 bytes compressed.
+- Combined importer source files: 10,459,289 bytes (10.459 MB).
+- Opening police seed SQL: 71,963 bytes (0.072 MB).
+- Six migration manifests: 19,357 bytes; SQL plus manifests: 86,251 bytes (0.086 MB).
+
+### Status
+
+**BP03 implementation and full disposable opening-world proof: PASS. Production Neon deployment: PENDING explicit approval.** No BP03 migrations, police identities or civilian residents have been written to production Neon.
