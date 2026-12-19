@@ -6,6 +6,8 @@ on:
     paths:
       - "db/migrations/**"
       - "scripts/migrate.py"
+      - "scripts/audit_migration_baseline.py"
+      - ".github/workflows/neon-global-schema-sync.yml"
   workflow_dispatch:
 
 permissions:
@@ -59,6 +61,30 @@ jobs:
                   "Refusing migration: connection is not the exact Saltwater production database/branch."
               )
           PY
+
+      - name: Capture read-only production migration reconciliation report
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGOPTIONS: "-c default_transaction_read_only=on"
+        run: |
+          set -euo pipefail
+          python scripts/audit_migration_baseline.py > migration-baseline-audit.json
+          cat migration-baseline-audit.json
+
+      - name: Verify independent BP02 production migration ledger
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PGOPTIONS: "-c default_transaction_read_only=on"
+        run: python scripts/migrate_bp02.py --verify --expected-database neondb
+
+      - name: Preserve read-only reconciliation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saltwater-production-migration-reconciliation
+          path: migration-baseline-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Apply all verified pending global migrations in order
         env:
