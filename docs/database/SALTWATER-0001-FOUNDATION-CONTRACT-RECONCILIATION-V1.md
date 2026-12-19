@@ -157,17 +157,20 @@ The owning specifications and surviving source adapters were inspected directly.
 
 ### FND-01 disposition
 
-The specifications establish **opaque, immutable, owner-specific identity**, but the surviving implementation/test contracts show more than one physical representation: BP02 portable string source IDs plus a legacy numeric spatial surrogate, BP03 a legacy integer person key in the naming fixture, and BP04 stable text IDs. The current source does not justify a universal UUID primary-key mandate.
+The specifications establish **opaque, immutable, owner-specific identity**, and the surviving importers/acceptance contracts now resolve the core BP02/BP03/BP04 representations:
 
-Before DDL, the owner catalogue must explicitly record for each entity:
-1. canonical public/stable ID and its format;
-2. physical PostgreSQL primary-key type, if different;
-3. source/import key and uniqueness scope;
-4. typed foreign-key target and cross-domain representation;
-5. adapter compatibility or approved conversion path;
-6. migration and replay implications.
+| Owner | Canonical portable/stable ID | Physical key used by current contract | Evidence / compatibility |
+|---|---|---|---|
+| BP02 geography entity | `entity_code` text (for example `saltwater-state`, `SWR-V01`) | `sw_geo.entity.spatial_id integer` identity surrogate | BP02 runtime identity-bridge fixture and geography identity acceptance. The surrogate is internal; portable IDs remain text. |
+| BP02 parcel | `source_id` text (portable SWP-/candidate identity) | `sw_geo.bp02_parcel.source_id text` | BP03 residence acceptance inserts/links by source ID; parcel dossier importer separately uses numeric spatial identity plus version. |
+| BP02 address | `source_id` text (portable SWA-/candidate identity) | `sw_geo.bp02_address.source_id text` | BP03 residence acceptance resolves addresses by source ID; address remains BP02-owned. |
+| BP03 person | immutable `person_id` | `sw_people.person.person_id integer` identity | BP03 population/residence/naming acceptance and opening resident/police seed tests use integer person IDs. Names and roles do not create new identities. |
+| BP04 business | stable `business_id` text | `sw_property.business.business_id text` | Business naming adapter and PostgreSQL acceptance use stable text IDs. |
+| BP04 property/building/premises/organisation | stable owner-specific text IDs | text keys in `sw_property` owner tables | SW-UNS text-entity adapter and BP04 specification; each entity type remains distinct. |
 
-**No type is selected by this follow-up.** FND-01 remains open until BP02, BP03 and BP04 physical key contracts are reconciled with their importers, readers, writers and acceptance SQL. No migration, import or production write is authorised.
+The fresh SW-UNS representation is deliberately typed, not a universal identity table: numeric owner keys are stored in `name_reservation.entity_id bigint` (wide enough for current integer owner keys), while stable text owner keys are stored in `entity_ref text`. `entity_type_contract` records numeric/text identity kind, owner schema/relation/column and whether that owner is connected. Owner existence and row locking are performed by the owner-specific validator; the owner contract remains disconnected until the physical table and least-privilege lock grants are installed. No universal UUID conversion is justified.
+
+The complete catalogue must still record, for every BP01–BP44 entity, the canonical ID, physical key type, source/import key, FK target, adapter compatibility and replay implications. **FND-01 is partially resolved for BP02/BP03/BP04, not closed globally.** No production import or Neon write is authorised by this audit.
 
 
 ## 12. FND-02 existing migration-runner and workflow audit
