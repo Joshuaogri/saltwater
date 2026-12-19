@@ -457,3 +457,8 @@ The 382 native scenario IDs across BP06–BP11 have been indexed in `docs/databa
 BP09 is therefore the next bounded traceability gap: build the RES-001–058 row-level matrix from the original scenario wording and exact assertions, without treating broad SQL fixture presence as a blanket pass. The historical `BP09-consolidated-reconciliation-2026-12-01.md` concerns the former crime-generation BP09 and is explicitly superseded; it is not valid evidence for current Police Resources BP09.
 
 No test was re-run and no production database operation was performed in this audit.
+
+
+## 20. BP16 historical disposition conflict resolved
+
+Directly counted the 120 BP43 evidence-register rows and verified the independent BP16 reconciliation/test contract. The canonical historical disposition is **93 PASS, 18 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED**. The stale 91/20/9 and 65/31/24 summary snapshots have been corrected in the BP16 specification, BP43 evidence register and BP06–BP16 source inventory. The active compact release gate remains **21/30 PASS, 9/30 PARTIAL**; historical 120-ID dispositions do not replace it. No PARTIAL or NOT APPLICABLE item was promoted to PASS.
