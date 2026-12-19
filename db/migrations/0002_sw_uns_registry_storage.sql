@@ -20,9 +20,8 @@ $guard$;
 SET LOCAL ROLE sw_migration_executor;
 CREATE ROLE sw_names_owner
   NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
--- PostgreSQL grants the CREATEROLE creator an implicit admin membership.
--- Replace it with the exact non-admin, SET-only membership in the manifest.
-REVOKE sw_names_owner FROM sw_migration_executor;
+-- PostgreSQL grants the CREATEROLE creator an implicit ADMIN membership
+-- (no SET option). Add the separate SET-only membership needed for DDL.
 GRANT sw_names_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
 RESET ROLE;
 
