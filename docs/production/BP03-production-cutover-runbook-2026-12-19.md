@@ -1,3 +1,28 @@
+## Old Neon branch rehearsal evidence
+
+On 2026-12-19, an existing non-production Neon branch was reused instead of creating a new branch (the project was already at its ten-branch limit):
+
+- Branch: `saltwater-game-runtime-pre-production`
+- Branch ID: `br-rapid-hill-bdj4gfpz`
+- Parent: `saltwater-game-runtime` at the 2026-12-13 snapshot
+- Existing BP02 geography: 420 addresses and 420 parcels
+- Legacy source snapshot: 3 people, 3 simulation profiles, 3 simulation-history events, 5 lifecycle events, 3 profile events, 56 movement events, 0 current residences, 0 residence-history events, and population counter 3.
+- Migration ledger before rehearsal: versions 1, 2, 40, 41, 42, 43, 44 and 102.
+
+The branch was upgraded using migrations 0117–0130. The older snapshot lacked the BP06 intake-link function required by migration 0128; migration 0107 was applied on this isolated branch to supply that existing prerequisite, after confirming the relevant column/index were absent. Migration 0128 then passed. Migrations 0129 and 0130 passed.
+
+The bidirectional, field-level parity audit in `scripts/verify_bp03_live_transfer_parity.sql` then passed in a read-only transaction. It checked both directions with `EXCEPT ALL`, required live source relations, matched all mapped fields and verified source/destination counts and population counters.
+
+Migration 0131 was then executed on this non-production branch only, with its explicit retirement setting enabled for that transaction. It passed its preflight and postflight and retired `sw_people`. Postflight confirmed:
+- `sw_people` absent and `sw_bp03` present
+- 3 canonical people, 0 canonical residences, 5 lifecycle events, 3 profile events, 56 movements
+- population counter 3 and hard population ceiling 10,000
+- all 420 BP02 addresses and 420 parcels retained
+
+The branch's temporary 0.25-CU compute endpoint was suspended immediately after verification. No production branch, production schema, production data, or production migration ledger was changed.
+
+**Scope limitation:** this is migration and field-mapping rehearsal evidence for the three-person snapshot, not a full 9,003-person production parity proof. Production's separately verified source baseline remains 9,003 people and 9,000 current residences. A full production-sized rehearsal and the complete migration-baseline reconciliation remain required before cutover.
+
 ## Transfer-parity audit source mapping review
 
 The read-only parity audit has now been checked field-by-field against migration 0119 and the canonical DDL in 0118, 0129 and 0130. Its transfer projections match the migration's source-to-target column lists for person, lifecycle, qualification, residences, residence events, simulation profiles/events, movement, and the optional household, routine, knowledge, relevance and attribute-claim relations. The history projections match the exact source and destination columns defined by 0129 and 0130.
