@@ -1,0 +1,110 @@
+-- Saltwater fresh database bootstrap. No gameplay or world data is inserted.
+BEGIN;
+
+DO $baseline_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_namespace
+    WHERE nspname LIKE 'sw_%'
+  ) THEN
+    RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* schemas';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname LIKE 'sw_%'
+  ) THEN
+    RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* roles';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public'
+      AND c.relkind IN ('r','p','v','m','S','f')
+  ) THEN
+    RAISE EXCEPTION 'fresh 0001 bootstrap requires an empty public schema';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_extension WHERE extname <> 'plpgsql'
+  ) THEN
+    RAISE EXCEPTION 'fresh 0001 bootstrap refuses unapproved extensions';
+  END IF;
+END
+$baseline_guard$;
+
+DO $roles$
+BEGIN
+  EXECUTE 'CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  EXECUTE 'CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB CREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  EXECUTE 'CREATE ROLE sw_schema_verifier NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  EXECUTE 'CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+  EXECUTE 'CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+END
+$roles$;
+
+GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+
+DO $executor_membership$
+BEGIN
+  EXECUTE format(
+    'GRANT sw_migration_executor TO %I WITH INHERIT FALSE, SET TRUE',
+    current_user
+  );
+END
+$executor_membership$;
+
+CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+REVOKE ALL ON SCHEMA sw_core FROM PUBLIC;
+GRANT USAGE ON SCHEMA sw_core TO sw_schema_verifier;
+
+SET LOCAL ROLE sw_core_owner;
+
+CREATE TABLE sw_core.schema_migration (
+  version integer PRIMARY KEY CHECK (version > 0),
+  migration_name text NOT NULL UNIQUE,
+  checksum_sha256 text NOT NULL CHECK (checksum_sha256 ~ '^[0-9a-f]{64}$'),
+  manifest_sha256 text NOT NULL CHECK (manifest_sha256 ~ '^[0-9a-f]{64}$'),
+  git_commit_sha text NOT NULL CHECK (git_commit_sha ~ '^[0-9a-f]{40}$'),
+  artifact_bytes bigint NOT NULL CHECK (artifact_bytes >= 0),
+  applied_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  schema_fingerprint_sha256 text NOT NULL CHECK (schema_fingerprint_sha256 ~ '^[0-9a-f]{64}$')
+);
+
+CREATE TABLE sw_core.database_operation (
+  operation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  operation_kind text NOT NULL CHECK (
+    operation_kind IN ('migration','data_import','backup','restore','verification')
+  ),
+  target_project_id text NOT NULL,
+  target_branch_id text NOT NULL,
+  database_name text NOT NULL,
+  artifact_sha256 text CHECK (
+    artifact_sha256 IS NULL OR artifact_sha256 ~ '^[0-9a-f]{64}$'
+  ),
+  artifact_bytes bigint CHECK (artifact_bytes IS NULL OR artifact_bytes >= 0),
+  database_bytes_before bigint NOT NULL CHECK (database_bytes_before >= 0),
+  database_bytes_after bigint NOT NULL CHECK (database_bytes_after >= 0),
+  approval_reference text,
+  outcome text NOT NULL CHECK (outcome IN ('started','succeeded','failed','rejected')),
+  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+REVOKE ALL ON ALL TABLES IN SCHEMA sw_core FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA sw_core FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_core FROM PUBLIC;
+
+GRANT SELECT ON sw_core.schema_migration, sw_core.database_operation TO sw_schema_verifier;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE sw_core_owner IN SCHEMA sw_core
+  REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE sw_core_owner IN SCHEMA sw_core
+  REVOKE ALL ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE sw_core_owner IN SCHEMA sw_core
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+RESET ROLE;
+
+COMMIT;
