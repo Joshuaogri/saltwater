@@ -10,6 +10,13 @@ on:
       - "tests/pkg001/test_bp02_fresh_schema.py"
       - "tests/pkg001/test_sw_uns_registry_routines.py"
       - "tests/pkg001/geography_identity_map_acceptance.sql"
+      - "tests/pkg001/test_naming.py"
+      - "tests/pkg001/test_postgres_naming.py"
+      - "tests/pkg001/test_naming_normalizer_v1_vectors.py"
+      - "tests/pkg001/test_pg_trgm_similarity_parity.py"
+      - "tests/pkg001/naming_normalizer_v1_vectors.json"
+      - "runtime/naming.py"
+      - "runtime/postgres_naming.py"
       - "runtime/parcel_candidate_importer.py"
       - "runtime/parcel_dossier_importer.py"
   workflow_dispatch:
