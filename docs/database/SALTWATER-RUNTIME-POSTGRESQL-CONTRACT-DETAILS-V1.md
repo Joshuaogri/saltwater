@@ -356,3 +356,8 @@ The acceptance SQL currently names these resource writers: `move_resource_asset`
 **Do not restore the missing proposal files.** The active fresh-start rule requires the new database to begin with a newly designed migration sequence at 0001. For BP09, each writer must be specified anew from the original BP09 requirements, surviving acceptance SQL, current runtime call sites and cross-BP contracts. Before DDL can be authored, each writer needs a fresh exact signature, argument/result types, owner, authority action, BP37 tick rule, idempotency key, lock order, transaction boundary, append-only event contract, foreign keys, error outcomes and disposable acceptance assertion. Unknown details remain explicitly unresolved rather than inferred.
 
 The current workflow's historical proposal invocations also need a future workflow redesign against the fresh migration set. Do not trigger a run merely to confirm the known missing-path condition, and do not edit unrelated workflow chains in this BP09 audit.
+
+
+## 10.7 Fresh BP09 writer specification
+
+The source-derived fresh writer inventory and per-family contract matrix are recorded in `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md`. The matrix preserves the surviving read adapter contract, all 49 function names in the structural acceptance SQL, the reservation fixture's observable 11-input/event-return shape, and BP03/BP04/BP06/BP08/BP23/BP30/BP32/BP34/BP37/BP42 ownership constraints. It does not infer missing PostgreSQL types, signatures, lock order or transaction internals. Treat this as design-only; no writer DDL is migration-ready.
