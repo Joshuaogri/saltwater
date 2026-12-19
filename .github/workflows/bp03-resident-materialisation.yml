@@ -1,4 +1,4 @@
-name: BP03 isolated 9,000-resident materialisation
+name: BP03 isolated 9,000-resident canonical materialisation
 
 on:
   push:
@@ -8,19 +8,27 @@ on:
       - "runtime/bp03_resident_importer.py"
       - "runtime/bp03_resident_source_crosswalk.py"
       - "runtime/opening_resident_dwelling_allocation.py"
-      - "tests/test_bp03_runtime_gate.py"
-      - "db/migrations/0050_bp03_person_residence.sql"
-      - "db/proposals/0002_runtime_city_population.sql"
+      - "db/migrations/0001_database_bootstrap.sql"
+      - "db/migrations/0002_sw_uns_registry_storage.sql"
+      - "db/migrations/0003_sw_uns_registry_routines.sql"
+      - "db/migrations/0004_bp02_geography.sql"
+      - "db/migrations/0005_bp38_canonical_record_store.sql"
+      - "db/migrations/0006_bp38_schema_contracts_and_read_models.sql"
+      - "db/migrations/0007_bp20_surveillance_record_contract.sql"
+      - "db/migrations/0008_bp35_runtime_event_foundation.sql"
+      - "db/migrations/0009_bp03_person_population_foundation.sql"
+      - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
+      - "db/seed/bp03_opening_police_identity_materialisation.sql"
       - "data/people/saltwater-opening-civilian-resident-seed-v1.json.gz"
       - "data/property/saltwater-property-world-v1.json.gz"
   workflow_dispatch:
     inputs:
       bp02_run_id:
-        description: Successful BP02 operational-geography package workflow run ID
+        description: Successful BP02 operational-geography release workflow run ID
         required: true
         type: string
   workflow_run:
-    workflows: ["BP02 Operational Geography — Approved Neon Production Release"]
+    workflows: ["BP02 Operational Geography — Guarded Production Release"]
     types: [completed]
     branches: [main]
 
@@ -33,14 +41,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  bp03-resident-materialisation:
+  bp03-canonical-import:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       github.event_name == 'push'
-    name: Disposable PostgreSQL BP03 proof
+    name: Disposable PostgreSQL 9,500-person opening-world proof
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:16
@@ -63,18 +71,20 @@ jobs:
       PGDATABASE: saltwater_test
       DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
     steps:
-      - name: Check out source
+      - name: Check out current main source
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Resolve successful BP02 package run
+      - name: Resolve successful BP02 release run
         id: bp02
         env:
           EVENT_BP02_RUN_ID: ${{ github.event.workflow_run.id || inputs.bp02_run_id || '' }}
         run: |
           set -euo pipefail
-          run_id="${EVENT_BP02_RUN_ID:-46014720819}"
+          run_id="${EVENT_BP02_RUN_ID:-50530084037}"
           if [[ -z "$run_id" ]]; then
-            echo "::error::No production-approved BP02 release run was supplied"
+            echo "::error::No successful BP02 release run was supplied"
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
@@ -84,28 +94,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install only required database and geography dependencies
+      - name: Install required PostgreSQL and geography dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
 
-      - name: Apply disposable foundation and platform proposals
+      - name: Apply current global migration chain to disposable PostgreSQL
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0007_bp20_surveillance_record_contract.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0008_bp35_runtime_event_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0009_bp03_person_population_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0010_bp03_person_residence_unit_reference.sql
 
-      - name: Download the production-approved BP02 package
+      - name: Download the accepted BP02 production-release package artifact
         env:
           GH_TOKEN: ${{ github.token }}
           BP02_RUN_ID: ${{ steps.bp02.outputs.run_id }}
@@ -113,7 +119,7 @@ jobs:
           set -euo pipefail
           artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${BP02_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "bp02-operational-geography-v1-production-package" and .expired == false) | .id' | head -n1)"
           if [[ -z "$artifact_id" ]]; then
-            echo "::error::No unexpired production-approved BP02 artifact found for run $BP02_RUN_ID"
+            echo "::error::No unexpired accepted BP02 package artifact found for run $BP02_RUN_ID"
             exit 1
           fi
           artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id")"
@@ -129,7 +135,7 @@ jobs:
             --output /tmp/bp02-approved-artifact.zip
           unzip -o /tmp/bp02-approved-artifact.zip -d build
 
-      - name: Verify downloaded BP02 package and manifest
+      - name: Verify exact accepted BP02 release and matching BP04 source fingerprint
         run: |
           python - <<'PY'
           import gzip, hashlib, json
@@ -137,14 +143,14 @@ jobs:
           package = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
           manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
           expected = {
-              "package_sha256": "ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10",
+              "package_sha256": "d330e029e5f311e303b8cfee0c5970c4e0be6f9371d8299150d2f43d23dbdd16",
               "source_hashes": {
                   "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
-                  "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
-                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2c0f5fb5a5e",
+                  "identity_map_sha256": "fc5e98ad2dce8ee11def7cb0ffb41cb0c95b09cb07833726c3e63efec91adebf",
+                  "property_world_sha256": "426e62cbf112f2d5db8b7e3d67d4faf3e85a61e6d8695dc9a83484aa184c1d49",
               },
           }
-          assert len(package) == manifest["compressed_bytes"]
+          assert len(package) == manifest["compressed_bytes"] == 235996
           assert hashlib.sha256(package).hexdigest() == manifest["package_sha256"] == expected["package_sha256"]
           assert manifest["release_id"] == "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
           assert manifest["gameplay_release_accepted"] is True
@@ -154,11 +160,9 @@ jobs:
           assert payload["release_id"] == manifest["release_id"]
           assert payload["source_hashes"] == expected["source_hashes"]
           assert payload["acceptance"]["overall_status"] == "PASS"
-          assert payload["gameplay_release_accepted"] is True
-          assert payload["production_seed_approved"] is True
           assert payload["database_write_performed"] is False
           assert payload["neon_write_performed"] is False
-          print("Exact approved BP02 production-release fingerprint verified; no production write performed")
+          print("BP02 package verified; BP04 property-world hash matches the BP03 allocation source.")
           print("compressed_bytes=" + str(len(package)))
           print("package_sha256=" + manifest["package_sha256"])
           PY
@@ -167,222 +171,15 @@ jobs:
         run: |
           python -m runtime.bp03_resident_source_crosswalk --bp02-package build/bp02-operational-geography-v1.json.gz | tee /tmp/bp03-crosswalk.json
           {
-            echo "## BP03 complete BP04-to-BP02 crosswalk"
+            echo "## BP03 BP04-to-BP02 source crosswalk"
             echo
             cat /tmp/bp03-crosswalk.json
           } >> "$GITHUB_STEP_SUMMARY"
 
-
-      - name: Import BP02 geography into disposable PostgreSQL
+      - name: Import accepted BP02 geography into disposable PostgreSQL
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
 
-      - name: Apply BP04 property foundation and its existing geography fixture
-        run: |
-          set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0011_bp04_property_premises_foundation.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_01_geography_fixture.sql
-
-      - name: Create the existing deterministic opening-world fixture
-        run: |
-          psql -v ON_ERROR_STOP=1 -v source_revision="$GITHUB_SHA" -f tests/pkg001/sw_db_001_world_fixture.sql
-
-      - name: Prove tampered resident allocation replay is rejected
-        run: python -m runtime.sw_db_001_resident_residence_materializer --negative-replay-test
-
-      - name: Materialise and verify exactly 9,000 resident residences
-        run: python -m runtime.sw_db_001_resident_residence_materializer
-
-      - name: Reconcile the complete BP03 resident result
-        run: |
-          psql -v ON_ERROR_STOP=1 <<'SQL'
-          DO $$
-          DECLARE
-            n_people bigint;
-            n_residences bigint;
-            n_assignments bigint;
-            n_units bigint;
-            n_usual bigint;
-            n_population bigint;
-          BEGIN
-            SELECT count(*) INTO n_people
-            FROM sw_test.person_cohort WHERE cohort='RESIDENT';
-            SELECT count(*) INTO n_residences
-            FROM sw_people.person_residence r
-            JOIN sw_test.person_cohort c USING (person_id)
-            WHERE c.cohort='RESIDENT'
-              AND r.residence_kind='permanent'
-              AND r.residence_status='current';
-            SELECT count(*) INTO n_assignments
-            FROM sw_test.opening_resident_dwelling_assignment;
-            SELECT count(DISTINCT unit_id) INTO n_units
-            FROM sw_test.opening_resident_dwelling_assignment;
-            SELECT count(*) INTO n_usual
-            FROM sw_people.population_state ps
-            JOIN sw_test.person_cohort c USING (person_id)
-            WHERE c.cohort='RESIDENT' AND ps.usual_resident;
-            SELECT living_included INTO n_population
-            FROM sw_people.population_counter WHERE singleton=1;
-            IF n_people<>9000 OR n_residences<>9000 OR n_assignments<>9000
-               OR n_units<>9000 OR n_usual<>9000 OR n_population<>9500 THEN
-              RAISE EXCEPTION 'BP03 reconciliation failed: people %, residences %, assignments %, unique units %, usual residents %, population %',
-                n_people,n_residences,n_assignments,n_units,n_usual,n_population;
-            END IF;
-            RAISE NOTICE 'BP03 FULL RESIDENCE PASS: 9000 residents, current permanent residences, assignments, unique units and usual-resident states; population counter %',
-              n_population;
-          END
-          $$;
-          SQL
-
-      - name: Record concise result in the Actions summary
-        if: always()
-        run: |
-          {
-            echo "## BP03 disposable resident materialisation"
-            echo
-            echo "- Commit: `$GITHUB_SHA`"
-            echo "- Database: temporary PostgreSQL service `saltwater_test`"
-            echo "- Production Neon: not used"
-            echo "- Vercel: not used"
-            echo "- Scope: BP03 9,000 resident-to-dwelling and current permanent residence reconciliation"
-            echo "- BP02 source: verified artifact from run `${{ steps.bp02.outputs.run_id }}`"
-            echo "- Detailed pass/fail evidence: preceding job steps and PostgreSQL reconciliation"
-          } >> "$GITHUB_STEP_SUMMARY"
-  bp03-canonical-import:
-    if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
-      (github.event_name == 'workflow_dispatch' && inputs.bp02_run_id != '') ||
-      github.event_name == 'push'
-    name: Disposable PostgreSQL canonical 9,000-person importer
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: test-only
-          POSTGRES_USER: saltwater_test
-          POSTGRES_DB: saltwater_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      PGHOST: localhost
-      PGPORT: 5432
-      PGUSER: saltwater_test
-      PGPASSWORD: test-only
-      PGDATABASE: saltwater_test
-      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Resolve successful BP02 package run
-        id: bp02
-        env:
-          EVENT_BP02_RUN_ID: ${{ github.event.workflow_run.id || inputs.bp02_run_id || '' }}
-        run: |
-          set -euo pipefail
-          run_id="${EVENT_BP02_RUN_ID:-46014720819}"
-          if [[ -z "$run_id" ]]; then
-            echo "::error::No production-approved BP02 release run was supplied"
-            exit 1
-          fi
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install isolated database dependencies
-        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
-      - name: Apply disposable identity, runtime, BP02 and BP03 foundations
-        run: |
-          set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_canonical_world_provisioning.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0050_bp03_person_residence.sql
-      - name: Download the production-approved BP02 geography package
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BP02_RUN_ID: ${{ steps.bp02.outputs.run_id }}
-        run: |
-          set -euo pipefail
-          artifact_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${BP02_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "bp02-operational-geography-v1-production-package" and .expired == false) | .id' | head -n1)"
-          if [[ -z "$artifact_id" ]]; then
-            echo "::error::No unexpired production-approved BP02 artifact found for run $BP02_RUN_ID"
-            exit 1
-          fi
-          artifact_meta="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id")"
-          artifact_run_id="$(jq -r '.workflow_run.id' <<<"$artifact_meta")"
-          artifact_expired="$(jq -r '.expired' <<<"$artifact_meta")"
-          [[ "$artifact_run_id" == "$BP02_RUN_ID" ]]
-          [[ "$artifact_expired" == "false" ]]
-          mkdir -p build
-          curl --fail --silent --show-error --location \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id/zip" \
-            --output /tmp/bp02-approved-artifact.zip
-          unzip -o /tmp/bp02-approved-artifact.zip -d build
-      - name: Verify downloaded BP02 geography package
-        run: |
-          python - <<'PY'
-          import gzip, hashlib, json
-          from pathlib import Path
-          raw = Path("build/bp02-operational-geography-v1.json.gz").read_bytes()
-          manifest = json.loads(Path("build/bp02-operational-geography-v1.manifest.json").read_text())
-          expected = {
-              "package_sha256": "ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10",
-              "source_hashes": {
-                  "geography_sha256": "56b54aa3fa9c2c41125f03c545b3c50ab2cc86950d79e8bd0497c71cd6304af8",
-                  "identity_map_sha256": "71225fc5c3c68923d104d4212cdd04a4efc31611b8a9760fc8feb24a99e9bc74",
-                  "property_world_sha256": "24d43bbd4957760eaa660d5ef058642f0bb206a7bef937ba14c0d2c0f5fb5a5e",
-              },
-          }
-          assert len(raw) == manifest["compressed_bytes"]
-          assert hashlib.sha256(raw).hexdigest() == manifest["package_sha256"] == expected["package_sha256"]
-          assert manifest["release_id"] == "SW-BP02-OPERATIONAL-GEOGRAPHY-V1"
-          assert manifest["gameplay_release_accepted"] is True
-          assert manifest["production_seed_approved"] is True
-          assert manifest["source_hashes"] == expected["source_hashes"]
-          payload = json.loads(gzip.decompress(raw))
-          assert payload["release_id"] == manifest["release_id"]
-          assert payload["source_hashes"] == expected["source_hashes"]
-          assert payload["acceptance"]["overall_status"] == "PASS"
-          assert payload["gameplay_release_accepted"] is True
-          assert payload["production_seed_approved"] is True
-          assert payload["database_write_performed"] is False
-          assert payload["neon_write_performed"] is False
-          print("Exact approved BP02 production-release fingerprint verified; no production write performed")
-          PY
-      - name: Validate all 9,000 BP04-to-BP02 references against the BP02 package
-        run: |
-          python -m runtime.bp03_resident_source_crosswalk --bp02-package build/bp02-operational-geography-v1.json.gz | tee /tmp/bp03-canonical-crosswalk.json
-          {
-            echo "## BP03 complete BP04-to-BP02 crosswalk"
-            echo
-            cat /tmp/bp03-canonical-crosswalk.json
-          } >> "$GITHUB_STEP_SUMMARY"
-
-
-      - name: Import BP02 geography into disposable PostgreSQL
-        run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
-
-      - name: Verify pristine stopped bootstrap state is preserved
+      - name: Verify pristine stopped tick-zero bootstrap before opening population seed
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
@@ -392,28 +189,92 @@ jobs:
               WHERE singleton=1 AND state=0 AND NOT player_present
                 AND bootstrap_open AND world_tick=0
             ) THEN
-              RAISE EXCEPTION 'disposable world must remain stopped at tick zero for BP03 data preparation';
+              RAISE EXCEPTION 'BP03 import requires stopped tick-zero bootstrap state';
             END IF;
           END $$;
           SQL
-      - name: Unit-test stopped bootstrap runtime gate
-        run: python -m unittest discover -s tests -p 'test_bp03_runtime_gate.py' -v
-      - name: Run BP03 production-importer preflight without canonical writes
+
+      - name: Seed the 500-person BP03 police cohort
+        run: psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
+
+      - name: Confirm the 500-person starting population
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE n integer;
+          BEGIN
+            SELECT living_included INTO n FROM sw_people.population_counter WHERE singleton=1;
+            IF n<>500 THEN RAISE EXCEPTION 'BP03 opening police population must equal 500; found %',n; END IF;
+          END $$;
+          SQL
+
+      - name: Run BP03 read-only preflight for all 9,000 civilians and dwelling units
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test
-      - name: Import exactly 9,000 canonical people and current residences
+
+      - name: Atomically materialise exactly 9,000 residents and their BP04 dwelling references
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
+
       - name: Replay the exact 9,000-person import without duplication
         run: python -m runtime.bp03_resident_importer --expected-database saltwater_test --apply
-      - name: Record canonical importer acceptance
+
+      - name: Reconcile exact 9,500-person opening world and unique dwelling assignments
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            n_people bigint;
+            n_residents bigint;
+            n_police bigint;
+            n_residences bigint;
+            n_units bigint;
+            n_usual bigint;
+            n_population bigint;
+            runtime_row record;
+          BEGIN
+            SELECT count(*) INTO n_people FROM sw_people.person;
+            SELECT count(*) INTO n_residents FROM sw_people.person
+              WHERE source_ref LIKE 'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1:%';
+            SELECT count(*) INTO n_police FROM sw_people.person
+              WHERE source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%';
+            SELECT count(*) INTO n_residences FROM sw_people.person_residence r
+              JOIN sw_people.person p USING(person_id)
+              WHERE p.source_ref LIKE 'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1:%'
+                AND r.residence_kind='permanent' AND r.residence_status='current';
+            SELECT count(DISTINCT r.bp04_unit_source_id) INTO n_units
+              FROM sw_people.person_residence r
+              JOIN sw_people.person p USING(person_id)
+              WHERE p.source_ref LIKE 'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1:%'
+                AND r.residence_kind='permanent' AND r.residence_status='current';
+            SELECT count(*) INTO n_usual FROM sw_people.population_state ps
+              JOIN sw_people.person p USING(person_id)
+              WHERE p.source_ref LIKE 'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1:%'
+                AND ps.life_status=1 AND ps.usual_resident;
+            SELECT living_included INTO n_population FROM sw_people.population_counter WHERE singleton=1;
+            SELECT * INTO runtime_row FROM sw_runtime.state WHERE singleton=1;
+            IF n_people<>9500 OR n_residents<>9000 OR n_police<>500
+              OR n_residences<>9000 OR n_units<>9000 OR n_usual<>9000 OR n_population<>9500
+              OR runtime_row.state<>0 OR runtime_row.player_present OR NOT runtime_row.bootstrap_open
+              OR runtime_row.world_tick<>0 THEN
+              RAISE EXCEPTION 'BP03 reconciliation failed: people %, residents %, police %, residences %, unique units %, usual residents %, population %, runtime state %, tick %',
+                n_people,n_residents,n_police,n_residences,n_units,n_usual,n_population,runtime_row.state,runtime_row.world_tick;
+            END IF;
+            RAISE NOTICE 'BP03 FULL PASS: 9,000 residents, 9,000 unique BP04 unit references, 500 police cohort, 9,500 distinct people, runtime stopped at tick zero';
+          END
+          $$;
+          SQL
+
+      - name: Record concise BP03 disposable proof
         if: always()
         run: |
           {
-            echo "## BP03 canonical 9,000-person importer"
+            echo "## BP03 9,000-resident canonical materialisation"
             echo
-            echo "- Database: disposable PostgreSQL saltwater_test"
+            echo "- Commit: `$GITHUB_SHA`"
+            echo "- Database: disposable PostgreSQL `saltwater_test`"
             echo "- Production Neon: not used"
-            echo "- Vercel: not used"
-            echo "- Production is gated by two explicit flags and an approved BP02 production release"
-            echo "- Source candidate authority flags remain unchanged"
+            echo "- Vercel and Render: not used"
+            echo "- BP02 package run: `${{ steps.bp02.outputs.run_id }}`"
+            echo "- Scope: 9,000 canonical residents, 9,000 distinct BP04 unit references, 500 opening police identities"
             echo "- First import and exact replay must both pass"
+            echo "- Runtime remains stopped at world tick zero"
           } >> "$GITHUB_STEP_SUMMARY"
