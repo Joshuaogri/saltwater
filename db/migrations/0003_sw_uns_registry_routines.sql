@@ -8,7 +8,7 @@ SET LOCAL ROLE sw_names_owner;
 -- Candidate rows therefore retain ordinals; duplicate normalized keys are
 -- validated by preflight rather than forbidden by a blanket unique constraint.
 ALTER TABLE sw_names.generation_batch_candidate
-  DROP CONSTRAINT IF EXISTS generation_batch_candidate_generation_batch_id_normalized_key_key;
+  DROP CONSTRAINT IF EXISTS generation_batch_candidate_generation_batch_id_normalized_k_key;
 
 CREATE UNIQUE INDEX IF NOT EXISTS name_reservation_active_business_form_uq
   ON sw_names.name_reservation(entity_ref,name_form)
@@ -376,6 +376,7 @@ BEGIN
   END IF;
 
   IF v_slot='GLOBAL' AND p_generation_batch_id IS NULL THEN
+    PERFORM sw_names.similarity('','');
     v_previous_threshold := current_setting('pg_trgm.similarity_threshold');
     PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
     SELECT r.reservation_id,r.display_name
@@ -778,6 +779,7 @@ BEGIN
       USING ERRCODE='P0001';
   END IF;
 
+  PERFORM sw_names.similarity('','');
   v_previous_threshold := current_setting('pg_trgm.similarity_threshold');
   PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
 
