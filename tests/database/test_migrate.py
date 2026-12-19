@@ -3,8 +3,46 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.migrate import discover, schema_fingerprint, select_migrations, unwrap_transaction
+from scripts.migrate import Migration, discover, schema_fingerprint, select_migrations, unwrap_transaction, validate_ledger_rows
 
+
+
+class MigrationLedgerValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.migrations = [
+            Migration(1, "first", Path("0001_first.sql"), "a" * 64),
+            Migration(2, "second", Path("0002_second.sql"), "b" * 64),
+        ]
+
+    def test_accepts_exact_gap_free_ledger_prefix(self):
+        rows = [
+            (1, "first", "a" * 64, None),
+            (2, "second", "b" * 64, None),
+        ]
+        self.assertEqual(validate_ledger_rows(rows, self.migrations), {1, 2})
+
+    def test_rejects_unknown_version_before_any_apply(self):
+        rows = [(3, "future", "c" * 64, None)]
+        with self.assertRaisesRegex(RuntimeError, "unknown migration version"):
+            validate_ledger_rows(rows, self.migrations)
+
+    def test_rejects_checksum_conflict(self):
+        rows = [(1, "first", "f" * 64, None)]
+        with self.assertRaisesRegex(RuntimeError, "Checksum drift"):
+            validate_ledger_rows(rows, self.migrations)
+
+    def test_rejects_migration_identity_reuse(self):
+        rows = [(1, "different_identity", "a" * 64, None)]
+        with self.assertRaisesRegex(RuntimeError, "identity mismatch"):
+            validate_ledger_rows(rows, self.migrations)
+
+    def test_rejects_gap_in_recorded_history(self):
+        rows = [
+            (1, "first", "a" * 64, None),
+            (3, "second", "b" * 64, None),
+        ]
+        with self.assertRaisesRegex(RuntimeError, "unknown migration version"):
+            validate_ledger_rows(rows, self.migrations)
 
 class MigrationDiscoveryTests(unittest.TestCase):
     def test_discovers_ordered_files_and_hashes_exact_bytes(self):
