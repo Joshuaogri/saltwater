@@ -352,6 +352,9 @@ class AuthorizedPlayerCommandGateway:
         decision = self.authorization.decide(credential, **authorization_args)
         if not decision.allowed:
             return CommandResult(False, "Access denied.")
+        reveal_session_id = decision.session_id if reveal else None
+        if reveal and not isinstance(reveal_session_id, UUID):
+            return CommandResult(False, "Access denied.")
 
         # BP04 lookup is a second, resource-scoped disclosure boundary. The
         # general player.command.find/inspect grant must not expose property
@@ -453,6 +456,7 @@ class AuthorizedPlayerCommandGateway:
         reset_authorizer = getattr(type(self.commands), "reset_bp42_authorizer", None)
         set_authorizer = getattr(type(self.commands), "set_bp42_authorizer", None)
         authorizer_token = None
+        reveal_session_token = None
         def bp42_authorize(action: str, resource: str, purpose: str) -> bool:
             # Bingo was already checked by the gateway using the exact parsed
             # trigger, authenticated player principal and selected case resource.
@@ -483,9 +487,28 @@ class AuthorizedPlayerCommandGateway:
             authorizer_token = bind_authorizer(self.commands, bp42_authorize)
         elif callable(set_authorizer):
             set_authorizer(self.commands, bp42_authorize)
+        if reveal:
+            bind_reveal_session = getattr(type(self.commands), "bind_bp42_reveal_session", None)
+            reset_reveal_session = getattr(type(self.commands), "reset_bp42_reveal_session", None)
+            if not callable(bind_reveal_session) or not callable(reset_reveal_session):
+                if authorizer_token is not None and callable(reset_authorizer):
+                    reset_authorizer(self.commands, authorizer_token)
+                elif callable(set_authorizer):
+                    set_authorizer(self.commands, None)
+                return CommandResult(False, "Access denied.")
+            try:
+                reveal_session_token = bind_reveal_session(self.commands, reveal_session_id)
+            except Exception:
+                if authorizer_token is not None and callable(reset_authorizer):
+                    reset_authorizer(self.commands, authorizer_token)
+                elif callable(set_authorizer):
+                    set_authorizer(self.commands, None)
+                return CommandResult(False, "Access denied.")
         try:
             return self.commands.execute(line)
         finally:
+            if reveal_session_token is not None:
+                reset_reveal_session(self.commands, reveal_session_token)
             if authorizer_token is not None and callable(reset_authorizer):
                 reset_authorizer(self.commands, authorizer_token)
             elif callable(set_authorizer):

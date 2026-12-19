@@ -144,6 +144,9 @@ class PlayerCommandInterface:
         self._bp42_authorize_context: ContextVar[
             Callable[[str, str, str], bool] | None
         ] = ContextVar("player_interface_bp42_authorizer", default=None)
+        self._bp42_reveal_session_context: ContextVar[UUID | None] = ContextVar(
+            "player_interface_bp42_reveal_session", default=None
+        )
         self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self._intelligence_items: dict[str, Any] = {}
@@ -242,6 +245,21 @@ class PlayerCommandInterface:
         if authorize is not None and not callable(authorize):
             raise TypeError("BP42 authorizer must be callable or None")
         self._bp42_authorize_context.set(authorize)
+
+    def bind_bp42_reveal_session(self, session_id: UUID) -> Token[UUID | None]:
+        """Bind the verified BP42 session only for this authorized reveal dispatch."""
+        if not isinstance(session_id, UUID):
+            raise TypeError("BP42 reveal session must be a verified UUID")
+        return self._bp42_reveal_session_context.set(session_id)
+
+    def reset_bp42_reveal_session(self, token: Token[UUID | None]) -> None:
+        self._bp42_reveal_session_context.reset(token)
+
+    def set_bp42_reveal_session(self, session_id: UUID | None) -> None:
+        """Test helper for setting a verified reveal session in the current context."""
+        if session_id is not None and not isinstance(session_id, UUID):
+            raise TypeError("BP42 reveal session must be a UUID or None")
+        self._bp42_reveal_session_context.set(session_id)
 
     def _bp42_allowed(self, action: str, resource: str, purpose: str) -> bool:
         authorize = self._bp42_authorize_context.get()
@@ -568,7 +586,12 @@ class PlayerCommandInterface:
                 f"hidden_truth/case/{selected_case_id}",
                 "player_requested_reveal",
             )
-            result = self.hidden_truth_revealer(self.profile.player_id, selected_case_id)
+            session_id = self._bp42_reveal_session_context.get()
+            if not isinstance(session_id, UUID):
+                raise PermissionError("verified BP42 reveal session is unavailable")
+            result = self.hidden_truth_revealer(
+                self.profile.player_id, selected_case_id, session_id
+            )
             if not isinstance(result, str) or not result.strip():
                 return CommandResult(False, "No revealable hidden truth is available.")
             return CommandResult(True, result)

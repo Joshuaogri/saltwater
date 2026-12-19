@@ -1,10 +1,11 @@
 """Trusted BP14 case-scoped hidden-truth read adapter.
 
-The only SQL surface used here is sw_crime.reveal_case_truth(player_id, case_id).
-That owner-controlled SECURITY DEFINER function must verify the case-to-occurrence
-link, append a metadata-only BP14 reveal event, use a fixed search_path, and be
-executable only by the trusted sw_game_command role. No runtime role receives
-direct SELECT on sw_crime.hidden_truth.
+The only SQL surface used here is sw_crime.reveal_case_truth(session_id, player_id, case_id).
+That owner-controlled SECURITY DEFINER function must verify the active BP42 session,
+the exact player principal and reveal grant, the case-to-occurrence link, and append
+a metadata-only BP14 reveal event. It must use a fixed search_path and be executable
+only by the trusted sw_game_command role. No runtime role receives direct SELECT
+on sw_crime.hidden_truth.
 
 The function is intentionally not part of the current production schema yet.
 Until the BP03/BP12/BP14/BP15/BP42 owner migrations install it, calls fail closed.
@@ -25,7 +26,7 @@ class PostgresCaseHiddenTruthRevealer:
     _SQL = """
         SELECT occurrence_id, perpetrator_person_id, victim_person_id,
                motive, method_pattern_code, chronology, solution_fixed_tick
-        FROM sw_crime.reveal_case_truth(%s, %s)
+        FROM sw_crime.reveal_case_truth(%s, %s, %s)
         ORDER BY occurrence_id
     """
 
@@ -88,13 +89,16 @@ class PostgresCaseHiddenTruthRevealer:
         lines.append(f"Solution fixed at tick: {fixed_tick}")
         return "\n".join(lines)
 
-    def __call__(self, player_id: str, case_id: str) -> str:
+    def __call__(self, player_id: str, case_id: str, session_id) -> str:
+        from uuid import UUID
         player_id = self._required_text(player_id, "player_id", 128)
         case_id = self._required_text(case_id, "case_id", 128)
+        if not isinstance(session_id, UUID):
+            raise ValueError("session_id must be the verified BP42 session UUID")
         try:
             with self._connect() as conn:
                 with conn.cursor() as cursor:
-                    cursor.execute(self._SQL, (player_id, case_id))
+                    cursor.execute(self._SQL, (session_id, player_id, case_id))
                     rows = cursor.fetchall()
             if not rows:
                 return ""
