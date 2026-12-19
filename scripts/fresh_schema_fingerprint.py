@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Deterministic, explicit-manifest PostgreSQL schema fingerprint for Saltwater."""
+"""Deterministic explicit-manifest PostgreSQL fingerprint, usable inside a migration transaction."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
 import os
-import re
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,13 +15,6 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = ROOT / "db/schema-manifests/0001.json"
-HEADER_LINES = (
-    re.compile(r"^-- Dumped from database version:.*$"),
-    re.compile(r"^-- Dumped by pg_dump version:.*$"),
-    re.compile(r"^-- Started on .*?$"),
-    re.compile(r"^-- Completed on .*?$"),
-    re.compile(r"^\\(un)?restrict\s+.*$"),
-)
 
 
 class FingerprintError(RuntimeError):
@@ -57,195 +48,341 @@ def sha256_json(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
-def normalize_pg_dump(output: bytes | str) -> str:
-    if isinstance(output, bytes):
-        output = output.decode("utf-8")
-    kept = []
-    for line in output.replace("\r\n", "\n").replace("\r", "\n").splitlines():
-        if any(pattern.match(line) for pattern in HEADER_LINES):
-            continue
-        kept.append(line.rstrip())
-    return "\n".join(kept).strip() + "\n"
+def _rows(conn, sql: str, params: tuple = ()) -> list[list[Any]]:
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return [list(row) for row in cur.fetchall()]
 
 
-def collect_metadata(conn, manifest: dict[str, Any]) -> dict[str, Any]:
+def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
     schemas = manifest["schemas"]
     roles = sorted(manifest["roles"])
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT n.nspname
-            FROM pg_namespace n
-            WHERE n.nspname NOT LIKE 'pg_%'
-              AND n.nspname <> 'information_schema'
-              AND n.nspname <> 'public'
-            ORDER BY n.nspname
-        """)
-        actual_schemas = [row[0] for row in cur.fetchall()]
-        if actual_schemas != schemas:
-            raise FingerprintError(
-                f"Schema manifest mismatch: expected {schemas!r}, found {actual_schemas!r}"
-            )
 
-        cur.execute("""
-            SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
-                   rolinherit,rolreplication,rolbypassrls
-            FROM pg_roles
-            WHERE rolname LIKE 'sw_%'
-            ORDER BY rolname
+    actual_schemas = [
+        row[0] for row in _rows(conn, """
+            SELECT nspname
+            FROM pg_namespace
+            WHERE nspname NOT LIKE 'pg_%'
+              AND nspname <> 'information_schema'
+            ORDER BY nspname
         """)
-        actual_roles = cur.fetchall()
-        expected_roles = sorted(roles)
-        if [row[0] for row in actual_roles] != expected_roles:
-            raise FingerprintError(
-                f"Role manifest mismatch: expected {expected_roles!r}, "
-                f"found {[row[0] for row in actual_roles]!r}"
-            )
-        role_rows = [
-            {
-                "name": row[0], "login": row[1], "superuser": row[2],
-                "createdb": row[3], "createrole": row[4], "inherit": row[5],
-                "replication": row[6], "bypassrls": row[7],
-            }
-            for row in actual_roles
-        ]
-        for row in role_rows:
-            expected = manifest["roles"][row["name"]]
-            for key, value in expected.items():
-                if row.get(key) != value:
-                    raise FingerprintError(
-                        f"Role attribute mismatch for {row['name']}.{key}: "
-                        f"expected {value!r}, found {row.get(key)!r}"
-                    )
-
-        cur.execute("""
-            SELECT granted.rolname,member.rolname,
-                   am.admin_option,am.inherit_option,am.set_option
-            FROM pg_auth_members am
-            JOIN pg_roles granted ON granted.oid=am.roleid
-            JOIN pg_roles member ON member.oid=am.member
-            WHERE granted.rolname LIKE 'sw_%'
-              AND member.rolname LIKE 'sw_%'
-            ORDER BY granted.rolname,member.rolname
-        """)
-        actual_memberships = [
-            {
-                "granted_role": row[0], "member": row[1],
-                "admin_option": row[2], "inherit_option": row[3],
-                "set_option": row[4],
-            }
-            for row in cur.fetchall()
-        ]
-        expected_memberships = sorted(
-            manifest["role_memberships"],
-            key=lambda x: (x["granted_role"], x["member"]),
+    ]
+    if actual_schemas != schemas:
+        raise FingerprintError(
+            f"Schema manifest mismatch: expected {schemas!r}, found {actual_schemas!r}"
         )
-        if actual_memberships != expected_memberships:
-            raise FingerprintError(
-                f"Role membership mismatch: expected {expected_memberships!r}, "
-                f"found {actual_memberships!r}"
-            )
 
-        cur.execute("""
-            SELECT e.extname,e.extversion,n.nspname,pg_get_userbyid(e.extowner)
-            FROM pg_extension e
-            JOIN pg_namespace n ON n.oid=e.extnamespace
-            ORDER BY e.extname
-        """)
-        actual_extensions = [row[0] for row in cur.fetchall()]
-        if actual_extensions != manifest["extensions"]:
-            raise FingerprintError(
-                f"Extension manifest mismatch: expected {manifest['extensions']!r}, "
-                f"found {actual_extensions!r}"
-            )
-        # Re-query after validating names so version/schema/owner are fingerprinted.
-        cur.execute("""
-            SELECT e.extname,e.extversion,n.nspname,pg_get_userbyid(e.extowner)
-            FROM pg_extension e
-            JOIN pg_namespace n ON n.oid=e.extnamespace
-            ORDER BY e.extname
-        """)
-        extensions = [list(row) for row in cur.fetchall()]
+    actual_roles = _rows(conn, """
+        SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+               rolinherit,rolreplication,rolbypassrls
+        FROM pg_roles
+        WHERE rolname LIKE 'sw_%'
+        ORDER BY rolname
+    """)
+    if [row[0] for row in actual_roles] != roles:
+        raise FingerprintError(
+            f"Role manifest mismatch: expected {roles!r}, "
+            f"found {[row[0] for row in actual_roles]!r}"
+        )
+    role_rows = []
+    for row in actual_roles:
+        current = {
+            "name": row[0], "login": row[1], "superuser": row[2],
+            "createdb": row[3], "createrole": row[4], "inherit": row[5],
+            "replication": row[6], "bypassrls": row[7],
+        }
+        expected = manifest["roles"][row[0]]
+        for key, value in expected.items():
+            if current.get(key) != value:
+                raise FingerprintError(
+                    f"Role attribute mismatch for {row[0]}.{key}: "
+                    f"expected {value!r}, found {current.get(key)!r}"
+                )
+        role_rows.append(current)
 
-        cur.execute("""
+    role_memberships = _rows(conn, """
+        SELECT granted.rolname,member.rolname,
+               am.admin_option,am.inherit_option,am.set_option
+        FROM pg_auth_members am
+        JOIN pg_roles granted ON granted.oid=am.roleid
+        JOIN pg_roles member ON member.oid=am.member
+        WHERE granted.rolname LIKE 'sw_%'
+          AND member.rolname LIKE 'sw_%'
+        ORDER BY granted.rolname,member.rolname
+    """)
+    actual_memberships = [
+        {
+            "granted_role": row[0], "member": row[1],
+            "admin_option": row[2], "inherit_option": row[3],
+            "set_option": row[4],
+        }
+        for row in role_memberships
+    ]
+    expected_memberships = sorted(
+        manifest["role_memberships"],
+        key=lambda x: (x["granted_role"], x["member"]),
+    )
+    if actual_memberships != expected_memberships:
+        raise FingerprintError(
+            f"Role membership mismatch: expected {expected_memberships!r}, "
+            f"found {actual_memberships!r}"
+        )
+
+    extensions = _rows(conn, """
+        SELECT e.extname,e.extversion,n.nspname,pg_get_userbyid(e.extowner),
+               COALESCE(e.extconfig::text,''),COALESCE(e.extcondition::text,'')
+        FROM pg_extension e
+        JOIN pg_namespace n ON n.oid=e.extnamespace
+        ORDER BY e.extname
+    """)
+    actual_extensions = [row[0] for row in extensions]
+    if actual_extensions != manifest["extensions"]:
+        raise FingerprintError(
+            f"Extension manifest mismatch: expected {manifest['extensions']!r}, "
+            f"found {actual_extensions!r}"
+        )
+
+    catalogue = {
+        "database": _rows(conn, """
+            SELECT d.datname,pg_get_userbyid(d.datdba),d.encoding,
+                   d.datcollate,d.datctype,d.datlocprovider,d.daticulocale,
+                   d.datcollversion,COALESCE(d.datacl::text,'')
+            FROM pg_database d WHERE d.datname=current_database()
+        """),
+        "schemas": _rows(conn, """
+            SELECT n.nspname,pg_get_userbyid(n.nspowner),COALESCE(n.nspacl::text,'')
+            FROM pg_namespace n WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname
+        """, (schemas,)),
+        "relations": _rows(conn, """
+            SELECT n.nspname,c.relname,c.relkind,c.relpersistence,
+                   pg_get_userbyid(c.relowner),COALESCE(c.relacl::text,''),
+                   COALESCE(c.reloptions::text,''),c.relrowsecurity,
+                   c.relforcerowsecurity,c.relispartition,
+                   COALESCE(pg_get_partkeydef(c.oid),''),
+                   COALESCE(pg_get_viewdef(c.oid,true),'')
+            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname=ANY(%s) AND c.relkind IN ('r','p','v','m','S','f')
+            ORDER BY n.nspname,c.relname
+        """, (schemas,)),
+        "columns": _rows(conn, """
+            SELECT n.nspname,c.relname,a.attnum,a.attname,
+                   pg_catalog.format_type(a.atttypid,a.atttypmod),
+                   a.attnotnull,COALESCE(pg_get_expr(d.adbin,d.adrelid),''),
+                   a.attidentity,a.attgenerated,a.attstorage,a.attcompression,
+                   COALESCE(coll.collname,'')
+            FROM pg_attribute a
+            JOIN pg_class c ON c.oid=a.attrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+            LEFT JOIN pg_collation coll ON coll.oid=a.attcollation
+            WHERE n.nspname=ANY(%s) AND a.attnum>0 AND NOT a.attisdropped
+            ORDER BY n.nspname,c.relname,a.attnum
+        """, (schemas,)),
+        "constraints": _rows(conn, """
+            SELECT n.nspname,c.relname,con.conname,con.contype,
+                   con.convalidated,con.condeferrable,con.condeferred,
+                   con.confupdtype,con.confdeltype,con.conindid::regclass::text,
+                   pg_get_constraintdef(con.oid,true)
+            FROM pg_constraint con
+            JOIN pg_class c ON c.oid=con.conrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.relname,con.conname
+        """, (schemas,)),
+        "indexes": _rows(conn, """
+            SELECT n.nspname,t.relname,i.relname,am.amname,
+                   x.indisunique,x.indisprimary,x.indisvalid,x.indisready,
+                   x.indnullsnotdistinct,COALESCE(i.reloptions::text,''),
+                   pg_get_indexdef(i.oid)
+            FROM pg_index x
+            JOIN pg_class t ON t.oid=x.indrelid
+            JOIN pg_class i ON i.oid=x.indexrelid
+            JOIN pg_namespace n ON n.oid=t.relnamespace
+            JOIN pg_am am ON am.oid=i.relam
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,t.relname,i.relname
+        """, (schemas,)),
+        "sequences": _rows(conn, """
+            SELECT n.nspname,c.relname,s.seqtypid::regtype::text,
+                   s.seqstart,s.seqincrement,s.seqmax,s.seqmin,s.seqcache,s.seqcycle,
+                   COALESCE(dep.refobjid::regclass::text,''),
+                   COALESCE(dep.refobjsubid,0)
+            FROM pg_sequence s
+            JOIN pg_class c ON c.oid=s.seqrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            LEFT JOIN pg_depend dep
+              ON dep.classid='pg_class'::regclass AND dep.objid=c.oid
+             AND dep.refclassid='pg_class'::regclass AND dep.deptype IN ('a','i')
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.relname
+        """, (schemas,)),
+        "types": _rows(conn, """
+            SELECT n.nspname,t.typname,t.typtype,t.typcategory,t.typisdefined,
+                   t.typlen,t.typbyval,t.typnotnull,COALESCE(t.typdefault,''),
+                   pg_get_userbyid(t.typowner),COALESCE(t.typacl::text,''),
+                   COALESCE(t.typcollation::regcollation::text,''),
+                   COALESCE(t.typbasetype::regtype::text,''),
+                   COALESCE(t.typelem::regtype::text,''),
+                   COALESCE(t.typrelid::regclass::text,'')
+            FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,t.typname
+        """, (schemas,)),
+        "enum_labels": _rows(conn, """
+            SELECT n.nspname,t.typname,e.enumsortorder,e.enumlabel
+            FROM pg_enum e
+            JOIN pg_type t ON t.oid=e.enumtypid
+            JOIN pg_namespace n ON n.oid=t.typnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,t.typname,e.enumsortorder
+        """, (schemas,)),
+        "routines": _rows(conn, """
+            SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
+                   p.prokind,p.prorettype::regtype::text,l.lanname,
+                   p.provolatile,p.proisstrict,p.prosecdef,p.proleakproof,
+                   p.proconfig,pg_get_userbyid(p.proowner),COALESCE(p.proacl::text,''),
+                   pg_get_functiondef(p.oid)
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid=p.pronamespace
+            JOIN pg_language l ON l.oid=p.prolang
+            WHERE n.nspname=ANY(%s) AND p.prokind IN ('f','p','a','w')
+            ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
+        """, (schemas,)),
+        "triggers": _rows(conn, """
+            SELECT n.nspname,c.relname,t.tgname,t.tgenabled,
+                   pg_get_triggerdef(t.oid,true)
+            FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname=ANY(%s) AND NOT t.tgisinternal
+            ORDER BY n.nspname,c.relname,t.tgname
+        """, (schemas,)),
+        "policies": _rows(conn, """
+            SELECT schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
+            FROM pg_policies WHERE schemaname=ANY(%s)
+            ORDER BY schemaname,tablename,policyname
+        """, (schemas,)),
+        "rules": _rows(conn, """
+            SELECT n.nspname,c.relname,r.rulename,pg_get_ruledef(r.oid,true)
+            FROM pg_rewrite r
+            JOIN pg_class c ON c.oid=r.ev_class
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname=ANY(%s) AND r.rulename <> '_RETURN'
+            ORDER BY n.nspname,c.relname,r.rulename
+        """, (schemas,)),
+        "collations": _rows(conn, """
+            SELECT n.nspname,c.collname,c.collprovider,c.collisdeterministic,
+                   c.collencoding,c.collcollate,c.collctype,c.colliculocale,
+                   c.collversion,pg_collation_actual_version(c.oid),
+                   pg_get_userbyid(c.collowner),COALESCE(c.collacl::text,'')
+            FROM pg_collation c
+            JOIN pg_namespace n ON n.oid=c.collnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.collname
+        """, (schemas,)),
+        "operator_classes": _rows(conn, """
+            SELECT n.nspname,o.opcname,am.amname,o.opcdefault,
+                   o.opcintype::regtype::text,pg_get_userbyid(o.opcowner),
+                   COALESCE(o.opcacl::text,'')
+            FROM pg_opclass o
+            JOIN pg_namespace n ON n.oid=o.opcnamespace
+            JOIN pg_am am ON am.oid=o.opcmethod
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,o.opcname
+        """, (schemas,)),
+        "operator_families": _rows(conn, """
+            SELECT n.nspname,f.opfname,am.amname,pg_get_userbyid(f.opfowner),
+                   COALESCE(f.opfacl::text,'')
+            FROM pg_opfamily f
+            JOIN pg_namespace n ON n.oid=f.opfnamespace
+            JOIN pg_am am ON am.oid=f.opfmethod
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,f.opfname
+        """, (schemas,)),
+        "operators": _rows(conn, """
+            SELECT n.nspname,o.oprname,o.oprkind,
+                   o.oprleft::regtype::text,o.oprright::regtype::text,
+                   o.oprresult::regtype::text,o.oprcode::regproc::text,
+                   o.oprcom::regoperator::text,o.oprnegate::regoperator::text,
+                   o.oprrest::regproc::text,o.oprjoin::regproc::text,
+                   o.oprcanmerge,o.oprcanhash,o.oprisstrict,o.oprretset,
+                   pg_get_userbyid(o.oprowner),COALESCE(o.opracl::text,'')
+            FROM pg_operator o
+            JOIN pg_namespace n ON n.oid=o.oprnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,o.oprname,o.oprleft,o.oprright
+        """, (schemas,)),
+        "text_search_configurations": _rows(conn, """
+            SELECT n.nspname,c.cfgname,pg_get_userbyid(c.cfgowner),
+                   c.cfgparser::regparser::text,COALESCE(c.cfgacl::text,'')
+            FROM pg_ts_config c
+            JOIN pg_namespace n ON n.oid=c.cfgnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,c.cfgname
+        """, (schemas,)),
+        "text_search_dictionaries": _rows(conn, """
+            SELECT n.nspname,d.dictname,pg_get_userbyid(d.dictowner),
+                   d.dicttemplate::regdictionary::text,d.dictinitoption,
+                   COALESCE(d.dictacl::text,'')
+            FROM pg_ts_dict d
+            JOIN pg_namespace n ON n.oid=d.dictnamespace
+            WHERE n.nspname=ANY(%s)
+            ORDER BY n.nspname,d.dictname
+        """, (schemas,)),
+        "default_privileges": _rows(conn, """
             SELECT pg_get_userbyid(d.defaclrole),n.nspname,d.defaclobjtype,
                    COALESCE(d.defaclacl::text,'')
             FROM pg_default_acl d
             LEFT JOIN pg_namespace n ON n.oid=d.defaclnamespace
-            WHERE d.defaclnamespace=0
-               OR n.nspname = ANY(%s)
+            WHERE d.defaclnamespace=0 OR n.nspname=ANY(%s)
             ORDER BY 1,2,3
-        """, (schemas,))
-        default_privileges = [list(row) for row in cur.fetchall()]
-
-        cur.execute("""
+        """, (schemas,)),
+        "database_role_settings": _rows(conn, """
             SELECT r.rolname,s.setconfig
             FROM pg_db_role_setting s
             LEFT JOIN pg_roles r ON r.oid=s.setrole
             WHERE s.setdatabase=(SELECT oid FROM pg_database WHERE datname=current_database())
               AND (s.setrole=0 OR r.rolname=ANY(%s))
             ORDER BY r.rolname NULLS FIRST
-        """, (roles,))
-        database_settings = [list(row) for row in cur.fetchall()]
-
-        cur.execute("""
+        """, (roles,)),
+        "publications": _rows(conn, """
             SELECT pubname,puballtables,pubinsert,pubupdate,pubdelete,pubtruncate,pubviaroot
             FROM pg_publication ORDER BY pubname
-        """)
-        publications = [list(row) for row in cur.fetchall()]
-
-        cur.execute("""
+        """),
+        "publication_schemas": _rows(conn, """
             SELECT p.pubname,n.nspname
             FROM pg_publication_namespace pn
             JOIN pg_publication p ON p.oid=pn.pnpubid
             JOIN pg_namespace n ON n.oid=pn.pnnspid
             ORDER BY p.pubname,n.nspname
-        """)
-        publication_schemas = [list(row) for row in cur.fetchall()]
-
-    return {
-        "schemas": actual_schemas,
-        "roles": role_rows,
-        "role_memberships": actual_memberships,
-        "extensions": extensions,
-        "default_privileges": default_privileges,
-        "database_settings": database_settings,
-        "publications": publications,
-        "publication_schemas": publication_schemas,
+        """),
+        "event_triggers": _rows(conn, """
+            SELECT evtname,evtevent,evtenabled,evttags,evtfoid::regproc::text
+            FROM pg_event_trigger ORDER BY evtname
+        """),
     }
+    catalogue["role_attributes"] = role_rows
+    catalogue["role_memberships"] = actual_memberships
+    catalogue["extensions"] = extensions
+    return catalogue
 
 
-def schema_dump(database_url: str, schemas: list[str], pg_dump: str = "pg_dump") -> str:
-    command = [pg_dump, "--schema-only", "--no-password", "--quote-all-identifiers"]
-    for schema in schemas:
-        command.extend(["--schema", schema])
-    command.append(database_url)
-    try:
-        completed = subprocess.run(
-            command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=120,
-        )
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise FingerprintError(f"pg_dump schema catalogue failed: {type(exc).__name__}") from exc
-    return normalize_pg_dump(completed.stdout)
-
-
-def fingerprint(conn, database_url: str, manifest: dict[str, Any], pg_dump: str = "pg_dump") -> tuple[str, dict]:
-    metadata = collect_metadata(conn, manifest)
-    # The public schema is part of the baseline too; Architecture V1 requires it to remain empty.
-    dump = schema_dump(database_url, ["public", *manifest["schemas"]], pg_dump=pg_dump)
+def fingerprint(conn, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    catalogue = collect_catalogue(conn, manifest)
     payload = {
         "manifest_version": manifest["manifest_version"],
-        "schemas": manifest["schemas"],
-        "roles_manifest": manifest["roles"],
-        "extensions_manifest": manifest["extensions"],
-        "catalogue": metadata,
-        "schema_dump": dump,
+        "manifest": manifest,
+        "catalogue": catalogue,
     }
     return sha256_json(payload), {
-        "schema_count": len(metadata["schemas"]),
-        "role_count": len(metadata["roles"]),
-        "extension_count": len(metadata["extensions"]),
-        "schema_dump_bytes": len(dump.encode("utf-8")),
+        "schema_count": len(catalogue["schemas"]),
+        "relation_count": len(catalogue["relations"]),
+        "column_count": len(catalogue["columns"]),
+        "routine_count": len(catalogue["routines"]),
+        "role_count": len(catalogue["role_attributes"]),
+        "extension_count": len(catalogue["extensions"]),
+        "catalogue_groups": len(catalogue),
     }
 
 
@@ -253,7 +390,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--pg-dump", default="pg_dump")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL is required")
@@ -262,7 +398,7 @@ def main() -> int:
         with psycopg.connect(args.database_url, autocommit=True) as conn:
             with conn.cursor() as cur:
                 cur.execute("SET default_transaction_read_only=on")
-            digest, components = fingerprint(conn, args.database_url, manifest, args.pg_dump)
+            digest, components = fingerprint(conn, manifest)
         print(json.dumps({"sha256": digest, "components": components}, indent=2, sort_keys=True))
         return 0
     except Exception as exc:
