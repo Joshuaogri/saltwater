@@ -16,11 +16,15 @@ on:
       - "db/migrations/0007_bp20_surveillance_record_contract.sql"
       - "db/migrations/0008_bp35_runtime_event_foundation.sql"
       - "db/migrations/0009_bp03_person_population_foundation.sql"
+      - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
       - "db/schema-manifests/0005.json"
       - "db/schema-manifests/0006.json"
       - "db/schema-manifests/0007.json"
       - "db/schema-manifests/0008.json"
       - "db/schema-manifests/0009.json"
+      - "db/schema-manifests/0010.json"
+      - "tests/pkg001/test_bp03_residence_unit_reference_postgres.py"
+      - "runtime/bp03_resident_importer.py"
       - "tests/pkg001/test_runtime_kernel_postgres.py"
       - "tests/pkg001/test_bp03_person_population_postgres.py"
       - "runtime/kernel.py"
@@ -73,8 +77,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0009_bp03_person_population_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
       - name: Test durable BP38 create, correction, idempotency, ownership, outbox and BP19/BP20 reuse
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
         run: |
-          python -m unittest tests.pkg001.test_bp03_person_population_postgres tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests tests.pkg001.test_runtime_kernel_postgres -v
+          python -m unittest tests.pkg001.test_bp03_person_population_postgres tests.pkg001.test_bp03_residence_unit_reference_postgres tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests tests.pkg001.test_runtime_kernel_postgres -v
