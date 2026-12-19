@@ -77,4 +77,4 @@ jobs:
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
         run: |
-          python -m unittest tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests tests.pkg001.test_runtime_kernel_postgres tests.pkg001.test_bp03_person_population_postgres -v
+          python -m unittest tests.pkg001.test_bp03_person_population_postgres tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests tests.pkg001.test_runtime_kernel_postgres -v
