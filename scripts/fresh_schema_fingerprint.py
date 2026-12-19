@@ -550,7 +550,7 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     ]
     catalogue["columns"] = [
         row for row in catalogue["columns"]
-        if not (row[0] == "sw_geo" and row[1] in tables)
+        if not (row[0] == "sw_geo" and (row[1] in tables or row[1] in index_names))
     ]
     catalogue["constraints"] = [
         row for row in catalogue["constraints"]
