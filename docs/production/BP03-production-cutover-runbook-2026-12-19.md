@@ -350,3 +350,14 @@ A read-only catalog pass on the populated `saltwater-game-runtime` branch (`br-s
 **Limit of conclusion:** this is a definition-and-invariant review, not migration provenance or a full byte-for-byte semantic equivalence proof. The migration ledger still does not record 0049, 0052 or 0053 as applied on this branch. The live catalog therefore supports “expected objects and key invariants present; provenance unresolved,” not “migrations verified applied.” It does not clear the previously recorded direct-DML privilege-governance blocker or the incomplete migration-baseline reconciliation.
 
 All checks were read-only. No production DDL, DML, grants, migration ledger, workflow, deployment or secret values were changed or accessed.
+
+
+### BP03 0054/0055 acceptance evidence boundary
+
+The repository's existing BP03 Individual Simulation Acceptance workflow does **not** exercise production migrations 0054/0055. Its workflow installs proposal SQL files `db/proposals/0038_bp03_person_knowledge_boundary.sql` and `db/proposals/0039_bp03_person_attribute_claims.sql`, then runs the corresponding acceptance fixtures. The workflow's push paths also track those proposal files and fixtures, not `db/migrations/0054_bp03_person_knowledge_boundaries.sql` or `db/migrations/0055_bp03_person_attribute_claims.sql`.
+
+This distinction matters because production migration 0055 deliberately has a narrower `attribute_code` CHECK list (preferred name, language, nationality descriptor, birth date/place, age range, occupation, education, skill, routine preference and residency descriptor) than proposal 0039. Proposal 0039 and its acceptance fixture additionally cover protected `health_event_ref`, `care_access_ref` and BP30-authorised `civil_registration_ref` references. Those historical proposal acceptance results cannot be cited as direct acceptance of the narrower production migration 0055. The production migration's narrower catalogue may be intentional domain-boundary hardening; do not widen it merely to make the old proposal fixture pass.
+
+**Disposition:** production 0054 and 0055 currently lack a verified, matching acceptance run in the checked-in workflow set. The older proposal acceptance evidence remains valid for the proposal implementation only. To close this gap, add production-migration-specific disposable PostgreSQL acceptance coverage using a fixture that has the exact 0049–0053 production prerequisite schema, then run it without connecting to Neon production. The previously selected Neon rehearsal branch is not suitable because it has the newer `sw_bp03` schema family rather than the required `sw_people` prerequisites.
+
+No workflow was triggered, no Neon branch was created, and no database was changed in this review.
