@@ -1,7 +1,11 @@
 name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
-# Manual-only while the fresh baseline is under active design; run once after source freeze.
+# Temporary one-shot push trigger for the disposable acceptance run; remove after it completes.
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fresh-db-bootstrap-disposable.yml"
   workflow_dispatch:
 
 permissions:
