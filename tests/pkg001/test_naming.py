@@ -40,9 +40,9 @@ class NamingRegistryTests(unittest.TestCase):
             self.registry.reserve("business", "b1", "FOUNDRY Rd")
 
     def test_near_duplicate_is_held_for_review(self):
-        self.registry.reserve("geography_road", "r1", "Ashbourne Road")
+        self.registry.reserve("geography_road", "r1", "Foundry Street")
         with self.assertRaises(NameReviewRequired):
-            self.registry.reserve("geography_road", "r2", "Ashburn Road")
+            self.registry.reserve("geography_road", "r2", "Foundry Streeet")
 
     def test_retired_name_cannot_be_reassigned(self):
         self.registry.reserve("business", "b1", "Harbour House")
