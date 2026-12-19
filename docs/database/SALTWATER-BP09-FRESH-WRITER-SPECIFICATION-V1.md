@@ -326,3 +326,73 @@ The BP09 action/principal/time contract is now substantially specified at the de
 6. Disposable acceptance must exercise every action family and the negative cases above.
 
 No BP30 grant, BP42 policy, runtime writer, migration, production database write or deployment is created by this design update.
+
+
+## 11. BP06 personnel and BP08 unit-eligibility interface reconciliation (2026-12-19)
+
+This section records a source-level interface audit of the current `main` tree. It distinguishes executable Python contracts from SQL names referenced by runtime code or historical dependency metadata. It does not restore missing proposal SQL or approve new DDL.
+
+### 11.1 BP06 — verified personnel eligibility interface
+
+**A concrete reusable BP06 verifier already exists:** `runtime/postgres_security.py` defines `PostgresPersonnelReferenceVerifier`.
+
+Observed contract:
+- Callable inputs are `person_id: int` and `personnel_ref: str`.
+- The personnel reference must parse as a canonical UUID string.
+- It queries `sw_police.personnel_service_current`.
+- It requires the same `person_id` and `personnel_id`, `service_status='active'`, `personnel_category='sworn_officer'` and `service_state='active'`.
+- Invalid identifiers return false; database errors propagate, so protected work fails closed.
+- The class documentation says the person ID must originate from the verified authentication session, not caller-supplied command text.
+
+A second existing contract, `PostgresOfficerSessionVerifier`, accepts an officer session only when the persisted session's active person has an active sworn-officer service row in the same `personnel_service_current` view. The underlying session verifier also binds the session's principal person to its active person; the officer principal cannot switch dossiers.
+
+**BP09 consequence:** reuse these existing BP06 verifiers for the human/officer session and personnel dossier check. Do not introduce a parallel BP09 personnel table, duplicate active-service logic, or accept a caller-selected person/personnel pair as trusted identity. A resource operation that is valid for civilian staff or a non-officer role needs a separately specified BP06 category/authority rule; the current verifier is explicitly sworn-officer-only.
+
+**Unavailable evidence:** the current tree's pinned BP07 dependency contract names `sw_police.personnel`, `sw_police.personnel_service_engagement` and `sw_police.personnel_service_current`, but points to historical `db/proposals/0024...` and `0211...` files that are absent from current `main`. The live production database was separately observed to have no user tables. Thus these names and the executable verifier establish the expected interface, not a presently installed production relation.
+
+### 11.2 BP08 — verified roster eligibility behaviour, but no reusable public membership adapter
+
+The current executable BP08 scheduler is `runtime/bp08_roster_scheduler.py`.
+
+Observed behaviour:
+- It obtains the acting command personnel and authority reference from `sw_police.unit_command_roles_at_tick(world_tick)`; it does not trust a command-supplied actor.
+- It reads shortfalls from `sw_police.roster_coverage_shortfalls_at_tick(world_tick)`.
+- Candidate selection joins `sw_police.roster_slot_npc_candidates_at_tick(world_tick)` to `sw_police.roster_slot_eligibility_at_tick(world_tick)` on shift, coverage slot and personnel ID.
+- It additionally requires an active BP06 personnel row (`sw_police.personnel.service_status='active'`) and an active NPC career episode (`career_episode.player_id IS NULL`, `career_status='active'`).
+- It checks overlapping assigned shifts and prior slot assignments before filling an existing vacancy.
+- It calls the existing controlled assignment writer `sw_police.assign_roster_slot_npc` and uses a deterministic source/idempotency reference for vacancy repair.
+- It never manufactures missing coverage slots or replaces an incumbent merely because an eligibility projection excludes occupied posts.
+
+The pinned BP07 dependency contract separately identifies `sw_police.unit_membership` and `sw_police.unit_roster_at_tick(uuid,text,bigint)` as BP08-owned interfaces. However, the current runtime tree exposes no standalone Python BP08 membership verifier/port. The roster scheduler's eligibility projections are the strongest surviving executable evidence, but they are internal roster-planning SQL interfaces, not a proven general-purpose BP09 custody/issue membership API.
+
+**BP09 consequence:** for a resource operation requiring current unit membership, use a BP08-owned authoritative check at the operation's trusted current tick. The exact callable interface and whether `unit_roster_at_tick` is the approved general reader remain unresolved. Do not directly query a guessed column layout in `unit_membership`, copy BP08 eligibility rules into BP09, or treat an active assignment as equivalent to membership.
+
+### 11.3 BP09 writer-family eligibility matrix
+
+| BP09 operation family | BP06 check | BP08 check | Current readiness |
+|---|---|---|---|
+| Asset issue to an officer | Verified active sworn officer/session and dossier binding | Verify current membership in the receiving unit if the issue is unit-scoped | BP06 adapter exists; BP08 reusable membership adapter not evidenced |
+| Asset return / custody recovery | Verify the returning actor/session where the return is actor-attributed; do not require current active service for an independently verified return/receipt unless BP09 policy says otherwise | Validate receiving custodian/unit only when custody is assigned to a unit | Conditional; returner and receiving-custodian policy must be explicit |
+| Asset movement / diversion | Verify the responsible officer/service actor when human-attributed | Validate source and destination unit authority/membership where a unit is the custodian | BP06 reusable; BP08 general check unresolved |
+| Reservation | Verify requester/holder only when BP09 policy restricts reservation to serving personnel | Validate unit scope when the reservation is unit-bound | Not a universal membership requirement; exact reservation policy remains open |
+| Inspection, defect, maintenance, calibration | Verify the actor's current role/qualification under the relevant owner; BP06 sworn status alone is insufficient proof of technical qualification | Unit membership only if the work order or assigned asset is unit-restricted | Requires BP32 qualification interface where applicable; do not infer skill from rank |
+| Receipt, stock, recall, model policy, sanitisation, disposal | Verify an attributable actor and applicable BP30 authority; do not impose officer-only identity on system/vendor-originated facts without a BP09 requirement | Usually no unit membership unless the target record is unit-scoped | Operation-specific; no blanket officer gate |
+| External loan | Verify the police custodian/approver; external borrower is not a police officer principal | Validate police unit custodian where assigned | BP08 adapter unresolved for unit custody |
+
+### 11.4 Fresh writer contract decisions
+
+1. BP06 officer identity validation shall call the existing session/personnel verifiers; the BP09 writer shall not accept a caller-provided identity as authoritative.
+2. BP06's active sworn-officer verifier is not a universal actor eligibility rule for every BP09 writer. System, service, NPC-mediated, civilian and external-party records require distinct, owner-approved actor pathways.
+3. BP08 membership shall be checked only for operations whose target/custodian is unit-scoped. BP08 membership, roster assignment, command authority and shift eligibility remain distinct concepts.
+4. The check must be evaluated against the same trusted BP37 current tick used for the resource mutation and BP30 decision. A caller-provided tick cannot select historical membership.
+5. The BP09 transaction must fail closed if the BP08 owner interface is unavailable or cannot establish the required membership/custodian relationship.
+6. Do not create a BP09-owned mirror of personnel or unit membership. Persist only the BP09 event's owner references and the result/provenance required by its approved audit contract.
+
+### 11.5 Remaining blockers before writer DDL
+
+- BP08 must designate or expose the supported membership/custodian reader contract, including input types, output fields, effective-tick semantics and treatment of temporary attachments.
+- BP09 must decide which asset/stock/facility operations are personally attributed, unit-custodied, service-originated or external-party-originated; officer-only checks must not be applied indiscriminately.
+- BP32 qualification verification is still required for maintenance/calibration tasks where the BP09 rule demands certified competence.
+- The old SQL definitions remain absent, and the live production database has no installed application schema. No exact physical function signature, lock order, RLS policy or transaction implementation is inferred here.
+
+**Disposition:** BP06 has a reusable executable personnel verifier. BP08 has executable roster eligibility and assignment behaviour, but no proven reusable BP09 membership/custodian adapter. The BP09 writer specification is therefore improved but remains **not migration-ready**. No production database write, migration, import, deployment or workflow run was performed.
