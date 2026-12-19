@@ -71,10 +71,10 @@ jobs:
           DO $acceptance$
           BEGIN
             IF (SELECT count(*) FROM sw_core.schema_migration) <> 2 THEN
-              RAISE EXCEPTION 'expected exactly one fresh migration ledger row';
+              RAISE EXCEPTION 'expected exactly two fresh migration ledger rows';
             END IF;
             IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 2 THEN
-              RAISE EXCEPTION 'expected exactly one successful migration operation record';
+              RAISE EXCEPTION 'expected exactly two successful migration operation records';
             END IF;
             IF has_schema_privilege('sw_game_command','sw_core','USAGE')
                OR has_schema_privilege('sw_game_readonly','sw_core','USAGE') THEN
