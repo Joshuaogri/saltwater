@@ -57,7 +57,7 @@ The COM traceability register contains all 120 scenarios, named runtime modules,
 
 ## 3. Runtime SQL evidence already located for BP09
 
-The current resource adapter references `sw_police` objects. The broad resource lifecycle acceptance SQL contains 60+ qualified resource objects in the same schema. This confirms BP09 physical compatibility currently shares the `sw_police` namespace, while BP09 remains the logical owner of resource records. Do not create a second `sw_resource` store or move the existing objects without an explicit compatibility design.
+The current resource adapter references `sw_police` objects. The broad resource lifecycle acceptance SQL contains 63 unique qualified resource object references in the same schema. This confirms BP09 physical compatibility currently shares the `sw_police` namespace, while BP09 remains the logical owner of resource records. Do not create a second `sw_resource` store or move the existing objects without an explicit compatibility design.
 
 The resource service is a read/authorization adapter. The SQL lifecycle acceptance is broader than the service's five read references; both sides must be reconciled at the object/column/function level before Architecture v2 DDL is specified.
 
