@@ -115,8 +115,7 @@ class PlayerCommandInterface:
         self.dispatch_console = dispatch_console
         self.npc_dispatch_console = npc_dispatch_console
         self.hidden_truth_revealer = hidden_truth_revealer
-        self._selected_case_id: str | None = None
-        self.chief_renewal = chief_renewal
+remove obsolete instance selection        self.chief_renewal = chief_renewal
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
@@ -218,6 +217,10 @@ class PlayerCommandInterface:
     def selected_case_id(self) -> str | None:
         """Current case selection for this authenticated player session."""
         return self.case_selection_store.get_selected(self.case_selection_key)
+
+    def clear_selected_case(self) -> None:
+        """Clear session UI context before any new case selection attempt."""
+        self.case_selection_store.clear(self.case_selection_key)
 
     def bind_bp42_authorizer(
         self, authorize: Callable[[str, str, str], bool]
@@ -640,7 +643,7 @@ class PlayerCommandInterface:
             if action == "show":
                 # A failed or denied new selection must never leave an older case
                 # eligible for a subsequent standalone bingo command.
-                self.case_selection_store.clear(self.case_selection_key)
+                self.clear_selected_case()
                 record = self.case_port.get_case(arguments[1])
                 if record is None:
                     return CommandResult(True, "Case not found.")

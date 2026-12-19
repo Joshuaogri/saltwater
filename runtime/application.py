@@ -12,6 +12,7 @@ from uuid import UUID
 
 from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
 from runtime.player_interface import CommandResult, PlayerCommandInterface, PlayerProfile
+from runtime.bp14_case_hidden_truth_revealer import PostgresCaseHiddenTruthRevealer
 from runtime.recruitment import PostgresRecruitmentService
 from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.player_activation import PostgresPlayerActivationService
@@ -327,6 +328,14 @@ class AuthorizedPlayerCommandGateway:
             "purpose": "player_requested_reveal" if reveal else self.purpose,
             "expected_principal_id": self.principal_id,
         }
+        if not reveal and command.token == "case" and command.arguments and command.arguments[0] == "show":
+            clear_selection = getattr(self.commands, "clear_selected_case", None)
+            if callable(clear_selection):
+                try:
+                    clear_selection()
+                except Exception:
+                    return CommandResult(False, "Case selection is unavailable.")
+
         if reveal:
             try:
                 selected_case_id = getattr(self.commands, "selected_case_id", None)
@@ -543,6 +552,8 @@ def create_postgres_player_application(
         raise ValueError("case_selection_key must be non-empty text")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
+    if hidden_truth_revealer is None:
+        hidden_truth_revealer = PostgresCaseHiddenTruthRevealer(connect)
     if npc_interview_responder is not None and not callable(npc_interview_responder):
         raise TypeError("npc_interview_responder must be a trusted callable")
     if npc_source_authorizer is not None and not callable(npc_source_authorizer):

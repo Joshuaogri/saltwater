@@ -9,12 +9,20 @@ on:
       - 'runtime/bp01_foundations.py'
       - 'runtime/security.py'
       - 'runtime/application.py'
+      - 'runtime/player_interface.py'
+      - 'runtime/player_command_runtime.py'
+      - 'runtime/player_case_selection.py'
+      - 'runtime/bp14_case_hidden_truth_revealer.py'
       - 'runtime/simulation_director.py'
       - 'runtime/scheduling.py'
       - 'runtime/npc_dispatch*.py'
       - 'runtime/npc_deployment_progression_scheduler.py'
       - 'tests/pkg001/test_bp01_foundations.py'
       - 'tests/pkg001/test_authorization.py'
+      - 'tests/pkg001/test_player_interface.py'
+      - 'tests/pkg001/test_player_application.py'
+      - 'tests/pkg001/test_player_command_runtime.py'
+      - 'tests/pkg001/test_bp14_case_hidden_truth_revealer.py'
       - 'tests/pkg001/test_hidden_truth_firewall.py'
       - 'tests/pkg001/test_simulation_director.py'
       - 'tests/pkg001/test_npc_dispatch*.py'
@@ -67,6 +75,8 @@ jobs:
         run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch.py" -v
       - name: Test persistence checkpoint and recovery contracts
         run: python -m unittest discover -s tests/pkg001 -p "test_recovery.py" -v
+      - name: Test case-scoped PostgreSQL hidden-truth reveal adapter
+        run: python -m unittest tests.pkg001.test_bp14_case_hidden_truth_revealer -v
       - name: Test hidden-truth firewall across ordinary information surfaces
         run: python -m unittest discover -s tests/pkg001 -p "test_hidden_truth_firewall.py" -v
       - name: Test shared Simulation Director lifecycle and player-presence boundary

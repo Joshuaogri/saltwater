@@ -14,6 +14,7 @@ from runtime.application import (
     PostgresDispatcherApplication,
 )
 from runtime.player_interface import CommandResult, PlayerProfile
+from runtime.bp14_case_hidden_truth_revealer import PostgresCaseHiddenTruthRevealer
 from runtime.security import AuthorizationService, PrincipalKind
 from runtime.temporal import PostgresRuntimeTemporalClock
 from runtime.bp07_service_year import PostgresServiceYearReader
@@ -620,10 +621,27 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, event_authorizer=object()
             )
 
+    def test_factory_composes_case_scoped_postgres_revealer_by_default(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        source_authorizer = lambda npc_ref, source_ref, tick: True
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel"), patch(
+            "runtime.application.PlayerCommandInterface"
+        ) as commands_type, patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ):
+            create_postgres_player_application(
+                connect, profile, npc_source_authorizer=source_authorizer
+            )
+        provider = commands_type.call_args.kwargs["hidden_truth_revealer"]
+        self.assertIsInstance(provider, PostgresCaseHiddenTruthRevealer)
+
     def test_factory_can_inject_trusted_hidden_truth_revealer(self):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
-        revealer = lambda player_id: "Truth for " + player_id
+        revealer = lambda player_id, case_id: "Truth for " + player_id + " / " + case_id
         source_authorizer = lambda npc_ref, source_ref, tick: True
         with patch("runtime.application.PostgresRuntimeStore"), patch(
             "runtime.application.PostgresRecruitmentService"
@@ -1176,6 +1194,22 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             expected_principal_kind=PrincipalKind.PLAYER,
         )
         commands.execute.assert_called_once_with("bingo")
+
+    def test_gateway_clears_old_case_selection_before_a_new_case_read(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.selected_case_id = "CASE-OLD"
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(allowed=False, principal_id=principal_id)
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(), activation=object(), commands=commands
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+        result = gateway.execute("opaque-token", "case show CASE-NEW")
+        self.assertFalse(result.ok)
+        commands.clear_selected_case.assert_called_once_with()
+        commands.execute.assert_not_called()
 
     def test_gateway_bingo_requires_selected_case_before_authorization(self):
         commands = Mock()
