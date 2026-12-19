@@ -1,15 +1,23 @@
-"""Current BP02 migration-source retirement contract after the fresh-schema reset."""
+"""Regression tests for the restored BP02-owned migration stream."""
 import unittest
 from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migration_plan
 
-class BP02RetiredDomainMigrationTests(unittest.TestCase):
-    def test_legacy_domain_migration_stream_is_absent_and_runner_fails_closed(self):
-        self.assertEqual(MIGRATIONS, [])
-        self.assertIsNone(MIGRATION)
-        with self.assertRaisesRegex(RuntimeError, "No BP02 domain migrations"):
-            migration_plan()
-        with self.assertRaisesRegex(RuntimeError, "No BP02 domain migrations"):
-            migration_checksum()
+class BP02DomainMigrationTests(unittest.TestCase):
+    def test_bp02_migration_stream_is_contiguous_and_independent(self):
+        self.assertEqual(len(MIGRATIONS), 2)
+        self.assertEqual([p.name for p in MIGRATIONS], [
+            "0001_source_archive.sql",
+            "0002_operational_geography.sql",
+        ])
+        self.assertEqual(MIGRATION, MIGRATIONS[0])
+        plan = migration_plan()
+        self.assertEqual([row["version"] for row in plan], [1, 2])
+        self.assertEqual([row["migration_name"] for row in plan], [
+            "0001_source_archive", "0002_operational_geography"
+        ])
+        self.assertTrue(all(len(row["checksum_sha256"]) == 64 for row in plan))
+        self.assertEqual(migration_checksum(), plan[0]["checksum_sha256"])
+        self.assertTrue(all(row["path"].is_file() for row in plan))
 
 if __name__ == "__main__":
     unittest.main()
