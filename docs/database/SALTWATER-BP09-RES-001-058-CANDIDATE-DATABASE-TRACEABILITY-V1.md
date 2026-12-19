@@ -139,3 +139,13 @@ The run's consolidated lifecycle SQL is explicitly a schema-object gate. It veri
 
 No 58-row PASS count is claimed. BP09 remains COMPLETE at its already accepted §23G implementation boundary. This supplemental audit does not reopen or alter that completion decision.
 
+
+
+### 6.4 Job-log confirmation
+
+The raw log for job `147820379382` (run `48163029238`) was inspected. It shows:
+- `resource_readiness_acceptance.sql` returned the explicit success row at 2026-12-08 21:15:49 UTC.
+- `bp08_bp09_resource_readiness_degradation_acceptance.sql` completed `BEGIN / DO / ROLLBACK` and returned its explicit success row at 21:15:49 UTC.
+- `bp09_resource_lifecycle_acceptance.sql` emitted `NOTICE: BP09 consolidated lifecycle schema acceptance passed` at 21:15:49 UTC.
+
+This confirms those three assertions actually executed successfully against the run's disposable PostgreSQL service; the job summary alone was not used as the evidence.
