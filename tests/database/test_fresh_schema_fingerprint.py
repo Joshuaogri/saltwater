@@ -39,6 +39,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "roles": {},
             "role_memberships": [],
             "extensions": ["plpgsql"],
+            "pg_catalog_collations": ["und-x-icu"],
         }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
