@@ -1,17 +1,29 @@
-name: Saltwater production migration preflight — read only
+name: Saltwater Neon migration parity alarm — read only
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - ".github/workflows/neon-production-migration-preflight.yml"
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: saltwater-production-migration-preflight
+  group: saltwater-neon-migration-parity
   cancel-in-progress: false
 
 jobs:
-  preflight:
+  parity:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -24,17 +36,35 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install PostgreSQL driver
         run: python -m pip install 'psycopg[binary]>=3.2,<4'
 
-      - name: Verify exact Neon production target and preflight migrations 0001–0004
+      - name: Verify exact production target and enforce migration parity
+        id: parity
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
           set -euo pipefail
-          test -n "$DATABASE_URL"
-          test -n "$NEON_API_KEY"
-          python scripts/fresh_migrate.py --preflight --through-version 4
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+          # Default runner mode is read-only. It fails on a missing ledger,
+          # pending/out-of-order migrations, checksum/manifest drift or schema drift.
+          python scripts/fresh_migrate.py
+
+      - name: Publish parity result
+        if: always()
+        run: |
+          {
+            echo "## Saltwater production Neon migration parity"
+            echo
+            if [ "${{ steps.parity.outcome }}" = "success" ]; then
+              echo "- Result: PASS — GitHub migration files and production Neon ledger/schema agree."
+            else
+              echo "- Result: **ALARM** — production Neon could not be proven in parity with GitHub main."
+              echo "- Inspect this job's failing step for missing credentials, target mismatch, unapplied migrations, ordering errors, checksum drift or live schema drift."
+              echo "- This workflow is read-only; it never applies migrations."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
