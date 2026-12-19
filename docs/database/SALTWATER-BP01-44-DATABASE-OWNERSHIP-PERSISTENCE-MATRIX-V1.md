@@ -127,7 +127,7 @@ A transient operation that has already caused an authoritative side effect must 
 ## 6. Design blockers before physical schema catalogue
 
 1. **Criterion traceability:** each formal criterion and preserved original specification requirement must map to one owner, one logical record family or explicit no-persistence rationale, its interfaces and at least one acceptance test/evidence item. The current matrix is not yet criterion-complete.
-2. **Crosswalk semantic closure:** all 168 source requirements and 60 source tests remain structurally mapped; the unchecked semantic incorporation/primary-owner/conflict checks must be resolved, with any overlap explicitly owned.
+2. **Crosswalk semantic closure:** the whole-blueprint audit §17 confirms all 168 source requirements and 60 source tests are semantically represented in the 44 draft specifications at specification-draft level; the crosswalk checklist has now been reconciled to that final audit. This does not mean every division is approved, implemented or accepted.
 3. **BP14/BP42 hidden-truth design:** define the exact principal binding, selected-case session, command-context validation, narrow reveal provider, audit event and no-leak tests. No direct table grants.
 4. **BP35/BP37 runtime:** reconcile current runtime implementation and event/clock contracts; one Director, one event engine, one clock and one scheduler.
 5. **BP38/BP39:** approve a single fresh global migration ledger/runner, schema ownership metadata, migration transaction rules, backup/restore capability and tested recovery objective.
@@ -146,12 +146,12 @@ A transient operation that has already caused an authoritative side effect must 
 | BP13–BP34 original specifications | Inspected in architecture review second pass |
 | BP35–BP44 original specifications | Inspected in first review pass |
 | BP17–BP44 formal acceptance catalogue | Inspected; 299 formal criteria |
-| 52→44 structural crosswalk | All 228 IDs mapped; semantic closure still open |
+| 52→44 crosswalk and specification-level semantic audit | 228/228 IDs mapped; 52/52 source divisions reviewed; semantic audit complete at draft-specification level |
 | First-pass BP01–BP44 logical ownership/persistence matrix | This document |
-| Criterion-by-criterion mapping | Outstanding |
+| Criterion-to-code-to-test-to-evidence mapping | Outstanding; separate from completed source semantic audit |
 | Existing runtime/query/test compatibility audit | Outstanding |
 | Physical table/column/constraint/index catalogue | Not started |
 | Architecture v2 approval | Not approved |
 | New migration files / Neon writes | Not started / not authorised |
 
-Next work: produce the criterion-level traceability matrix (criterion → owner → logical record → typed interface → persistence class → test/evidence), reconcile remaining source crosswalk semantic checks, then inspect application SQL/runtime dependencies before writing Architecture v2's physical catalogue. No migration or production write is part of this step.
+Next work: produce the criterion-level traceability matrix (criterion → owner → logical record → typed interface → persistence class → test/evidence), then inspect application SQL/runtime dependencies before writing Architecture v2's physical catalogue. The source-level semantic audit is complete and must not be repeated unless new contradictory evidence appears. No migration or production write is part of this step.
