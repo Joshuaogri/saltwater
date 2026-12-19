@@ -162,3 +162,11 @@ The next reconciliation pass must compare this complete object inventory and the
 A second read-only catalog capture was committed as `docs/bp03/production-catalog-definitions-2026-12-19.json` (commit `1054e0ed9bc1076a893a8aea67a7e34c16f3206c`). It records all 696 live columns (including type, nullability and default), all 1,024 constraints (including validation state and definition), all 169 index definitions, 12 non-system roles with login/superuser/inherit/BYPASSRLS attributes, and installed extensions. The JSON is 428,275 bytes. It contains schema metadata only, no application table rows or connection secrets.
 
 The two catalog files together now preserve object names/signatures plus column, constraint and index definitions for the observed production schema. Still outstanding are complete grant/role-membership and ownership/ACL comparison, policies and other dependency details in a schema-only dump, plus a migration-by-migration replay comparison. The catalog capture alone does not establish migration provenance and does not close the 123 unledgered migration identities.
+
+## Complete repository migration-to-production-ledger manifest
+
+Committed `docs/bp03/production-migration-ledger-reconciliation-2026-12-19.json` at `a5998937bf97052749fd87dd60bfdfa641bb90e5`. It enumerates all 131 SQL migration files from `db/migrations` and joins them to the read-only production migration ledger.
+
+The manifest classifies 8 identities as ledger-recorded and checksum-verified, and 123 as `unaccounted_requires_historical_reconciliation`. The latter status deliberately does **not** mean unapplied. The ledger's version 102 is explicitly mapped to repository migration 0111 by matching checksum; repository migration 0102 remains a separate unaccounted identity. The manifest includes every migration filename and sequence number, plus the evidence category and a per-file reconciliation instruction.
+
+This is a complete inventory of the mismatch, not a completed schema provenance analysis. No migration was applied, no ledger entry was fabricated, and production remains unchanged.
