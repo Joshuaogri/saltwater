@@ -54,6 +54,22 @@ jobs:
               print("postgres_version=" + conn.execute("SHOW server_version").fetchone()[0])
               print("database_bytes_before=" + str(conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]))
           PY
+      - name: Install the existing global 0001-0004 geography foundation in disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              for path in [Path(f"db/migrations/{n}") for n in (
+                  "0001_database_bootstrap.sql",
+                  "0002_sw_uns_registry_storage.sql",
+                  "0003_sw_uns_registry_routines.sql",
+                  "0004_bp02_geography.sql",
+              )]:
+                  conn.execute(path.read_text(encoding="utf-8"), prepare=False)
+                  print(f"applied_disposable_foundation={path.name}")
+          PY
       - name: Measure incremental 0002 schema storage over existing 0001 foundation
         run: |
           python - <<'PY'
