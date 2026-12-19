@@ -72,6 +72,12 @@ def import_candidates(conn, data, manifest_sha):
                 raise RuntimeError("BP04-03 importer requires PostgreSQL 18")
             cur.execute("SELECT pg_database_size(current_database())")
             before_bytes = cur.fetchone()[0]
+            # The BP02 version-name trigger requires explicit transaction context.
+            cur.execute(
+                "SELECT set_config('sw_names.actor_ref',%s,true), "
+                "set_config('sw_names.reason',%s,true)",
+                (actor_ref, "BP04-03 disposable parcel candidate materialisation"),
+            )
 
             for parcel in data["parcels"]:
                 code = "SWP-CAND-" + parcel["candidate_parcel_id"].removeprefix("BPC-")
