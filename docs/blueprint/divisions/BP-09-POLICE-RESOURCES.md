@@ -696,3 +696,8 @@ The historical completion verdict in §23G and its 2026-12-08 disposable run evi
 This is a source-availability and future fresh-database implementation issue, not a retroactive invalidation of the historical run and not a reopening of BP09's accepted implementation boundary. The historical proposal files must not be restored as the new schema baseline. The new 0001-based database architecture must specify BP09 writers afresh from this original specification, surviving acceptance assertions, runtime interfaces and cross-blueprint contracts. Exact signatures, PostgreSQL types, lock ordering, transaction boundaries and grants remain unverified until that fresh design is completed.
 
 No production Neon migration or data import is authorised by this clarification.
+
+
+### Fresh writer design reference — 2026-12-19
+
+The source-derived fresh writer inventory is documented in `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md`. It is a design draft only. Historical proposal SQL remains absent and must not be restored; exact signatures, PostgreSQL types, transaction/locking rules and authorization contracts remain open before fresh DDL. This note does not change BP09's recorded completion boundary or authorize production writes.
