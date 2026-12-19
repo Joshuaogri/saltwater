@@ -242,22 +242,21 @@ def has_fingerprint_column(conn) -> bool:
         return cur.fetchone()[0]
 
 
-def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT to_regclass('sw_ops.schema_migration') IS NOT NULL
-        """)
-        if not cur.fetchone()[0]:
-            raise RuntimeError("Migration ledger is absent; apply the foundation migration first")
-    rows = ledger_rows(conn)
+def validate_ledger_rows(
+    rows: list[tuple[int, str, str | None, str | None]],
+    migrations: list[Migration],
+) -> set[int]:
+    """Validate every recorded identity/checksum and require a gap-free prefix."""
     by_version = {m.version: m for m in migrations}
     seen: set[int] = set()
-    for version, name, checksum, fingerprint in rows:
+    for version, name, checksum, _fingerprint in rows:
         migration = by_version.get(version)
         if migration is None:
             raise RuntimeError(f"Database has unknown migration version {version}")
         if name != migration.name:
-            raise RuntimeError(f"Migration identity mismatch at {version}: database={name}, source={migration.name}")
+            raise RuntimeError(
+                f"Migration identity mismatch at {version}: database={name}, source={migration.name}"
+            )
         if checksum is None:
             raise RuntimeError(
                 f"Legacy migration {version:04d}_{name} has no checksum; "
@@ -268,6 +267,18 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
         seen.add(version)
     if seen != set(range(1, max(seen, default=0) + 1)):
         raise RuntimeError("Database migration history contains a version gap")
+    return seen
+
+
+def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT to_regclass('sw_ops.schema_migration') IS NOT NULL
+        """)
+        if not cur.fetchone()[0]:
+            raise RuntimeError("Migration ledger is absent; apply the foundation migration first")
+    rows = ledger_rows(conn)
+    seen = validate_ledger_rows(rows, migrations)
     pending = [m.filename for m in migrations if m.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
@@ -291,16 +302,19 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None)
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('sw_ops.schema_migration') IS NOT NULL")
             ledger_exists = cur.fetchone()[0]
-        applied = ledger_rows(conn) if ledger_exists else []
+        if ledger_exists:
+            # Validate the complete recorded history and live fingerprint before
+            # executing any pending SQL. This prevents a later unknown/conflicting
+            # ledger row from being discovered only after earlier migrations ran.
+            verify(conn, migrations, allow_pending=True)
+            applied = ledger_rows(conn)
+        else:
+            applied = []
         if through_version is not None and applied and applied[-1][0] > through_version:
             raise RuntimeError(
                 f"Database is already at migration {applied[-1][0]:04d}, beyond requested upper bound {through_version:04d}"
             )
         by_version = {row[0]: row for row in applied}
-        if applied and has_fingerprint_column(conn):
-            latest = applied[-1]
-            if not latest[3] or latest[3].strip().lower() != schema_fingerprint(conn):
-                raise RuntimeError('Live schema drift detected before migration')
         for migration in selected:
             existing = by_version.get(migration.version)
             if existing:
@@ -328,10 +342,7 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None)
                         INSERT INTO sw_ops.schema_migration
                             (version, migration_name, checksum_sha256)
                         VALUES (%s, %s, %s)
-                        ON CONFLICT (version) DO UPDATE
-                        SET migration_name = EXCLUDED.migration_name,
-                            checksum_sha256 = EXCLUDED.checksum_sha256
-                        WHERE sw_ops.schema_migration.migration_name = EXCLUDED.migration_name
+                        ON CONFLICT (version) DO NOTHING
                     """, (migration.version, migration.name, migration.checksum))
                     if has_fingerprint_column(conn):
                         fingerprint = schema_fingerprint(conn)
