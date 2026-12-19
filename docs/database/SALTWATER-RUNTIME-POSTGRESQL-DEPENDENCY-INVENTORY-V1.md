@@ -8,7 +8,7 @@
 ## 1. Executive findings
 
 - The current `main` tree contains **217 SQL files**, but the SQL files are under tests, benchmarks, and one seed directory; there are **no** `db/migrations/`, `db/domain-migrations/`, or `db/proposals/` files/directories in the current tree.
-- The 27 runtime modules whose paths indicate PostgreSQL, stores, recovery, persistence or database integration reference **13 PostgreSQL schemas**: `sw_auth`, `sw_comms`, `sw_core`, `sw_crime`, `sw_governance`, `sw_hr`, `sw_names`, `sw_people`, `sw_player`, `sw_police`, `sw_property`, `sw_runtime`, `sw_social`.
+- The 27 runtime modules whose paths indicate PostgreSQL, stores, recovery, persistence or database integration reference **14 PostgreSQL schemas** (after the BP12 follow-up scan): `sw_auth`, `sw_comms`, `sw_core`, `sw_crime`, `sw_governance`, `sw_hr`, `sw_incident`, `sw_names`, `sw_people`, `sw_player`, `sw_police`, `sw_property`, `sw_runtime`, `sw_social`.
 - The live Neon production database currently has only `public`, zero user tables/routines and no migration ledger. None of these runtime SQL references is currently proven present in production.
 - Runtime source therefore describes intended/current application interfaces, not a live production schema. The fresh Architecture v2 must reconcile every referenced object with the active BP owner, exact DDL, migration dependency and tests before the first migration is authored.
 
@@ -56,6 +56,7 @@ The above inventory is not a complete search of every Python module in the repos
 | `sw_crime` | BP14 occurrence generation and restricted occurrence creation |
 | `sw_governance` | BP30 authority and delegation |
 | `sw_hr` | BP33 civilian employment/requisition/roster; confirm BP06/BP07 personnel and career boundaries |
+| `sw_incident` | BP12 incident master, decision/assessment history, operational timeline and command handover; BP11/BP10 remain source owners for their own events |
 | `sw_names` | SW-UNS canonical naming service; typed owner bindings to BP02/BP03/BP04 and other domains |
 | `sw_people` | BP03 canonical person/population |
 | `sw_player` | BP40 player-to-person/career binding |
@@ -97,3 +98,18 @@ The 217 SQL files currently break down as follows:
 | **Total** | **217** | No current migration/proposal directory |
 
 This means no production DDL should be reconstructed by bulk-applying the existing SQL files. Their purpose must be preserved and each test fixture's required schema must be traced to the new approved DDL.
+
+
+## 6. BP12 follow-up correction — 2026-12-19
+
+The initial filename-selected scan omitted BP12 modules because their paths do not contain PostgreSQL/store/database terms. A targeted follow-up of the four BP12 persistence/supervision modules found the additional `sw_incident` namespace and these references:
+
+| Runtime module | Qualified SQL dependencies |
+|---|---|
+| `runtime/bp12_incident_service.py` | `sw_incident.incident_current`, `incident_location`, `transition_incident`, `record_incident_assessment`, `incident_decision`, `create_incident`, `incident`; `sw_core.simulation_event`, `event_type`; `sw_runtime.state`, `event_work`, `submit_event_work` |
+| `runtime/bp12_incident_operational_events.py` | `sw_incident.record_operational_timeline_event`, `operational_timeline`, `record_command_handover`, `command_handover_history` |
+| `runtime/bp12_incident_location_history.py` | `sw_incident.incident_location_history` |
+| `runtime/bp12_incident_supervision.py` | `sw_incident.record_incident_assessment`, `incident_decision`, `incident`, `incident_location`; `sw_core.simulation_event`, `event_type`; `sw_runtime.state`; `sw_police.unit_command_roles_at_tick`, `personnel`, `career_episode`; `sw_player.identity_binding` |
+
+The runtime schema count is therefore **14**, not 13. The original inventory remains a filename-selected subset rather than a complete scan of all runtime modules; BP12 demonstrates why a full-tree SQL dependency scan is still required. The BP12 acceptance mapping is in `SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md`.
+
