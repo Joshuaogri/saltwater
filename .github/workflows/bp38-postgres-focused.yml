@@ -57,17 +57,13 @@ jobs:
           PGPASSWORD: disposable-only-password
         run: |
           set -euo pipefail
-          for migration in \
-            db/migrations/0001_database_bootstrap.sql \
-            db/migrations/0002_sw_uns_registry_storage.sql \
-            db/migrations/0003_sw_uns_registry_routines.sql \
-            db/migrations/0004_bp02_geography.sql \
-            db/migrations/0005_bp38_canonical_record_store.sql \\
-            db/migrations/0006_bp38_schema_contracts_and_read_models.sql \\
-            db/migrations/0007_bp20_surveillance_record_contract.sql
-          do
-            psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f "$migration"
-          done
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
       - name: Test durable BP38 create, correction, idempotency, ownership, outbox and BP19/BP20 reuse
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
