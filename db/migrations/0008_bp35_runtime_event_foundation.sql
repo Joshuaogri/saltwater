@@ -69,8 +69,8 @@ GRANT INSERT ON sw_core.simulation_event TO sw_game_command;
 GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_game_command;
 RESET ROLE;
 
-SET LOCAL ROLE sw_runtime_owner;
 CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+SET LOCAL ROLE sw_runtime_owner;
 CREATE TABLE sw_runtime.state (
   singleton smallint PRIMARY KEY CHECK(singleton=1),
   state smallint NOT NULL CHECK(state BETWEEN 0 AND 5),
