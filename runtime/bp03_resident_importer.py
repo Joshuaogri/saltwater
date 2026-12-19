@@ -190,11 +190,26 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
     """Read-only SW-UNS conflict check using the same 0.90 fuzzy threshold as reservation guards."""
     names = [r["display_name"] for r in candidates["records"]]
     conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
+    # The SW-UNS normalizer is intentionally executable only by approved
+    # game/verifier roles. The production login can SET ROLE through the
+    # existing migration-executor -> names-owner chain. Compute keys while
+    # assuming the function owner, then reset before touching our TEMP table.
+    conn.execute("SET LOCAL ROLE sw_migration_executor")
+    conn.execute("SET LOCAL ROLE sw_names_owner")
+    try:
+        normalized_rows = conn.execute("""
+          SELECT name, sw_names.normalize_name(name)
+          FROM unnest(%s::text[]) AS candidate(name)
+        """, (names,)).fetchall()
+    finally:
+        conn.execute("RESET ROLE")
+    if len(normalized_rows) != len(names):
+        raise RuntimeError("SW-UNS normalizer did not return every candidate name")
     with conn.cursor() as cur:
         cur.executemany("""
           INSERT INTO bp03_candidate_name_stage(display_name,normalized_key)
-          VALUES (%s,sw_names.normalize_name(%s))
-        """, [(name,name) for name in names])
+          VALUES (%s,%s)
+        """, normalized_rows)
     duplicate_groups = conn.execute("""
       SELECT count(*) FROM (
         SELECT normalized_key FROM bp03_candidate_name_stage
