@@ -241,3 +241,28 @@ The shared event, schedule and clock adapters were inspected in `runtime/event_e
 The source supports one BP37-owned runtime-state/tick authority, one BP35 event-work engine, one BP37 tick-based schedule store and one shared BP35 event envelope in `sw_core`. These are existing adapter contracts, not proof that their SQL objects are installed in production. The exact DDL, constraints, claim/lease lock order, function bodies, permissions, recovery transaction contract and disposable PostgreSQL acceptance source must be reconciled before 0001 or its immediate dependent migrations are authored.
 
 Do not replace the database-side no-argument due-claim functions with caller-supplied ticks, add a second schedule/queue/clock, or let a background job advance game time while paused or player-absent. FND-03 remains open pending exact owner DDL and acceptance evidence. No tests or production SQL were run for this follow-up.
+
+
+## 14. FND-06 BP38 durable record-store correction
+
+**Correction to §7:** the earlier statement that the inspected BP38 record store is only an in-memory reference implementation was incomplete. The current `runtime/bp38_record_store.py` contains both:
+- `InMemoryRecordStore`, explicitly intended for deterministic tests/previews; and
+- `PostgresRecordStore`, a durable adapter using an explicitly injected psycopg connection factory and trusted BP42 authorization callback.
+
+The durable adapter is implemented against the existing BP38-owned `sw_core` record contract. Source inspection confirms it reads/writes:
+- `sw_core.canonical_record`;
+- `sw_core.canonical_record_event`;
+- `sw_core.record_schema_contract`;
+- `sw_core.record_reference_namespace_contract`;
+- `sw_core.blueprint_owner_registry`;
+- `sw_core.canonical_record_current`, `canonical_record_outbox` and `canonical_record_integrity` read models.
+
+The adapter requires explicit BP42 authorization for record action, source, reference, field and read scopes; rechecks source/reference access; binds writes to actor, trusted recorded tick and idempotency; and writes record plus event in a transaction. Corrections append a successor record rather than updating the original. Database-side schema/namespace registration and integrity views are part of the acceptance contract. The adapter does not itself own BP39 backup/restore execution.
+
+The existing focused integration suite `tests/pkg001/test_bp38_postgres_integration.py` exercises the durable adapter against disposable PostgreSQL, including idempotent creation, correction lineage, append-only protections, owner/schema/reference registration, current/outbox/integrity projections, and BP19/BP20 persistence adapters. The test is explicitly skipped unless a disposable `DATABASE_URL` and psycopg are available. Historical workflow evidence in BP38's owning specification reports 19 focused disposable-PostgreSQL tests and full PKG-001 integration success; this audit did not rerun those workflows.
+
+### FND-06 disposition
+
+**The durable BP38 adapter is already implemented and must be preserved.** FND-06 is narrowed from “does a durable adapter exist?” to “reconcile the existing BP38 physical schema contract and its migration provenance into the fresh 0001+ migration sequence.” The exact current schema DDL and authoritative fresh migration file are not present in the current `main` migration tree, and production Neon has no user schema objects. Do not copy historical proposal files into the fresh migration baseline or replace the adapter. Extract the exact table, view, constraint, trigger, index and function contract from surviving source/tests/blueprint, then author a new fresh migration only after dependencies and BP42 grants are resolved.
+
+BP39 remains the separate owner of checkpoint/recovery execution. Its existing adapter and acceptance SQL consume the BP38/runtime schema; they do not make BP38 a second recovery authority. No Neon write or workflow run occurred during this correction.
