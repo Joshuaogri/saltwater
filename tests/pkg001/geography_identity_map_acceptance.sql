@@ -124,7 +124,7 @@ BEGIN
     RAISE EXCEPTION 'geography identity-map fixture is restricted to saltwater_test';
   END IF;
   IF current_setting('server_version_num')::integer < 180000
-     OR current_setting('server_version_num')::integer >= 170000 THEN
+     OR current_setting('server_version_num')::integer >= 190000 THEN
     RAISE EXCEPTION 'geography identity-map fixture requires disposable PostgreSQL 16';
   END IF;
   IF (SELECT count(*) FROM expected_geography_identity) <> 100 THEN
