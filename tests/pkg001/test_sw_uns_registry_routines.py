@@ -19,7 +19,8 @@ class SwUnsRegistryRoutineTests(unittest.TestCase):
         return conn.execute(
             """
             SELECT sw_names.record_generation_batch(
-              %s,1,1,'routine-test-v1',%s,%s,%s,
+              %s::text,1::smallint,1::smallint,'routine-test-v1',
+              %s::bigint,%s::bytea,%s::integer,
               'SW-UNS-ROUTINE-TEST','ci-sw-uns','disposable routine acceptance'
             )
             """,
