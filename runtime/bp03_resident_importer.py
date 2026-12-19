@@ -59,7 +59,14 @@ def load_sources() -> tuple[dict, dict, bytes, bytes]:
 
 
 def prepare_session_temp_tables(conn) -> None:
-    """Create session-local staging before entering the read-only preflight transaction."""
+    """Create clean session-local staging before entering the read-only transaction.
+
+    Neon pooled connections can reuse a PostgreSQL backend session, so TEMP
+    relations may outlive the client connection. Drop our private scratch tables
+    first to make both preflight and apply invocations safe on a reused backend.
+    """
+    conn.execute("DROP TABLE IF EXISTS pg_temp.bp03_candidate_name_stage")
+    conn.execute("DROP TABLE IF EXISTS pg_temp.bp03_opening_expected")
     conn.execute("""
       CREATE TEMP TABLE bp03_opening_expected(
         allocation_ref text PRIMARY KEY,
@@ -197,8 +204,7 @@ def validate_name_preflight(conn, candidates: dict) -> dict:
     conn.execute("SET LOCAL ROLE sw_migration_executor")
     conn.execute("SET LOCAL ROLE sw_names_owner")
     try:
-        normalized_rows = conn.execute("""
-          SELECT name, sw_names.normalize_name(name)
+        normalized_rows = conn.execute("""          SELECT name, sw_names.normalize_name(name)
           FROM unnest(%s::text[]) AS candidate(name)
         """, (names,)).fetchall()
     finally:
@@ -397,8 +403,7 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             ).fetchone()[0] != "on":
                 raise RuntimeError("BP03 preflight did not enter a PostgreSQL read-only transaction")
             identity = conn.execute("""
-              SELECT current_database(),
-                     current_setting('neon.project_id',true),
+              SELECT current_database(),                     current_setting('neon.project_id',true),
                      current_setting('neon.branch_id',true)
             """).fetchone()
             dbname, project_id, branch_id = identity
