@@ -680,3 +680,23 @@ The executor's actual login/secret, membership/SET ROLE chain, schema-owner role
 The following legacy or insufficiently guarded workflows were disabled on `main`: the old global/BP02 ledger verifier, temporary production write probe, independent BP02 migration workflow, legacy BP38 baseline comparison, secret-only Neon storage baselines, and the legacy BP02/BP03 production schema/data release paths. Their prior assumptions include removed migration files, the prohibited second BP02 ledger, stale production byte baselines or no exact target attestation. The disabled files are preserved as historical evidence and have not been deleted.
 
 FND-07 remains open. No production role, schema, grant, migration or gameplay data was changed.
+
+
+
+## 28. FND-02 exact Neon target attestation implementation — 2026-12-19
+
+A fresh read-only target guard was added:
+- `scripts/neon_target_guard.py` (commit `25078e6a0ea9b7532bea6ab10f711c4f260bdbcb`, with TLS hardening in `e18324071d86d320ca18b98e84cf59e9421046c3`).
+- `tests/database/test_neon_target_guard.py` (commit `4ad473adcbb1b7d2b7efe7aa4eb08186596c8f38`).
+
+The guard is designed to fail closed unless all of the following agree:
+- Neon API attests project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, branch name `production`, and ready state.
+- Neon API attests the exact read-write endpoint `ep-rough-shadow-bdexbsy3`, active, enabled, direct/non-pooled.
+- The PostgreSQL URL uses TLS, database `neondb`, and the exact provider-returned direct host `ep-rough-shadow-bdexbsy3.c-8.us-east-2.aws.neon.tech`.
+- The live PostgreSQL connection independently reports database `neondb` and PostgreSQL 18.
+
+The guard requires `NEON_API_KEY` and `DATABASE_URL`; it does not print either secret and performs no database writes. Its unit tests cover exact target acceptance, pooler rejection, wrong database, branch mismatch and endpoint-host mismatch. The guard has been read back from GitHub `main`, but its unit tests and live API invocation have not yet been executed. The repository must supply a narrowly scoped Neon API key secret before the future read-only workflow can run.
+
+The provider metadata currently reports branch logical size `35,291,136` bytes (provider logical-size metric), while PostgreSQL `pg_database_size(neondb)` reports `10,903,552` bytes. These are different measurements and must never be substituted for each other. The latter is the required database-size baseline for migration sizing.
+
+FND-02 remains open until the fresh migration runner uses this guard before any DDL, and the disposable bootstrap/rollback/concurrency tests pass. No production write occurred.
