@@ -3,7 +3,7 @@
   "dataset_id": "SW-GEO-V1",
   "source_dataset_status": "APPROVED_FOR_OPERATIONAL_USE",
   "mapping_status": "SOURCE_IDENTITY_MAPPINGS_RESOLVED_AND_GAMEPLAY_RELEASED",
-  "operational_seed_approved": false,
+  "operational_seed_approved": true,
   "root_entities": [
     {
       "source_id": "saltwater-state",
@@ -1054,5 +1054,16 @@
     "authority": "Explicit user approval in ChatGPT conversation",
     "storage_projection_bytes": 6881280,
     "storage_projection_basis": "Disposable PostgreSQL 18.7: 450560 bytes schema plus 6430720 bytes operational data"
+  },
+  "production_seed_authorization": {
+    "status": "USER_AUTHORIZED",
+    "authorization_date": "2026-12-19",
+    "scope": "BP02 operational geography release SW-BP02-OPERATIONAL-GEOGRAPHY-V1 to production Neon neondb only",
+    "excludes": [
+      "BP03 resident materialisation",
+      "BP04 property/building activation",
+      "Vercel deployments",
+      "Render operations"
+    ]
   }
 }
