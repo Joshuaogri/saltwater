@@ -299,7 +299,7 @@ def existing_import_state(conn, batch_hash: bytes) -> tuple[int, int, int | None
        AND r.bp04_unit_source_id=e.unit_id
     """, (RESIDENCE_PREFIX,)).fetchone()[0]
     batch = conn.execute("""
-      SELECT batch_id FROM sw_names.generation_batch WHERE manifest_sha256=%s
+      SELECT generation_batch_id FROM sw_names.generation_batch WHERE manifest_sha256=%s
     """, (batch_hash,)).fetchone()
     return int(people), int(residences), int(batch[0]) if batch else None
 
