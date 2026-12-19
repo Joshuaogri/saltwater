@@ -52,6 +52,9 @@ def verify_provider_target(database_url: str, api_key: str, opener=urlopen) -> d
     database_name = parsed.path.lstrip("/").split("/", 1)[0]
     if database_name != EXPECTED_DATABASE:
         raise TargetGuardError(f"Connection URL database must be {EXPECTED_DATABASE}")
+    sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
+    if sslmode not in {"require", "verify-ca", "verify-full"}:
+        raise TargetGuardError("Neon production connections must require TLS")
     if "-pooler" in parsed.hostname:
         raise TargetGuardError("Pooled Neon connections are prohibited for migrations")
 
