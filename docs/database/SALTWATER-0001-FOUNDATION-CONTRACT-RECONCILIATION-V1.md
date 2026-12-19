@@ -798,8 +798,26 @@ A read-only SQL expression using NFKC, ICU case-folding, the SW-UNS punctuation 
 
 This proves the current 0001–0002 candidate on disposable PostgreSQL only. The workflow is back to manual-only. **No production Neon schema, extension, role or data has been created.**
 
+### Candidate migration 0003
+
+`db/migrations/0003_sw_uns_registry_routines.sql` and `db/schema-manifests/0003.json` add the controlled SW-UNS reservation/search/status API, the owner-row validator, the special two-root Saltwater namespace, append-only reservation events, business trading/legal uniqueness and a transaction-bound generation-batch preflight record. Batch candidate names are locked in deterministic order; bulk reservation can skip per-row near-duplicate scans only when the exact preflight and reservations share one transaction. No domain entities or generated names are imported.
+
+**Full disposable acceptance passed** on PostgreSQL 18.7 in GitHub Actions run `50505973860` (commit `d1c6dfd`), job `clean-install-and-rollback`.
+
+- Total 0001–0003 migration artifact: 55,819 bytes (0.055819 decimal MB).
+- 0003 routines: 36,029 bytes (0.036029 MB); disposable database growth 106,496 bytes (0.106496 MB).
+- Final disposable database size after 0003: 8,664,767 bytes (8.665 MB).
+- 0003 fingerprint: `4648e2e4de9fec30517af8f05adc3b1c4deefebc369933d813fc739756fd9b93`.
+- The 18-test unit suite passed (one optional database test skipped in that separate step); all four stored normalizer/trigram tests passed; all eight SW-UNS routine acceptance tests passed.
+- The acceptance verified advisory-lock-before-owner-row-lock order, fixed-search-path SECURITY DEFINER functions, disconnected-owner fail-closed behavior, direct-insert rejection, batch preflight idempotency and same-transaction enforcement, the two Saltwater geography candidates, and rejection of a business Saltwater claim.
+- Clean 0001–0003 install and catalogue fingerprints passed; replay created no additional migration or operation records.
+- Forced 0004 failure rolled back its DDL and ledger entry; the three successful migrations remained intact.
+- The disposable workflow has been returned to manual-only operation.
+
+This proves the current 0001–0003 candidate on disposable PostgreSQL only. **No production Neon schema, extension, role or data has been created.**
+
 ### FND-04/FND-05 disposition
 
-- FND-04: adapter signatures, caller-owned transaction boundary and owner-specific numeric/text identity distinction are documented. Physical owner validators and lock/permission integration remain open until BP02, BP03 and BP04 owner tables are migrated.
+- FND-04: adapter signatures, caller-owned transaction boundary, advisory lock before owner-row lock, fail-closed disconnected-owner contracts, transaction-bound generation preflight and append-only name events are implemented and passed disposable acceptance. Actual owner-table validators and grants remain gated on BP02, BP03 and BP04 migrations.
 - FND-05: closed for the version-1 normalizer and trigram scorer: stored SQL normalizer and 37 valid vectors pass; 12 trigram parity pairs pass. Future normalizer-version migration and owner-level integration remain separate acceptance work.
 - No production naming schema, extension, role or data has been created.
