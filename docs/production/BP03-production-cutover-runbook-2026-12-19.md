@@ -277,3 +277,20 @@ Further read-only inspection produced these results:
 The two similarly named indexes are not duplicates on the same relation. `person_one_current_residence` belongs to `sw_people.person_residence`; `person_one_current_residence_uq` belongs to the separate legacy `sw_people.residence` relation and predicates on `valid_to_tick IS NULL`. No duplicate-index cleanup is indicated by this finding.
 
 No production DDL/DML or migration-ledger edits were performed. These results are read-only catalog evidence, not proof of migration provenance.
+
+
+### Detailed live-definition review and privilege drift (read-only)
+
+A deeper catalog pass confirms the expected columns, constraints, indexes, recorder functions, summary views, event types and append-only triggers for the 0052/0053 object families are present. The 0052 backfill populations are internally consistent at 9,003 simulation-state and 9,003 history rows. The 0053 tables contain 56 movement events and zero routines. This remains a live-definition review, not migration provenance: production/runtime branch ledger still does not identify 0052 or 0053 as applied.
+
+**New material finding — runtime role grants exceed the migration's narrow role model.**
+The live ACLs show `saltwater_runtime_app` has direct INSERT/UPDATE/DELETE privileges on:
+- `population_state` and `population_qualification_history`;
+- `person_simulation_state`, `person_simulation_history`, `person_relevance_promotion`;
+- `person_routine`.
+
+It has SELECT-only on `person_movement_event`. It has EXECUTE on `record_person_movement`, but not on the other inspected 0049/0052/0053 recorder functions (which are executable by `sw_game_command`). In particular, direct DML grants on state tables are broader than the migrations' explicit `sw_game_command` writer / `sw_game_readonly` reader grants. Append-only triggers block some UPDATE/DELETE paths but do not make broad INSERT privileges equivalent to controlled recorder execution; `population_state` and `person_simulation_state` are mutable state tables.
+
+This may be an intentional later runtime-role overlay, but its source and intended authority are not yet established. Treat as **privilege-governance blocker for production cutover** until the grant source, runtime application write path and least-privilege contract are reconciled. Do not revoke or alter privileges autonomously.
+
+No production data, schema, grants or migration ledger were changed. No workflow or deployment was triggered.
