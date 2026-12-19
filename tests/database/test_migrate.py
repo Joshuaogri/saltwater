@@ -12,6 +12,7 @@ class MigrationLedgerValidationTests(unittest.TestCase):
         self.migrations = [
             Migration(1, "first", Path("0001_first.sql"), "a" * 64),
             Migration(2, "second", Path("0002_second.sql"), "b" * 64),
+            Migration(3, "third", Path("0003_third.sql"), "c" * 64),
         ]
 
     def test_accepts_exact_gap_free_ledger_prefix(self):
@@ -22,7 +23,7 @@ class MigrationLedgerValidationTests(unittest.TestCase):
         self.assertEqual(validate_ledger_rows(rows, self.migrations), {1, 2})
 
     def test_rejects_unknown_version_before_any_apply(self):
-        rows = [(3, "future", "c" * 64, None)]
+        rows = [(4, "future", "d" * 64, None)]
         with self.assertRaisesRegex(RuntimeError, "unknown migration version"):
             validate_ledger_rows(rows, self.migrations)
 
@@ -39,9 +40,9 @@ class MigrationLedgerValidationTests(unittest.TestCase):
     def test_rejects_gap_in_recorded_history(self):
         rows = [
             (1, "first", "a" * 64, None),
-            (3, "second", "b" * 64, None),
+            (3, "third", "c" * 64, None),
         ]
-        with self.assertRaisesRegex(RuntimeError, "unknown migration version"):
+        with self.assertRaisesRegex(RuntimeError, "version gap"):
             validate_ledger_rows(rows, self.migrations)
 
 class MigrationDiscoveryTests(unittest.TestCase):
