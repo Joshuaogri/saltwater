@@ -266,3 +266,16 @@ The full comparison is in [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALT
 The live production Neon database currently contains only `public` and no application tables/routines. The current `main` tree has 217 SQL files, but no migration/proposal directory. The existing V1 migration count/purpose list is therefore conceptual only and must not be implemented as written until the complete BP criteria, runtime contracts and physical object catalogue are reconciled.
 
 **No migration, schema write, seed or import is authorised by this review.** New DDL must be created as a fresh single migration sequence beginning at 0001, validated in disposable PostgreSQL, and remain subject to the separate measured-size and explicit production-approval rule.
+
+
+## 13. Mandatory implementation hold — 2026-12-19
+
+This document remains a logical architecture proposal only. **Sections 3, 4, 6, 8 and 12 are not an approved physical schema, DDL catalogue, migration sequence or implementation instruction. Do not generate migrations 0001–0016 from their schema names, UUID assumptions, table lists or order.**
+
+The source-led reconciliation has identified material conflicts with current runtime contracts: owner-specific numeric and text identities; physical namespaces including sw_names, sw_property, sw_runtime, sw_auth, sw_hr, sw_governance, sw_social and sw_incident; BP38's existing canonical record tables in sw_core; BP42's durable schema in sw_auth; BP35/BP37 shared event and tick contracts; and BP02/BP03/BP04 name-owner dependencies. The existing migration runner and fingerprint also rely on a legacy global ledger plus an independent BP02 ledger and omit BP02 geography from fingerprint coverage. The legacy production migration workflow has been disabled.
+
+The controlling implementation record is now [SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md](SALTWATER-0001-FOUNDATION-CONTRACT-RECONCILIATION-V1.md), together with [SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md](SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md), the runtime PostgreSQL dependency inventory and the BP01–BP44 ownership/persistence matrix. These records are still open design reconciliation, not approval to write DDL.
+
+The old 16-step migration purpose table is withdrawn as a sequencing authority. The fresh migration sequence remains unnumbered beyond the requirement that the first new migration be 0001. The actual migration dependency graph must be derived from exact owner DDL and runtime contracts, not from a desired tidy grouping of blueprints.
+
+No production Neon write is authorised. The existing approval gate remains mandatory: before any specific production migration, report its exact artifact size in MB and the measured current production database size, then obtain explicit approval for that specific write. GitHub push checks may only become read-only parity detection; no automatic Neon application is permitted.
