@@ -376,3 +376,10 @@ The workflow is deliberately `workflow_dispatch` only: no push or schedule trigg
 
 
 The initial harness review caught and corrected an ordering issue before execution: the disposable 0002 foundation creates NOLOGIN roles with PostgreSQL's default INHERIT attribute, while production migration 0040 requires NOINHERIT. The workflow now hardens those disposable roles to NOINHERIT and validates them with migration 0040 **before** applying the name-registry and population proposals that grant privileges to those roles. This is test-fixture setup only; it changes no Neon role.
+
+
+### First production 0054/0055 disposable run: migration apply passed; fixture invocation corrected
+
+GitHub Actions run `50483733439` (attempt 1) successfully built the disposable prerequisite schema and applied production migrations 0052, 0054 and 0055. The acceptance step failed immediately before executing its SQL assertions because the fixture's first line contained a malformed doubled-backslash psql meta-command (`\\set`). This was a harness syntax error, not a migration application failure.
+
+Removed the unnecessary meta-command; the workflow already invokes psql with `-v ON_ERROR_STOP=1`. The correction is commit `a69ba973e63570582008a0982bd4ddc92556e8c4`. A new path-filtered push run `50483826225` (attempt 2) was created and is queued. No Neon database was involved; the failed disposable job's PostgreSQL service container was stopped and removed normally. Acceptance remains unverified until attempt 2 completes.
