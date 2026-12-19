@@ -460,3 +460,25 @@ The new runner must have isolated PostgreSQL tests for: empty-database bootstrap
 ### FND-02 disposition
 
 The migration runner's reusable behavior and the new fresh bootstrap requirements are now explicit. The old global runner cannot be used unchanged because it points to the removed legacy migration tree and sw_ops ledger contract, excludes BP02 geography from its fingerprint, lacks the exact production target attestation, and permits applying the complete pending prefix when invoked with --apply. The independent BP02 runner remains prohibited. The new runner source and 0001 SQL are not yet implemented because FND-01/FND-03/FND-07/FND-08 and the exact bootstrap role contract must be closed first. No production SQL or workflow was run.
+
+
+## 20. Consolidated 0001 readiness register — 2026-12-19
+
+This register supersedes any informal impression that a documented contract is thereby physically implemented. A blocker is closed only when its required source evidence, DDL/runner implementation where applicable, disposable PostgreSQL acceptance and source-controlled proof all exist.
+
+| Gate | Current evidence | Disposition for 0001 |
+|---|---|---|
+| FND-01 owner identity types | BP02 portable source IDs plus legacy numeric spatial_id; BP03 legacy integer person_id in naming fixture; BP04 stable text business/property/building/premises/organisation IDs. No universal UUID conversion contract. | OPEN — owner key catalogue and adapter compatibility decisions required. |
+| FND-02 one migration ledger and runner | Legacy runner primitives inspected; exact new bootstrap/runner requirements documented in §19. Legacy global/BP02 ledgers conflict; legacy production workflow disabled. | DESIGN CONTRACT DOCUMENTED; IMPLEMENTATION OPEN. |
+| FND-03 BP35/BP37 event and clock | Existing kernel, event engine, schedule, temporal and recovery adapter contracts documented in §13. | OPEN — exact fresh DDL, locking, grants and disposable acceptance required. |
+| FND-04 SW-UNS owner dependencies | BP02/BP03/BP04/BP35/BP37/BP38/BP42/BP43/BP44 owner and dependency order documented in §17. | OPEN — exact owner DDL, transaction and lock order, FK/reference strategy and grants required. |
+| FND-05 normalizer parity | Python normalizer v1 and test expectations documented in §18; PostgreSQL implementation source absent from current migration tree. | OPEN — shared byte-exact vectors and actual PostgreSQL parity implementation/tests required. |
+| FND-06 BP38 durable records | Existing PostgresRecordStore and sw_core canonical record contract confirmed in §14. | EXISTENCE CONFIRMED; FRESH DDL/DEPENDENCY RECONCILIATION OPEN. |
+| FND-07 BP42 security | Durable sw_auth principal/session/role/policy/grant/audit contract documented in §15. | OPEN — migration/runtime role bootstrap and complete object grant matrix required. |
+| FND-08 schema fingerprint/parity | Historical fingerprint and read-only workflow audited in §16; exclusions and incomplete catalogue documented. | OPEN — explicit fresh schema manifest, canonical fingerprint and disposable drift tests required. |
+
+### Current decision
+
+Migration 0001 is **NOT READY FOR DDL**. This is not a Neon connectivity problem. It is a source-contract and migration-governance readiness problem. The next work should close the owner identity catalogue (FND-01) and exact schema namespace/object ownership map, then reconcile the BP35/BP37 and BP42 bootstrap dependencies. Do not start creating empty placeholder schemas or a partial ledger merely to make the production catalogue look populated.
+
+No production Neon writes, migration executions, imports, Vercel operations, Render operations or new Neon branches have occurred in this review.
