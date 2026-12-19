@@ -1,0 +1,74 @@
+{
+  "manifest_version": 1,
+  "migration_version": 2,
+  "purpose": "SW-UNS naming storage, normalizer and pg_trgm baseline; owner adapters remain disabled until their domain schemas are installed.",
+  "schemas": [
+    "public",
+    "sw_core",
+    "sw_names"
+  ],
+  "roles": {
+    "sw_core_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_game_command": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_game_readonly": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_migration_executor": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": true,
+      "inherit": false
+    },
+    "sw_names_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_schema_verifier": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    }
+  },
+  "role_memberships": [
+    {
+      "granted_role": "sw_core_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_names_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    }
+  ],
+  "extensions": [
+    "pg_trgm",
+    "plpgsql"
+  ]
+}
