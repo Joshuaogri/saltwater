@@ -342,7 +342,10 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None)
                         INSERT INTO sw_ops.schema_migration
                             (version, migration_name, checksum_sha256)
                         VALUES (%s, %s, %s)
-                        ON CONFLICT (version) DO NOTHING
+                        ON CONFLICT (version) DO UPDATE
+                        SET checksum_sha256 = EXCLUDED.checksum_sha256
+                        WHERE sw_ops.schema_migration.migration_name = EXCLUDED.migration_name
+                          AND sw_ops.schema_migration.checksum_sha256 IS NULL
                     """, (migration.version, migration.name, migration.checksum))
                     if has_fingerprint_column(conn):
                         fingerprint = schema_fingerprint(conn)
