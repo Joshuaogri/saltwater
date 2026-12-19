@@ -178,3 +178,17 @@ Committed `docs/bp03/production-privileges-dependencies-2026-12-19.json` at `3b9
 At capture time, all 272 catalogued relations were owned by `neondb_owner`; 102 had explicit relation ACL values. No row-level security policies were returned by `pg_policies`. These observations are environment-specific and must be compared with the intended target-role/security model before cutover; absence of policies is not itself proof that privileges are correct.
 
 The capture advances the catalog evidence, but does not replace a complete schema-only dump, full function/dependency graph, grant validation under the actual runtime roles, or migration-by-migration replay comparison. It does not resolve the 123 unaccounted migration identities. No production DDL, DML, grants, or migration ledger changes were made.
+
+## Runtime-role privilege audit
+
+A read-only privilege audit is committed as `docs/bp03/production-runtime-role-privilege-audit-2026-12-19.json` (`431b93b`). In the inspected eight application schemas, the production role grants resolve as follows:
+
+- `saltwater_runtime_app`: SELECT on 67 relations; INSERT, UPDATE and DELETE on 66 relations each; EXECUTE on 47 of 108 functions.
+- `sw_game_command`: SELECT on 6 relations; no direct INSERT/UPDATE/DELETE; EXECUTE on 67 of 108 functions.
+- `sw_game_readonly`: SELECT on 53 relations; no direct INSERT/UPDATE/DELETE; EXECUTE on 43 of 108 functions.
+
+The two non-login game roles have no elevated role attributes. The inspected membership query showed `neondb_owner` as a member of both game roles with admin option; it did not show `saltwater_runtime_app` as a member of either. The movement API contract in migration 0116 is present on the live legacy namespace: runtime can SELECT the movement ledger, cannot directly INSERT/UPDATE/DELETE it, and can EXECUTE the SECURITY DEFINER movement writer.
+
+**Privilege review remains open:** the runtime application role has broad DML on many other relations. The capture does not prove those grants are wrong, but no reviewed role/object allowlist has yet been compared. Before cutover, classify each runtime grant as required, excessive, or obsolete and validate the final allowlist against application behavior. Do not revoke or modify production grants as part of this audit.
+
+No production privileges or data were changed.
