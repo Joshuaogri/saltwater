@@ -1,6 +1,7 @@
 -- BP03 append-only residence records with exact BP04 dwelling-unit source references.
 -- BP02 address and BP04 unit identity remain owned by their respective source blueprints.
 BEGIN;
+SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_geo_owner;
 GRANT USAGE ON SCHEMA sw_geo TO sw_people_owner;
 GRANT SELECT,REFERENCES ON sw_geo.bp02_address TO sw_people_owner;
