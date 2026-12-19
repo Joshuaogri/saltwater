@@ -325,3 +325,12 @@ This strengthens the evidence that the repository's intended BP03 mutation bound
 **Disposition:** retain the live ACL mismatch as a cutover blocker. The next required proof is a read-only verification of the active runtime credential's target branch/role without exposing the secret, plus a complete deployment/provisioning inventory for the role. No ACL changes or production writes are authorized or required for that proof.
 
 No secrets were read or displayed. No production DDL, DML, grants, migration-ledger changes, workflow runs or deployments were performed.
+
+
+### 0054 isolated-rehearsal target validation
+
+The existing branch previously selected for isolated BP03 rehearsal, `br-rapid-hill-bdj4gfpz` (`saltwater-game-runtime-pre-production`), is **not a valid rehearsal target for migration 0054**. A read-only catalog inspection found that this branch has already moved to the newer `sw_bp03` schema family (including `sw_bp03.person_knowledge` and `sw_bp03.person_attribute_claim`), while migration 0054 in this BP03 production migration series creates `sw_people.person_knowledge_item` and explicitly requires the legacy `sw_people.person`, `sw_people.population_state`, and `sw_people.person_simulation_state` relations. The branch has no `sw_people.person` relation. Its migration ledger also still reports only versions 1, 2, 40–44 and 102, so its newer schema objects cannot be attributed to this migration series from that ledger.
+
+A read-only preflight query against the rehearsal branch failed because `sw_people.person` does not exist. No DDL was attempted and no branch was changed. Therefore 0054 remains an isolated-rehearsal candidate only in principle; there is currently no verified compatible rehearsal target. Migration 0055 remains blocked behind 0054. Do not run either migration on this branch or production. A compatible disposable PostgreSQL fixture or explicitly approved isolated branch with the exact legacy BP03 prerequisite schema is required before testing.
+
+No production or rehearsal data, schema, grants or migration ledgers were changed in this check.
