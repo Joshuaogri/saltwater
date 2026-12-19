@@ -1,3 +1,11 @@
+## Transfer-parity audit source mapping review
+
+The read-only parity audit has now been checked field-by-field against migration 0119 and the canonical DDL in 0118, 0129 and 0130. Its transfer projections match the migration's source-to-target column lists for person, lifecycle, qualification, residences, residence events, simulation profiles/events, movement, and the optional household, routine, knowledge, relevance and attribute-claim relations. The history projections match the exact source and destination columns defined by 0129 and 0130.
+
+The audit now fails closed if any of the seven live-required legacy history/source relations are absent: population qualification history, simulation state, simulation history, movement events, population history, profile history, or residence history. This prevents an incomplete rehearsal database from silently skipping a required parity comparison.
+
+This is a source review and guard improvement only. The parity SQL has not yet been executed against a complete live-upgrade rehearsal copy. A smaller validation branch lacks several of the live source relations and is not suitable for claiming full parity. Production remains unchanged and cutover remains blocked.
+
 # BP03 production cutover runbook — 2026-12-19
 
 ## Current decision
