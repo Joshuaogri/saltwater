@@ -2,6 +2,7 @@
 -- Disposable PostgreSQL only. Proves revoking future table DML defaults does not
 -- retroactively change existing relation ACLs; production grants are not touched.
 \set ON_ERROR_STOP on
+BEGIN;
 
 CREATE ROLE neondb_owner NOLOGIN;
 CREATE ROLE saltwater_runtime_app LOGIN;
