@@ -24,6 +24,7 @@ CASES = (
     ("Port Harcourt", "Port-Harcourt"),
     ("München Road", "Munchen Rd"),
     ("River Park", "Riverside Park"),
+    ("Foundry Street", "Foundry Streeet"),
 )
 
 
@@ -56,6 +57,14 @@ class PgTrgmSimilarityParityTests(unittest.TestCase):
                 """,
                 ("Port Harcourt", "Port-Harcourt"),
             ).fetchone()[0]
+            typo = conn.execute(
+                """
+                SELECT sw_names.normalize_name(%s)
+                       OPERATOR(sw_names.%%)
+                       sw_names.normalize_name(%s)
+                """,
+                ("Foundry Street", "Foundry Streeet"),
+            ).fetchone()[0]
             different = conn.execute(
                 """
                 SELECT sw_names.normalize_name(%s)
@@ -65,6 +74,7 @@ class PgTrgmSimilarityParityTests(unittest.TestCase):
                 ("Port Harcourt", "Coastal Freight"),
             ).fetchone()[0]
             self.assertTrue(same)
+            self.assertTrue(typo)
             self.assertFalse(different)
 
 
