@@ -314,7 +314,7 @@ The existing scripts/migrate.py fingerprint implementation and .github/workflows
 
 ### Existing fingerprint coverage
 
-The current global fingerprint enumerates nine catalogue groups for schemas whose names begin sw_: schemas, relations, columns, constraints, indexes, routines, triggers and policies (eight named groups; the query list contains the eight groups shown in source). It captures schema ACL text, relation kind/RLS flags/ACL/view definitions, column type/nullability/default/identity/generated attributes, constraint definitions, index definitions, routine identity arguments/kind/ACL/function definitions, trigger definitions/enabled state, and row-security policy expressions.
+The current global fingerprint enumerates eight catalogue groups for schemas whose names begin sw_: schemas, relations, columns, constraints, indexes, routines, triggers and policies. It captures schema ACL text, relation kind/RLS flags/ACL/view definitions, column type/nullability/default/identity/generated attributes, constraint definitions, index definitions, routine identity arguments/kind/ACL/function definitions, trigger definitions/enabled state, and row-security policy expressions.
 
 However, this is explicitly a historical global-runner fingerprint, not a complete fresh-database fingerprint:
 - It excludes the entire sw_geo schema.
