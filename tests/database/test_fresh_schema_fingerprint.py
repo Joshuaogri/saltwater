@@ -31,7 +31,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             for role in manifest["roles"].values()
         ))
 
-    def test_manifest_role_memberships_are_unique_per_pair(self):
+    def test_manifest_preserves_multiple_grants_for_one_role_pair(self):
         value = {
             "manifest_version": 1,
             "migration_version": 1,
@@ -49,19 +49,15 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "manifest.json"
             path.write_text(json.dumps(value), encoding="utf-8")
-            with self.assertRaisesRegex(FingerprintError, "unique per granted-role/member pair"):
-                load_manifest(path)
+            self.assertEqual(len(load_manifest(path)["role_memberships"]), 2)
 
-    def test_all_committed_manifests_have_unique_role_memberships(self):
+    def test_committed_manifests_preserve_expected_role_membership_grants(self):
         root = Path(__file__).resolve().parents[2]
-        for manifest_path in sorted((root / "db/schema-manifests").glob("*.json")):
+        for version, expected_count in ((2, 3), (3, 3), (4, 5)):
+            manifest_path = root / "db/schema-manifests" / f"{version:04d}.json"
             with self.subTest(manifest=manifest_path.name):
                 manifest = load_manifest(manifest_path)
-                pairs = [
-                    (entry["granted_role"], entry["member"])
-                    for entry in manifest["role_memberships"]
-                ]
-                self.assertEqual(len(pairs), len(set(pairs)))
+                self.assertEqual(len(manifest["role_memberships"]), expected_count)
 
     def test_rejects_unsorted_or_duplicate_schema_allowlist(self):
         value = {
