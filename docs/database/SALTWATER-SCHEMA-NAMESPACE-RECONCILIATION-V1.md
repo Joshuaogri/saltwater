@@ -55,7 +55,7 @@ The live production database has only `public`; none of the application schemas 
 
 ## 5. Current disposition
 
-**Architecture V1 is not ready to be translated directly into domain DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with current runtime SQL contracts. The fresh foundation exception is now implemented as migrations 0001–0003: database bootstrap/ledger/security roles, SW-UNS storage and normalizer, and SW-UNS controlled routines. These three migrations do not provision BP02 geography, BP03 people, BP04 property, or the remaining blueprint-owned persistence. All domain migration authoring remains gated on the complete canonical namespace/object map, exact owner contracts, and disposable acceptance.
+**Architecture V1 is not ready to be translated directly into domain DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with current runtime SQL contracts. The fresh foundation exception is now implemented as migrations 0001–0004: database bootstrap/ledger/security roles; SW-UNS storage and normalizer; SW-UNS controlled routines; and BP02-owned geography schema. Migration 0004 provisions BP02 geography structures and portable parcel/address bridges, but imports no geography, address, parcel or road-network data. Migrations 0001–0004 do not provision BP03 people, BP04 property, or the remaining blueprint-owned persistence. All domain migration authoring remains gated on the complete canonical namespace/object map, exact owner contracts, and disposable acceptance.
 
 
 ## 6. BP12 incident namespace added by targeted follow-up
@@ -72,5 +72,22 @@ The limited fresh baseline now exists on GitHub main:
 - `0001_database_bootstrap.sql`: migration ledger, operation evidence and least-privilege foundation roles.
 - `0002_sw_uns_registry_storage.sql`: `sw_names` storage, ICU normalizer, `pg_trgm`, namespace slots and verifier read model.
 - `0003_sw_uns_registry_routines.sql`: controlled SW-UNS APIs, owner-contract fail-closed checks, transaction-bound generation preflight and append-only events.
+- `0004_bp02_geography.sql`: BP02-owned geography entities, immutable versions, source archive, road/network structures, and portable parcel/address bridges; schema only, no world data import.
 
-All three passed clean-install, fingerprint, replay and rollback acceptance on disposable PostgreSQL 18.7. The owner contract rows remain disabled until their actual domain tables and grants are installed. This is not evidence that the full runtime dependency inventory or the BP01–BP44 physical schema is complete. No production Neon DDL or data import has been performed.
+All four passed clean-install, per-migration fingerprint, replay and rollback acceptance on disposable PostgreSQL 18.7 in GitHub Actions run `50513876897`. The owner contract rows remain disabled until their actual domain tables and grants are installed. This is not evidence that the full runtime dependency inventory or the BP01–BP44 physical schema is complete. No production Neon DDL or data import has been performed.
+
+## 9. Fresh migration boundary and next owner dependencies — 2026-12-19
+
+The fresh baseline now establishes only the shared migration authority, SW-UNS service, and BP02 geography owner schema. It deliberately does not claim a complete runtime database. The next domain migrations must preserve the reconciled physical namespaces rather than translate Architecture V1 names mechanically:
+
+| Migration owner | Physical namespace to preserve from current adapters | Key source contracts still to integrate |
+|---|---|---|
+| BP03 people | `sw_people` | Canonical `person_id`, population ledger/cap, residence and employment links to BP02 portable address/parcel IDs; naming owner validator and grants. |
+| BP04 built world | `sw_property` | Stable typed text IDs for property/building/premises/unit/business/organisation; BP02 address links; naming owner validators and grants. |
+| BP35 event execution | `sw_runtime` plus shared `sw_core` event envelope | Event-work/prerequisite/attempt lifecycle, deterministic claim/finalize, pause/player-presence gate; no second event identity ledger. |
+| BP37 clock and scheduling | `sw_runtime` | One runtime state and monotonic world tick, schedule registry and due claims; no second clock. Temporal configuration remains separately versioned. |
+| BP38 canonical records | `sw_core` | Existing durable canonical record/event envelope, owner registry, schema/reference contracts and read models; no duplicate `sw_records` store. |
+| BP39 recovery | `sw_runtime` consuming BP38/BP35 records | Checkpoint manifests, domain-record manifests, claim recovery and validation; no second event or clock authority. |
+| BP42 security | `sw_auth` | Principal/session/policy/grant/audit/delegation contracts and least-privilege object grants; runtime roles remain distinct from human principals. |
+
+This is a dependency inventory, not an assertion that the listed SQL DDL is already present in the fresh migration sequence. In particular, the surviving adapters and acceptance SQL establish required interfaces and behavior but are not themselves complete, authoritative DDL sources. Before adding each owner migration, recover or author the complete source-controlled DDL from its owner specification and focused PostgreSQL acceptance, then run clean-install, privilege, fingerprint, replay and rollback tests on disposable PostgreSQL. Production Neon remains unchanged until the exact artifact and production database sizes, target identity, plan hash and operation-specific approval are confirmed.
