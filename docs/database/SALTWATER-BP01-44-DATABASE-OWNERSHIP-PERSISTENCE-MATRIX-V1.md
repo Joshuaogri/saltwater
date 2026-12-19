@@ -190,3 +190,8 @@ BP33 persistence is partial: separate civilian employment/roster PostgreSQL adap
 ### Persistence adapter verification note — BP37–BP40
 
 BP37 has a PostgreSQL schedule adapter calling four `sw_runtime` functions; BP38 has a PostgreSQL canonical record store writing `sw_core.canonical_record` and `canonical_record_event`; BP39 has a PostgreSQL recovery store calling checkpoint/domain-manifest/event-claim functions in `sw_runtime`; BP40's player context resolver reads `sw_player.identity_binding` and `sw_police.career_episode`. These are concrete runtime dependencies, but all required schemas/functions are absent in live production. Existing tests provide substantive adapter evidence, including BP18 physical backup/restore, but do not yet establish approved RPO/RTO, full-domain restore coverage or live production persistence. See traceability register §6.
+
+
+### Persistence adapter verification note — BP41–BP44
+
+BP41 notifications/reports are an in-memory reference service; mailbox is built over BP38 but production durability is explicitly disabled in its module. BP42 has a PostgreSQL audit sink, but that is not full durable policy/grant/delegation storage. BP43 records QA evidence but does not execute tests; BP44's change/configuration register is in-memory and does not apply migrations or authorise production writes. See traceability register §7. All production database structures remain absent from the live Neon baseline.
