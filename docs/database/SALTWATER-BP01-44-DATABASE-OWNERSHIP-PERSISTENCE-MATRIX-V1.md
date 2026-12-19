@@ -185,3 +185,8 @@ Static review found BP29 and BP30 explicitly declare no I/O or persistence; BP31
 ### Persistence adapter verification note — BP33–BP36
 
 BP33 persistence is partial: separate civilian employment/roster PostgreSQL adapters exist and depend on `sw_people`, `sw_property` and `sw_hr`; the compact core HR module remains reference-only. BP34 explicitly has no I/O/database persistence. BP35 has a PostgreSQL event-work adapter expecting `sw_runtime.claim_due_event_work()` and durable event receipts. BP36 has PostgreSQL relationship/household/membership writers in `runtime/bp36_postgres.py` and BP39 restore validation, expecting `sw_social` structures. None of the expected schemas exist in live production. See traceability register §5. These are code-level persistence interfaces, not production persistence evidence.
+
+
+### Persistence adapter verification note — BP37–BP40
+
+BP37 has a PostgreSQL schedule adapter calling four `sw_runtime` functions; BP38 has a PostgreSQL canonical record store writing `sw_core.canonical_record` and `canonical_record_event`; BP39 has a PostgreSQL recovery store calling checkpoint/domain-manifest/event-claim functions in `sw_runtime`; BP40's player context resolver reads `sw_player.identity_binding` and `sw_police.career_episode`. These are concrete runtime dependencies, but all required schemas/functions are absent in live production. Existing tests provide substantive adapter evidence, including BP18 physical backup/restore, but do not yet establish approved RPO/RTO, full-domain restore coverage or live production persistence. See traceability register §6.
