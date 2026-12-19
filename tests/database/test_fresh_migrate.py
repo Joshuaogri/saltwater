@@ -74,16 +74,19 @@ class FreshMigrationRunnerTests(unittest.TestCase):
             validate_ledger_rows([bad], [migration])
 
     def test_preflight_plan_is_bound_to_target_and_artifact(self):
-        migration = Migration(
-            1, "database_bootstrap", Path("0001_database_bootstrap.sql"),
-            "a" * 64, Path("0001.json"), "b" * 64,
-        )
-        pending_a, hash_a, bytes_a = _plan([migration], set(), 1, {"branch_id": "production"})
-        pending_b, hash_b, bytes_b = _plan([migration], set(), 1, {"branch_id": "other"})
-        self.assertEqual(len(pending_a), 1)
-        self.assertEqual(bytes_a, migration.artifact_bytes)
-        self.assertEqual(bytes_b, bytes_a)
-        self.assertNotEqual(hash_a, hash_b)
+        with tempfile.TemporaryDirectory() as tmp:
+            migration_path = Path(tmp) / "0001_database_bootstrap.sql"
+            migration_path.write_bytes(b"x" * 100)
+            migration = Migration(
+                1, "database_bootstrap", migration_path,
+                "a" * 64, Path("0001.json"), "b" * 64,
+            )
+            pending_a, hash_a, bytes_a = _plan([migration], set(), 1, {"branch_id": "production"})
+            pending_b, hash_b, bytes_b = _plan([migration], set(), 1, {"branch_id": "other"})
+            self.assertEqual(len(pending_a), 1)
+            self.assertEqual(bytes_a, 100)
+            self.assertEqual(bytes_b, bytes_a)
+            self.assertNotEqual(hash_a, hash_b)
 
 
 if __name__ == "__main__":
