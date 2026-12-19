@@ -1,7 +1,17 @@
 name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
-# Manual-only: avoid repeated CI runs while the fresh schema baseline is under active design.
+# One-shot push trigger for the completed 0001–0002 disposable acceptance.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "tests/database/test_fresh_*.py"
+      - "tests/pkg001/test_naming_normalizer_vectors.py"
+      - "tests/pkg001/test_pg_trgm_similarity_parity.py"
   workflow_dispatch:
 
 permissions:
