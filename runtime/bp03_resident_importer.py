@@ -362,10 +362,15 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
     batch_hash = bytes.fromhex(allocation["manifest_sha256"])
     with psycopg.connect(database_url) as conn:
         with conn.transaction():
-            conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-            # Preflight uses transaction-local temporary staging tables. The dedicated
-            # production role has TEMP and SELECT only; persistent writes remain denied
-            # by PostgreSQL privileges rather than a transaction-wide READ ONLY flag.
+            # Preflight can use transaction-local TEMP tables while PostgreSQL blocks
+            # writes to every non-temporary relation. Apply mode remains read/write and
+            # is separately protected by the two explicit production opt-in flags.
+            access_mode = "READ WRITE" if apply else "READ ONLY"
+            conn.execute(f"SET TRANSACTION ISOLATION LEVEL SERIALIZABLE {access_mode}")
+            if not apply and conn.execute(
+                "SELECT current_setting('transaction_read_only')"
+            ).fetchone()[0] != "on":
+                raise RuntimeError("BP03 preflight did not enter a PostgreSQL read-only transaction")
             identity = conn.execute("""
               SELECT current_database(),
                      current_setting('neon.project_id',true),
