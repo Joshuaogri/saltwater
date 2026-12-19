@@ -1,4 +1,4 @@
-name: Saltwater Neon live connection and write probe
+name: DISABLED — Saltwater Neon live write probe
 
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   neon-live-probe:
+    # Disabled: even a temporary production write requires explicit approval for this exact probe.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Install PostgreSQL client
