@@ -2,6 +2,7 @@
   "manifest_version": 1,
   "purpose": "Fresh 0001 bootstrap only; update in the same commit as every approved schema/role/extension change.",
   "schemas": [
+    "public",
     "sw_core"
   ],
   "roles": {
