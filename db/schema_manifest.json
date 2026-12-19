@@ -1,0 +1,63 @@
+{
+  "manifest_version": 1,
+  "purpose": "Fresh 0001 bootstrap only; update in the same commit as every approved schema/role/extension change.",
+  "schemas": [
+    "sw_core"
+  ],
+  "roles": {
+    "sw_core_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_migration_executor": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": true,
+      "inherit": false
+    },
+    "sw_schema_verifier": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_game_command": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    },
+    "sw_game_readonly": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false
+    }
+  },
+  "role_memberships": [
+    {
+      "granted_role": "sw_core_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_migration_executor",
+      "member": "neondb_owner",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    }
+  ],
+  "extensions": [
+    "plpgsql"
+  ]
+}
