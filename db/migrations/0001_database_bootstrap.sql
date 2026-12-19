@@ -11,6 +11,11 @@ BEGIN
     RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* schemas';
   END IF;
 
+  IF (SELECT count(*) FROM pg_roles
+      WHERE rolname IN ('sw_game_command','sw_game_readonly')) NOT IN (0,2) THEN
+    RAISE EXCEPTION 'Neon game-role adoption requires both expected roles';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM pg_roles
     WHERE left(rolname,3)='sw_'
