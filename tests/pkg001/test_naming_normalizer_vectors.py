@@ -45,8 +45,6 @@ class PostgreSQLNormalizerVectorTests(unittest.TestCase):
             cls.connection.close()
 
     def test_vector_corpus_matches_postgresql_normalizer_v1_byte_for_byte(self):
-        import psycopg
-
         with self.connection.cursor() as cursor:
             for case in CASES:
                 with self.subTest(category=case["category"], input=case["input"]):
@@ -56,14 +54,14 @@ class PostgreSQLNormalizerVectorTests(unittest.TestCase):
                             # one rejected vector cannot poison later test cases.
                             with self.connection.transaction():
                                 cursor.execute("SELECT sw_names.normalize_name(%s)", (case["input"],))
-                        except (UnicodeError, ValueError, psycopg.DataError):
-                            # PostgreSQL UTF-8 text cannot represent NUL or lone surrogates;
-                            # the client encoding boundary must reject those before SQL.
-                            if case["category"] not in {"control-nul", "surrogate"}:
-                                raise
                         except Exception as error:
+                            sqlstate = getattr(error, "sqlstate", None)
+                            # PostgreSQL UTF-8 text cannot represent NUL or lone surrogates;
+                            # those must be rejected by the client encoding boundary.
+                            if sqlstate is None and case["category"] in {"control-nul", "surrogate"}:
+                                continue
                             self.assertEqual(
-                                getattr(error, "sqlstate", None), "22023",
+                                sqlstate, "22023",
                                 f"wrong SQLSTATE for rejected vector {case['category']}: {error!r}",
                             )
                         else:
