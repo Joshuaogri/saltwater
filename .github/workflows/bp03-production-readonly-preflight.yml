@@ -15,6 +15,7 @@ jobs:
     name: Check 9,000 BP03 names and BP02 crosswalk (no resident import)
     # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
     if: false
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.SALTWATER_NEON_READONLY_URL }}
