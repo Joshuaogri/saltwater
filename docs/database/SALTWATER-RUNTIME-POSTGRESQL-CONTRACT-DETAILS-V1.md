@@ -339,3 +339,20 @@ The reader returns counts only; it does not return asset serials, custodian iden
 
 The exact PostgreSQL types, FK targets, uniqueness/exclusion constraints, RLS/grants, view-vs-table implementation and transaction isolation remain DDL design decisions. This source contract does not establish that the queried objects currently exist in production Neon.
 
+
+
+### 10.6 Writer-source availability and fresh-DDL boundary — 2026-12-19
+
+A fresh recursive GitHub `main` tree inspection found **zero files under `db/proposals/`**. The active `.github/workflows/pkg001-disposable-postgres.yml` still names and invokes the historical BP09 proposal files (0155–0174, 0179–0184, 0188–0189), and `tests/pkg001/test_bp09_lifecycle_chain_contract.py` attempts to read several of those paths. The referenced proposal files are not present in the current tree.
+
+Consequences:
+- Historical workflow run 48163029238 is valid evidence that its then-available disposable fixture and SQL checks passed on 2026-12-08. It is **not** proof that the deleted proposal source is available on today's `main`, nor that the fresh database baseline exists.
+- The current lifecycle schema acceptance enumerates required table/view and function names, but does not provide complete function signatures or implementations.
+- The reservation acceptance calls `reserve_resource_asset` and `change_resource_asset_reservation`; it documents replay, overlap, reservation-protected movement, rollback, fulfilment, expiry and append-only event expectations, but not their complete argument/result types or internal transaction implementation.
+- The consolidated gate's function-name inventory is an interface checklist, not a substitute for writer source.
+
+The acceptance SQL currently names these resource writers: `move_resource_asset`, `issue_resource_asset`, `return_resource_asset`, `record_resource_asset_inspection`, `report_resource_asset_defect`, `open_resource_work_order`, `start_resource_work_order`, `complete_resource_work_order`, `resolve_resource_asset_defect`, `accept_resource_work_order`, `record_resource_asset_calibration`, `record_resource_exception`, `apply_resource_recall`, `close_resource_recall`, `publish_resource_model_policy`, `expand_resource_recall_scope`, `reserve_resource_asset`, `change_resource_asset_reservation`, `record_resource_asset_receipt`, `resolve_resource_asset_receipt_discrepancy`, `accept_resource_asset_receipt`, `reject_resource_asset_receipt`, `record_resource_asset_receipt_inspection`, `record_resource_stock_receipt`, `record_resource_stock_receipt_inspection`, `resolve_resource_stock_receipt_discrepancy`, `accept_resource_stock_receipt`, `reject_resource_stock_receipt`, `open_resource_external_loan`, `return_resource_external_loan`, `divert_resource_asset_to_unit`, `return_diverted_resource_asset`, `approve_stock_request_substitute`, `record_resource_data_sanitisation`, and `cancel_resource_work_order`.
+
+**Do not restore the missing proposal files.** The active fresh-start rule requires the new database to begin with a newly designed migration sequence at 0001. For BP09, each writer must be specified anew from the original BP09 requirements, surviving acceptance SQL, current runtime call sites and cross-BP contracts. Before DDL can be authored, each writer needs a fresh exact signature, argument/result types, owner, authority action, BP37 tick rule, idempotency key, lock order, transaction boundary, append-only event contract, foreign keys, error outcomes and disposable acceptance assertion. Unknown details remain explicitly unresolved rather than inferred.
+
+The current workflow's historical proposal invocations also need a future workflow redesign against the fresh migration set. Do not trigger a run merely to confirm the known missing-path condition, and do not edit unrelated workflow chains in this BP09 audit.
