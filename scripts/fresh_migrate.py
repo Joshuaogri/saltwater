@@ -418,7 +418,7 @@ def apply(
             with conn.transaction():
                 with conn.cursor() as cur:
                     if migration.version > 1 and not re.search(
-                        r"\\bSET\\s+LOCAL\\s+ROLE\\s+sw_migration_executor\\b",
+                        r"\bSET\s+LOCAL\s+ROLE\s+sw_migration_executor\b",
                         sql, re.IGNORECASE,
                     ):
                         raise RuntimeError(
