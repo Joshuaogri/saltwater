@@ -608,3 +608,63 @@ The repository does contain SQL acceptance scripts for some governance and train
 ### 4.2 Test status
 
 No BP29–BP32 tests were executed in this review. Candidate locators are not pass evidence. Several criterion outcomes above remain without a clear owning test assertion locator and require a repository-wide search before being classified as implementation defects.
+
+
+## 5. BP33–BP36 assertion-locator and persistence review
+
+**Review scope:** inspected BP33/BP34/BP36 owning test modules, BP35 event-engine/Director tests, and the relevant runtime persistence adapters. Static source inspection only; tests were not run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP33-AT-01 | Civilian hiring/PostgreSQL tests and `test_bp33_human_resources.py`; exact personnel/civilian employment split needs review |
+| BP33-AT-02 | Existing BP06/BP30 personnel appointment tests and BP33 hiring adapters; exact acceptance locator needs cross-domain review |
+| BP33-AT-03 | `test_approved_leave_is_active_only_inside_interval`; `test_cancellation_preserves_history_and_ends_availability`; `test_attendance_requires_actual_times_for_worked_shift` |
+| BP33-AT-04 | BP33 roster PostgreSQL integration and BP08/BP37 roster/availability tests |
+| BP33-AT-05 | `test_attendance_verification_controls_payroll_input`; BP34 payroll/funding integration remains to be verified |
+| BP33-AT-06 | No clear performance/development record test located in the inspected BP33 module |
+| BP33-AT-07 | `test_hr_leave_view_requires_bp42_record_sources_and_field_grants` |
+| BP33-AT-08 | BP06 workforce reconciliation and BP33 hiring/roster integration suites; exact assertion mapping needs review |
+| BP33-AT-09 | `test_simulation_director.py` civilian employment/roster supervision and pause/denial tests |
+| BP33-AT-10 | `test_actor_and_event_validation`; persistence coverage varies by civilian employment/roster adapter |
+| BP34-AT-01 | `test_commitment_requires_matching_currency_and_authority`; `test_journal_disclosure_requires_bp42_record_source_authority_and_field_grants` |
+| BP34-AT-02 | `test_budget_has_effective_interval`; `test_commitment_cannot_exceed_available_budget` |
+| BP34-AT-03 | `test_commitment_close_is_explicit_and_one_way`; commitment authority/limit tests |
+| BP34-AT-04 | No procurement sourcing/evaluation/award test located in the inspected BP34 module |
+| BP34-AT-05 | Supplier BP04 identity interface not located in the inspected BP34 module |
+| BP34-AT-06 | Contract/purchase-order lifecycle test not located in the inspected BP34 module |
+| BP34-AT-07 | Invoice/payment/refund workflow test not located in the inspected BP34 module |
+| BP34-AT-08 | `test_balanced_journal_posts_with_provenance`; `test_unbalanced_journal_is_rejected`; integer minor-unit test |
+| BP34-AT-09 | Police post funding SQL acceptance and BP33 payroll input test are candidate cross-domain evidence |
+| BP34-AT-10 | No concurrency/payment retry test was located in the compact BP34 unit module; inspect existing SQL acceptance scripts before classifying |
+| BP34-AT-11 | `test_journal_disclosure_denies_when_source_or_authority_is_unavailable`; approval separation needs further evidence |
+| BP34-AT-12 | No BP34 persistence/recovery adapter was found in the inspected runtime module |
+| BP35-AT-01 | `test_intake_requires_running_present_runtime`; player-controlled time/command tests require BP37 interface crosswalk |
+| BP35-AT-02 | `test_one_director_cycle_runs_both_blueprint_activity_channels`; BP42 Director authorization tests |
+| BP35-AT-03 | `test_causal_child_waits_for_parent_commit`; `test_registered_type_version_and_owner_contract_are_enforced` |
+| BP35-AT-04 | `test_idempotent_submission_and_conflicting_definition`; deterministic ordering and receipt tests |
+| BP35-AT-05 | `test_hidden_truth_firewall.py`; `test_bp19_interviews.py` NPC hidden-truth exclusion test; exact all-output gate needs broader audit |
+| BP35-AT-06 | `test_paused_absent_and_recovering_runtime_freeze_dispatch`; Simulation Director pause/absence tests |
+| BP35-AT-07 | `test_registered_type_version_and_owner_contract_are_enforced`; domain handler contract tests |
+| BP35-AT-08 | `test_handler_exception_retries_then_quarantines_at_attempt_limit`; `test_invalid_handler_result_is_quarantined`; idempotent receipt test |
+| BP35-AT-09 | `test_success_is_effectively_once_and_has_a_durable_receipt`; recovery/pause event-engine tests |
+| BP35-AT-10 | Event engine and Simulation Director suites; current criterion-to-method mapping needs final assertion review |
+| BP36-AT-01 | `test_relationship_is_sourced_and_unverified_by_default`; `test_household_requires_real_or_temporary_basis` |
+| BP36-AT-02 | Relationship type and household tests in `test_bp36_social_context.py` |
+| BP36-AT-03 | `test_verification_is_explicit_and_audited`; `test_dispute_preserves_prior_assertion`; chronology tests |
+| BP36-AT-04 | `test_dispute_preserves_prior_assertion`; relationship history immutability tests |
+| BP36-AT-05 | Relationship semantics tests and BP18 no-hidden-truth/no-guilt tests; explicit no-guilt assertion requires review |
+| BP36-AT-06 | Case relevance reference interface needs a dedicated assertion locator; not identified in the inspected BP36 module |
+| BP36-AT-07 | BP42 exact relationship/household membership access tests in `test_bp36_social_context.py` |
+| BP36-AT-08 | `test_bp36_reads_existing_bp03_knowledge_with_bp42_and_as_of_tick`; knowledge read fail-closed tests |
+| BP36-AT-09 | `test_bp36_postgres.py` write, replay, rollback and history tests; `test_bp36_postgres_integration.py`; BP39 restore validator tests |
+
+### 5.1 Persistence compatibility findings
+
+- **BP33:** the compact `runtime/bp33_human_resources.py` module is reference-only/no-I/O. Separate PostgreSQL adapters exist for civilian employment and roster flows (`bp33_civilian_employment_postgres.py`, `bp33_civilian_roster_postgres.py`, plus requisition/roster stores). These query `sw_people`, `sw_property` and `sw_hr` structures. This proves specific civilian/roster persistence interfaces exist in code, not that all BP33 HR records are persisted. The current live Neon database has none of those schemas/tables.
+- **BP34:** `runtime/bp34_finance.py` explicitly says no I/O or database persistence. Its inspected unit tests verify in-memory journal/budget controls; no BP34 PostgreSQL writer or recovery test was found. BP34-AT-12 remains unproven.
+- **BP35:** `runtime/event_engine.py` has a `PostgresEventWorkStore` and delegates due-work claiming to `sw_runtime.claim_due_event_work()`; tests assert durable receipts, idempotency, causal order and pause/recovery. This is a concrete PostgreSQL adapter expectation. The required `sw_runtime` function/schema are absent in live production, and the exact DDL source must be identified or recreated as part of the fresh Architecture v2—not inferred from the function name.
+- **BP36:** unlike BP21–BP34, a substantive PostgreSQL implementation exists in `runtime/bp36_postgres.py` for relationship, household and membership writes/history, plus BP42 authorization and BP39 restore validation. Tests cover transactions, exact replay, append-only membership history and access denial. The implementation expects `sw_social` tables, absent from live production. This is meaningful code evidence, not proof of live Neon persistence.
+
+### 5.2 Test status
+
+No BP33–BP36 tests were executed in this review. BP35 and BP36 have stronger persistence adapter evidence than the adjacent domains, but their production schema dependencies remain absent. BP33 persistence is partial by subdomain; BP34 persistence is unproven. Candidate locators are not pass evidence.
