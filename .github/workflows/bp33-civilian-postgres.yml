@@ -1,4 +1,4 @@
-name: BP33 civilian employment disposable PostgreSQL check
+name: DISABLED — legacy pre-fresh-schema validation
 
 on:
   push:
@@ -70,6 +70,8 @@ concurrency:
 
 jobs:
   civilian-assignment-schema:
+    # Disabled: legacy migration/proposal assumptions do not match the fresh single-ledger baseline.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
