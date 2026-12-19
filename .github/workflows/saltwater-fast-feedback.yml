@@ -40,7 +40,7 @@ jobs:
           - name: crime-and-hidden-truth
             tests: "tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_bp14_crime_generation tests.pkg001.test_bp14_occurrence_expansion tests.pkg001.test_bp14_realism"
           - name: naming
-            tests: "tests.pkg001.test_naming tests.pkg001.test_naming_inventory"
+            tests: "tests.pkg001.test_naming tests.pkg001.test_postgres_naming tests.pkg001.test_naming_inventory"
           - name: personnel-and-security
             tests: "tests.pkg001.test_police_chief_selection tests.pkg001.test_redaction tests.pkg001.test_postgres_deployment_port tests.pkg001.test_npc_workforce tests.test_academy_recruitment"
           - name: runtime-orchestration
