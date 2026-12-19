@@ -1,0 +1,58 @@
+# Saltwater PostgreSQL Schema Namespace Reconciliation
+
+**Version:** 0.1 — evidence-based reconciliation, 2026-12-19  
+**Status:** DECISION REGISTER — OPEN ITEMS; NOT APPROVED DDL  
+**Sources:** Architecture V1, BP01–BP44 ownership/persistence matrix, runtime PostgreSQL dependency inventory, live Neon production catalogue.
+
+## 1. Why this reconciliation is required
+
+Architecture V1 proposed 15 logical schemas, but the inspected runtime SQL currently references 13 differently named schemas. Several domain boundaries and object locations conflict. A schema map cannot be accepted merely because its names look tidy: it must preserve the existing working runtime contracts or document a justified, bounded compatibility change under the feature freeze.
+
+The live production database has only `public`; none of the application schemas in either design is deployed. This is a design/source compatibility reconciliation, not a live migration.
+
+## 2. Namespace comparison
+
+| Architecture V1 namespace | Runtime namespace(s) actually referenced | Evidence-based issue | V2 disposition |
+|---|---|---|---|
+| `sw_core` | `sw_core` | Runtime uses `canonical_record`, `canonical_record_event`, `simulation_event`, `event_type`. V1 instead places canonical record envelopes in `sw_records`. | Keep `sw_core` as the current shared contract unless a complete compatibility decision proves a move is necessary. Do not create duplicate canonical record stores. |
+| `sw_geo` | No direct qualified `sw_geo.*` references found in the 27 named persistence modules; runtime uses `sw_runtime.resolve_bp02_location`. | BP02 spatial schema/object ownership must be reconciled with the resolver and BP02 test SQL. Absence from this selected runtime set does not mean geography is unused. | Retain BP02 ownership; exact namespace/table design remains open pending BP02 SQL/runtime review. |
+| `sw_world` | `sw_property` | Existing runtime references business, organisation and daily schedules in `sw_property`; V1 renames them to `sw_world`. | Prefer `sw_property` to preserve current runtime interfaces unless the complete tree review identifies a required migration/refactor with measurable benefit. |
+| `sw_people` | `sw_people` | Canonical person/population references are aligned. | Keep; BP03 remains sole person owner. |
+| `sw_police` | `sw_police` | Runtime references personnel, career, units, resources, dispatch, cases, investigations and specialist owner records. V1 maps BP13–BP25 under `sw_crime`, BP26–29 under `sw_justice`, and BP15/16 under those domains, but current case/investigation APIs are in `sw_police`. | Preserve current object contracts initially; explicitly decide which domain-owned objects remain physically here. Do not rename/rebuild working interfaces by default. |
+| `sw_comms` | `sw_comms` | Runtime references BP11 recovery work. V1 places incident master in `sw_comms`, but BP12 owns the incident master while BP11 owns calls/CAD/dispatch. | Keep BP11 communication records here if appropriate; BP12 incident master ownership must be separately specified, with exact call-to-incident link. |
+| `sw_crime` | `sw_crime` | Runtime occurrence persistence calls `sw_crime.create_occurrence`; V1 groups BP13–BP25 here. | Keep occurrence/classification/hidden-truth ownership distinct; do not move cases/specialist data without explicit interface plan. |
+| `sw_justice` | No direct qualified `sw_justice.*` references found in inspected runtime modules. | BP25–BP29 runtime modules mostly lack persistence adapters; physical namespace is not yet evidenced. | Candidate namespace only; not approved until domain persistence contracts are specified. |
+| `sw_institution` | `sw_governance`, `sw_hr` | Runtime governance functions use `sw_governance`; HR/employment functions use `sw_hr`. V1 collapses them into `sw_institution`. | Keep current namespaces where adapters already depend on them; separately decide BP30 and BP33 object ownership. |
+| `sw_sim` | `sw_runtime` | Event, schedule and recovery adapters call `sw_runtime.*` functions; V1 maps them to `sw_sim`. | Prefer `sw_runtime` for current execution functions; one engine/clock only. No duplicate event or schedule system. |
+| `sw_records` | `sw_core` | BP38 PostgreSQL record store writes `sw_core.canonical_record` and `canonical_record_event`; V1 puts those in `sw_records`. | Keep one canonical record store; decide namespace based on runtime compatibility. Do not create both. |
+| `sw_player` | `sw_player` | Runtime reads `identity_binding`; BP40 player context uses this schema. | Keep. Typed links to BP03/BP06/BP07 remain mandatory. |
+| `sw_security` | `sw_auth` | Session, principal, policy version, role, grants, audit and delegated authority functions use `sw_auth`. | Prefer `sw_auth` to preserve current security/session adapter contracts. Do not create a second auth schema. |
+| `sw_quality` | No direct qualified `sw_quality.*` references found in inspected runtime modules. | BP43 QA evidence contract is currently runtime/repository-oriented. | Candidate namespace only; decide whether durable evidence belongs in DB or GitHub evidence references after BP43 design review. |
+| `sw_change` | No direct qualified `sw_change.*` references found in inspected runtime modules. | BP44 change-control module is currently in-memory and user approval remains external authority. | Candidate namespace only; avoid persisting an approval abstraction that falsely implies user approval. |
+| Not in V1 | `sw_auth`, `sw_governance`, `sw_hr`, `sw_names`, `sw_property`, `sw_runtime`, `sw_social` (some overlap) | Runtime already depends on these names. V1 instead uses `sw_security`, `sw_institution`, `sw_world`, `sw_sim`, and folds naming/social into other schemas. | Reconcile before v2 approval; avoid gratuitous schema renames. |
+
+## 3. High-risk ownership mismatches
+
+1. **Case and investigation placement:** BP15 owns case lifecycle and BP16 owns investigation activity, but current PostgreSQL APIs are under `sw_police`. The schema name does not transfer domain ownership. V2 must record BP15/BP16 as logical owners and decide whether to preserve physical compatibility in `sw_police` or make an explicitly approved migration/refactor. Do not place case records in a generic BP13–BP25 bucket.
+2. **Incident master:** BP12 owns the incident master; BP11 owns calls/CAD/dispatch and their source events. V1's `sw_comms` grouping must not blur this ownership. Keep source-call link typed and incident chronology referential.
+3. **Shared record envelope:** BP38 currently expects `sw_core.canonical_record` and `canonical_record_event`; V1's `sw_records` proposal conflicts. There must be exactly one append-only canonical record envelope.
+4. **Social context:** BP36 PostgreSQL writers use `sw_social`; V1 places relationships/households within `sw_people`. BP03 remains person owner; BP36 remains relationship/household assertion owner. Physical separation is allowed without duplicating people.
+5. **Naming service:** Runtime `sw_names` has global and typed naming functions; V1 places global names in `sw_core`. Keep one SW-UNS authority and typed owner bindings.
+6. **Authentication/security:** runtime `sw_auth` owns sessions/principals/policy/grants/audit; V1 `sw_security` is a rename. Keep one authoritative security schema.
+7. **Governance and HR:** runtime `sw_governance` and `sw_hr` are separate interfaces. V1 collapses them into `sw_institution`; do not merge their authority or employment lifecycles.
+8. **Event/schedule/recovery functions:** runtime uses `sw_runtime`; V1 uses `sw_sim`. Preserve one shared runtime engine and one clock; decide the namespace once.
+
+## 4. Reconciliation rules for Architecture v2
+
+- A physical schema is a namespace, not a new BP or source of truth. BP ownership stays explicit at table/function level.
+- Prefer current runtime object contracts when they are implemented and tested. Rename only with a proven requirement and an explicit additive/compatibility plan.
+- Every object must have: exact BP owner, source file/function, operation type (read/write), exact DDL source, columns/parameters, constraints, transaction boundary, idempotency semantics, security principal, test path and migration dependency.
+- No generic `entity_type + entity_id` polymorphic FK where typed referential integrity is required.
+- Do not create a universal entity registry as a substitute for domain-owned IDs.
+- Do not create duplicate event engines, record stores, security policies, clocks, schedules or ledgers.
+- Do not assume schemas absent from the runtime reference inventory are unnecessary; complete BP02/BP14/BP25–BP29/BP41/BP43/BP44 design reviews before final schema count.
+- No SQL is applied to production by this document. Validation is disposable PostgreSQL only until separately approved production operation.
+
+## 5. Current disposition
+
+**Architecture V1 is not ready to be translated directly into DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with the current runtime SQL contracts. The next design pass must resolve these differences and produce one canonical namespace/object map before any migration files are authored.
