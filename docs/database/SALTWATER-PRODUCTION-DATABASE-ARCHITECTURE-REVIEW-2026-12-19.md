@@ -482,3 +482,10 @@ This changes the status of the supplemental writer-interface audit: exact histor
 No deleted proposal chain was restored. The BP09 completion verdict under §23G is preserved at its historical accepted boundary, while the separate fresh database build must recreate required BP09 writers in the new 0001-based migration architecture. Those writers must be newly specified from original BP09 requirements, surviving acceptance SQL, runtime call sites and cross-blueprint ownership/authority contracts. Missing details are not to be guessed. The old proposal-invoking workflow also requires later reconciliation with the fresh migration workflow; it was not triggered or modified in this audit.
 
 No production Neon write, Vercel operation or Render operation occurred.
+
+
+## 23. BP09 fresh writer specification draft
+
+Created `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md` from the surviving BP09 specification, officer-facing PostgreSQL reader, lifecycle/reservation acceptance SQL, and BP30/BP37/BP42 ownership contracts. It inventories all 49 writer/function names exposed by the surviving lifecycle structural gate and groups them into domain transitions. The reservation fixture's observed 11-argument call and event-return behaviour are recorded without claiming exact PostgreSQL types. The document distinguishes observed, required and unresolved contracts; it explicitly leaves signatures, result types, locks, transaction boundaries, grants and FK targets open where current `main` does not prove them.
+
+This is a source-derived design draft, not DDL or migration-ready. It does not restore historical proposal files, reopen BP09's historical completion verdict, trigger the stale proposal workflow, or authorize production writes. The fresh 0001-based migration design still depends on Architecture v2 and exact per-writer decisions.
