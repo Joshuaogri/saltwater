@@ -31,12 +31,12 @@ jobs:
       - name: Install preflight dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
 
-      - name: Require dedicated read-only production credential
+      - name: Require production database connection
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${DATABASE_URL:-}" ]]; then
-            echo "::error::Missing SALTWATER_NEON_READONLY_URL repository secret. Configure it with a production Neon role restricted to SELECT and TEMP; do not use an importer or owner credential."
+            echo "::error::Missing SALTWATER_NEON_READONLY_URL repository secret. Configure it with the existing Saltwater production database connection string. The importer enforces PostgreSQL READ ONLY mode for this preflight; do not use this workflow for imports."
             exit 1
           fi
 
@@ -55,7 +55,7 @@ jobs:
             echo
             echo "- Expected target: Saltwater production Neon / neondb"
             echo "- Exact Neon project and branch are enforced by the importer."
-            echo "- Persistent production writes: none; only transaction-local temporary staging is used."
+            echo "- PostgreSQL transaction mode: SERIALIZABLE READ ONLY; temporary staging only. Persistent production writes are blocked by PostgreSQL."
             echo "- Resident import: not run."
             echo "- Police identity seed: not run."
             echo "- Vercel and Render: not used."
