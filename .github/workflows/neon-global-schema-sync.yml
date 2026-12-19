@@ -68,7 +68,7 @@ jobs:
           PGOPTIONS: "-c default_transaction_read_only=on"
         run: |
           set -euo pipefail
-          python scripts/audit_migration_baseline.py > migration-baseline-audit.json
+          python -m scripts.audit_migration_baseline > migration-baseline-audit.json
           cat migration-baseline-audit.json
 
       - name: Verify independent BP02 production migration ledger
