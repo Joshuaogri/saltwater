@@ -1,4 +1,5 @@
 -- Saltwater fresh database bootstrap. No gameplay or world data is inserted.
+-- The fresh_migrate runner owns the transaction, ledger insert and catalogue fingerprint.
 BEGIN;
 
 DO $baseline_guard$
