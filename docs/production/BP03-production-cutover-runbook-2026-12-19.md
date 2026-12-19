@@ -209,3 +209,16 @@ A fresh read-only inspection of the live runtime branch `saltwater-game-runtime`
 Conclusion: the production baseline remains **unreconciled**, and migrations 0049–0055 must not be blindly replayed. The next reconciliation must compare the full definitions (columns, constraints, indexes, triggers, functions, grants and dependencies) of each existing object with its repository migration source, then classify the result as exact match, compatible drift, conflicting drift, or unknown provenance. Where an object predates the migration ledger or has no trustworthy provenance, record that uncertainty rather than manufacturing an applied-migration entry.
 
 All queries for this follow-up were read-only. No production schema, data, migration ledger or permissions were changed.
+
+
+### 0050 object-signature comparison (read-only)
+
+The live `sw_people.person_residence` and `sw_people.person_residence_history` definitions were compared with the corresponding DDL in repository migration 0050:
+
+- Both tables have the same ordered column names, data types, nullability and declared defaults as the migration source.
+- The residence table has the expected person/address/event foreign keys, residence-kind and status checks, nonnegative effective tick, end/current consistency check, unique source reference and unique event reference.
+- The expected partial unique current-residence index and address-history index are present.
+- The history table has the expected event/person/address foreign keys, event-kind check, nonnegative effective tick and append-only update/delete trigger.
+- The live tables contain 9,000 rows each (current residence and history).
+
+This is a strong **definition-level match** for migration 0050, but not proof of migration provenance: catalog definitions do not establish whether the migration ran, was manually applied, or was produced by an earlier equivalent schema path. The ledger entry is still absent. Classification for 0050: **schema definition matches; migration provenance unknown; replay unsafe**.
