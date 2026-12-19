@@ -5,14 +5,14 @@ DO $baseline_guard$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_namespace
-    WHERE nspname LIKE 'sw_%'
+    WHERE left(nspname,3)='sw_'
   ) THEN
     RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* schemas';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_roles
-    WHERE rolname LIKE 'sw_%'
+    WHERE left(rolname,3)='sw_'
   ) THEN
     RAISE EXCEPTION 'fresh 0001 bootstrap refuses pre-existing sw_* roles';
   END IF;
@@ -57,10 +57,11 @@ END
 $executor_membership$;
 
 CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
-REVOKE ALL ON SCHEMA sw_core FROM PUBLIC;
-GRANT USAGE ON SCHEMA sw_core TO sw_schema_verifier;
 
 SET LOCAL ROLE sw_core_owner;
+
+REVOKE ALL ON SCHEMA sw_core FROM PUBLIC;
+GRANT USAGE ON SCHEMA sw_core TO sw_schema_verifier;
 
 CREATE TABLE sw_core.schema_migration (
   version integer PRIMARY KEY CHECK (version > 0),
