@@ -735,3 +735,70 @@ No BP33–BP36 tests were executed in this review. BP35 and BP36 have stronger p
 ### 6.2 Test status
 
 No BP37–BP40 tests were executed in this review. These BPs have substantive PostgreSQL adapter/test evidence, but the live production database remains an empty application-schema baseline. Provider DDL, migration source, complete backup policy and full recovery proof remain outstanding.
+
+
+## 7. BP41–BP44 assertion-locator and persistence review
+
+**Review scope:** inspected current BP41–BP44 test modules and runtime persistence boundaries. Static source inspection only; tests were not run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP41-AT-01 | `test_notification_creation_and_idempotent_replay`; `test_completed_event_notification_is_durable_idempotent_and_separate` |
+| BP41-AT-02 | `test_notification_source_and_recipient_are_both_gated_by_real_bp42_policy`; mailbox recipient scope tests |
+| BP41-AT-03 | Preference/channel/quiet period coverage not located in the inspected BP41 modules; follow-up required |
+| BP41-AT-04 | `test_delivery_requires_provider_receipt_and_is_not_acknowledgement`; unknown/failed delivery tests |
+| BP41-AT-05 | `test_idempotency_conflict_rejected`; completed event notification idempotency test |
+| BP41-AT-06 | `test_bp16_overdue_notification_does_not_copy_protected_task_payload`; hidden truth and per-source output authorization tests |
+| BP41-AT-07 | `test_report_requires_authorisation_and_redaction`; `test_reports_are_versioned_by_supersession_and_partial_is_explicit` |
+| BP41-AT-08 | `test_report_rejects_missing_sources_bad_actor_and_nonmonotonic_inputs`; source-level report read tests |
+| BP41-AT-09 | Event delivery pause/commit tests and mailbox durability tests; complete BP37 pause plus BP39 recovery coverage needs review |
+| BP41-AT-10 | BP41 notification/report suite and mailbox suite; no test execution in this review |
+| BP42-AT-01 | `test_default_deny_and_actor_separation`; `test_explicit_deny_overrides_allow` |
+| BP42-AT-02 | Actor-shape, role, scope and Director authority tests |
+| BP42-AT-03 | Action-scoped grant and action denial tests across BP42 and BP41 |
+| BP42-AT-04 | `test_field_projection_authorizes_each_field_and_omits_denied_values`; `test_require_fields_rejects_partial_field_access` |
+| BP42-AT-05 | Purpose/record-source grants and per-source authorization tests across BP38/BP41 |
+| BP42-AT-06 | `test_delegator_cannot_grant_an_action_they_do_not_hold`; subdelegation tests |
+| BP42-AT-07 | `test_delegation_is_scoped_time_bounded_and_audited`; `test_delegation_rejects_self_reuse_and_revocation_takes_effect` |
+| BP42-AT-08 | `test_only_canonical_player_and_director_actor_shapes_are_accepted`; player/NPC separation tests |
+| BP42-AT-09 | `test_hidden_truth_is_player_only_and_exact_bingo`; broad-grant hidden-truth deny tests |
+| BP42-AT-10 | BP41 source recheck/report export tests, player-interface error masking, hidden-truth firewall |
+| BP42-AT-11 | `test_personal_health_and_care_resources_are_default_deny`; sensitive-field and classified relationship tests |
+| BP42-AT-12 | `test_audit_chain_verifies_and_public_records_are_immutable`; `test_audit_chain_detects_record_tampering` |
+| BP42-AT-13 | BP17–BP41 adapter-specific BP42 tests; complete caller-by-caller authoritative decision interface audit remains |
+| BP42-AT-14 | BP42 adversarial tests plus hidden-truth firewall, BP41 export, cross-case and role boundary tests |
+| BP43-AT-01 | `test_registered_definition_requires_requirement_and_owner` |
+| BP43-AT-02 | `test_execution_provenance_requires_timezone`; `test_pass_requires_execution_evidence` |
+| BP43-AT-03 | Status separation and release gate tests in `test_bp43_quality_assurance.py` |
+| BP43-AT-04 | `test_fast_feedback` not found as a named test; inspect CI/workflow evidence and test selection policy |
+| BP43-AT-05 | BP17–BP42 cross-domain integration suites; catalogue-to-interface mapping required |
+| BP43-AT-06 | Database acceptance and migration test suites; no current production schema exists |
+| BP43-AT-07 | Hidden-truth, authorization, duplicate event, invalid authority and source-conflict test suites |
+| BP43-AT-08 | Opening population/property/business and event/search scale scripts; current target volume evidence needs review |
+| BP43-AT-09 | Repository test inventory and existing regression suite; no deletion/reduction claim made here |
+| BP43-AT-10 | BP39 recovery, BP18 physical backup/restore, event claim retry and transaction rollback tests |
+| BP43-AT-11 | `test_missing_or_failed_tests_block_release`; retry appends and preserves prior failure |
+| BP43-AT-12 | `test_pass_with_evidence_and_complete_scope_opens_gate`; `test_not_applicable_requires_bp44_exception_to_open_release_gate` |
+| BP44-AT-01 | `test_snapshots_are_validated_immutable_and_environment_scoped` |
+| BP44-AT-02 | `test_change_requires_reason_scope_and_affected_divisions` |
+| BP44-AT-03 | `test_impact_assessment_and_approval_order_is_enforced` |
+| BP44-AT-04 | `test_canon_and_database_writes_require_explicit_user_approval`; approval hash test |
+| BP44-AT-05 | Additive-first/replacement plan test locator requires follow-up; approval and release gates are adjacent evidence |
+| BP44-AT-06 | `test_decisions_are_immutable`; `test_approval_is_bound_to_exact_content_hash` |
+| BP44-AT-07 | `test_configuration_values_and_mandatory_keys_are_validated`; catalogue count needs explicit assertion locator |
+| BP44-AT-08 | `test_configuration_values_and_mandatory_keys_are_validated`; `test_duplicate_configuration_keys_are_rejected` |
+| BP44-AT-09 | `test_canon_and_database_writes_require_explicit_user_approval`; fresh production baseline and workflow disablement evidence |
+| BP44-AT-10 | Release/rollback workflow evidence and recovery tests; exact release manifest assertion locator needs follow-up |
+| BP44-AT-11 | `test_change_cannot_skip_implementation_verification_or_release_evidence` |
+| BP44-AT-12 | BP43 release gate and dashboard/register reconciliation; explicit automated cross-record consistency test needs follow-up |
+
+### 7.1 Persistence/control-plane findings
+
+- **BP41:** notification/report service is an in-memory reference adapter with persistence/provider delivery injected. The mailbox is built over the BP38 record contract, but its module states production durability is deliberately not enabled. The test suite includes durable notification receipts and BP38 adapter checks, but current live production has no required schemas/tables.
+- **BP42:** `PostgresGameAccessAuditSink` exists and writes durable audit rows through `runtime/postgres_security.py`; this is audit persistence, not proof that policy/grants/delegations are all durably stored or versioned in production. The live production schema is empty.
+- **BP43:** current QA records are a repository/runtime evidence contract; the inspected module does not itself execute tests. Its formal requirement is that evidence is reproducible and tied to exact commits/runs.
+- **BP44:** current change/configuration register is explicitly in-memory and does not apply migrations or authorise production writes. BP44-AT-09 correctly preserves the user's approval and measured-size gate; its runtime approval record is not a production DB control until a durable implementation exists.
+
+### 7.2 Test status
+
+No BP41–BP44 tests were executed in this review. BP42 has a substantive PostgreSQL audit sink and BP41 has a BP38 adapter contract, but production policy/data persistence is not proven. BP43/BP44 runtime records are not themselves durable production records in the inspected implementation.
