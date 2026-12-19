@@ -54,5 +54,8 @@
   "extensions": [
     "plpgsql"
   ],
-  "migration_version": 1
+  "migration_version": 1,
+  "pg_catalog_collations": [
+    "und-x-icu"
+  ]
 }
