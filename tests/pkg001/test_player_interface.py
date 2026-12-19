@@ -973,7 +973,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         interface.set_bp42_authorizer(
             lambda action, resource, purpose: (
                 action == "bp15.case.read_field"
-                and resource == "case:CASE-003"
+                and resource.startswith("case:CASE-003/field/")
                 and purpose == "case_view"
             )
         )
