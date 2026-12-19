@@ -35,8 +35,15 @@ def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
         raise FingerprintError("Manifest schemas must be unique and sorted")
     if not isinstance(manifest["roles"], dict):
         raise FingerprintError("Manifest roles must be an object")
-    if manifest["extensions"] != sorted(set(manifest["extensions"])):
+    if not isinstance(manifest["extensions"], list) or manifest["extensions"] != sorted(set(manifest["extensions"])):
         raise FingerprintError("Manifest extensions must be unique and sorted")
+    catalog_collations = manifest["pg_catalog_collations"]
+    if (
+        not isinstance(catalog_collations, list)
+        or catalog_collations != sorted(set(catalog_collations))
+        or not all(isinstance(value, str) and value for value in catalog_collations)
+    ):
+        raise FingerprintError("Manifest pg_catalog_collations must be unique, sorted and non-empty")
     return manifest
 
 
