@@ -5,6 +5,8 @@ SET LOCAL ROLE sw_geo_owner;
 GRANT USAGE ON SCHEMA sw_geo TO sw_people_owner;
 GRANT SELECT,REFERENCES ON sw_geo.bp02_address TO sw_people_owner;
 GRANT SELECT ON sw_geo.bp02_parcel TO sw_people_owner;
+GRANT USAGE ON SCHEMA sw_geo TO sw_game_command,sw_game_readonly,sw_schema_verifier;
+GRANT SELECT ON sw_geo.bp02_address,sw_geo.bp02_parcel,sw_geo.bp02_release TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 RESET ROLE;
 
 SET LOCAL ROLE sw_people_owner;
