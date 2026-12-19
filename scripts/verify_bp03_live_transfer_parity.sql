@@ -1,0 +1,145 @@
+-- BP03 live-transfer parity audit.
+-- Run read-only after migrations 0119, 0129 and 0130, before 0131.
+-- Every comparison is bidirectional EXCEPT ALL, so missing, extra, duplicate,
+-- and field-level differences fail. This script never writes application data.
+BEGIN TRANSACTION READ ONLY;
+
+DO $parity$
+DECLARE
+  v_name text;
+BEGIN
+  IF to_regclass('sw_people.person') IS NULL OR to_regclass('sw_bp03.person') IS NULL THEN
+    RAISE EXCEPTION 'BP03 parity audit requires both legacy and canonical person schemas';
+  END IF;
+
+  IF EXISTS (
+    (SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_people.person
+     EXCEPT ALL
+     SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_bp03.person)
+    UNION ALL
+    (SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_bp03.person
+     EXCEPT ALL
+     SELECT person_id,given_name,middle_name,family_name,created_tick,source_ref,last_event_id,created_at FROM sw_people.person)
+  ) THEN RAISE EXCEPTION 'person field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT person_id,life_status,effective_tick,last_event_id FROM sw_people.population_state
+     EXCEPT ALL
+     SELECT person_id,life_status,effective_tick,last_event_id FROM sw_bp03.person_lifecycle)
+    UNION ALL
+    (SELECT person_id,life_status,effective_tick,last_event_id FROM sw_bp03.person_lifecycle
+     EXCEPT ALL
+     SELECT person_id,life_status,effective_tick,last_event_id FROM sw_people.population_state)
+  ) THEN RAISE EXCEPTION 'person_lifecycle field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT person_id,usual_resident,physically_present,active_police_service,effective_tick,last_event_id FROM sw_people.population_state
+     EXCEPT ALL
+     SELECT person_id,usual_resident,physically_present,active_police_service,effective_tick,last_event_id FROM sw_bp03.person_qualification)
+    UNION ALL
+    (SELECT person_id,usual_resident,physically_present,active_police_service,effective_tick,last_event_id FROM sw_bp03.person_qualification
+     EXCEPT ALL
+     SELECT person_id,usual_resident,physically_present,active_police_service,effective_tick,last_event_id FROM sw_people.population_state)
+  ) THEN RAISE EXCEPTION 'person_qualification field parity failed'; END IF;
+
+  IF to_regclass('sw_people.population_qualification_history') IS NOT NULL AND EXISTS (
+    (SELECT event_id,person_id,old_usual_resident,new_usual_resident,old_physically_present,new_physically_present,old_active_police_service,new_active_police_service,effective_tick,recorded_at FROM sw_people.population_qualification_history
+     EXCEPT ALL
+     SELECT event_id,person_id,old_usual_resident,new_usual_resident,old_physically_present,new_physically_present,old_active_police_service,new_active_police_service,effective_tick,recorded_at FROM sw_bp03.population_qualification_event)
+    UNION ALL
+    (SELECT event_id,person_id,old_usual_resident,new_usual_resident,old_physically_present,new_physically_present,old_active_police_service,new_active_police_service,effective_tick,recorded_at FROM sw_bp03.population_qualification_event
+     EXCEPT ALL
+     SELECT event_id,person_id,old_usual_resident,new_usual_resident,old_physically_present,new_physically_present,old_active_police_service,new_active_police_service,effective_tick,recorded_at FROM sw_people.population_qualification_history)
+  ) THEN RAISE EXCEPTION 'population qualification history field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT residence_id,person_id,address_source_id,residence_kind,residence_status,effective_from_tick,effective_to_tick,source_ref,last_event_id,created_at FROM sw_people.person_residence
+     EXCEPT ALL
+     SELECT residence_id,person_id,address_source_id,residence_kind,residence_status,effective_from_tick,effective_to_tick,source_ref,last_event_id,created_at FROM sw_bp03.person_residence)
+    UNION ALL
+    (SELECT residence_id,person_id,address_source_id,residence_kind,residence_status,effective_from_tick,effective_to_tick,source_ref,last_event_id,created_at FROM sw_bp03.person_residence
+     EXCEPT ALL
+     SELECT residence_id,person_id,address_source_id,residence_kind,residence_status,effective_from_tick,effective_to_tick,source_ref,last_event_id,created_at FROM sw_people.person_residence)
+  ) THEN RAISE EXCEPTION 'person_residence field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT event_id,person_id,event_kind,prior_address_source_id,new_address_source_id,prior_residence_kind,new_residence_kind,effective_tick,actor_ref,reason,recorded_at FROM sw_people.person_residence_history
+     EXCEPT ALL
+     SELECT event_id,person_id,event_kind,prior_address_source_id,new_address_source_id,prior_residence_kind,new_residence_kind,effective_tick,actor_ref,reason,recorded_at FROM sw_bp03.residence_event)
+    UNION ALL
+    (SELECT event_id,person_id,event_kind,prior_address_source_id,new_address_source_id,prior_residence_kind,new_residence_kind,effective_tick,actor_ref,reason,recorded_at FROM sw_bp03.residence_event
+     EXCEPT ALL
+     SELECT event_id,person_id,event_kind,prior_address_source_id,new_address_source_id,prior_residence_kind,new_residence_kind,effective_tick,actor_ref,reason,recorded_at FROM sw_people.person_residence_history)
+  ) THEN RAISE EXCEPTION 'residence_event field parity failed'; END IF;
+
+  IF to_regclass('sw_people.person_simulation_state') IS NOT NULL AND EXISTS (
+    (SELECT person_id,detail_tier,tier_reason,effective_tick,last_event_id,updated_at FROM sw_people.person_simulation_state
+     EXCEPT ALL
+     SELECT person_id,detail_tier,tier_reason,effective_tick,last_event_id,updated_at FROM sw_bp03.person_simulation_profile)
+    UNION ALL
+    (SELECT person_id,detail_tier,tier_reason,effective_tick,last_event_id,updated_at FROM sw_bp03.person_simulation_profile
+     EXCEPT ALL
+     SELECT person_id,detail_tier,tier_reason,effective_tick,last_event_id,updated_at FROM sw_people.person_simulation_state)
+  ) THEN RAISE EXCEPTION 'person_simulation_profile field parity failed'; END IF;
+
+  IF to_regclass('sw_people.person_simulation_history') IS NOT NULL AND EXISTS (
+    (SELECT event_id,person_id,prior_tier,new_tier,trigger_kind,trigger_ref,reason,actor_ref,effective_tick,recorded_at FROM sw_people.person_simulation_history
+     EXCEPT ALL
+     SELECT event_id,person_id,prior_tier,new_tier,trigger_kind,trigger_ref,reason,actor_ref,effective_tick,recorded_at FROM sw_bp03.person_simulation_event)
+    UNION ALL
+    (SELECT event_id,person_id,prior_tier,new_tier,trigger_kind,trigger_ref,reason,actor_ref,effective_tick,recorded_at FROM sw_bp03.person_simulation_event
+     EXCEPT ALL
+     SELECT event_id,person_id,prior_tier,new_tier,trigger_kind,trigger_ref,reason,actor_ref,effective_tick,recorded_at FROM sw_people.person_simulation_history)
+  ) THEN RAISE EXCEPTION 'person_simulation_event field parity failed'; END IF;
+
+  IF to_regclass('sw_people.person_movement_event') IS NOT NULL AND EXISTS (
+    (SELECT movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_movement_event
+     EXCEPT ALL
+     SELECT movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_movement)
+    UNION ALL
+    (SELECT movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_bp03.person_movement
+     EXCEPT ALL
+     SELECT movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id,recorded_at FROM sw_people.person_movement_event)
+  ) THEN RAISE EXCEPTION 'person_movement field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at FROM sw_people.population_history
+     EXCEPT ALL
+     SELECT event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at FROM sw_bp03.person_lifecycle_event)
+    UNION ALL
+    (SELECT event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at FROM sw_bp03.person_lifecycle_event
+     EXCEPT ALL
+     SELECT event_id,person_id,old_life_status,new_life_status,old_scope_status,new_scope_status,effective_tick,recorded_at FROM sw_people.population_history)
+  ) THEN RAISE EXCEPTION 'person_lifecycle_event field parity failed'; END IF;
+
+  IF EXISTS (
+    (SELECT event_id,person_id,old_given_name,new_given_name,old_middle_name,new_middle_name,old_family_name,new_family_name,old_source_ref,new_source_ref,effective_tick,recorded_at FROM sw_people.profile_history
+     EXCEPT ALL
+     SELECT event_id,person_id,old_given_name,new_given_name,old_middle_name,new_middle_name,old_family_name,new_family_name,old_source_ref,new_source_ref,effective_tick,recorded_at FROM sw_bp03.person_profile_event)
+    UNION ALL
+    (SELECT event_id,person_id,old_given_name,new_given_name,old_middle_name,new_middle_name,old_family_name,new_family_name,old_source_ref,new_source_ref,effective_tick,recorded_at FROM sw_bp03.person_profile_event
+     EXCEPT ALL
+     SELECT event_id,person_id,old_given_name,new_given_name,old_middle_name,new_middle_name,old_family_name,new_family_name,old_source_ref,new_source_ref,effective_tick,recorded_at FROM sw_people.profile_history)
+  ) THEN RAISE EXCEPTION 'person_profile_event field parity failed'; END IF;
+
+  IF (SELECT count(*) FROM sw_bp03.person) <> (SELECT count(*) FROM sw_people.person)
+     OR (SELECT count(*) FROM sw_bp03.person) <> 9003 THEN
+    RAISE EXCEPTION 'person count mismatch against the known live opening state';
+  END IF;
+  IF (SELECT count(*) FROM sw_bp03.person_simulation_profile) <> 9003
+     OR (SELECT count(*) FROM sw_bp03.person_simulation_event) <> 9003
+     OR (SELECT count(*) FROM sw_bp03.person_movement) <> 56
+     OR (SELECT count(*) FROM sw_bp03.person_lifecycle_event) <> 18005
+     OR (SELECT count(*) FROM sw_bp03.person_profile_event) <> 9003
+     OR (SELECT count(*) FROM sw_bp03.person_residence) <> 9000
+     OR (SELECT count(*) FROM sw_bp03.residence_event) <> 9000
+     OR (SELECT count(*) FROM sw_bp03.population_qualification_event) <> 9003 THEN
+    RAISE EXCEPTION 'one or more canonical history/profile/residence counts differ from the verified live baseline';
+  END IF;
+  IF (SELECT living_included FROM sw_bp03.population_counter WHERE singleton=true) <> 9003 THEN
+    RAISE EXCEPTION 'canonical population counter is not 9003';
+  END IF;
+END
+$parity$;
+
+ROLLBACK;
