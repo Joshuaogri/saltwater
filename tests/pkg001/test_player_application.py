@@ -1174,12 +1174,35 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
 
     def test_gateway_bingo_uses_exact_reveal_authorization_before_dispatch(self):
         principal_id = uuid4()
-        commands = Mock()
-        commands.profile = PlayerProfile(str(uuid4()), "Player")
-        commands.selected_case_id = "CASE-001"
-        commands.execute.return_value = CommandResult(True, "Hidden truth")
+        session_id = uuid4()
+
+        class Commands:
+            def __init__(self):
+                self.profile = PlayerProfile(str(uuid4()), "Player")
+                self.selected_case_id = "CASE-001"
+                self.execute = Mock(return_value=CommandResult(True, "Hidden truth"))
+                self.session_bound = None
+                self.authorizer = None
+
+            def bind_bp42_authorizer(self, authorize):
+                self.authorizer = authorize
+                return "authorization-token"
+
+            def reset_bp42_authorizer(self, token):
+                self.authorizer = None
+
+            def bind_bp42_reveal_session(self, value):
+                self.session_bound = value
+                return "session-token"
+
+            def reset_bp42_reveal_session(self, token):
+                self.session_bound = None
+
+        commands = Commands()
         authorization = Mock(spec=AuthorizationService)
-        authorization.decide.return_value = SimpleNamespace(allowed=True, principal_id=principal_id)
+        authorization.decide.return_value = SimpleNamespace(
+            allowed=True, principal_id=principal_id, session_id=session_id
+        )
         application = PostgresPlayerApplication(
             kernel=object(), recruitment=object(), sessions=object(), activation=object(), commands=commands
         )
@@ -1193,6 +1216,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             expected_principal_id=principal_id,
             expected_principal_kind=PrincipalKind.PLAYER,
         )
+        self.assertIsNone(commands.session_bound)
+        self.assertIsNone(commands.authorizer)
         commands.execute.assert_called_once_with("bingo")
 
     def test_gateway_clears_old_case_selection_before_a_new_case_read(self):

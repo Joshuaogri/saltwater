@@ -1,5 +1,6 @@
 """Contract tests for the trusted BP14 case-scoped reveal adapter."""
 import unittest
+from uuid import uuid4
 
 from runtime.bp14_case_hidden_truth_revealer import (
     CaseHiddenTruthRevealError,
@@ -51,14 +52,15 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
             4,
         )])
         revealer = PostgresCaseHiddenTruthRevealer(lambda: Connection(cursor))
-        result = revealer("PLAYER-1", "SW-CASE-1")
+        session_id = uuid4()
+        result = revealer("PLAYER-1", "SW-CASE-1", session_id)
         self.assertIn("Hidden truth — case SW-CASE-1", result)
         self.assertIn("Perpetrator person ID: 17", result)
         self.assertIn("Victim person ID: 21", result)
         self.assertIn("Motive: personal grievance", result)
         self.assertIn("- offence (tick 4)", result)
-        self.assertEqual(cursor.params, ("PLAYER-1", "SW-CASE-1"))
-        self.assertIn("sw_crime.reveal_case_truth(%s, %s)", cursor.query)
+        self.assertEqual(cursor.params, (session_id, "PLAYER-1", "SW-CASE-1"))
+        self.assertIn("sw_crime.reveal_case_truth(%s, %s, %s)", cursor.query)
         self.assertNotIn("FROM sw_crime.hidden_truth", cursor.query)
 
     def test_returns_all_occurrences_linked_to_the_selected_case(self):
@@ -75,7 +77,7 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
 
     def test_no_linked_occurrence_returns_no_revealable_truth(self):
         revealer = PostgresCaseHiddenTruthRevealer(lambda: Connection(Cursor()))
-        self.assertEqual(revealer("PLAYER-1", "SW-CASE-1"), "")
+        self.assertEqual(revealer("PLAYER-1", "SW-CASE-1", uuid4()), "")
 
     def test_invalid_hidden_payload_fails_closed(self):
         cursor = Cursor(rows=[(
@@ -83,7 +85,7 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
         )])
         revealer = PostgresCaseHiddenTruthRevealer(lambda: Connection(cursor))
         with self.assertRaises(CaseHiddenTruthRevealError):
-            revealer("PLAYER-1", "SW-CASE-1")
+            revealer("PLAYER-1", "SW-CASE-1", uuid4())
 
     def test_database_error_is_wrapped_without_disclosing_provider_details(self):
         cursor = Cursor(error=RuntimeError("restricted truth and database password"))
@@ -97,9 +99,11 @@ class PostgresCaseHiddenTruthRevealerTests(unittest.TestCase):
         cursor = Cursor()
         revealer = PostgresCaseHiddenTruthRevealer(lambda: Connection(cursor))
         with self.assertRaises(ValueError):
-            revealer("", "SW-CASE-1")
+            revealer("", "SW-CASE-1", uuid4())
         with self.assertRaises(ValueError):
-            revealer("PLAYER-1", "")
+            revealer("PLAYER-1", "", uuid4())
+        with self.assertRaises(ValueError):
+            revealer("PLAYER-1", "SW-CASE-1", None)
         self.assertIsNone(cursor.query)
 
 

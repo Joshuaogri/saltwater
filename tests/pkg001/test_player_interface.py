@@ -1,4 +1,5 @@
 import unittest
+from uuid import uuid4
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
@@ -919,7 +920,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
         interface = PlayerCommandInterface(
             self.kernel, self.profile, case_port=CasePort(),
-            hidden_truth_revealer=lambda player_id, case_id: (
+            hidden_truth_revealer=lambda player_id, case_id, session_id: (
                 calls.append((player_id, case_id)) or "Hidden case truth."
             ),
         )
@@ -940,6 +941,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 )
             )
         )
+        interface.set_bp42_reveal_session(uuid4())
         no_selection = interface.execute("bingo")
         self.assertFalse(no_selection.ok)
         self.assertIn("case show", no_selection.message)
@@ -977,6 +979,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 and purpose == "case_view"
             )
         )
+        interface.set_bp42_reveal_session(uuid4())
         self.assertTrue(interface.execute("case show CASE-003").ok)
         interface.set_bp42_authorizer(None)
         denied = interface.execute("bingo")
@@ -1023,6 +1026,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 and purpose == "player_requested_reveal"
             )
         )
+        second.set_bp42_reveal_session(uuid4())
         result = second.execute("bingo")
         self.assertTrue(result.ok, result.message)
         self.assertEqual(calls, [(self.profile.player_id, "CASE-001")])
@@ -1031,7 +1035,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         third = PlayerCommandInterface(
             self.kernel, self.profile, case_port=CasePort(),
             case_selection_store=selection_store, case_selection_key="session-002",
-            hidden_truth_revealer=lambda player_id, case_id: "wrong session",
+            hidden_truth_revealer=lambda player_id, case_id, session_id: "wrong session",
         )
         denied = third.execute("bingo")
         self.assertFalse(denied.ok)
