@@ -68,26 +68,34 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          THROUGH_VERSION: ${{ inputs.through_version }}
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version "${{ inputs.through_version }}"
+          [[ "$THROUGH_VERSION" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid migration version"; exit 1; }
+          python scripts/fresh_migrate.py --preflight --through-version "$THROUGH_VERSION"
 
       - name: Apply exact reviewed production plan
         if: inputs.mode == 'apply'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          THROUGH_VERSION: ${{ inputs.through_version }}
+          EXPECTED_PLAN_SHA256: ${{ inputs.expected_plan_sha256 }}
+          EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+          APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+          SOURCE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          [[ "${{ inputs.expected_plan_sha256 }}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::A valid preflight plan SHA-256 is required"; exit 1; }
-          [[ "${{ inputs.expected_database_bytes }}" =~ ^[0-9]+$ ]] || { echo "::error::The exact preflight database byte baseline is required"; exit 1; }
-          test "${{ inputs.approval_reference }}" = "APPROVED:${{ inputs.expected_plan_sha256 }}" || { echo "::error::Approval reference does not match the exact plan SHA"; exit 1; }
+          [[ "$THROUGH_VERSION" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid migration version"; exit 1; }
+          [[ "$EXPECTED_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::A valid preflight plan SHA-256 is required"; exit 1; }
+          [[ "$EXPECTED_DATABASE_BYTES" =~ ^[0-9]+$ ]] || { echo "::error::The exact preflight database byte baseline is required"; exit 1; }
+          test "$APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_PLAN_SHA256" || { echo "::error::Approval reference does not match the exact plan SHA"; exit 1; }
           python scripts/fresh_migrate.py --apply \
-            --through-version "${{ inputs.through_version }}" \
-            --approval-reference "${{ inputs.approval_reference }}" \
-            --expected-plan-sha256 "${{ inputs.expected_plan_sha256 }}" \
-            --expected-database-bytes "${{ inputs.expected_database_bytes }}" \
-            --git-commit-sha "${{ github.sha }}"
+            --through-version "$THROUGH_VERSION" \
+            --approval-reference "$APPROVAL_REFERENCE" \
+            --expected-plan-sha256 "$EXPECTED_PLAN_SHA256" \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --git-commit-sha "$SOURCE_COMMIT"
 
       - name: Verify production parity after apply
         if: inputs.mode == 'apply'
