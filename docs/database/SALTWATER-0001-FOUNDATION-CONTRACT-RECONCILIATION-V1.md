@@ -131,3 +131,40 @@ Do not put the following in 0001 without a separately evidenced owner contract: 
 | FND-08 | Complete migration fingerprint scope | deterministic object inventory and drift test |
 
 **Disposition:** migration 0001 is not yet specified sufficiently for safe DDL. The next design work is to close FND-01 through FND-08 from current source and active BP ownership. No migration file has been created, no SQL has been executed against production, and no Neon data has been changed.
+
+
+## 11. FND-01 owner identity follow-up — BP02/BP03/BP04
+
+The owning specifications and surviving source adapters were inspected directly.
+
+### BP02 — geography
+
+- The active BP02 specification requires stable, opaque, non-semantic spatial IDs for geography, areas, parcels, addresses, roads, nodes, segments, features and off-map references. IDs remain stable across name/geometry/version changes.
+- `runtime/bp02_parcel_address_identity.py` creates portable deterministic string identities: `SWP-` plus a source-derived digest for parcels and `SWA-` plus a source-derived digest for addresses. Its explicit policy says portable string IDs are used and database surrogate IDs are never embedded.
+- The surviving naming acceptance SQL refers to `sw_geo.entity.spatial_id` as a `bigint`, while BP02 operational import consumers use stable `source_id` values to join BP02 address/parcel records. These are distinct identity layers and must not be conflated.
+
+### BP03 — people
+
+- The active BP03 specification requires one immutable canonical `person_id`; all roles and domain links reuse it. Population membership, residence, employment and other relationships do not create new person identities.
+- The surviving naming acceptance SQL declares its local `v_person_id` as `integer` and receives it from `sw_people.person.person_id`. This is evidence of the legacy test contract, not by itself approval to make the new physical key an integer.
+- The fresh design must preserve one person identity and the 10,000-person atomic population ledger. It must not infer a UUID conversion or a second generic entity key without an explicit owner-level compatibility decision.
+
+### BP04 — built world
+
+- The active BP04 specification requires separate immutable identities for property, building, premises, unit, access point, asset, business, organisation, establishment, facility and their relationships.
+- `runtime/bp04_property_stack_importer.py` consumes source-owned IDs directly for `organisation_id`, `property_id`, `address_id`, `building_id`, `premises_id`, `unit_id` and other owner records. The naming adapter independently accepts stable text business IDs and stable text property/building/premises/organisation IDs.
+- These stable source identities must remain resolvable and must not be replaced by generated database IDs in import manifests or cross-domain references.
+
+### FND-01 disposition
+
+The specifications establish **opaque, immutable, owner-specific identity**, but the surviving implementation/test contracts show more than one physical representation: BP02 portable string source IDs plus a legacy numeric spatial surrogate, BP03 a legacy integer person key in the naming fixture, and BP04 stable text IDs. The current source does not justify a universal UUID primary-key mandate.
+
+Before DDL, the owner catalogue must explicitly record for each entity:
+1. canonical public/stable ID and its format;
+2. physical PostgreSQL primary-key type, if different;
+3. source/import key and uniqueness scope;
+4. typed foreign-key target and cross-domain representation;
+5. adapter compatibility or approved conversion path;
+6. migration and replay implications.
+
+**No type is selected by this follow-up.** FND-01 remains open until BP02, BP03 and BP04 physical key contracts are reconciled with their importers, readers, writers and acceptance SQL. No migration, import or production write is authorised.
