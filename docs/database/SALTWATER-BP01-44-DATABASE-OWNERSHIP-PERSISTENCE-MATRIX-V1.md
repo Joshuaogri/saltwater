@@ -155,3 +155,8 @@ A transient operation that has already caused an authoritative side effect must 
 | New migration files / Neon writes | Not started / not authorised |
 
 Next work: produce the criterion-level traceability matrix (criterion → owner → logical record → typed interface → persistence class → test/evidence), then inspect application SQL/runtime dependencies before writing Architecture v2's physical catalogue. The source-level semantic audit is complete and must not be repeated unless new contradictory evidence appears. No migration or production write is part of this step.
+
+
+### Acceptance-catalogue baseline
+
+The active BP17–BP44 streamlined acceptance catalogue contains **299 formal criteria** across those 28 divisions (verified from the current file on `main`). These criteria are not yet individually mapped to logical records, interfaces, tests and evidence in this matrix. BP01–BP16 use their original division-specific catalogues and reconciliation records; their denominators must be taken from those active sources, not inferred from the BP17–BP44 count. The criterion-level matrix must preserve each source catalogue's approved formal denominator and distinguish formal criteria from subtests.
