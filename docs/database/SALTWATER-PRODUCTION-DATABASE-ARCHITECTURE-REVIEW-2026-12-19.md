@@ -408,3 +408,12 @@ Still outstanding before Architecture v2 can be approved:
 7. Validate the complete fresh migration set in disposable PostgreSQL, then report its measured artifact size and current production database baseline before seeking approval for any production write.
 
 No production Neon write, Vercel build/deployment or Render operation was performed.
+
+
+## 16. Architecture V1 namespace mismatch confirmed
+
+A direct comparison of the 15-schema map in Architecture V1 against the 27-module runtime SQL dependency inventory found material naming/placement conflicts. V1 proposes `sw_world`, `sw_institution`, `sw_sim`, `sw_records`, `sw_security`; current runtime adapters instead call `sw_property`, `sw_hr`/`sw_governance`, `sw_runtime`, `sw_core`, `sw_auth`. Current runtime also uses `sw_social` and `sw_names`, which V1 folds into other namespaces. Case/investigation APIs currently live in `sw_police` despite BP15/BP16 being distinct domain owners. BP12 incident master ownership also needs explicit separation from BP11 communications records.
+
+The evidence-backed comparison and required resolutions are recorded in `docs/database/SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md`. Conclusion: **Architecture V1 must not be translated directly into DDL.** Preserve current runtime contracts by default; only rename/move an object when a concrete acceptance/ownership reason and an explicit compatibility plan justify it. There must be exactly one canonical record store, one event engine, one schedule/clock authority, one security authority and one naming service.
+
+This is a design finding, not a production defect: live Neon has no application schemas/tables, so no live objects were renamed or migrated. Architecture v2 remains not approved.
