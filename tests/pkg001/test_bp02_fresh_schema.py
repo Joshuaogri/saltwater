@@ -238,7 +238,6 @@ class Bp02FreshSchemaTests(unittest.TestCase):
         files = [
             ROOT / "data/geography/saltwater-geography-v1.json",
             ROOT / "data/geography/saltwater-geography-v1-identity-map.json",
-            ROOT / "data/geography/saltwater-physical-world-v1.json",
         ]
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
@@ -250,7 +249,7 @@ class Bp02FreshSchemaTests(unittest.TestCase):
         payload = buffer.getvalue()
         digest = hashlib.sha256(payload).hexdigest()
         manifest = {
-            "release_code": "SW-BP02-OPERATIONAL-GEOGRAPHY-V1",
+            "release_code": "SW-GEO-V1",
             "release_scope": "SOURCE_ARCHIVE_ONLY",
             "operational_geography_promoted": False,
             "identity_validation": {"resolved": 100, "unresolved": 0},
