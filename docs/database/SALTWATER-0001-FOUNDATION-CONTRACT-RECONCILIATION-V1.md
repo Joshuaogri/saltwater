@@ -308,7 +308,13 @@ The source and acceptance establish that the security schema, tables, functions,
 
 Preserve the existing BP42 principal/session/grant/audit model; do not replace it with generic PostgreSQL role checks or treat sw_game_command as a human principal. Before DDL, prepare a per-schema object privilege matrix with separate migration-owner, runtime-command, runtime-readonly, application login, service, audit-review and isolated-test identities. Runtime roles must not own schemas, alter migrations, create objects, grant privileges, read raw secrets, enumerate policy catalogues or mutate audit history. The migration identity must not be used by runtime application connections.
 
-The exact owner/migration/runtime role bootstrap and complete object grants remain unproven. FND-07 stays open. No credentials, database roles, grants or production objects were created or changed.
+### Read-only production role inventory and adapter/ACL mismatch — 2026-12-19
+
+The live production role catalogue contains `sw_core_owner`, `sw_geo_owner`, `sw_names_owner`, `sw_migration_executor`, `sw_schema_verifier`, `sw_game_command` and `sw_game_readonly`. All seven are NOLOGIN, non-superuser, non-createdb, non-replication and NOBYPASSRLS. `sw_migration_executor` has CREATEROLE and NOINHERIT; it has SET-only memberships for the three installed owner roles. `sw_game_command` and `sw_game_readonly` remain non-login group roles. The current application connection is `neondb_owner`, which is privileged and must not become the player runtime identity. No `sw_auth_owner` role exists.
+
+A source-level privilege mismatch must be resolved before a fresh BP42 migration is authored: `PostgresSessionVerifier` directly reads session, principal, policy-version and role-assignment tables; `PostgresSessionLifecycle` directly inserts/revokes sessions; `PostgresAuditSink` directly appends audit rows; and `PostgresAuditReader` directly reads and aggregates audit metadata. The historical BP42 proposal revokes all direct table privileges from both game roles and supplies no narrow functions for those adapter operations. It therefore cannot be copied unchanged. The scoped grant reader and delegated-authority functions already use narrow SECURITY DEFINER calls, but session verification/issuance/revocation and audit append/review need matching owner-controlled functions or a separately proven service-role boundary.
+
+Preserve the existing BP42 model and resolve the exact operation-to-role matrix, SECURITY DEFINER owner/search-path contracts, migration executor path, and external login secret delivery before creating `sw_auth` objects. FND-07 remains open. No credentials, database roles, grants or production objects were created or changed.
 
 
 ## 16. FND-08 existing schema fingerprint and read-only workflow audit
@@ -477,7 +483,7 @@ This register supersedes any informal impression that a documented contract is t
 | FND-04 SW-UNS owner dependencies | BP02/BP03/BP04/BP35/BP37/BP38/BP42/BP43/BP44 owner and dependency order documented in §17. | OPEN — exact owner DDL, transaction and lock order, FK/reference strategy and grants required. |
 | FND-05 normalizer parity | Python normalizer v1 and test expectations documented in §18; PostgreSQL implementation source absent from current migration tree. | OPEN — shared byte-exact vectors and actual PostgreSQL parity implementation/tests required. |
 | FND-06 BP38 durable records | Existing PostgresRecordStore and sw_core canonical record contract confirmed in §14. | EXISTENCE CONFIRMED; FRESH DDL/DEPENDENCY RECONCILIATION OPEN. |
-| FND-07 BP42 security | Durable sw_auth principal/session/role/policy/grant/audit contract documented in §15. | OPEN — migration/runtime role bootstrap and complete object grant matrix required. |
+| FND-07 BP42 security | Read-only production role inventory now confirms the existing owner/migration/game roles; §15 identifies direct-table adapter dependencies that conflict with the historical blanket revokes. No `sw_auth_owner`, `sw_auth` schema or application login exists. | OPEN — reconcile adapter operations with narrow owner-controlled functions, per-object grants and secret-delivered runtime login. |
 | FND-08 schema fingerprint/parity | Historical fingerprint and read-only workflow audited in §16; exclusions and incomplete catalogue documented. | OPEN — explicit fresh schema manifest, canonical fingerprint and disposable drift tests required. |
 
 ### Current decision
