@@ -160,3 +160,8 @@ Next work: produce the criterion-level traceability matrix (criterion → owner 
 ### Acceptance-catalogue baseline
 
 The active BP17–BP44 streamlined acceptance catalogue contains **299 formal criteria** across those 28 divisions (verified from the current file on `main`). These criteria are not yet individually mapped to logical records, interfaces, tests and evidence in this matrix. BP01–BP16 use their original division-specific catalogues and reconciliation records; their denominators must be taken from those active sources, not inferred from the BP17–BP44 count. The criterion-level matrix must preserve each source catalogue's approved formal denominator and distinguish formal criteria from subtests.
+
+
+### Persistence adapter verification note — BP17–BP20
+
+A first runtime/test source review (2026-12-19) refined the persistence status for specialist domains. BP17 currently has typed encode/decode round-trip coverage but no BP17-specific PostgreSQL persistence adapter or cross-store PostgreSQL recovery test in the inspected runtime module. BP18 persists through the BP38 injected record-store interface; BP19 and BP20 provide adapters over that same BP38 store. BP38's PostgreSQL implementation currently expects `sw_core.canonical_record` and `sw_core.canonical_record_event`, neither of which exists in live production. Therefore BP17 durable persistence remains an open implementation requirement, and the BP38 envelope is a runtime dependency requiring an explicit Architecture v2 decision. See the criterion-level locator and finding in [the BP17–BP44 traceability register](SALTWATER-BP17-44-CRITERION-DATABASE-TRACEABILITY-V1.md). This is a source inspection finding, not a test-run result.
