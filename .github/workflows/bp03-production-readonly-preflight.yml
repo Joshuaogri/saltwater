@@ -1,4 +1,4 @@
-name: BP03 Production Read-only Preflight
+name: DISABLED — legacy Saltwater production operation
 
 on:
   workflow_dispatch:
@@ -13,7 +13,8 @@ concurrency:
 jobs:
   production-readonly-preflight:
     name: Check 9,000 BP03 names and BP02 crosswalk (no resident import)
-    runs-on: ubuntu-latest
+    # Disabled until the fresh schema, exact Neon project/branch attestation and per-operation approval gates replace legacy production paths.
+    if: false
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.SALTWATER_NEON_READONLY_URL }}
