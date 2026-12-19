@@ -294,3 +294,17 @@ It has SELECT-only on `person_movement_event`. It has EXECUTE on `record_person_
 This may be an intentional later runtime-role overlay, but its source and intended authority are not yet established. Treat as **privilege-governance blocker for production cutover** until the grant source, runtime application write path and least-privilege contract are reconciled. Do not revoke or alter privileges autonomously.
 
 No production data, schema, grants or migration ledger were changed. No workflow or deployment was triggered.
+
+
+### Runtime application ACL provenance trace (repository review)
+
+A targeted source review traced the observed `saltwater_runtime_app` permissions against the repository branch `bp03-clean-schema-integration`:
+
+- Migration 0040 creates only the NOLOGIN/NOINHERIT execution roles `sw_game_readonly` and `sw_game_command`; it does not create `saltwater_runtime_app`.
+- Migration 0116 explicitly documents the intended API model for the movement ledger: the runtime application may SELECT `person_movement_event` and EXECUTE `record_person_movement`, but direct table DML is revoked. It requires `saltwater_runtime_app` to have been provisioned already; it does not provision that role or grant it broad population/simulation/routine DML.
+- The API server connects using `SALTWATER_RUNTIME_DATABASE_URL`. The checked-in API server source contains no direct SQL writes to the BP03 population, simulation-state, or routine tables in the searched server module. This does not exclude writes in other modules or external runtime provisioning.
+- A repository code search for the role name and the observed broad table grants returned no indexed matches. This search is limited by GitHub's code-search index/default-branch behavior; it is not proof that no external provisioning exists.
+
+**Classification:** the source of the live broad grants remains unlocated. The repository's explicit movement API permission migration supports a narrow function-mediated writer model, which is inconsistent with direct DML grants observed on several mutable BP03 state tables. The runtime connection credential's actual Neon branch target and the role's external provisioning history also remain unverified. Keep this as a **production cutover blocker**; do not revoke grants or alter production roles without an approved, source-backed least-privilege plan.
+
+No secrets were read or displayed. No production database writes, schema changes, grant changes, migration-ledger changes, workflows, or deployments were performed during this trace.
