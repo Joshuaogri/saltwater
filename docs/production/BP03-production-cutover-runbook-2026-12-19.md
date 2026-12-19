@@ -243,3 +243,37 @@ The live branch therefore does **not** have a complete 0049–0055 schema footpr
 The live catalog additionally contains two similarly named partial unique indexes on current residence (`person_one_current_residence` and `person_one_current_residence_uq`). Their definitions and dependency/ownership details require reconciliation; do not drop or rename either as cleanup.
 
 Next safe step: inspect migration prerequisites and the exact 0049/0052/0053 definitions against the catalog, then build a dependency-aware migration plan that distinguishes absent effects from equivalent existing effects. No production DDL or DML was run.
+
+
+### 0049, 0052 and 0053 deeper catalog review; prerequisite findings
+
+Further read-only inspection produced these results:
+
+**0049 — population qualification**
+- The expected `population_state`, `population_qualification_history`, `population_counter`, `population_summary`, and supporting functions/triggers exist.
+- Live row counts: 9,003 people; 9,003 population states; 9,003 qualification-history rows.
+- The current population-state columns and summary view express the qualification union used by 0049. The live catalog also contains the 0049-named history trigger/function family.
+- The migration's full trigger/function bodies, grants and all constraint definitions have not yet been proven byte-for-byte or semantically equivalent. Classification: **strong object-family match; full definition/provenance comparison outstanding**.
+
+**0052 — individual simulation**
+- `person_simulation_state`, `person_simulation_history`, `person_relevance_promotion` and `person_simulation_summary` exist.
+- State and history each contain 9,003 rows; permanent relevance promotion contains zero rows.
+- Core keys and supporting indexes exist. Full function, trigger, grant and constraint comparison is still outstanding. Classification: **object-family match; full definition/provenance comparison outstanding**.
+
+**0053 — routines and movement**
+- `person_routine`, `person_movement_event`, `person_routine_current`, `person_movement_summary` and the expected recorder functions exist.
+- Current row counts: routines 0; movement events 56.
+- Expected source-reference, event-reference, chronology and person-time indexes are present. Full DDL/grant/function-body comparison remains outstanding. Classification: **object-family match; full definition/provenance comparison outstanding**.
+
+**0051 — hard prerequisite blocker**
+- No `sw_property` schema or BP04 property tables are present on this branch; `sw_geo.bp04_bp02_address_link` is absent.
+- Migration 0051 explicitly requires `sw_property.property_site`, `street_address`, `unit_space` and `premises`, plus the BP02↔BP04 address crosswalk contract. Therefore 0051 cannot safely be applied on this branch until the correct BP04 dependency package is available and validated. Do not fabricate those property tables as part of BP03.
+
+**0054 and 0055**
+- 0054's listed base prerequisites (person, population state, simulation state, runtime state, simulation events and event types) are present, but `person_knowledge_item` is absent. Its migration is a candidate for isolated rehearsal after its complete preflight is independently validated.
+- 0055 depends on `person_knowledge_item` from 0054 and is therefore blocked behind 0054.
+
+**Correction to the earlier index note**
+The two similarly named indexes are not duplicates on the same relation. `person_one_current_residence` belongs to `sw_people.person_residence`; `person_one_current_residence_uq` belongs to the separate legacy `sw_people.residence` relation and predicates on `valid_to_tick IS NULL`. No duplicate-index cleanup is indicated by this finding.
+
+No production DDL/DML or migration-ledger edits were performed. These results are read-only catalog evidence, not proof of migration provenance.
