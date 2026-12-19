@@ -22,6 +22,7 @@ HEADER_LINES = (
     re.compile(r"^-- Dumped by pg_dump version:.*$"),
     re.compile(r"^-- Started on .*?$"),
     re.compile(r"^-- Completed on .*?$"),
+    re.compile(r"^\\(un)?restrict\\s+.*$"),
 )
 
 
@@ -124,7 +125,6 @@ def collect_metadata(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             JOIN pg_roles member ON member.oid=am.member
             WHERE granted.rolname LIKE 'sw_%'
                OR member.rolname LIKE 'sw_%'
-               OR member.rolname='neondb_owner'
             ORDER BY granted.rolname,member.rolname
         """)
         actual_memberships = [
@@ -215,7 +215,7 @@ def collect_metadata(conn, manifest: dict[str, Any]) -> dict[str, Any]:
 
 
 def schema_dump(database_url: str, schemas: list[str], pg_dump: str = "pg_dump") -> str:
-    command = [pg_dump, "--schema-only", "--no-password"]
+    command = [pg_dump, "--schema-only", "--no-password", "--quote-all-identifiers"]
     for schema in schemas:
         command.extend(["--schema", schema])
     command.append(database_url)
@@ -231,7 +231,8 @@ def schema_dump(database_url: str, schemas: list[str], pg_dump: str = "pg_dump")
 
 def fingerprint(conn, database_url: str, manifest: dict[str, Any], pg_dump: str = "pg_dump") -> tuple[str, dict]:
     metadata = collect_metadata(conn, manifest)
-    dump = schema_dump(database_url, manifest["schemas"], pg_dump=pg_dump)
+    # The public schema is part of the baseline too; Architecture V1 requires it to remain empty.
+    dump = schema_dump(database_url, ["public", *manifest["schemas"]], pg_dump=pg_dump)
     payload = {
         "manifest_version": manifest["manifest_version"],
         "schemas": manifest["schemas"],
