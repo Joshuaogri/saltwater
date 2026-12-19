@@ -488,3 +488,66 @@ This is a material mismatch with the formal acceptance catalogue:
 ### 2.2 Test status
 
 No BP21–BP24 tests were executed in this review. Candidate locators are not pass evidence. The exact assertion coverage gaps listed above remain open and must be resolved against the formal criteria before BP43 sign-off.
+
+
+## 3. BP25–BP28 assertion-locator and persistence review
+
+**Review scope:** inspected current BP25–BP28 test modules and runtime module persistence declarations. Static inspection only; no tests were run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP25-AT-01 | `test_arrest_requires_grounds_and_explicit_authority`; `test_warrant_application_is_not_issued_warrant`; `test_search_requires_explicit_scope_and_authority` |
+| BP25-AT-02 | No explicit canonical BP03 person/case reference test was identified in the inspected BP25 test module; follow-up required |
+| BP25-AT-03 | `test_arrest_requires_grounds_and_explicit_authority`; rationale/source completeness requires further assertion review |
+| BP25-AT-04 | `test_warrant_application_is_not_issued_warrant`; `test_warrant_decision_and_variation_are_versioned` |
+| BP25-AT-05 | `test_arrest_decision_and_execution_are_separate`; execution chronology fields need exact assertion review |
+| BP25-AT-06 | No direct rights/notices/interpreter/support test was identified in the inspected BP25 test module; follow-up required |
+| BP25-AT-07 | `test_seizure_links_bp23_exhibit_without_owning_custody` |
+| BP25-AT-08 | No direct BP26 acceptance/rejection handover test was identified in the inspected BP25 module; bridge coverage requires follow-up |
+| BP25-AT-09 | `test_warrant_decision_and_variation_are_versioned`; correction/withdrawal history needs follow-up |
+| BP25-AT-10 | `test_arrest_view_requires_bp42_record_source_and_field_grants`; BP37/BP38/BP39 recovery/pause evidence not present in this module |
+| BP26-AT-01 | `test_intake_requires_completed_arrest`; `test_handover_creates_simple_held_record` |
+| BP26-AT-02 | `test_transfer_only_completes_on_receiving_acknowledgement`; `test_rejected_transfer_returns_to_held` |
+| BP26-AT-03 | No complete booking identity/facility/officer/source-confidence test identified in this module; follow-up required |
+| BP26-AT-04 | `test_release_requires_authority_and_held_status`; detention authority scope/expiry needs follow-up |
+| BP26-AT-05 | No BP37 custody clock/review deadline test identified in this module; follow-up required |
+| BP26-AT-06 | No facility/cell capacity and placement test identified in this module; follow-up required |
+| BP26-AT-07 | `test_welfare_check_is_logged_not_medical_record`; `test_declined_check_is_preserved` |
+| BP26-AT-08 | Welfare check tests cover minimal recording, but no explicit healthcare referral/emergency outcome test was identified |
+| BP26-AT-09 | `test_contact_is_reference_only_and_unique`; communication/legal/interpreter scope requires follow-up |
+| BP26-AT-10 | No complete property/incident/movement chronology test identified in this module; follow-up required |
+| BP26-AT-11 | `test_release_requires_authority_and_held_status`; transfer acknowledgement tests |
+| BP26-AT-12 | `test_monotonic_ticks_and_unique_events`; no persistence/recovery adapter/test was found |
+| BP27-AT-01 | `test_referral_requires_source`; `test_charge_requires_charge_reference` |
+| BP27-AT-02 | `test_referral_submission_and_npc_charge_decision`; `test_decision_requires_submitted_referral` |
+| BP27-AT-03 | `test_no_charge_and_defer_are_distinct`; `test_only_authorised_charge_can_be_filed_to_bp28` |
+| BP27-AT-04 | `test_disclosure_links_source_without_copying_it`; versioning/redaction/delivery details need follow-up |
+| BP27-AT-05 | `test_disclosure_links_source_without_copying_it` |
+| BP27-AT-06 | No explicit BP17/BP19 participant safeguards test identified in the BP27 module; follow-up required |
+| BP27-AT-07 | `test_only_authorised_charge_can_be_filed_to_bp28` |
+| BP27-AT-08 | `test_no_charge_and_defer_are_distinct`; charge-authorisation and court separation tests |
+| BP27-AT-09 | `test_legal_process_view_requires_bp42_record_source_and_field_grants`; retention/hold coverage needs follow-up |
+| BP27-AT-10 | No persistence/recovery adapter or restore test was found in the BP27 runtime/test module |
+| BP28-AT-01 | `test_only_bp27_filed_charge_is_received`; `test_material_treatment_is_source_link_only` |
+| BP28-AT-02 | `test_hearing_listing_and_adjournment` |
+| BP28-AT-03 | `test_material_treatment_is_source_link_only`; procedural event chronology assertions need follow-up |
+| BP28-AT-04 | `test_verdict_requires_hearing`; `test_verdict_is_separate_from_charge_and_sentence` |
+| BP28-AT-05 | `test_sentence_requires_guilty_verdict`; `test_sentence_and_orders_have_separate_refs` |
+| BP28-AT-06 | No explicit appeal/variation/reversal history test identified in the BP28 module; follow-up required |
+| BP28-AT-07 | `test_court_view_requires_bp42_proceeding_source_and_field_grants` |
+| BP28-AT-08 | BP28/BP29 bridge tests `test_sentence_handoff_requires_guilty_bp28_sentence`, `test_custodial_execution_and_release_require_bp28_order`, `test_community_sentence_uses_supervision_not_custody` |
+| BP28-AT-09 | No persistence/recovery adapter or restore test was found in the BP28 runtime/test module |
+
+### 3.1 Material persistence gap across BP25–BP28
+
+The inspected BP26 runtime module explicitly states no persistence; BP27 and BP28 explicitly state no I/O or persistence. BP25 has no persistence/store adapter in the inspected runtime module. Their tests exercise in-memory domain transitions and cross-domain references, but do not demonstrate durable BP38 save/restore across independent store instances.
+
+This leaves formal recovery requirements BP25-AT-10, BP26-AT-12, BP27-AT-10 and BP28-AT-09 unproven by the inspected adapters/tests. A repository-wide caller/writer search remains necessary before implementation. The approved completion path is to connect the existing BP25–BP28 records to the canonical BP38 persistence interface and test custody/legal/court continuity across recovery; do not add another persistence engine or duplicate the BP38 record store.
+
+### 3.2 Functional coverage gaps to reconcile
+
+The owning test modules inspected do not yet expose clear assertion locators for several formal outcomes, including BP25 canonical person/case references, safeguards and custody acceptance; BP26 booking, detention review clock, capacity/placement, healthcare and complete movement history; BP27 participant safeguards and legal retention/hold; and BP28 appeals/corrections. These may be covered elsewhere, so a repository-wide cross-domain search is required before treating them as missing implementation. They remain **unverified**, not automatically failed.
+
+### 3.3 Test status
+
+No BP25–BP28 tests were executed in this review. No criterion is marked passed.
