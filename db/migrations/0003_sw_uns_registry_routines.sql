@@ -137,8 +137,7 @@ BEGIN
     SELECT domain,normalizer_version
       INTO v_batch_domain,v_batch_normalizer
     FROM sw_names.generation_batch
-    WHERE generation_batch_id=NEW.generation_batch_id
-    FOR SHARE;
+    WHERE generation_batch_id=NEW.generation_batch_id;
     IF NOT FOUND OR v_batch_domain <> NEW.entity_type OR v_batch_normalizer <> NEW.normalizer_version THEN
       RAISE EXCEPTION 'reservation does not match its approved generation batch'
         USING ERRCODE='P0001';
@@ -276,8 +275,7 @@ BEGIN
     SELECT domain,normalizer_version
       INTO v_batch_domain,v_batch_normalizer
     FROM sw_names.generation_batch
-    WHERE generation_batch_id=p_generation_batch_id
-    FOR SHARE;
+    WHERE generation_batch_id=p_generation_batch_id;
     IF NOT FOUND OR v_batch_domain <> p_entity_type OR v_batch_normalizer <> 1 THEN
       RAISE EXCEPTION 'generation batch is absent or incompatible with this reservation'
         USING ERRCODE='P0001';
@@ -678,8 +676,7 @@ DECLARE
 BEGIN
   SELECT * INTO v_batch
   FROM sw_names.generation_batch
-  WHERE generation_batch_id=p_generation_batch_id
-  FOR UPDATE;
+  WHERE generation_batch_id=p_generation_batch_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'generation batch does not exist: %',p_generation_batch_id
       USING ERRCODE='23503';
