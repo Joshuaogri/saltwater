@@ -448,3 +448,12 @@ The selected BP12 tests inspected include 73 functions across seven files; two a
 The BP12 runtime follow-up found `sw_incident`, which was omitted from the original filename-selected runtime scan. Known runtime namespace count is now **14**, not 13. The dependency inventory, namespace reconciliation and BP06–BP16 source inventory have been updated. The full runtime tree SQL scan remains open; 14 is not claimed as the final count.
 
 No production Neon operation or migration was performed.
+
+
+## 19. BP06–BP11 scenario database traceability audit
+
+The 382 native scenario IDs across BP06–BP11 have been indexed in `docs/database/SALTWATER-BP06-11-SCENARIO-DATABASE-TRACEABILITY-INDEX-V1.md`. Existing row-level traceability matrices were located for BP06, BP07, BP08, BP10 and BP11. The active BP09 Police Resources specification has 58 RES scenarios but no dedicated row-by-row evidence matrix in the current tree. Its current resource lifecycle acceptance SQL references 63 unique `sw_police` objects, and focused test files cover the resource reader, lifecycle-chain dependencies and substitute approvals. This is substantial evidence, but it does not prove all 58 RES scenarios individually.
+
+BP09 is therefore the next bounded traceability gap: build the RES-001–058 row-level matrix from the original scenario wording and exact assertions, without treating broad SQL fixture presence as a blanket pass. The historical `BP09-consolidated-reconciliation-2026-12-01.md` concerns the former crime-generation BP09 and is explicitly superseded; it is not valid evidence for current Police Resources BP09.
+
+No test was re-run and no production database operation was performed in this audit.
