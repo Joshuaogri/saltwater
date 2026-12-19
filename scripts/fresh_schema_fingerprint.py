@@ -146,7 +146,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         "database": _rows(conn, """
             SELECT d.datname,pg_get_userbyid(d.datdba),d.encoding,
                    d.datlocale,d.datlocprovider,d.daticurules,
-                   d.datcollversion,COALESCE(d.datacl::text,'')
+                   d.datcollversion,COALESCE(d.datacl::text,''),
+                   current_setting('server_version_num')
             FROM pg_database d WHERE d.datname=current_database()
         """),
         "schemas": _rows(conn, """
