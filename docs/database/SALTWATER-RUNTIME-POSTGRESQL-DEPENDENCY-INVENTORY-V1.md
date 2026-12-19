@@ -69,9 +69,9 @@ This is a source-code ownership mapping, not an approved schema list. BP12 incid
 
 ## 4. Missing source DDL and migration authority
 
-Current `main` has 217 SQL files, but the `db/` tree contains only `db/benchmarks/` and `db/seed/`; no fresh migration DDL or proposal directory is present. The SQL files under `tests/pkg001/` are acceptance/fixture scripts, not a replacement migration sequence. The source tree therefore does not currently provide the full DDL needed to provision all runtime-referenced schemas, tables, functions, constraints and grants.
+The current `db/` tree contains `db/migrations/0001_database_bootstrap.sql`, `0002_sw_uns_registry_storage.sql` and `0003_sw_uns_registry_routines.sql`, alongside the 9 benchmarks and one BP03 seed. The test SQL remains acceptance/fixture material, not a migration sequence. Migrations 0001–0003 are limited to the fresh foundation and SW-UNS; they do not provide the full DDL needed to provision all runtime-referenced domain schemas, tables, functions, constraints and grants.
 
-Do not recreate the deleted historical migration system or apply test SQL as migrations. Architecture v2 must define the complete fresh DDL from approved BP ownership and runtime contracts, starting at new migration 0001, then validate that exact fresh set in disposable PostgreSQL.
+Do not recreate the deleted historical migration system or apply test SQL as migrations. Continue the fresh sequence from 0004 using approved BP ownership and runtime contracts, and validate each exact increment in disposable PostgreSQL before considering production.
 
 ## 5. Required next extraction and reconciliation
 
@@ -80,7 +80,7 @@ Do not recreate the deleted historical migration system or apply test SQL as mig
 3. Search the remaining runtime modules for SQL references not covered by the filename-based inventory.
 4. Reconcile all 217 SQL files by purpose: benchmark, seed, fixture, acceptance, historical-only or future migration input. Do not execute test or benchmark SQL against Neon.
 5. Resolve the 13-schema runtime footprint against Architecture v1's conceptual schema list and BP ownership rules; do not create schemas just because a name appears in code.
-6. Produce the complete table/column/constraint/function/grant catalogue and migration dependency graph. No migration authoring or Neon writes until this is complete and separately approved.
+6. Produce the complete table/column/constraint/function/grant catalogue and migration dependency graph. The 0001–0003 foundation is the only implemented exception; no further domain migration or Neon production write is authorised until the relevant owner contract is complete and separately approved.
 
 No production SQL write, data import, Vercel build/deployment or Render operation was performed by this inventory.
 
@@ -113,3 +113,10 @@ The initial filename-selected scan omitted BP12 modules because their paths do n
 
 The runtime schema count is therefore **14**, not 13. The original inventory remains a filename-selected subset rather than a complete scan of all runtime modules; BP12 demonstrates why a full-tree SQL dependency scan is still required. The BP12 acceptance mapping is in `SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md`.
 
+
+
+## 7. Fresh foundation implementation update — 2026-12-19
+
+The three current migrations have passed a clean install, catalogue fingerprint verification, idempotent replay and forced rollback on disposable PostgreSQL 18.7. Migration 0002 establishes SW-UNS storage and the ICU/pg_trgm normalizer; 0003 adds controlled reservation/search/status routines, owner fail-closed checks and transaction-bound generation preflight. The owner-contract rows remain disconnected until BP02, BP03 and BP04 tables are installed.
+
+The inventory above remains an audit of the selected 27 persistence modules, not a claim that every runtime query has been reconciled. The next domain migrations must be based on the complete BP01–BP44 ownership matrix and source-specific SQL contracts. No production Neon DDL or world-data import has occurred.
