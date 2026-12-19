@@ -14,6 +14,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS name_reservation_active_business_form_uq
   ON sw_names.name_reservation(entity_ref,name_form)
   WHERE status='active' AND entity_type='BUSINESS' AND name_form IN ('trading','legal');
 
+CREATE TABLE sw_names.generation_batch_preflight (
+  generation_batch_id bigint PRIMARY KEY
+    REFERENCES sw_names.generation_batch(generation_batch_id) ON DELETE RESTRICT,
+  preflight_xid xid8 NOT NULL,
+  candidate_count integer NOT NULL CHECK (candidate_count > 0),
+  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TRIGGER generation_batch_preflight_append_only
+BEFORE UPDATE OR DELETE ON sw_names.generation_batch_preflight
+FOR EACH ROW EXECUTE FUNCTION sw_names.reject_append_only_mutation();
+
+CREATE TRIGGER generation_batch_preflight_no_truncate
+BEFORE TRUNCATE ON sw_names.generation_batch_preflight
+FOR EACH STATEMENT EXECUTE FUNCTION sw_names.reject_append_only_mutation();
+
 CREATE OR REPLACE FUNCTION sw_names.assert_entity_exists(
   p_entity_type text,p_entity_id bigint,p_entity_ref text
 )
@@ -65,18 +81,20 @@ $fn$;
 
 CREATE OR REPLACE FUNCTION sw_names.is_saltwater_root(p_entity_id bigint)
 RETURNS boolean
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path=pg_catalog,sw_names
 AS $fn$
-  SELECT EXISTS (
+BEGIN
+  RETURN EXISTS (
     SELECT 1
     FROM sw_geo.entity e
     WHERE e.spatial_id=p_entity_id
       AND e.entity_code IN ('saltwater-state','saltwater-city')
       AND e.kind IN (1,2)
-  )
+  );
+END
 $fn$;
 
 CREATE OR REPLACE FUNCTION sw_names.guard_name_reservation_insert()
@@ -123,6 +141,14 @@ BEGIN
     FOR SHARE;
     IF NOT FOUND OR v_batch_domain <> NEW.entity_type OR v_batch_normalizer <> NEW.normalizer_version THEN
       RAISE EXCEPTION 'reservation does not match its approved generation batch'
+        USING ERRCODE='P0001';
+    END IF;
+    PERFORM 1
+    FROM sw_names.generation_batch_preflight pf
+    WHERE pf.generation_batch_id=NEW.generation_batch_id
+      AND pf.preflight_xid=pg_current_xact_id();
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'generation-batch preflight must be in the same transaction as reservations'
         USING ERRCODE='P0001';
     END IF;
     PERFORM 1
@@ -254,6 +280,14 @@ BEGIN
     FOR SHARE;
     IF NOT FOUND OR v_batch_domain <> p_entity_type OR v_batch_normalizer <> 1 THEN
       RAISE EXCEPTION 'generation batch is absent or incompatible with this reservation'
+        USING ERRCODE='P0001';
+    END IF;
+    PERFORM 1
+    FROM sw_names.generation_batch_preflight pf
+    WHERE pf.generation_batch_id=p_generation_batch_id
+      AND pf.preflight_xid=pg_current_xact_id();
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'generation-batch preflight must be in the same transaction as reservations'
         USING ERRCODE='P0001';
     END IF;
     PERFORM 1
@@ -637,8 +671,10 @@ DECLARE
   v_batch sw_names.generation_batch%ROWTYPE;
   v_count integer;
   v_existing integer;
+  v_preflight_xid xid8;
   v_key text;
   v_previous_threshold text;
+  v_saltwater_count integer;
 BEGIN
   SELECT * INTO v_batch
   FROM sw_names.generation_batch
@@ -648,14 +684,26 @@ BEGIN
     RAISE EXCEPTION 'generation batch does not exist: %',p_generation_batch_id
       USING ERRCODE='23503';
   END IF;
+  IF v_batch.normalizer_version <> 1 THEN
+    RAISE EXCEPTION 'unsupported generation-batch normalizer version %',v_batch.normalizer_version
+      USING ERRCODE='22023';
+  END IF;
   IF p_display_names IS NULL OR cardinality(p_display_names) <> v_batch.candidate_count THEN
     RAISE EXCEPTION 'preflight candidate count does not match the immutable batch manifest'
       USING ERRCODE='22023';
   END IF;
-
   IF EXISTS (SELECT 1 FROM unnest(p_display_names) AS x(value) WHERE value IS NULL OR btrim(value)='') THEN
     RAISE EXCEPTION 'generation batch contains an empty candidate'
       USING ERRCODE='22023';
+  END IF;
+
+  SELECT count(*) INTO v_saltwater_count
+  FROM unnest(p_display_names) AS x(value)
+  WHERE sw_names.normalize_name(value)='saltwater';
+  IF v_saltwater_count > 0
+     AND NOT (v_batch.domain='GEOGRAPHY' AND v_saltwater_count=2) THEN
+    RAISE EXCEPTION 'Saltwater may appear only as the two geography root candidates'
+      USING ERRCODE='P0001';
   END IF;
 
   IF EXISTS (
@@ -670,20 +718,17 @@ BEGIN
       USING ERRCODE='P0001';
   END IF;
 
-  -- Lock candidate keys in deterministic order before inspecting the global registry.
-  FOR v_key IN
-    SELECT DISTINCT sw_names.normalize_name(value)
-    FROM unnest(p_display_names) AS x(value)
-    ORDER BY 1
-  LOOP
-    PERFORM pg_advisory_xact_lock(hashtextextended('SW-UNS:'||v_key,0));
-  END LOOP;
-
-  SELECT count(*) INTO v_existing
-  FROM sw_names.generation_batch_candidate
+  SELECT preflight_xid INTO v_preflight_xid
+  FROM sw_names.generation_batch_preflight
   WHERE generation_batch_id=p_generation_batch_id;
-
-  IF v_existing > 0 THEN
+  IF FOUND THEN
+    IF v_preflight_xid <> pg_current_xact_id() THEN
+      RAISE EXCEPTION 'generation batch was preflighted in a different transaction'
+        USING ERRCODE='P0001';
+    END IF;
+    SELECT count(*) INTO v_existing
+    FROM sw_names.generation_batch_candidate
+    WHERE generation_batch_id=p_generation_batch_id;
     IF v_existing <> cardinality(p_display_names) OR EXISTS (
       SELECT 1
       FROM unnest(p_display_names) WITH ORDINALITY AS p(display_name,ordinal)
@@ -696,6 +741,23 @@ BEGIN
     END IF;
     RETURN v_existing;
   END IF;
+
+  SELECT count(*) INTO v_existing
+  FROM sw_names.generation_batch_candidate
+  WHERE generation_batch_id=p_generation_batch_id;
+  IF v_existing <> 0 THEN
+    RAISE EXCEPTION 'candidate rows exist without an authoritative preflight record'
+      USING ERRCODE='55000';
+  END IF;
+
+  -- Lock candidate keys in deterministic order before inspecting the global registry.
+  FOR v_key IN
+    SELECT DISTINCT sw_names.normalize_name(value)
+    FROM unnest(p_display_names) AS x(value)
+    ORDER BY 1
+  LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended('SW-UNS:'||v_key,0));
+  END LOOP;
 
   INSERT INTO sw_names.generation_batch_candidate(
     generation_batch_id,ordinal,display_name
@@ -751,6 +813,13 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM sw_names.generation_batch_candidate
   WHERE generation_batch_id=p_generation_batch_id;
+
+  INSERT INTO sw_names.generation_batch_preflight(
+    generation_batch_id,preflight_xid,candidate_count
+  ) VALUES(
+    p_generation_batch_id,pg_current_xact_id(),v_count
+  );
+
   RETURN v_count;
 END
 $fn$;
@@ -820,6 +889,14 @@ BEGIN
       RAISE EXCEPTION 'unsupported name status event %',p_event_code
         USING ERRCODE='22023';
   END CASE;
+
+  IF p_event_code='reactivated' AND v_old_status NOT IN ('superseded','retired') THEN
+    RAISE EXCEPTION 'only superseded or retired reservations can be reactivated'
+      USING ERRCODE='55000';
+  ELSIF p_event_code <> 'reactivated' AND v_old_status <> 'active' THEN
+    RAISE EXCEPTION 'only active reservations can transition to %',v_new_status
+      USING ERRCODE='55000';
+  END IF;
 
   IF p_event_code='reactivated' AND v_name_form='canonical' THEN
     FOR v_owner IN
@@ -902,6 +979,8 @@ GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,
   sw_names.add_alias(text,bigint,text,text,text,text,bigint),
   sw_names.change_status(bigint,text,bigint,text,text,text)
 TO sw_game_command;
+
+GRANT SELECT ON sw_names.generation_batch_preflight TO sw_schema_verifier;
 
 GRANT EXECUTE ON FUNCTION sw_names.search_name(text),
   sw_names.search_business_name(text),
