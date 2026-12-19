@@ -1,4 +1,4 @@
-name: BP02 Geography Archive-Only Disposable PostgreSQL (legacy PostgreSQL 16 regression)
+name: DISABLED — legacy independent BP02 archive migration (PostgreSQL 16)
 
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ permissions:
 
 jobs:
   archive-only-disposable-postgres:
+    # Disabled: the separate BP02 migration ledger was superseded by the fresh global 0001+ sequence.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
