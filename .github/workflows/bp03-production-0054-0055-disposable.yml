@@ -2,6 +2,15 @@ name: BP03 production 0054-0055 disposable acceptance
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - bp03-clean-schema-integration
+    paths:
+      - '.github/workflows/bp03-production-0054-0055-disposable.yml'
+      - 'db/migrations/0052_bp03_individual_simulation_promotion.sql'
+      - 'db/migrations/0054_bp03_person_knowledge_boundaries.sql'
+      - 'db/migrations/0055_bp03_person_attribute_claims.sql'
+      - 'tests/pkg001/bp03_production_0054_0055_acceptance.sql'
 
 permissions:
   contents: read
