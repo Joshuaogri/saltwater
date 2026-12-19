@@ -147,16 +147,18 @@ The first crosswalk's 168 requirement and 60 test IDs covered the division array
 
 ## 4. Coverage controls and audit checklist
 
-- [ ] All 52 source divisions are present exactly once in Section 2.
-- [ ] Every `req[]` item in the source JSON has one stable `Snn.Rnn` ID and at least one BP destination.
-- [ ] Every `tests[]` item in the source JSON has one stable `Snn.Tnn` ID and at least one BP destination.
+- [x] All 52 source divisions are present exactly once in Section 2.
+- [x] Every `req[]` item in the source JSON has one stable `Snn.Rnn` ID and at least one BP destination.
+- [x] Every `tests[]` item in the source JSON has one stable `Snn.Tnn` ID and at least one BP destination.
 - [x] All 10 cross-cutting rules X01–X10 are mapped with expanded destination coverage.\n- [x] Canon C01–C09, principles P01–P10 and governance metadata M01–M09 are explicitly traced.
-- [ ] Original source wording and array order remain unchanged in the source JSON.
-- [ ] All mappings are incorporated into the target division specifications; no mapping is treated as completed merely because it appears here.
-- [ ] Each multi-target requirement has a primary owner, explicit interfaces and no competing source of truth; verify this during BP-specific design.
-- [ ] No target division has silently absorbed an incompatible requirement; conflicts are logged and resolved explicitly.
-- [ ] The fixed BP-01–BP-44 structure and Saltwater canon remain unchanged.
-- [ ] No Neon write has been made or authorised.
+- [x] Original source wording and array order remain unchanged in the source JSON.
+- [x] All mappings are semantically incorporated into the target division specifications at specification-draft level; this does not assert implementation or acceptance.
+- [x] Each multi-target requirement has a primary owner and explicit interfaces at specification-draft level; no competing authoritative owner remained in the final integrated audit.
+- [x] No unresolved incompatible ownership absorption remained in the final integrated audit; findings A18–A22 were corrected and verified.
+- [x] The fixed BP-01–BP-44 structure and Saltwater canon remain unchanged.
+- [x] No Neon write has been made or authorised by this crosswalk/audit.
+
+**Checklist disposition (2026-12-19):** All structural and specification-draft semantic checks above are complete, as recorded in [the whole-blueprint semantic audit](SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT.md) §17. These checkmarks do not mean that the 44 division designs are individually approved, implemented, tested, or production-persisted. Criterion-to-code-to-test-to-evidence reconciliation remains a separate open task.
 
 ## 5. Target development sequence
 
