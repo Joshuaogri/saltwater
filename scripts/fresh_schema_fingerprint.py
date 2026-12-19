@@ -159,7 +159,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
                    pg_get_userbyid(c.relowner),COALESCE(c.relacl::text,''),
                    COALESCE(c.reloptions::text,''),c.relrowsecurity,
                    c.relforcerowsecurity,c.relispartition,c.relispopulated,c.relreplident,
-                   COALESCE(c.relpartbound::text,''),COALESCE(c.reltablespace::regclass::text,''),
+                   COALESCE(pg_get_expr(c.relpartbound,c.oid),''),
+                   COALESCE((SELECT spcname FROM pg_tablespace WHERE oid=c.reltablespace),''),
                    COALESCE(pg_get_partkeydef(c.oid),''),
                    COALESCE(pg_get_viewdef(c.oid,true),'')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -428,6 +429,19 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             JOIN pg_publication p ON p.oid=pn.pnpubid
             JOIN pg_namespace n ON n.oid=pn.pnnspid
             ORDER BY p.pubname,n.nspname
+        """),
+        "publication_tables": _rows(conn, """
+            SELECT p.pubname,c.oid::regclass::text,pr.prqual::text,pr.prattrs::text
+            FROM pg_publication_rel pr
+            JOIN pg_publication p ON p.oid=pr.prpubid
+            JOIN pg_class c ON c.oid=pr.prrelid
+            ORDER BY p.pubname,c.oid::regclass::text
+        """),
+        "languages": _rows(conn, """
+            SELECT lanname,lanispl,lanpltrusted,lanplcallfoid::regproc::text,
+                   lanvalidator::regproc::text,pg_get_userbyid(lanowner),
+                   COALESCE(lanacl::text,'')
+            FROM pg_language ORDER BY lanname
         """),
         "event_triggers": _rows(conn, """
             SELECT evtname,evtevent,evtenabled,evttags,evtfoid::regproc::text,
