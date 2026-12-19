@@ -1,7 +1,18 @@
 name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
-# Manual-only: avoid repeated CI runs while the fresh schema baseline is under active design.
+# One-shot push trigger for the 0001–0003 SW-UNS routine acceptance.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "tests/database/test_fresh_*.py"
+      - "tests/pkg001/test_naming_normalizer_vectors.py"
+      - "tests/pkg001/test_pg_trgm_similarity_parity.py"
+      - "tests/pkg001/test_sw_uns_registry_routines.py"
   workflow_dispatch:
 
 permissions:
@@ -51,16 +62,16 @@ jobs:
             tests.database.test_neon_target_guard \
             tests.pkg001.test_naming_normalizer_vectors
 
-      - name: Preflight exact 0001–0002 plan without writes
+      - name: Preflight exact 0001–0003 plan without writes
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --disposable --preflight --through-version 2
+          python scripts/fresh_migrate.py --disposable --preflight --through-version 3
 
-      - name: Apply fresh 0001–0002 to disposable PostgreSQL 18
+      - name: Apply fresh 0001–0003 to disposable PostgreSQL 18
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
-            --disposable --apply --through-version 2 \
+            --disposable --apply --through-version 4 \
             --approval-reference DISPOSABLE_VALIDATION
 
       - name: Verify clean install, role boundaries and append-only ledgers
@@ -70,11 +81,11 @@ jobs:
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $acceptance$
           BEGIN
-            IF (SELECT count(*) FROM sw_core.schema_migration) <> 2 THEN
-              RAISE EXCEPTION 'expected exactly two fresh migration ledger rows';
+            IF (SELECT count(*) FROM sw_core.schema_migration) <> 3 THEN
+              RAISE EXCEPTION 'expected exactly three fresh migration ledger rows';
             END IF;
-            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 2 THEN
-              RAISE EXCEPTION 'expected exactly two successful migration operation records';
+            IF (SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration' AND outcome='succeeded') <> 3 THEN
+              RAISE EXCEPTION 'expected exactly three successful migration operation records';
             END IF;
             IF has_schema_privilege('sw_game_command','sw_core','USAGE')
                OR has_schema_privilege('sw_game_readonly','sw_core','USAGE') THEN
@@ -105,6 +116,11 @@ jobs:
                OR has_table_privilege('sw_schema_verifier','sw_names.name_reservation','UPDATE')
                OR has_table_privilege('sw_schema_verifier','sw_names.name_reservation','DELETE') THEN
               RAISE EXCEPTION 'schema verifier must have SELECT only on naming storage';
+            END IF;
+            IF NOT has_table_privilege('sw_schema_verifier','sw_names.registry','SELECT')
+               OR has_table_privilege('sw_game_command','sw_names.registry','SELECT')
+               OR has_table_privilege('sw_game_readonly','sw_names.registry','SELECT') THEN
+              RAISE EXCEPTION 'registry read model must be verifier-only, not directly exposed to runtime roles';
             END IF;
             IF NOT has_function_privilege('sw_game_command','sw_names.normalize_name(text)','EXECUTE')
                OR NOT has_function_privilege('sw_game_readonly','sw_names.normalize_name(text)','EXECUTE') THEN
@@ -164,6 +180,11 @@ jobs:
             EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
             END;
             BEGIN
+              TRUNCATE sw_names.generation_batch_preflight;
+              RAISE EXCEPTION 'generation_batch_preflight TRUNCATE unexpectedly succeeded';
+            EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+            END;
+            BEGIN
               TRUNCATE sw_names.name_reservation,sw_names.name_event;
               RAISE EXCEPTION 'name_reservation TRUNCATE unexpectedly succeeded';
             EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
@@ -188,14 +209,21 @@ jobs:
             tests.pkg001.test_naming_normalizer_vectors \
             tests.pkg001.test_pg_trgm_similarity_parity
 
+      - name: Run SW-UNS registry routine acceptance
+        env:
+          SALTWATER_NORMALIZER_PG_DSN: ${{ env.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          python -m unittest -v tests.pkg001.test_sw_uns_registry_routines
+
       - name: Verify idempotent replay performs no second migration
         run: |
           set -euo pipefail
           before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          python scripts/fresh_migrate.py --disposable --apply --through-version 2 --approval-reference DISPOSABLE_IDEMPOTENCY
+          python scripts/fresh_migrate.py --disposable --apply --through-version 3 --approval-reference DISPOSABLE_IDEMPOTENCY
           after=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "2"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "2"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "3"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "3"
           echo "database_bytes_before_idempotent_replay=$before"
           echo "database_bytes_after_idempotent_replay=$after"
           test "$before" = "$after"
@@ -207,16 +235,18 @@ jobs:
           mkdir -p "$tmp/migrations" "$tmp/manifests"
           cp db/migrations/0001_database_bootstrap.sql "$tmp/migrations/"
           cp db/migrations/0002_sw_uns_registry_storage.sql "$tmp/migrations/"
+          cp db/migrations/0003_sw_uns_registry_routines.sql "$tmp/migrations/"
           cp db/schema-manifests/0001.json "$tmp/manifests/0001.json"
           cp db/schema-manifests/0002.json "$tmp/manifests/0002.json"
+          cp db/schema-manifests/0003.json "$tmp/manifests/0003.json"
           python - "$tmp" <<'PY'
           import json,sys
           from pathlib import Path
           root=Path(sys.argv[1])
-          manifest=json.loads((root/"manifests/0002.json").read_text())
-          manifest["migration_version"]=3
-          (root/"manifests/0003.json").write_text(json.dumps(manifest,indent=2)+"\n")
-          (root/"migrations/0003_forced_rollback.sql").write_text(
+          manifest=json.loads((root/"manifests/0003.json").read_text())
+          manifest["migration_version"]=4
+          (root/"manifests/0004.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          (root/"migrations/0004_forced_rollback.sql").write_text(
               "BEGIN;\nSET LOCAL ROLE sw_migration_executor;\n"
               "SET LOCAL ROLE sw_names_owner;\n"
               "CREATE TABLE sw_names.should_rollback(id integer);\n"
@@ -229,9 +259,9 @@ jobs:
             echo "::error::The deliberately failing migration unexpectedly succeeded."
             exit 1
           fi
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "2"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.schema_migration")" = "3"
           test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT to_regclass('sw_names.should_rollback') IS NULL")" = "t"
-          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "2"
+          test "$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_core.database_operation WHERE operation_kind='migration'")" = "3"
           echo "Atomic DDL and ledger rollback verified."
 
       - name: Publish disposable validation summary
@@ -243,5 +273,5 @@ jobs:
             echo "- Target: disposable PostgreSQL 18.7 only"
             echo "- Neon production: not connected or modified"
             echo "- Vercel and Render: not used"
-            echo "- Scope: fresh 0001–0002 install, SW-UNS normalizer/trigram parity, role boundaries, append-only ledgers, idempotency and rollback"
+            echo "- Scope: fresh 0001–0003 install, SW-UNS routine acceptance, normalizer/trigram parity, role boundaries, append-only ledgers, idempotency and rollback"
           } >> "$GITHUB_STEP_SUMMARY"
