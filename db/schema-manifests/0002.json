@@ -74,9 +74,16 @@
     {
       "granted_role": "sw_names_owner",
       "member": "sw_migration_executor",
-      "admin_option": true,
+      "admin_option": false,
       "inherit_option": false,
       "set_option": true
+    },
+    {
+      "granted_role": "sw_names_owner",
+      "member": "sw_migration_executor",
+      "admin_option": true,
+      "inherit_option": false,
+      "set_option": false
     }
   ],
   "extensions": [
