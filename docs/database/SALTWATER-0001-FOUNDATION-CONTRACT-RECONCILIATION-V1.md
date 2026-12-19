@@ -619,3 +619,17 @@ Before a fresh `sw_names.normalize_name` function is accepted:
 ### Updated disposition
 
 FND-01 is materially clarified but remains open pending the complete identity/FK matrix. FND-05 has a viable PostgreSQL 18 implementation direction, but remains open pending a source-controlled SQL implementation and disposable byte-exact parity evidence. No production write, migration, extension installation, workflow run, Vercel operation, Render operation or Neon branch creation occurred.
+
+
+
+## 25. FND-05 PostgreSQL expression-level parity probe — 2026-12-19
+
+A second read-only production query tested the PostgreSQL expression components beyond NFKC/casefold. Using explicit ICU casefold, the following source transformations produced the expected comparison tokens for the sampled inputs:
+
+- Typographic apostrophe `’` translated to ASCII apostrophe and then removed: `St. John’s—Foundry “Road”` → `st johns foundry road`.
+- Em dash translated to hyphen and treated as a token separator.
+- NFKC full-width text and ideographic spacing: `Ｆｏｕｎｄｒｙ　Street` → `foundry street`.
+- Unicode casefold expansion: `Straße` → `strasse`.
+- Accented Latin and CJK letters plus underscore/digits were retained by the sampled `[[:alnum:]_]` character class under the tested database collations.
+
+The tested expression order was: NFKC → punctuation translation → ICU casefold → apostrophe removal → dash-run replacement → non-word-run replacement → whitespace collapse/trim. This is an expression prototype only, not a persisted function or a proof of full Python parity. It has not yet covered every punctuation variant, non-composing combining marks, every Unicode script/category, control-character rejection, all road suffixes, or the complete deterministic corpus. The SQL implementation must be compared byte-for-byte against Python vectors in disposable PostgreSQL 18 before it can be accepted. The production database remains unchanged.
