@@ -621,6 +621,14 @@ def fingerprint(conn, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         "role_count": len(catalogue["role_attributes"]),
         "extension_count": len(catalogue["extensions"]),
         "catalogue_groups": len(catalogue),
+        "catalogue_group_counts": {
+            name: len(value) if isinstance(value, (list, tuple, dict, set)) else 1
+            for name, value in sorted(catalogue.items())
+        },
+        "catalogue_group_sha256": {
+            name: sha256_json(value)
+            for name, value in sorted(catalogue.items())
+        },
     }
 
 
