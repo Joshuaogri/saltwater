@@ -427,3 +427,64 @@ The runtime adapter review found a material difference between the logical matri
 ### 1.2 Test status
 
 The test files were inspected for method names and intended assertions; they were **not executed in this review step**. No criterion in this register is marked passed. Candidate locators must be verified against exact assertion bodies and current test runs before BP43 evidence is accepted.
+
+
+## 2. BP21–BP24 assertion-locator and persistence review
+
+**Review scope:** inspected current test and runtime modules for BP21–BP24. This is static source inspection only; tests were not run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP21-AT-01 | `test_receipt_preserves_source_origin_and_handling`; `test_anonymous_source_requires_bp21_owner_namespace` |
+| BP21-AT-02 | `test_source_and_content_evaluations_are_separate`; `test_invalid_combined_evaluation_rejected` |
+| BP21-AT-03 | `test_links_are_reference_only_and_unique` |
+| BP21-AT-04 | `test_product_preserves_alternative_explanations_and_caveats`; `test_product_requires_sources_and_hypothesis` |
+| BP21-AT-05 | `test_dissemination_requires_recipient_purpose_and_restrictions`; secure dissemination grant tests |
+| BP21-AT-06 | `test_supersede_and_withdraw_preserve_old_version` |
+| BP21-AT-07 | Intelligence type/state separation and no-authority tests in the BP21 module; exact assertion locator requires follow-up |
+| BP21-AT-08 | `test_secure_dissemination_requires_product_source_and_recipient_grants`; `test_secure_dissemination_fails_closed_without_recipient_or_source_authority`; hidden-truth firewall cross-domain suite |
+| BP21-AT-09 | No BP21 persistence/recovery adapter or cross-store round-trip test was found in the inspected runtime/test module |
+| BP22-AT-01 | `test_scene_links_canonical_refs_without_copying`; `test_bp22_source_version_reader_fingerprints_owned_scene_record` |
+| BP22-AT-02 | `test_scene_requires_authority_and_valid_actor`; `test_lifecycle_release_and_reopen` |
+| BP22-AT-03 | `test_search_area_partial_status_preserves_limitations`; `test_scene_notes_keep_certainty_and_limitations`; geometry/version coverage requires further review |
+| BP22-AT-04 | `test_access_log_records_entries_exits_and_uncertainty`; `test_access_log_never_fabricated_after_scene_closed` |
+| BP22-AT-05 | Safety/contamination criterion has no single clearly named test in the inspected module; exact assertion locator requires follow-up |
+| BP22-AT-06 | `test_search_area_partial_status_preserves_limitations`; `test_completed_search_area_cannot_be_rewritten`; `test_scene_notes_keep_certainty_and_limitations` |
+| BP22-AT-07 | `test_recovery_links_bp23_without_owning_exhibits` |
+| BP22-AT-08 | `test_lifecycle_release_and_reopen`; `test_immutable_history_and_unique_event_ids` |
+| BP22-AT-09 | `test_scene_output_requires_bp42_record_source_and_field_permissions`; no BP22 persistence adapter/recovery test was found |
+| BP23-AT-01 | `test_registration_links_sources_without_copying`; `test_bp23_source_version_reader_fingerprints_owned_exhibit_record` |
+| BP23-AT-02 | `test_provisional_intake_requires_explicit_gap`; `test_initial_custody_is_explicit` |
+| BP23-AT-03 | `test_transfer_requires_receiver_acknowledgement`; `test_rejected_transfer_does_not_change_custodian` |
+| BP23-AT-04 | `test_condition_and_packaging_are_additive`; `test_quarantine_preserves_history` |
+| BP23-AT-05 | `test_forensic_submission_and_return_are_separate`; actor and state-transition tests |
+| BP23-AT-06 | No dedicated digital acquisition/hash test was identified in the inspected BP23 module; exact assertion locator requires follow-up |
+| BP23-AT-07 | `test_forensic_submission_and_return_are_separate` |
+| BP23-AT-08 | No direct BP27/BP28 disclosure/hold test was identified in the inspected BP23 module; cross-domain assertion locator requires follow-up |
+| BP23-AT-09 | `test_condition_and_packaging_are_additive`; `test_quarantine_preserves_history`; `test_immutable_exhibit` |
+| BP23-AT-10 | `test_evidence_output_requires_record_source_and_field_grants`; `test_evidence_output_denies_source_or_field_without_individual_grant`; no BP23 persistence adapter/recovery test was found |
+| BP24-AT-01 | `test_links_case_and_bp23_exhibit_without_copying`; `test_request_requires_exhibit_and_authority` |
+| BP24-AT-02 | No clear method/competence assertion locator found in the inspected test module; follow-up required |
+| BP24-AT-03 | Sample consumption/subdivision/remaining-quantity coverage was not located in the inspected test module; follow-up required |
+| BP24-AT-04 | `test_finding_kinds_are_explicit`; `test_npc_examiner_accepts_and_records_finding` |
+| BP24-AT-05 | `test_report_requires_completion_and_review`; QA/control coverage needs further assertion review |
+| BP24-AT-06 | `test_addendum_preserves_original_report_and_increments_version` |
+| BP24-AT-07 | Finding-kind and role-boundary tests; no dedicated explicit no-guilt/no-causation assertion was located |
+| BP24-AT-08 | `test_forensic_output_requires_bp42_record_source_and_field_grants` |
+| BP24-AT-09 | No BP24 persistence adapter/recovery test was found in the inspected runtime/test module |
+
+### 2.1 Material persistence gap across BP21–BP24
+
+The inspected runtime module headers explicitly describe BP21 as database-free with persistence assigned to BP38/BP39; BP22 says it has no database persistence; BP23 says it has no persistence or Neon writes; BP24 says it has no persistence or Neon writes. The inspected BP21–BP24 test modules exercise domain behaviour but do not demonstrate a BP38-backed save/restore adapter or cross-store recovery round trip.
+
+This is a material mismatch with the formal acceptance catalogue:
+- BP21-AT-09 requires reports, assessments, products and dissemination history to survive recovery.
+- BP22-AT-09 requires scene data to be covered by BP39 recovery.
+- BP23-AT-10 requires BP38/BP39 persistence and continuity evidence.
+- BP24-AT-09 requires examination records, samples, reports and revisions to survive recovery.
+
+**Conclusion:** BP21, BP22, BP23 and BP24 are not currently evidenced as durably persisted by the inspected runtime adapters/tests. This is not proof that no persistence exists anywhere in the repository; it is a specific finding from the owning runtime modules and tests inspected. A repository-wide caller/writer search is still required before implementation. The approved completion task is to connect these existing domain records to the canonical BP38 store (or another already approved persistence interface) and add round-trip/recovery tests, not to invent new subsystems. No production schema is currently present in Neon.
+
+### 2.2 Test status
+
+No BP21–BP24 tests were executed in this review. Candidate locators are not pass evidence. The exact assertion coverage gaps listed above remain open and must be resolved against the formal criteria before BP43 sign-off.
