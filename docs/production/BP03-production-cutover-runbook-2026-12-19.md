@@ -2,7 +2,7 @@
 
 ## Current decision
 
-**Code and disposable acceptance: passed. Production cutover: blocked pending a complete schema/migration baseline and explicit authorization.**
+**Clean-install importer and disposable acceptance: passed. Live production upgrade: not yet proven safe. Production cutover: blocked pending complete schema/migration baseline and explicit authorization.**
 
 No production migration, import, schema deletion, or write was performed while preparing this runbook.
 
@@ -15,11 +15,23 @@ No production migration, import, schema deletion, or write was performed while p
 - Legacy profile history: 9,003 rows.
 - Legacy population lifecycle history: 18,005 rows.
 - Legacy population qualification history: 9,003 rows.
+- Legacy simulation profiles: 9,003; simulation history: 9,003; movement events: 56.
 - Legacy BP03 cap: 10,000 still present.
 - `sw_bp03` is absent; `sw_people` is present.
 - The migration ledger contains only versions 1, 2, 40–44 and historical alias 102. Checksums for 1, 2 and 40–44 match current source exactly; 102 matches the documented historical alias for source 0111.
 
 Object presence samples do not establish migration application. Versions 3–39, 45–101 and 103–131 still need a complete baseline reconciliation.
+
+## Live source integrity results
+
+A read-only production audit returned zero failures across 15 checks:
+- Person and population-state completeness in both directions.
+- Simulation profile/history, movement, profile/lifecycle/qualification history references all resolve to known people.
+- Population inclusion flags agree with scope status.
+- Current residences reference known people; no person has duplicate current residences.
+- Lifecycle, profile, simulation-history and movement identifiers are unique.
+
+This validates source consistency only. It is not proof that a transfer preserved destination values.
 
 ## Required preconditions — do not bypass
 
@@ -51,12 +63,13 @@ Apply only after the exact live schema has been reconciled:
 
 1. `0117_bp03_uncapped_population.sql` (historical filename) — replace the legacy population-accounting trigger while preserving the hard 10,000-person ceiling in `sw_core.world_config` and the legacy counter.
 2. `0118_bp03_clean_residence_namespace.sql` — create the canonical BP03-owned schema.
-3. `0119_bp03_identity_preserving_transfer.sql` — transfer the existing people, current population state, residences/history, simulation state/history, routines, movements and other optional legacy BP03 data while preserving IDs.
-4. `0120`–`0128` — install native BP03 writers and shared identity adapters; validate the replacement foreign keys before removing any legacy foreign keys.
+3. `0119_bp03_identity_preserving_transfer.sql` — transfer existing people, current population state, residences/history, simulation state/history, routines, movements and other optional legacy BP03 data while preserving IDs.
+4. `0120`–`0128` — install native BP03 writers and shared identity adapters; validate replacement foreign keys before removing any legacy foreign keys.
 5. `0129_bp03_lifecycle_history_projection.sql` — transfer all 18,005 lifecycle-history rows and install the historical state reader.
 6. `0130_bp03_profile_history_projection.sql` — transfer all 9,003 profile-history rows and make new person creation write canonical profile events.
-7. Run read-only row-level and count comparisons. Confirm all current residences still resolve to active BP02 addresses, tick advancement remains quiesced, the runtime state/player session/world tick are preserved exactly, and the population counter remains 9,003.
-8. Only after separate explicit approval, apply `0131_bp03_legacy_schema_retirement.sql` with `saltwater.allow_legacy_bp03_retirement=true`. This removes six old cross-domain foreign keys and drops `sw_people` after its preflight proves that all source histories have canonical copies and no external functions/views still depend on the old schema.
+7. Before retirement, run `scripts/verify_bp03_live_transfer_parity.sql` using a read-only database role. It performs bidirectional `EXCEPT ALL` comparisons over all mapped person, lifecycle, qualification, residence, simulation-profile, simulation-history, movement, lifecycle-history and profile-history columns. It fails on missing, extra, duplicate or field-different rows and checks the verified live row counts and population counter. This audit script has been added to the repository; it has **not yet been executed against a complete disposable live-upgrade copy**, because Neon currently rejects new branches at its project branch limit.
+8. Confirm current residences still resolve to active BP02 addresses, tick advancement remains quiesced, runtime state/player session/world tick are preserved exactly, and population counter remains 9,003.
+9. Only after separate explicit approval, apply `0131_bp03_legacy_schema_retirement.sql` with `saltwater.allow_legacy_bp03_retirement=true`. This removes six old cross-domain foreign keys and drops `sw_people` after its preflight proves all source histories have canonical copies and no external functions/views depend on the old schema.
 
 **Do not run the 9,000-person importer against production.** Production already contains the 9,000 residents. Migration 0119 transfers them; it is not a fresh import.
 
@@ -88,4 +101,4 @@ The final cap-corrected disposable workflow passed on run **50414155060** after 
 - Exact replay: `ALREADY_IMPORTED_EXACTLY`, zero database growth.
 - Initial disposable database growth: **58.581 MB** (9.060 MB to 67.641 MB). This is a measured disposable-run result, not a guaranteed production upload size.
 
-The production cutover remains unexecuted until the baseline artifact, backup, maintenance window and explicit approvals are in place.
+The production cutover remains unexecuted until the baseline artifact, complete live-upgrade rehearsal, backup, maintenance window and explicit approvals are in place.
