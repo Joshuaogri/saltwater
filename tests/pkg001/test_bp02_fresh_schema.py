@@ -63,6 +63,27 @@ class Bp02FreshSchemaTests(unittest.TestCase):
             (spatial_id, version_no, tick, parent_id, name, source_ref),
         )
 
+    def test_required_bp02_storage_relations_exist(self):
+        required = {
+            "entity", "version", "coordinate_reference", "source_archive",
+            "road_profile", "network_node", "network_segment", "network_route",
+            "network_route_node", "network_route_segment", "terrain_zone",
+            "physical_feature", "bp02_parcel", "bp02_address", "parcel_profile",
+            "address_profile", "parcel_dossier", "parcel_frontage_candidate",
+            "parcel_access_location_candidate", "parcel_water_adjacency_candidate",
+            "parcel_adjacency_candidate",
+        }
+        with self.connect() as conn:
+            actual = {
+                row[0] for row in conn.execute(
+                    """
+                    SELECT tablename FROM pg_tables
+                    WHERE schemaname='sw_geo'
+                    """
+                ).fetchall()
+            }
+            self.assertTrue(required.issubset(actual), sorted(required-actual))
+
     def test_owner_contract_and_privilege_boundary(self):
         with self.connect() as conn:
             connected = conn.execute(
