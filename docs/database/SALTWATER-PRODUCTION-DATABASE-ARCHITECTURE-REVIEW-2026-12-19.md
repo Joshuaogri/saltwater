@@ -346,3 +346,25 @@ A further read of the complete current `SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT
 Accordingly, this architecture review's earlier wording that the crosswalk semantic incorporation/ownership audit remained open was too broad and is corrected here. The crosswalk checklist was reconciled to the final audit on 2026-12-19. The correct remaining gap is **criterion-to-code-to-test-to-evidence reconciliation**, plus the database-specific physical catalogue and runtime compatibility work. Specification-draft semantic completion does not approve each BP design, establish implementation, pass acceptance, or prove production persistence.
 
 The BP01–BP44 database ownership/persistence matrix is now committed as `docs/database/SALTWATER-BP01-44-DATABASE-OWNERSHIP-PERSISTENCE-MATRIX-V1.md`. It is a first-pass logical matrix, not an approved physical schema. The next task is criterion-level mapping followed by application SQL/runtime compatibility inspection.
+
+
+## 14. Criterion traceability and runtime persistence review — BP17–BP44
+
+The first-pass BP17–BP44 criterion-to-database traceability register is committed at `docs/database/SALTWATER-BP17-44-CRITERION-DATABASE-TRACEABILITY-V1.md`. It preserves all 299 formal criterion IDs and titles from the canonical catalogue and provides first-pass owner/logical-record/persistence mapping. Candidate test assertion locators and runtime persistence findings have been added for BP17–BP44. The register explicitly distinguishes source inspection from executed tests; no criteria were marked passed.
+
+The review found important differences between logical persistence requirements and current runtime implementations:
+
+- BP17 has typed encode/decode round-trip coverage but no inspected BP17 PostgreSQL persistence adapter.
+- BP21–BP24 owning runtime modules/tests do not demonstrate durable BP38 save/restore.
+- BP25–BP28 have no persistence adapters in the inspected runtime modules.
+- BP29–BP32 have no BP38-backed recovery adapters in the inspected runtime modules; BP33 has partial PostgreSQL support for civilian employment/rosters, BP34 has no persistence adapter.
+- BP35 has a PostgreSQL event-work store expecting `sw_runtime.claim_due_event_work()`.
+- BP36 has substantive PostgreSQL relationship/household/membership writers under `sw_social` and BP39 restore validation.
+- BP37 has a PostgreSQL schedule store expecting `sw_runtime` functions; BP38 has `sw_core.canonical_record` and `canonical_record_event` dependencies; BP39 has checkpoint/domain-manifest/recovery function dependencies; BP40 reads `sw_player.identity_binding` and `sw_police.career_episode`.
+- BP41 is in-memory for notification/report service and mailbox production durability is disabled; BP42 has a PostgreSQL audit sink but not proven durable policy/grant storage; BP43 is an evidence contract; BP44 is in-memory.
+
+These findings are scoped to the exact owning modules/tests inspected, not a complete repository-wide caller/writer proof. Cross-domain callers and all SQL acceptance scripts still require reconciliation. They are not grounds to declare those BPs failed or complete. They identify required persistence interfaces and unverified criteria.
+
+**Immediate Architecture v2 implication:** the table/function catalogue must be derived from actual runtime SQL dependencies and the active criteria, not merely the conceptual domain names. It must include the exact dependencies expected by BP35–BP40 and the BP36/BP33 adapters where retained, or document an approved compatibility/refactoring path. It must also resolve durable persistence for the specialist domains BP17–BP34 and BP41/BP44 without creating parallel stores. Live production currently has none of these application schemas/functions.
+
+No test suites were executed as part of this static review. No Neon writes, Vercel builds/deployments or Render operations were performed.
