@@ -308,3 +308,27 @@ The namespace names in the initial §3 table are not approved physical schema na
 This list is an evidence-based working baseline, not a claim that the final schema count is 16 or that every listed schema should be created in migration 0001. The 14-schema runtime inventory was selected from 27 database/store-named modules; BP12 follow-up added `sw_incident`; BP02 acceptance independently establishes `sw_geo`. A complete all-runtime-file SQL dependency scan and BP25–BP29/BP41/BP43/BP44 physical contract review remain required. Candidate namespaces are not DDL permission.
 
 The logical owner matrix remains BP01–BP44. Physical namespace placement never transfers domain ownership. In particular, keep BP12 incident master separate from BP11 calls, BP36 relationship assertions separate from BP03 person identity, BP38 record envelopes in one location, BP42 security in one location, and BP35/BP37/BP39 execution contracts in one `sw_runtime` authority.
+
+
+
+## 8A. Fresh migration bootstrap scope correction — supersedes the provisional 16-step list in §8
+
+The 16-row sequence in §8 is a domain grouping sketch, not an approved migration order or permission to put every foundation object into 0001. The fresh baseline is now constrained as follows:
+
+### Migration 0001 — minimum database bootstrap only
+
+Migration 0001 may create only:
+- the single source-controlled migration ledger in the agreed BP38-owned global namespace;
+- the minimum database-operation measurement record required to record before/after size and migration outcome;
+- the minimum NOLOGIN owner/group roles and schema ownership needed to protect the ledger and continue later migrations;
+- narrowly scoped grants required for the migration verifier to read the ledger and for runtime roles to be denied all ledger mutation.
+
+Migration 0001 must **not** create the universal entity registry, SW-UNS naming registry, BP02 geography, BP03 person/population tables, BP35 event envelope, BP37 clock, BP38 canonical record envelope, BP42 principal/session/grant catalogue, or placeholder domain schemas. Each of those objects belongs after its owning contract and dependency order have been reconciled. In particular, SW-UNS naming is installed only after BP02/BP03/BP04 owner identities, BP35/BP37 provenance, and BP42 authorization dependencies exist.
+
+### Subsequent migration sequence
+
+No final migration count or numbering beyond 0001 is approved yet. Each later migration must be small and single-purpose, with an owner BP, exact object inventory, typed key/FK contract, dependencies, security grants, transaction/lock rules, preconditions, postconditions, checksum and disposable PostgreSQL acceptance. BP02 uses the same global ledger; there is no independent BP02 migration stream. Gameplay data remains separate from all schema migrations.
+
+### Bootstrap readiness rule
+
+0001 is ready for disposable validation only after the migration runner, exact-target guard, owner-role bootstrap, deterministic fingerprint and rollback/idempotency tests are implemented. It is ready for production only after those tests pass, exact SQL artifact size and live database size are measured, and the user explicitly approves that specific production migration. A GitHub commit, read-only production probe or green unit test is not production-write approval.
