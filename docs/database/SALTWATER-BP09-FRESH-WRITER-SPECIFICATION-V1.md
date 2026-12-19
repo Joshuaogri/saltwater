@@ -593,3 +593,102 @@ Before BP09 writer DDL can be considered migration-ready:
 - All proposed acceptance cases above must be implemented and run in disposable PostgreSQL against the fresh schema before production approval.
 
 **Disposition:** BP06 and BP04 logical reader contracts are now specified to the minimum BP09 semantic level. Physical interfaces and execution evidence remain open. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import or deployment was performed.
+
+
+## 14. BP08 unit-membership verification contract (2026-12-19)
+
+This contract resolves the BP08 dependency for BP09 unit-scoped allocation, return, transfer and external-loan workflows. It is a logical owner interface, not a physical SQL signature and not a claim that a new reader is installed.
+
+### 14.1 Ownership distinction
+
+BP08 owns the canonical relationship between a BP06 personnel identity and a police unit: primary/secondary membership, posting, effective interval and temporary attachment. BP08 also owns unit command-role and deployment authority projections.
+
+BP09 owns asset custody, issue/return, reservation, allocation and the resource's accountable custodian record. BP08 must not become a second equipment-custody ledger. A BP09 custody row must reference the canonical personnel and, where unit-scoped, the BP08 unit. BP09 validates the custody transaction against BP09's own current custody state; BP08 answers only whether the named person is an eligible member/authorised representative of the named unit at the trusted tick.
+
+The concepts remain separate:
+- membership proves an organisational relationship;
+- roster assignment proves planned duty coverage;
+- command role proves a BP05-backed unit command appointment;
+- deployment order proves a bounded operational tasking;
+- BP09 custody proves responsibility for a particular resource.
+None substitutes for another.
+
+### 14.2 Logical request
+
+A BP09 writer requiring unit membership supplies:
+- canonical BP06 personnel reference;
+- canonical BP08 unit reference;
+- relationship purpose (for example, unit-scoped asset issue/return, unit allocation, or designated unit representative);
+- authenticated principal and BP42 action/resource/purpose context;
+- trusted current BP37 tick from the transaction context.
+
+The caller cannot choose an arbitrary historical tick or assert a membership type. BP08 resolves the actual effective relationship at the canonical current tick. A personnel identity supplied by the caller must first be bound to the authenticated actor or authorised NPC/system actor pathway; unit membership does not authenticate the caller.
+
+### 14.3 Minimum logical result
+
+The BP08 owner reader returns a single unambiguous result containing:
+- resolved personnel and unit references;
+- membership state and type (primary, secondary, or active temporary attachment where applicable);
+- effective-from tick and applicable planned/actual end ticks;
+- whether the relationship is active at the trusted tick;
+- whether the relationship is permitted for the requested purpose under approved BP08/BP05 policy;
+- home-unit reference for an attachment, without treating the host as a permanent primary posting;
+- source membership/attachment record reference and policy/version provenance;
+- evaluated BP37 tick and a record/version token usable by the enclosing transaction to detect stale state.
+
+No matching relationship, ended/future relationship, suspended/ineligible personnel service, ambiguous overlapping primary memberships, invalid attachment, inactive unit, stale version or unavailable BP08 owner reader must not be treated as membership. An active secondary membership or temporary attachment is not automatically sufficient for every action: the relationship-purpose policy decides whether it qualifies. A primary membership must not be inferred from roster assignment or command-role output.
+
+The existing protected sw_police.unit_roster_at_tick(session_id, unit_id, tick) is an officer-facing roster projection protected by BP42. Its acceptance source requires a live session, matching read_unit_roster allow, deny precedence, current tick, effective membership intervals, personnel service state, post ownership and NPC career filters; game roles cannot query the underlying membership table directly. This is evidence of an existing protected roster-read boundary, **not** proof that it is a suitable transaction-internal membership predicate for BP09. It returns roster rows for a unit, is session/decision-scoped, and its complete output contract is not established by the surviving source reviewed here. Do not call it from BP09 by guessing a row shape or bypassing its BP42 purpose boundary.
+
+### 14.4 Required owner-reader behaviour
+
+The fresh BP08 interface must:
+1. Resolve membership and attachment history at the trusted current BP37 tick, respecting effective-from, planned-end and actual-end intervals.
+2. Confirm the personnel record is active/eligible through BP06's owner contract; do not copy BP06 service state into BP08 or BP09.
+3. Confirm the unit is active and the membership/attachment is valid under BP08 policy.
+4. Distinguish primary, secondary and temporary host attachment. For a host attachment, preserve and return the home primary unit and attachment authority/supervisor provenance.
+5. Apply the approved relationship-purpose policy; do not make all membership types interchangeable.
+6. Return only the minimum relationship facts needed by BP09 under BP42 purpose/field restrictions.
+7. Fail closed on missing, ambiguous, stale or unavailable owner data.
+8. Provide a transaction-safe version/locking contract so a membership end, transfer or attachment expiry cannot race a BP09 unit-scoped mutation. Exact lock ordering and physical implementation remain Architecture v2 decisions.
+
+### 14.5 BP09 consumption rules
+
+- For a unit-scoped resource allocation or issue, require the BP08 relationship type allowed by the approved BP09/BP05 policy and validate the designated unit representative/command authority separately where required.
+- For an external borrower, do not require the borrower to be a police unit member. Validate the accountable police issuer/custodian and record the external party through the BP09-owned loan/custody record.
+- For a return, verify the BP09 current custodian/loan state and the return actor's authorised BP09 action. BP08 membership alone does not prove that the actor currently holds the asset.
+- For unit-to-unit transfer, validate the releasing and receiving unit representatives against their respective BP08 membership/authority facts, then perform the custody transition solely through BP09.
+- For deployment-linked resource assignment, consume BP08 deployment/command facts only when the resource operation explicitly depends on a valid deployment order. Do not equate a published roster with an authorised deployment.
+- Do not use the full protected roster listing as a substitute for a narrow owner predicate or expose other unit personnel to BP09 callers.
+
+### 14.6 Proposed fresh-schema acceptance requirements (not executed)
+
+| ID | Owner contract | Required scenario | Expected result |
+|---|---|---|---|
+| M-01 | BP08/BP06 | Active primary member of target unit, eligible service | Eligible for policy-approved primary-member action |
+| M-02 | BP08 | Active secondary member; action policy permits secondary membership | Eligible only for that permitted purpose |
+| M-03 | BP08 | Secondary membership where primary-only rule applies | Denied |
+| M-04 | BP08 | Valid temporary host attachment within effective interval | Eligible only for permitted host-unit purpose; home unit preserved |
+| M-05 | BP08 | Attachment expired, returned, cancelled or not yet effective | Ineligible for host-unit action |
+| M-06 | BP08 | Membership ended or transferred before current tick | Ineligible for former unit |
+| M-07 | BP08/BP06 | Personnel service inactive, suspended or otherwise ineligible | Ineligible |
+| M-08 | BP08 | Unit inactive/dissolved or membership-unit mismatch | Ineligible |
+| M-09 | BP08 | Duplicate/overlapping or ambiguous primary membership | Fail closed and raise integrity diagnostic |
+| M-10 | BP08/BP42 | Missing/denied session or purpose not authorised | Deny without revealing roster data |
+| M-11 | BP37 | Caller supplies stale or historical tick | Reject; use trusted current tick only |
+| M-12 | BP08/BP09 | Membership ends or attachment expires concurrently with custody mutation | Version/serialization check prevents stale authorisation |
+| M-13 | BP08/BP09 | External borrower is not a unit member, but police issuer is eligible | Permit only under approved external-loan authority |
+| M-14 | BP08/BP09 | Unit transfer has eligible releasing and receiving representatives | BP09 custody transition succeeds only after both owner checks |
+| M-15 | BP08/BP09 | Roster assignment exists but membership/authority is absent | Deny; roster is not membership or command authority |
+
+These are proposed fresh-schema acceptance requirements, not executed results. They add no new gameplay capability; they specify the BP08 integration already required by BP09 unit-scoped resource operations.
+
+### 14.7 Remaining BP09 design blockers
+
+- Implement the narrow BP08 owner reader and its BP42-aware authorization/transaction contract; do not infer a physical signature from the protected roster listing.
+- Define the exact BP05/BP09 relationship-purpose policy for primary, secondary and temporary attachment eligibility.
+- Complete the BP05/BP30/BP42 action, decision, principal and NPC/system actor contract.
+- Define BP09-owned custody invariants and transaction-safe cross-owner lock/version ordering.
+- Implement all proposed BP06, BP04 and BP08 acceptance cases against the fresh schema in disposable PostgreSQL.
+
+**Disposition:** BP08 membership semantics and existing protected roster-reader boundary are source-evidenced. A narrow BP09-suitable BP08 membership predicate is now specified logically but is not implemented or verified. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import or deployment was performed.
