@@ -466,3 +466,130 @@ BP04 owns physical facility identity; BP09 owns police equipment and resource li
 7. Do not assume the legacy SQL function signatures, RLS, locks or transaction internals are available; current source proves observable contracts and ownership, not the old implementation.
 
 **Disposition:** BP32 award/validity rules and BP04 facility/service ownership are source-evidenced. The exact fresh durable BP06 qualification reader and BP04 facility operational-state interfaces remain to be specified and implemented in the new 0001-based schema. BP09 remains **not migration-ready**. No production write, import, migration or deployment was performed.
+
+
+## 13. Fresh BP06 qualification and BP04 facility-state reader contracts (2026-12-19)
+
+This section defines the minimum owner-facing interfaces BP09 needs before writer DDL. These are **logical contracts**, not SQL signatures or claims that the readers are installed. Exact PostgreSQL types, relation/function names, grants and implementation remain Architecture v2 decisions.
+
+### 13.1 BP06 current verified qualification reader
+
+**Owner:** BP06 Personnel and Careers. BP32 remains the award-evidence producer; BP06 remains the authoritative personnel eligibility projection.
+
+**Purpose:** answer whether a particular person/personnel record holds one exact qualification version that is verified and currently valid at the trusted simulation tick.
+
+**Logical request context:**
+- canonical BP06 personnel reference (with its linked person identity resolved by BP06);
+- exact qualification reference and qualification version;
+- trusted current BP37 tick, obtained inside the trusted transaction/context and not accepted as a caller-selected historical tick;
+- authenticated principal, action, purpose and resource context for BP42 authorization.
+
+BP09 must not supply a free-form person ID, award string or tick and treat it as proof. For officer-attributed operations, reuse the existing persisted-session/personnel verifier before the qualification lookup. Non-officer, system, NPC Director and external actor pathways remain operation-specific and must be authorised separately; the qualification reader does not itself authenticate the actor.
+
+**Minimum logical result:**
+- resolved personnel reference and linked canonical person reference;
+- exact qualification reference and version requested;
+- verification status (including unverified/rejected states);
+- current eligibility result (currently_valid);
+- award reference and BP32 source/publication provenance;
+- award/effective tick and optional valid-to tick;
+- current suspension/revocation/reinstatement disposition as represented by the BP06 authoritative projection;
+- source event/publication reference sufficient to trace the BP32 award into BP06;
+- evaluated BP37 tick and projection/source version sufficient to detect stale reads.
+
+The reader returns one unambiguous result for the requested personnel + qualification + version at that tick. Missing personnel, missing qualification, duplicate/ambiguous projection, unknown verification, absent BP32 publication, unavailable owner service or stale/inconsistent projection is not eligible. Do not substitute a different version or infer from rank, post, course attendance/completion, unit capability or a caller-provided award reference.
+
+**Temporal rules:**
+- a qualification with valid_to_tick = T remains valid at tick T;
+- it is expired at tick T+1;
+- suspension or revocation effective at or before the evaluated tick makes it ineligible;
+- reinstatement only restores eligibility from its authorised effective tick and only if all other validity conditions still hold;
+- a future-effective change must not affect an earlier tick, but BP09 writers may evaluate only the trusted current tick, not arbitrary historical ticks.
+
+The surviving BP06 acceptance source explicitly checks valid_to_tick >= s.world_tick, requires BP32-backed verified publication, and verifies expiry/revocation behaviour. It does not disclose the full view column list or complete fresh reader signature. Therefore the fields above are minimum semantic output, not a claim about legacy physical columns.
+
+**BP09 consumption rule:** only tasks whose approved BP05/BP09 policy requires a qualification call this reader. A required qualification must resolve to eligible=true; otherwise the operation is denied with a non-sensitive reason code. Preserve the decision/provenance reference needed for audit, not a BP09-owned duplicate qualification register.
+
+### 13.2 BP04 facility/service operational-state reader
+
+**Owner:** BP04 Property and Facilities. BP04 owns facility identity, service profile, declared capacity, schedules and operational event history.
+
+**Purpose:** resolve the observed operational state of a canonical facility and, where applicable, one of its services at the trusted BP37 tick.
+
+**Logical request context:**
+- canonical BP04 facility reference;
+- optional canonical BP04 service reference, which must belong to that facility;
+- trusted current BP37 tick obtained from the authoritative runtime context;
+- authenticated principal, action, purpose and resource context for BP42 authorization.
+
+**Minimum logical result:**
+- canonical facility and optional service references, with their relationship validated;
+- facility lifecycle status and service lifecycle status (when service-scoped);
+- declared facility/service availability and declared capacity/unit, kept distinct from actual observed state;
+- actual operational availability (available, unavailable or unknown);
+- actual operational capacity/unit where observed, distinct from declared capacity;
+- temporary-closure indicator where applicable;
+- planned BP37 schedule reference and whether the relevant schedule window is active at the evaluated tick, if schedule gating is required by the BP09 operation;
+- actual-state source (not_observed versus event-derived or other BP04-approved source);
+- latest relevant operational event type/reference, effective tick and recorded tick;
+- evaluated BP37 tick and projection/source version sufficient to detect stale reads.
+
+A service profile marked active/available and a planned schedule do **not** establish actual observed availability. The surviving BP04 acceptance source deliberately expects actual_availability_status=unknown and actual_state_source=not_observed for newly profiled services until an operational observation exists. A temporary suspension changes actual availability; restoration and capacity changes are separately represented by append-only events. Actual capacity events must not overwrite declared capacity.
+
+**BP09 consumption rule:** where the approved operation requires an operational facility/service, only an owner-resolved actual state of available at the trusted tick can satisfy the availability gate. unknown, missing, stale, ambiguous or unavailable state fails closed for that operation. Where the approved operation does not depend on facility operations (for example, a resource merely has a storage-location reference), do not add an unnecessary availability gate. If capacity is relevant, BP09 must not infer remaining capacity from a declared maximum alone; a BP04-owned authoritative capacity/occupancy contract must be defined before enforcing such a limit.
+
+BP09 may record its own asset use at the referenced facility/service. It must not update BP04 facility/service profiles, schedule, operational-state projection or event history.
+
+### 13.3 Shared BP37 and BP42 execution boundary
+
+Both readers must execute within a consistent trusted operation context:
+1. Resolve the authenticated principal/session and BP42 action/resource/purpose decision. The caller's actor label, role string or UI state is not authority.
+2. Obtain the canonical BP37 current tick and active/paused runtime state from the owner-controlled runtime context. A caller-supplied tick is not accepted.
+3. Evaluate the BP06 or BP04 projection at that same tick, with owner-defined effective-time semantics.
+4. If the simulation is paused, absent, recovering or safe-halted, do not perform a world mutation. A read may be allowed only under its separately authorised read policy; it must not imply that a writer may proceed.
+5. Fail closed when authorization, canonical time, owner reader or required projection is unavailable. Do not silently fall back to a cache, stale snapshot, declared profile or caller-supplied value.
+6. Record the evaluated tick and owner provenance in the BP09 mutation's attributable audit/event context where the approved audit policy requires it. Keep BP42 security-session expiry on security time; do not conflate it with BP37 game time.
+7. Apply the owner checks and BP09 mutation atomically enough that a concurrent revocation, closure or policy change cannot be bypassed between check and commit. Exact lock/version/serialization strategy must be specified by Architecture v2; this document does not guess it.
+
+The read contracts must honour BP42 field-level disclosure and purpose restrictions. A BP09 writer should receive only the eligibility/availability facts needed to decide the operation, not unrelated personnel training history, private facility data or other protected records. Exact grants, security-definer/invoker arrangement, RLS and redaction implementation remain open.
+
+### 13.4 Proposed fresh-schema acceptance requirements (not executed)
+
+| ID | Owner contract | Required scenario | Expected result |
+|---|---|---|---|
+| Q-01 | BP06 | BP32-backed, verified award; exact version; tick within validity | Eligible |
+| Q-02 | BP06 | Same qualification but unverified or no BP32 publication | Ineligible |
+| Q-03 | BP06 | Qualification valid through valid_to_tick | Eligible on that tick |
+| Q-04 | BP06 | Evaluate at the tick after valid_to_tick | Expired/ineligible |
+| Q-05 | BP06 | Suspension effective at or before current tick | Ineligible |
+| Q-06 | BP06 | Revocation effective at or before current tick | Ineligible |
+| Q-07 | BP06 | Reinstatement effective now, with otherwise valid award | Eligible only from reinstatement tick |
+| Q-08 | BP06 | Wrong personnel, qualification ref or version | No match/ineligible |
+| Q-09 | BP06 | Missing, ambiguous, stale or unavailable projection | Fail closed |
+| Q-10 | BP06/BP42 | Caller supplies fabricated BP32 award or historical tick | Reject; do not trust caller value |
+| F-01 | BP04 | Newly declared active/available service, no actual observation | Actual state remains unknown |
+| F-02 | BP04 | Actual service suspension/temporary closure effective now | Unavailable |
+| F-03 | BP04 | Restoration effective now | Available from restoration tick |
+| F-04 | BP04 | Capacity event changes actual capacity | Actual capacity changes; declared profile remains unchanged |
+| F-05 | BP04 | Service reference belongs to another facility | Reject mismatched relationship |
+| F-06 | BP04 | Missing, stale, ambiguous or unavailable operational-state projection | Fail closed when state is required |
+| F-07 | BP04/BP37 | Planned schedule inactive at current tick | Reject only where the BP09 operation requires schedule availability |
+| F-08 | BP04 | No observed state but declared profile says available | Do not treat as actually available |
+| X-01 | BP37/BP42 | Paused/absent runtime or denied action | No BP09 world mutation |
+| X-02 | BP37/BP42 | Tick changes or owner state changes during a concurrent operation | Serialization/version check prevents stale eligibility |
+| X-03 | BP42 | Caller requests fields beyond authorised purpose | Redact/deny without leaking protected values |
+
+These are fresh-design acceptance requirements. They have not been executed and must not be represented as passes. They do not create additional BP09 features; they specify the owner interfaces already required by the existing inspection, maintenance, calibration and facility-use writer families.
+
+### 13.5 Remaining design blockers
+
+Before BP09 writer DDL can be considered migration-ready:
+- Architecture v2 must choose the physical BP06 reader interface and implement its complete result/provenance contract.
+- Architecture v2 must choose the physical BP04 reader interface and implement actual-state, schedule and capacity semantics without duplicating BP04 ownership.
+- BP08 must still specify its reusable unit membership/custodian reader.
+- BP05/BP09 must provide the exact task-to-qualification policy mapping; no blanket qualification requirement is inferred.
+- BP30/BP42 must settle exact decision/action/resource/purpose requirements and trusted NPC/system actor pathways.
+- Architecture v2 must define concurrency/serialization, transaction, grants, redaction and audit implementation for cross-owner checks.
+- All proposed acceptance cases above must be implemented and run in disposable PostgreSQL against the fresh schema before production approval.
+
+**Disposition:** BP06 and BP04 logical reader contracts are now specified to the minimum BP09 semantic level. Physical interfaces and execution evidence remain open. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import or deployment was performed.
