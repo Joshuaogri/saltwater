@@ -6,6 +6,7 @@ on:
     paths:
       - "db/domain-migrations/bp02/**"
       - "scripts/migrate_bp02.py"
+      - ".github/workflows/neon-bp02-schema-sync.yml"
   workflow_dispatch:
 
 permissions:
@@ -60,6 +61,15 @@ jobs:
               )
           PY
 
+      - name: Measure production database before BP02 migration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          before=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_before_bp02_migration=$before"
+          echo "database_mb_before_bp02_migration=$(awk "BEGIN {printf \"%.3f\", $before/1000000}")"
+
       - name: Apply pending BP02 domain migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -70,6 +80,21 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PGOPTIONS: "-c default_transaction_read_only=on"
         run: python scripts/migrate_bp02.py --verify --expected-database neondb
+
+      - name: Verify the BP02 runtime identity bridge contents
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          identity_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_runtime.bp02_identity_map;")
+          echo "bp02_identity_map_rows=$identity_count"
+          test "$identity_count" = "4914"
+          resolver_count=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM (VALUES ('bp02:bp02_district:SW-D01'), ('bp02:bp02_address:SWN-10-01')) AS v(location_ref) WHERE sw_runtime.resolve_bp02_location(location_ref) IS NOT NULL;")
+          echo "bp02_resolver_smoke_rows=$resolver_count"
+          test "$resolver_count" = "2"
+          before_bytes=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_after_bp02_migration=$before_bytes"
+          echo "database_mb_after_bp02_migration=$(awk "BEGIN {printf \"%.3f\", $before_bytes/1000000}")"
 
       - name: Report the resulting BP02 production migration ledger
         env:
