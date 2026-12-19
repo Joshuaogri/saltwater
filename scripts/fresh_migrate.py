@@ -157,12 +157,15 @@ def validate_ledger_rows(rows: list[tuple], migrations: list[Migration]) -> set[
 
 def _verify_current_fingerprint(conn, migration: Migration, row: tuple) -> str:
     manifest = load_manifest(migration.manifest_path)
-    actual, _components = fingerprint(conn, manifest)
+    actual, components = fingerprint(conn, manifest)
     expected = row[6]
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
         raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
     if actual != expected:
-        raise RuntimeError("Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger")
+        raise RuntimeError(
+            "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
+            f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
+        )
     return actual
 
 
