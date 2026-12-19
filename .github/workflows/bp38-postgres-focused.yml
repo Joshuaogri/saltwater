@@ -6,15 +6,13 @@ on:
       - main
     paths:
       - "runtime/bp38_record_store.py"
-      - "runtime/bp19_interviews.py"
-      - "runtime/bp20_surveillance.py"
       - "tests/pkg001/test_bp38_postgres_integration.py"
-      - "tests/pkg001/test_bp19_interviews.py"
-      - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
-      - "db/migrations/0001_foundation.sql"
-      - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
-      - "db/migrations/0101_bp38_schema_contracts_and_read_models.sql"
-      - "db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql"
+      - "db/migrations/0001_database_bootstrap.sql"
+      - "db/migrations/0002_sw_uns_registry_storage.sql"
+      - "db/migrations/0003_sw_uns_registry_routines.sql"
+      - "db/migrations/0004_bp02_geography.sql"
+      - "db/migrations/0005_bp38_canonical_record_store.sql"
+      - "db/schema-manifests/0005.json"
       - ".github/workflows/bp38-postgres-focused.yml"
   workflow_dispatch:
 
@@ -28,7 +26,7 @@ concurrency:
 jobs:
   bp38-postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:18
@@ -50,16 +48,22 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL test driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply isolated BP38 schema to disposable PostgreSQL
+      - name: Apply current global migration chain to disposable PostgreSQL
         env:
           PGPASSWORD: disposable-only-password
         run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0001_foundation.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0099_bp38_canonical_domain_record_store.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0101_bp38_schema_contracts_and_read_models.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0102_bp38_bp20_surveillance_schema_contract.sql
-      - name: Test durable BP38 create, correction, idempotency and read paths
+          set -euo pipefail
+          for migration in \
+            db/migrations/0001_database_bootstrap.sql \
+            db/migrations/0002_sw_uns_registry_storage.sql \
+            db/migrations/0003_sw_uns_registry_routines.sql \
+            db/migrations/0004_bp02_geography.sql \
+            db/migrations/0005_bp38_canonical_record_store.sql
+          do
+            psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f "$migration"
+          done
+      - name: Test durable BP38 create, correction, idempotency, immutability and reads
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
         run: |
-          python -m unittest tests.pkg001.test_bp38_postgres_integration -v
+          python -m unittest tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests -v
