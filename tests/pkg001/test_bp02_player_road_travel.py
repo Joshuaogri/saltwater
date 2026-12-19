@@ -144,16 +144,12 @@ class FakeConnection:
 
 
 class PlayerRoadTravelMigrationTests(unittest.TestCase):
-    def test_bp02_travel_domain_migration_is_small_idempotent_and_adds_no_schema_objects(self):
-        sql = Path("db/proposals/0284_bp02_player_road_travel_event_contract.sql").read_text()
-        upper = sql.upper()
-        self.assertIn("INSERT INTO SW_CORE.EVENT_TYPE", upper)
-        self.assertIn("INSERT INTO SW_AUTH.PERMISSION_GRANT", upper)
-        self.assertIn("ON CONFLICT (EVENT_CODE) DO NOTHING", upper)
-        self.assertIn("ACTIVE_POLICY_COUNT <> 1", upper)
-        self.assertNotRegex(upper, r"\bCREATE\s+(TABLE|INDEX)\b")
-        self.assertEqual(upper.count("INSERT INTO SW_CORE.EVENT_TYPE"), 1)
-        self.assertEqual(upper.count("INSERT INTO SW_AUTH.PERMISSION_GRANT"), 1)
+    def test_retired_legacy_event_proposal_is_not_a_runtime_dependency(self):
+        legacy = Path("db/proposals/0284_bp02_player_road_travel_event_contract.sql")
+        self.assertFalse(legacy.exists())
+        source = Path("runtime/bp02_player_road_travel.py").read_text(encoding="utf-8")
+        self.assertNotIn("db/proposals/", source)
+        self.assertNotIn("CREATE TABLE", source.upper())
 
 
 class PlayerRoadTravelReaderTests(unittest.TestCase):

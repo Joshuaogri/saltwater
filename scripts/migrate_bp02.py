@@ -14,11 +14,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = sorted((ROOT / "db/domain-migrations/bp02").glob("[0-9][0-9][0-9][0-9]_*.sql"))
-MIGRATION = MIGRATIONS[0]  # compatibility alias for the original migration contract
+MIGRATION = MIGRATIONS[0] if MIGRATIONS else None  # retired streams fail closed
 LOCK_KEY = 0x4250303247454F31  # BP02GEO1
 
 
-def migration_checksum(path: Path = MIGRATION) -> str:
+def migration_checksum(path: Path | None = MIGRATION) -> str:
+    if path is None:
+        raise RuntimeError("No BP02 domain migrations were found")
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
