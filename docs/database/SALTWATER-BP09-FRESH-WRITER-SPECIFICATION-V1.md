@@ -182,3 +182,147 @@ The existing reservation SQL provides a starting set of behavioural assertions. 
 8. validate fresh migrations and writer behaviour only in disposable PostgreSQL.
 
 No production Neon write, migration, import, Vercel operation or Render operation was performed in preparing this specification.
+
+
+## 9. BP30 action vocabulary and BP42 principal binding — proposed contract
+
+**This section is a proposal for the fresh BP09 integration, not a claim that these BP09 action grants or authority decisions already exist.** Current code proves the shared interfaces; it does not prove any BP09 writer is already wired to them.
+
+### 9.1 Existing interfaces verified in current source
+
+- `runtime/security.py` defines `PrincipalKind.OFFICER` as a distinct principal kind, alongside PLAYER, SERVICE and SYSTEM. `VerifiedSession` carries principal UUID, principal kind/status, session status, roles, active canonical person ID, authentication strength, policy version and correlation ID.
+- `AuthorizationService.decide` verifies the opaque credential, checks session/principal state and validity, optional expected principal ID/kind and step-up requirements, then evaluates exact action, resource, purpose, principal/kind/role grants. It defaults to deny, explicit deny wins, provider failure denies, and every decision is audited.
+- The BP09 reader currently requires a valid credential and calls actions `bp09.resources.unit.read` and `bp09.resources.read_field` for purpose `police_workflow`. This is an existing read contract only.
+- `runtime/postgres_bp30_authority.py` verifies a BP30 decision through `sw_governance.decision_authorises(authority_ref, actor_ref, action, scope_kind, scope_ref, tick)`; the independent path uses `decision_execution_authorises` and requires distinct proposer, approver and executor. Both fail closed on database errors and denial.
+- `runtime/bp42_game_access.py` is a separate compact player/NPC Director game-actor policy. It is not the officer-session authorization provider and must not be used as a substitute for `AuthorizationService` on officer-facing resource operations.
+- `runtime/kernel.py` is the canonical tick authority. BP37 source says advancement requires RUNNING and sole-player-present; paused/stopped/recovering/safe-halted/player-absent states freeze time and due dispatch. The writer must read the trusted current tick; it must not accept a caller's tick as authoritative or advance time itself.
+
+### 9.2 Principal-binding rules
+
+| Actor class | BP42 binding | BP09 treatment |
+|---|---|---|
+| Player acting through an officer persona | Authenticated session principal kind `OFFICER`, active person reference and active officer/persona binding verified by trusted session adapter. The player account itself is not silently substituted for the officer principal. | Permit only actions granted to that principal/role, current unit/personnel relationship and purpose. |
+| NPC officer | A distinct officer principal/session or a narrowly scoped service-mediated delegation that preserves the NPC officer as the domain actor and the NPC Director/service as the invoking service. | Never fabricate an officer credential or trust an `actor_ref` string from a command payload. |
+| NPC Director | Distinct `SERVICE` principal for the Director workload, with declared purpose and restricted scopes; it is not an `OFFICER` and does not inherit officer grants. | May coordinate an NPC command only through an explicit delegated/owner-authorised path; cannot self-grant BP30 authority or impersonate the officer. |
+| System/runtime worker | Distinct `SYSTEM` or `SERVICE` principal, narrowly scoped to a non-human system purpose. | Only deterministic owner-handler work already authorized by the owning domain; no blanket resource-management permission. |
+| Administrator/operator/developer/test | Their own BP42 principal kinds and environment constraints. | No automatic in-game authority from technical access. Test principals are restricted to disposable PostgreSQL fixtures. |
+
+For every protected writer, derive the actor from a verified BP42 session or an explicit trusted service delegation. Bind the canonical BP03 person ID and BP08 unit membership where the operation requires an officer. Check principal status, session status, session expiry, role/assignment and revocation at point of action. The caller must not be able to choose the principal UUID, principal kind, active person, role, or authority holder by supplying text fields.
+
+The BP42 session's real security-time expiry is not BP37 game time. Both are checked independently: session validity under security time, and operation eligibility under the current committed simulation tick.
+
+### 9.3 Proposed BP42 action IDs and resource scopes
+
+The following action IDs are proposed canonical identifiers for grants and audit. They are deliberately operation-specific rather than a broad `bp09.resource.write` permission. Resource scopes use stable BP09 resource identities; exact final URI grammar must be aligned with the fresh schema before implementation.
+
+| Writer(s) | Proposed BP42 action | Proposed resource scope | Purpose |
+|---|---|---|---|
+| `move_resource_asset` | `bp09.resource.asset.move` | `police-resources:asset:{asset_id}` | `police_resource_management` |
+| `issue_resource_asset` | `bp09.resource.asset.issue` | `police-resources:asset:{asset_id}` | `police_resource_management` |
+| `return_resource_asset` | `bp09.resource.asset.return` | `police-resources:asset:{asset_id}` | `police_resource_management` |
+| `record_resource_asset_inspection` | `bp09.resource.asset.inspect` | `police-resources:asset:{asset_id}` | `police_resource_maintenance` |
+| `report_resource_asset_defect` | `bp09.resource.asset.report_defect` | `police-resources:asset:{asset_id}` | `police_resource_maintenance` |
+| `open_resource_work_order` | `bp09.resource.work_order.open` | `police-resources:work-order:{work_order_id}` | `police_resource_maintenance` |
+| `start_resource_work_order` | `bp09.resource.work_order.start` | `police-resources:work-order:{work_order_id}` | `police_resource_maintenance` |
+| `complete_resource_work_order` | `bp09.resource.work_order.complete` | `police-resources:work-order:{work_order_id}` | `police_resource_maintenance` |
+| `resolve_resource_asset_defect` | `bp09.resource.asset.resolve_defect` | `police-resources:asset:{asset_id}` | `police_resource_maintenance` |
+| `accept_resource_work_order` | `bp09.resource.work_order.accept` | `police-resources:work-order:{work_order_id}` | `police_resource_maintenance` |
+| `cancel_resource_work_order` | `bp09.resource.work_order.cancel` | `police-resources:work-order:{work_order_id}` | `police_resource_maintenance` |
+| `record_resource_asset_calibration` | `bp09.resource.asset.calibrate` | `police-resources:asset:{asset_id}` | `police_resource_maintenance` |
+| `record_vehicle_operation` | `bp09.resource.vehicle.record_operation` | `police-resources:vehicle:{asset_id}` | `police_vehicle_operation` |
+| `record_stock_movement` | `bp09.resource.stock.record_movement` | `police-resources:stock-lot:{lot_id}` | `police_stock_management` |
+| `record_facility_use` | `bp09.resource.facility.record_use` | `police-resources:facility:{facility_id}` | `police_facility_management` |
+| `record_resource_exception` | `bp09.resource.asset.record_exception` | `police-resources:asset:{asset_id}` | `police_resource_disposition` |
+| `apply_resource_recall` | `bp09.resource.recall.apply` | `police-resources:recall:{recall_id}` | `police_resource_recall` |
+| `expand_resource_recall_scope` | `bp09.resource.recall.expand_scope` | `police-resources:recall:{recall_id}` | `police_resource_recall` |
+| `close_resource_recall` | `bp09.resource.recall.close` | `police-resources:recall:{recall_id}` | `police_resource_recall` |
+| `change_digital_entitlement` | `bp09.resource.entitlement.change` | `police-resources:entitlement:{entitlement_id}` | `police_resource_entitlement` |
+| `digital_entitlement_allows` | `bp09.resource.entitlement.check` | `police-resources:entitlement:{entitlement_id}` | `police_resource_entitlement_check` |
+| `publish_resource_model_policy` | `bp09.resource.model_policy.publish` | `police-resources:model:{model_id}` | `police_resource_policy` |
+| `reserve_resource_asset` | `bp09.resource.asset.reserve` | `police-resources:asset:{asset_id}` | `police_resource_reservation` |
+| `change_resource_asset_reservation` | `bp09.resource.asset.reservation_change` | `police-resources:reservation:{reservation_id}` | `police_resource_reservation` |
+| `record_resource_asset_receipt` | `bp09.resource.asset_receipt.record` | `police-resources:asset-receipt:{receipt_id}` | `police_resource_receiving` |
+| `record_resource_asset_receipt_inspection` | `bp09.resource.asset_receipt.inspect` | `police-resources:asset-receipt:{receipt_id}` | `police_resource_receiving` |
+| `resolve_resource_asset_receipt_discrepancy` | `bp09.resource.asset_receipt.resolve_discrepancy` | `police-resources:asset-receipt:{receipt_id}` | `police_resource_receiving` |
+| `accept_resource_asset_receipt` | `bp09.resource.asset_receipt.accept` | `police-resources:asset-receipt:{receipt_id}` | `police_resource_receiving` |
+| `reject_resource_asset_receipt` | `bp09.resource.asset_receipt.reject` | `police-resources:asset-receipt:{receipt_id}` | `police_resource_receiving` |
+| `record_resource_stock_receipt` | `bp09.resource.stock_receipt.record` | `police-resources:stock-receipt:{receipt_id}` | `police_resource_receiving` |
+| `record_resource_stock_receipt_inspection` | `bp09.resource.stock_receipt.inspect` | `police-resources:stock-receipt:{receipt_id}` | `police_resource_receiving` |
+| `resolve_resource_stock_receipt_discrepancy` | `bp09.resource.stock_receipt.resolve_discrepancy` | `police-resources:stock-receipt:{receipt_id}` | `police_resource_receiving` |
+| `accept_resource_stock_receipt` | `bp09.resource.stock_receipt.accept` | `police-resources:stock-receipt:{receipt_id}` | `police_resource_receiving` |
+| `reject_resource_stock_receipt` | `bp09.resource.stock_receipt.reject` | `police-resources:stock-receipt:{receipt_id}` | `police_resource_receiving` |
+| `record_stock_request` | `bp09.resource.stock_request.record` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `decide_stock_request` | `bp09.resource.stock_request.decide` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `reserve_stock_request` | `bp09.resource.stock_request.reserve` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `issue_stock_request` | `bp09.resource.stock_request.issue` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `release_stock_request_commitment` | `bp09.resource.stock_request.release_commitment` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `record_stocktake_count` | `bp09.resource.stocktake.record_count` | `police-resources:stock-lot:{lot_id}` | `police_stocktake` |
+| `reconcile_stocktake_variance` | `bp09.resource.stocktake.reconcile` | `police-resources:stocktake:{stocktake_id}` | `police_stocktake` |
+| `open_resource_external_loan` | `bp09.resource.external_loan.open` | `police-resources:external-loan:{loan_id}` | `police_resource_external_custody` |
+| `return_resource_external_loan` | `bp09.resource.external_loan.return` | `police-resources:external-loan:{loan_id}` | `police_resource_external_custody` |
+| `record_external_loan_escalation` | `bp09.resource.external_loan.escalate` | `police-resources:external-loan:{loan_id}` | `police_resource_external_custody` |
+| `assess_returned_external_loan_asset` | `bp09.resource.external_loan.assess_return` | `police-resources:external-loan:{loan_id}` | `police_resource_external_custody` |
+| `divert_resource_asset_to_unit` | `bp09.resource.asset.divert_unit` | `police-resources:asset:{asset_id}` | `police_resource_management` |
+| `return_diverted_resource_asset` | `bp09.resource.asset.return_diversion` | `police-resources:asset:{asset_id}` | `police_resource_management` |
+| `approve_stock_request_substitute` | `bp09.resource.stock_request.approve_substitute` | `police-resources:stock-request:{request_id}` | `police_stock_request` |
+| `record_resource_data_sanitisation` | `bp09.resource.asset.record_sanitisation` | `police-resources:asset:{asset_id}` | `police_resource_disposition` |
+
+These action IDs and purposes are a proposed vocabulary to be reviewed against the fresh BP44-controlled configuration catalogue. They are not active grants. Do not create blanket wildcard grants over `police-resources:*` for mutating actions. Field reads remain separately authorized with `bp09.resources.read_field`; the current reader's `police_workflow` purpose is retained unless a separately tested versioned read-purpose change is approved.
+
+### 9.4 BP30 authority decision mapping
+
+BP30 action strings are independent from BP42 permission action strings. A BP42 allow means the authenticated principal may request the operation; it does not prove the operation has the required governance approval. Conversely, a BP30 decision does not bypass BP42.
+
+Use `decision_authorises` with the exact proposed BP30 action and resource scope below only for transitions whose BP09 requirements call for governance authority. The current BP30 resolver accepts action, scope kind, scope reference and current tick. It does not itself authenticate the BP42 principal; the writer adapter must bind the verified actor to the BP30 holder/executor reference.
+
+| Operation class | Proposed BP30 action | Scope kind/reference | BP30 gate |
+|---|---|---|---|
+| Asset movement, issue, return, diversion | `resource_asset_move`, `resource_asset_issue`, `resource_asset_return`, `resource_asset_diversion` | `resource_asset` / canonical asset ID | Required for controlled custody/issue/transfer decisions; ordinary location projections are not authority. |
+| Reservation create/release/fulfil | `resource_asset_reservation`, `resource_asset_reservation_change` | `resource_asset` or `resource_reservation` / canonical ID | Required for reservation approval/release/fulfilment; exact actor/requester/approver separation policy to be configured. |
+| Maintenance and serviceability | `resource_work_order_open`, `resource_work_order_start`, `resource_work_order_complete`, `resource_work_order_accept`, `resource_work_order_cancel`, `resource_asset_inspection`, `resource_asset_defect`, `resource_asset_calibration` | `resource_asset` or `resource_work_order` / canonical ID | Required for controlled lifecycle/acceptance decisions; routine factual inspection entry may use the narrower BP42 grant if BP09 policy does not require separate approval. |
+| Stock receipt/movement/request/count | `resource_stock_receipt_accept`, `resource_stock_movement`, `resource_stock_request_decide`, `resource_stock_request_substitute`, `resource_stocktake_reconcile` | `resource_stock_lot`, `resource_stock_request` or `resource_stocktake` / canonical ID | Required for acceptance, adjustment, decision, substitute and variance reconciliation; count observation is not itself an adjustment. |
+| Facility use | `resource_facility_use` | `resource_facility` / canonical facility ID | Required for restricted facility-use/occupancy decisions; BP04 remains premises owner. |
+| Exception/disposition/sanitisation | `resource_asset_exception`, `resource_asset_writeoff`, `resource_asset_disposal`, `resource_asset_sanitisation` | `resource_asset` / canonical asset ID | Required for loss/write-off/disposal and controlled sanitisation. Recovery remains quarantine-only. |
+| Recall | `resource_recall_apply`, `resource_recall_close` | `resource_recall` / canonical recall ID | Required for campaign application/closure; target expansion is constrained by approved campaign scope and frozen population. |
+| Model policy | `resource_model_policy_publish` | `resource_model` / canonical model ID | Required for publication and supersession of versioned operating policy. |
+| Digital entitlement | `resource_entitlement_change` | `resource_entitlement` / canonical entitlement ID | Required for grant/suspend/reinstate/revoke when governance policy marks the change privileged. |
+| External custody | `resource_external_loan_open`, `resource_external_loan_return`, `resource_external_loan_escalation` | `resource_external_loan` / canonical loan ID | Required for loan opening/return and escalation decisions; external borrower receives no police authority. |
+
+This is a proposed action/scope map, not a claim that these action codes exist in current BP30 configuration. For writers that record observations (for example defect report, inspection evidence, stocktake count or receipt discrepancy), do not force a separate approval if the BP09 requirement does not require one; BP42 still authorizes the actor and BP30 authority is checked for the consequential controlled transition. Every restricted writer must have a documented yes/no BP30 requirement before DDL. Where independent approval/execution is required, use `decision_execution_authorises` and distinct proposer, approver and executor; do not apply that separation rule indiscriminately to routine NPC actions.
+
+### 9.5 BP37 trusted tick contract
+
+1. The runtime obtains the current committed tick and lifecycle state from the canonical kernel/time service. No writer accepts a client-selected tick as authoritative.
+2. Any writer that changes in-world state is rejected unless the runtime is active, running and the sole player is present, except narrowly defined owner-approved recovery/reconciliation transitions explicitly permitted by BP37/BP39.
+3. The writer does not increment the clock. The caller/Simulation Director advances through the existing kernel; the mutation records the current committed tick.
+4. BP30 authority is checked against that same current tick. A decision effective in a different tick, expired, suspended or revoked is rejected.
+5. Reservation, loan, recall, maintenance and entitlement expiry are computed only from BP37 tick. Pausing freezes them; no host-time catch-up occurs.
+6. Session issue/expiry and credential revocation remain BP42 security-time controls and continue to be checked independently of simulation pause.
+7. All state, event, idempotency and dependent projection changes are atomic. A failed writer leaves the last committed domain state and BP37 watermark unchanged.
+
+### 9.6 Implementation acceptance cases added to the design
+
+For every mutating writer, the fresh disposable PostgreSQL acceptance must prove:
+- correct BP42 officer principal and exact action/resource/purpose grant succeeds;
+- player-only, NPC Director, service, system, test, wrong-officer and inactive/revoked-session identities cannot impersonate an officer;
+- missing grant, explicit deny, wrong purpose, wrong resource, expired session, unavailable verifier/provider and insufficient step-up fail closed;
+- canonical active-person and required BP08 unit membership checks use owner data, not caller claims;
+- missing, wrong-action, wrong-scope, wrong-holder, expired, suspended or revoked BP30 decision is denied where BP30 is required;
+- independent execution rejects proposer=approver, approver=executor or proposer=executor where that gate applies;
+- paused, stopped, recovering, safe-halted or player-absent runtime rejects ordinary mutations; caller-supplied future/past tick is ignored/rejected;
+- BP37 tick and BP30 effective tick are identical at commit;
+- a session may remain security-valid while the game is paused, but this does not permit world mutation;
+- denied attempts are auditable without writing domain state; successful domain event and state change commit atomically;
+- explicit deny always wins over allow, and no broad read grant permits a write.
+
+## 10. Readiness outcome
+
+The BP09 action/principal/time contract is now substantially specified at the design level, but is still **not migration-ready**. Before DDL:
+1. BP44 must approve/freeze the exact action IDs, purposes and resource URI grammar.
+2. BP30 must confirm which action rows require a governance decision, and which require independent execution.
+3. BP42 must define trusted officer-session and NPC Director service/delegation adapters for BP09 writes; the existing reader alone does not prove writer integration.
+4. BP08/BP06 must supply authoritative membership/personnel validation interfaces for issue and custody recovery.
+5. BP37 kernel adapter must expose a single atomic current-tick/lifecycle snapshot to each writer transaction.
+6. Disposable acceptance must exercise every action family and the negative cases above.
+
+No BP30 grant, BP42 policy, runtime writer, migration, production database write or deployment is created by this design update.
