@@ -56,3 +56,10 @@ The live production database has only `public`; none of the application schemas 
 ## 5. Current disposition
 
 **Architecture V1 is not ready to be translated directly into DDL.** Its logical boundaries are useful, but its namespace names and several ownership placements conflict with the current runtime SQL contracts. The next design pass must resolve these differences and produce one canonical namespace/object map before any migration files are authored.
+
+
+## 6. BP12 incident namespace added by targeted follow-up
+
+A targeted inspection of `runtime/bp12_incident_service.py`, `bp12_incident_operational_events.py`, `bp12_incident_location_history.py` and `bp12_incident_supervision.py` found a fourteenth runtime namespace: **`sw_incident`**. It contains the incident master/current projection, location/history, decision/assessment, operational timeline and command handover interfaces. The previous 13-schema inventory omitted it because BP12 modules were not named as PostgreSQL/store modules.
+
+The runtime inventory and namespace count are corrected in [SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md](SALTWATER-RUNTIME-POSTGRESQL-DEPENDENCY-INVENTORY-V1.md). BP12 remains logical owner of incident master and command/decision history. BP11 call/CAD and BP10 field activity records remain separate sources linked by typed references. The complete runtime scan is still outstanding; this is not a claim that 14 is the final schema count.
