@@ -38,3 +38,23 @@ Migration 0003 created the BP02 runtime identity bridge with 4,914 rows. The dat
 The global ledger/schema history is not yet reconciled. The new global workflow deliberately uses the existing runner's fingerprint and checksum barriers, so it refuses to apply pending global migrations while the live schema differs from the recorded baseline. This is intentional protection, not a successful global migration. Complete the read-only reconciliation and establish a reviewed, evidence-backed baseline before expecting the global lane to turn green.
 
 No production database changes were made while establishing this policy.
+
+
+
+## Superseding read-only production reconciliation — 2026-12-19
+
+**Current status:** The prior two-stream migration description above is historical and is not an executable instruction. A subsequent live read-only audit of the exact production target on 2026-12-19 verified:
+
+- Project `misty-breeze-20463094`
+- Branch `production` / `br-still-cloud-bdvaw8u4`
+- Database `neondb`, PostgreSQL 18.7
+- `pg_database_size(current_database()) = 10,903,552` bytes (10.904 decimal MB)
+- Only user schema: `public`; zero user tables, views, sequences or routines
+- Neither `sw_ops.schema_migration` nor `sw_geo.bp02_schema_migration` exists
+- Neither `sw_property.import_dataset` nor `sw_runtime.bp02_identity_map` exists
+
+The current `main` tree also has no `db/migrations/` or `db/domain-migrations/bp02/` directory. GitHub Contents API returned 404 for both. The older ledger and 4,914-row BP02 bridge statements above do not describe the current live production state and must not be used as current facts.
+
+**Policy correction:** Saltwater has one fresh global migration authority, beginning at 0001, as required by `SW-OPERATING-001 §5C`. The separate BP02 ledger and push-triggered production-apply design described earlier are superseded. GitHub push checks may detect/report parity read-only; production writes remain gated by explicit approval for the specific operation after a measured size report. No migration is authorised by this addendum.
+
+No production SQL write was performed during this reconciliation. See [the architecture review](../database/SALTWATER-PRODUCTION-DATABASE-ARCHITECTURE-REVIEW-2026-12-19.md) for the detailed evidence and remaining design gates.
