@@ -824,3 +824,48 @@ This proves the current 0001–0003 candidate on disposable PostgreSQL only. **N
 - FND-04: adapter signatures, caller-owned transaction boundary, advisory lock before owner-row lock, fail-closed disconnected-owner contracts, transaction-bound generation preflight and append-only name events are implemented and passed disposable acceptance. Actual owner-table validators and grants remain gated on BP02, BP03 and BP04 migrations.
 - FND-05: closed for the version-1 normalizer and trigram scorer: stored SQL normalizer and 37 valid vectors pass; 12 trigram parity pairs pass. Future normalizer-version migration and owner-level integration remain separate acceptance work.
 - No production naming schema, extension, role or data has been created.
+
+
+## 22. Fresh 0001–0004 validation evidence reconciliation — 2026-12-19
+
+This section records the completed fresh migration validation run after correction of the PostgreSQL role-membership manifest representation. It supersedes any earlier statement in this document that the corrected 0001–0004 package has not yet passed disposable installation. It does **not** approve production application or claim that BP01–BP44 persistence is complete.
+
+### Source-controlled correction
+
+The 0002–0004 schema manifests preserve all distinct PostgreSQL grant records for a role pair, including grants with different grantor/admin-option state. The fresh fingerprint loader validates membership entry shape and declared roles without incorrectly imposing uniqueness on the role pair alone. Regression tests cover both multiple grants for one pair and the committed manifest counts.
+
+### Completed workflow evidence
+
+- GitHub Actions run: [50513876897](https://github.com/Joshuaogri/saltwater/actions/runs/50513876897)
+- Commit tested: `b1db9d6485dcd19decb276a30e2de59f7467be9b`
+- Result: **SUCCESS** on disposable PostgreSQL 18.7.
+- Fresh migrations 0001–0004 applied in order; each post-migration fingerprint matched its source manifest.
+- Migration runner/fingerprint/target-guard unit tests passed.
+- Clean-install role boundaries and append-only ledger checks passed.
+- PostgreSQL normalizer v1 output matched the Python vector corpus byte-for-byte.
+- SW-UNS controlled registry routine acceptance passed.
+- BP02 fresh geography acceptance passed, including stable identity/version, append-only, portable parcel/address bridge, and naming adapter transaction ownership.
+- Idempotent replay passed; database bytes before and after replay were both 10,581,695.
+- Deliberately failed migration 0005 rolled back both its DDL and migration-ledger entry.
+- Disposable database growth across the four migrations was measured; this measurement is not a production growth forecast.
+
+### Updated gate disposition
+
+| Gate | Evidence now available | Current disposition |
+|---|---|---|
+| FND-01 owner identity types | BP02/BP03/BP04 core identity representations documented; no complete BP01–BP44 owner-key catalogue. | OPEN — partial owner catalogue only. |
+| FND-02 one migration ledger and runner | Fresh runner, single ledger, lock, exact-byte checksums, apply gate and disposable clean-install/rollback/replay evidence now exist. Exact production target attestation and full production approval workflow remain separate gates. | IMPLEMENTED FOR CURRENT FRESH PACKAGE; PRODUCTION APPLY GATE NOT CLEARED. |
+| FND-03 BP35/BP37 event and clock | Runtime adapters and acceptance contracts exist, but the required BP35/BP37 DDL sources are not in the current `db/migrations/` tree. | OPEN — physical persistence migration not integrated. |
+| FND-04 SW-UNS owner dependencies | SW-UNS and BP02 geography are present and tested. BP03 people and BP04 owner tables/functions and their event/clock/security integrations are not part of migrations 0001–0004. | OPEN — owner graph only partially provisioned. |
+| FND-05 normalizer parity | Current PostgreSQL normalizer v1 vector corpus passed byte-for-byte against Python in run 50513876897. | CLOSED FOR NORMALIZER V1 CORPUS; future version changes require new vectors and migration evidence. |
+| FND-06 BP38 durable records | Durable adapter is confirmed, but its complete physical schema contract is not in migrations 0001–0004. | OPEN — fresh BP38 DDL and dependency integration required. |
+| FND-07 BP42 security | Initial foundation roles exist; full `sw_auth` principal/session/policy/grant/audit schema and per-object least-privilege matrix are not integrated in migrations 0001–0004. | OPEN — BP42 durable schema/grants required. |
+| FND-08 schema fingerprint/parity | Explicit manifests and fresh catalogue fingerprints matched for all objects in migrations 0001–0004; drift tests and read-only parity workflow exist. | CLOSED FOR CURRENT 0001–0004 SCOPE; expand manifests as further owner schemas are added. |
+
+### Current production position
+
+The production Neon database was separately measured read-only at 10,903,552 bytes (10.903552 MB), PostgreSQL 18.7, database `neondb`. It still has no application migration ledger and none of migrations 0001–0004 installed. The read-only production parity workflow correctly reports this as an alarm.
+
+The corrected four-migration SQL artifact totals 86,388 bytes (0.086388 MB). The combined SQL plus four JSON manifests total approximately 0.095 MB as measured from the current source contents. Disposable growth is not treated as a guaranteed production growth estimate.
+
+**No production DDL was executed.** The successful disposable run does not, by itself, authorise a production write. The remaining production gate is to reconcile the foundation/owner dependencies, verify the exact current production target and runner approval plan, and obtain approval for the specific production apply. Push-triggered Neon parity remains read-only until that gate is explicitly changed.
