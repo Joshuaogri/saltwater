@@ -207,6 +207,8 @@ def verify_empty_bootstrap_target(conn) -> None:
             "sw_game_readonly": (False, False, False, False, False, False, False),
         }
         actual_names = {row[0] for row in role_rows}
+        if actual_names and actual_names != set(adopted):
+            raise RuntimeError("Provider game-role adoption requires both expected Neon roles")
         if actual_names - set(adopted):
             raise RuntimeError(
                 f"Fresh bootstrap refuses unexpected pre-existing Saltwater roles: {sorted(actual_names-set(adopted))!r}"
