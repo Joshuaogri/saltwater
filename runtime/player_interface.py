@@ -90,7 +90,7 @@ class PlayerCommandInterface:
                  bp04_lookup: Any | None = None,
                  dispatch_console: Any | None = None,
                  npc_dispatch_console: Any | None = None,
-                 hidden_truth_revealer: Callable[[str], str] | None = None,
+                 hidden_truth_revealer: Callable[[str, str], str] | None = None,
                  chief_renewal: Any | None = None,
                  chief_selection_cycle: Any | None = None,
                  chief_appointment: Any | None = None,
@@ -112,6 +112,7 @@ class PlayerCommandInterface:
         self.dispatch_console = dispatch_console
         self.npc_dispatch_console = npc_dispatch_console
         self.hidden_truth_revealer = hidden_truth_revealer
+        self._selected_case_id: str | None = None
         self.chief_renewal = chief_renewal
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
@@ -536,7 +537,9 @@ class PlayerCommandInterface:
         if self.hidden_truth_revealer is None:
             return CommandResult(False, "Hidden-truth reveal service is not connected.")
         try:
-            result = self.hidden_truth_revealer(self.profile.player_id)
+            if self._selected_case_id is None:
+                return CommandResult(False, "Select a case with case show <case-id> before requesting its hidden truth.")
+            result = self.hidden_truth_revealer(self.profile.player_id, self._selected_case_id)
             if not isinstance(result, str) or not result.strip():
                 return CommandResult(False, "No revealable hidden truth is available.")
             return CommandResult(True, result)
@@ -630,6 +633,7 @@ class PlayerCommandInterface:
                 )
                 if not visible:
                     return CommandResult(True, f"Case {arguments[1]} has no fields available to this session.")
+                self._selected_case_id = record["case_id"]
                 labels = {
                     "title": "Title",
                     "case_state": "State",
