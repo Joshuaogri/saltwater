@@ -89,5 +89,4 @@ CREATE INDEX bp02_segment_from_node_idx ON sw_geo.bp02_segment(from_node_source_
 CREATE INDEX bp02_segment_to_node_idx ON sw_geo.bp02_segment(to_node_source_id);
 CREATE INDEX bp02_route_node_node_idx ON sw_geo.bp02_route_node(node_source_id);
 CREATE INDEX bp02_route_segment_segment_idx ON sw_geo.bp02_route_segment(segment_source_id);
-CREATE INDEX bp02_address_parcel_idx ON sw_geo.bp02_address(parcel_source_id);
 COMMIT;
