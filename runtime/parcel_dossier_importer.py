@@ -118,8 +118,8 @@ def import_dossiers(conn, data, manifest_sha, candidates):
     with conn.transaction():
         with conn.cursor() as cur:
             version = cur.execute("SELECT current_setting('server_version_num')::int").fetchone()[0]
-            if not 160000 <= version < 170000:
-                raise RuntimeError("Parcel dossier importer requires PostgreSQL 16")
+            if not 180000 <= version < 190000:
+                raise RuntimeError("Parcel dossier importer requires PostgreSQL 18")
             before = cur.execute("SELECT pg_database_size(current_database())").fetchone()[0]
             spatial_ids = {}
             candidate_manifest_records = {item["candidate_parcel_id"]: item for item in candidates["parcels"]}
