@@ -12,6 +12,9 @@ from pathlib import Path
 
 import psycopg
 
+from runtime.naming import GeneratedNameBatch
+from runtime.postgres_naming import PostgresNameRegistry
+
 
 DSN = os.environ.get("SALTWATER_NORMALIZER_PG_DSN")
 ROOT = Path(__file__).resolve().parents[2]
@@ -232,6 +235,85 @@ class Bp02FreshSchemaTests(unittest.TestCase):
                 )
                 self.assert_sqlstate(conn, "TRUNCATE sw_geo.source_archive", (), "55000")
             self.rollback_test(conn, run)
+
+    def test_postgres_naming_adapter_round_trips_geography_and_keeps_transaction_ownership(self):
+        entity_code = "SW-TEST-POSTGRES-NAMING-ADAPTER"
+        with self.connect() as conn:
+            registry = PostgresNameRegistry(conn)
+
+            def run():
+                batch = GeneratedNameBatch(
+                    domain="geography",
+                    generator_version=1,
+                    normalizer_version=1,
+                    config_version="1",
+                    seed=81273,
+                    candidates=("Bluewater Quays", "Harbourlight Park"),
+                    manifest_sha256=hashlib.sha256(b"bp02-postgres-adapter-fixture").hexdigest(),
+                )
+                batch_id = registry.record_generation_batch(
+                    batch,
+                    source_ref="BP02-POSTGRES-ADAPTER-TEST",
+                    actor_ref="BP02-SCHEMA-TESTER",
+                    reason="disposable PostgreSQL adapter integration",
+                )
+                self.assertEqual(
+                    registry.preflight_generation_batch(batch_id, batch.candidates), 2
+                )
+                spatial_id = conn.execute(
+                    "INSERT INTO sw_geo.entity(entity_code,kind) VALUES(%s,3) RETURNING spatial_id",
+                    (entity_code,),
+                ).fetchone()[0]
+                reservation_id = registry.reserve(
+                    "GEOGRAPHY",
+                    spatial_id,
+                    batch.candidates[0],
+                    source_ref="BP02-POSTGRES-ADAPTER-TEST",
+                    actor_ref="BP02-SCHEMA-TESTER",
+                    reason="adapter round-trip acceptance",
+                    effective_tick=0,
+                    generation_batch_id=batch_id,
+                )
+                results = registry.search(batch.candidates[0])
+                self.assertEqual(len(results), 1)
+                self.assertEqual(results[0].reservation_id, reservation_id)
+                self.assertEqual(results[0].entity_id, spatial_id)
+                self.assertEqual(results[0].display_name, batch.candidates[0])
+
+                with self.assertRaises(psycopg.Error) as business_error:
+                    with conn.transaction():
+                        registry.reserve_business(
+                            "SWBIZ-TEST-0001",
+                            "Adapter Test Business",
+                            name_form="trading",
+                            source_ref="BP02-POSTGRES-ADAPTER-TEST",
+                            actor_ref="BP02-SCHEMA-TESTER",
+                            reason="owner must remain disconnected",
+                            effective_tick=0,
+                        )
+                self.assertEqual(business_error.exception.sqlstate, "55000")
+
+                with self.assertRaises(psycopg.Error) as property_error:
+                    with conn.transaction():
+                        registry.reserve_text_entity(
+                            "PROPERTY",
+                            "SWPROP-TEST-0001",
+                            "Adapter Test Property",
+                            source_ref="BP02-POSTGRES-ADAPTER-TEST",
+                            actor_ref="BP02-SCHEMA-TESTER",
+                            reason="owner must remain disconnected",
+                            effective_tick=0,
+                        )
+                self.assertEqual(property_error.exception.sqlstate, "55000")
+
+            self.rollback_test(conn, run)
+            self.assertEqual(
+                conn.execute(
+                    "SELECT count(*) FROM sw_geo.entity WHERE entity_code=%s",
+                    (entity_code,),
+                ).fetchone()[0],
+                0,
+            )
 
     def test_portable_parcel_address_bridge_enforces_parent(self):
         with self.connect() as conn:
