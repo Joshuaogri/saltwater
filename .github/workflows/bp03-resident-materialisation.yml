@@ -12,6 +12,8 @@ on:
       - "db/migrations/0002_sw_uns_registry_storage.sql"
       - "db/migrations/0003_sw_uns_registry_routines.sql"
       - "db/migrations/0004_bp02_geography.sql"
+      - "db/domain-migrations/bp02/0001_source_archive.sql"
+      - "db/domain-migrations/bp02/0002_operational_geography.sql"
       - "db/migrations/0005_bp38_canonical_record_store.sql"
       - "db/migrations/0006_bp38_schema_contracts_and_read_models.sql"
       - "db/migrations/0007_bp20_surveillance_record_contract.sql"
@@ -104,6 +106,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0002_sw_uns_registry_storage.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0003_sw_uns_registry_routines.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0005_bp38_canonical_record_store.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0007_bp20_surveillance_record_contract.sql
