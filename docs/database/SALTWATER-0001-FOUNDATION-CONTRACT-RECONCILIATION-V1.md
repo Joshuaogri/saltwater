@@ -633,3 +633,15 @@ A second read-only production query tested the PostgreSQL expression components 
 - Accented Latin and CJK letters plus underscore/digits were retained by the sampled `[[:alnum:]_]` character class under the tested database collations.
 
 The tested expression order was: NFKC → punctuation translation → ICU casefold → apostrophe removal → dash-run replacement → non-word-run replacement → whitespace collapse/trim. This is an expression prototype only, not a persisted function or a proof of full Python parity. It has not yet covered every punctuation variant, non-composing combining marks, every Unicode script/category, control-character rejection, all road suffixes, or the complete deterministic corpus. The SQL implementation must be compared byte-for-byte against Python vectors in disposable PostgreSQL 18 before it can be accepted. The production database remains unchanged.
+
+
+
+## 26. FND-05 shared-vector read-only expression comparison — 2026-12-19
+
+The 43-case versioned corpus was added to `tests/pkg001/naming_normalizer_v1_vectors.json` (commit `6adb08e6c5a2947e4a7a5a8b6f06cbd98f0b8b30`). A companion test module was added in commit `dca778b4cbcb7199b67bf342f57eadd663fe5337`; it verifies Python normalizer v1 and provides an opt-in disposable-PostgreSQL byte-comparison test through `SALTWATER_NORMALIZER_PG_DSN`.
+
+A read-only expression probe against the existing PostgreSQL 18.7 production server evaluated all **37 valid vectors** using native NFKC, explicit ICU casefold, punctuation translation, apostrophe removal, dash handling, Unicode alphanumeric/underscore tokenization, whitespace collapse and road-suffix mapping. It returned **zero mismatches** against the expected UTF-8 keys.
+
+A separate read-only probe evaluated the four SQL-representable invalid cases (empty-after-trim, punctuation-only, line-feed and tab): all were correctly identified for rejection by the tested empty-key/control-character checks. NUL and lone-surrogate inputs cannot be represented as PostgreSQL UTF-8 text parameters; the companion test therefore treats client-boundary rejection as the expected result for those two vectors.
+
+This is materially stronger implementation evidence for the expression design, but it is **not** a completed database acceptance run: the tested expression was issued as a read-only query, not installed as `sw_names.normalize_name`; the companion PostgreSQL test has not run against a disposable instance; the production ICU/Python Unicode-version compatibility gate is still unresolved; and `pg_trgm` similarity/operator-class parity remains a separate requirement. No persistent object or production data changed.
