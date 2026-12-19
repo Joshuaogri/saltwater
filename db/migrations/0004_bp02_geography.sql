@@ -7,6 +7,9 @@ CREATE ROLE sw_geo_owner
   NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 GRANT sw_geo_owner TO sw_migration_executor WITH ADMIN OPTION;
 GRANT sw_geo_owner TO sw_migration_executor;
+RESET ROLE;
+
+CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
 
 SET LOCAL ROLE sw_names_owner;
 GRANT USAGE ON SCHEMA sw_names TO sw_geo_owner;
@@ -15,7 +18,6 @@ GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,
 RESET ROLE;
 
 SET LOCAL ROLE sw_geo_owner;
-CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
 
 CREATE TABLE sw_geo.entity (
   spatial_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
