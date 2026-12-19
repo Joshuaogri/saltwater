@@ -551,3 +551,60 @@ The owning test modules inspected do not yet expose clear assertion locators for
 ### 3.3 Test status
 
 No BP25–BP28 tests were executed in this review. No criterion is marked passed.
+
+
+## 4. BP29–BP32 assertion-locator and persistence review
+
+**Review scope:** inspected BP29–BP32 runtime and current owning test modules. Static source inspection only; tests were not run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP29-AT-01 | `test_rejects_sentence_without_guilty_verdict`; `test_admission_requires_receiving_acknowledgement` |
+| BP29-AT-02 | Sentence/order source checks in `test_rejects_sentence_without_guilty_verdict`; canonical person/effective-time detail needs follow-up |
+| BP29-AT-03 | `test_admission_requires_receiving_acknowledgement`; BP28/BP29 bridge tests |
+| BP29-AT-04 | No explicit BP37 time-served/credit/review rule assertion located in the inspected BP29 module |
+| BP29-AT-05 | No direct welfare/casework purpose-limitation assertion located in the inspected BP29 module |
+| BP29-AT-06 | No incident/discipline/finding/appeal separation assertion located in the inspected BP29 module |
+| BP29-AT-07 | `test_community_supervision_is_separate`; `test_completion_requires_authority`; `test_release_requires_court_order` |
+| BP29-AT-08 | No explicit sentence variation/reversal/recall lineage test located in the inspected BP29 module |
+| BP29-AT-09 | BP42 output grant test and event/tick tests exist, but no BP39 persistence/recovery adapter/test was found |
+| BP30-AT-01 | `test_records_approved_governance_decision`; `test_approved_decision_becomes_active` |
+| BP30-AT-02 | Governance authority/assignment tests and `test_npc_review_stay_determination_and_all_owner_handovers`; exact acting-vs-substantive assertion needs review |
+| BP30-AT-03 | Chief appointment/renewal/succession tests elsewhere in `tests/pkg001`; governance module needs exact mapping |
+| BP30-AT-04 | `test_suspend_and_reactivate`; `test_revoked_decision_cannot_be_reactivated`; `test_invalid_transition_rejected` |
+| BP30-AT-05 | `test_only_appointed_reviewer_can_determine_and_substitution_needs_delegation`; `test_review_rejects_late_filing_and_conflicted_reviewer` |
+| BP30-AT-06 | `test_institutional_agreement_acceptance.sql` |
+| BP30-AT-07 | `test_review_notice_is_delivered_and_recipient_acknowledges_separately`; review conflict and actor tests |
+| BP30-AT-08 | NPC governance review and actor tests; exact no-player-override/hidden-truth assertion requires follow-up |
+| BP30-AT-09 | `test_review_handover_notifications_cover_only_affected_blueprint_owners`; `test_owner_notification_ack_is_linked_to_review_handover` |
+| BP30-AT-10 | No BP30 persistence/recovery adapter was found in the inspected runtime module; SQL governance authority/recovery tests exist and must be reconciled to this module |
+| BP31-AT-01 | `test_receives_matter_and_links_subject`; `test_duplicate_allegation_rejected` |
+| BP31-AT-02 | Conflict/recusal coverage not located in the inspected BP31 test module; follow-up required |
+| BP31-AT-03 | `test_investigation_requires_allegation`; `test_finding_requires_review_and_linked_source` |
+| BP31-AT-04 | Fair-process/response/representation coverage not located in the inspected BP31 test module; follow-up required |
+| BP31-AT-05 | `test_finding_requires_review_and_linked_source`; `test_records_finding_without_changing_source` |
+| BP31-AT-06 | `test_outcome_requires_decision_and_authority`; `test_records_outcome_separately_from_finding` |
+| BP31-AT-07 | Personnel outcome interface needs a cross-domain test locator; none identified in the inspected module |
+| BP31-AT-08 | `test_standards_view_requires_bp42_record_source_and_field_grants`; show/list scope tests |
+| BP31-AT-09 | Audit/history test exists; explicit retention/legal-hold coverage not identified |
+| BP31-AT-10 | BP31 module contains access/authority tests; no persistence/recovery adapter or test was found |
+| BP32-AT-01 | `test_registers_versioned_course`; `test_qualification_pair_must_be_complete` |
+| BP32-AT-02 | BP32 academy admission age and eligibility suites, including `test_bp32_academy_admission_age_acceptance.sql` and `test_bp32_academy_admission_age_guard_acceptance.sql`; course eligibility assertions |
+| BP32-AT-03 | Attendance, duplicate attendance and missed-session tests |
+| BP32-AT-04 | `test_assessment_requires_completed_course`; assessment evidence/authority SQL tests |
+| BP32-AT-05 | `test_failed_assessment_does_not_award_qualification`; `test_pass_requires_separate_authorised_award`; `test_award_validity_and_expiry` |
+| BP32-AT-06 | Qualification award and personnel/eligibility integration tests; exact BP06/BP08 reference assertions need review |
+| BP32-AT-07 | Reassessment/appeal/remediation assertion locator not identified in the inspected BP32 training module |
+| BP32-AT-08 | Instructor/facility/equipment capacity assertions not identified in the inspected BP32 training module |
+| BP32-AT-09 | `test_bp06_npc_recruit_progression_acceptance.sql` and NPC academy/training integration tests are candidate cross-domain evidence |
+| BP32-AT-10 | No BP32 persistence adapter or cross-store recovery test was found in the inspected runtime/test module |
+
+### 4.1 Material persistence gap across BP29–BP32
+
+The inspected BP29 and BP30 runtime module headers explicitly state no I/O or persistence; BP31 states no I/O; BP32 states no I/O. Their owning test modules exercise domain transitions but do not demonstrate a BP38-backed save/restore across independent store instances. This leaves BP29-AT-09, BP30-AT-10, BP31-AT-10 and BP32-AT-10 unproven by the inspected adapters/tests.
+
+The repository does contain SQL acceptance scripts for some governance and training paths. Those must be traced to their actual schema, runner and current execution evidence; their existence does not prove that the current compact runtime records are persisted or that the empty production Neon database contains the required structures. No BP29–BP32 persistence integration may be declared complete until that relationship is proven.
+
+### 4.2 Test status
+
+No BP29–BP32 tests were executed in this review. Candidate locators are not pass evidence. Several criterion outcomes above remain without a clear owning test assertion locator and require a repository-wide search before being classified as implementation defects.
