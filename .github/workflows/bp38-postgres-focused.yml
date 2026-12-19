@@ -14,9 +14,13 @@ on:
       - "db/migrations/0005_bp38_canonical_record_store.sql"
       - "db/migrations/0006_bp38_schema_contracts_and_read_models.sql"
       - "db/migrations/0007_bp20_surveillance_record_contract.sql"
+      - "db/migrations/0008_bp35_runtime_event_foundation.sql"
       - "db/schema-manifests/0005.json"
       - "db/schema-manifests/0006.json"
       - "db/schema-manifests/0007.json"
+      - "db/schema-manifests/0008.json"
+      - "tests/pkg001/test_runtime_kernel_postgres.py"
+      - "runtime/kernel.py"
       - ".github/workflows/bp38-postgres-focused.yml"
   workflow_dispatch:
 
@@ -64,8 +68,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0005_bp38_canonical_record_store.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp38_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
       - name: Test durable BP38 create, correction, idempotency, ownership, outbox and BP19/BP20 reuse
         env:
           DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
         run: |
-          python -m unittest tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests -v
+          python -m unittest tests.pkg001.test_bp38_postgres_integration.BP38PostgresRecordStoreIntegrationTests tests.pkg001.test_runtime_kernel_postgres -v
