@@ -12,7 +12,6 @@ on:
       - "db/migrations/0105_bp16_task_overdue_event.sql"
       - "tests/pkg001/test_bp16_task_deadline_notifications.py"
       - "tests/pkg001/test_bp05_chief_term_lifecycle_handler.py"
-      - "tests/pkg001/test_bp05_chief_term_event_bridge_migration.py"
       - "runtime/event_engine.py"
       - "website/app.js"
       - "runtime/player_commands.py"
