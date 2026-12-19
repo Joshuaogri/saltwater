@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""Fresh single-ledger Saltwater migration runner.
+
+Default mode verifies only. Applying requires an exact migration version,
+an explicit approval reference, and either the disposable PostgreSQL guard
+or the provider-attested production target guard.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import psycopg
+
+from scripts.fresh_schema_fingerprint import FingerprintError, fingerprint, load_manifest
+from scripts.neon_target_guard import (
+    EXPECTED_BRANCH_ID,
+    EXPECTED_DATABASE,
+    EXPECTED_PROJECT_ID,
+    TargetGuardError,
+    verify_database,
+    verify_provider_target,
+)
+
+
+MIGRATION_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9_]+)\.sql$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+LOCK_KEY = 0x5357414C544E4557  # "SWALTNEW"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class Migration:
+    version: int
+    name: str
+    path: Path
+    checksum: str
+    manifest_path: Path
+    manifest_checksum: str
+
+    @property
+    def filename(self) -> str:
+        return self.path.name
+
+    @property
+    def artifact_bytes(self) -> int:
+        return self.path.stat().st_size
+
+
+def discover(directory: Path, manifests_directory: Path) -> list[Migration]:
+    found: list[Migration] = []
+    for path in sorted(directory.glob("*.sql")):
+        match = MIGRATION_RE.fullmatch(path.name)
+        if not match:
+            raise ValueError(f"Invalid migration filename: {path.name}")
+        version = int(match.group("version"))
+        manifest_path = manifests_directory / f"{version:04d}.json"
+        if not manifest_path.is_file():
+            raise ValueError(f"Missing versioned schema manifest: {manifest_path}")
+        manifest = load_manifest(manifest_path)
+        if manifest.get("migration_version") != version:
+            raise ValueError(f"Schema manifest version mismatch for {path.name}")
+        raw = path.read_bytes()
+        manifest_raw = manifest_path.read_bytes()
+        found.append(Migration(
+            version=version,
+            name=match.group("name"),
+            path=path,
+            checksum=hashlib.sha256(raw).hexdigest(),
+            manifest_path=manifest_path,
+            manifest_checksum=hashlib.sha256(manifest_raw).hexdigest(),
+        ))
+    versions = [migration.version for migration in found]
+    if versions != list(range(1, len(versions) + 1)):
+        raise ValueError(f"Migration versions must be contiguous from 0001; found {versions}")
+    if len({migration.name for migration in found}) != len(found):
+        raise ValueError("Migration names must be unique")
+    manifest_versions = sorted(
+        int(path.stem) for path in manifests_directory.glob("*.json")
+        if re.fullmatch(r"\d{4}", path.stem)
+    )
+    if manifest_versions != versions:
+        raise ValueError(
+            f"Schema manifest history must match migration history: "
+            f"migrations={versions}, manifests={manifest_versions}"
+        )
+    return found
+
+
+def unwrap_transaction(sql: str) -> str:
+    """Remove one outer BEGIN/COMMIT wrapper; the runner owns atomicity."""
+    begin = re.match(r"\A((?:\s*--[^\n]*\n)*)\s*BEGIN\s*;", sql, re.IGNORECASE)
+    end = re.search(r"\bCOMMIT\s*;\s*\Z", sql, re.IGNORECASE)
+    if not begin or not end or end.start() <= begin.end():
+        raise ValueError("Each migration must have one outer BEGIN; ... COMMIT; wrapper")
+    body = sql[begin.end():end.start()]
+    if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;", body, re.IGNORECASE | re.MULTILINE):
+        raise ValueError("Nested transaction control is not permitted in migration body")
+    return body
+
+
+def _exists(conn, regclass: str) -> bool:
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (regclass,))
+        return bool(cur.fetchone()[0])
+
+
+def _database_size(conn) -> int:
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_database_size(current_database())")
+        return int(cur.fetchone()[0])
+
+
+def _ledger_rows(conn) -> list[tuple]:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT version,migration_name,checksum_sha256,manifest_sha256,
+                   git_commit_sha,artifact_bytes,schema_fingerprint_sha256
+            FROM sw_core.schema_migration ORDER BY version
+        """)
+        return cur.fetchall()
+
+
+def validate_ledger_rows(rows: list[tuple], migrations: list[Migration]) -> set[int]:
+    by_version = {migration.version: migration for migration in migrations}
+    seen: set[int] = set()
+    for row in rows:
+        version, name, checksum, manifest_checksum, commit_sha, artifact_bytes, _fingerprint = row
+        migration = by_version.get(version)
+        if migration is None:
+            raise RuntimeError(f"Database has unknown migration version {version}")
+        if name != migration.name:
+            raise RuntimeError(f"Migration identity mismatch at {version:04d}")
+        if checksum != migration.checksum:
+            raise RuntimeError(f"Migration checksum drift for {migration.filename}")
+        if manifest_checksum != migration.manifest_checksum:
+            raise RuntimeError(f"Schema manifest checksum drift for {version:04d}")
+        if not isinstance(commit_sha, str) or not SHA1_RE.fullmatch(commit_sha):
+            raise RuntimeError(f"Invalid recorded Git commit SHA for {version:04d}")
+        if artifact_bytes != migration.artifact_bytes:
+            raise RuntimeError(f"Recorded artifact size mismatch for {migration.filename}")
+        seen.add(version)
+    if seen != set(range(1, max(seen, default=0) + 1)):
+        raise RuntimeError("Database migration history contains a version gap")
+    return seen
+
+
+def _verify_current_fingerprint(conn, migration: Migration, row: tuple) -> str:
+    manifest = load_manifest(migration.manifest_path)
+    actual, _components = fingerprint(conn, manifest)
+    expected = row[6]
+    if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
+        raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
+    if actual != expected:
+        raise RuntimeError("Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger")
+    return actual
+
+
+def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
+    if not _exists(conn, "sw_core.schema_migration"):
+        raise RuntimeError("Fresh migration ledger is absent; apply migration 0001 first")
+    rows = _ledger_rows(conn)
+    if not rows:
+        raise RuntimeError("Fresh migration ledger exists but contains no applied migration")
+    seen = validate_ledger_rows(rows, migrations)
+    latest_version = rows[-1][0]
+    latest_migration = migrations[latest_version - 1]
+    _verify_current_fingerprint(conn, latest_migration, rows[-1])
+    pending = [migration.filename for migration in migrations if migration.version not in seen]
+    if pending and not allow_pending:
+        raise RuntimeError("Pending migrations: " + ", ".join(pending))
+    print(
+        f"OK: {len(rows)} applied migrations; checksums, manifest hashes and "
+        f"live PostgreSQL catalogue fingerprint match"
+        + (("; pending: " + ", ".join(pending)) if pending else "")
+    )
+
+
+def verify_empty_bootstrap_target(conn) -> None:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT nspname FROM pg_namespace
+            WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
+            ORDER BY nspname
+        """)
+        schemas = [row[0] for row in cur.fetchall()]
+        if schemas != ["public"]:
+            raise RuntimeError(f"Fresh bootstrap requires only public schema; found {schemas!r}")
+        cur.execute("SELECT rolname FROM pg_roles WHERE rolname LIKE 'sw_%' ORDER BY rolname")
+        roles = [row[0] for row in cur.fetchall()]
+        if roles:
+            raise RuntimeError(f"Fresh bootstrap refuses pre-existing Saltwater roles: {roles!r}")
+        cur.execute("""
+            SELECT count(*) FROM pg_class c
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S','f')
+        """)
+        if cur.fetchone()[0] != 0:
+            raise RuntimeError("Fresh bootstrap requires an empty public schema")
+        cur.execute("SELECT extname FROM pg_extension ORDER BY extname")
+        extensions = [row[0] for row in cur.fetchall()]
+        if extensions != ["plpgsql"]:
+            raise RuntimeError(f"Fresh bootstrap permits only plpgsql extension; found {extensions!r}")
+
+
+def _git_commit_sha(explicit: str | None) -> str:
+    value = explicit or os.environ.get("GITHUB_SHA")
+    if not value:
+        try:
+            value = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+            ).strip()
+        except (OSError, subprocess.CalledProcessError):
+            value = ""
+    if not SHA1_RE.fullmatch(value or ""):
+        raise RuntimeError("A full 40-character Git commit SHA is required")
+    return value.lower()
+
+
+def _assert_connection_role(conn, disposable: bool) -> None:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT current_user,r.rolsuper,r.rolcreaterole,
+                   CASE WHEN to_regrole('sw_migration_executor') IS NULL
+                        THEN false
+                        ELSE pg_has_role(current_user,'sw_migration_executor','MEMBER')
+                   END
+            FROM pg_roles r WHERE r.rolname=current_user
+        """)
+        row = cur.fetchone()
+    if not row:
+        raise RuntimeError("Unable to identify PostgreSQL login role")
+    role, is_superuser, can_create_roles, is_executor_member = row
+    if disposable:
+        if not (is_superuser or can_create_roles):
+            raise RuntimeError("Disposable migration role needs CREATEROLE or superuser capability")
+    else:
+        if role != "neondb_owner" or is_superuser or not can_create_roles:
+            raise RuntimeError(
+                "Production migration requires the attested neondb_owner role with CREATEROLE and without SUPERUSER"
+            )
+        if _exists(conn, "sw_core.schema_migration") and not is_executor_member:
+            raise RuntimeError("Production login is not a member of sw_migration_executor")
+
+
+def _verify_target(database_url: str, disposable: bool) -> dict:
+    if disposable:
+        from urllib.parse import urlparse
+        parsed = urlparse(database_url)
+        database = parsed.path.lstrip("/").split("/", 1)[0]
+        if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or database != "saltwater_test":
+            raise TargetGuardError(
+                "--disposable accepts only localhost PostgreSQL database saltwater_test"
+            )
+        return {
+            "mode": "disposable-postgresql",
+            "host": parsed.hostname,
+            "database": database,
+        }
+    api_key = os.environ.get("NEON_API_KEY", "")
+    return verify_provider_target(database_url, api_key)
+
+
+def apply(
+    conn,
+    migrations: list[Migration],
+    through_version: int,
+    approval_reference: str,
+    commit_sha: str,
+    disposable: bool,
+) -> None:
+    if through_version < 1 or through_version > len(migrations):
+        raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
+    if not approval_reference.strip():
+        raise ValueError("An explicit approval reference is required for every apply operation")
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+    try:
+        ledger_exists = _exists(conn, "sw_core.schema_migration")
+        if ledger_exists:
+            verify(conn, migrations, allow_pending=True)
+            applied_rows = _ledger_rows(conn)
+            applied = {row[0] for row in applied_rows}
+            if applied_rows[-1][0] > through_version:
+                raise RuntimeError(
+                    f"Database is already at {applied_rows[-1][0]:04d}, beyond requested {through_version:04d}"
+                )
+        else:
+            verify_empty_bootstrap_target(conn)
+            applied_rows = []
+            applied = set()
+            if through_version < 1:
+                raise RuntimeError("Fresh database requires migration 0001 first")
+
+        selected = [migration for migration in migrations if migration.version <= through_version]
+        for migration in selected:
+            if migration.version in applied:
+                continue
+            expected_version = len(applied) + 1
+            if migration.version != expected_version:
+                raise RuntimeError(
+                    f"Refusing out-of-order migration {migration.version:04d}; expected {expected_version:04d}"
+                )
+
+            sql = unwrap_transaction(migration.path.read_text(encoding="utf-8"))
+            manifest = load_manifest(migration.manifest_path)
+            manifest_bytes = migration.manifest_path.read_bytes()
+            manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
+            if manifest_sha != migration.manifest_checksum:
+                raise RuntimeError(f"Schema manifest changed while applying {migration.filename}")
+            before_bytes = _database_size(conn)
+            print(json.dumps({
+                "operation": "migration_preflight",
+                "migration": migration.filename,
+                "artifact_bytes": migration.artifact_bytes,
+                "artifact_mb_decimal": round(migration.artifact_bytes / 1_000_000, 6),
+                "database_bytes_before": before_bytes,
+                "database_mb_before": round(before_bytes / 1_000_000, 3),
+                "approval_reference": approval_reference,
+                "target_mode": "disposable" if disposable else "production",
+            }, sort_keys=True))
+
+            with conn.transaction():
+                with conn.cursor() as cur:
+                    if migration.version > 1:
+                        cur.execute("SET LOCAL ROLE sw_migration_executor")
+                    cur.execute(sql)
+
+                # The catalogue is read on this same transaction so it sees
+                # uncommitted DDL. No second connection or branch is required.
+                digest, _components = fingerprint(conn, manifest)
+
+                with conn.cursor() as cur:
+                    cur.execute("SET LOCAL ROLE sw_migration_executor")
+                    cur.execute("SET LOCAL ROLE sw_core_owner")
+                    cur.execute("""
+                        INSERT INTO sw_core.schema_migration
+                            (version,migration_name,checksum_sha256,manifest_sha256,
+                             git_commit_sha,artifact_bytes,schema_fingerprint_sha256)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s)
+                    """, (
+                        migration.version,migration.name,migration.checksum,
+                        manifest_sha,commit_sha,migration.artifact_bytes,digest,
+                    ))
+                    after_bytes = _database_size(conn)
+                    cur.execute("""
+                        INSERT INTO sw_core.database_operation
+                            (operation_kind,target_project_id,target_branch_id,database_name,
+                             artifact_sha256,artifact_bytes,database_bytes_before,
+                             database_bytes_after,approval_reference,outcome)
+                        VALUES ('migration',%s,%s,%s,%s,%s,%s,%s,%s,'succeeded')
+                    """, (
+                        "DISPOSABLE_POSTGRES" if disposable else EXPECTED_PROJECT_ID,
+                        "DISPOSABLE_POSTGRES" if disposable else EXPECTED_BRANCH_ID,
+                        "saltwater_test" if disposable else EXPECTED_DATABASE,
+                        migration.checksum,migration.artifact_bytes,before_bytes,
+                        after_bytes,approval_reference,
+                    ))
+                    cur.execute("RESET ROLE")
+
+            final_bytes = _database_size(conn)
+            print(json.dumps({
+                "operation": "migration_applied",
+                "migration": migration.filename,
+                "schema_fingerprint_sha256": digest,
+                "database_bytes_after": final_bytes,
+                "database_mb_after": round(final_bytes / 1_000_000, 3),
+                "database_growth_bytes": final_bytes - before_bytes,
+                "database_growth_mb": round((final_bytes - before_bytes) / 1_000_000, 6),
+            }, sort_keys=True))
+            applied.add(migration.version)
+
+        verify(conn, migrations, allow_pending=through_version < len(migrations))
+    finally:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
+    parser.add_argument("--migrations", type=Path, default=ROOT / "db/migrations")
+    parser.add_argument("--manifests", type=Path, default=ROOT / "db/schema-manifests")
+    parser.add_argument("--apply", action="store_true", help="apply migrations; never implied")
+    parser.add_argument("--disposable", action="store_true", help="explicitly target localhost saltwater_test only")
+    parser.add_argument("--through-version", type=int, help="apply only through this exact version")
+    parser.add_argument("--approval-reference", help="specific operation approval reference; required with --apply")
+    parser.add_argument("--git-commit-sha", help="full source commit SHA; defaults to GITHUB_SHA or git HEAD")
+    parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report pending migrations")
+    args = parser.parse_args()
+
+    if not args.database_url:
+        parser.error("DATABASE_URL or --database-url is required")
+    if args.apply and args.through_version is None:
+        parser.error("--apply requires --through-version")
+    if not args.apply and args.through_version is not None:
+        parser.error("--through-version requires --apply")
+    if args.apply and not args.approval_reference:
+        parser.error("--apply requires --approval-reference")
+    if args.allow_pending and args.apply:
+        parser.error("--allow-pending is read-only and cannot be combined with --apply")
+
+    try:
+        migrations = discover(args.migrations, args.manifests)
+        if not migrations:
+            raise RuntimeError("No fresh migrations found")
+        target = _verify_target(args.database_url, args.disposable)
+        if not args.apply:
+            verify_database(args.database_url, read_only=False)
+        with psycopg.connect(args.database_url, autocommit=True) as conn:
+            _assert_connection_role(conn, args.disposable)
+            if not args.apply:
+                with conn.cursor() as cur:
+                    cur.execute("SET default_transaction_read_only=on")
+                verify(conn, migrations, allow_pending=args.allow_pending)
+            else:
+                commit_sha = _git_commit_sha(args.git_commit_sha)
+                apply(
+                    conn,migrations,args.through_version,args.approval_reference,
+                    commit_sha,args.disposable,
+                )
+        print(json.dumps({"target": target, "result": "PASS"}, sort_keys=True))
+        return 0
+    except (FingerprintError,TargetGuardError,Exception) as exc:
+        print(f"FRESH MIGRATION FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
