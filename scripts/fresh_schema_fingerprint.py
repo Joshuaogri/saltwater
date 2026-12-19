@@ -117,7 +117,8 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         JOIN pg_roles member ON member.oid=am.member
         WHERE left(granted.rolname,3)='sw_'
           AND left(member.rolname,3)='sw_'
-        ORDER BY granted.rolname,member.rolname
+        ORDER BY granted.rolname,member.rolname,
+                 am.admin_option,am.inherit_option,am.set_option
     """)
     actual_memberships = [
         {
