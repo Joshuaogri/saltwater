@@ -70,3 +70,10 @@ The resource service is a read/authorization adapter. The SQL lifecycle acceptan
 5. Once RES is reconciled, build the cross-BP06–BP11 criterion/scenario → runtime SQL object → logical BP owner → persistence class → test/evidence crosswalk.
 
 No production Neon write, migration, data import, Vercel build/deployment or Render operation was performed.
+
+
+## 5. BP09 matrix follow-up
+
+A candidate row-level mapping for all 58 RES IDs is now available in [SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md](SALTWATER-BP09-RES-001-058-CANDIDATE-DATABASE-TRACEABILITY-V1.md). It deliberately leaves every row's assertion-level evidence disposition open until exact test assertions and current run evidence are checked.
+
+**This does not reopen BP09's accepted blueprint completion status.** The active dashboard and BP09 §23G record BP09 as COMPLETE at its approved resource-lifecycle implementation and disposable-verification boundary. The new matrix closes a separate database-design traceability gap; it does not retroactively impose 58 separately executed tests or change the BP09 completion denominator.
