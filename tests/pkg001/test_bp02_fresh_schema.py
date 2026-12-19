@@ -230,7 +230,7 @@ class Bp02FreshSchemaTests(unittest.TestCase):
                     (spatial_id,),
                     "55000",
                 )
-                self.assert_sqlstate(conn, "TRUNCATE sw_geo.version", (), "55000")
+                self.assert_sqlstate(conn, "TRUNCATE sw_geo.source_archive", (), "55000")
             self.rollback_test(conn, run)
 
     def test_portable_parcel_address_bridge_enforces_parent(self):
