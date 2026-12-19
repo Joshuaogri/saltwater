@@ -1,4 +1,4 @@
-name: BP02 Independent Domain Migration — PostgreSQL 18.7
+name: DISABLED — legacy independent BP02 migration
 
 on:
   push:
@@ -26,6 +26,8 @@ permissions:
 
 jobs:
   isolated-bp02-postgres-18:
+    # Disabled: Saltwater now requires one fresh global migration ledger; no independent BP02 runner.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
