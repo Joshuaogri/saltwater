@@ -42,6 +42,16 @@ This is a source review and guard improvement only. The parity SQL has not yet b
 
 No production migration, import, schema deletion, or write was performed while preparing this runbook.
 
+## Repository-to-ledger inventory reconciliation
+
+The migration directory on `bp03-clean-schema-integration` contains **131 SQL migration files**, numbered continuously from `0001` through `0131`, with no missing or duplicate numeric prefixes.
+
+The live production ledger contains only eight entries: versions `1`, `2`, `40`–`44`, and `102`. Therefore **123 repository migration identities are not represented as ordinary ledger entries**. The version-102 ledger row is the documented historical alias for `0111_player_command_authorization_lookup.sql`; it must not be confused with the distinct repository file `0102_bp38_bp20_surveillance_schema_contract.sql`.
+
+The seven other ledgered migrations (`0001`, `0002`, `0040`–`0044`) have checksums matching their current repository sources. The historical version-102 alias checksum matches the documented `0111` source. This confirms the eight recorded identities only; it does **not** establish whether any of the 123 unledgered migrations were applied historically, represented by the pre-existing schema baseline, superseded, or intentionally omitted.
+
+The separate rehearsal prerequisite `0107_bp06_recruit_intake_personnel_file_link.sql` was applied only to the reused non-production branch. It remains unledgered and unapplied on production unless independently proven otherwise.
+
 ## Confirmed production starting point
 
 - Database branch: `saltwater-game-runtime`.
