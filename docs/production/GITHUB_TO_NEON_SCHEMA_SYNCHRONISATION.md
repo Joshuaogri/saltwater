@@ -1,0 +1,38 @@
+# GitHub-to-Neon schema synchronisation
+
+**Canonical repository branch:** `main`  
+**Neon project:** `misty-breeze-20463094`  
+**Production database:** `neondb`  
+**Production branch:** `br-still-cloud-bdvaw8u4` (`production`)
+
+## Rule
+
+A schema change is not complete when it is only committed to GitHub. It is complete only after the corresponding migration has been applied to the exact production Neon branch and its ledger/checksum and live schema have been verified.
+
+## Automated lanes
+
+- `neon-global-schema-sync.yml` watches `db/migrations/**` and `scripts/migrate.py`. It applies the ordered global migration stream using the canonical migration runner, then verifies every checksum and the live schema fingerprint.
+- `neon-bp02-schema-sync.yml` watches `db/domain-migrations/bp02/**` and `scripts/migrate_bp02.py`. It applies and verifies the independent BP02 geography migration ledger.
+- Both workflows run after pushes to `main`, serialize deployments per migration stream, and reject a connection unless its database, Neon project ID, and Neon branch ID exactly match Saltwater production.
+- Proposal SQL, benchmark fixtures, tests, and seed/data imports are not migrations and are not automatically executed by these workflows.
+
+## Fail-closed behaviour
+
+- A checksum mismatch, version gap, unknown ledger version, wrong branch, or live-schema fingerprint mismatch fails the workflow.
+- A failed migration stops the sequence; later migrations are not attempted.
+- Global and BP02 migrations keep their separate ledgers. BP02 never writes `sw_ops.schema_migration`.
+- Existing migration files must not be edited to represent new schema changes. Add a new forward-only migration with the next available version in the relevant stream.
+- Never fabricate historical ledger rows or replay an unverified migration to close a ledger gap.
+- Data imports and bulk materialisation are separate operations; these schema workflows do not authorise or perform them.
+
+## Current production baseline — read-only verification, 2026-12-19
+
+The exact production branch was queried directly through Neon:
+
+- `sw_ops.schema_migration`: versions 1 and 2 only.
+- `sw_geo.bp02_schema_migration`: versions 1 and 2, with checksums matching the two current BP02 migration files.
+- The separate `saltwater-game-runtime` branch has eight global ledger rows, including historical version 0102. That historical 0102 row is not present in production and must not be used to describe the production ledger.
+
+The global ledger/schema history is not yet reconciled. The new global workflow deliberately uses the existing runner's fingerprint and checksum barriers, so it will refuse to apply pending global migrations while the live schema differs from the recorded baseline. This is intentional protection, not a successful migration. Complete the read-only reconciliation and establish a reviewed, evidence-backed baseline before expecting the global lane to turn green.
+
+No production database changes were made while establishing this policy.
