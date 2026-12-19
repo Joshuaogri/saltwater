@@ -124,7 +124,7 @@ def collect_metadata(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             JOIN pg_roles granted ON granted.oid=am.roleid
             JOIN pg_roles member ON member.oid=am.member
             WHERE granted.rolname LIKE 'sw_%'
-               OR member.rolname LIKE 'sw_%'
+              AND member.rolname LIKE 'sw_%'
             ORDER BY granted.rolname,member.rolname
         """)
         actual_memberships = [
