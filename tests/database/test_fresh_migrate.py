@@ -1,0 +1,90 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.fresh_migrate import (
+    Migration, _plan, discover, unwrap_transaction, validate_ledger_rows,
+)
+from scripts.fresh_schema_fingerprint import load_manifest
+
+
+class FreshMigrationRunnerTests(unittest.TestCase):
+    def test_discover_requires_matching_versioned_manifest(self):
+        manifest = load_manifest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            migrations = root / "migrations"
+            manifests = root / "manifests"
+            migrations.mkdir()
+            manifests.mkdir()
+            (migrations / "0001_database_bootstrap.sql").write_text(
+                "-- bootstrap\nBEGIN;\nSELECT 1;\nCOMMIT;\n", encoding="utf-8"
+            )
+            (manifests / "0001.json").write_text(json.dumps(manifest), encoding="utf-8")
+            found = discover(migrations, manifests)
+            self.assertEqual([item.version for item in found], [1])
+            self.assertEqual(found[0].name, "database_bootstrap")
+
+    def test_discover_rejects_missing_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            migrations = root / "migrations"
+            manifests = root / "manifests"
+            migrations.mkdir()
+            manifests.mkdir()
+            (migrations / "0001_first.sql").write_text("BEGIN; SELECT 1; COMMIT;")
+            with self.assertRaisesRegex(ValueError, "Missing versioned schema manifest"):
+                discover(migrations, manifests)
+
+    def test_discover_rejects_migration_gap(self):
+        manifest = load_manifest()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            migrations = root / "migrations"
+            manifests = root / "manifests"
+            migrations.mkdir()
+            manifests.mkdir()
+            (migrations / "0001_first.sql").write_text("BEGIN; SELECT 1; COMMIT;")
+            (migrations / "0003_third.sql").write_text("BEGIN; SELECT 3; COMMIT;")
+            (manifests / "0001.json").write_text(json.dumps(manifest), encoding="utf-8")
+            manifest["migration_version"] = 3
+            (manifests / "0003.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "contiguous"):
+                discover(migrations, manifests)
+
+    def test_unwraps_exact_outer_transaction(self):
+        source = "-- migration header\nBEGIN;\nSELECT 1;\nCOMMIT;\n"
+        self.assertEqual(unwrap_transaction(source), "\nSELECT 1;\n")
+
+    def test_rejects_nested_transaction_control(self):
+        source = "BEGIN;\nSELECT 1;\nBEGIN;\nSELECT 2;\nCOMMIT;\nCOMMIT;"
+        with self.assertRaisesRegex(ValueError, "Nested transaction control"):
+            unwrap_transaction(source)
+
+    def test_ledger_validation_requires_exact_migration_and_manifest_hashes(self):
+        migration = Migration(
+            1, "database_bootstrap", Path("0001_database_bootstrap.sql"),
+            "a" * 64, Path("0001.json"), "b" * 64,
+        )
+        row = (1, "database_bootstrap", "a" * 64, "b" * 64, "c" * 40, 100, "d" * 64)
+        self.assertEqual(validate_ledger_rows([row], [migration]), {1})
+        bad = (1, "database_bootstrap", "a" * 64, "f" * 64, "c" * 40, 100, "d" * 64)
+        with self.assertRaisesRegex(RuntimeError, "manifest checksum drift"):
+            validate_ledger_rows([bad], [migration])
+
+    def test_preflight_plan_is_bound_to_target_and_artifact(self):
+        migration = Migration(
+            1, "database_bootstrap", Path("0001_database_bootstrap.sql"),
+            "a" * 64, Path("0001.json"), "b" * 64,
+        )
+        pending_a, hash_a, bytes_a = _plan([migration], set(), 1, {"branch_id": "production"})
+        pending_b, hash_b, bytes_b = _plan([migration], set(), 1, {"branch_id": "other"})
+        self.assertEqual(len(pending_a), 1)
+        self.assertEqual(bytes_a, migration.artifact_bytes)
+        self.assertEqual(bytes_b, bytes_a)
+        self.assertNotEqual(hash_a, hash_b)
+
+
+if __name__ == "__main__":
+    unittest.main()
