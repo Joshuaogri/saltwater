@@ -7,7 +7,7 @@
 **Date:** 2026-11-22  
 **Owner:** BP-02  
 **Dependencies:** BP-01, BP-03, BP-04, BP-10–BP-12, BP-17, BP-20, BP-22, BP-35, BP-37, BP-38, BP-40, BP-43, BP-44  
-**Authority:** User-owned and approved canon. Foundational geography is resolved by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). The versioned gameplay geography, parcel/address identities, access-point candidates and bridge-connector assessments have been implemented, released and verified by the full BP-02 acceptance workflow. Production Neon seeding is tracked separately and is not represented as completed.
+**Authority:** User-owned and approved canon. Foundational geography is resolved by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). The versioned gameplay geography, parcel/address identities, access-point candidates and bridge-connector assessments have been implemented and accepted at 37/37. The approved SW-BP02-OPERATIONAL-GEOGRAPHY-V1 package was subsequently migrated and imported into the production Neon `neondb` database on 2026-12-19; production counts, relationships, migration checksums and idempotent replay all passed.
 
 ---
 
@@ -514,7 +514,7 @@ No additional district, neighbourhood, city, territory or external playable area
 **Test status:** accepted BP-02 workflow 45889071983 passed; browser smoke workflow 48881414295 passed for the documented interface/navigation checks.  
 **Verification status:** `VERIFIED` at the accepted BP-02 boundary. The browser smoke used a disposable mocked player session and is not evidence of a live production player session.
 
-Production Neon seeding/import is separate and remains unperformed. This source-level completion does not claim production database deployment.
+Production Neon seeding/import was completed separately on 2026-12-19 and verified against the production database. The source-level 37/37 acceptance remains distinct from the additional production migration/import verification.
 
 ## 15. Initial detailed map and routable network baseline — SW-GEO-V1
 
@@ -542,7 +542,7 @@ Historical baseline note: the initial structural validation reported 8 districts
 
 SW-GEO-V1 is the accepted planning-grade fictional gameplay geometry baseline and source of stable spatial IDs. It is not survey-grade. The earlier statement that it lacked parcels, addresses, gameplay access-point inventory and operational acceptance evidence is a superseded pre-release snapshot: the later accepted release records 420 stable parcel identities, 420 linked address identities, the generated building access-point inventory, five resolved address/frontage dispositions and four bridge-connector assessments. The accepted text-first scope does not require live traffic, calibrated ETAs, movement physics or a driving simulator. Unknown real-world engineering attributes are not implied.
 
-No Neon production schema or data was changed. The JSON dataset is committed source data only; production provisioning remains separately gated. Future geography corrections must create a new version and preserve historical references; do not silently overwrite IDs or historical geometries.
+Historical note: the JSON dataset was initially source-only. The separately approved production release on 2026-12-19 applied BP02-owned migrations 0001–0002 and imported SW-BP02-OPERATIONAL-GEOGRAPHY-V1 into production Neon; see the production release record below. Future geography corrections must create a new version and preserve historical references; do not silently overwrite IDs or historical geometries.
 
 
 
@@ -574,6 +574,6 @@ The user confirmed acceptance of BP-02 after the complete acceptance workflow pa
 
 The released gameplay geography includes the canonical fictional geography source, 420 stable parcel identities and 420 linked address identities, the generated building access-point inventory, the five resolved address/frontage dispositions and four bridge connector engineering assessments. The release and acceptance audit distinguish fictional gameplay approval from real-world engineering claims; the connector specifications are authored Saltwater game-world facts.
 
-The BP-02 source release and acceptance evidence are maintained on GitHub `main`. **No BP-02 geography dataset has been uploaded or seeded into production Neon.** Neon persistence/import is a separate integration task and must not be implied by this source-level completion status.
+The BP-02 source release and acceptance evidence are maintained on GitHub `main`. **The BP-02 geography dataset was uploaded and seeded into production Neon on 2026-12-19** under the approved release `SW-BP02-OPERATIONAL-GEOGRAPHY-V1`. Production verification confirmed expected table counts, BP02 migration ledger `[1,2]`, unchanged global migration ledger `[1,2,3,4]`, matching package checksum and zero-growth idempotent replay.
 
 This completion record supersedes earlier draft, pending, blocked and “not yet approved for operational seeding” status notes in this document. Those notes remain as historical evidence of earlier development stages only and must not be read as current implementation or verification status.
