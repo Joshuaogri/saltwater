@@ -51,6 +51,11 @@ class PostgreSQLNormalizerVectorTests(unittest.TestCase):
                     if case["expected"] is None:
                         try:
                             cursor.execute("SELECT sw_names.normalize_name(%s)", (case["input"],))
+                        except (UnicodeError, ValueError):
+                            # PostgreSQL UTF-8 text cannot represent NUL or lone surrogates;
+                            # the client encoding boundary must reject those before SQL.
+                            if case["category"] not in {"control-nul", "surrogate"}:
+                                raise
                         except Exception as error:
                             self.assertEqual(
                                 getattr(error, "sqlstate", None), "22023",
