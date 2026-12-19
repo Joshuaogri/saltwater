@@ -8,6 +8,10 @@ RESET ROLE;
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 
+SET LOCAL ROLE sw_core_owner;
+GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
+GRANT REFERENCES ON sw_core.simulation_event TO sw_people_owner;
+RESET ROLE;
 SET LOCAL ROLE sw_people_owner;
 CREATE TABLE sw_people.person (
   person_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
