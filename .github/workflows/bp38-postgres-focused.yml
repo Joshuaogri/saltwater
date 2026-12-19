@@ -44,6 +44,8 @@ jobs:
   bp38-postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp38_test
     services:
       postgres:
         image: postgres:18
