@@ -415,15 +415,17 @@ BEGIN
  END IF;
 END
 $fn$;
-UPDATE sw_names.entity_type_contract
-SET connected=true,disabled_reason=NULL,updated_at=clock_timestamp()
-WHERE entity_type='PERSON' AND owner_blueprint='BP03' AND owner_schema='sw_people'
-  AND owner_relation='person' AND identity_column='person_id' AND identity_kind='numeric';
-DO $check$
+DO $connect$
+DECLARE v_rows integer;
 BEGIN
- IF NOT FOUND THEN RAISE EXCEPTION 'SW-UNS PERSON owner contract does not match the BP03 canonical person table'; END IF;
+ UPDATE sw_names.entity_type_contract
+ SET connected=true,disabled_reason=NULL,updated_at=clock_timestamp()
+ WHERE entity_type='PERSON' AND owner_blueprint='BP03' AND owner_schema='sw_people'
+   AND owner_relation='person' AND identity_column='person_id' AND identity_kind='numeric';
+ GET DIAGNOSTICS v_rows=ROW_COUNT;
+ IF v_rows<>1 THEN RAISE EXCEPTION 'SW-UNS PERSON owner contract does not match the BP03 canonical person table'; END IF;
 END
-$check$;
+$connect$;
 RESET ROLE;
 
 SET LOCAL ROLE sw_core_owner;
