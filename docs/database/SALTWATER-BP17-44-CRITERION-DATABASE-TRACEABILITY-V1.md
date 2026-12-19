@@ -668,3 +668,70 @@ No BP29–BP32 tests were executed in this review. Candidate locators are not pa
 ### 5.2 Test status
 
 No BP33–BP36 tests were executed in this review. BP35 and BP36 have stronger persistence adapter evidence than the adjacent domains, but their production schema dependencies remain absent. BP33 persistence is partial by subdomain; BP34 persistence is unproven. Candidate locators are not pass evidence.
+
+
+## 6. BP37–BP40 assertion-locator and persistence review
+
+**Review scope:** inspected the scheduling, record-store, recovery and player-command runtime modules and their current tests. Static source inspection only; tests were not run.
+
+| Criterion | Candidate assertion locators in current tests |
+|---|---|
+| BP37-AT-01 | `test_clock_is_authoritative_and_schedule_waits_for_due_tick` |
+| BP37-AT-02 | `test_clock_is_authoritative_and_schedule_waits_for_due_tick`; player command start/pause/resume tests |
+| BP37-AT-03 | `test_paused_absent_recovering_safe_halt_and_stopped_freeze`; pause-after-claim and pause-after-handoff tests |
+| BP37-AT-04 | Calendar boundary and timezone correctness require further exact test locator review; not demonstrated by the inspected 14-test scheduling module |
+| BP37-AT-05 | `test_owner_handler_registration_rejects_silent_replacement`; `test_subject_handler_registration_rejects_duplicates_and_preserves_fallback` |
+| BP37-AT-06 | `test_repeating_schedule_advances_from_due_tick_not_host_time`; `test_recurring_schedule_expires_when_next_due_exceeds_expiry` |
+| BP37-AT-07 | `test_deterministic_due_priority_and_id_order`; event-engine causal child ordering test |
+| BP37-AT-08 | `test_owner_domain_handler_is_required_and_failure_is_retryable` |
+| BP37-AT-09 | Schedule due-time tests plus BP08/BP33 owner availability integration; full cross-domain deadline coverage needs review |
+| BP37-AT-10 | `test_concurrent_claims_never_return_the_same_schedule_twice`; `test_registration_idempotency_and_definition_conflict` |
+| BP37-AT-11 | Tick monotonicity/effective-time tests across BP19/BP20/BP26 and schedule history; dedicated global chronology mapping needs review |
+| BP37-AT-12 | `PostgresScheduleStore` exists in `runtime/scheduling.py`; tests cover scheduling semantics, but exact PostgreSQL persistence/restore evidence needs to be tied to schema and BP39 |
+| BP38-AT-01 | `test_create_record_and_typed_references`; typed owner/record type tests |
+| BP38-AT-02 | `test_rejects_untyped_refs_and_duplicate_refs`; invalid/missing reference tests |
+| BP38-AT-03 | `test_payload_size_and_schema_version_are_bounded`; schema-version contract |
+| BP38-AT-04 | Domain lifecycle tests and BP38 correction/monotonic tick tests; global owner-by-owner enforcement remains to be reconciled |
+| BP38-AT-05 | BP03 population concurrency/cap and BP04 business registry/import acceptance suites |
+| BP38-AT-06 | `test_history_and_reference_lookup`; provenance and exact source-version tests across owner modules |
+| BP38-AT-07 | `test_correction_appends_version_and_preserves_original`; correction replay/provenance tests |
+| BP38-AT-08 | BP36 PostgreSQL rollback-on-event-failure test; BP34 journal/commitment atomicity tests; broader owner transaction coverage required |
+| BP38-AT-09 | BP38 idempotent create/correction replay tests; BP35/BP36 exact replay and concurrency tests |
+| BP38-AT-10 | BP35 durable receipt and event-engine completion listener tests; outbox/domain state atomicity needs broader cross-domain review |
+| BP38-AT-11 | BP38 read projection and owner-specific source reader tests; projection rebuild test locator requires follow-up |
+| BP38-AT-12 | BP38 Postgres BP42 authorizer tests, field/source grants and deny-by-default tests |
+| BP38-AT-13 | Current operating rule, disabled legacy workflow checks and fresh database reconciliation; executable migration-gate evidence still required |
+| BP38-AT-14 | BP38 record store, BP39 recovery and domain integrity test suites; full cross-domain reconciliation evidence needs follow-up |
+| BP39-AT-01 | No approved RPO/RTO policy evidence identified in the inspected recovery runtime/tests |
+| BP39-AT-02 | `test_checkpoint_capture_uses_repeatable_read_and_explicit_source`; domain record manifest tests |
+| BP39-AT-03 | `test_checkpoint_source_requires_explicit_provenance`; checkpoint manifest validation tests |
+| BP39-AT-04 | Backup/restore assertion SQL exists; provider backup integrity and isolation evidence needs review |
+| BP39-AT-05 | Recovery decision and explicit authority tests in `test_recovery.py` |
+| BP39-AT-06 | `test_bp18_checkpoint_survives_physical_postgres_backup_and_restore` demonstrates an isolated restore scenario for BP18 only |
+| BP39-AT-07 | BP18/BP36 domain restore validator tests; full all-domain integrity coverage remains outstanding |
+| BP39-AT-08 | Event claim reconciliation/quarantine tests and BP35 event replay/idempotency tests |
+| BP39-AT-09 | BP18 and BP36 domain restore validators; full case/evidence/custody/finance/time/governance continuity remains to be evidenced |
+| BP39-AT-10 | No measured RTO/RPO comparison evidence identified |
+| BP39-AT-11 | Recovery decision/quarantine fail-closed tests; exact live rollback preservation test requires review |
+| BP39-AT-12 | `test_bp18_checkpoint_survives_physical_postgres_backup_and_restore`; BP39 acceptance SQL; scheduled restore-drill evidence not yet confirmed |
+| BP40-AT-01 | Player command grammar/help and workflow tests in `test_player_interface.py` |
+| BP40-AT-02 | BP42 player interface access-control tests and BP40 role-aware command tests |
+| BP40-AT-03 | `test_help_and_unknown_commands`; fail-honestly adapter/invalid command tests |
+| BP40-AT-04 | Stable ID and lookup command tests; cross-domain exact reference resolution needs further review |
+| BP40-AT-05 | `test_backend_exception_details_are_not_exposed_by_dispatch`; malformed command and safe error tests |
+| BP40-AT-06 | Consequential command confirmation and explicit reveal-gate tests; exact broad coverage needs review |
+| BP40-AT-07 | Search, inspect and case/incident command tests; source/status/uncertainty presentation requires criterion-level assertion review |
+| BP40-AT-08 | `test_read_only_queries_do_not_mutate_runtime_state_or_event_history`; start/pause/resume freeze tests |
+| BP40-AT-09 | Keyboard/long-record/pagination/low-bandwidth usability tests not located in the inspected player-interface module |
+| BP40-AT-10 | Hidden-truth firewall, error masking, BP42 grants and export/metadata tests; complete output-surface review remains open |
+
+### 6.1 Persistence/runtime dependencies
+
+- **BP37:** `runtime/scheduling.py` contains `PostgresScheduleStore` and calls `sw_runtime.create_schedule()`, `claim_due_schedule()`, `release_unstarted_schedule_claim()` and `finish_schedule()`. The runtime module expects database functions; the exact DDL/function source and full transaction semantics must be established in Architecture v2. These structures are absent from live production.
+- **BP38:** `PostgresRecordStore` writes `sw_core.canonical_record` and `sw_core.canonical_record_event`. Its adapter has substantial BP42 checks, typed references, append-only corrections and idempotency tests. This is a central shared dependency for the other domain adapters; its full schema and owner-boundary semantics must be specified, not treated as an arbitrary JSON bucket.
+- **BP39:** `PostgresRecoveryStore` delegates checkpoint capture/validation, domain manifests and event-claim recovery to `sw_runtime` database functions. A focused BP18 physical PostgreSQL backup/restore test exists; BP36 has domain restore validators. This is not yet proof of approved production RPO/RTO, provider backup retention, full-domain restore coverage or scheduled drills.
+- **BP40:** `PostgresPlayerContextResolver` reads `sw_player.identity_binding` and `sw_police.career_episode`. These structures are absent from live production. Player context and career identity must use typed links to BP03/BP06/BP07 and must not duplicate those owners.
+
+### 6.2 Test status
+
+No BP37–BP40 tests were executed in this review. These BPs have substantive PostgreSQL adapter/test evidence, but the live production database remains an empty application-schema baseline. Provider DDL, migration source, complete backup policy and full recovery proof remain outstanding.
