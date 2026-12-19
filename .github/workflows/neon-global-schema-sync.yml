@@ -1,117 +1,16 @@
-name: Saltwater global schema sync to production Neon
+name: DISABLED — legacy Saltwater global Neon schema sync
+
+# Disabled on 2026-12-19. The legacy migration directory is absent from main,
+# the live production database has no migration ledger, and the old workflow
+# could apply production SQL automatically on push. Do not re-enable until
+# Architecture v2 and the fresh single-ledger migration system are approved.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/migrations/**"
-      - "scripts/migrate.py"
-      - "scripts/audit_migration_baseline.py"
-      - ".github/workflows/neon-global-schema-sync.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: saltwater-neon-global-schema-sync
-  cancel-in-progress: false
-
 jobs:
-  apply-and-verify:
-    if: github.ref == 'refs/heads/main'
+  disabled:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install migration runner
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
-
-      - name: Refuse any Neon target other than Saltwater production
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import os
-          import psycopg
-
-          url = os.environ.get("DATABASE_URL", "")
-          if not url:
-              raise SystemExit("DATABASE_URL secret is missing.")
-          expected = ("neondb", "misty-breeze-20463094", "br-still-cloud-bdvaw8u4")
-          with psycopg.connect(url, autocommit=True) as conn:
-              actual = conn.execute("""
-                  SELECT current_database(),
-                         current_setting('neon.project_id', true),
-                         current_setting('neon.branch_id', true)
-              """).fetchone()
-          print(f"database={actual[0]}")
-          print(f"neon_project_id={actual[1]}")
-          print(f"neon_branch_id={actual[2]}")
-          if tuple(actual) != expected:
-              raise SystemExit(
-                  "Refusing migration: connection is not the exact Saltwater production database/branch."
-              )
-          PY
-
-      - name: Capture read-only production migration reconciliation report
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          python -m scripts.audit_migration_baseline > migration-baseline-audit.json
-          cat migration-baseline-audit.json
-
-      - name: Verify independent BP02 production migration ledger
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: python scripts/migrate_bp02.py --verify --expected-database neondb
-
-      - name: Preserve read-only reconciliation report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: saltwater-production-migration-reconciliation
-          path: migration-baseline-audit.json
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Apply all verified pending global migrations in order
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python scripts/migrate.py --apply
-
-      - name: Verify every global migration checksum and live schema fingerprint
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: python scripts/migrate.py
-
-      - name: Report the resulting production migration ledger
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import os
-          import psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
-              rows = conn.execute("""
-                  SELECT version, migration_name, rtrim(checksum_sha256),
-                         COALESCE(rtrim(schema_fingerprint_sha256), 'NULL')
-                  FROM sw_ops.schema_migration ORDER BY version
-              """).fetchall()
-              for row in rows:
-                  print("|".join(map(str, row)))
-          PY
+      - run: echo "Disabled pending approved fresh-start database architecture."
