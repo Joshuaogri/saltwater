@@ -1,0 +1,2873 @@
+{
+  "captured_at": "2026-12-19",
+  "target": {
+    "project_id": "misty-breeze-20463094",
+    "branch_id": "br-small-frog-bdu9xqr9",
+    "database": "neondb"
+  },
+  "method": "Read-only PostgreSQL system-catalog queries against production. No application data, credentials, or secrets intentionally selected.",
+  "sections": {
+    "relation_owners_acls": [
+      {
+        "schema_name": "sw_auth",
+        "object_name": "audit",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "audit_audit_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "audit_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "auth_audit_time_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "oauth_authorization_code",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "oauth_authorization_code_expiry_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "oauth_authorization_code_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "permission_grant",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "permission_grant_grant_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "permission_grant_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "permission_match_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "policy_one_active_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "policy_version",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "policy_version_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_issuer_subject_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_role",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_role_active_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_role_assignment_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_role_one_active_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_role_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "principal_status_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "session",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "session_credential_digest_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "session_expiry_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "session_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_auth",
+        "object_name": "session_principal_status_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "blueprint_owner_registry",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "blueprint_owner_registry_owner_namespace_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "blueprint_owner_registry_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_current",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_event_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_event_outbox_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_event_record_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_integrity",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_outbox",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_owner_type_tick_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_references_gin_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_supersedes_record_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "canonical_record_type_version_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_person_ref",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_person_ref_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_spatial_ref",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_spatial_ref_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_type",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_type_event_code_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_type_event_type_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "event_type_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "record_reference_namespace_contract",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "record_reference_namespace_contract_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "record_schema_contract",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,sw_game_command=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "record_schema_contract_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_event_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_idempotency_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_subject_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_tick_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "simulation_event_time_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "world_config",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_core",
+        "object_name": "world_config_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_access_point",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_access_point_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_address",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_address_parcel_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_address_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_bridge_connector",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_bridge_connector_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_district",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_district_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_feature",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_feature_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_neighbourhood",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_neighbourhood_district_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_neighbourhood_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_node",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_node_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_parcel",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_parcel_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_release",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_release_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_road",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_road_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_node",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_node_node_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_node_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_segment",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_segment_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_route_segment_segment_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_schema_migration",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_schema_migration_migration_name_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_schema_migration_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_segment",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_website_reader=r/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_segment_from_node_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_segment_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_segment_road_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "bp02_segment_to_node_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "entity",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "entity_entity_code_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "entity_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "entity_spatial_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "geo_one_playable_city_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "geo_one_sovereign_root_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "source_archive",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "source_archive_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "version",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_geo",
+        "object_name": "version_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_event_authority_grant_event_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_event_authority_grant_id_effective_tick_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_event_history_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "authority_grant_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "governance_decision",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "governance_decision_authority_lookup_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "governance_decision_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_governance",
+        "object_name": "governance_decision_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_batch_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_candidate",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_candidate_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_candidate_trgm_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_manifest_sha256_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "generation_batch_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_event_name_event_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_event_reservation_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation_normalized_key_namespace_slot_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation_owner_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation_reservation_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "name_reservation_trgm_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_names",
+        "object_name": "registry",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "schema_migration",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "schema_migration_migration_name_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "schema_migration_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "storage_operation",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "storage_operation_created_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "storage_operation_operation_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_ops",
+        "object_name": "storage_operation_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_event_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_event_movement_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_event_source_ref_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_person_time_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_movement_summary",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_one_current_residence",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_one_current_residence_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_person_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_relevance_promotion",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_relevance_promotion_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_relevance_promotion_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_address_history",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_history",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_history_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_last_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_residence_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_residence_source_ref_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_current",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_one_successor_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_person_validity_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_routine_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_routine_source_ref_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_history",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_history_person_tick_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_history_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_state",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_state_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_simulation_summary",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "person_source_ref_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_counter",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_counter_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_history",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_history_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_qualification_history",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_qualification_history_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_state",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_state_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "population_summary",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "profile_history",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "profile_history_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "residence",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_people",
+        "object_name": "residence_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_binding_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_person_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_player_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_principal_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "identity_binding_principal_id_player_id_person_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "player_profile_single_human_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "profile",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_player",
+        "object_name": "profile_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_access_point_mapping_resolution",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_access_point_mapping_resolution_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_access_point_mapping_review",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_access_point_mapping_review_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_release_gameworld_approv_geography_release_id_approval_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_release_gameworld_approval",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "bp10_release_gameworld_approval_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_episode",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_episode_personnel_id_episode_no_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_episode_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_episode_player_id_episode_no_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_episode_start_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "career_one_active_player_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "lifecycle_event",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "lifecycle_event_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "patrol_access_node_connector",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "patrol_access_node_connector_created_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "patrol_access_node_connector_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "patrol_access_node_connector_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "patrol_access_node_one_approved_current",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "personnel",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "personnel_appointment_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "personnel_person_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "personnel_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "personnel_service_number_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "player_career_status",
+        "relkind": "v",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_intake",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_intake_outcome_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_intake_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_intake_request_event_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_intake_request_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_supervisor_authorisation",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "recruit_supervisor_authorisation_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_police",
+        "object_name": "service_number_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "bp02_identity_map",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "bp02_identity_map_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "bp02_identity_map_spatial_id_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "bp02_identity_map_spatial_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_attempt",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_attempt_attempt_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_attempt_event_id_attempt_no_attempt_status_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_attempt_event_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_attempt_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_claim_token_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_due_order_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_prerequisite",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_prerequisite_parent_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "event_work_prerequisite_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_claim_token_uq",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_due_order_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_idempotency_key_key",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_owner_subject_idx",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "schedule_schedule_id_seq",
+        "relkind": "S",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=rwU/neondb_owner,saltwater_runtime_app=rU/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "state",
+        "relkind": "r",
+        "owner": "neondb_owner",
+        "acl": "{neondb_owner=arwdDxtm/neondb_owner,sw_game_readonly=r/neondb_owner,saltwater_runtime_app=arwd/neondb_owner,saltwater_bp03_preflight=r/neondb_owner,saltwater_bp03_import=r/neondb_owner}"
+      },
+      {
+        "schema_name": "sw_runtime",
+        "object_name": "state_pkey",
+        "relkind": "i",
+        "owner": "neondb_owner",
+        "acl": null
+      }
+    ],
+    "view_dependencies": [
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_current",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_integrity",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "record_reference_namespace_contract",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "record_schema_contract",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "record_schema_contract",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_integrity",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "record_schema_contract",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_core",
+        "dependent_object": "canonical_record_outbox",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_core",
+        "referenced_object": "canonical_record_outbox",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "name_reservation",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_names",
+        "dependent_object": "registry",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_names",
+        "referenced_object": "registry",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_movement_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_movement_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_movement_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_movement_event",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_movement_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_movement_summary",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_routine_current",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_runtime",
+        "referenced_object": "state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_routine_current",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_runtime",
+        "referenced_object": "state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_relevance_promotion",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_relevance_promotion",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_relevance_promotion",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_relevance_promotion",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_simulation_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_simulation_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "person_simulation_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "person_simulation_summary",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "population_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "population_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "population_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "population_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "population_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "population_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "population_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "population_state",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_people",
+        "dependent_object": "population_summary",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_people",
+        "referenced_object": "population_summary",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "career_episode",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "personnel",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "player_career_status",
+        "referenced_kind": "v",
+        "deptype": "i"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "recruit_intake",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "recruit_intake",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "recruit_intake",
+        "referenced_kind": "r",
+        "deptype": "n"
+      },
+      {
+        "dependent_schema": "sw_police",
+        "dependent_object": "player_career_status",
+        "dependent_kind": "v",
+        "referenced_schema": "sw_police",
+        "referenced_object": "recruit_intake",
+        "referenced_kind": "r",
+        "deptype": "n"
+      }
+    ]
+  }
+}
