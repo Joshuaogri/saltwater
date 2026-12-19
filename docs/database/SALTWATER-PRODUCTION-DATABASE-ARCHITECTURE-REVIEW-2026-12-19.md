@@ -417,3 +417,19 @@ A direct comparison of the 15-schema map in Architecture V1 against the 27-modul
 The evidence-backed comparison and required resolutions are recorded in `docs/database/SALTWATER-SCHEMA-NAMESPACE-RECONCILIATION-V1.md`. Conclusion: **Architecture V1 must not be translated directly into DDL.** Preserve current runtime contracts by default; only rename/move an object when a concrete acceptance/ownership reason and an explicit compatibility plan justify it. There must be exactly one canonical record store, one event engine, one schedule/clock authority, one security authority and one naming service.
 
 This is a design finding, not a production defect: live Neon has no application schemas/tables, so no live objects were renamed or migrated. Architecture v2 remains not approved.
+
+
+## 17. Priority PostgreSQL contract details extracted
+
+The following priority object contracts have now been extracted from runtime SQL statements and documented in `docs/database/SALTWATER-RUNTIME-POSTGRESQL-CONTRACT-DETAILS-V1.md`:
+
+- BP38 canonical record envelope and append-only event columns in `sw_core`.
+- BP35 event-work submission/claim/finish function arguments and event row shape in `sw_runtime`.
+- BP37 schedule create/claim/release/finish function arguments and schedule row shape.
+- BP39 checkpoint/domain-manifest and event-claim recovery function contracts.
+- BP42 principal, policy-version, session and security-audit persistence columns in `sw_auth`.
+- BP15 case record/event fields and atomic case lifecycle writer functions in `sw_police`.
+- BP16 investigation snapshot/activity writer contracts and BP02 location resolution.
+- BP36 relationship/household/membership insert/version/event columns in `sw_social`.
+
+This is a source-derived contract inventory, not DDL. Exact PostgreSQL types, return signatures, constraints, foreign keys, grants, indexes and function bodies still require full reconciliation with acceptance SQL and owner specifications. The priority contract document does not claim these objects exist in production.
