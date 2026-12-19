@@ -1182,6 +1182,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 self.selected_case_id = "CASE-001"
                 self.execute = Mock(return_value=CommandResult(True, "Hidden truth"))
                 self.session_bound = None
+                self.bound_sessions = []
                 self.authorizer = None
 
             def bind_bp42_authorizer(self, authorize):
@@ -1193,6 +1194,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
 
             def bind_bp42_reveal_session(self, value):
                 self.session_bound = value
+                self.bound_sessions.append(value)
                 return "session-token"
 
             def reset_bp42_reveal_session(self, token):
@@ -1216,9 +1218,29 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             expected_principal_id=principal_id,
             expected_principal_kind=PrincipalKind.PLAYER,
         )
+        self.assertEqual(commands.bound_sessions, [session_id])
         self.assertIsNone(commands.session_bound)
         self.assertIsNone(commands.authorizer)
         commands.execute.assert_called_once_with("bingo")
+
+    def test_gateway_bingo_requires_verified_session_id_before_dispatch(self):
+        principal_id = uuid4()
+        commands = Mock()
+        commands.profile = PlayerProfile(str(uuid4()), "Player")
+        commands.selected_case_id = "CASE-001"
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(
+            allowed=True, principal_id=principal_id, session_id=None
+        )
+        application = PostgresPlayerApplication(
+            kernel=object(), recruitment=object(), sessions=object(), activation=object(), commands=commands
+        )
+        gateway = bind_authorized_player_commands(application, authorization, principal_id)
+        result = gateway.execute("opaque-token", "bingo")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Access denied.")
+        authorization.decide.assert_called_once()
+        commands.execute.assert_not_called()
 
     def test_gateway_clears_old_case_selection_before_a_new_case_read(self):
         principal_id = uuid4()
