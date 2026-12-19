@@ -20,6 +20,9 @@ $guard$;
 SET LOCAL ROLE sw_migration_executor;
 CREATE ROLE sw_names_owner
   NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+-- PostgreSQL grants the CREATEROLE creator an implicit admin membership.
+-- Replace it with the exact non-admin, SET-only membership in the manifest.
+REVOKE sw_names_owner FROM sw_migration_executor;
 GRANT sw_names_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
 RESET ROLE;
 
@@ -317,7 +320,7 @@ REVOKE ALL ON SCHEMA sw_names FROM PUBLIC;
 GRANT USAGE ON SCHEMA sw_names TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 REVOKE ALL ON ALL TABLES IN SCHEMA sw_names FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA sw_names FROM PUBLIC;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_names FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION sw_names.normalize_name(text) FROM PUBLIC;
 
 GRANT SELECT ON
   sw_names.entity_type_contract,
