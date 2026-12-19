@@ -65,7 +65,7 @@ def normalize_name(value: str, *, road_suffixes: Mapping[str, str] | None = None
 @lru_cache(maxsize=50000)
 def _pg_trigrams(normalized_value: str) -> frozenset[str]:
     result: set[str] = set()
-    for word in re.findall(r"\w+", normalized_value.casefold(), flags=re.UNICODE):
+    for word in re.findall(r"[^\W_]+", normalized_value.casefold(), flags=re.UNICODE):
         padded = f"  {word} "
         result.update(padded[index:index + 3] for index in range(len(padded) - 2))
     return frozenset(result)
