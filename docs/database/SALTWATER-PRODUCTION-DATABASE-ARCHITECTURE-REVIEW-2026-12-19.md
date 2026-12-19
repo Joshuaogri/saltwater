@@ -433,3 +433,18 @@ The following priority object contracts have now been extracted from runtime SQL
 - BP36 relationship/household/membership insert/version/event columns in `sw_social`.
 
 This is a source-derived contract inventory, not DDL. Exact PostgreSQL types, return signatures, constraints, foreign keys, grants, indexes and function bodies still require full reconciliation with acceptance SQL and owner specifications. The priority contract document does not claim these objects exist in production.
+
+
+## 18. BP12–BP15 acceptance normalisation and runtime inventory correction
+
+The original BP12–BP15 sources have now been normalised in `docs/database/SALTWATER-BP12-15-ACCEPTANCE-DATABASE-TRACEABILITY-V1.md` without fabricating a unified criterion denominator:
+- BP12 has six completion outcomes and focused integration acceptance, but no separately numbered formal criterion list.
+- BP13 has ten criterion-to-test outcome rows.
+- BP14 is suite/catalogue based; the 1,600/1,960 archetype counts are data sizes, not criteria.
+- BP15 is narrative and focused-test based; no separately numbered formal criterion list.
+
+The selected BP12 tests inspected include 73 functions across seven files; two additional BP12 test files remain uncounted. BP13 has 14 functions in the two primary inspected files, BP14 has 41 across its expansion/base/realism files, and BP15 has 33 across its case domain/player command/PostgreSQL port files. These are selected-file inventories, not total blueprint acceptance denominators.
+
+The BP12 runtime follow-up found `sw_incident`, which was omitted from the original filename-selected runtime scan. Known runtime namespace count is now **14**, not 13. The dependency inventory, namespace reconciliation and BP06–BP16 source inventory have been updated. The full runtime tree SQL scan remains open; 14 is not claimed as the final count.
+
+No production Neon operation or migration was performed.
