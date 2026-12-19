@@ -272,3 +272,70 @@ The consolidated SQL file explicitly describes itself as schema-object acceptanc
 
 The current tree does not contain the historical `db/proposals/` SQL sources referenced by older BP09/BP15/BP11 traceability records. Do not restore those as migrations. Recover exact function signatures, table columns, constraints, grants and transaction semantics from current runtime adapters and approved source specifications; where absent, author fresh DDL in the new Architecture v2 sequence after design approval.
 
+
+
+### 10.5 Exact officer-facing resource reader SQL contract
+
+Source: `runtime/bp09_resource_service.py` (current `main`).
+
+**Readiness query**
+
+```sql
+SELECT unit_id, resources_ready, requirement_count, satisfied_requirements
+FROM sw_police.unit_resource_readiness
+WHERE unit_id = $1;
+```
+
+Required result contract:
+- `unit_id`: canonical BP08 unit reference.
+- `resources_ready`: boolean readiness projection owned by BP09.
+- `requirement_count`: integer count of applicable resource requirements.
+- `satisfied_requirements`: integer count currently satisfied.
+
+**Inventory query**
+
+```sql
+SELECT req.resource_model_id, model.model_name, req.minimum_quantity,
+       count(asset.asset_id) FILTER (
+         WHERE allocation.status='active'
+           AND allocation.effective_to_tick IS NULL
+           AND asset.lifecycle_state='allocated'
+       )::integer AS allocated_quantity,
+       count(asset.asset_id) FILTER (
+         WHERE allocation.status='active'
+           AND allocation.effective_to_tick IS NULL
+           AND asset.lifecycle_state='allocated'
+           AND asset.serviceability_state='serviceable'
+       )::integer AS serviceable_quantity
+FROM sw_police.unit_resource_requirement req
+JOIN sw_police.resource_model model USING(resource_model_id)
+LEFT JOIN sw_police.resource_allocation allocation
+  ON allocation.unit_id=req.unit_id
+ AND allocation.status='active'
+ AND allocation.effective_to_tick IS NULL
+LEFT JOIN sw_police.resource_asset asset
+  ON asset.asset_id=allocation.asset_id
+ AND asset.resource_model_id=req.resource_model_id
+WHERE req.unit_id=$1
+GROUP BY req.resource_model_id, model.model_name, req.minimum_quantity
+ORDER BY model.model_name, req.resource_model_id;
+```
+
+Exact columns required by the current adapter:
+- `unit_resource_requirement`: `unit_id, resource_model_id, minimum_quantity`.
+- `resource_model`: `resource_model_id, model_name`.
+- `resource_allocation`: `unit_id, status, effective_to_tick, asset_id`.
+- `resource_asset`: `asset_id, resource_model_id, lifecycle_state, serviceability_state`.
+
+The reader returns counts only; it does not return asset serials, custodian identities, asset locations or detailed security/inspection history. Those fields must not be added to this interface by assumption.
+
+**Authorization/redaction boundary**
+- Validate unit ID before authorization or database access.
+- Authorize action `bp09.resources.unit.read` against resource `police-resources:unit:<unit_id>`, purpose `police_workflow`, expected principal kind OFFICER and the service's bound principal UUID.
+- Every returned field is independently redacted under `bp09.resources.read_field`.
+- Default-deny and player-principal rejection happen before SQL execution.
+- Unknown unit readiness returns not-found; database failures are converted to a generic service-unavailable error.
+- The service is read-only; allocation, reservation, movement and all lifecycle changes must use BP09's controlled database writers.
+
+The exact PostgreSQL types, FK targets, uniqueness/exclusion constraints, RLS/grants, view-vs-table implementation and transaction isolation remain DDL design decisions. This source contract does not establish that the queried objects currently exist in production Neon.
+
