@@ -692,3 +692,98 @@ These are proposed fresh-schema acceptance requirements, not executed results. T
 - Implement all proposed BP06, BP04 and BP08 acceptance cases against the fresh schema in disposable PostgreSQL.
 
 **Disposition:** BP08 membership semantics and existing protected roster-reader boundary are source-evidenced. A narrow BP09-suitable BP08 membership predicate is now specified logically but is not implemented or verified. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import or deployment was performed.
+
+## 15. BP05 command authority and BP30/BP42 actor execution contract (2026-12-19)
+
+This section tightens §9 using the active BP05, BP30 and BP42 specifications and current runtime source. It does not activate grants, create a new actor subsystem, or establish a physical BP05 command-role reader.
+
+### 15.1 The three authorities are not interchangeable
+
+| Owner | What it proves for a BP09 writer | What it does not prove |
+|---|---|---|
+| BP05 | Institutional command structure, target command post, reporting/supervisory relationship, substantive or acting appointment scope, and structural limits of a command role. | BP30 governance decision, BP42 authenticated identity, current unit membership, qualification, or asset custody. |
+| BP30 | Specific governance decision/authority grant for a named action and exact scope at the trusted BP37 tick; independent execution where required. | Authentication of executor, general permission to access BP09, person identity, or proof operational work was completed. |
+| BP42 | Verified principal/session and action + resource + purpose permission, including explicit-deny precedence, policy version and audit. | Police command appointment, BP30 approval, BP08 membership, qualification, or domain-state validity. |
+| BP08 | Current personnel-to-unit membership/attachment and owner-defined command/deployment projections at the trusted tick. | BP05 institutional appointment, BP30 decision, BP42 session, or BP09 asset custody. |
+
+A BP09 mutation requiring all relevant controls must pass each independently. Senior rank, command title, roster slot, membership row, player UI command or caller-supplied authority reference cannot replace another owner's proof.
+
+### 15.2 BP05 command-role consumption
+
+BP05 is the authority-model owner, while BP06 owns the person's substantive personnel/career record, BP08 owns unit membership/assignment and BP30 owns governance decision/delegation records. BP05 requires acting command appointments to retain substantive post and rank, identify target post, authorising superior, BP30 authority reference, start/end ticks, scope, delegated powers, limits, handover and source. Acting authority expires at its expected tick; early termination and renewal are separately recorded. An acting appointment does not silently promote the person or confer unrelated powers, clearance or qualification.
+
+For BP09, a command-only operation must resolve: (a) canonical BP05 command post and target scope; (b) active substantive or acting appointment at the trusted tick; (c) appointment's explicit resource-related delegated authority; (d) BP08 relationship to the affected unit where relevant; and (e) separate BP42 and BP30 checks. A unit commander is not automatically a procurement approver, asset write-off approver, stocktake reconciler or independent reviewer. Those powers require an explicit applicable delegation/decision.
+
+The current tree demonstrates BP05 command succession and handover runtime, and BP30 authority gates for other domains. It does not expose a complete reusable BP05 reader that returns appointment/delegation facts to BP09 inside a transaction. No physical function name, row shape or lock contract is inferred. This remains a fresh-schema owner-interface blocker.
+
+### 15.3 BP30 decision requirements: routine records versus controlled transitions
+
+The BP30 compact gameplay specification says a decision is recorded with type, scope, authority reference, status and effective in-game tick; refused, deferred, suspended and revoked decisions are inactive. An approval is not proof of task completion. The durable decision_authorises and decision_execution_authorises contracts exist in proposal/test sources and the PostgresBP30AuthorityResolver, but the BP30 compact runtime itself is in-memory and its specification explicitly says no database persistence in that baseline. Neither contract is universally wired to all resource operations.
+
+Apply this boundary to BP09:
+- No separate BP30 approval merely to record a factual observation unless an existing BP09 requirement explicitly says otherwise. Examples include defect/inspection observations, receipt discrepancy facts, stocktake counts, vehicle-operation facts and external-loan condition assessments. BP42 still authorizes the actor and the relevant BP09 writer validates domain state.
+- BP30 decision required for controlled outcomes where BP09 policy requires approval: asset issue/transfer/diversion, reservation approval/release/fulfilment, work-order authorization/acceptance/cancellation, stock receipt acceptance, stock-request decision/substitute approval/issue where controlled, stock variance reconciliation, recall application/closure, model-policy publication, privileged entitlement changes, facility-use decisions, external-loan opening/return/escalation, and write-off/disposal/sanitisation.
+- No blanket independent-execution rule. Use decision_execution_authorises only where governing BP09/BP30 policy requires separation of proposer, approver and executor. Routine NPC handling, factual recording and ordinary owner-controlled work must not be blocked by an extra approval step. Where independent execution applies, all three references must differ and the grant must match exact action, scope and tick.
+- The proposed action names in §9.4 remain candidate identifiers. BP30 must approve the final action/scope vocabulary and each writer's required/not-required classification before DDL. A missing required decision, mismatched action/scope/holder, ineffective or revoked decision, or unavailable BP30 resolver denies the controlled transition.
+
+### 15.4 BP42 actor binding: supported evidence and unresolved integration
+
+The current source exposes two different BP42 layers which must not be conflated:
+1. runtime/security.py plus runtime/postgres_security.py implement credential/session-backed authorization. PrincipalKind distinguishes at least player, officer, service and system. VerifiedSession binds principal ID/kind/status, session status and security-time validity, active person, roles, policy version and correlation ID. The officer verifier requires the active person to match the canonical person linked to the principal. AuthorizationService is default-deny, checks exact action/resource/purpose and expected-principal constraints, applies explicit-deny precedence, and writes an audit decision; provider/audit failure denies.
+2. runtime/bp42_game_access.py implements a separate compact in-game GameActor policy with only PLAYER and NPC_DIRECTOR kinds. Its npc-director:main identity and in-process policy are not a durable SERVICE principal/session and are not an officer credential. Its durable audit adapter records Director decisions under a dedicated audit principal, but this does not turn the Director into an officer.
+
+Consequently, the proposed actor paths are:
+- Player acting as an officer: verify officer session, active canonical person and persona binding; then independently verify BP06 service, BP08 membership/appointment as required, BP05 delegated command scope where relevant, BP42 action/resource/purpose, BP30 decision where required, and BP37 runtime state.
+- NPC officer action: preserve the NPC officer as the domain actor. A trusted NPC Director/service invocation may orchestrate the action only through an explicit, narrow delegation/owner-approved service path. Do not mint or invent a player/officer credential for the NPC, and do not substitute the Director service principal as asset custodian or accountable officer.
+- NPC Director orchestration: may select and schedule NPC work under its existing Director remit; it cannot self-grant BP05 command powers, BP30 approval, BP42 officer permissions or BP09 custody. Its invoking service identity and the NPC officer/domain actor must both be attributable.
+- System-owned deterministic event: use a separately identified SYSTEM/SERVICE principal and a named owner-approved action/purpose, only for an existing deterministic handler. System status is not blanket authority and must not be used for ordinary officer decisions.
+- External borrower/supplier: is a counterparty reference in the BP09 loan/receipt record, not an authenticated police principal and not a police unit member by default. A police issuer/receiver remains the accountable internal actor and must pass applicable checks.
+- Administrator, operator, developer and test identities: technical access never confers in-game authority. Test principals are restricted to disposable PostgreSQL.
+
+The current BP09 officer-facing reader is evidence only for the officer credential path on reads. There is no source-evidenced, reusable writer adapter that safely carries both NPC Director service identity and NPC officer as separate identities. The service-delegation and actor-attribution interface must be specified before implementation.
+
+### 15.5 Transaction decision sequence and non-substitution rules
+
+A future BP09 writer must use one trusted execution context and follow this logical sequence (the exact physical lock order remains open):
+1. Resolve trusted invocation identity; verify session or service delegation. Never accept principal, actor kind, officer ID, rank, command role or authority holder from untrusted payload fields.
+2. Resolve canonical BP37 current tick and runtime lifecycle state. Reject ordinary mutations while paused, stopped, recovering, safe-halted or player-absent.
+3. Resolve BP06 personnel/service and BP08 membership/attachment when required; resolve BP05 command appointment/delegation only for operations whose policy requires command authority.
+4. Evaluate BP42 permission for the exact proposed writer action, canonical resource, purpose and current policy version; preserve deny precedence and attributable audit.
+5. Evaluate BP30 decision for the exact controlled action/scope/tick; use independent-execution contract only where required.
+6. Revalidate owner versions and BP09's own pre-state within the transaction; commit domain state, event, idempotency result and required audit atomically or roll everything back.
+
+BP42 permission is necessary but not sufficient. BP30 approval is necessary only for controlled outcomes identified by policy, but never sufficient by itself. BP05 command appointment is necessary only where the action depends on command authority, but never substitutes for BP08 membership. BP08 membership never proves custody. The NPC Director is an orchestrator, not an omnipotent principal. The BP37 tick is not a caller-selected value or a security-session timestamp.
+
+### 15.6 Proposed acceptance cases (not executed)
+
+| ID | Required scenario | Expected result |
+|---|---|---|
+| A-01 | Valid officer session, matching person, active service, exact BP42 grant, and otherwise valid ordinary factual BP09 observation | Permit without inventing a BP30 approval requirement |
+| A-02 | Explicit BP42 deny matches an otherwise valid allow | Deny; no BP09 mutation |
+| A-03 | Officer has rank but no active BP05 appointment/delegation for a command-restricted action | Deny |
+| A-04 | Acting commander appointment is effective but its end tick has passed | Deny |
+| A-05 | Acting command appointment exists but does not delegate the requested resource power | Deny |
+| A-06 | BP30 decision is approved but BP42 permission is absent or denied | Deny |
+| A-07 | BP42 permission exists but required BP30 decision is absent, wrong-scope, ineffective, suspended or revoked | Deny |
+| A-08 | Factual observation submitted without BP30 approval where BP09 policy marks BP30 not required | Permit only if BP42 and domain checks pass |
+| A-09 | Independent execution is required and executor equals proposer or approver | Deny |
+| A-10 | NPC Director attempts to execute as an officer without service delegation and distinct NPC actor attribution | Deny |
+| A-11 | Properly delegated NPC officer action retains NPC officer as domain actor and Director as invoking service | Permit only after all owner and policy checks pass |
+| A-12 | System worker attempts ordinary officer-only issue/return using SYSTEM identity | Deny |
+| A-13 | External borrower has no police membership but valid controlled external-loan transaction is performed by authorised police custodian | Permit only through external-loan policy path |
+| A-14 | Test principal attempts same action against production/runtime scope | Deny |
+| A-15 | BP05/BP08/BP30/BP42 owner service unavailable or version changes before commit | Fail closed; no partial mutation |
+| A-16 | BP30 approval reference supplied as caller text but no matching durable decision exists | Deny |
+| A-17 | BP37 paused/player-absent state while BP42 session remains security-valid | Deny world mutation; do not advance tick |
+
+These cases supplement §9.6 and §14.6. They are fresh-design acceptance requirements and have not been run. They do not create new gameplay features or extra NPC approval steps.
+
+### 15.7 Remaining blockers
+
+- BP05 must expose the narrow, versioned command appointment/delegation reader required by resource operations; no physical signature or row shape is established.
+- BP30 must freeze per-writer decision requirements and action/scope vocabulary, including where independent execution is required; current compact governance runtime is not durable and its database resolver is not universal.
+- BP42 must provide a trusted service-delegation adapter that retains separate invoking-service and NPC domain-actor identities; current game-actor and durable session layers are distinct.
+- BP44 must approve exact BP42 action IDs, purpose values and resource URI grammar before policy configuration.
+- BP09 must implement cross-owner version/locking contract and run A-01–A-17 plus prior proposed cases in disposable PostgreSQL.
+
+**Disposition:** BP05/BP30/BP42 ownership and current source boundaries are now reconciled to a logical BP09 execution contract. Required owner adapters, policy catalogue and acceptance remain unimplemented. BP09 remains **not migration-ready**. No DDL, migration, test run, production write, import, workflow run or deployment was performed.
