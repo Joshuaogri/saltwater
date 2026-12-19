@@ -1,17 +1,7 @@
 name: Saltwater fresh database bootstrap — disposable PostgreSQL 18
 
-# Temporary one-shot push trigger for the disposable acceptance run; remove after it completes.
+# Manual-only: avoid repeated CI runs while the fresh baseline is under active design.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/migrations/**"
-      - "db/schema-manifests/**"
-      - "scripts/fresh_migrate.py"
-      - "scripts/fresh_schema_fingerprint.py"
-      - "scripts/neon_target_guard.py"
-      - "tests/database/test_fresh_*.py"
-      - "tests/database/test_neon_target_guard.py"
   workflow_dispatch:
 
 permissions:
