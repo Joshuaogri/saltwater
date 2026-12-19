@@ -308,3 +308,20 @@ A targeted source review traced the observed `saltwater_runtime_app` permissions
 **Classification:** the source of the live broad grants remains unlocated. The repository's explicit movement API permission migration supports a narrow function-mediated writer model, which is inconsistent with direct DML grants observed on several mutable BP03 state tables. The runtime connection credential's actual Neon branch target and the role's external provisioning history also remain unverified. Keep this as a **production cutover blocker**; do not revoke grants or alter production roles without an approved, source-backed least-privilege plan.
 
 No secrets were read or displayed. No production database writes, schema changes, grant changes, migration-ledger changes, workflows, or deployments were performed during this trace.
+
+
+### Runtime connection and BP03 write-path follow-through
+
+A focused review of the checked-in runtime entry points and BP03 writer migrations adds the following evidence:
+
+- `api/server.py` creates its PostgreSQL connection exclusively through `psycopg.connect(os.environ["SALTWATER_RUNTIME_DATABASE_URL"])`. Its diagnostic helper exposes only hostname and database path; the credential value was not read or displayed.
+- The player command path resolves the authenticated session and player context, then dispatches through `PostgresPlayerCommandRuntime` and the authorized command gateway. That gateway is not a direct BP03 table writer in the inspected path.
+- The server's explicit SQL writes inspected in this pass concern OAuth/session/authentication, authorization audit, recruitment/personnel-file record storage and BP10 approval. No direct INSERT/UPDATE/DELETE against the BP03 population, simulation-state, routine or movement tables was found in `api/server.py` or the inspected player command/authentication adapters.
+- The later BP03 writer migrations 0120–0124 consistently revoke public/game-role function access before granting the relevant SECURITY DEFINER writer functions to `sw_game_command`. Migration 0122 specifically grants the simulation-tier, persistent-promotion, routine and movement writers to `sw_game_command`; it does not grant direct table DML to `saltwater_runtime_app`.
+- Migration 0116 independently specifies the runtime app's narrow movement permission: SELECT on the movement ledger and EXECUTE on the movement recorder, with direct movement-table DML revoked.
+
+This strengthens the evidence that the repository's intended BP03 mutation boundary is function-mediated through `sw_game_command`, not broad direct DML by `saltwater_runtime_app`. It still does **not** identify who granted the live direct DML privileges, prove which code/runtime process actually uses the connection credential, or establish the connection credential's Neon branch target. Other runtime modules and external provisioning remain outside this focused trace.
+
+**Disposition:** retain the live ACL mismatch as a cutover blocker. The next required proof is a read-only verification of the active runtime credential's target branch/role without exposing the secret, plus a complete deployment/provisioning inventory for the role. No ACL changes or production writes are authorized or required for that proof.
+
+No secrets were read or displayed. No production DDL, DML, grants, migration-ledger changes, workflow runs or deployments were performed.
