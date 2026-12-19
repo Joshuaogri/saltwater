@@ -5,7 +5,13 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/fresh-db-bootstrap-disposable.yml"
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - "tests/database/test_fresh_*.py"
+      - "tests/database/test_neon_target_guard.py"
   workflow_dispatch:
 
 permissions:
