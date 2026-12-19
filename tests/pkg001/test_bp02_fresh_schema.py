@@ -293,7 +293,7 @@ class Bp02FreshSchemaTests(unittest.TestCase):
                     ),
                 )
                 sql = (ROOT / "tests/pkg001/bp02_geography_archive_acceptance.sql").read_text()
-                acceptance_block = sql.partition("\\nSELECT release_code")[0]
+                acceptance_block = sql.partition("\nSELECT release_code")[0]
                 conn.execute(acceptance_block)
             self.rollback_test(conn, run)
 
