@@ -279,3 +279,32 @@ The controlling implementation record is now [SALTWATER-0001-FOUNDATION-CONTRACT
 The old 16-step migration purpose table is withdrawn as a sequencing authority. The fresh migration sequence remains unnumbered beyond the requirement that the first new migration be 0001. The actual migration dependency graph must be derived from exact owner DDL and runtime contracts, not from a desired tidy grouping of blueprints.
 
 No production Neon write is authorised. The existing approval gate remains mandatory: before any specific production migration, report its exact artifact size in MB and the measured current production database size, then obtain explicit approval for that specific write. GitHub push checks may only become read-only parity detection; no automatic Neon application is permitted.
+
+
+
+## 3A. Physical namespace compatibility baseline — supersedes the provisional names in §3
+
+The namespace names in the initial §3 table are not approved physical schema names. The current runtime source and surviving acceptance contracts establish the following compatibility baseline. Preserve these names unless a complete adapter/test migration proves that a rename is necessary.
+
+| Physical namespace | Current owner / contract to preserve | Compatibility evidence and limits |
+|---|---|---|
+| `sw_core` | BP35 shared event envelope; BP38 canonical record envelope; BP38/BP39 migration and integrity contracts | Runtime BP38 writes `canonical_record` and `canonical_record_event` here. Do not create a second `sw_records` record store. |
+| `sw_geo` | BP02 canonical geography identity, geometry, address and road graph | Required by surviving BP02/naming acceptance contracts. Portable SWP-/SWA- source IDs remain distinct from physical spatial surrogates. |
+| `sw_people` | BP03 canonical person and population | Person key type must remain compatible with the existing create-person/import boundary unless a versioned adapter change is proven. |
+| `sw_property` | BP04 property, business, organisation and built-world records | Current BP04/BP33 adapters use this namespace and stable text entity IDs. Do not rename to `sw_world` or regenerate those IDs. |
+| `sw_police` | BP05–BP10 police structure/personnel/units/resources/field operations; current BP15 case and BP16 investigation persistence interfaces | BP15/BP16 logical ownership remains theirs even where physical interfaces currently reside here. No schema rename without compatibility work. |
+| `sw_comms` | BP11 calls, CAD, dispatch, communications and recovery work | BP11 does not own the BP12 incident master. |
+| `sw_incident` | BP12 incident master, command, assessment, location and operational chronology | Targeted BP12 adapter inspection found this distinct namespace; preserve call/incident separation. |
+| `sw_crime` | BP13 offence/classification and BP14 occurrence/hidden-truth creation boundary | Hidden truth remains BP14-owned and BP42-protected. |
+| `sw_justice` | Candidate physical namespace for BP25–BP29 owner records | No direct qualified runtime references were found in the selected adapter inventory. Do not author its DDL until exact owner contracts are specified. |
+| `sw_governance` | BP30 governance and delegated-authority interfaces | Current runtime calls these names; do not merge into an unproven generic institution store. |
+| `sw_hr` | BP33 employment, requisition and roster interfaces; confirm BP06/BP07 boundaries object by object | Current runtime calls these names; BP03 remains canonical person owner and BP04 remains business/organisation owner. |
+| `sw_social` | BP36 relationship assertions, household and membership history | Person references target BP03; relationship/household assertion lifecycle remains BP36-owned. |
+| `sw_names` | BP38 shared SW-UNS naming registry and controlled functions | One global registry only; owner-specific typed identity links; no generic duplicate identity master. |
+| `sw_runtime` | BP35 event work; BP37 clock/schedule; BP39 checkpoint/recovery execution | One shared runtime state, one clock, one event engine and one schedule authority. Do not rename to `sw_sim`. |
+| `sw_auth` | BP42 principal, session, policy, grants, delegated authority and security audit | Current session/security adapters use this namespace; do not create a parallel `sw_security`. |
+| `sw_player` | BP40 player identity binding and player-visible state | Player/person/career links remain typed references to owner records. |
+
+This list is an evidence-based working baseline, not a claim that the final schema count is 16 or that every listed schema should be created in migration 0001. The 14-schema runtime inventory was selected from 27 database/store-named modules; BP12 follow-up added `sw_incident`; BP02 acceptance independently establishes `sw_geo`. A complete all-runtime-file SQL dependency scan and BP25–BP29/BP41/BP43/BP44 physical contract review remain required. Candidate namespaces are not DDL permission.
+
+The logical owner matrix remains BP01–BP44. Physical namespace placement never transfers domain ownership. In particular, keep BP12 incident master separate from BP11 calls, BP36 relationship assertions separate from BP03 person identity, BP38 record envelopes in one location, BP42 security in one location, and BP35/BP37/BP39 execution contracts in one `sw_runtime` authority.
