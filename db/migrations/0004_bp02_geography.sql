@@ -377,8 +377,8 @@ CREATE TABLE sw_geo.parcel_adjacency_candidate (
   FOREIGN KEY (right_parcel_spatial_id,right_version_no)
     REFERENCES sw_geo.parcel_dossier(parcel_spatial_id,version_no) ON DELETE RESTRICT,
   CHECK (
-    left_parcel_spatial_id < right_parcel_spatial_id
-    OR (left_parcel_spatial_id=right_parcel_spatial_id AND left_version_no < right_version_no)
+    left_parcel_spatial_id <> right_parcel_spatial_id
+    OR left_version_no <> right_version_no
   )
 );
 
