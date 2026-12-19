@@ -137,7 +137,7 @@
 
 ## Current evidence and disposition conflict
 
-The current BP16 specification has conflicting status snapshots: its opening header states 91 PASS / 20 PARTIAL / 9 NOT APPLICABLE; a later detailed closeout states 65 PASS / 31 PARTIAL / 24 BLOCKED. Both sum to 120, but they are incompatible. Do not use either as the final status until the BP43 TestDefinition/TestResult register and exact commit are reconciled. The criterion denominator remains 120.
+The earlier BP16 status snapshots (91 PASS / 20 PARTIAL / 9 NOT APPLICABLE and 65 PASS / 31 PARTIAL / 24 BLOCKED) are stale. Direct counting of the 120 rows in the current BP43 evidence register gives 93 PASS / 18 PARTIAL / 9 NOT APPLICABLE / 0 BLOCKED. The BP16 reconciliation ledger and its test suite independently assert 93/18/9 and 18 PARTIAL / 0 BLOCKED. The active compact release gate remains 21/30 PASS and 9/30 PARTIAL. The denominator remains 120 historical IDs.
 
 Latest detailed closeout narrative identifies remaining work in task-specific resource readiness, BP02 location integration, BP03 promotion integration, universal BP30/BP42 checks, report/query/export provenance, adversarial hidden-truth query protection, multi-scene chronology, source-correction propagation, idempotent replay and complete source-to-decision audit.
 
