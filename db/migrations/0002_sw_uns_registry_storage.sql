@@ -71,7 +71,7 @@ BEGIN
   END IF;
 
   v_value := casefold(v_value COLLATE "und-x-icu");
-  v_value := translate(v_value, chr(39) || '‘’‚‛ʼ', '');
+  v_value := translate(v_value, chr(39) || '‘’ʼ', '');
   v_value := translate(v_value, '‐‑‒–—−-', '       ');
   v_value := translate(v_value, '“”„‟', '    ');
   v_value := regexp_replace(v_value COLLATE "und-x-icu", '[^[:alnum:]_]+', ' ', 'g');
