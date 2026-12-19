@@ -92,6 +92,34 @@ CREATE TABLE sw_core.database_operation (
   recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+
+CREATE FUNCTION sw_core.reject_append_only_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $append_only$
+BEGIN
+  RAISE EXCEPTION '% is append-only; % is prohibited',
+    TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP
+    USING ERRCODE='55000';
+END
+$append_only$;
+
+CREATE TRIGGER schema_migration_no_update_delete
+BEFORE UPDATE OR DELETE ON sw_core.schema_migration
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_append_only_mutation();
+
+CREATE TRIGGER schema_migration_no_truncate
+BEFORE TRUNCATE ON sw_core.schema_migration
+FOR EACH STATEMENT EXECUTE FUNCTION sw_core.reject_append_only_mutation();
+
+CREATE TRIGGER database_operation_no_update_delete
+BEFORE UPDATE OR DELETE ON sw_core.database_operation
+FOR EACH ROW EXECUTE FUNCTION sw_core.reject_append_only_mutation();
+
+CREATE TRIGGER database_operation_no_truncate
+BEFORE TRUNCATE ON sw_core.database_operation
+FOR EACH STATEMENT EXECUTE FUNCTION sw_core.reject_append_only_mutation();
+
 REVOKE ALL ON ALL TABLES IN SCHEMA sw_core FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA sw_core FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_core FROM PUBLIC;
