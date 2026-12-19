@@ -171,13 +171,13 @@ This is an ownership crosswalk, not yet a complete table inventory. Every table 
 
 ## 7. Review coverage and remaining work
 
-The review has directly inspected the active master blueprint, completion dashboard, division register, SW-CANON-003, SW-OPERATING-001, Architecture v1, and selected original division specifications covering BP01–BP12 and BP35–BP44. It has not yet completed a requirement-by-requirement semantic review of BP13–BP34 or the full 52→44 source crosswalk.
+The first review pass inspected selected original specifications; the second pass is now recorded in Sections 9–10. BP13–BP34 and S01–S52 plus cross-cutting/canon/governance mappings have been inspected, but the full 44-BP requirement-to-table matrix, crosswalk semantic closure and production schema disposition remain outstanding.
 
 Therefore:
 - Architecture v1 is **not approved**.
-- The corrections above are confirmed design issues, not a final exhaustive defect list.
+- The confirmed design issues are not yet an exhaustive table/column defect list.
 - No final table count, schema count, migration count or production readiness claim is made.
-- The next review pass must inspect BP13–BP34 and the 52→44 crosswalk, then reconcile every table and relationship against the original division ownership and the implementation already present in the repository.
+- The next work is the read-only production reconciliation and the complete requirement-to-owner/table/interface/persistence matrix.
 
 ## 8. Production and change status
 
