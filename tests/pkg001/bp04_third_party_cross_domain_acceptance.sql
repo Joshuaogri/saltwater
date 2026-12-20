@@ -148,6 +148,18 @@ BEGIN
     IF SQLERRM='BP04 financial reference allowed deletion' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE '%append-only links%' THEN RAISE; END IF;
   END;
+  BEGIN
+    INSERT INTO sw_property.occupancy_financial_reference(
+      reference_id,agreement_id,bp34_rent_schedule_ref,effective_from_tick,
+      recorded_tick,actor_ref,source_ref,idempotency_key
+    ) VALUES (
+      'SWX-BP34-REF-DUP','SWX-AGREEMENT','SW34-RENT-01',0,0,
+      'npc:finance-interface','generated:bp34-reference-replay','swx:bp34:agreement:01'
+    );
+    RAISE EXCEPTION 'BP04 accepted a duplicate financial-reference idempotency key';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='sw_property' AND table_name='occupancy_financial_reference'
