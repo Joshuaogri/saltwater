@@ -208,22 +208,9 @@ BEGIN
     v_person_id,false,true,false,'bp04-cross-domain-person-present',
     'npc:hr','NPC employee is physically present in Saltwater'
   );
-  INSERT INTO sw_hr.employment(
-    employment_id,person_id,employer_business_id,establishment_id,role_title,
-    employment_status,effective_from_tick,recorded_tick,source_ref,actor_ref,
-    evidence_class,idempotency_key
-  ) VALUES (
-    'SW33-EMPLOYMENT-01',v_person_id,'SWX-TENANT','SWX-EST-TENANT','Service Technician',
-    'active',0,0,'generated:employment-01','npc:hr','generated_fictional_canon','swx:employment:01'
-  );
-  INSERT INTO sw_hr.employment(
-    employment_id,person_id,employer_organisation_id,role_title,
-    employment_status,effective_from_tick,recorded_tick,source_ref,actor_ref,
-    evidence_class,idempotency_key
-  ) VALUES (
-    'SW33-EMPLOYMENT-02',v_person_id,'SWX-EMPLOYER-ORG','Part-time Coordinator',
-    'active',0,0,'generated:employment-02','npc:hr','generated_fictional_canon','swx:employment:02'
-  );
+  -- BP33 owns employment records and its own writer/acceptance workflow.
+  -- BP04 stores only opaque BP33 employment references against the canonical
+  -- BP03 person; this test must not insert into or terminate BP33 records.
   INSERT INTO sw_property.staff_role_link(
     staff_role_link_id,person_id,employer_business_id,establishment_id,
     bp33_employment_ref,effective_from_tick,source_ref,actor_ref,evidence_class
@@ -259,20 +246,18 @@ BEGIN
   );
   SELECT living_included INTO v_population_count FROM sw_people.population_counter WHERE singleton=1;
   IF v_population_count<>1 THEN RAISE EXCEPTION 'one canonical person with multiple roles must count exactly once'; END IF;
-  PERFORM * FROM sw_hr.end_employment(
-    'SW33-EMPLOYMENT-02',20,20,'npc:hr','generated:employment-end','swx:employment:end:02'
-  );
-  IF (SELECT employment_status FROM sw_hr.employment WHERE employment_id='SW33-EMPLOYMENT-02')<>'ended'
-     OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
-    RAISE EXCEPTION 'employment end changed person identity or population count';
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
+    RAISE EXCEPTION 'one canonical BP03 person with multiple BP04 links must count exactly once';
   END IF;
   IF (SELECT occupancy_status FROM sw_property.occupancy WHERE occupancy_id='SWX-PERSON-OCCUPANCY')<>'occupied' THEN
     RAISE EXCEPTION 'employment end silently changed physical occupancy';
   END IF;
   SELECT count(DISTINCT person_id) INTO v_count FROM sw_property.staff_role_link
   WHERE person_id=v_person_id;
-  IF v_count<>1 OR (SELECT count(*) FROM sw_property.staff_role_link WHERE person_id=v_person_id)<>2 THEN
-    RAISE EXCEPTION 'BP33 employment roles did not reuse one BP03 person identity';
+  IF v_count<>1
+     OR (SELECT count(*) FROM sw_property.staff_role_link WHERE person_id=v_person_id)<>2
+     OR (SELECT count(DISTINCT bp33_employment_ref) FROM sw_property.staff_role_link WHERE person_id=v_person_id)<>2 THEN
+    RAISE EXCEPTION 'BP04 staff links did not preserve two BP33 references for one canonical BP03 person';
   END IF;
 END
 $bp04$;
