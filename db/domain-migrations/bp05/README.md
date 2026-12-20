@@ -1,0 +1,79 @@
+# BP05-owned police architecture core migration stream
+
+This is a clean, BP05-local migration stream recovered from historical source
+commit \`777ad61ff589f2f9b25702c05934d281531dba91\`. It does not replay or adopt
+the removed global migration ledger.
+
+## Included structural scope
+
+The ten contiguous migrations install the BP05-owned institutional architecture:
+
+- one police department, four command portfolios, 12 divisions and 31 units;
+- nine substantive ranks (Recruit remains a service standing, not a rank);
+- 48 position definitions;
+- 500 original authorised posts plus 24 Academy establishment posts = 524;
+- 48 organisational components and effective-dated hierarchy/reporting;
+- 16 functional responsibility definitions and accountable coverage;
+- 523 direct line-management relationships for non-Chief posts;
+- append-only structure changes, effective-tick runtime guard, ownership history,
+  functional-coverage supersession and coordinated reorganisation/reporting graph.
+
+The stream creates **no personnel, police staff, recruits, career appointments or
+unit memberships**. All 524 authorised posts remain vacant. BP03 remains the
+canonical person owner; BP06 remains the personnel owner; BP07 remains the
+career/post-occupancy owner; BP08 remains the unit deployment owner.
+
+## Historical extraction and deferred interfaces
+
+Historical proposal \`0023_bp05_police_architecture.sql\` contained
+\`sw_police.command_delegation\` with foreign keys to the BP06-owned
+\`sw_police.personnel\` table. That table is not present in the current production
+database. The command-delegation table is therefore deliberately deferred rather
+than introducing a fake personnel table or weakening the cross-domain foreign key.
+It must be added in a later BP05/BP06 interface migration after the BP06 owner table
+is installed.
+
+The following BP05 features are also deliberately outside this structural-core
+stream because their authoritative dependencies are not yet installed in the
+current production database: acting-command appointments and succession (BP06/BP07),
+organisational command handover (BP06/BP07/BP35), Chief term and selection lifecycle
+(BP06/BP07/BP35/BP37), player renewal commands (BP42), funded-post consumer
+projection (BP34), Chief qualification policy (BP32), and the Chief event-work
+bridge (BP35). Their historical source files and acceptance tests are retained in
+repository history and must be restored as separately owned interface migrations;
+they are not silently dropped from BP05's full acceptance scope.
+
+## Runtime and extension prerequisites
+
+The current \`sw_runtime.state\` singleton is authoritative for simulation state and
+tick. BP05 receives only schema USAGE and SELECT on that table, granted by its
+existing \`sw_runtime_owner\`; it does not create a second clock or runtime state.
+
+The coordinated reorganisation writer uses \`pgcrypto.digest\`. The runner installs
+the trusted \`pgcrypto\` extension in \`public\` if it is absent, before assuming
+\`sw_police_owner\`. The extension is included in the BP05 fingerprint.
+
+## Migration order
+
+| BP05 version | Historical source |
+|---:|---|
+| 0001 | proposal 0023 (BP06 personnel-dependent command-delegation table deferred) |
+| 0002 | proposal 0041 |
+| 0003 | proposal 0270 |
+| 0004 | proposal 0043 |
+| 0005 | migration 0063 |
+| 0006 | migration 0064 |
+| 0007 | migration 0065 |
+| 0008 | migration 0066 |
+| 0009 | migration 0068 |
+| 0010 | migration 0069 |
+
+## Runner and safety
+
+\`scripts/migrate_bp05.py\` is read-only by default. Applying requires
+\`--apply\` and a non-empty \`--approval-reference\`. Production database
+\`neondb\` additionally requires \`--allow-production\`. The runner verifies the
+exact database target, owner-role profile, runtime-owner access, contiguous local
+versions, SHA-256 checksums and a schema fingerprint after every migration.
+Production application is a separate guarded workflow and is not triggered by
+this disposable validation workflow.

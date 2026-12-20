@@ -167,7 +167,8 @@ BEGIN
 
   IF (SELECT count(*) FROM sw_police.authorised_post)<>524
      OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>524
-     OR (SELECT count(*) FROM sw_police.personnel)<>0 THEN
+     OR (to_regclass('sw_police.personnel') IS NOT NULL
+         AND EXISTS (SELECT 1 FROM sw_police.personnel)) THEN
     RAISE EXCEPTION 'BP05 architecture controls must not fabricate staffing or change the 524-post vacant establishment';
   END IF;
 END

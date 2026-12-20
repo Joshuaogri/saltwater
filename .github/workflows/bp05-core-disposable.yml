@@ -1,0 +1,104 @@
+name: BP05 structural architecture — disposable PostgreSQL 18 acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp05/**"
+      - "scripts/migrate_bp05.py"
+      - ".github/workflows/bp05-core-disposable.yml"
+      - "tests/pkg001/police_architecture_acceptance.sql"
+      - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
+      - "tests/pkg001/bp05_structure_change_acceptance.sql"
+      - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
+      - "tests/pkg001/bp05_function_coverage_supersession_acceptance.sql"
+      - "tests/pkg001/bp05_structure_change_security_acceptance.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp05-core-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  bp05-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Prepare only the existing runtime dependency and game roles
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_runtime_owner TO saltwater_test;
+          CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+          SET ROLE sw_runtime_owner;
+          CREATE TABLE sw_runtime.state (
+            singleton smallint PRIMARY KEY CHECK(singleton=1),
+            state smallint NOT NULL DEFAULT 0,
+            player_present boolean NOT NULL DEFAULT false,
+            bootstrap_open boolean NOT NULL DEFAULT true,
+            world_tick bigint NOT NULL DEFAULT 0,
+            calendar_day integer NOT NULL DEFAULT 0,
+            minute_of_day smallint NOT NULL DEFAULT 0,
+            last_event_id bigint,
+            updated_at timestamptz NOT NULL DEFAULT now()
+          );
+          INSERT INTO sw_runtime.state(singleton) VALUES (1);
+          RESET ROLE;
+          SQL
+      - name: Compile and apply BP05 local migration stream
+        run: |
+          python -m py_compile scripts/migrate_bp05.py
+          python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance
+      - name: Verify BP05 institutional baseline
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
+      - name: Verify temporal hierarchy, function coverage and no staffing seed
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
+      - name: Activate the disposable runtime for structural-change tests
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1"
+      - name: Verify controlled effective-tick structure changes and rollback
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
+      - name: Verify append-only ownership-transfer history
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql
+      - name: Verify effective-dated function coverage supersession
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
+      - name: Verify structural writer privilege boundaries
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_security_acceptance.sql
+      - name: Re-run the migration runner to prove checksum and fingerprint idempotency
+        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-idempotency
+      - name: Final read-only ledger and baseline verification
+        run: python scripts/migrate_bp05.py --expected-database saltwater_test
