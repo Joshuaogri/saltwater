@@ -154,7 +154,7 @@ def verify(conn, migrations: list[Migration]) -> None:
         actual = schema_fingerprint(conn)
         if not rows[-1][3] or rows[-1][3].strip().lower() != actual:
             raise RuntimeError("BP04 live schema drift: catalogue fingerprint differs from the latest BP04 ledger row")
-    pending = [m.filename for m in migrations if m.version not in seen]
+    pending = [m.path.name for m in migrations if m.version not in seen]
     print(f"OK: {len(rows)} BP04 migrations applied; checksums and schema fingerprint match" +
           (("; pending: " + ", ".join(pending)) if pending else ""))
 
