@@ -6,6 +6,13 @@ DECLARE
   v_signature regprocedure :=
     'sw_police.apply_organisation_component_change(text,text,bigint,text,text,text,text,text,text,jsonb,text,text)'::regprocedure;
 BEGIN
+  IF NOT has_column_privilege('sw_police_owner','sw_runtime.state','singleton','UPDATE')
+     OR has_column_privilege('sw_police_owner','sw_runtime.state','state','UPDATE')
+     OR has_column_privilege('sw_police_owner','sw_runtime.state','player_present','UPDATE')
+     OR has_column_privilege('sw_police_owner','sw_runtime.state','world_tick','UPDATE')
+     OR has_column_privilege('sw_police_owner','sw_runtime.state','bootstrap_open','UPDATE') THEN
+    RAISE EXCEPTION 'BP05 may lock runtime state but must not mutate simulation-state columns';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p
     WHERE p.oid=v_signature

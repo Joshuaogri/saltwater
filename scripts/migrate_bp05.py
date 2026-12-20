@@ -106,7 +106,7 @@ def schema_fingerprint(conn) -> str:
                                   FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
                                   WHERE e.extname='pgcrypto'"""),
         ("runtime_dependency", """SELECT c.relname,pg_get_userbyid(c.relowner),c.relacl::text,
-                                         a.attnum,a.attname,format_type(a.atttypid,a.atttypmod)
+                                         a.attnum,a.attname,format_type(a.atttypid,a.atttypmod),COALESCE(a.attacl::text,'')
                                   FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                                   JOIN pg_attribute a ON a.attrelid=c.oid
                                   WHERE n.nspname='sw_runtime' AND c.relname='state'
@@ -219,7 +219,15 @@ def ensure_owner_and_dependencies(conn) -> None:
     conn.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(runtime_owner)))
     conn.execute("GRANT USAGE ON SCHEMA sw_runtime TO sw_police_owner")
     conn.execute("GRANT SELECT ON TABLE sw_runtime.state TO sw_police_owner")
+    # PostgreSQL row-locking SELECT clauses require UPDATE on at least one column.
+    # singleton is an immutable key constrained to 1; no simulation-state column is writable.
+    conn.execute("GRANT UPDATE (singleton) ON TABLE sw_runtime.state TO sw_police_owner")
     conn.execute("RESET ROLE")
+    if not conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state','singleton','UPDATE')").fetchone()[0]:
+        raise RuntimeError("BP05 requires the narrowly scoped runtime singleton row-lock privilege")
+    for column in ("state","player_present","bootstrap_open","world_tick","calendar_day","minute_of_day","last_event_id","updated_at"):
+        if conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state',%s,'UPDATE')",(column,)).fetchone()[0]:
+            raise RuntimeError(f"BP05 must not receive UPDATE on sw_runtime.state.{column}")
 
     extension = conn.execute("""SELECT n.nspname FROM pg_extension e
                                 JOIN pg_namespace n ON n.oid=e.extnamespace
