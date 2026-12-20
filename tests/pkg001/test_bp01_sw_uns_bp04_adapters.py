@@ -43,20 +43,29 @@ class SwUnsBp04AdapterTests(unittest.TestCase):
                         (f"sw_property.{relation}",),
                     ).fetchone()[0])
 
-    def test_security_definer_has_only_identity_column_read_access(self):
+    def test_bp04_owned_security_definer_is_execute_only_for_sw_uns(self):
         with psycopg.connect(DSN) as conn:
+            helper = conn.execute(
+                """
+                SELECT pg_get_userbyid(p.proowner),p.prosecdef,
+                       has_function_privilege('sw_names_owner',p.oid,'EXECUTE')
+                FROM pg_proc p
+                WHERE p.oid='sw_property.assert_sw_uns_bp04_entity_exists(text,text)'::regprocedure
+                """
+            ).fetchone()
+            self.assertEqual(helper, ("sw_property_owner", True, True))
             self.assertTrue(conn.execute(
                 "SELECT has_schema_privilege('sw_names_owner','sw_property','USAGE')"
             ).fetchone()[0])
             for entity_type, (relation, column) in EXPECTED.items():
                 with self.subTest(entity_type=entity_type):
-                    self.assertTrue(conn.execute(
-                        "SELECT has_column_privilege('sw_names_owner',%s,%s,'SELECT')",
-                        (f"sw_property.{relation}", column),
-                    ).fetchone()[0])
                     self.assertFalse(conn.execute(
                         "SELECT has_table_privilege('sw_names_owner',%s,'SELECT')",
                         (f"sw_property.{relation}",),
+                    ).fetchone()[0])
+                    self.assertFalse(conn.execute(
+                        "SELECT has_column_privilege('sw_names_owner',%s,%s,'SELECT')",
+                        (f"sw_property.{relation}", column),
                     ).fetchone()[0])
 
     def test_all_five_owner_checks_reach_the_table_and_fail_as_missing_entity(self):
