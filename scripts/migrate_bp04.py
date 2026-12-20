@@ -20,7 +20,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp04"
-MIGRATION_RE = re.compile(r"^(?P<version>\\d{4})_(?P<name>[a-z0-9_]+)\\.sql$")
+MIGRATION_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9_]+)\.sql$")
 LOCK_KEY = 0x425030345343484D
 LEDGER = "sw_property.bp04_schema_migration"
 
@@ -58,12 +58,12 @@ def select_migrations(migrations: list[Migration], through_version: int | None =
 
 
 def unwrap_transaction(sql: str) -> str:
-    begin = re.match(r"\\A((?:\\s*--[^\\n]*\\n)*)\\s*BEGIN\\s*;", sql, re.IGNORECASE)
-    end = re.search(r"\\bCOMMIT\\s*;\\s*\\Z", sql, re.IGNORECASE)
+    begin = re.match(r"\A((?:\s*--[^\n]*\n)*)\s*BEGIN\s*;", sql, re.IGNORECASE)
+    end = re.search(r"\bCOMMIT\s*;\s*\Z", sql, re.IGNORECASE)
     if not begin or not end or end.start() <= begin.end():
         raise ValueError("Each BP04 migration must have one outer BEGIN; ... COMMIT; wrapper")
     body = sql[begin.end():end.start()]
-    if re.search(r"^\\s*(BEGIN|COMMIT|ROLLBACK)\\s*;", body, re.IGNORECASE | re.MULTILINE):
+    if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;", body, re.IGNORECASE | re.MULTILINE):
         raise ValueError("Nested transaction control is not permitted")
     return body
 
