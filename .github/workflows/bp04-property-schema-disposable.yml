@@ -10,6 +10,7 @@ on:
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
       - ".github/workflows/bp04-property-schema-disposable.yml"
       - "db/domain-migrations/bp01/**"
+      - "db/domain-migrations/bp04/**"
       - "scripts/migrate_bp01.py"
       - "tests/pkg001/test_bp01_sw_uns_bp04_adapters.py"
   workflow_dispatch:
