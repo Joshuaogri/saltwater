@@ -51,10 +51,10 @@ jobs:
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
           # fresh_migrate verifies the live catalogue against the manifest
-          # recorded for the latest contiguous production migration (currently v9).
+          # recorded for the latest contiguous production migration (currently v10).
           # Read-only preflight reports exact pending migrations, package bytes,
           # database baseline and approval hash. It never applies SQL.
-          python scripts/fresh_migrate.py --preflight --through-version 10
+          python scripts/fresh_migrate.py --preflight --through-version 11
 
       - name: Publish parity result
         if: always()
