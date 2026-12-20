@@ -463,12 +463,20 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                         "persistent_database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
                         **verified}
 
-            batch_id = conn.execute("""
-              SELECT sw_names.record_generation_batch(
-                'PERSON',1::smallint,1::smallint,'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1',
-                9000::bigint,%s,9000,'SW-BP03:OPENING-RESIDENTS:V1',%s,%s
-              )
-            """, (batch_hash, ACTOR, REASON)).fetchone()[0]
+            # The generation-batch function is owned by sw_names_owner.
+            # Follow the same approved migration-executor -> names-owner role
+            # chain used by validate_name_preflight, then restore the login role.
+            conn.execute("SET LOCAL ROLE sw_migration_executor")
+            conn.execute("SET LOCAL ROLE sw_names_owner")
+            try:
+                batch_id = conn.execute("""
+                  SELECT sw_names.record_generation_batch(
+                    'PERSON',1::smallint,1::smallint,'SW-OPENING-CIVILIAN-RESIDENT-SEED-V1',
+                    9000::bigint,%s,9000,'SW-BP03:OPENING-RESIDENTS:V1',%s,%s
+                  )
+                """, (batch_hash, ACTOR, REASON)).fetchone()[0]
+            finally:
+                conn.execute("RESET ROLE")
             names = [r["display_name"] for r in candidates["records"]]
             conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
             preflighted = conn.execute(
