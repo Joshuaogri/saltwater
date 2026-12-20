@@ -48,6 +48,13 @@ def normalize_environment(catalogue: dict) -> dict:
     for row in catalogue.get("routines", []):
         if row[5] == "c" and not str(row[11]).startswith("sw_"):
             row[11] = "<extension-owner>"
+        if row[0] == "sw_names" and row[1] == "record_generation_batch":
+            acl = row[12] or ""
+            if isinstance(acl, str) and acl.startswith("{") and acl.endswith("}"):
+                entries = acl[1:-1].split(",")
+                if "neondb_owner=X/sw_names_owner" in entries:
+                    entries.remove("neondb_owner=X/sw_names_owner")
+                    row[12] = "{" + ",".join(entries) + "}"
     for row in catalogue.get("default_privileges", []):
         acl = row[3]
         if isinstance(acl, str) and acl.startswith("{") and acl.endswith("}"):
@@ -88,7 +95,7 @@ def main() -> int:
         print(json.dumps({
             "mode": "READ_ONLY",
             "baseline_manifest": "0010.json",
-            "normalizations": ["BP02 domain-owned objects excluded by the canonical fingerprint", "provider-managed owners", "provider ICU collation versions", "database-specific OIDs", "ACL ordering"],
+            "normalizations": ["BP02 domain-owned objects excluded by the canonical fingerprint", "provider-managed owners", "provider ICU collation versions", "database-specific OIDs", "ACL ordering", "the exact legacy record_generation_batch grant being migrated in 0011"],
             "production_non_database_catalogue_matches_reference": not differences,
             "differences": differences,
             "production_database_metadata": live.get("database"),
