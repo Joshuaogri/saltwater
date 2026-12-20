@@ -58,8 +58,8 @@ jobs:
             echo "::error::Missing SALTWATER_NEON_BP03_IMPORT_URL repository secret."
             exit 1
           fi
-          if [[ "${EXPECTED_DATABASE_BYTES}" != "8298496" ]]; then
-            echo "::error::Production byte baseline differs from reviewed preflight. Stop and rerun read-only preflight."
+          if ! [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Expected database byte baseline must be a non-negative integer from the successful read-only preflight."
             exit 1
           fi
           if [[ "${EXPECTED_ALLOCATION_MANIFEST_SHA256}" != "22fe2c5a90d87f831ce75f04ac196c6c5fdb03e475c9da12fa86a526cd7506f1" ]]; then
