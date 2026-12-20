@@ -11,9 +11,9 @@ on:
           - preflight
           - apply
       through_version:
-        description: "Highest contiguous migration version (currently 4)"
+        description: "Highest contiguous migration version (currently 11)"
         required: true
-        default: "4"
+        default: "11"
         type: string
       expected_plan_sha256:
         description: "Exact plan SHA-256 printed by preflight (apply mode only)"
