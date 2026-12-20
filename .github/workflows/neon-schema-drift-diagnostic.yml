@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/neon-schema-drift-diagnostic.yml"
       - "scripts/diagnose_neon_schema_drift.py"
       - "db/migrations/**"
       - "db/schema-manifests/**"
