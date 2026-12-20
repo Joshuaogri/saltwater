@@ -12,7 +12,7 @@ on:
         description: Exact production database byte baseline from reviewed preflight
         required: true
         type: string
-        default: "8298496"
+        default: "8323072"
       expected_allocation_manifest_sha256:
         description: Exact BP03 allocation manifest SHA-256 from reviewed preflight
         required: true
