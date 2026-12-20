@@ -5,6 +5,7 @@ DO $bp05$
 DECLARE
   v_rejected boolean;
   v_count integer;
+  v_personnel_exists boolean;
 BEGIN
   IF (SELECT count(*) FROM sw_police.organisation_component_at_tick(0))<>48 THEN
     RAISE EXCEPTION 'effective-time component snapshot must resolve all 48 initial components';
@@ -166,10 +167,14 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.authorised_post)<>524
-     OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>524
-     OR (to_regclass('sw_police.personnel') IS NOT NULL
-         AND EXISTS (SELECT 1 FROM sw_police.personnel)) THEN
+     OR (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>524 THEN
     RAISE EXCEPTION 'BP05 architecture controls must not fabricate staffing or change the 524-post vacant establishment';
+  END IF;
+  IF to_regclass('sw_police.personnel') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_police.personnel)' INTO v_personnel_exists;
+    IF v_personnel_exists THEN
+      RAISE EXCEPTION 'BP05 architecture controls must not fabricate staffing or change the 524-post vacant establishment';
+    END IF;
   END IF;
 END
 $bp05$;

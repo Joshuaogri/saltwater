@@ -6,6 +6,7 @@ DECLARE
   v_posts integer;
   v_positions integer;
   v_reporting integer;
+  v_personnel_exists boolean;
 BEGIN
   SELECT count(*) INTO v_components FROM sw_police.organisation_component;
   IF v_components<>48 THEN RAISE EXCEPTION 'expected 48 organisational components, found %',v_components; END IF;
@@ -60,9 +61,11 @@ BEGIN
     LEFT JOIN sw_police.organisation_component c ON c.component_id=p.component_id
     WHERE d.position_id IS NULL OR c.component_id IS NULL
   ) THEN RAISE EXCEPTION 'authorised post has unresolved position or component'; END IF;
-  IF to_regclass('sw_police.personnel') IS NOT NULL
-     AND EXISTS (SELECT 1 FROM sw_police.personnel) THEN
-    RAISE EXCEPTION 'architecture seed must not invent or appoint personnel';
+  IF to_regclass('sw_police.personnel') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_police.personnel)' INTO v_personnel_exists;
+    IF v_personnel_exists THEN
+      RAISE EXCEPTION 'architecture seed must not invent or appoint personnel';
+    END IF;
   END IF;
 END
 $bp05$;
