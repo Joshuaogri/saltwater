@@ -74,7 +74,12 @@ jobs:
                           OR d.source_path IS DISTINCT FROM a.source_path
                           OR d.source_sha256 IS DISTINCT FROM a.source_sha256
                           OR d.compressed_bytes IS DISTINCT FROM a.compressed_bytes
-                          OR d.uncompressed_bytes IS DISTINCT FROM a.uncompressed_bytes)
+                          OR d.uncompressed_bytes IS DISTINCT FROM a.uncompressed_bytes),
+                      (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                        WHERE n.nspname='sw_property' AND p.proname='assert_sw_uns_bp04_entity_exists'
+                          AND p.prosecdef AND pg_get_userbyid(p.proowner)='sw_property_owner'),
+                      has_function_privilege('sw_names_owner',
+                        'sw_property.assert_sw_uns_bp04_entity_exists(text,text)','EXECUTE')
                   """, (expected_package,)).fetchone()
                   conn.execute("RESET ROLE")
 
@@ -114,7 +119,7 @@ jobs:
             "uncompressed_archive_bytes": bp04[6], "distinct_datasets": bp04[7],
             "manifest_rows": bp04[8], "source_records": bp04[9],
             "typed_rows_loaded": bp04[10], "matching_package_releases": bp04[11],
-            "malformed_migration_hashes": bp04[12], "archive_manifest_mismatches": bp04[13],
+            "malformed_migration_hashes": bp04[12], "archive_manifest_mismatches": bp04[13],\n            "bp04_sw_uns_verifier_owner_count": bp04[14],\n            "bp04_sw_uns_verifier_execute_for_names": bp04[15],
             "bp03_people": bp03[0], "bp03_current_residences": bp03[1],
             "global_migration_rows": core[0], "global_migration_max": core[1],
             "property_owner_profile_valid": roles[0],
@@ -129,7 +134,7 @@ jobs:
           checks = {
             "database": target[0] == "neondb",
             "property_owner": target[2] == "sw_property_owner" and target[3] and roles[0],
-            "bp04_migrations": bp04[0] == 37 and bp04[1] == 37 and bp04[12] == 0,
+            "bp04_migrations": bp04[0] == 37 and bp04[1] == 37 and bp04[12] == 0,\n            "bp04_sw_uns_verifier": bp04[14] == 1 and bp04[15],
             "bp04_relations": bp04[2] == 115 and bp04[3] == 4,
             "archive_payloads": bp04[4] == 14 and bp04[5] == 30994433
               and bp04[6] == 587397530 and bp04[7] == 14,
