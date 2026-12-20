@@ -121,7 +121,7 @@ jobs:
               sys.exit("Production preflight failed. No BP04 write was started.")
           PY
 
-      - name: Apply all 36 BP04-owned migrations with checksum and fingerprint ledger
+      - name: Apply all 37 BP04-owned migrations with checksum and fingerprint ledger
         run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
 
       - name: Import 14 BP04 source datasets in compressed archive-only mode
@@ -180,7 +180,7 @@ jobs:
           print(json.dumps(report, sort_keys=True))
           checks = {
             "target": bp04[0] == "neondb",
-            "all_bp04_migrations": bp04[2] == 36 and bp04[3] == 36,
+            "all_bp04_migrations": bp04[2] == 37 and bp04[3] == 37,
             "bp04_schema_inventory": bp04[4] == 115 and bp04[5] == 4,
             "all_14_archives": bp04[6] == 14 and bp04[8] == 14 and bp04[7] == 30994433,
             "source_manifest": bp04[9] == 14 and bp04[10] == 1978514,
