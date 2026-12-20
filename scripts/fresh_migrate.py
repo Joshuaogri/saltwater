@@ -155,9 +155,19 @@ def validate_ledger_rows(rows: list[tuple], migrations: list[Migration]) -> set[
     return seen
 
 
-def _verify_current_fingerprint(conn, migration: Migration, row: tuple) -> str:
+def _verify_current_fingerprint(
+    conn,
+    migration: Migration,
+    row: tuple,
+    *,
+    normalize_pre_0011_record_batch_grant: bool = False,
+) -> str:
     manifest = load_manifest(migration.manifest_path)
-    actual, components = fingerprint(conn, manifest)
+    actual, components = fingerprint(
+        conn,
+        manifest,
+        normalize_pre_0011_record_batch_grant=normalize_pre_0011_record_batch_grant,
+    )
     expected = row[6]
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
         raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
@@ -178,7 +188,25 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
     seen = validate_ledger_rows(rows, migrations)
     latest_version = rows[-1][0]
     latest_migration = migrations[latest_version - 1]
-    _verify_current_fingerprint(conn, latest_migration, rows[-1])
+    # Migration 0011 brings a previously applied, narrowly scoped
+    # record_generation_batch grant under source control. Until 0011 is
+    # applied, normalize only that exact grant while checking migration 0010.
+    allow_bp03_0011_transition = (
+        latest_version == 10
+        and any(
+            migration.version == 11
+            and migration.name == "bp03_import_verifier_permissions"
+            for migration in migrations
+        )
+    )
+    _verify_current_fingerprint(
+        conn,
+        latest_migration,
+        rows[-1],
+        normalize_pre_0011_record_batch_grant=allow_bp03_0011_transition,
+    )
+    if allow_bp03_0011_transition:
+        print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
     pending = [migration.filename for migration in migrations if migration.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
