@@ -78,5 +78,7 @@ jobs:
             END IF;
           END $$;
           SQL
+      - name: Exercise BP06 identity, lifecycle, history and relationship constraints
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp06_core_integrity.sql
       - name: Verify idempotent read-only rerun
         run: python scripts/migrate_bp06.py
