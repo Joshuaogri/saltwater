@@ -1,0 +1,82 @@
+name: BP06 disposable personnel-core validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp06/**"
+      - "scripts/migrate_bp06.py"
+      - ".github/workflows/bp06-disposable-core-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create minimum BP03/BP05 owner fixtures
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
+          CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
+          SET ROLE sw_people_owner;
+          CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+          INSERT INTO sw_people.person VALUES (1001),(1002);
+          RESET ROLE;
+          GRANT sw_police_owner,sw_people_owner TO postgres;
+          SQL
+      - name: Compile runner
+        run: python -m py_compile scripts/migrate_bp06.py
+      - name: Apply BP06 core to disposable PostgreSQL
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+      - name: Verify empty schema and BP03 identity boundary
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM sw_police.personnel) <> 0 THEN
+              RAISE EXCEPTION 'BP06 must not create personnel records';
+            END IF;
+            IF (SELECT count(*) FROM sw_people.person) <> 2 THEN
+              RAISE EXCEPTION 'BP06 must not modify BP03 people';
+            END IF;
+            IF to_regclass('sw_police.personnel_service_engagement') IS NULL
+               OR to_regclass('sw_police.personnel_service_event') IS NULL
+               OR to_regclass('sw_police.service_number_history') IS NULL
+               OR to_regclass('sw_police.personnel_supervision_link') IS NULL
+               OR to_regclass('sw_police.personnel_file_reference') IS NULL THEN
+              RAISE EXCEPTION 'BP06 core relation missing';
+            END IF;
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 1 THEN
+              RAISE EXCEPTION 'BP06 local migration ledger mismatch';
+            END IF;
+          END $$;
+          SQL
+      - name: Verify idempotent read-only rerun
+        run: python scripts/migrate_bp06.py
