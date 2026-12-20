@@ -74,6 +74,6 @@ the trusted \`pgcrypto\` extension in \`public\` if it is absent, before assumin
 \`--apply\` and a non-empty \`--approval-reference\`. Production database
 \`neondb\` additionally requires \`--allow-production\`. The runner verifies the
 exact database target, owner-role profile, runtime-owner access, contiguous local
-versions, SHA-256 checksums and a schema fingerprint after every migration.
+versions, SHA-256 checksums and a schema fingerprint after every migration. All pending migrations and ledger rows commit atomically; `--max-growth-bytes` enforces a database-size ceiling and rolls back the entire migration batch if exceeded.
 Production application is a separate guarded workflow and is not triggered by
 this disposable validation workflow.

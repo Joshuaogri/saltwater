@@ -252,28 +252,31 @@ def bootstrap_ledger(conn) -> None:
     )""")
 
 
-def apply(conn, migrations: list[Migration], through_version: int | None = None) -> None:
+def apply(conn, migrations: list[Migration], through_version: int | None = None,
+          max_growth_bytes: int | None = None) -> None:
     selected = migrations if through_version is None else [
         m for m in migrations if m.version <= through_version
     ]
     if through_version is not None and through_version not in {m.version for m in migrations}:
         raise ValueError(f"Unknown BP05 migration upper bound {through_version:04d}")
+    size_before = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
     ensure_owner_and_dependencies(conn)
     conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
     try:
+        # All pending BP05 migrations and their ledger rows commit as one unit.
+        # A failed migration or storage-limit breach rolls back the entire BP05 batch.
         with conn.transaction():
             bootstrap_ledger(conn)
-        rows = read_ledger(conn)
-        seen = validate_ledger_rows(rows, migrations)
-        if rows:
-            actual = schema_fingerprint(conn)
-            if not rows[-1][3] or rows[-1][3].strip().lower() != actual:
-                raise RuntimeError("BP05 live schema drift detected before applying pending migrations")
-        for migration in selected:
-            if migration.version in seen:
-                continue
-            body = unwrap_transaction(migration.path.read_text(encoding="utf-8"))
-            with conn.transaction():
+            rows = read_ledger(conn)
+            seen = validate_ledger_rows(rows, migrations)
+            if rows:
+                actual = schema_fingerprint(conn)
+                if not rows[-1][3] or rows[-1][3].strip().lower() != actual:
+                    raise RuntimeError("BP05 live schema drift detected before applying pending migrations")
+            for migration in selected:
+                if migration.version in seen:
+                    continue
+                body = unwrap_transaction(migration.path.read_text(encoding="utf-8"))
                 conn.execute(body, prepare=False)
                 fingerprint = schema_fingerprint(conn)
                 conn.execute(
@@ -281,8 +284,20 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None)
                     "VALUES (%s,%s,%s,%s)",
                     (migration.version,migration.name,migration.checksum,fingerprint),
                 )
-            seen.add(migration.version)
-        verify(conn, migrations)
+                seen.add(migration.version)
+            verify(conn, migrations)
+            size_after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            growth = max(0, size_after - size_before)
+            if max_growth_bytes is not None and growth > max_growth_bytes:
+                raise RuntimeError(
+                    f"BP05 storage guard exceeded: growth {growth} bytes > limit {max_growth_bytes} bytes; "
+                    "all BP05 migrations were rolled back"
+                )
+        print(
+            f"BP05 database size before={size_before} after={size_after} "
+            f"growth={growth} bytes"
+            + (f" limit={max_growth_bytes} bytes" if max_growth_bytes is not None else "")
+        )
     finally:
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
 
@@ -295,11 +310,14 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--approval-reference")
+    parser.add_argument("--max-growth-bytes", type=int)
     args = parser.parse_args()
     if not args.dsn:
         parser.error("--dsn or DATABASE_URL is required")
     if args.allow_production and not args.apply:
         parser.error("--allow-production is valid only with --apply")
+    if args.max_growth_bytes is not None and (not args.apply or args.max_growth_bytes < 0):
+        parser.error("--max-growth-bytes requires --apply and a non-negative limit")
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
     if args.expected_database == "neondb" and args.apply and not args.allow_production:
@@ -312,7 +330,7 @@ def main() -> int:
         if actual != args.expected_database:
             raise RuntimeError(f"Connected database is {actual!r}, expected {args.expected_database!r}")
         if args.apply:
-            apply(conn, migrations, args.through_version)
+            apply(conn, migrations, args.through_version, args.max_growth_bytes)
             print(f"BP05 apply approval reference: {args.approval_reference}")
         else:
             verify(conn, migrations)

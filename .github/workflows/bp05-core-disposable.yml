@@ -80,7 +80,7 @@ jobs:
       - name: Compile and apply BP05 local migration stream
         run: |
           python -m py_compile scripts/migrate_bp05.py
-          python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance
+          python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 1048576
       - name: Verify BP05 institutional baseline
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal hierarchy, function coverage and no staffing seed
@@ -99,6 +99,6 @@ jobs:
       - name: Verify structural writer privilege boundaries
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_security_acceptance.sql
       - name: Re-run the migration runner to prove checksum and fingerprint idempotency
-        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-idempotency
+        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-idempotency --max-growth-bytes 1048576
       - name: Final read-only ledger and baseline verification
         run: python scripts/migrate_bp05.py --expected-database saltwater_test
