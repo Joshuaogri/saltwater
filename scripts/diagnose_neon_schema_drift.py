@@ -45,6 +45,9 @@ def normalize_environment(catalogue: dict) -> dict:
         row[13] = "<provider-owner>"
     for row in catalogue.get("types", []):
         row[10] = "<provider-owner>"
+    for row in catalogue.get("routines", []):
+        if row[5] == "c" and not str(row[11]).startswith("sw_"):
+            row[11] = "<extension-owner>"
     for row in catalogue.get("default_privileges", []):
         acl = row[3]
         if isinstance(acl, str) and acl.startswith("{") and acl.endswith("}"):
