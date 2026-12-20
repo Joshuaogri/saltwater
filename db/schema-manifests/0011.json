@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "migration_version": 11,
-  "purpose": "BP03 grant production importer login EXECUTE access to name reconciliation functions",
+  "purpose": "BP03 reconcile importer generation-batch and final-verifier function permissions",
   "schemas": [
     "public",
     "sw_core",
