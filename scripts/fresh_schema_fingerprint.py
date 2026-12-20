@@ -606,14 +606,36 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     return catalogue
 
 
-def fingerprint(conn, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+def fingerprint(
+    conn,
+    manifest: dict[str, Any],
+    *,
+    normalize_pre_0011_record_batch_grant: bool = False,
+) -> tuple[str, dict[str, Any]]:
     catalogue = exclude_bp02_domain_objects(collect_catalogue(conn, manifest))
+    legacy_grant_normalized = False
+    if normalize_pre_0011_record_batch_grant:
+        # A prior guarded BP03 repair granted this one function directly in
+        # production before it was represented by a migration. Normalize only
+        # that exact grant while verifying migration 0010; migration 0011
+        # records it in source control and the normal fingerprint resumes.
+        for row in catalogue["routines"]:
+            if row[0] == "sw_names" and row[1] == "record_generation_batch":
+                acl = row[12] or ""
+                if isinstance(acl, str) and acl.startswith("{") and acl.endswith("}"):
+                    entries = acl[1:-1].split(",")
+                    if "neondb_owner=X/sw_names_owner" in entries:
+                        entries.remove("neondb_owner=X/sw_names_owner")
+                        row[12] = "{" + ",".join(entries) + "}"
+                        legacy_grant_normalized = True
+                break
     payload = {
         "manifest_version": manifest["manifest_version"],
         "manifest": manifest,
         "catalogue": catalogue,
     }
-    return sha256_json(payload), {
+    digest = sha256_json(payload)
+    components = {
         "schema_count": len(catalogue["schemas"]),
         "relation_count": len(catalogue["relations"]),
         "column_count": len(catalogue["columns"]),
@@ -630,6 +652,9 @@ def fingerprint(conn, manifest: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             for name, value in sorted(catalogue.items())
         },
     }
+    if normalize_pre_0011_record_batch_grant:
+        components["legacy_pre_0011_record_generation_batch_grant_normalized"] = legacy_grant_normalized
+    return digest, components
 
 
 def main() -> int:
