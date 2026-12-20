@@ -63,9 +63,15 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
         raise PermissionError("Production requires --allow-production")
     if actual != "neondb" and allow_production:
         raise ValueError("--allow-production is valid only for neondb")
-    if actual == "neondb":
-        # The production geography schema is owned by sw_geo_owner. The
-        # guarded executor is explicitly allowed to SET ROLE to that owner.
+    has_geo_owner = conn.execute(
+        "SELECT to_regrole('sw_geo_owner') IS NOT NULL"
+    ).fetchone()[0]
+    if actual == "neondb" and not has_geo_owner:
+        raise RuntimeError("Production BP02 migration requires sw_geo_owner")
+    if has_geo_owner:
+        # Match production ownership in disposable PostgreSQL as well: BP02
+        # domain objects must be owned by sw_geo_owner so the global BP03
+        # migration can grant its narrowly scoped cross-domain read access.
         conn.execute("SET ROLE sw_geo_owner")
 
     plan = migration_plan()
