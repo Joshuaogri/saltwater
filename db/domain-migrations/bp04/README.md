@@ -1,0 +1,38 @@
+# BP04-owned SQL migration stream
+
+This directory contains only BP04-owned schema changes, recovered from historical
+global migration source at commit \`777ad61ff589f2f9b25702c05934d281531dba91\`.
+
+## Renumbering and exclusions
+
+- BP04 stream \`0001–0027\` maps to historical global migrations \`0003–0029\`.
+- BP04 stream \`0028–0034\` maps to historical global migrations \`0033–0039\`.
+- Historical \`0030–0032\` are deliberately excluded: they belong to BP33/BP34.
+- No historical global migration ledger rows are copied, replayed, or adopted.
+
+The SQL payloads are preserved from the historical source. Their BP04-local order is
+contiguous and independent from \`sw_ops.schema_migration\`.
+
+## Required prerequisites and application order
+
+1. Apply global migrations \`0001–0009\`.
+2. Apply BP02 domain migrations \`0001–0002\` and import the approved BP02 operational
+   geography package.
+3. Apply remaining global migrations through current \`0011\`, which installs BP03
+   person/residence foundations.
+4. Apply this BP04 stream using \`scripts/migrate_bp04.py\`.
+
+Historical BP04 migration 0027 (new BP04 version 0025) validates references to
+\`sw_people.person\`; therefore BP03 must exist before BP04. BP04 does not create or
+own BP03 person identities. BP02 remains authoritative for canonical geography.
+
+## Ledger and integrity
+
+The runner stores BP04 checksums and per-migration schema fingerprints in
+\`sw_property.bp04_schema_migration\`. The ledger is excluded from the 115-table
+operational BP04 schema acceptance count. The global runner excludes \`sw_property\`
+from its own schema fingerprint, preventing cross-domain drift attribution.
+
+The runner is read-only by default. \`--apply\` is required to write, and production
+database \`neondb\` additionally requires \`--allow-production\`. No production
+migration or property import is performed by this repository recovery.

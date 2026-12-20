@@ -96,7 +96,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
         ("schemas", """
             SELECT nspname,COALESCE(nspacl::text,'')
             FROM pg_namespace
-            WHERE left(nspname,3)='sw_' AND nspname <> 'sw_geo'
+            WHERE left(nspname,3)='sw_' AND nspname NOT IN ('sw_geo','sw_property')
             ORDER BY nspname
         """),
         ( "relations", """
@@ -104,7 +104,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
                    c.relrowsecurity,c.relforcerowsecurity,COALESCE(c.relacl::text,''),
                    COALESCE(pg_get_viewdef(c.oid, true), '')
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-            WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+            WHERE left(n.nspname,3)='sw_' AND n.nspname NOT IN ('sw_geo','sw_property')
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
               AND c.relkind IN ('r','p','v','m','S')
             ORDER BY n.nspname,c.relname
@@ -118,7 +118,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
             JOIN pg_class c ON c.oid=a.attrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
             LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
-            WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+            WHERE left(n.nspname,3)='sw_' AND n.nspname NOT IN ('sw_geo','sw_property')
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
               -- The BP02 bridge owns its indexes too; pg_attribute exposes each
               -- index key as a separate relation and must not fingerprint it.
@@ -140,14 +140,14 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
             FROM pg_constraint con
             JOIN pg_class c ON c.oid=con.conrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
-            WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo'
+            WHERE left(n.nspname,3)='sw_' AND n.nspname NOT IN ('sw_geo','sw_property')
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
             ORDER BY n.nspname,c.relname,con.conname
         """),
         ( "indexes", """
             SELECT schemaname,tablename,indexname,indexdef
             FROM pg_indexes
-            WHERE left(schemaname,3)='sw_' AND schemaname <> 'sw_geo'
+            WHERE left(schemaname,3)='sw_' AND schemaname NOT IN ('sw_geo','sw_property')
               AND NOT (schemaname='sw_runtime' AND tablename='bp02_identity_map')
             ORDER BY schemaname,tablename,indexname
         """),
@@ -155,7 +155,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
             SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
                    p.prokind,COALESCE(p.proacl::text,''),pg_get_functiondef(p.oid)
             FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-            WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND p.prokind IN ('f','p')
+            WHERE left(n.nspname,3)='sw_' AND n.nspname NOT IN ('sw_geo','sw_property') AND p.prokind IN ('f','p')
               AND NOT (n.nspname='sw_runtime' AND p.proname='resolve_bp02_location')
               -- Migration 0056 owns these additive BP02/person-name integration hooks.
               AND NOT (
@@ -174,7 +174,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
             FROM pg_trigger t
             JOIN pg_class c ON c.oid=t.tgrelid
             JOIN pg_namespace n ON n.oid=c.relnamespace
-            WHERE left(n.nspname,3)='sw_' AND n.nspname <> 'sw_geo' AND NOT t.tgisinternal
+            WHERE left(n.nspname,3)='sw_' AND n.nspname NOT IN ('sw_geo','sw_property') AND NOT t.tgisinternal
               AND NOT (n.nspname='sw_runtime' AND c.relname='bp02_identity_map')
               -- Exact trigger objects installed or replaced by migration 0056.
               AND NOT (
@@ -192,7 +192,7 @@ def schema_fingerprint_catalogue(conn) -> list[list[object]]:
         ( "policies", """
             SELECT schemaname,tablename,policyname,permissive,roles,cmd,qual,with_check
             FROM pg_policies
-            WHERE left(schemaname,3)='sw_' AND schemaname <> 'sw_geo'
+            WHERE left(schemaname,3)='sw_' AND schemaname NOT IN ('sw_geo','sw_property')
               AND NOT (schemaname='sw_runtime' AND tablename='bp02_identity_map')
             ORDER BY schemaname,tablename,policyname
         """),
@@ -222,7 +222,7 @@ def schema_fingerprint_components(conn) -> dict[str, dict[str, object]]:
 
 
 def schema_fingerprint(conn) -> str:
-    """Hash schemas owned by this runner, excluding BP02 sw_geo (separate ledger)."""
+    """Hash schemas owned by this runner, excluding BP02 sw_geo and BP04 sw_property (separate ledgers)."""
     payload = json.dumps(
         schema_fingerprint_catalogue(conn),
         ensure_ascii=False, separators=(',', ':'), default=str
