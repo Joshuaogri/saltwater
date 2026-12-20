@@ -479,10 +479,18 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 conn.execute("RESET ROLE")
             names = [r["display_name"] for r in candidates["records"]]
             conn.execute("SET LOCAL pg_trgm.similarity_threshold='0.90'")
-            preflighted = conn.execute(
-                "SELECT sw_names.preflight_generation_batch(%s,%s::text[])",
-                (batch_id, names),
-            ).fetchone()[0]
+            # The generation-batch preflight is owned by sw_names_owner;
+            # execute it under the same approved role chain as the other SW-UNS
+            # owner-only functions, then restore the production login role.
+            conn.execute("SET LOCAL ROLE sw_migration_executor")
+            conn.execute("SET LOCAL ROLE sw_names_owner")
+            try:
+                preflighted = conn.execute(
+                    "SELECT sw_names.preflight_generation_batch(%s,%s::text[])",
+                    (batch_id, names),
+                ).fetchone()[0]
+            finally:
+                conn.execute("RESET ROLE")
             if preflighted != EXPECTED:
                 raise RuntimeError(f"SW-UNS preflight returned {preflighted}, expected {EXPECTED}")
             conn.execute("SELECT set_config('sw_names.generation_batch_id',%s,true)", (str(batch_id),))
