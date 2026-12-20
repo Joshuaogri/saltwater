@@ -19,6 +19,12 @@ BEGIN
        <> (SELECT oid FROM pg_roles WHERE rolname='sw_property_owner') THEN
     RAISE EXCEPTION 'sw_property schema is not owned by sw_property_owner';
   END IF;
+  IF to_regprocedure('sw_geo.assert_sw_uns_geography_exists(bigint)') IS NULL THEN
+    RAISE EXCEPTION 'BP02 migration 0003 SW-UNS geography verifier must be applied first';
+  END IF;
+  IF to_regprocedure('sw_people.assert_sw_uns_person_exists(bigint)') IS NULL THEN
+    RAISE EXCEPTION 'BP03 migration 0001 SW-UNS person verifier must be applied first';
+  END IF;
   IF to_regprocedure('sw_property.assert_sw_uns_bp04_entity_exists(text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP04 migration 0037 SW-UNS identity verifier must be applied first';
   END IF;
@@ -135,9 +141,11 @@ BEGIN
 
   CASE p_entity_type
     WHEN 'GEOGRAPHY' THEN
-      PERFORM 1 FROM sw_geo.entity WHERE spatial_id=p_entity_id FOR UPDATE;
+      PERFORM sw_geo.assert_sw_uns_geography_exists(p_entity_id);
+      RETURN;
     WHEN 'PERSON' THEN
-      PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id FOR UPDATE;
+      PERFORM sw_people.assert_sw_uns_person_exists(p_entity_id);
+      RETURN;
     WHEN 'BUSINESS' THEN
       PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
       RETURN;
