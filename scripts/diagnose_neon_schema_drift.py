@@ -9,6 +9,10 @@ from pathlib import Path
 
 import psycopg
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from scripts.fresh_schema_fingerprint import canonical_json, collect_catalogue, exclude_bp02_domain_objects, load_manifest
 
 
