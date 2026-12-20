@@ -8,6 +8,9 @@ on:
       - main
     paths:
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
+      - "db/domain-migrations/bp01/**"
+      - "scripts/migrate_bp01.py"
+      - "tests/pkg001/test_bp01_sw_uns_bp04_adapters.py"
   workflow_dispatch:
     inputs:
       bp02_run_id:
@@ -116,6 +119,12 @@ jobs:
         run: python -m py_compile scripts/migrate_bp04.py
       - name: Apply independent BP04-owned migration stream after BP02 and BP03
         run: python scripts/migrate_bp04.py --apply --expected-database saltwater_test
+      - name: Compile and apply BP01 SW-UNS owner-adapter migration in disposable PostgreSQL
+        run: |
+          python -m py_compile scripts/migrate_bp01.py
+          python scripts/migrate_bp01.py --apply --expected-database saltwater_test --approval-reference BP01-SW-UNS-disposable-acceptance
+      - name: Verify all five BP04 identity adapters and least-privilege access
+        run: python -m unittest tests.pkg001.test_bp01_sw_uns_bp04_adapters -v
       - name: Verify source collection identity and archive reader
         run: python -m unittest tests.pkg001.test_bp04_migration_runner tests.pkg001.test_bp04_property_stack_importer tests.pkg001.test_bp04_archive_reader tests.pkg001.test_bp04_lookup -v
       - name: Verify explicit production importer guard
