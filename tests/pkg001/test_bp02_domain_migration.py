@@ -4,16 +4,18 @@ from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migr
 
 class BP02DomainMigrationTests(unittest.TestCase):
     def test_bp02_migration_stream_is_contiguous_and_independent(self):
-        self.assertEqual(len(MIGRATIONS), 2)
+        self.assertEqual(len(MIGRATIONS), 3)
         self.assertEqual([p.name for p in MIGRATIONS], [
             "0001_source_archive.sql",
             "0002_operational_geography.sql",
+            "0003_bp02_sw_uns_geography_verifier.sql",
         ])
         self.assertEqual(MIGRATION, MIGRATIONS[0])
         plan = migration_plan()
-        self.assertEqual([row["version"] for row in plan], [1, 2])
+        self.assertEqual([row["version"] for row in plan], [1, 2, 3])
         self.assertEqual([row["migration_name"] for row in plan], [
-            "0001_source_archive", "0002_operational_geography"
+            "0001_source_archive", "0002_operational_geography",
+            "0003_bp02_sw_uns_geography_verifier"
         ])
         self.assertTrue(all(len(row["checksum_sha256"]) == 64 for row in plan))
         self.assertEqual(migration_checksum(), plan[0]["checksum_sha256"])
