@@ -36,10 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DATABASE_URL: \${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
-      EXPECTED_DATABASE_BYTES: \${{ inputs.expected_database_bytes }}
-      MAX_GROWTH_BYTES: \${{ inputs.max_growth_bytes }}
-      APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -112,7 +112,7 @@ jobs:
               print(json.dumps(report,sort_keys=True,default=str))
           PY
       - name: Apply the ten BP05 structural-core migrations
-        if: \${{ inputs.confirm_bp05_production_apply }}
+        if: ${{ inputs.confirm_bp05_production_apply }}
         run: |
           python -m py_compile scripts/migrate_bp05.py
           python scripts/migrate_bp05.py \
@@ -122,7 +122,7 @@ jobs:
             --approval-reference "$APPROVAL_REFERENCE" \
             --max-growth-bytes "$MAX_GROWTH_BYTES"
       - name: Read-only production postflight
-        if: \${{ inputs.confirm_bp05_production_apply }}
+        if: ${{ inputs.confirm_bp05_production_apply }}
         run: |
           python - <<'PY'
           import json, os, psycopg
@@ -178,5 +178,5 @@ jobs:
               },sort_keys=True,default=str))
           PY
       - name: Preflight-only run — no production changes were requested
-        if: \${{ !inputs.confirm_bp05_production_apply }}
+        if: ${{ !inputs.confirm_bp05_production_apply }}
         run: echo "Read-only preflight passed. BP05 production migration was NOT applied; confirmation input was false."
