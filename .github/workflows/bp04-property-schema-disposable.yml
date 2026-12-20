@@ -91,6 +91,12 @@ jobs:
             END IF;
           END
           $role$;
+          SQL
+      - name: Apply remaining ordered production migrations with BP02 addresses available
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
+      - name: Create BP04 property owner in disposable PostgreSQL only
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           DO $role$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_property_owner') THEN
@@ -101,8 +107,6 @@ jobs:
           GRANT sw_property_owner TO saltwater_test;
           GRANT CREATE ON DATABASE saltwater_test TO sw_property_owner;
           SQL
-      - name: Apply remaining ordered production migrations with BP02 addresses available
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
       - name: Compile the independent BP04 migration runner
         run: python -m py_compile scripts/migrate_bp04.py
       - name: Apply independent BP04-owned migration stream after BP02 and BP03
