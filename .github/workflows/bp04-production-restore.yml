@@ -1,0 +1,203 @@
+name: BP04 guarded production Neon restore
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp04_restore:
+        description: Confirm BP04 schema migrations and 14 compressed source archives will be applied to production Neon
+        required: true
+        type: boolean
+        default: false
+      expected_database_bytes:
+        description: Exact production database byte baseline from reviewed read-only preflight
+        required: true
+        type: string
+        default: "88096768"
+      expected_package_sha256:
+        description: Exact BP04 archive package SHA-256 from successful disposable validation
+        required: true
+        type: string
+        default: "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp04-production-neon-restore
+  cancel-in-progress: false
+
+jobs:
+  restore-bp04:
+    if: inputs.confirm_bp04_restore == true
+    name: Restore BP04 schema and archive-only source datasets to production Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      EXPECTED_PACKAGE_SHA256: ${{ inputs.expected_package_sha256 }}
+    steps:
+      - name: Check out validated main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install BP04 importer dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Require production import credential and reviewed package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DATABASE_URL:-}" ]]; then
+            echo "::error::Missing SALTWATER_NEON_BP03_IMPORT_URL repository secret."
+            exit 1
+          fi
+          if ! [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Expected database byte baseline must be a non-negative integer."
+            exit 1
+          fi
+          if [[ "${EXPECTED_PACKAGE_SHA256}" != "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f" ]]; then
+            echo "::error::BP04 package differs from the validated archive manifest."
+            exit 1
+          fi
+
+      - name: Run exact-target read-only production preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  row = conn.execute("""
+                    SELECT current_database(), current_user, pg_database_size(current_database()),
+                      EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name='sw_property'),
+                      EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name='sw_bp04'),
+                      (SELECT count(*) FROM sw_core.schema_migration),
+                      (SELECT max(version) FROM sw_core.schema_migration),
+                      (SELECT count(*) FROM sw_people.person),
+                      (SELECT count(*) FROM sw_people.person_residence_current),
+                      to_regrole('sw_property_owner') IS NOT NULL,
+                      pg_has_role(current_user,'sw_property_owner','MEMBER'),
+                      (SELECT bool_and(NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+                         AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND NOT rolinherit)
+                       FROM pg_roles WHERE rolname='sw_property_owner')
+                  """).fetchone()
+          report = {
+            "database": row[0], "connected_role": row[1], "database_bytes": row[2],
+            "sw_property_exists": row[3], "sw_bp04_exists": row[4],
+            "global_migration_rows": row[5], "global_migration_max": row[6],
+            "bp03_people": row[7], "bp03_current_residences": row[8],
+            "property_owner_exists": row[9], "can_assume_property_owner": row[10],
+            "property_owner_profile_valid": row[11]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "target_database": row[0] == "neondb",
+            "database_baseline": row[2] == expected_bytes,
+            "bp04_schemas_absent": not row[3] and not row[4],
+            "global_migration_baseline": row[5] == 11 and row[6] == 11,
+            "bp03_population_preserved": row[7] == 9000 and row[8] == 9000,
+            "bp04_owner_ready": row[9] and row[10] and row[11] is True
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("Production preflight failed. No BP04 write was started.")
+          PY
+
+      - name: Temporarily grant schema-creation permission to BP04 owner
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "GRANT CREATE ON DATABASE neondb TO sw_property_owner"
+
+      - name: Apply all 36 BP04-owned migrations with checksum and fingerprint ledger
+        run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
+
+      - name: Revoke temporary database-level schema-creation permission
+        if: always()
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "REVOKE CREATE ON DATABASE neondb FROM sw_property_owner"
+
+      - name: Import 14 BP04 source datasets in compressed archive-only mode
+        run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --expected-database neondb --allow-production --archive-only | tee bp04-production-import.json
+
+      - name: Verify BP04 production result and BP03 preservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          expected_package = os.environ["EXPECTED_PACKAGE_SHA256"]
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row = conn.execute("""
+                SELECT current_database(), pg_database_size(current_database()),
+                  (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                  (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                  (SELECT count(*) FROM information_schema.tables WHERE table_schema='sw_property'),
+                  (SELECT count(*) FROM information_schema.views WHERE table_schema='sw_property'),
+                  (SELECT count(*) FROM sw_property.source_dataset_archive),
+                  (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
+                  (SELECT count(DISTINCT dataset_id) FROM sw_property.source_dataset_archive),
+                  (SELECT count(*) FROM sw_property.import_dataset),
+                  (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
+                  (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
+                  (SELECT count(*) FROM sw_people.person),
+                  (SELECT count(*) FROM sw_people.person_residence_current),
+                  (SELECT count(*) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s),
+                  has_database_privilege('sw_property_owner',current_database(),'CREATE')
+              """, (expected_package,)).fetchone()
+          report = {
+            "database": row[0], "database_bytes_after": row[1],
+            "bp04_migrations": row[2], "bp04_migration_max": row[3],
+            "bp04_tables": row[4], "bp04_views": row[5],
+            "archive_rows": row[6], "archive_bytes": row[7], "distinct_datasets": row[8],
+            "dataset_manifest_rows": row[9], "source_records": row[10], "typed_rows_loaded": row[11],
+            "bp03_people": row[12], "bp03_current_residences": row[13],
+            "global_migration_rows": row[14], "global_migration_max": row[15],
+            "expected_package_release_count": row[16], "property_owner_database_create": row[17]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "target": row[0] == "neondb",
+            "all_bp04_migrations": row[2] == 36 and row[3] == 36,
+            "bp04_schema_inventory": row[4] == 115 and row[5] == 4,
+            "all_14_archives": row[6] == 14 and row[8] == 14 and row[7] == 30994433,
+            "source_manifest": row[9] == 14 and row[10] == 1978514,
+            "archive_only": row[11] == 0,
+            "package_hash": row[16] == 1,
+            "bp03_unchanged": row[12] == 9000 and row[13] == 9000,
+            "global_ledger_unchanged": row[14] == 11 and row[15] == 11,
+            "temporary_create_privilege_revoked": row[17] is False
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("BP04 production postflight did not meet every invariant.")
+          PY
+
+      - name: Publish BP04 production restore evidence
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP04 production Neon restore"
+            echo
+            echo "- Target: Saltwater production Neon / neondb."
+            echo "- Applied only the independent BP04 migration stream; global migration ledger unchanged."
+            echo "- Imported 14 compressed source archives only; no typed source rows were expanded."
+            echo "- BP03's 9,000 people and 9,000 current residences were checked after the operation."
+            echo "- Temporary CREATE privilege for sw_property_owner was revoked after migration."
+            if [[ -f bp04-production-import.json ]]; then
+              echo
+              echo "### Import report"
+              cat bp04-production-import.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
