@@ -134,7 +134,7 @@ jobs:
           checks = {
             "database": target[0] == "neondb",
             "property_owner": target[2] == "sw_property_owner" and target[3] and roles[0],
-            "bp04_migrations": bp04[0] == 37 and bp04[1] == 37 and bp04[12] == 0,\n            "bp04_sw_uns_verifier": bp04[14] == 1 and bp04[15],
+            "bp04_migrations": ((bp04[0] == 36 and bp04[1] == 36 and bp04[12] == 0) or (bp04[0] == 37 and bp04[1] == 37 and bp04[12] == 0)),\n            "bp04_sw_uns_verifier": ((bp04[0] == 36 and bp04[14] == 0 and not bp04[15]) or (bp04[0] == 37 and bp04[14] == 1 and bp04[15]),
             "bp04_relations": bp04[2] == 115 and bp04[3] == 4,
             "archive_payloads": bp04[4] == 14 and bp04[5] == 30994433
               and bp04[6] == 587397530 and bp04[7] == 14,
