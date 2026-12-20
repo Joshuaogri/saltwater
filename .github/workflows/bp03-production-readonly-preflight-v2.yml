@@ -2,6 +2,11 @@ name: BP03 production read-only preflight
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Saltwater approved Neon production migration"
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -12,6 +17,7 @@ concurrency:
 
 jobs:
   preflight:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: Validate BP03 opening population against production (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
