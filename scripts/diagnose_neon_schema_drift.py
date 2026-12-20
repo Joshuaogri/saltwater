@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 
 import psycopg
 
@@ -24,7 +25,7 @@ def main() -> int:
     if not production_url or not reference_url:
         raise SystemExit("DATABASE_URL and LOCAL_DATABASE_URL are required")
 
-    manifest = load_manifest()
+    manifest = load_manifest(Path(__file__).resolve().parents[1] / "db/schema-manifests/0010.json")
     # The current 0010 manifest is the exact last production schema baseline.
     production = open_read_only(production_url)
     reference = open_read_only(reference_url)
