@@ -123,7 +123,9 @@ jobs:
             "game_command_usage": roles[4], "game_command_create": roles[5],
             "public_table_grants": roles[6]
           }
-          print(json.dumps(report, sort_keys=True))
+          # psycopg may return PostgreSQL numeric values as Decimal; preserve the
+          # report output without letting JSON serialization abort the checks.
+          print(json.dumps(report, sort_keys=True, default=str))
           checks = {
             "database": target[0] == "neondb",
             "property_owner": target[2] == "sw_property_owner" and target[3] and roles[0],
