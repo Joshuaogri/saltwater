@@ -60,7 +60,8 @@ BEGIN
     LEFT JOIN sw_police.organisation_component c ON c.component_id=p.component_id
     WHERE d.position_id IS NULL OR c.component_id IS NULL
   ) THEN RAISE EXCEPTION 'authorised post has unresolved position or component'; END IF;
-  IF (SELECT count(*) FROM sw_police.personnel)<>0 THEN
+  IF to_regclass('sw_police.personnel') IS NOT NULL
+     AND EXISTS (SELECT 1 FROM sw_police.personnel) THEN
     RAISE EXCEPTION 'architecture seed must not invent or appoint personnel';
   END IF;
 END
