@@ -498,7 +498,13 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             # Run the canonical domain functions inside PostgreSQL. This keeps all
             # event, name-reservation, population and residence side effects while
             # avoiding 18,000 sequential client/database round trips.
-            conn.execute("""
+            # Canonical person creation and residence recording are owned by
+            # sw_people_owner. Execute the atomic batch under the approved
+            # migration-executor -> people-owner role chain.
+            conn.execute("SET LOCAL ROLE sw_migration_executor")
+            conn.execute("SET LOCAL ROLE sw_people_owner")
+            try:
+                conn.execute("""
               DO $bp03_opening_import$
               DECLARE
                 allocation_row record;
@@ -542,7 +548,9 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 END LOOP;
               END
               $bp03_opening_import$
-            """)
+                """)
+            finally:
+                conn.execute("RESET ROLE")
 
             verified = verify_complete_import(conn, batch_id)
             after = conn.execute("""
