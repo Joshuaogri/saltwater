@@ -52,7 +52,7 @@ jobs:
       - name: Install importer driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Apply global foundation migrations through 0009 before BP02 geography
-        run: python scripts/migrate.py --apply --through-version 9
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 9 --approval-reference BP04-disposable-workflow
       - name: Apply BP02 operational geography schema in disposable PostgreSQL
         run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
       - name: Download approved BP02 package artifact from its successful workflow run
@@ -82,7 +82,7 @@ jobs:
       - name: Load approved BP02 gameplay geography before BP03 residence migration
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Apply remaining ordered production migrations with BP02 addresses available
-        run: python scripts/migrate.py --apply
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
       - name: Compile the independent BP04 migration runner
         run: python -m py_compile scripts/migrate_bp04.py
       - name: Apply independent BP04-owned migration stream after BP02 and BP03
