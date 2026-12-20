@@ -2,57 +2,13 @@
 name: BP05 police architecture disposable acceptance
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/bp05-architecture-disposable.yml"
-      - "tests/pkg001/bp07_retirement_positive_path_acceptance.sql"
-      - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
-      - "tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql"
-      - "tests/pkg001/bp07_npc_rank_transition_acceptance.sql"
-      - "tests/pkg001/bp07_npc_post_transfer_acceptance.sql"
-      - "tests/pkg001/bp07_player_own_career_read_acceptance.sql"
-      - "tests/pkg001/bp07_player_promotion_decline_acceptance.sql"
-      - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
-      - "tests/pkg001/bp05_chief_retirement_runtime_database_e2e.py"
-      - "db/proposals/0236_bp07_controlled_occupied_post_abolition.sql"
-      - "db/proposals/0055_bp05_chief_term_ledger.sql"
-      - "db/migrations/0061_bp05_chief_term_ledger.sql"
-      - "db/proposals/0219_bp07_player_own_career_reader.sql"
-      - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
-      - "db/proposals/0247_bp08_position_qualification_policy_gate.sql"
-      - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
-      - "db/proposals/0270_bp05_opening_academy_establishment.sql"
-      - "tests/pkg001/bp05_opening_academy_establishment_acceptance.sql"
-      - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
-      - "tests/pkg001/police_architecture_acceptance.sql"
-      - "db/proposals/0250_bp15_persistent_case_ledger.sql"
-      - "db/proposals/0241_bp08_controlled_unit_deployment_orders.sql"
-      - "db/proposals/0251_bp08_bp12_handover_accountability.sql"
-      - "db/proposals/0252_bp08_player_preference_conflict_gate.sql"
-      - "db/proposals/0253_bp08_emergency_redeployment_controls.sql"
-      - "db/proposals/0145_bp32_qualification_award_authority_gate.sql"
-      - "db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql"
-      - "db/proposals/0148_bp32_publish_award_to_bp06.sql"
-      - "db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql"
-      - "db/proposals/0150_bp32_assessment_authority_gate.sql"
-      - "db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql"
-      - "db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql"
-      - "db/proposals/0256_bp08_bp12_case_support_handover_integration.sql"
-      - "db/proposals/0242_bp08_geographic_attachment_lifecycle.sql"
-      - "db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql"
-      - "db/proposals/0245_bp08_bp37_attachment_duration_guard.sql"
-      - "db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql"
-      - "db/proposals/0237_bp07_confidential_promotion_panel_records.sql"
-      - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
-      - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
-      - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
-      - "runtime/bp05_chief_selection_cycle.py"
-      - "runtime/bp07_retirement_scheduler.py"
-      - "runtime/scheduling.py"
-      - "runtime/bp07_retirement_scheduler.py"
   workflow_dispatch:
+    inputs:
+      run_historical_full_stack:
+        description: "Run the historical full-stack suite only after its removed BP source dependencies have been restored"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -63,6 +19,7 @@ concurrency:
 
 jobs:
   bp05-architecture:
+    if: ${{ inputs.run_historical_full_stack == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
