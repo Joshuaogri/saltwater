@@ -85,6 +85,8 @@ def main() -> int:
             expected_rows = {canonical_json(row) for row in expected.get(group, [])}
             only_live = sorted(live_rows - expected_rows)
             only_reference = sorted(expected_rows - live_rows)
+            if not only_live and not only_reference:
+                continue
             differences.append({
                 "group": group,
                 "live_only_count": len(only_live),
