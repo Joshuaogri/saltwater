@@ -89,7 +89,11 @@ jobs:
                       pg_has_role(current_user,'sw_property_owner','MEMBER'),
                       (SELECT bool_and(NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
                          AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND NOT rolinherit)
-                       FROM pg_roles WHERE rolname='sw_property_owner')
+                       FROM pg_roles WHERE rolname='sw_property_owner'),
+                      pg_has_role(current_user,'sw_people_owner','MEMBER'),
+                      pg_has_role(current_user,'sw_core_owner','MEMBER'),
+                      has_schema_privilege(current_user,'sw_people','USAGE'),
+                      has_schema_privilege(current_user,'sw_core','USAGE')
                   """).fetchone()
           report = {
             "database": row[0], "connected_role": row[1], "database_bytes": row[2],
@@ -97,7 +101,9 @@ jobs:
             "global_migration_rows": row[5], "global_migration_max": row[6],
             "bp03_people": row[7], "bp03_current_residences": row[8],
             "property_owner_exists": row[9], "can_assume_property_owner": row[10],
-            "property_owner_profile_valid": row[11]
+            "property_owner_profile_valid": row[11],
+            "people_owner_membership": row[12], "core_owner_membership": row[13],
+            "people_schema_usage": row[14], "core_schema_usage": row[15]
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
@@ -106,7 +112,8 @@ jobs:
             "bp04_schemas_absent": not row[3] and not row[4],
             "global_migration_baseline": row[5] == 11 and row[6] == 11,
             "bp03_population_preserved": row[7] == 9000 and row[8] == 9000,
-            "bp04_owner_ready": row[9] and row[10] and row[11] is True
+            "bp04_owner_ready": row[9] and row[10] and row[11] is True,
+            "postflight_roles_ready": row[12] and row[13] and row[14] and row[15]
           }
           for name, passed in checks.items():
               print(f"{name}: {'PASS' if passed else 'FAIL'}")
@@ -114,15 +121,8 @@ jobs:
               sys.exit("Production preflight failed. No BP04 write was started.")
           PY
 
-      - name: Temporarily grant schema-creation permission to BP04 owner
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "GRANT CREATE ON DATABASE neondb TO sw_property_owner"
-
       - name: Apply all 36 BP04-owned migrations with checksum and fingerprint ledger
         run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
-
-      - name: Revoke temporary database-level schema-creation permission
-        if: always()
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "REVOKE CREATE ON DATABASE neondb FROM sw_property_owner"
 
       - name: Import 14 BP04 source datasets in compressed archive-only mode
         run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --expected-database neondb --allow-production --archive-only | tee bp04-production-import.json
@@ -134,12 +134,17 @@ jobs:
           python - <<'PY'
           import json, os, sys, psycopg
           expected_package = os.environ["EXPECTED_PACKAGE_SHA256"]
-          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              row = conn.execute("""
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              # Verify BP04 using its owning role; do not rely on inherited
+              # privileges remaining active after the migration runner.
+              conn.execute("SET ROLE sw_property_owner")
+              bp04 = conn.execute("""
                 SELECT current_database(), pg_database_size(current_database()),
                   (SELECT count(*) FROM sw_property.bp04_schema_migration),
                   (SELECT max(version) FROM sw_property.bp04_schema_migration),
-                  (SELECT count(*) FROM information_schema.tables WHERE table_schema='sw_property'),
+                  (SELECT count(*) FROM information_schema.tables
+                    WHERE table_schema='sw_property' AND table_type='BASE TABLE'
+                      AND table_name<>'bp04_schema_migration'),
                   (SELECT count(*) FROM information_schema.views WHERE table_schema='sw_property'),
                   (SELECT count(*) FROM sw_property.source_dataset_archive),
                   (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
@@ -147,35 +152,42 @@ jobs:
                   (SELECT count(*) FROM sw_property.import_dataset),
                   (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
                   (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
-                  (SELECT count(*) FROM sw_people.person),
-                  (SELECT count(*) FROM sw_people.person_residence_current),
-                  (SELECT count(*) FROM sw_core.schema_migration),
-                  (SELECT max(version) FROM sw_core.schema_migration),
-                  (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s),
-                  has_database_privilege('sw_property_owner',current_database(),'CREATE')
+                  (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s)
               """, (expected_package,)).fetchone()
+              conn.execute("RESET ROLE")
+              # Verify BP03 through its own owner role to make the schema
+              # boundary explicit and avoid accidental dependence on grants.
+              conn.execute("SET ROLE sw_people_owner")
+              bp03 = conn.execute("""
+                SELECT (SELECT count(*) FROM sw_people.person),
+                       (SELECT count(*) FROM sw_people.person_residence_current)
+              """).fetchone()
+              conn.execute("RESET ROLE")
+              conn.execute("SET ROLE sw_core_owner")
+              core = conn.execute("""
+                SELECT count(*), max(version) FROM sw_core.schema_migration
+              """).fetchone()
           report = {
-            "database": row[0], "database_bytes_after": row[1],
-            "bp04_migrations": row[2], "bp04_migration_max": row[3],
-            "bp04_tables": row[4], "bp04_views": row[5],
-            "archive_rows": row[6], "archive_bytes": row[7], "distinct_datasets": row[8],
-            "dataset_manifest_rows": row[9], "source_records": row[10], "typed_rows_loaded": row[11],
-            "bp03_people": row[12], "bp03_current_residences": row[13],
-            "global_migration_rows": row[14], "global_migration_max": row[15],
-            "expected_package_release_count": row[16], "property_owner_database_create": row[17]
+            "database": bp04[0], "database_bytes_after": bp04[1],
+            "bp04_migrations": bp04[2], "bp04_migration_max": bp04[3],
+            "bp04_domain_tables_excluding_ledger": bp04[4], "bp04_views": bp04[5],
+            "archive_rows": bp04[6], "archive_bytes": bp04[7], "distinct_datasets": bp04[8],
+            "dataset_manifest_rows": bp04[9], "source_records": bp04[10], "typed_rows_loaded": bp04[11],
+            "expected_package_release_count": bp04[12],
+            "bp03_people": bp03[0], "bp03_current_residences": bp03[1],
+            "global_migration_rows": core[0], "global_migration_max": core[1]
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
-            "target": row[0] == "neondb",
-            "all_bp04_migrations": row[2] == 36 and row[3] == 36,
-            "bp04_schema_inventory": row[4] == 115 and row[5] == 4,
-            "all_14_archives": row[6] == 14 and row[8] == 14 and row[7] == 30994433,
-            "source_manifest": row[9] == 14 and row[10] == 1978514,
-            "archive_only": row[11] == 0,
-            "package_hash": row[16] == 1,
-            "bp03_unchanged": row[12] == 9000 and row[13] == 9000,
-            "global_ledger_unchanged": row[14] == 11 and row[15] == 11,
-            "temporary_create_privilege_revoked": row[17] is False
+            "target": bp04[0] == "neondb",
+            "all_bp04_migrations": bp04[2] == 36 and bp04[3] == 36,
+            "bp04_schema_inventory": bp04[4] == 115 and bp04[5] == 4,
+            "all_14_archives": bp04[6] == 14 and bp04[8] == 14 and bp04[7] == 30994433,
+            "source_manifest": bp04[9] == 14 and bp04[10] == 1978514,
+            "archive_only": bp04[11] == 0,
+            "package_hash": bp04[12] == 1,
+            "bp03_unchanged": bp03[0] == 9000 and bp03[1] == 9000,
+            "global_ledger_unchanged": core[0] == 11 and core[1] == 11
           }
           for name, passed in checks.items():
               print(f"{name}: {'PASS' if passed else 'FAIL'}")
@@ -194,7 +206,8 @@ jobs:
             echo "- Applied only the independent BP04 migration stream; global migration ledger unchanged."
             echo "- Imported 14 compressed source archives only; no typed source rows were expanded."
             echo "- BP03's 9,000 people and 9,000 current residences were checked after the operation."
-            echo "- Temporary CREATE privilege for sw_property_owner was revoked after migration."
+            echo "- Postflight checks use BP04, BP03 and global-core owner roles explicitly."
+            echo "- No database-level CREATE privilege was granted or revoked by this workflow."
             if [[ -f bp04-production-import.json ]]; then
               echo
               echo "### Import report"
