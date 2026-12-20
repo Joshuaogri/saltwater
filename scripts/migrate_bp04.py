@@ -127,7 +127,7 @@ def validate_ledger_rows(rows, migrations: list[Migration]) -> set[int]:
         if name != migration.name:
             raise RuntimeError(f"BP04 migration identity mismatch at {version:04d}")
         if not checksum or checksum.strip().lower() != migration.checksum:
-            raise RuntimeError(f"BP04 checksum drift for {migration.filename}")
+            raise RuntimeError(f"BP04 checksum drift for {migration.path.name}")
         seen.add(version)
     if seen != set(range(1, max(seen, default=0) + 1)):
         raise RuntimeError("BP04 migration history contains a version gap")
