@@ -1,6 +1,6 @@
 # BP04-owned SQL migration stream
 
-This directory contains 36 BP04-owned SQL migrations, recovered from the historical
+This directory contains 37 BP04-owned SQL migrations, recovered from the historical
 global migration source at commit `777ad61ff589f2f9b25702c05934d281531dba91` plus the required business-lifecycle writer proposal.
 
 ## Renumbering and exclusions
@@ -28,7 +28,7 @@ own BP03 person identities. BP02 remains authoritative for canonical geography.
 
 ## Ledger and integrity
 
-The 35th source migration extracts the controlled NPC Director business-event writer from historical proposal 0289. Migration 0036 installs explicit game-role grants: read access only for the two game roles, no direct table writes, and execute permission only for the approved business lifecycle writer. Future BP04 tables inherit read-only grants; future functions remain private unless explicitly granted. The runner creates/uses the dedicated NOLOGIN `sw_property_owner` role in disposable validation and requires it to be pre-provisioned in production.
+The 35th source migration extracts the controlled NPC Director business-event writer from historical proposal 0289. Migration 0036 installs explicit game-role grants: read access only for the two game roles, no direct table writes, and execute permission only for the approved business lifecycle writer. Future BP04 tables inherit read-only grants; future functions remain private unless explicitly granted. Migration 0037 adds a BP04-owned SECURITY DEFINER identity verifier for SW-UNS; `sw_names_owner` receives EXECUTE only, preserving BP04 row-lock authority without granting table or column access. The runner creates/uses the dedicated NOLOGIN `sw_property_owner` role in disposable validation and requires it to be pre-provisioned in production.
 
 The runner stores BP04 checksums and per-migration schema fingerprints in
 `sw_property.bp04_schema_migration`. The ledger is excluded from the 115-table
