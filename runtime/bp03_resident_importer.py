@@ -498,6 +498,11 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             # Run the canonical domain functions inside PostgreSQL. This keeps all
             # event, name-reservation, population and residence side effects while
             # avoiding 18,000 sequential client/database round trips.
+            # The staging table is transaction-local and owned by the login
+            # role. Grant the people owner read access before switching roles;
+            # otherwise the SECURITY DEFINER domain calls cannot read the
+            # staged source rows from inside the atomic DO block.
+            conn.execute("GRANT SELECT ON TABLE bp03_opening_expected TO sw_people_owner")
             # Canonical person creation and residence recording are owned by
             # sw_people_owner. Execute the atomic batch under the approved
             # migration-executor -> people-owner role chain.
