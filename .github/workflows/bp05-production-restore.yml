@@ -1,0 +1,182 @@
+name: BP05 guarded production Neon structural-core restore
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp05_production_apply:
+        description: "Explicitly authorize the BP05 structural-core migration to production Neon"
+        required: true
+        default: false
+        type: boolean
+      expected_database_bytes:
+        description: "Exact read-only production database-size baseline in bytes"
+        required: true
+        default: "123379712"
+        type: string
+      max_growth_bytes:
+        description: "Hard maximum database growth in bytes"
+        required: true
+        default: "5242880"
+        type: string
+      approval_reference:
+        description: "Approval reference recorded in the migration run"
+        required: true
+        default: "BP05-STRUCTURAL-CORE-2026-12-20"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp05-production-neon-restore
+  cancel-in-progress: false
+
+jobs:
+  preflight-and-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: \${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: \${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: \${{ inputs.max_growth_bytes }}
+      APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install read-only preflight and migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Read-only exact-target production preflight
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute("SET TRANSACTION READ ONLY")
+              db = conn.execute("""
+                SELECT current_database(), current_user,
+                       current_setting('server_version_num')::integer,
+                       pg_database_size(current_database())
+              """).fetchone()
+              assert db[0] == "neondb", f"wrong database target: {db[0]}"
+              assert db[1] == "neondb_owner", f"wrong migration role: {db[1]}"
+              assert db[2] >= 180000, f"PostgreSQL 18 required, got {db[2]}"
+              assert db[3] == expected_bytes, (
+                  f"database-size baseline changed: expected {expected_bytes}, found {db[3]}"
+              )
+              ledgers = {}
+              for key, table in {
+                  "global": "sw_core.schema_migration",
+                  "bp02": "sw_geo.bp02_schema_migration",
+                  "bp03": "sw_people.bp03_schema_migration",
+                  "bp04": "sw_property.bp04_schema_migration",
+                  "bp01": "sw_names.bp01_schema_migration",
+              }.items():
+                  ledgers[key] = conn.execute(
+                      f"SELECT count(*),coalesce(max(version),0) FROM {table}"
+                  ).fetchone()
+              expected_ledgers = {
+                  "global": (11,11), "bp02": (3,3), "bp03": (1,1),
+                  "bp04": (37,37), "bp01": (1,1)
+              }
+              assert ledgers == expected_ledgers, f"migration baseline changed: {ledgers}"
+              people = conn.execute("SELECT count(*) FROM sw_people.person").fetchone()[0]
+              residences = conn.execute("SELECT count(*) FROM sw_people.person_residence_current").fetchone()[0]
+              assert (people,residences) == (9000,9000), (people,residences)
+              runtime = conn.execute("""
+                SELECT pg_get_userbyid(n.nspowner),
+                       to_regclass('sw_runtime.state') IS NOT NULL,
+                       pg_has_role(current_user,pg_get_userbyid(n.nspowner),'MEMBER')
+                FROM pg_namespace n WHERE n.nspname='sw_runtime'
+              """).fetchone()
+              assert runtime and runtime[0] == "sw_runtime_owner" and runtime[1] and runtime[2], runtime
+              assert conn.execute("SELECT count(*) FROM sw_runtime.state WHERE singleton=1").fetchone()[0] == 1
+              assert conn.execute("SELECT to_regclass('sw_police.bp05_schema_migration') IS NULL").fetchone()[0]
+              assert conn.execute("SELECT NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname='sw_police')").fetchone()[0]
+              assert conn.execute("SELECT to_regrole('sw_game_readonly') IS NOT NULL AND to_regrole('sw_game_command') IS NOT NULL").fetchone()[0]
+              assert conn.execute("SELECT has_database_privilege(current_user,current_database(),'CREATE')").fetchone()[0]
+              assert conn.execute("SELECT has_schema_privilege(current_user,'public','CREATE')").fetchone()[0]
+              extension = conn.execute("""
+                SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
+                WHERE e.extname='pgcrypto'
+              """).fetchone()
+              assert extension is None or extension[0] == "public", extension
+              report = {
+                "database": db[0], "migration_role": db[1], "postgres_version_num": db[2],
+                "database_bytes_before": db[3], "global_bp01_bp02_bp03_bp04_ledgers": ledgers,
+                "people": people, "current_residences": residences,
+                "runtime_owner": runtime[0], "sw_police_schema_absent": True,
+                "pgcrypto": extension[0] if extension else "not-installed; runner will install"
+              }
+              print(json.dumps(report,sort_keys=True,default=str))
+          PY
+      - name: Apply the ten BP05 structural-core migrations
+        if: \${{ inputs.confirm_bp05_production_apply }}
+        run: |
+          python -m py_compile scripts/migrate_bp05.py
+          python scripts/migrate_bp05.py \
+            --apply \
+            --allow-production \
+            --expected-database neondb \
+            --approval-reference "$APPROVAL_REFERENCE" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES"
+      - name: Read-only production postflight
+        if: \${{ inputs.confirm_bp05_production_apply }}
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          expected = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          limit = int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute("SET TRANSACTION READ ONLY")
+              size = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              growth = max(0,size-expected)
+              ledgers = {
+                "global": conn.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone(),
+                "bp02": conn.execute("SELECT count(*),max(version) FROM sw_geo.bp02_schema_migration").fetchone(),
+                "bp03": conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone(),
+                "bp04": conn.execute("SELECT count(*),max(version) FROM sw_property.bp04_schema_migration").fetchone(),
+                "bp01": conn.execute("SELECT count(*),max(version) FROM sw_names.bp01_schema_migration").fetchone(),
+                "bp05": conn.execute("SELECT count(*),max(version) FROM sw_police.bp05_schema_migration").fetchone()
+              }
+              assert ledgers == {
+                "global":(11,11),"bp02":(3,3),"bp03":(1,1),"bp04":(37,37),"bp01":(1,1),"bp05":(10,10)
+              }, ledgers
+              counts = {
+                "components": conn.execute("SELECT count(*) FROM sw_police.organisation_component").fetchone()[0],
+                "ranks": conn.execute("SELECT count(*) FROM sw_police.rank_definition").fetchone()[0],
+                "positions": conn.execute("SELECT count(*) FROM sw_police.position_definition").fetchone()[0],
+                "authorised_posts": conn.execute("SELECT count(*) FROM sw_police.authorised_post").fetchone()[0],
+                "vacant_posts": conn.execute("SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant'").fetchone()[0],
+                "parent_reporting_links": conn.execute("SELECT count(*) FROM sw_police.reporting_relationship").fetchone()[0],
+                "direct_line_management": conn.execute("SELECT count(*) FROM sw_police.position_reporting_relationship WHERE relationship_type='direct_line_management' AND effective_to_tick IS NULL").fetchone()[0],
+                "functions": conn.execute("SELECT count(*) FROM sw_police.police_function_definition").fetchone()[0],
+                "function_coverage": conn.execute("SELECT count(*) FROM sw_police.police_function_coverage").fetchone()[0],
+                "function_support": conn.execute("SELECT count(*) FROM sw_police.police_function_support").fetchone()[0],
+                "initial_establishment_events": conn.execute("SELECT count(*) FROM sw_police.structure_change_event WHERE change_kind='initial_establishment'").fetchone()[0]
+              }
+              assert counts["components"] == 48 and counts["ranks"] == 9 and counts["positions"] == 48
+              assert counts["authorised_posts"] == 524 and counts["vacant_posts"] == 524
+              assert counts["parent_reporting_links"] == 47 and counts["direct_line_management"] == 523
+              assert counts["functions"] == 16 and counts["function_coverage"] == 16
+              assert counts["function_support"] >= 20 and counts["initial_establishment_events"] == 1
+              assert conn.execute("SELECT to_regclass('sw_police.personnel') IS NULL AND to_regclass('sw_police.command_delegation') IS NULL").fetchone()[0]
+              assert conn.execute("SELECT pg_get_userbyid(nspowner)='sw_police_owner' FROM pg_namespace WHERE nspname='sw_police'").fetchone()[0]
+              assert conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state','singleton','UPDATE')").fetchone()[0]
+              for column in ("state","player_present","bootstrap_open","world_tick","calendar_day","minute_of_day","last_event_id","updated_at"):
+                  assert not conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state',%s,'UPDATE')",(column,)).fetchone()[0], column
+              assert conn.execute("SELECT has_function_privilege('sw_game_command','sw_police.apply_organisation_component_change(text,text,bigint,text,text,text,text,text,text,jsonb,text,text)','EXECUTE')").fetchone()[0]
+              assert not conn.execute("SELECT has_function_privilege('sw_game_readonly','sw_police.apply_organisation_component_change(text,text,bigint,text,text,text,text,text,text,jsonb,text,text)','EXECUTE')").fetchone()[0]
+              assert conn.execute("SELECT count(*) FROM sw_people.person").fetchone()[0] == 9000
+              assert conn.execute("SELECT count(*) FROM sw_people.person_residence_current").fetchone()[0] == 9000
+              assert growth <= limit, f"storage growth {growth} exceeds {limit}"
+              print(json.dumps({
+                "database_bytes_after":size,"growth_bytes":growth,"growth_limit_bytes":limit,
+                "migration_ledgers":ledgers,"bp05_core_counts":counts,
+                "personnel_rows_created":False,"bp03_population_preserved":True
+              },sort_keys=True,default=str))
+          PY
+      - name: Preflight-only run — no production changes were requested
+        if: \${{ !inputs.confirm_bp05_production_apply }}
+        run: echo "Read-only preflight passed. BP05 production migration was NOT applied; confirmation input was false."
