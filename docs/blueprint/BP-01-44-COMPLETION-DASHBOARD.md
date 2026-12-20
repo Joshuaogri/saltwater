@@ -7,7 +7,7 @@
 
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-10  
+**Snapshot:** 2026-12-20  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -90,7 +90,7 @@ No production Neon write, migration, import or upload was performed.
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | BP-01 | Game Identity, Foundations and Governing Rules | 47 | 0 | 0 | 0 | 47 | N/A | 47 explicit criteria; foundational implementation register and focused test evidence exist, but global criterion traceability is incomplete. |
 | BP-02 | Sovereign City-State and Geographical Architecture | 37 | 37 | 0 | 0 | 0 | 100% | Completion accepted; full BP02 acceptance workflow [45889071983](https://github.com/Joshuaogri/saltwater/actions/runs/45889071983) passed. The text-first City Explorer, district/neighbourhood profiles, universal location search, exact road-junction lookup and read-only route preview were additionally browser-smoke-tested in [48881414295](https://github.com/Joshuaogri/saltwater/actions/runs/48881414295) (passed). Curved-road styling/organic geometry is optional presentation enhancement, not a BP02 completion gate. |
-| BP-03 | Population and Individual Simulation | 51 | 51 | 0 | 0 | 0 | 100% | Updated 51-criterion evidence map at [BP03 criterion-to-test reconciliation](../implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md). All 51 criteria have passing evidence; none remain partial or unverified. |
+| BP-03 | Population and Individual Simulation | 51 | 51 | 0 | 0 | 0 | 100% | **COMPLETE — 51/51 criteria remain PASS.** In addition to the original criterion evidence and disposable materialisation proof, the exact 9,000-civilian + BP04 residence scope is now imported into production Neon and independently reconciled: 9,000 people, population states, usual residents, current residences, distinct dwelling units and active name reservations; zero missing residences or duplicate assignments. Production evidence: [BP03 production Neon materialisation — 2026-12-20](../implementation/BP03-production-neon-materialisation-2026-12-20.md), import run [50636916991](https://github.com/Joshuaogri/saltwater/actions/runs/50636916991). The separate 500-police cohort was not imported; production currently contains the authorised 9,000 civilians, not the full 9,500 opening total. |
 | BP-04 | Built World, Property, Businesses and Organisations | 48 | 48 | 0 | 0 | 0 | 100% | Strict 48-row audit and traceability register; [audit](../implementation/BP04-strict-acceptance-audit-2026-11-26.md), [traceability](../implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md), workflow [46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127). |
 | BP-05 | Police Architecture | 49 | 49 | 0 | 0 | 0 | 100% | All 49 criteria verified at their stated boundaries in [criterion-to-test traceability](../implementation/BP05-criterion-to-test-traceability-2026-11-30.md); full disposable PostgreSQL acceptance [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python/runtime regression [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) passed. Broader BP30 design remains draft; minimum approved cross-owner interfaces are separately scoped. |
 | BP-06 | Police Personnel | APPROVED_BASELINE | COMPLETE | 30/30 PERS scenarios verified | VERIFIED | Full original-specification owner crosswalk closed; personnel-file index and category/authority checks passed in PKG-001 run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161). Fitness/medical detail and future unactivated personnel categories remain out of scope; no production Neon write. |
@@ -207,3 +207,31 @@ The organic-road visual redesign is a non-blocking presentation enhancement, not
 ## 2026-12-19 BP09 current-source availability note
 
 The historical BP09 COMPLETE boundary and run evidence above are preserved. A current recursive inspection of GitHub `main` finds no `db/proposals/` directory, although the old disposable workflow and source-contract tests still reference the historical BP09 writer files. Therefore the 2026-12-08 successful disposable run remains historical evidence of the then-present source, not proof that those writer definitions remain available on current `main` or that production Neon is installed. The fresh 0001-based database architecture must specify BP09 writers anew from the original BP09 specification, surviving runtime interfaces and acceptance SQL. This note does not reopen BP09's historical accepted completion boundary and does not authorise production writes.
+
+
+## 2026-12-20 BP03 production Neon materialisation
+
+**BP03 production civilian materialisation — SUCCESS / VERIFIED.** The user-authorised production scope was imported through the guarded GitHub Actions workflow [BP03 guarded production civilian import, run 50636916991](https://github.com/Joshuaogri/saltwater/actions/runs/50636916991), job 156248119171, on commit `1620ff006d90065cdcb7ceffadfeea867c0a4a3c`. The workflow completed successfully: read-only preflight, reviewed plan/database guards, atomic import, result recording and evidence upload all passed.
+
+A separate read-only verification against the production Neon project/branch/database confirmed:
+
+| Production invariant | Verified |
+|---|---:|
+| Canonical person rows / distinct people | 9,000 / 9,000 |
+| Population-state rows | 9,000 |
+| Usual residents | 9,000 |
+| Active police-service identities | 0 |
+| Current BP04 residence records | 9,000 |
+| Distinct people with residence records | 9,000 |
+| Distinct BP04 dwelling units | 9,000 |
+| Tick-zero residence records | 9,000 |
+| Active PERSON name reservations | 9,000 |
+| People without a residence | 0 |
+| Duplicate person-residence groups | 0 |
+| Duplicate BP04 dwelling-unit groups | 0 |
+| Missing BP04 dwelling-unit references | 0 |
+| Missing BP02 parcel references | 0 |
+
+All 9,000 population states are effective at tick 0, living/included, usual residents, not physically present at the initial tick, and not police-service identities. All residence rows use the approved allocation manifest `22fe2c5a90d87f831ce75f04ac196c6c5fdb03e475c9da12fa86a526cd7506f1` and BP04 property-world fingerprint `426e62cbf112f2d5db8b7e3d67d4faf3e85a61e6d8695dc9a83484aa184c1d49`. Production schema migrations 001–011 are recorded as applied.
+
+**Boundary:** this verifies the explicitly authorised 9,000 civilian identities, population states, canonical name reservations and BP04 residence assignments. It does not claim that the separate 500-person police cohort has been imported or that the full 9,500 opening population is present in production. No unrelated production data was added. Full query-level evidence and target details are recorded in [BP03 production Neon materialisation](../implementation/BP03-production-neon-materialisation-2026-12-20.md).
