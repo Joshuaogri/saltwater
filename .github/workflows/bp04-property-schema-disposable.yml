@@ -119,11 +119,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_letting_authority_acceptance.sql
       - name: Verify concurrent occupancy handover serialization and idempotency
         run: python tests/pkg001/test_bp04_concurrent_handover.py
-      - name: Provision disposable BP03 person and population interfaces
+      - name: Activate disposable single-player runtime for BP04 acceptance
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1"

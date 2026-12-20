@@ -28,7 +28,7 @@ own BP03 person identities. BP02 remains authoritative for canonical geography.
 
 ## Ledger and integrity
 
-The runner stores BP04 checksums and per-migration schema fingerprints in
+The 35th source migration extracts the controlled NPC Director business-event writer from historical proposal 0289. Migration 0036 installs explicit game-role grants: read access only for the two game roles, no direct table writes, and execute permission only for the approved business lifecycle writer. Future BP04 tables inherit read-only grants; future functions remain private unless explicitly granted. The runner creates/uses the dedicated NOLOGIN `sw_property_owner` role in disposable validation and requires it to be pre-provisioned in production.\n\nThe runner stores BP04 checksums and per-migration schema fingerprints in
 \`sw_property.bp04_schema_migration\`. The ledger is excluded from the 115-table
 operational BP04 schema acceptance count. The global runner excludes \`sw_property\`
 from its own schema fingerprint, preventing cross-domain drift attribution.

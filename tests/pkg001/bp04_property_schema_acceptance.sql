@@ -11,6 +11,18 @@ BEGIN
     RAISE EXCEPTION 'expected 115 BP04 tables including agreement events, subletting, occupancy handover/disputes, title transfer, consent, third-party occupancy, staff/finance links, facility service profiles and letting authority, found %', v_count;
   END IF;
 
+  IF NOT has_schema_privilege('sw_game_readonly','sw_property','USAGE')
+     OR NOT has_schema_privilege('sw_game_command','sw_property','USAGE')
+     OR NOT has_table_privilege('sw_game_readonly','sw_property.facility_service_dependency_impact','SELECT')
+     OR NOT has_table_privilege('sw_game_command','sw_property.business_operational_event','SELECT')
+     OR has_table_privilege('sw_game_command','sw_property.business_operational_event','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_property.bp04_schema_migration','SELECT')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_property.record_business_operational_event(text,text,text,bigint,bigint,text,text,text,jsonb)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_property.record_business_operational_event(text,text,text,bigint,bigint,text,text,text,jsonb)','EXECUTE')
+  THEN RAISE EXCEPTION 'BP04 least-privilege game access contract is incomplete'; END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema='sw_property' AND table_name='business_operational_event'

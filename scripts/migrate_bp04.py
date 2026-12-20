@@ -75,7 +75,7 @@ def unwrap_transaction(sql: str) -> str:
 
 def schema_fingerprint(conn) -> str:
     queries = [
-        ("schema", """SELECT nspname,COALESCE(nspacl::text,'') FROM pg_namespace
+        ("schema", """SELECT nspname,pg_get_userbyid(nspowner),COALESCE(nspacl::text,'') FROM pg_namespace
                        WHERE nspname='sw_property'"""),
         ("relations", """SELECT c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,
                                 COALESCE(c.relacl::text,''),COALESCE(pg_get_viewdef(c.oid,true),'')
@@ -167,27 +167,190 @@ def verify(conn, migrations: list[Migration]) -> None:
           (("; pending: " + ", ".join(pending)) if pending else ""))
 
 
-def bootstrap_ledger(conn) -> None:
-    with conn.cursor() as cur:
-        cur.execute("SELECT to_regnamespace('sw_property') IS NOT NULL")
-        schema_exists = cur.fetchone()[0]
-        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,))
-        exists = cur.fetchone()[0]
-        if exists:
-            return
-        if schema_exists:
-            cur.execute("""SELECT EXISTS (
+def ensure_property_owner(conn, actual_database: str) -> None:
+    has_owner = conn.execute("SELECT to_regrole('sw_property_owner') IS NOT NULL").fetchone()[0]
+    if not has_owner:
+        if actual_database == "neondb":
+            raise RuntimeError("Production BP04 migration requires the pre-provisioned sw_property_owner role")
+        conn.execute("CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+    profile = conn.execute("""SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+                                      rolreplication,rolbypassrls,rolinherit
+                               FROM pg_roles WHERE rolname='sw_property_owner'""").fetchone()
+    if profile is None or any(profile):
+        raise RuntimeError("sw_property_owner must be a NOLOGIN, NOINHERIT, non-privileged owner role")
+    schema = conn.execute("""SELECT pg_get_userbyid(nspowner),
+                                    to_regclass('sw_property.bp04_schema_migration') IS NOT NULL
+                             FROM pg_namespace WHERE nspname='sw_property'""").fetchone()
+    if schema is None:
+        conn.execute("CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner")
+    else:
+        owner, has_ledger = schema
+        if has_ledger:
+            if owner != "sw_property_owner":
+                raise RuntimeError("sw_property schema is not owned by sw_property_owner")
+        else:
+            has_objects = conn.execute("""SELECT EXISTS (
                 SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_property' AND c.relkind IN ('r','p','v','m','S')
-            )""")
-            if cur.fetchone()[0]:
+            )""").fetchone()[0]
+            if has_objects:
                 raise RuntimeError("sw_property already contains objects but has no BP04 ledger; baseline adoption is not automatic")
-        cur.execute("CREATE SCHEMA IF NOT EXISTS sw_property")
+            conn.execute("ALTER SCHEMA sw_property OWNER TO sw_property_owner")
+    conn.execute("SET ROLE sw_property_owner")
+
+
+def bootstrap_ledger(conn) -> None:
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,))
+        if cur.fetchone()[0]:
+            return
         cur.execute(f"""CREATE TABLE {LEDGER} (
             version integer PRIMARY KEY CHECK (version>0),
             migration_name text NOT NULL UNIQUE,
-            checksum_sha256 char(64) NOT NULL CHECK (checksum_sha256 ~ '^[0-9a-f]{{64}}$'),
-            schema_fingerprint_sha256 char(64) NOT NULL CHECK (schema_fingerprint_sha256 ~ '^[0-9a-f]{{64}}$'),
+            checksum_sha256 char(64) NOT NULL CHECK (checksum_sha256 ~ '^[0-9a-f]{{64}}
+
+def apply(conn, migrations: list[Migration], through_version: int | None = None) -> None:
+    selected = select_migrations(migrations, through_version)
+    conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+    try:
+        with conn.transaction():
+            bootstrap_ledger(conn)
+        if ledger_exists(conn):
+            rows = read_ledger(conn)
+            seen = validate_ledger_rows(rows, migrations)
+            if rows:
+                actual = schema_fingerprint(conn)
+                if not rows[-1][3] or rows[-1][3].strip().lower() != actual:
+                    raise RuntimeError("BP04 live schema drift detected before applying pending migrations")
+        else:
+            seen = set()
+        for migration in selected:
+            if migration.version in seen:
+                continue
+            sql = migration.path.read_text(encoding="utf-8")
+            body = unwrap_transaction(sql)
+            with conn.transaction():
+                conn.execute(body, prepare=False)
+                fingerprint = schema_fingerprint(conn)
+                conn.execute(
+                    f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256,schema_fingerprint_sha256) VALUES (%s,%s,%s,%s)",
+                    (migration.version,migration.name,migration.checksum,fingerprint),
+                )
+            seen.add(migration.version)
+        verify(conn, migrations)
+    finally:
+        conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dsn", default=os.environ.get("DATABASE_URL"))
+    parser.add_argument("--expected-database", required=True)
+    parser.add_argument("--through-version", type=int)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--allow-production", action="store_true")
+    args = parser.parse_args()
+    if not args.dsn:
+        parser.error("--dsn or DATABASE_URL is required")
+    migrations = discover()
+    if not migrations:
+        raise RuntimeError("No BP04 migrations discovered")
+    with psycopg.connect(args.dsn, autocommit=True) as conn:
+        actual_database = conn.info.dbname
+        if actual_database != args.expected_database:
+            raise RuntimeError(f"Connected database is {actual_database!r}, expected {args.expected_database!r}")
+        if args.allow_production and actual_database != "neondb":
+            raise RuntimeError("--allow-production is valid only for the production database neondb")
+        if actual_database == "neondb" and not args.allow_production:
+            raise RuntimeError("Production BP04 migration is blocked; pass --allow-production only after explicit approval")
+        if args.apply:
+            ensure_property_owner(conn, actual_database)
+            apply(conn, migrations, args.through_version)
+        elif ledger_exists(conn):
+            if not conn.execute("SELECT to_regrole('sw_property_owner') IS NOT NULL").fetchone()[0]:
+                raise RuntimeError("BP04 ledger exists but sw_property_owner is missing")
+            conn.execute("SET ROLE sw_property_owner")
+            verify(conn, migrations)
+        else:
+            verify(conn, migrations)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"BP04 migration runner failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+),
+            schema_fingerprint_sha256 char(64) NOT NULL CHECK (schema_fingerprint_sha256 ~ '^[0-9a-f]{{64}}
+
+def apply(conn, migrations: list[Migration], through_version: int | None = None) -> None:
+    selected = select_migrations(migrations, through_version)
+    conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+    try:
+        with conn.transaction():
+            bootstrap_ledger(conn)
+        if ledger_exists(conn):
+            rows = read_ledger(conn)
+            seen = validate_ledger_rows(rows, migrations)
+            if rows:
+                actual = schema_fingerprint(conn)
+                if not rows[-1][3] or rows[-1][3].strip().lower() != actual:
+                    raise RuntimeError("BP04 live schema drift detected before applying pending migrations")
+        else:
+            seen = set()
+        for migration in selected:
+            if migration.version in seen:
+                continue
+            sql = migration.path.read_text(encoding="utf-8")
+            body = unwrap_transaction(sql)
+            with conn.transaction():
+                conn.execute(body, prepare=False)
+                fingerprint = schema_fingerprint(conn)
+                conn.execute(
+                    f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256,schema_fingerprint_sha256) VALUES (%s,%s,%s,%s)",
+                    (migration.version,migration.name,migration.checksum,fingerprint),
+                )
+            seen.add(migration.version)
+        verify(conn, migrations)
+    finally:
+        conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dsn", default=os.environ.get("DATABASE_URL"))
+    parser.add_argument("--expected-database", required=True)
+    parser.add_argument("--through-version", type=int)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--allow-production", action="store_true")
+    args = parser.parse_args()
+    if not args.dsn:
+        parser.error("--dsn or DATABASE_URL is required")
+    migrations = discover()
+    if not migrations:
+        raise RuntimeError("No BP04 migrations discovered")
+    with psycopg.connect(args.dsn, autocommit=True) as conn:
+        actual_database = conn.info.dbname
+        if actual_database != args.expected_database:
+            raise RuntimeError(f"Connected database is {actual_database!r}, expected {args.expected_database!r}")
+        if actual_database == "neondb" and not args.allow_production:
+            raise RuntimeError("Production BP04 migration is blocked; pass --allow-production only after explicit approval")
+        if args.apply:
+            apply(conn, migrations, args.through_version)
+        else:
+            verify(conn, migrations)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"BP04 migration runner failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+),
             applied_at timestamptz NOT NULL DEFAULT transaction_timestamp()
         )""")
 
