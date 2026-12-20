@@ -213,17 +213,17 @@ BEGIN
   -- BP03 person; this test must not insert into or terminate BP33 records.
   INSERT INTO sw_property.staff_role_link(
     staff_role_link_id,person_id,employer_business_id,establishment_id,
-    bp33_employment_ref,effective_from_tick,source_ref,actor_ref,evidence_class
+    bp33_employment_ref,role_title,effective_from_tick,source_ref,actor_ref,evidence_class
   ) VALUES (
     'SWX-STAFF-ROLE-VALID-1',v_person_id,'SWX-TENANT','SWX-EST-TENANT',
-    'SW33-EMPLOYMENT-01',0,'generated:staff-link-01','npc:hr','generated_fictional_canon'
+    'SW33-EMPLOYMENT-01','Service Technician',0,'generated:staff-link-01','npc:hr','generated_fictional_canon'
   );
   INSERT INTO sw_property.staff_role_link(
     staff_role_link_id,person_id,employer_organisation_id,bp33_employment_ref,
-    effective_from_tick,source_ref,actor_ref,evidence_class
+    role_title,effective_from_tick,source_ref,actor_ref,evidence_class
   ) VALUES (
     'SWX-STAFF-ROLE-VALID-2',v_person_id,'SWX-EMPLOYER-ORG',
-    'SW33-EMPLOYMENT-02',0,'generated:staff-link-02','npc:hr','generated_fictional_canon'
+    'SW33-EMPLOYMENT-02','Part-time Coordinator',0,'generated:staff-link-02','npc:hr','generated_fictional_canon'
   );
   INSERT INTO sw_property.occupancy(
     occupancy_id,property_id,premises_id,unit_id,occupant_person_id,agreement_id,
