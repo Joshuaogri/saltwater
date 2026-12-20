@@ -91,5 +91,40 @@ class SwUnsBp04AdapterTests(unittest.TestCase):
             self.assertEqual(row, ("property_site", True))
 
 
+    def test_bp02_and_bp03_helpers_preserve_owner_row_locks_without_direct_table_updates(self):
+        helpers = (
+            ("sw_geo.assert_sw_uns_geography_exists(bigint)", "sw_geo_owner", "sw_geo.entity"),
+            ("sw_people.assert_sw_uns_person_exists(bigint)", "sw_people_owner", "sw_people.person"),
+        )
+        with psycopg.connect(DSN) as conn:
+            for signature, owner, relation in helpers:
+                with self.subTest(signature=signature):
+                    row = conn.execute(
+                        """
+                        SELECT pg_get_userbyid(p.proowner),p.prosecdef,
+                               has_function_privilege('sw_names_owner',p.oid,'EXECUTE')
+                        FROM pg_proc p WHERE p.oid=%s::regprocedure
+                        """,
+                        (signature,),
+                    ).fetchone()
+                    self.assertEqual(row, (owner, True, True))
+                    self.assertFalse(conn.execute(
+                        "SELECT has_table_privilege('sw_names_owner',%s,'UPDATE')",
+                        (relation,),
+                    ).fetchone()[0])
+
+    def test_geography_and_person_owner_checks_use_their_domain_verifiers(self):
+        with psycopg.connect(DSN) as conn:
+            for entity_type, numeric_id in (("GEOGRAPHY", 9223372036854775000), ("PERSON", 9223372036854775000)):
+                with self.subTest(entity_type=entity_type):
+                    with conn.transaction():
+                        with self.assertRaises(psycopg.errors.ForeignKeyViolation):
+                            with conn.transaction():
+                                conn.execute(
+                                    "SELECT sw_names.assert_entity_exists(%s,%s,NULL)",
+                                    (entity_type, numeric_id),
+                                )
+
+
 if __name__ == "__main__":
     unittest.main()
