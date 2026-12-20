@@ -19,6 +19,9 @@ BEGIN
        <> (SELECT oid FROM pg_roles WHERE rolname='sw_property_owner') THEN
     RAISE EXCEPTION 'sw_property schema is not owned by sw_property_owner';
   END IF;
+  IF to_regprocedure('sw_property.assert_sw_uns_bp04_entity_exists(text,text)') IS NULL THEN
+    RAISE EXCEPTION 'BP04 migration 0037 SW-UNS identity verifier must be applied first';
+  END IF;
 
   FOR item IN
     SELECT * FROM (VALUES
@@ -62,16 +65,8 @@ BEGIN
 END
 $preflight$;
 
--- The verifier is SECURITY DEFINER as sw_names_owner. Give it only the five
--- identity columns it needs, not SELECT on BP04 business/property records.
-SET LOCAL ROLE sw_property_owner;
-GRANT USAGE ON SCHEMA sw_property TO sw_names_owner;
-GRANT SELECT (business_id) ON sw_property.business TO sw_names_owner;
-GRANT SELECT (property_id) ON sw_property.property_site TO sw_names_owner;
-GRANT SELECT (building_id) ON sw_property.building TO sw_names_owner;
-GRANT SELECT (premises_id) ON sw_property.premises TO sw_names_owner;
-GRANT SELECT (organisation_id) ON sw_property.organisation TO sw_names_owner;
-RESET ROLE;
+-- BP04 owns the locked identity check. BP01 receives only EXECUTE on
+-- that narrow verifier; no BP04 table or column privileges are granted here.
 
 SET LOCAL ROLE sw_names_owner;
 
@@ -144,15 +139,20 @@ BEGIN
     WHEN 'PERSON' THEN
       PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id FOR UPDATE;
     WHEN 'BUSINESS' THEN
-      PERFORM 1 FROM sw_property.business WHERE business_id=p_entity_ref FOR UPDATE;
+      PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
+      RETURN;
     WHEN 'PROPERTY' THEN
-      PERFORM 1 FROM sw_property.property_site WHERE property_id=p_entity_ref FOR UPDATE;
+      PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
+      RETURN;
     WHEN 'BUILDING' THEN
-      PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
+      PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
+      RETURN;
     WHEN 'PREMISES' THEN
-      PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
+      PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
+      RETURN;
     WHEN 'ORGANISATION' THEN
-      PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
+      PERFORM sw_property.assert_sw_uns_bp04_entity_exists(p_entity_type,p_entity_ref);
+      RETURN;
     ELSE
       RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type
         USING ERRCODE='22023';
