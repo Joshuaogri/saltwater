@@ -142,8 +142,7 @@ CREATE TRIGGER post_event_immutable BEFORE UPDATE OR DELETE ON sw_police.authori
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_structure_history_mutation();
 CREATE TRIGGER reporting_relationship_immutable BEFORE UPDATE OR DELETE ON sw_police.reporting_relationship
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_structure_history_mutation();
-CREATE TRIGGER command_delegation_immutable BEFORE UPDATE OR DELETE ON sw_police.command_delegation
-FOR EACH ROW EXECUTE FUNCTION sw_police.reject_structure_history_mutation();
+-- The command-delegation immutability trigger is installed with its deferred BP06 interface table.
 
 INSERT INTO sw_police.structure_version
 (structure_version_id,version_no,effective_tick,change_reason,source_ref)
