@@ -83,6 +83,8 @@ jobs:
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Apply remaining ordered production migrations with BP02 addresses available
         run: python scripts/migrate.py --apply
+      - name: Compile the independent BP04 migration runner
+        run: python -m py_compile scripts/migrate_bp04.py
       - name: Apply independent BP04-owned migration stream after BP02 and BP03
         run: python scripts/migrate_bp04.py --apply --expected-database saltwater_test
       - name: Verify source collection identity and archive reader
@@ -105,7 +107,7 @@ jobs:
             exit 1
           fi
           grep -q "Production Neon imports are restricted to --archive-only mode" /tmp/bp04-prod-storage.log
-      - name: Verify 113-table typed inventory and integrity contracts
+      - name: Verify 115-table typed inventory and integrity contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_property_schema_acceptance.sql
       - name: Verify agreement event history and lifecycle transition writer
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_agreement_event_history_acceptance.sql
