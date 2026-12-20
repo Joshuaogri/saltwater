@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/neon-schema-drift-diagnostic.yml"
       - "scripts/diagnose_neon_schema_drift.py"
+      - "scripts/migrate_bp02.py"
       - "db/migrations/**"
       - "db/schema-manifests/**"
   workflow_dispatch:
