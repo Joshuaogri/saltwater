@@ -267,7 +267,7 @@ BEGIN
 
   SELECT state,player_present,world_tick
     INTO v_runtime_state,v_player_present,v_world_tick
-  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
   IF NOT FOUND OR v_runtime_state<>2 OR NOT v_player_present THEN
     RAISE EXCEPTION 'coordinated reorganisation requires a running simulation and present player';
   END IF;

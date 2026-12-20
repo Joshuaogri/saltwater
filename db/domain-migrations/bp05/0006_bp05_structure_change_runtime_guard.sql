@@ -1,4 +1,5 @@
 -- BP05 structural changes must execute only at the committed simulation tick.
+-- FOR SHARE stabilises the tick without granting BP05 UPDATE on BP37 runtime state.
 -- The event insert is the final write in the existing atomic structure-change
 -- writer; rejecting here rolls back every preceding version/link write.
 BEGIN;
@@ -18,7 +19,7 @@ BEGIN
     INTO v_state,v_player_present,v_world_tick
   FROM sw_runtime.state
   WHERE singleton=1
-  FOR UPDATE;
+  FOR SHARE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'structural changes require the runtime state singleton';
