@@ -77,7 +77,7 @@ def schema_fingerprint(conn) -> str:
     queries = [
         ("schema", """SELECT nspname,pg_get_userbyid(nspowner),COALESCE(nspacl::text,'') FROM pg_namespace
                        WHERE nspname='sw_property'"""),
-        ("relations", """SELECT c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,
+        ("relations", """SELECT c.relname,pg_get_userbyid(c.relowner),c.relkind,c.relrowsecurity,c.relforcerowsecurity,
                                 COALESCE(c.relacl::text,''),COALESCE(pg_get_viewdef(c.oid,true),'')
                          FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                          WHERE n.nspname='sw_property' AND c.relname<>'bp04_schema_migration'

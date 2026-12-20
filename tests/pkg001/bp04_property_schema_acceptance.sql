@@ -11,7 +11,8 @@ BEGIN
     RAISE EXCEPTION 'expected 115 BP04 tables including agreement events, subletting, occupancy handover/disputes, title transfer, consent, third-party occupancy, staff/finance links, facility service profiles and letting authority, found %', v_count;
   END IF;
 
-  IF NOT has_schema_privilege('sw_game_readonly','sw_property','USAGE')
+  IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_property') <> 'sw_property_owner'
+     OR NOT has_schema_privilege('sw_game_readonly','sw_property','USAGE')
      OR NOT has_schema_privilege('sw_game_command','sw_property','USAGE')
      OR NOT has_table_privilege('sw_game_readonly','sw_property.facility_service_dependency_impact','SELECT')
      OR NOT has_table_privilege('sw_game_command','sw_property.business_operational_event','SELECT')

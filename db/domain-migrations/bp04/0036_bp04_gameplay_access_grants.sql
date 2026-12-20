@@ -1,10 +1,12 @@
 -- BP04 migration 0036: least-privilege game access and future-object defaults.
 BEGIN;
 
+REVOKE ALL ON SCHEMA sw_property FROM PUBLIC;
 GRANT USAGE ON SCHEMA sw_property
   TO sw_game_readonly,sw_game_command,sw_schema_verifier;
 
 -- Game roles can inspect BP04-owned world data but cannot directly mutate it.
+REVOKE ALL ON ALL TABLES IN SCHEMA sw_property FROM PUBLIC;
 GRANT SELECT ON ALL TABLES IN SCHEMA sw_property
   TO sw_game_readonly,sw_game_command,sw_schema_verifier;
 REVOKE ALL ON sw_property.bp04_schema_migration

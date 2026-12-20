@@ -1,5 +1,5 @@
--- BP04 controlled append-only business lifecycle event writer.
--- Proposal only: test in disposable PostgreSQL; do not apply to production without approval.
+-- BP04 migration 0035: controlled append-only business lifecycle event writer.
+-- Extracted from historical proposal 0289; function owner is sw_property_owner.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION sw_property.record_business_operational_event(
