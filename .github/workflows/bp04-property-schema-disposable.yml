@@ -10,8 +10,11 @@ on:
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
       - ".github/workflows/bp04-property-schema-disposable.yml"
       - "db/domain-migrations/bp01/**"
+      - "db/domain-migrations/bp02/**"
+      - "db/domain-migrations/bp03/**"
       - "db/domain-migrations/bp04/**"
       - "scripts/migrate_bp01.py"
+      - "scripts/migrate_bp03.py"
       - "tests/pkg001/test_bp01_sw_uns_bp04_adapters.py"
   workflow_dispatch:
     inputs:
@@ -64,7 +67,7 @@ jobs:
       - name: Apply global foundation migrations through 0009 before BP02 geography
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 9 --approval-reference BP04-disposable-workflow
       - name: Apply BP02 operational geography schema in disposable PostgreSQL
-        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 3
       - name: Download approved BP02 package artifact from its successful workflow run
         uses: actions/download-artifact@v4
         with:
@@ -104,6 +107,10 @@ jobs:
           SQL
       - name: Apply remaining ordered production migrations with BP02 addresses available
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
+      - name: Compile and apply BP03-owned SW-UNS person verifier in disposable PostgreSQL
+        run: |
+          python -m py_compile scripts/migrate_bp03.py
+          python scripts/migrate_bp03.py --apply --expected-database saltwater_test --approval-reference BP03-SW-UNS-disposable-acceptance
       - name: Create BP04 property owner in disposable PostgreSQL only
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
