@@ -3,6 +3,11 @@ name: BP04 canonical property stack — 115-table disposable PostgreSQL 18 valid
 # BP04 subletting end/start and idempotent replay now share the physical-unit lock order.
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
   workflow_dispatch:
     inputs:
       bp02_run_id:
@@ -61,7 +66,7 @@ jobs:
           name: bp02-operational-geography-v1-package
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.bp02_run_id }}
+          run-id: ${{ inputs.bp02_run_id || '46014610799' }}
           path: build
           merge-multiple: true
       - name: Verify downloaded BP02 package and manifest before import
