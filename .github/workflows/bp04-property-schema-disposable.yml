@@ -91,6 +91,15 @@ jobs:
             END IF;
           END
           $role$;
+          DO $role$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_property_owner') THEN
+              CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+          END
+          $role$;
+          GRANT sw_property_owner TO saltwater_test;
+          GRANT CREATE ON DATABASE saltwater_test TO sw_property_owner;
           SQL
       - name: Apply remaining ordered production migrations with BP02 addresses available
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
