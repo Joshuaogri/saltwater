@@ -9,7 +9,7 @@ from pathlib import Path
 
 import psycopg
 
-from scripts.fresh_schema_fingerprint import canonical_json, collect_catalogue, load_manifest
+from scripts.fresh_schema_fingerprint import canonical_json, collect_catalogue, exclude_bp02_domain_objects, load_manifest
 
 
 def open_read_only(url: str):
@@ -30,8 +30,8 @@ def main() -> int:
     production = open_read_only(production_url)
     reference = open_read_only(reference_url)
     try:
-        live = collect_catalogue(production, manifest)
-        expected = collect_catalogue(reference, manifest)
+        live = exclude_bp02_domain_objects(collect_catalogue(production, manifest))
+        expected = exclude_bp02_domain_objects(collect_catalogue(reference, manifest))
         differences = []
         for group in sorted(set(live) | set(expected)):
             if live.get(group) == expected.get(group):
