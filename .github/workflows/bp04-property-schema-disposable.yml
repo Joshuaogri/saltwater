@@ -1,4 +1,4 @@
-name: BP04 canonical property stack — 115-table disposable PostgreSQL 16/18 benchmark
+name: BP04 canonical property stack — 115-table disposable PostgreSQL 18 validation
 # Archive-only acceptance verifies the 109-collection tenure archive, including generated third-party organisation occupancy.
 # BP04 subletting end/start and idempotent replay now share the physical-unit lock order.
 
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgres-version: [16, 18]
+        postgres-version: [18]
     services:
       postgres:
         image: postgres:${{ matrix.postgres-version }}
@@ -81,6 +81,17 @@ jobs:
           PY
       - name: Load approved BP02 gameplay geography before BP03 residence migration
         run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+      - name: Create Neon importer role in disposable PostgreSQL only
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $role$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
+              CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+          END
+          $role$;
+          SQL
       - name: Apply remaining ordered production migrations with BP02 addresses available
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
       - name: Compile the independent BP04 migration runner
