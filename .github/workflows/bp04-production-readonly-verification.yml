@@ -1,0 +1,145 @@
+name: BP04 production read-only verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp04-production-readonly-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-production:
+    name: Verify BP04, BP03 and core invariants without writes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL client
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Verify production state using owner roles in a read-only transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing production Neon connection secret."; exit 1; }
+          python - <<'PY'
+          import json, os, sys, psycopg
+
+          expected_package = "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f"
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  target = conn.execute("""
+                    SELECT current_database(), pg_database_size(current_database()),
+                      pg_get_userbyid((SELECT nspowner FROM pg_namespace WHERE nspname='sw_property')),
+                      to_regrole('sw_property_owner') IS NOT NULL
+                  """).fetchone()
+
+                  conn.execute("SET LOCAL ROLE sw_property_owner")
+                  bp04 = conn.execute("""
+                    SELECT
+                      (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                      (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                      (SELECT count(*) FROM information_schema.tables
+                        WHERE table_schema='sw_property' AND table_type='BASE TABLE'
+                          AND table_name<>'bp04_schema_migration'),
+                      (SELECT count(*) FROM information_schema.views WHERE table_schema='sw_property'),
+                      (SELECT count(*) FROM sw_property.source_dataset_archive),
+                      (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
+                      (SELECT COALESCE(sum(uncompressed_bytes),0) FROM sw_property.source_dataset_archive),
+                      (SELECT count(DISTINCT dataset_id) FROM sw_property.source_dataset_archive),
+                      (SELECT count(*) FROM sw_property.import_dataset),
+                      (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
+                      (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
+                      (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s),
+                      (SELECT count(*) FROM sw_property.bp04_schema_migration
+                        WHERE length(trim(checksum_sha256))<>64 OR length(trim(schema_fingerprint_sha256))<>64),
+                      (SELECT count(*) FROM sw_property.import_dataset d
+                        FULL JOIN sw_property.source_dataset_archive a USING(dataset_id)
+                        WHERE d.dataset_id IS NULL OR a.dataset_id IS NULL
+                          OR d.source_path IS DISTINCT FROM a.source_path
+                          OR d.source_sha256 IS DISTINCT FROM a.source_sha256
+                          OR d.compressed_bytes IS DISTINCT FROM a.compressed_bytes
+                          OR d.uncompressed_bytes IS DISTINCT FROM a.uncompressed_bytes)
+                  """, (expected_package,)).fetchone()
+                  conn.execute("RESET ROLE")
+
+                  conn.execute("SET LOCAL ROLE sw_people_owner")
+                  bp03 = conn.execute("""
+                    SELECT (SELECT count(*) FROM sw_people.person),
+                           (SELECT count(*) FROM sw_people.person_residence_current)
+                  """).fetchone()
+                  conn.execute("RESET ROLE")
+
+                  conn.execute("SET LOCAL ROLE sw_core_owner")
+                  core = conn.execute("""
+                    SELECT count(*), max(version) FROM sw_core.schema_migration
+                  """).fetchone()
+                  conn.execute("RESET ROLE")
+
+                  roles = conn.execute("""
+                    SELECT
+                      (SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+                         AND NOT rolcreaterole AND NOT rolinherit
+                       FROM pg_roles WHERE rolname='sw_property_owner'),
+                      has_database_privilege('sw_property_owner',current_database(),'CREATE'),
+                      has_schema_privilege('sw_game_readonly','sw_property','USAGE'),
+                      has_schema_privilege('sw_game_readonly','sw_property','CREATE'),
+                      has_schema_privilege('sw_game_command','sw_property','USAGE'),
+                      has_schema_privilege('sw_game_command','sw_property','CREATE'),
+                      (SELECT count(*) FROM information_schema.role_table_grants
+                        WHERE table_schema='sw_property' AND grantee='PUBLIC')
+                  """).fetchone()
+
+          report = {
+            "database": target[0], "database_bytes": target[1],
+            "bp04_schema_owner": target[2], "bp04_owner_role_exists": target[3],
+            "bp04_migrations": bp04[0], "bp04_migration_max": bp04[1],
+            "bp04_domain_tables": bp04[2], "bp04_views": bp04[3],
+            "archive_rows": bp04[4], "compressed_archive_bytes": bp04[5],
+            "uncompressed_archive_bytes": bp04[6], "distinct_datasets": bp04[7],
+            "manifest_rows": bp04[8], "source_records": bp04[9],
+            "typed_rows_loaded": bp04[10], "matching_package_releases": bp04[11],
+            "malformed_migration_hashes": bp04[12], "archive_manifest_mismatches": bp04[13],
+            "bp03_people": bp03[0], "bp03_current_residences": bp03[1],
+            "global_migration_rows": core[0], "global_migration_max": core[1],
+            "property_owner_profile_valid": roles[0],
+            "property_owner_database_create_preexisting": roles[1],
+            "game_readonly_usage": roles[2], "game_readonly_create": roles[3],
+            "game_command_usage": roles[4], "game_command_create": roles[5],
+            "public_table_grants": roles[6]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "database": target[0] == "neondb",
+            "property_owner": target[2] == "sw_property_owner" and target[3] and roles[0],
+            "bp04_migrations": bp04[0] == 36 and bp04[1] == 36 and bp04[12] == 0,
+            "bp04_relations": bp04[2] == 115 and bp04[3] == 4,
+            "archive_payloads": bp04[4] == 14 and bp04[5] == 30994433
+              and bp04[6] == 587397530 and bp04[7] == 14,
+            "archive_manifest": bp04[8] == 14 and bp04[9] == 1978514
+              and bp04[10] == 0 and bp04[11] == 1 and bp04[13] == 0,
+            "bp03_preserved": bp03[0] == 9000 and bp03[1] == 9000,
+            "global_ledger": core[0] == 11 and core[1] == 11,
+            "game_role_boundaries": roles[2] and not roles[3] and roles[4]
+              and not roles[5] and roles[6] == 0
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("Read-only BP04 production verification failed.")
+          PY
