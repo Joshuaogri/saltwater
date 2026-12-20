@@ -61,3 +61,8 @@ jobs:
           DATABASE_URL="$LOCAL_DATABASE_URL" python scripts/fresh_migrate.py --disposable --apply --through-version 10 --approval-reference DISPOSABLE_SCHEMA_DIAGNOSTIC
       - name: Compare live Neon catalogues against the 0010 reference
         run: python scripts/diagnose_neon_schema_drift.py
+      - name: Apply and verify BP03 verifier permissions in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          DATABASE_URL="$LOCAL_DATABASE_URL" python scripts/fresh_migrate.py --disposable --apply --through-version 11 --approval-reference DISPOSABLE_SCHEMA_DIAGNOSTIC
+          psql "$LOCAL_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT has_function_privilege('neondb_owner','sw_names.normalize_name(text)','EXECUTE') AND has_function_privilege('neondb_owner','sw_names.latest_status(bigint)','EXECUTE') AND NOT has_function_privilege('sw_people_owner','sw_names.normalize_name(text)','EXECUTE');" | grep -qx t
