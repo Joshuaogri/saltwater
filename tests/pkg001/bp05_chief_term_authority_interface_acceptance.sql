@@ -54,6 +54,10 @@ BEGIN
      OR v_definition NOT ILIKE '%SWPS:BP05:CHIEF-TERM-SCHEDULER%' THEN
     RAISE EXCEPTION 'System writer must lock runtime, emit canonical events and enforce source provenance';
   END IF;
+  IF has_function_privilege('sw_game_command',v_function,'EXECUTE')
+     OR NOT has_function_privilege('sw_runtime_owner',v_function,'EXECUTE') THEN
+    RAISE EXCEPTION 'Trusted system writer must be runtime-owner-only, not player-command callable';
+  END IF;
 
   IF has_table_privilege('sw_game_command','sw_police.chief_term','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.chief_term_event','INSERT')
