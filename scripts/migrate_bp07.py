@@ -54,7 +54,7 @@ def setup_roles(conn):
         conn.execute(f"GRANT SELECT,REFERENCES ON TABLE sw_police.{t} TO sw_police_career_owner")
     conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_owner")
-    for t in ("rank_definition","authorised_post"):
+    for t in ("rank_definition","authorised_post","position_definition"):
         conn.execute(f"GRANT SELECT,REFERENCES ON TABLE sw_police.{t} TO sw_police_career_owner")
     conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_career_owner")
