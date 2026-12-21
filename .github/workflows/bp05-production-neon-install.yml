@@ -25,6 +25,12 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
 
+      # Fail closed before ANY owner-specific production migration. The global
+      # version-12 manifest and reviewed v11-to-v12 fingerprint transition must
+      # exist and pass the modern runner before this workflow may write.
+      - name: Gate all production writes on modern global migration preflight
+        run: python scripts/fresh_migrate.py --preflight --through-version 12
+
       - name: Read-only production target and migration baseline preflight
         run: |
           python - <<'PY'
