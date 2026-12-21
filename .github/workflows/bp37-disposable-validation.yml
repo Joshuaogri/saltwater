@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bp37-disposable-validation
+  group: bp37-disposable-validation-v2
   cancel-in-progress: false
 
 jobs:
