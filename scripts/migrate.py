@@ -294,6 +294,39 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
           (("; pending migrations: " + ", ".join(pending)) if pending else ""))
 
 
+
+def refresh_fingerprint(conn, migrations: list[Migration], approval_reference: str) -> None:
+    """Record a reviewed cross-blueprint migration delta in the global ledger."""
+    if conn.info.dbname != "neondb":
+        raise RuntimeError("global fingerprint reconciliation is restricted to production database neondb")
+    if not approval_reference or not approval_reference.strip():
+        raise RuntimeError("fingerprint reconciliation requires an approval reference")
+    if not has_fingerprint_column(conn):
+        raise RuntimeError("global migration ledger has no schema fingerprint column")
+    rows = ledger_rows(conn)
+    seen = validate_ledger_rows(rows, migrations)
+    if seen != set(range(1, len(migrations) + 1)):
+        raise RuntimeError("global fingerprint reconciliation requires every source migration applied")
+    if not rows:
+        raise RuntimeError("global migration ledger is empty")
+    with conn.transaction():
+        conn.execute("""
+            ALTER TABLE sw_ops.schema_migration
+              ADD COLUMN IF NOT EXISTS fingerprint_reconciliation_ref text,
+              ADD COLUMN IF NOT EXISTS fingerprint_reconciled_at timestamptz
+        """)
+        actual = schema_fingerprint(conn)
+        conn.execute("""
+            UPDATE sw_ops.schema_migration
+            SET schema_fingerprint_sha256=%s,
+                fingerprint_reconciliation_ref=%s,
+                fingerprint_reconciled_at=transaction_timestamp()
+            WHERE version=%s
+        """, (actual, approval_reference, rows[-1][0]))
+        verify(conn, migrations)
+    print(f"Global fingerprint reconciled after reviewed owner migrations; approval={approval_reference}")
+
+
 def apply(conn, migrations: list[Migration], through_version: int | None = None) -> None:
     selected = select_migrations(migrations, through_version)
     with conn.cursor() as cur:
@@ -382,6 +415,14 @@ def main() -> int:
         parser.error("DATABASE_URL or --database-url is required")
     if args.through_version is not None and not args.apply:
         parser.error("--through-version requires --apply")
+    if args.refresh_fingerprint and not args.apply:
+        parser.error("--refresh-fingerprint requires --apply")
+    if args.refresh_fingerprint and args.through_version is not None:
+        parser.error("--refresh-fingerprint cannot be combined with --through-version")
+    if args.refresh_fingerprint and (not args.approval_reference or not args.approval_reference.strip()):
+        parser.error("--refresh-fingerprint requires --approval-reference")
+    if args.approval_reference and not args.refresh_fingerprint:
+        parser.error("--approval-reference is only valid with --refresh-fingerprint")
     if (args.fingerprint_components or args.fingerprint_column_rows) and args.apply:
         parser.error("fingerprint diagnostics are read-only and cannot be combined with --apply")
     migrations = discover(Path(args.migrations))
