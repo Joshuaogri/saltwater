@@ -151,3 +151,5 @@ jobs:
               assert state==event_id,(state,event_id)
           print("BP37 PASS: owner migrations 2/2; BP30-authorised registration/activation; immutable history; idempotent replay; world-date projection across day/month boundaries; scoped reader ACLs.")
           PY
+
+# CI refresh: BP37 core event SELECT privilege and runtime preflight are verified.
