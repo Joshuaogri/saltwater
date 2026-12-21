@@ -32,7 +32,10 @@ RETURNS trigger LANGUAGE plpgsql
 AS $function$
 DECLARE
   v_post sw_police.authorised_post%ROWTYPE;
-  v_appointment sw_police.career_post_appointment%ROWTYPE;
+  v_appointment_personnel_id uuid;
+  v_appointment_post_id text;
+  v_appointment_from_tick bigint;
+  v_appointment_to_tick bigint;
   v_prior sw_police.chief_term%ROWTYPE;
   v_next_number integer;
   v_has_accepted_renewal boolean;
@@ -49,12 +52,17 @@ BEGIN
     RAISE EXCEPTION 'Chief incumbent has reached the two-term maximum';
   END IF;
 
-  SELECT * INTO STRICT v_appointment FROM sw_police.career_post_appointment
-  WHERE career_post_appointment_id=NEW.career_post_appointment_id;
-  IF v_appointment.personnel_id <> NEW.personnel_id
-     OR v_appointment.post_id <> NEW.post_id
-     OR v_appointment.effective_from_tick <> NEW.starts_at_tick
-     OR v_appointment.effective_to_tick IS DISTINCT FROM NEW.ends_at_tick_exclusive - 1 THEN
+  SELECT c.personnel_id,a.post_id,a.effective_from_tick,a.effective_to_tick
+    INTO STRICT v_appointment_personnel_id,v_appointment_post_id,
+                v_appointment_from_tick,v_appointment_to_tick
+  FROM sw_police.career_post_appointment a
+  JOIN sw_police.career_episode c ON c.career_episode_id=a.career_episode_id
+  WHERE a.career_post_appointment_id=NEW.career_post_appointment_id
+  FOR SHARE OF a,c;
+  IF v_appointment_personnel_id <> NEW.personnel_id
+     OR v_appointment_post_id <> NEW.post_id
+     OR v_appointment_from_tick <> NEW.starts_at_tick
+     OR v_appointment_to_tick IS DISTINCT FROM NEW.ends_at_tick_exclusive - 1 THEN
     RAISE EXCEPTION 'Chief term must exactly match its BP07 substantive post appointment';
   END IF;
 
