@@ -106,14 +106,8 @@ BEGIN
     RAISE EXCEPTION 'Authenticated Chief renewal response requires session, decision and provenance';
   END IF;
 
-  SELECT s.active_person_id INTO v_person_id
-  FROM sw_auth.session s
-  JOIN sw_auth.principal p ON p.principal_id=s.principal_id AND p.status='active'
-  WHERE s.session_id=p_session_id AND s.status='active'
-    AND s.revoked_at IS NULL AND s.issued_at<=clock_timestamp()
-    AND s.expires_at>clock_timestamp()
-    AND s.active_person_id IS NOT NULL;
-  IF NOT FOUND THEN
+  SELECT sw_auth.active_session_person(p_session_id) INTO v_person_id;
+  IF v_person_id IS NULL THEN
     RAISE EXCEPTION 'no active authenticated personnel binding';
   END IF;
 
