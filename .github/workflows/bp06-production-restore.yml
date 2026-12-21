@@ -16,7 +16,7 @@ on:
       max_growth_bytes:
         description: "Hard maximum production database growth in bytes"
         required: true
-        default: "5242880"
+        default: "1048576"
         type: string
       approval_reference:
         description: "Approval reference recorded in the BP06 migration run"

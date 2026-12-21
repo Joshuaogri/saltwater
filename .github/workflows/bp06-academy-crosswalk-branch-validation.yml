@@ -8,6 +8,10 @@ on:
       - "runtime/opening_police_person_seed.py"
       - "runtime/build_bp03_opening_police_identity_materialisation.py"
       - "data/people/saltwater-opening-academy-personnel-seed-v1.json"
+      - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
+      - "runtime/opening_police_staffing_mapping.py"
+      - "runtime/assign_opening_police_staffing_allocation.py"
+      - "tests/pkg001/test_opening_police_staffing_allocation.py"
       - "tests/pkg001/test_opening_academy_personnel_seed.py"
       - "tests/pkg001/test_opening_police_person_seed.py"
       - "tests/pkg001/test_bp03_opening_police_identity_materialisation.py"
@@ -40,13 +44,15 @@ jobs:
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed.py" -v
       - name: Run 34-person Academy crosswalk regression tests
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_academy_personnel_seed.py" -v
+      - name: Run BP08 staffing-allocation safety regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_staffing_allocation.py" -v
       - name: Run BP03 materialisation SQL regression tests
         run: python -m unittest discover -s tests/pkg001 -p "test_bp03_opening_police_identity_materialisation.py" -v
       - name: Persist generated police seed, Academy crosswalk and BP03 SQL on branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json db/seed/bp03_opening_police_identity_materialisation.sql
+          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json data/people/saltwater-opening-police-initial-staffing-allocation-v1.json db/seed/bp03_opening_police_identity_materialisation.sql
           if git diff --cached --quiet; then
             echo "Academy identity crosswalk and BP03 materialisation are unchanged."
             exit 0

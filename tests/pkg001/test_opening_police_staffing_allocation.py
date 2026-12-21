@@ -5,12 +5,13 @@ import json
 import unittest
 from pathlib import Path
 
-from runtime.opening_police_staffing_mapping import expected_mapping
+from runtime.opening_police_staffing_mapping import expected_mapping, require_academy_staffing_reconciled
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ALLOCATION_PATH = ROOT / "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
 CATEGORY_PATH = ROOT / "data/people/saltwater-opening-police-person-category-allocation-v1.json"
+ACADEMY_PATH = ROOT / "data/people/saltwater-opening-academy-personnel-seed-v1.json"
 
 
 class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
@@ -78,6 +79,11 @@ class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
         for key, slots in grouped.items():
             self.assertEqual(sorted(slots), list(range(1, len(slots) + 1)), str(key))
 
+
+    def test_pre_academy_staffing_lottery_is_blocked_until_academy_posts_are_reconciled(self):
+        academy = json.loads(ACADEMY_PATH.read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(SystemExit, "BP08 staffing allocation blocked"):
+            require_academy_staffing_reconciled(academy, self.allocation)
 
 if __name__ == "__main__":
     unittest.main()

@@ -104,3 +104,13 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
         ],
     )
     return result
+
+
+def require_academy_staffing_reconciled(academy_data: dict[str, Any], allocation_data: dict[str, Any]) -> None:
+    """Fail closed while the pre-Academy staffing lottery conflicts with BP05's 34 civilian Academy incumbents."""
+    if academy_data.get("crosswalk_count") == 34 and allocation_data.get("academy_staffing_reconciled") is not True:
+        raise SystemExit(
+            "BP08 staffing allocation blocked: 34 Academy civilian identities are mapped into the 500-person cohort, "
+            "but Academy posts and civilian classification slots are not reconciled. Do not assign these candidates "
+            "to the six non-Academy civilian classifications or allocate the 10 Training Officer posts to sworn staff."
+        )

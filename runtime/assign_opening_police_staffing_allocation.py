@@ -14,7 +14,7 @@ from typing import Any
 import psycopg
 
 try:
-    from runtime.opening_police_staffing_mapping import expected_mapping, sha
+    from runtime.opening_police_staffing_mapping import expected_mapping, require_academy_staffing_reconciled, sha
 except ModuleNotFoundError:
     # Direct script execution places runtime/ rather than the repository root on sys.path.
     from opening_police_staffing_mapping import expected_mapping, sha
@@ -22,6 +22,7 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOCATION_PATH = ROOT / "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
+ACADEMY_PATH = ROOT / "data/people/saltwater-opening-academy-personnel-seed-v1.json"
 CATEGORY_PATH = ROOT / "data/people/saltwater-opening-police-person-category-allocation-v1.json"
 PERSON_SOURCE_PREFIX = "SW-OPENING-POLICE-PERSON-SEED-V1:"
 ACTOR_REF = "domain:opening-establishment"
@@ -354,6 +355,8 @@ def main() -> None:
 
     allocation = json.loads(ALLOCATION_PATH.read_text(encoding="utf-8"))
     categories = json.loads(CATEGORY_PATH.read_text(encoding="utf-8"))
+    academy = json.loads(ACADEMY_PATH.read_text(encoding="utf-8"))
+    require_academy_staffing_reconciled(academy, allocation)
     if allocation.get("production_import_authorized") is not False:
         raise SystemExit("Opening staffing allocation must remain explicitly disposable-only")
     expected = expected_mapping(categories, allocation["lottery_salts"])

@@ -23,6 +23,7 @@ VOCAB_PATH = ROOT / "data/naming/saltwater-person-naming-v1.json"
 OUTPUT_PATH = ROOT / "data/people/saltwater-opening-police-person-seed-v1.json"
 ACADEMY_PATH = ROOT / "data/people/saltwater-opening-academy-personnel-seed-v1.json"
 CATEGORY_PATH = ROOT / "data/people/saltwater-opening-police-person-category-allocation-v1.json"
+ALLOCATION_PATH = ROOT / "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
 COMPRESSED_PATH = OUTPUT_PATH.with_suffix(OUTPUT_PATH.suffix + ".gz")
 SEED = 20261126
 TARGET_COUNT = 500
@@ -210,6 +211,23 @@ def write_opening_police_person_seed() -> dict[str, Any]:
     category_payload["source_seed_blob_sha"] = _git_blob_sha(text.encode("utf-8"))
     category_text = json.dumps(category_payload, ensure_ascii=False, indent=2) + "\n"
     CATEGORY_PATH.write_text(category_text, encoding="utf-8")
+
+    allocation_payload = json.loads(ALLOCATION_PATH.read_text(encoding="utf-8"))
+    allocation_payload["academy_staffing_reconciled"] = False
+    allocation_payload["staffing_allocation_status"] = (
+        "BLOCKED_PENDING_BP05_BP08_ACADEMY_POST_AND_CIVILIAN_CLASSIFICATION_RECONCILIATION"
+    )
+    allocation_payload["academy_candidate_count"] = 34
+    allocation_payload["academy_candidate_ref_range"] = ["SWPSEED-000419", "SWPSEED-000452"]
+    allocation_payload["staffing_allocation_block_reason"] = (
+        "The 34 Academy employees are now mapped into the 82 civilian identities, but the existing "
+        "staffing lottery still assigns those identities to six non-Academy classifications and "
+        "assigns the 10 SWPS-POS-TRAINING posts to sworn officers. BP05 defines all 34 Academy "
+        "incumbents as civilian. Do not materialise BP08 staffing appointments until the Academy "
+        "post and civilian-classification mapping is reconciled."
+    )
+    allocation_text = json.dumps(allocation_payload, ensure_ascii=False, indent=2) + "\n"
+    ALLOCATION_PATH.write_text(allocation_text, encoding="utf-8")
 
     return {
         "dataset_id": payload["dataset_id"],

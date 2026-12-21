@@ -36,7 +36,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json db/seed/bp03_opening_police_identity_materialisation.sql data/people/saltwater-opening-civilian-resident-seed-v1.json data/people/saltwater-opening-civilian-resident-seed-v1.json.gz
+          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json data/people/saltwater-opening-police-initial-staffing-allocation-v1.json db/seed/bp03_opening_police_identity_materialisation.sql data/people/saltwater-opening-civilian-resident-seed-v1.json data/people/saltwater-opening-civilian-resident-seed-v1.json.gz
           if git diff --cached --quiet; then
             echo "Opening police person seed is unchanged."
             exit 0
