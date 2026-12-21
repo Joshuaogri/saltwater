@@ -225,7 +225,9 @@ def ensure_owner_and_dependencies(conn) -> None:
     conn.execute("RESET ROLE")
     if not conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state','singleton','UPDATE')").fetchone()[0]:
         raise RuntimeError("BP05 requires the narrowly scoped runtime singleton row-lock privilege")
-    for column in ("state","player_present","bootstrap_open","world_tick","calendar_day","minute_of_day","last_event_id","updated_at"):
+    if not conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state','last_event_id','UPDATE')").fetchone()[0]:
+        raise RuntimeError("BP05 requires BP37's column-scoped last_event_id writer grant")
+    for column in ("state","player_present","bootstrap_open","world_tick","calendar_day","minute_of_day","updated_at"):
         if conn.execute("SELECT has_column_privilege('sw_police_owner','sw_runtime.state',%s,'UPDATE')",(column,)).fetchone()[0]:
             raise RuntimeError(f"BP05 must not receive UPDATE on sw_runtime.state.{column}")
 
