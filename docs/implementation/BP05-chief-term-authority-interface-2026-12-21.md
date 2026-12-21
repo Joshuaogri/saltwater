@@ -57,3 +57,12 @@ The earlier statement that the Saltwater calendar had not been selected was inco
 ## BP37-backed five-year term calculator — 21 December 2026
 
 Added `runtime/bp05_chief_term.py` with a minimal `chief_term_end_tick(...)` helper. It uses the approved BP37 `TemporalConfiguration.anniversary_tick(...)` for each five-calendar-year term and rejects any term number other than 1 or 2. Added `tests/pkg001/test_bp05_chief_term.py` for leap-year duration, the second consecutive five-year term, third-term rejection, and fail-closed handling of a non-existent leap-day anniversary. Added `.github/workflows/bp05-chief-term-calendar.yml` to compile and run these tests. The workflow has not yet produced a run on this draft branch, so these checks are committed but not yet CI-verified.
+
+
+## Owner-grant and lifecycle hardening — 2026-12-21
+
+The Chief-term interface is no longer only a source proposal. Executable BP05 migrations 0011–0012 and the BP42-owned active-session reader migration 0004 have been added on the BP07 release branch. Separate BP06, BP07 and BP37 owner migrations plus BP35 global migration 0012 provide the minimum cross-domain privileges required for the FKs, runtime pointer and canonical event writer.
+
+The live production appointment table was inspected: it contains both personnel_id and career_episode_id. BP05 now joins the appointment to its career episode and verifies that both stored personnel identities agree, rather than trusting either field alone. Renewal and scheduler event replay now returns the original event even after the world tick advances, while rejecting a reused source reference with different event content or idempotency key.
+
+BP42's active session identity is read through a BP42-owned SECURITY DEFINER reader; BP05 receives no direct SELECT on sw_auth.session or sw_auth.principal. All owner grants remain least-privilege and are tested in disposable PostgreSQL. The Chief-term schema installation creates no Chief, career appointment, active calendar, session, player identity or term data.
