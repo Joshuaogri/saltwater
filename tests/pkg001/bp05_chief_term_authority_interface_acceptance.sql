@@ -59,6 +59,16 @@ BEGIN
     RAISE EXCEPTION 'Trusted system writer must be runtime-owner-only, not player-command callable';
   END IF;
 
+  IF NOT has_schema_privilege('sw_police_owner','sw_auth','USAGE')
+     OR NOT has_function_privilege(
+       'sw_police_owner',
+       'sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)',
+       'EXECUTE'
+     )
+     OR has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT') THEN
+    RAISE EXCEPTION 'BP42 must grant the BP05 owner only scoped-reader access, not grant-catalogue access';
+  END IF;
+
   IF has_table_privilege('sw_game_command','sw_police.chief_term','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.chief_term_event','INSERT')
      OR has_table_privilege('sw_game_readonly','sw_police.chief_term','INSERT') THEN
