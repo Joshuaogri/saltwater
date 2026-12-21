@@ -83,3 +83,29 @@ Do not create substitute BP07-owned copies of those interfaces or treat free-for
   https://github.com/Joshuaogri/saltwater/actions/runs/50870598694
 
 The views are read-only runtime surfaces. They do not add career facts or mutate BP05/BP06 data.
+
+
+## Release 3 — runtime compatibility and BP06 rank-writer grants
+
+- Migration 0003: `bp07_runtime_compatibility`.
+- Source bytes: 9,159 (0.0087 MiB).
+- SHA-256: `2da3c2488da47aa0c2253fc1f8a5b411729763b57f00ad78689f914f2689d1dc`.
+- Migration 0004: `bp07_bp06_rank_writer_grants`.
+- Source bytes: 715 (0.00068 MiB).
+- SHA-256: `1b1fc795a6013466c29e6a22d391e56f9711f15b20ab1824c6fb7e69d393ad26`.
+- Exact preflight database size: 129,662,976 bytes.
+- Database size after both migrations: 130,211,840 bytes.
+- Observed growth: 548,864 bytes (0.5234375 MiB), below the 2 MiB ceiling.
+- BP07 ledger: 4/4.
+- All 500 episodes now expose runtime identity fields: career_id, started_tick, career_stage=established, career_status=active; player_id remains NULL for the opening NPC cohort.
+- All 500 career events now expose career/personnel links and resulting stage/status; no bootstrap core event IDs were fabricated.
+- Rank assignment and post appointment tables expose the canonical runtime aliases required by the existing career/Chief services.
+- BP06 personnel owner has SELECT on BP07 career episodes and rank definitions, SELECT/INSERT on rank assignments and career events, and no UPDATE permission on append-only career events.
+- Rank assignments and post appointments remain 0/0.
+- Runtime state remains `0:false:true:0`.
+- Disposable PostgreSQL 18 validation run #75 passed:
+  https://github.com/Joshuaogri/saltwater/actions/runs/50874083196
+
+## Upstream owner source recovery
+
+Twenty-five historical owner SQL sources pinned by the existing BP07 runtime dependency contract were recovered verbatim from commit `1f2598ead5ea9841ddb850ee626d7e6d49c3c131` into the relevant BP05/BP06/BP08/BP09/BP30/BP31/BP32/BP37/BP42 source-proposals folders. They are evidence only, not executable migrations. The exact inventory and owner-first implementation order are in `UPSTREAM-DEPENDENCY-RECOVERY.md`.
