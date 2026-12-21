@@ -53,7 +53,7 @@ jobs:
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
-          INSERT INTO sw_people.person VALUES (1001),(1002);
+          INSERT INTO sw_people.person VALUES (1001),(1002),(1003);
           RESET ROLE;
           GRANT sw_police_owner,sw_people_owner TO postgres;
           SQL
@@ -89,7 +89,7 @@ jobs:
             IF (SELECT count(*) FROM sw_police.personnel) <> 0 THEN
               RAISE EXCEPTION 'BP06 must not create personnel records';
             END IF;
-            IF (SELECT count(*) FROM sw_people.person) <> 2 THEN
+            IF (SELECT count(*) FROM sw_people.person) <> 3 THEN
               RAISE EXCEPTION 'BP06 must not modify BP03 people';
             END IF;
             IF to_regclass('sw_police.personnel_service_engagement') IS NULL

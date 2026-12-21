@@ -141,7 +141,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.personnel_file_reference) <> 1 THEN
     RAISE EXCEPTION 'BP06 fixture row-count reconciliation failed';
   END IF;
-  IF (SELECT count(*) FROM sw_people.person) <> 2 THEN
+  IF (SELECT count(*) FROM sw_people.person) <> 3 THEN
     RAISE EXCEPTION 'BP06 changed BP03 canonical people';
   END IF;
 END $$;
