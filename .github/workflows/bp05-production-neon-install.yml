@@ -1,6 +1,7 @@
 name: BP05/BP07 controlled Neon production installation
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
