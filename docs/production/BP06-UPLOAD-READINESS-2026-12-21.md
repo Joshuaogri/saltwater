@@ -29,12 +29,16 @@ changes before a run, the preflight stops and requires a new read-only review.
 
 ## 500-person / Academy identity reconciliation
 
-The seed builder maps APF-001 through APF-034 one-to-one to the 34 candidate
+The seed-builder source code is prepared to map APF-001 through APF-034 one-to-one to the 34 candidate
 slots \`SWPSEED-000419\` through \`SWPSEED-000452\` inside the existing 82 civilian
 candidates. It preserves all 500 identities, the 418 sworn / 82 civilian split,
 and keeps titles such as Dr. and Captain as display metadata rather than
-canonical name components. The BP03 SQL materialisation is regenerated from
+canonical name components. The manual seed-build workflow regenerates the BP03 SQL materialisation from
 that same canonical manifest so the JSON seed and SQL payload cannot drift.
+The generated police JSON, Academy crosswalk, category-source checksum and BP03
+SQL payload have not yet been refreshed on this branch; they remain gated on a
+successful run of that seed-build workflow. Do not import the 500-person cohort
+until its generated artifacts and tests pass.
 
 The existing BP08 staffing lottery is not compatible with the Academy
 crosswalk yet: it assigns those 34 candidate references to six non-Academy
