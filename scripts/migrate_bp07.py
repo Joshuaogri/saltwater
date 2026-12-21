@@ -73,6 +73,7 @@ def main():
     ap.add_argument("--apply",action="store_true"); ap.add_argument("--allow-disposable",action="store_true")
     ap.add_argument("--allow-production",action="store_true"); ap.add_argument("--expected-database",default="saltwater_test")
     ap.add_argument("--approval-reference",default=""); ap.add_argument("--max-growth-bytes",type=int)
+    ap.add_argument("--materialise-opening-careers",action="store_true")
     a=ap.parse_args()
     if a.apply and not a.approval_reference.strip(): raise SystemExit("apply requires approval reference")
     if a.apply and (a.allow_disposable==a.allow_production): raise SystemExit("choose exactly one apply environment")
