@@ -10,7 +10,7 @@ Installs six durable BP06 record families in the existing `sw_police` schema:
 - personnel dossier linked to the canonical BP03 `sw_people.person` identity;
 - service engagements with effective-tick intervals and one-active-primary guard;
 - append-only service events;
-- append-only service-number history (former numbers remain reserved);
+- append-only service-number history (former numbers remain reserved);\n- controlled service-number replacement using the installed production table contract, with command-only execution and idempotent replay;
 - effective-dated personnel supervision links;
 - metadata-only personnel-file reference index (the source document remains with
   its owning division).
@@ -20,7 +20,7 @@ qualification, counter, residence or identity data is written. No BP05 post,
 rank, position or hierarchy row is changed. All personnel and engagement tables
 start empty.
 
-## Deliberately deferred
+## 0004 production-schema adaptation\n\n`0004_bp06_production_service_number_replacement.sql` adapts PERS-006 to the live\nproduction schema. It records the change in the existing immutable\n`personnel_service_event` and `service_number_history` tables, uses the existing\nservice-number projection trigger, and uses the history source reference as its\nidempotency anchor. It deliberately does not add a `sw_core.event_type` or assume\nthat `personnel_service_event` has an `event_id` (neither exists in the installed\nproduction contract). The writer is executable by `sw_game_command` only.\n\nThe migration is forward-only; it does not rewrite the three checksummed\nproduction migrations already recorded in Neon.\n\n## Deliberately deferred
 
 Authentication principal FKs, BP03 population-qualification synchronization,
 BP05 command delegation, BP07 career, BP08 unit deployment, BP31 conduct
