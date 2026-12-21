@@ -337,6 +337,9 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
     else:
         raise RuntimeError(f"Unexpected BP05 reconciliation state at version {latest_version}: {sorted(seen)}")
     actual = schema_fingerprint(conn)
+    if rows[-1][3] and rows[-1][3].strip().lower() == actual.lower():
+        print("BP05 fingerprint already current; no reconciliation write required")
+        return
     with conn.transaction():
         conn.execute("""
             ALTER TABLE sw_police.bp05_schema_migration
