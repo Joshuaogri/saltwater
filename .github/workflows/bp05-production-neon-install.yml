@@ -98,13 +98,13 @@ jobs:
         run: python scripts/migrate_bp07_operations.py --apply --allow-production --expected-database neondb --approval-reference BP07OPS-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 1048576
 
       - name: Reconcile BP05 fingerprint after reviewed upstream-owner migrations
-        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-UPSTREAM-FINGERPRINT-2026-12-21
+        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-UPSTREAM-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
       - name: Install BP05 authoritative Chief-term ledger and lifecycle writer
         run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --approval-reference BP05-CHIEF-TERM-NEON-INSTALL-2026-12-21 --max-growth-bytes 5242880
       - name: Apply BP35 canonical event interface, source FKs and audited checkpoint
         run: python scripts/migrate.py --apply --allow-reviewed-fingerprint-drift --approval-reference BP35-BP05-NEON-INSTALL-2026-12-21 --target-project-id misty-breeze-20463094 --target-branch-id br-still-cloud-bdvaw8u4
       - name: Reconcile BP05 fingerprint after BP35 source-event FKs
-        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-BP35-FINAL-FINGERPRINT-2026-12-21
+        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-BP35-FINAL-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
 
       - name: Final read-only migration verification
         run: |
