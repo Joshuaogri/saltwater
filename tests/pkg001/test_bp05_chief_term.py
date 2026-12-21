@@ -5,6 +5,7 @@ from runtime.bp05_chief_term import chief_term_end_tick
 from runtime.temporal import (
     CalendarDefinition,
     CalendarDate,
+    CivilDateTime,
     TemporalConfiguration,
     TemporalError,
     TimeZoneDefinition,
@@ -63,9 +64,7 @@ class ChiefTermCalendarTests(unittest.TestCase):
 
     def test_nonexistent_leap_day_anniversary_fails_closed(self):
         feb_29_2028 = self.configuration.resolve_local(
-            __import__("runtime.temporal", fromlist=["CivilDateTime"]).CivilDateTime(
-                CalendarDate(2028, 2, 29), 0
-            )
+            CivilDateTime(CalendarDate(2028, 2, 29), 0)
         )[0]
         with self.assertRaises(TemporalError):
             chief_term_end_tick(self.configuration, feb_29_2028)
