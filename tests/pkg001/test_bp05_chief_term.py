@@ -1,5 +1,6 @@
 """BP05 Chief-term calendar boundary tests using the approved BP37 calendar."""
 import unittest
+from pathlib import Path
 
 from runtime.bp05_chief_term import chief_term_end_tick
 from runtime.temporal import (
@@ -38,6 +39,21 @@ def approved_saltwater_calendar():
 
 
 class ChiefTermCalendarTests(unittest.TestCase):
+    def test_appointment_personnel_is_resolved_through_bp07_career_episode(self):
+        sql = (Path(__file__).resolve().parents[2] /
+               "db/domain-migrations/bp05/source-proposals/0055_bp05_chief_term_ledger.sql").read_text()
+        self.assertIn("JOIN sw_police.career_episode c ON c.career_episode_id=a.career_episode_id", sql)
+        self.assertIn("v_appointment_personnel_id <> NEW.personnel_id", sql)
+        self.assertNotIn("v_appointment.personnel_id", sql)
+
+    def test_player_renewal_response_is_idempotent_and_rejects_null_decision(self):
+        sql = (Path(__file__).resolve().parents[2] /
+               "db/domain-migrations/bp05/source-proposals/0056_bp05_chief_term_lifecycle_writer.sql").read_text()
+        self.assertIn("p_decision IS NULL OR p_decision NOT IN ('accept','reject')", sql)
+        self.assertIn("WHERE source_ref=p_source_ref", sql)
+        self.assertIn("RETURN v_existing.source_event_id", sql)
+        self.assertIn("Chief renewal source reference is already bound to different content", sql)
+
     def setUp(self):
         self.configuration = approved_saltwater_calendar()
 
