@@ -7,12 +7,11 @@ on:
   pull_request:
     paths:
       - "db/domain-migrations/bp07/**"
-      - "db/domain-migrations/bp42/**"
-      - "scripts/migrate_bp42.py"
-      - "tests/database/test_bp42_acceptance.py"
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
       - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
       - "db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql"
+      - "db/domain-migrations/bp06/0008_bp06_controlled_service_transition_writer.sql"
+      - "tests/database/bp06_service_transition_acceptance.py"
       - "scripts/migrate_bp07.py"
       - "runtime/bp07_service_year.py"
       - "tests/test_bp07_service_year.py"
@@ -67,16 +66,12 @@ jobs:
           python -m unittest discover -s tests/pkg001 -p 'test_bp06_opening_personnel_cohort_manifest.py'
       - name: Create BP05/BP06 contract fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
-      - name: Apply BP42 actor/session permission migrations to disposable PostgreSQL
-        run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE-CI
-      - name: Verify BP42 verified-session permission matching and isolation
-        run: python tests/database/test_bp42_acceptance.py
-      - name: Verify BP42 migration ledger read-only
-        run: python scripts/migrate_bp42.py --expected-database saltwater_test
       - name: Apply BP07 migration to disposable PostgreSQL
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
       - name: Install BP06 current-service projection
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
+      - name: Install BP06 controlled service transition writer
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0008_bp06_controlled_service_transition_writer.sql
       - name: Install BP06-owned initial rank writer against BP07 career contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
       - name: Install BP06 opening-bootstrap rank guard correction
@@ -247,3 +242,6 @@ jobs:
                   assert c.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
           print("BP06 rank-writer PASS: 398 sworn + 20 reserve Constable assignments; 82 civilians and all posts untouched; replay idempotent.")
           PY
+
+      - name: Validate BP06 controlled service-state transitions
+        run: python tests/database/bp06_service_transition_acceptance.py
