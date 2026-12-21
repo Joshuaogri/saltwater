@@ -5,25 +5,16 @@ BEGIN;
 
 DO $preflight$
 BEGIN
-  IF (SELECT count(*) FROM sw_police.bp06_schema_migration)<>10
-     OR (SELECT max(version) FROM sw_police.bp06_schema_migration)<>10 THEN
-    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP06 migrations 10/10';
-  END IF;
-  IF (SELECT count(*) FROM sw_police.bp07_schema_migration)<>5
-     OR (SELECT max(version) FROM sw_police.bp07_schema_migration)<>5 THEN
-    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP07 migrations 5/5';
-  END IF;
-  IF (SELECT count(*) FROM sw_runtime.bp37_schema_migration)<>4
-     OR (SELECT max(version) FROM sw_runtime.bp37_schema_migration)<>4 THEN
-    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP37 migrations 4/4';
-  END IF;
-  IF (SELECT count(*) FROM sw_auth.bp42_schema_migration)<>4
-     OR (SELECT max(version) FROM sw_auth.bp42_schema_migration)<>4 THEN
-    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP42 migrations 4/4';
-  END IF;
-  IF (SELECT count(*) FROM sw_police.bp05_schema_migration)<>12
-     OR (SELECT max(version) FROM sw_police.bp05_schema_migration)<>12 THEN
-    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP05 migrations 12/12';
+  IF to_regclass('sw_police.personnel') IS NULL
+     OR to_regclass('sw_police.career_episode') IS NULL
+     OR to_regclass('sw_police.career_post_appointment') IS NULL
+     OR to_regclass('sw_police.chief_term') IS NULL
+     OR to_regclass('sw_police.chief_term_event') IS NULL
+     OR to_regclass('sw_runtime.temporal_configuration') IS NULL
+     OR to_regprocedure('sw_runtime.anniversary_tick(bigint,integer)') IS NULL
+     OR to_regprocedure('sw_auth.active_session_person(uuid)') IS NULL
+     OR to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NULL THEN
+    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires BP05/BP06/BP07/BP37/BP42 interface objects';
   END IF;
   IF (SELECT count(*) FROM sw_police.chief_term)<>0
      OR (SELECT count(*) FROM sw_police.chief_term_event)<>0 THEN
