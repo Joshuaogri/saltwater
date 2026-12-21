@@ -146,7 +146,11 @@ CREATE TABLE sw_runtime.state(
  state smallint NOT NULL,
  player_present boolean NOT NULL,
  bootstrap_open boolean NOT NULL,
- world_tick bigint NOT NULL
+ world_tick bigint NOT NULL,
+ calendar_day integer NOT NULL DEFAULT 0,
+ minute_of_day integer NOT NULL DEFAULT 0,
+ last_event_id bigint REFERENCES sw_core.simulation_event(event_id),
+ updated_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
 INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick)
 VALUES(1,0,false,true,0);
