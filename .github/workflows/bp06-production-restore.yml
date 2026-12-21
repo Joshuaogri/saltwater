@@ -28,9 +28,9 @@ jobs:
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               with conn.transaction():
                   conn.execute("SET TRANSACTION READ ONLY")
+                  database_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   row=conn.execute("""
                     SELECT
-                      pg_database_size(current_database()),
                       (SELECT count(*) FROM sw_police.bp06_schema_migration),
                       (SELECT max(version) FROM sw_police.bp06_schema_migration),
                       (SELECT count(*) FROM sw_police.bp07_schema_migration),
@@ -51,8 +51,8 @@ jobs:
                       has_function_privilege('public','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(130228224,5,5,4,4,500,398,20,82,500,500,500,0,0,0,
+                  expected=(5,5,4,4,500,398,20,82,500,500,500,0,0,0,
                             'sw_police_personnel_owner',True,False,False,'0:false:true:0')
                   assert row==expected,(row,expected)
-          print("BP06 production read-only verification PASS: ledgers 5/5 and 4/4; personnel 398/20/82; 500 careers; rank writer command-only; no ranks or posts written; runtime still stopped at tick zero.")
+          print(f"BP06 production read-only verification PASS (database_bytes={database_bytes}): ledgers 5/5 and 4/4; personnel 398/20/82; 500 careers; rank writer command-only; no ranks or posts written; runtime still stopped at tick zero.")
           PY

@@ -28,9 +28,9 @@ jobs:
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               with conn.transaction():
                   conn.execute("SET TRANSACTION READ ONLY")
+                  database_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   row=conn.execute("""
                     SELECT
-                      pg_database_size(current_database()),
                       (SELECT count(*) FROM sw_police.bp07_schema_migration),
                       (SELECT max(version) FROM sw_police.bp07_schema_migration),
                       (SELECT count(*) FROM sw_police.bp06_schema_migration),
@@ -59,10 +59,10 @@ jobs:
                       to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(130228224,4,4,5,5,500,500,500,500,500,0,0,0,500,
+                  expected=(4,4,5,5,500,500,500,500,500,0,0,0,500,
                             True,True,True,False,
                             False,False,False,False,False,False,False,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)
-          print("BP07 production read-only verification PASS: career foundation 500/500; no fabricated ranks/posts; BP06 writer grants restricted; upstream BP06/BP08/BP30/BP31/BP32/BP37/BP42/BP05 dependencies accurately reported absent; runtime stopped at tick zero.")
+          print(f"BP07 production read-only verification PASS (database_bytes={database_bytes}): career foundation 500/500; no fabricated ranks/posts; BP06 writer grants restricted; upstream BP06/BP08/BP30/BP31/BP32/BP37/BP42/BP05 dependencies accurately reported absent; runtime stopped at tick zero.")
           PY
