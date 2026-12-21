@@ -60,9 +60,9 @@ def main() -> None:
                 role_code,valid_from,expires_at,policy_version
               ) VALUES
                 ('career.retire',%s,'career_retirement','allow',%s,'player',
-                 'career_retirement_authorizer',%s,%s,'BP07-RETIRE-TEST-V1'),
+                 'career_retirement_authorizer',%s,%s,'BP42-TEST-V1'),
                 ('career.retire',%s,'career_retirement','allow',%s,'player',
-                 'career_retirement_authorizer',%s,%s,'BP07-RETIRE-TEST-V1')
+                 'career_retirement_authorizer',%s,%s,'BP42-TEST-V1')
             """,("personnel:"+str(personnel_ok),PRINCIPAL,issued,expires,
                  "personnel:"+str(personnel_bad),PRINCIPAL,issued,expires))
             c.execute("RESET ROLE")
