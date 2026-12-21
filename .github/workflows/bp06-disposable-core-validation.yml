@@ -6,6 +6,7 @@ on:
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
+      - "tests/test_bp06_migration_role_membership.py"
       - "runtime/build_bp06_opening_personnel_cohort_manifest.py"
       - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
       - "tests/database/bp06_opening_personnel_cohort_fixture.sql"
@@ -80,6 +81,8 @@ jobs:
           SQL
       - name: Compile runner
         run: python -m py_compile scripts/migrate_bp06.py
+      - name: Test role membership guard
+        run: python -m unittest discover -s tests -p "test_bp06_migration_role_membership.py" -v
       - name: Capture disposable database size before BP06
         run: |
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
