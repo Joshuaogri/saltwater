@@ -52,3 +52,8 @@ A BP42-owned source proposal now exists at `db/domain-migrations/bp42/source-pro
 ## Corrected BP37 calendar status — 21 December 2026
 
 The earlier statement that the Saltwater calendar had not been selected was incorrect. BP37-04 is approved by the user (2026-12-04) and defines the Gregorian/UTC calendar above. The remaining blocker is deployment/activation of that approved configuration in production Neon, not a missing calendar decision. The runtime temporal module exposes `TemporalConfiguration.anniversary_tick(start_tick, years)`, which must be used for five-year term boundaries so leap days are handled correctly. The Chief-term SQL currently validates that the BP07 appointment interval matches the term interval; full-stack acceptance must additionally prove that interval end was calculated as the five-calendar-year anniversary under the active BP37 configuration.
+
+
+## BP37-backed five-year term calculator — 21 December 2026
+
+Added `runtime/bp05_chief_term.py` with a minimal `chief_term_end_tick(...)` helper. It uses the approved BP37 `TemporalConfiguration.anniversary_tick(...)` for each five-calendar-year term and rejects any term number other than 1 or 2. Added `tests/pkg001/test_bp05_chief_term.py` for leap-year duration, the second consecutive five-year term, third-term rejection, and fail-closed handling of a non-existent leap-day anniversary. Added `.github/workflows/bp05-chief-term-calendar.yml` to compile and run these tests. The workflow has not yet produced a run on this draft branch, so these checks are committed but not yet CI-verified.
