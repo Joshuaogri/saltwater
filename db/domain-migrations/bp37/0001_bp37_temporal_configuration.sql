@@ -9,7 +9,7 @@ VALUES ('TEMPORAL_CONFIGURATION_ACTIVATED',
 ON CONFLICT (event_code) DO NOTHING;
 GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
 GRANT SELECT ON sw_core.event_type TO sw_runtime_owner;
-GRANT INSERT,REFERENCES ON sw_core.simulation_event TO sw_runtime_owner;
+GRANT SELECT,INSERT,REFERENCES ON sw_core.simulation_event TO sw_runtime_owner;
 DO $grant_sequence$
 DECLARE seq_name text;
 BEGIN
