@@ -114,7 +114,7 @@ jobs:
             attributes jsonb NOT NULL DEFAULT '{}'::jsonb
           );
           RESET ROLE;
-          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner TO postgres;
+          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_game_command,sw_game_readonly TO postgres;
           SQL
       - name: Compile runner and execute role-membership fail-closed regression tests
         run: |
