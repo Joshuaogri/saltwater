@@ -18,14 +18,14 @@ The following historical owner SQL sources were recovered verbatim from reposito
 
 ## Current authoritative production baseline
 
-BP07 migrations 0001–0004 are installed in Neon production. The 500 career episodes and opening events are present; the career profile returns 500 rows and the timeline returns 918 rows (500 opening plus 418 initial rank events). BP06 migrations 0001–0006 are installed; the BP06-owned opening-rank writer recorded 418 substantive Constable assignments (398 sworn officers and 20 reserves), with 82 civilians unranked and all posts vacant. BP30 migrations 0001–0002 are installed, with no grants or decisions. BP37 migrations 0001–0002 are installed, with no registered or active calendar. The following operational owner interfaces remain absent from the audited production baseline:
+BP07 migrations 0001–0004 are installed in Neon production. The 500 career episodes and opening events are present; the career profile returns 500 rows and the timeline returns 918 rows (500 opening plus 418 initial rank events). BP06 migrations 0001–0008 are installed; the BP06-owned opening-rank writer recorded 418 substantive Constable assignments (398 sworn officers and 20 reserves), with 82 civilians unranked and all posts vacant. BP30 migrations 0001–0002 are installed, with no grants or decisions. BP37 migrations 0001–0002 are installed, with no registered or active calendar. The following operational owner interfaces or production facts remain absent from the audited production baseline:
 
 - BP06: `sw_police.personnel_service_current` and `sw_police.transition_personnel_service_engagement(...)` are installed. The low-level transition writer is restricted to the BP07 career owner; BP07 must enforce BP30/BP42 decision checks before calling it.
 - BP08: `sw_police.unit_membership` and `sw_police.unit_roster_at_tick(uuid,text,bigint)`.
 - BP30: the `sw_governance.decision_authorises(text,text,text,text,text,bigint)` reader is installed; authority grant and decision tables are empty, and trusted BP30 record writers remain pending BP42 actor/session integration.
 - BP32: qualification definitions, controlled assessment evidence and award publication to BP06.
 - BP37: schema, registry and `world_date_at_tick(bigint)` reader are installed; no active temporal configuration is registered, so date conversion fails closed.
-- BP42: `sw_auth` principal/session/permission schema and `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)` are installed; no production policy version, principal, session, role assignment, permission grant or audit row is seeded. Verified external login/session provisioning remains unavailable.
+- BP42: migrations 0001–0002, `sw_auth` principal/session/permission schema and `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)` are installed. Production has zero policy versions, principals, sessions, principal-role assignments, permission grants or audit rows. Verified external login/session provisioning and BP42-to-player identity binding remain unavailable.
 - BP05: chief-term and selection-cycle lifecycle tables/writers for succession.
 - BP31: professional-standards findings interface used by promotion eligibility.
 

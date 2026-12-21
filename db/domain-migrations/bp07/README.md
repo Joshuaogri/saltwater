@@ -27,10 +27,46 @@ Promotion and acting-rank decisions require BP30 authority and BP42's installed 
 
 The foundation and read models are not the full requested BP07 operational completion. Do not describe live promotion, transfer, retirement, or succession as enabled until their owning interfaces are integrated, validated, and tested against production records.
 
+## Production baseline verified 2026-12-21
+
+Read-only Neon production audit:
+
+- Installed owner ledgers: BP05 10/10, BP06 8/8, BP07 4/4, BP30 2/2, BP37 2/2, BP42 2/2.
+- Personnel and primary service engagements: 500 each.
+- Career episodes: 500; opening career events: 500; total timeline events: 918.
+- Initial substantive Constable rank assignments: 418 (398 sworn officers + 20 reserves).
+- Career post appointments: 0; BP06 current-service projection rows: 500; BP06 service events: 500.
+- Database size at audit: 131,883,008 bytes (125.76 MiB).
+- Runtime remains unopened: state 0, player absent, bootstrap open, world tick 0.
+
+BP30 authority grants/decisions/events are all empty. BP37 calendar configuration/activation is empty. BP42 schema and permission reader are installed, but policy versions, principals, sessions, principal roles, permission grants and audit records are all empty. The BP06 controlled service-transition writer is installed. BP30 and BP42 decision/permission readers are available to the command role only.
+
+### Source-lineage reconciliation warning
+
+Production's BP07 ledger contains four intact entries:
+1. `bp07_career_foundation`
+2. `bp07_career_read_models`
+3. `bp07_runtime_compatibility`
+4. `bp07_bp06_rank_writer_grants`
+
+The current repository branch contains the recovered `0001_bp07_career_foundation.sql`, but the exact executable source files for production ledger versions 2–4 have not yet been restored. The pinned production ledger fingerprints in `scripts/verify_bp07_production.py` detect drift; they do not recreate or prove the missing SQL source chain. Do not use the current `scripts/migrate_bp07.py` against production until this history is reconciled. The separate read-only production verifier is safe and performs no writes.
+
+### Remaining operational gates
+
+- BP42 verified external player identity/session provisioning and policy grants.
+- BP30 trusted authority grant/decision creation.
+- BP37 approved and activated calendar configuration for date-based retirement rules.
+- BP08 unit membership/roster interfaces for unit transfer.
+- BP31 professional-standards eligibility findings and BP32 qualification/award interfaces for promotion eligibility.
+- BP05 chief-term/selection lifecycle for command succession.
+- BP42-to-player identity binding (the `sw_player` owner interface is not installed).
+
+No principal, session, permission, governance decision, calendar, qualification, chief term, promotion, transfer, retirement or succession event is to be fabricated to make these gates appear complete.
+
 ## Ownership and execution
 
 - Schema: existing sw_police, owned by sw_police_owner.
 - BP07 objects: sw_police_career_owner.
 - BP07 ledger: sw_police.bp07_schema_migration.
 - BP07 migrations are independent of BP05/BP06 ledgers and do not replay historical global migrations.
-- Read-only verification is the default. Production application requires exact target, checksum verification, owner-role membership, explicit approval reference and a hard storage-growth ceiling.
+- Read-only verification is the default. Production application requires exact target, a source-reconciled migration chain, checksum verification, owner-role membership, explicit approval reference and a hard storage-growth ceiling.

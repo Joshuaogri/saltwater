@@ -1,10 +1,22 @@
 name: BP07 production read-only verification
 
 on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+    paths:
+      - "scripts/verify_bp07_production.py"
+      - ".github/workflows/bp07-production-install.yml"
+      - "db/domain-migrations/bp07/README.md"
+      - "db/domain-migrations/bp07/UPSTREAM-DEPENDENCY-RECOVERY.md"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: bp07-production-read-only-verification
+  cancel-in-progress: false
 
 jobs:
   verify-bp07-production:
@@ -17,96 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install migration driver
+      - name: Install read-only verification driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify BP07 migration ledger read-only
-        run: python scripts/migrate_bp07.py --expected-database neondb
-      - name: Verify career foundation and owner dependencies read-only
-        run: |
-          python - <<'PY'
-          import os, psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              with conn.transaction():
-                  conn.execute("SET TRANSACTION READ ONLY")
-                  database_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-                  row=conn.execute("""
-                    SELECT
-                      (SELECT count(*) FROM sw_police.bp07_schema_migration),
-                      (SELECT max(version) FROM sw_police.bp07_schema_migration),
-                      (SELECT count(*) FROM sw_police.bp06_schema_migration),
-                      (SELECT max(version) FROM sw_police.bp06_schema_migration),
-                      (SELECT count(*) FROM sw_governance.bp30_schema_migration),
-                      (SELECT max(version) FROM sw_governance.bp30_schema_migration),
-                      (SELECT count(*) FROM sw_runtime.bp37_schema_migration),
-                      (SELECT max(version) FROM sw_runtime.bp37_schema_migration),
-                      (SELECT count(*) FROM sw_police.personnel),
-                      (SELECT count(*) FROM sw_police.career_episode),
-                      (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
-                      (SELECT count(*) FROM sw_police.v_career_profile),
-                      (SELECT count(*) FROM sw_police.v_career_timeline),
-                      (SELECT count(*) FROM sw_police.career_rank_assignment),
-                      (SELECT count(*) FROM sw_police.career_event WHERE event_kind='rank_changed'),
-                      (SELECT count(*) FROM sw_police.career_post_appointment),
-                      (SELECT count(*) FROM sw_police.career_episode WHERE career_id=career_episode_id AND career_stage='established' AND career_status='active' AND player_id IS NULL),
-                      has_table_privilege('sw_police_personnel_owner','sw_police.career_episode','SELECT'),
-                      has_table_privilege('sw_police_personnel_owner','sw_police.career_rank_assignment','INSERT'),
-                      has_table_privilege('sw_police_personnel_owner','sw_police.career_event','INSERT'),
-                      has_table_privilege('sw_police_personnel_owner','sw_police.career_event','UPDATE'),
-                      to_regclass('sw_police.personnel_service_current') IS NOT NULL,
-                      to_regprocedure('sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)') IS NOT NULL,
-                      has_function_privilege('sw_police_career_owner','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
-                      has_function_privilege('sw_game_command','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
-                      has_function_privilege('sw_game_readonly','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
-                      to_regclass('sw_police.unit_membership') IS NOT NULL,
-                      to_regprocedure('sw_police.unit_roster_at_tick(uuid,text,bigint)') IS NOT NULL,
-                      to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)') IS NOT NULL,
-                      to_regclass('sw_governance.authority_grant') IS NOT NULL,
-                      (SELECT count(*) FROM sw_governance.authority_grant),
-                      (SELECT count(*) FROM sw_governance.governance_decision),
-                      (SELECT count(*) FROM sw_governance.authority_grant_event),
-                      sw_governance.decision_authorises('none','none','none','none','none',0),
-                      to_regclass('sw_training.qualification_definition') IS NOT NULL,
-                      to_regclass('sw_runtime.temporal_configuration') IS NOT NULL,
-                      to_regclass('sw_runtime.temporal_configuration_activation') IS NOT NULL,
-                      to_regclass('sw_runtime.active_temporal_configuration') IS NOT NULL,
-                      to_regprocedure('sw_runtime.world_date_at_tick(bigint)') IS NOT NULL,
-                      (SELECT count(*) FROM sw_runtime.temporal_configuration),
-                      (SELECT count(*) FROM sw_runtime.temporal_configuration_activation),
-                      (SELECT count(*) FROM sw_runtime.active_temporal_configuration),
-                      (SELECT count(*) FROM sw_auth.bp42_schema_migration),
-                      (SELECT max(version) FROM sw_auth.bp42_schema_migration),
-                      to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NOT NULL,
-                      (SELECT count(*) FROM sw_auth.policy_version),
-                      (SELECT count(*) FROM sw_auth.principal),
-                      (SELECT count(*) FROM sw_auth.session),
-                      (SELECT count(*) FROM sw_auth.principal_role),
-                      (SELECT count(*) FROM sw_auth.permission_grant),
-                      (SELECT count(*) FROM sw_auth.audit),
-                      to_regclass('sw_auth.session') IS NOT NULL,
-                      to_regclass('sw_police.chief_term') IS NOT NULL,
-                      to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
-                      (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
-                  """).fetchone()
-                  expected=(4,4,8,8,2,2,2,2,500,500,500,500,918,418,418,0,500,
-                            True,True,True,False,
-                            True,True,True,False,False,
-                            False,False,True,True,0,0,0,False,
-                            False,True,True,True,True,0,0,0,
-                            2,2,True,0,0,0,0,0,0,True,False,False,
-                            '0:false:true:0')
-                  assert row==expected,(row,expected)
-                  conn.execute("SET ROLE sw_runtime_owner")
-                  conn.execute("""
-                    DO $test$
-                    BEGIN
-                      BEGIN
-                        PERFORM sw_runtime.world_date_at_tick(0);
-                        RAISE EXCEPTION 'world date reader returned without an active temporal configuration';
-                      EXCEPTION WHEN no_data_found THEN NULL;
-                      END;
-                    END
-                    $test$
-                  """)
-                  conn.execute("RESET ROLE")
-          print(f"BP07 production verification PASS (database_bytes={database_bytes}): 500 career episodes, 418 initial ranks and 918 timeline rows; BP30/BP37 authority and calendar foundations installed but empty; BP06 service lifecycle writer and BP42 schema are installed; verified player sessions, active BP37 calendar, BP08/BP31/BP32/BP05 owner interfaces remain explicit blockers.")
-          PY
+      - name: Verify exact production ledgers, personnel and BP07 dependencies (read only)
+        run: python scripts/verify_bp07_production.py
