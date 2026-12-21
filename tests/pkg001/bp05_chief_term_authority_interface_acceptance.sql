@@ -18,6 +18,13 @@ BEGIN
     AND tgname IN ('chief_term_insert_guard','chief_term_immutable');
   IF v_count<>2 THEN RAISE EXCEPTION 'Chief term validation and immutability triggers missing'; END IF;
 
+  SELECT pg_get_functiondef('sw_police.guard_chief_term_insert()'::regprocedure) INTO v_definition;
+  IF v_definition NOT ILIKE '%two-term maximum%'
+     OR v_definition NOT ILIKE '%renewal_accepted%'
+     OR v_definition NOT ILIKE '%v_prior.term_number<>1%' THEN
+    RAISE EXCEPTION 'Chief term guard must enforce one renewal maximum and require accepted renewal';
+  END IF;
+
   SELECT count(*) INTO v_count FROM pg_trigger
   WHERE tgrelid='sw_police.chief_term_event'::regclass AND NOT tgisinternal
     AND tgname IN ('chief_term_event_guard','chief_term_event_immutable');
@@ -37,7 +44,7 @@ BEGIN
   END IF;
 
   v_function:=to_regprocedure(
-    'sw_police.record_chief_term_system_event(uuid,text,text,text,text,text)'
+    'sw_police.record_chief_term_event(uuid,text,text,text,text,text)'
   );
   IF v_function IS NULL THEN RAISE EXCEPTION 'Trusted lifecycle system writer missing'; END IF;
   SELECT pg_get_functiondef(v_function) INTO v_definition;
