@@ -3,13 +3,14 @@
   "allocation_id": "SW-OPENING-POLICE-PERSON-CATEGORY-ALLOCATION-V1",
   "source_dataset_id": "SW-OPENING-POLICE-PERSON-SEED-V1",
   "source_seed_blob_sha": "23cc44b1656d35e44e9a25ac3c2b1679230a8667",
-  "approved_policy": "All 40 mixed BP05 authorised posts (20 safeguarding, 10 training, 10 custody) are classified as sworn for the opening cohort.",
-  "allocation_basis": "BP05 position_definition.position_type and authorised_post slot counts in db/proposals/0023_bp05_police_architecture.sql; explicit sworn posts 378; explicit civilian posts 82; mixed posts 40; mixed posts assigned sworn by user decision on 2026-11-30.",
+  "approved_policy": "All 40 mixed BP05 authorised posts (20 safeguarding, 10 training, 10 custody) are classified as sworn. The 500-person cohort comprises 398 sworn officers, 20 sworn-service reserve officers and 82 civilian employees. The reserve category is the exact 20-person deterministic reserve subset in the staffing allocation; reserves remain unposted.",
+  "allocation_basis": "BP05 position_definition.position_type and authorised_post slot counts in db/proposals/0023_bp05_police_architecture.sql; the 418-person sworn-service cohort comprises 398 sworn officers plus 20 reserves; 82 civilian employees. The 20 reserve candidate refs are the exact SHA-256 reserve subset in the opening staffing allocation.",
   "category_totals": {
-    "sworn_officer": 418,
+    "sworn_officer": 398,
+    "reserve": 20,
     "civilian_employee": 82
   },
-  "candidate_assignment_method": "Stable candidate_ref sequence: SWPSEED-000001 through SWPSEED-000418 assigned sworn_officer; SWPSEED-000419 through SWPSEED-000500 assigned civilian_employee. This is a deterministic cohort-category assignment only; it does not assign an individual to a specific authorised post, rank, unit, supervisor or duty.",
+  "candidate_assignment_method": "Stable candidate_ref sequence SWPSEED-000001 through SWPSEED-000418 is the sworn-service cohort. The exact 20 refs with allocation_role=reserve are personnel_category=reserve; the other 398 are sworn_officer. SWPSEED-000419 through SWPSEED-000500 are civilian_employee. Category only; this does not assign an individual to a specific post, rank, unit, supervisor or duty.",
   "identity_materialisation_status": "CANDIDATES_ONLY_NO_BP03_PERSON_ROWS_CREATED",
   "name_reservation_status": "PENDING_SW_UNS_001_AUTHORITATIVE_DATABASE_RESERVATION",
   "production_import_authorized": false,
@@ -120,11 +121,11 @@
     },
     {
       "candidate_ref": "SWPSEED-000027",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000028",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000029",
@@ -192,7 +193,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000045",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000046",
@@ -348,7 +349,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000084",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000085",
@@ -380,7 +381,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000092",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000093",
@@ -452,11 +453,11 @@
     },
     {
       "candidate_ref": "SWPSEED-000110",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000111",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000112",
@@ -624,7 +625,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000153",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000154",
@@ -640,7 +641,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000157",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000158",
@@ -660,7 +661,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000162",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000163",
@@ -856,7 +857,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000211",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000212",
@@ -920,7 +921,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000227",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000228",
@@ -1004,7 +1005,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000248",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000249",
@@ -1192,7 +1193,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000295",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000296",
@@ -1364,7 +1365,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000338",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000339",
@@ -1400,7 +1401,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000347",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000348",
@@ -1472,7 +1473,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000365",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000366",
@@ -1508,7 +1509,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000374",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000375",
@@ -1536,7 +1537,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000381",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000382",
@@ -1616,7 +1617,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000401",
-      "personnel_category": "sworn_officer"
+      "personnel_category": "reserve"
     },
     {
       "candidate_ref": "SWPSEED-000402",
