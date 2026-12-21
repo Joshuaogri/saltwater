@@ -291,14 +291,6 @@ jobs:
       - name: Verify BP07 operations migration ledger read-only
         run: python scripts/migrate_bp07_operations.py --expected-database saltwater_test
 
-      - name: Install BP35 canonical Chief-term event interface in disposable database
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
-          CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-          GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
-          SQL
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0012_bp35_bp05_chief_term_event_interface.sql
       - name: Install BP06 personnel reference grant for BP05 in disposable database
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
@@ -306,6 +298,8 @@ jobs:
           \i db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql
           RESET ROLE;
           SQL
+      - name: Prepare pgcrypto for BP37 temporal configuration fingerprints
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public"
       - name: Apply BP37 temporal configuration and BP05 runtime-reference grants
         run: python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-BP05-DISPOSABLE-CI
       - name: Apply BP05 authoritative Chief-term ledger and lifecycle writer
@@ -316,6 +310,14 @@ jobs:
           \i db/domain-migrations/bp05/0012_bp05_chief_term_lifecycle_writer.sql
           RESET ROLE;
           SQL
+      - name: Install BP35 canonical Chief-term event interface in disposable database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+          CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0012_bp35_bp05_chief_term_event_interface.sql
       - name: Verify BP05 Chief-term schema, BP06/BP07/BP37/BP35/BP42 grants and writer boundaries
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql
       - name: Verify BP05 five-calendar-year rule, one-renewal limit and schema-source regressions
