@@ -8,6 +8,7 @@ on:
     paths:
       - "db/domain-migrations/bp07/**"
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
+      - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
       - "scripts/migrate_bp07.py"
       - "tests/database/bp07_fixture.sql"
       - ".github/workflows/bp07-disposable-validation.yml"
@@ -62,6 +63,8 @@ jobs:
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
       - name: Install BP06-owned initial rank writer against BP07 career contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
+      - name: Install BP06 opening-bootstrap rank guard correction
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql
       - name: Materialise and verify exactly 500 careers; verify idempotency and no invented rank/post
         run: |
           python - <<'PY'
