@@ -6,6 +6,7 @@ on:
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
+      - "tests/pkg001/test_bp06_migration_role_membership.py"
       - "runtime/build_bp06_opening_personnel_cohort_manifest.py"
       - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
       - "tests/database/bp06_opening_personnel_cohort_fixture.sql"
@@ -13,7 +14,7 @@ on:
       - "tests/database/bp06_opening_personnel_cohort_integrity.sql"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
-    branches: [main, "bp06/service-number-production-adaptation"]
+    branches: [main, "bp06/service-number-production-adaptation", "bp06/final-reconciliation-2026-12-21"]
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
@@ -78,8 +79,10 @@ jobs:
           RESET ROLE;
           GRANT sw_police_owner,sw_people_owner,sw_runtime_owner TO postgres;
           SQL
-      - name: Compile runner
-        run: python -m py_compile scripts/migrate_bp06.py
+      - name: Compile runner and execute role-membership fail-closed regression tests
+        run: |
+          python -m py_compile scripts/migrate_bp06.py
+          python -m unittest discover -s tests/pkg001 -p "test_bp06_migration_role_membership.py" -v
       - name: Capture disposable database size before BP06
         run: |
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')

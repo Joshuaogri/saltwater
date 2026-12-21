@@ -35,6 +35,18 @@ def body(path: Path) -> str:
     return payload
 
 
+def ensure_current_user_role_membership(conn, role: str):
+    """Require existing membership; never attempt an unapproved role grant."""
+    is_member = conn.execute(
+        "SELECT pg_has_role(current_user, %s, 'MEMBER')", (role,)
+    ).fetchone()[0]
+    if not is_member:
+        raise RuntimeError(
+            f"current migration user is not a member of required role {role}; "
+            "refusing to issue GRANT (membership must be provisioned separately)"
+        )
+
+
 def ensure_roles(conn):
     for role in ("sw_police_owner", "sw_people_owner", "sw_runtime_owner", "sw_police_personnel_owner"):
         exists = conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]
@@ -49,7 +61,7 @@ def ensure_roles(conn):
         ).fetchone()
         if profile is None or any(profile):
             raise RuntimeError(f"{role} must be NOLOGIN, NOINHERIT and non-privileged")
-        conn.execute(psycopg.sql.SQL("GRANT {} TO CURRENT_USER").format(psycopg.sql.Identifier(role)))
+        ensure_current_user_role_membership(conn, role)
 
     schema = conn.execute(
         "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'"
