@@ -325,5 +325,5 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql
       - name: Verify BP05 five-calendar-year rule, one-renewal limit and schema-source regressions
         run: |
-          python -m py_compile runtime/temporal.py runtime/bp05_chief_term.py
+          python -m py_compile scripts/migrate.py scripts/migrate_bp05.py runtime/temporal.py runtime/bp05_chief_term.py
           python -m unittest discover -s tests/pkg001 -p 'test_bp05_chief_term.py'
