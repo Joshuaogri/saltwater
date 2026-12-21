@@ -65,7 +65,7 @@ def main() -> None:
               FROM sw_auth.matching_permission_grants(
                 %s,'career_panel.read','career:42:panel','promotion_panel_review',%s)
             """,(session,now)).fetchall()
-            assert matches==[('allow',principal,'player','promotion_panel_reader')],matches
+            assert [(effect,str(pid),kind,role) for effect,pid,kind,role in matches]==[('allow',principal,'player','promotion_panel_reader')],matches
             expired=c.execute("""
               SELECT count(*) FROM sw_auth.matching_permission_grants(
                 %s,'career_panel.read','career:42:panel','promotion_panel_review',%s)

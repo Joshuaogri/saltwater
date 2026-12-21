@@ -156,6 +156,7 @@ def main():
             after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
         growth=after-before
         if growth<0 or growth>a.max_growth_bytes: raise RuntimeError(f"BP42 storage growth {growth} exceeds ceiling {a.max_growth_bytes}")
-        print(f"BP42 applied {len(files)-applied} migration(s); bytes={after}; growth={growth}; approval={a.approval_reference}")
+        applied=len(files)
+        print(f"BP42 applied {applied} migration(s); bytes={after}; growth={growth}; approval={a.approval_reference}")
 
 if __name__=="__main__": main()
