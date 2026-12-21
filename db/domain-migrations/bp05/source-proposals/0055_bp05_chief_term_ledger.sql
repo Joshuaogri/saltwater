@@ -15,7 +15,7 @@ CREATE TABLE sw_police.chief_term (
   ends_at_tick_exclusive bigint NOT NULL,
   temporal_configuration_id text NOT NULL,
   temporal_configuration_version integer NOT NULL CHECK (temporal_configuration_version >= 1),
-  source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  source_event_id bigint NOT NULL UNIQUE,
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 240),
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (ends_at_tick_exclusive > starts_at_tick),
