@@ -82,7 +82,7 @@ jobs:
       - name: Compile runner and execute role-membership fail-closed regression tests
         run: |
           python -m py_compile scripts/migrate_bp06.py
-          python -m unittest tests.pkg001.test_bp06_migration_role_membership -v
+          python -m unittest discover -s tests/pkg001 -p "test_bp06_migration_role_membership.py" -v
       - name: Capture disposable database size before BP06
         run: |
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
