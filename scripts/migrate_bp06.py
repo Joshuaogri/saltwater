@@ -156,6 +156,7 @@ def main():
     parser.add_argument("--expected-database", default="saltwater_test")
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--max-growth-bytes", type=int)
+    parser.add_argument("--through-version", type=int, help="apply no later than this BP06 version; use when an owner dependency must be installed between migration batches")
     args = parser.parse_args()
 
     if args.apply and not args.approval_reference.strip():
@@ -170,6 +171,8 @@ def main():
         raise SystemExit("production Neon requires --allow-production explicitly")
     if args.apply and not (args.allow_disposable or args.allow_production):
         raise SystemExit("apply requires --allow-disposable or --allow-production")
+    if args.through_version is not None and not args.apply:
+        raise SystemExit("--through-version is valid only with --apply")
     if args.max_growth_bytes is not None and args.max_growth_bytes < 0:
         raise SystemExit("--max-growth-bytes must be non-negative")
     if args.allow_production and args.max_growth_bytes is None:
@@ -179,6 +182,9 @@ def main():
     if not dsn:
         raise SystemExit("DATABASE_URL is required")
     migrations = migration_files()
+    if args.through_version is not None and not 1 <= args.through_version <= len(migrations):
+        raise SystemExit(f"--through-version must be between 1 and {len(migrations)}")
+    apply_migrations = migrations[:args.through_version] if args.through_version is not None else migrations
     with psycopg.connect(dsn, autocommit=True) as conn:
         dbname = conn.execute("SELECT current_database()").fetchone()[0]
         if dbname != args.expected_database:
@@ -227,7 +233,7 @@ def main():
                     if name != path.stem[5:] or checksum != expected_checksum:
                         raise RuntimeError(f"BP06 checksum/identity mismatch at {version:04d}")
                 applied = {r[0] for r in rows}
-                for version, (path, digest) in enumerate(migrations, start=1):
+                for version, (path, digest) in enumerate(apply_migrations, start=1):
                     if version in applied:
                         continue
                     conn.execute(body(path), prepare=False)

@@ -64,32 +64,6 @@ jobs:
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
           CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
-          -- Minimal BP07-owned relation contract for BP06's dependent writer migrations.
-          -- BP07's complete career schema and 500-person integration are validated by its own workflow.
-          SET ROLE sw_police_owner;
-          CREATE TABLE sw_police.rank_definition(
-            rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order integer NOT NULL
-          );
-          CREATE TABLE sw_police.career_episode(
-            career_episode_id uuid PRIMARY KEY,career_id uuid NOT NULL UNIQUE,
-            personnel_id uuid NOT NULL UNIQUE,career_status text NOT NULL,
-            career_stage text NOT NULL,player_id uuid
-          );
-          CREATE TABLE sw_police.career_rank_assignment(
-            career_rank_assignment_id uuid PRIMARY KEY,rank_assignment_id uuid NOT NULL,
-            career_episode_id uuid NOT NULL,career_id uuid NOT NULL,personnel_id uuid NOT NULL,
-            rank_code text NOT NULL,assignment_type text NOT NULL,effective_from_tick bigint NOT NULL,
-            effective_to_tick bigint,source_event_id bigint,source_ref text NOT NULL,
-            authority_ref text NOT NULL,decision_ref text NOT NULL,idempotency_key text NOT NULL
-          );
-          CREATE TABLE sw_police.career_event(
-            career_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            career_episode_id uuid NOT NULL,career_id uuid NOT NULL,personnel_id uuid NOT NULL,
-            event_kind text NOT NULL,effective_tick bigint NOT NULL,event_id bigint,
-            resulting_stage text NOT NULL,resulting_status text NOT NULL,source_ref text NOT NULL,
-            actor_ref text NOT NULL,authority_ref text NOT NULL,reason text NOT NULL
-          );
-          RESET ROLE;
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY,source_ref text UNIQUE);
           INSERT INTO sw_people.person(person_id,source_ref) VALUES (1001,'test:person:1001'),(1002,'test:person:1002'),(1003,'test:person:1003');
@@ -138,7 +112,7 @@ jobs:
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
           echo "BP06_DB_BYTES_BEFORE=$before" >> "$GITHUB_ENV"
       - name: Apply BP06 core to disposable PostgreSQL
-        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI --through-version 6
       - name: Report measured BP06 disposable storage growth
         run: |
           python - <<'PY'
@@ -172,12 +146,10 @@ jobs:
                OR to_regclass('sw_police.personnel_supervision_link') IS NULL
                OR to_regclass('sw_police.personnel_file_reference') IS NULL
                OR to_regclass('sw_police.opening_personnel_cohort') IS NULL
-               OR to_regclass('sw_police.opening_personnel_cohort_member') IS NULL
-               OR to_regclass('sw_police.personnel_qualification_reference') IS NULL
-               OR to_regprocedure('sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)') IS NULL THEN
+               OR to_regclass('sw_police.opening_personnel_cohort_member') IS NULL THEN
               RAISE EXCEPTION 'BP06 core relation missing';
             END IF;
-            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 4 THEN
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 6 THEN
               RAISE EXCEPTION 'BP06 local migration ledger mismatch';
             END IF;
           END $$;
@@ -206,6 +178,22 @@ jobs:
             --actor-reference system:bp06-disposable-test \
             --authority-reference BP06-DISPOSABLE-APPROVAL \
             --max-growth-bytes 5242880
+      - name: Install BP07 career foundation on the 500-person disposable cohort
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP06-BP07-DISPOSABLE --materialise-opening-careers
+      - name: Apply BP06 rank, service-transition and qualification migrations
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+      - name: Verify BP06 qualification-reference schema and writer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 9
+               OR to_regclass('sw_police.personnel_qualification_reference') IS NULL
+               OR to_regprocedure('sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)') IS NULL THEN
+              RAISE EXCEPTION 'BP06 qualification-reference migration is incomplete';
+            END IF;
+          END $;
+          SQL
       - name: Validate BP06 qualification-reference writer and immutable history
         run: python tests/database/test_bp06_qualification_acceptance.py
       - name: Report measured BP06 cohort storage growth
