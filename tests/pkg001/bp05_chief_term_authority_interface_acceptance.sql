@@ -93,6 +93,12 @@ BEGIN
      OR NOT has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')
      OR NOT EXISTS (
        SELECT 1 FROM pg_constraint
+       WHERE conrelid='sw_police.chief_term'::regclass
+         AND conname='chief_term_source_event_fk'
+         AND contype='f' AND confrelid='sw_core.simulation_event'::regclass
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_constraint
        WHERE conrelid='sw_police.chief_term_event'::regclass
          AND conname='chief_term_event_source_event_fk'
          AND contype='f' AND confrelid='sw_core.simulation_event'::regclass
