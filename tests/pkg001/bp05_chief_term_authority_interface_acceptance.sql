@@ -35,9 +35,10 @@ BEGIN
   );
   IF v_function IS NULL THEN RAISE EXCEPTION 'Session-bound player renewal writer missing'; END IF;
   SELECT pg_get_functiondef(v_function) INTO v_definition;
-  IF v_definition NOT ILIKE '%sw_auth.session%'
+  IF v_definition NOT ILIKE '%sw_auth.active_session_person%'
      OR v_definition NOT ILIKE '%active_person_id%'
      OR v_definition NOT ILIKE '%sw_auth.matching_permission_grants%'
+     OR v_definition ILIKE '%FROM sw_auth.session%'
      OR v_definition NOT ILIKE '%police.chief.renewal.respond%'
      OR v_definition ILIKE '%sw_player.identity_binding%' THEN
     RAISE EXCEPTION 'Player renewal must bind to the authenticated active character and scoped BP42 permission';
@@ -60,6 +61,9 @@ BEGIN
   END IF;
 
   IF NOT has_schema_privilege('sw_police_owner','sw_auth','USAGE')
+     OR NOT has_function_privilege('sw_police_owner','sw_auth.active_session_person(uuid)','EXECUTE')
+     OR has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
+     OR has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
      OR NOT has_function_privilege(
        'sw_police_owner',
        'sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)',
