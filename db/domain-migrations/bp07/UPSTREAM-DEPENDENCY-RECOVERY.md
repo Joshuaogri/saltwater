@@ -31,7 +31,7 @@ BP07 migrations 0001–0004 are installed in Neon production. The 500 career epi
 
 ## Required owner-first implementation order
 
-1. BP37 temporal configuration and BP30 governance decision validation (the read-only authority reader is installed; trusted record writers and approved decisions remain pending). These are prerequisites for exact retirement boundaries and any authoritative personnel decision.
+1. BP37 temporal configuration and BP30 governance decision validation (the read-only authority reader is installed and granted to BP37 runtime; trusted record writers and approved decisions remain pending). These are prerequisites for exact retirement boundaries and any authoritative personnel decision.
 2. BP42 session identity, decision-scoped permissions and confidential promotion-panel reader. This must be built before restricted panel access or trusted BP30 governance writers are enabled.
 3. BP06 current-service projection and service lifecycle writer. BP06 remains the sole owner of personnel/service state.
 4. BP08 unit membership and protected roster reader. BP08 remains the sole owner of unit membership and deployment.

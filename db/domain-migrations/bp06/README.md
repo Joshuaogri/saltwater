@@ -89,14 +89,31 @@ qualifications or promotions. It records rank assignments and BP07 career
 events idempotently; later promotions remain subject to BP30 governance and
 BP42 decision-scoped permissions.
 
-The migration is installed in Neon production. BP06 ledger is 5/5 and BP07
-ledger is 4/4. The function owner is `sw_police_personnel_owner`; execution is
+The migration is installed in Neon production. BP06 ledger is now 6/6 after the bootstrap-guard correction in migration 0006; BP07 ledger is 4/4. The function owner is `sw_police_personnel_owner`; execution is
 granted only to `sw_game_command`, not PUBLIC or `sw_game_readonly`.
-Production currently has zero rank assignments and zero rank-change events:
-the runtime remains `state=0, player_present=false, bootstrap_open=true,
-world_tick=0`, so the tick-zero opening-rank operation has correctly not run.
+Migration 0006 corrects the one-time writer to require the unopened, player-absent tick-zero bootstrap (`state=0, player_present=false, bootstrap_open=true, world_tick=0`). The approved opening policy has now been applied idempotently to all 418 sworn-service personnel: 398 sworn officers and 20 reserves. The 82 civilian employees remain unranked; no posts, unit memberships or qualifications were created.
 
-Production database size after installation: 130,228,224 bytes. The migration
-added no personnel or career rows. BP07 migration 0004 grants the BP06 owner
-only the SELECT/INSERT permissions required on career history; append-only
-career events remain non-updatable by BP06.
+BP06 ledger 6/6, BP07 ledger 4/4, BP30 ledger 2/2 and BP37 ledger 2/2 are installed. The 418 rank assignments and 418 corresponding rank-change career events are present; the career timeline contains 918 rows (500 opening episodes plus 418 rank events). The BP06 writer remains owned by `sw_police_personnel_owner`, executable by `sw_game_command` only, and unable to update append-only career events. The runtime remains stopped at tick zero.
+
+
+## 0006 opening bootstrap guard and production rank materialisation
+
+Migration `0006_bp06_opening_constable_bootstrap_guard.sql` supersedes the
+initial migration-0005 runtime-state condition without rewriting applied
+migration history. It permits the initial rank baseline only while the world
+is unopened, player-absent and at tick zero. It was applied and recorded as
+BP06 migration 6.
+
+Production postflight confirms:
+
+- 500 personnel and 500 active primary engagements.
+- 500 active NPC career episodes and 500 opening career events.
+- 398 sworn officers + 20 reserves + 82 civilian employees.
+- 418 substantive Constable rank assignments and 418 corresponding career events.
+- 0 civilian rank assignments and 0 post appointments.
+- 500 career profile rows and 918 career timeline rows.
+- Runtime state remains `0:false:true:0`.
+
+The 418-row materialisation increased database size by 573,440 bytes
+(0.546875 MiB) from the BP30 2/2 post-migration baseline. It was an idempotent
+function-driven career-history write, not a bulk personnel re-import.

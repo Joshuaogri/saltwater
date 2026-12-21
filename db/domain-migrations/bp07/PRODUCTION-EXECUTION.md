@@ -157,3 +157,25 @@ Twenty-five historical owner SQL sources pinned by the existing BP07 runtime dep
 - Career episodes: 500; career timeline events: 918.
 - Rank assignments: 418; post appointments: 0.
 - Database size: 131,424,256 bytes.
+
+
+## Production integration snapshot — 2026-12-21
+
+The BP07 career foundation is installed in Neon production:
+
+- BP07 ledger 4/4; BP06 ledger 6/6; BP30 ledger 2/2; BP37 ledger 2/2.
+- 500 career episodes and 500 opening career events.
+- 418 initial substantive Constable assignments and 418 rank-change events:
+  398 sworn officers + 20 reserves; 82 civilians remain unranked.
+- Career profile view: 500 rows. Career timeline view: 918 rows.
+- No post appointments, unit memberships, promotions or succession records have been fabricated.
+- BP30 authority reader and BP37 temporal registry/world-date reader are installed, but authority grants, governance decisions and temporal configurations remain empty. Registration/activation and world-date lookup therefore fail closed.
+- Runtime remains `state=0, player_present=false, bootstrap_open=true, world_tick=0`.
+- Neon database size at verification: 131,432,448 bytes.
+- BP37 migrations 0001/0002 source package: 22,644 bytes (0.0216 MiB); observed database growth from the immediate preflight baseline: 229,376 bytes (0.21875 MiB).
+
+The remaining live BP07 workflows are blocked on owner-first BP06 current-service
+projection, BP08 unit membership/roster interfaces, BP31 professional-standards
+eligibility, BP32 qualifications, BP42 actor/session permissions and BP05 Chief
+term/succession lifecycle. BP30 currently provides the read-only authority
+decision interface but no trusted record writer or seeded authority records.

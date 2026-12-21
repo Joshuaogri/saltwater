@@ -40,13 +40,13 @@ schema and all three append-only authority record tables are owned by
 access, and read-only/PUBLIC cannot execute the reader.
 
 - BP30 ledger: 2/2.
-- Database size after installation: 130,588,672 bytes.
-- Observed growth from the first preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
+- BP30 2/2. Database size at the latest full BP07 verification: 131,432,448 bytes.
+- Observed BP30 growth from its initial preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
 - Authority grants: 0.
 - Governance decisions: 0.
 - Authority grant lifecycle events: 0.
 - Unknown decision references return false.
 
-This is a read-only authority foundation, not a live delegation workflow.
+BP37 runtime has execute-only access to the BP30 decision reader so temporal registration and activation can validate exact actor/action/scope/tick. This remains a read-only authority foundation, not a live delegation workflow.
 Trusted BP30 record writers remain blocked pending BP42 session-scoped actor
 identity and permission integration. No authority has been invented or seeded.

@@ -51,3 +51,28 @@ Disposable PostgreSQL acceptance passed in GitHub Actions run #19:
 https://github.com/Joshuaogri/saltwater/actions/runs/50880292942
 
 The disposable calendar used only for acceptance is not production canon and was not imported.
+
+
+## Production installation status
+
+BP37 migrations 0001 and 0002 are installed in Neon production (ledger 2/2).
+The temporal registry, activation history, active pointer and historical
+world-date reader are owned by `sw_runtime_owner`. The core event type was
+installed by `sw_core_owner`; runtime event permissions are least-privilege:
+INSERT/REFERENCES plus SELECT on `event_id` only, not table-wide SELECT.
+
+- Migration package: 22,644 bytes (0.021595 MiB).
+- Immediate preflight database size: 131,203,072 bytes.
+- Database size after installation: 131,432,448 bytes.
+- Observed growth: 229,376 bytes (0.21875 MiB), below the 2 MiB ceiling.
+- BP37 ledger: 2/2.
+- Temporal configurations: 0.
+- Activation history: 0.
+- Active configuration pointer rows: 0.
+- Temporal activation core events: 0.
+- BP30 authority grants and decisions: 0.
+- Runtime state remains `0:false:true:0`.
+
+Registration and activation require a matching approved BP30 decision. The
+world-date reader fails closed when no configuration has been activated. No
+calendar, epoch, timezone or active date has been invented.
