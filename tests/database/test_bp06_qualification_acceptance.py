@@ -86,12 +86,10 @@ def main() -> None:
                 else:
                     raise AssertionError("qualification reference accepted mutation")
             c.execute("RESET ROLE")
-            c.execute("SET ROLE sw_game_readonly")
             assert not c.execute("""
               SELECT has_function_privilege('sw_game_readonly',
                 'sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)','EXECUTE')
             """).fetchone()[0]
-            c.execute("RESET ROLE")
             c.execute("""
               UPDATE sw_runtime.state SET state=%s,player_present=%s,bootstrap_open=%s,world_tick=%s
               WHERE singleton=1
