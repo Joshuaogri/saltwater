@@ -68,3 +68,18 @@ At historical source commit `7b4bb87ecf4d77b1520f34167883da344e2bf5c7`, the foll
 ## 5. Hard safety boundary
 
 This branch records recovery evidence. It does not modify Neon. No production migration, import, personnel update, service-number replacement, role change, or schema change is authorised by this document. Do not make the schema manifest pass by omitting legitimate `sw_police` or `sw_property` schemas. Keep BP01–BP05 ledgers untouched.
+
+
+## 6. Checksum recovery result
+
+The recovered historical candidate files were independently hashed as raw UTF-8 SQL. None matches any of the three production ledger checksums:
+
+| Candidate source | Raw SHA-256 |
+|---|---|
+| Historical `0024_bp06_personnel_service_records.sql` | `01157dc9dce401f1d8cc053135a2c47f9c6a4b14a1bad3d7b3b747c6105a5167` |
+| Historical `0033_bp06_opening_personnel_cohort.sql` | `df1c7da3ad821338291d0cd9df2c3a550feb28362cee76300967fe2b1ed0f412` |
+| Historical `0116_bp06_controlled_service_number_replacement.sql` | `6e9a1bece518c792ba27538e768f9071eae4d8507be9dc1ec56922166b7b918a` |
+| Historical `0233_bp06_personnel_file_reference_index.sql` | `45998eb18f6dfd8a78142996b89c32396398d9b1c381745d147ddbcbe5e61ff0` |
+| Current repository `0001_bp06_personnel_dossier_and_service_history.sql` | `06ce6bf97740af4db9dc475065bca1c7594f9cc17d4c5492a897793da71aca57` |
+
+The exact source for production versions 1–3 has therefore **not** been recovered from the current main tree or the inspected historical proposal commit. Do not relabel one of these candidates as an applied migration. The next safe recovery input is a source artifact/commit that actually produced the recorded checksums, or a documented forward-only reconciliation plan that leaves the existing ledger immutable.
