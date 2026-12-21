@@ -1,0 +1,10 @@
+-- BP42 disposable fixture: BP03 identity owner and command/read-only roles.
+CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_people_owner,sw_game_command,sw_game_readonly TO postgres;
+CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
+SET ROLE sw_people_owner;
+CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+INSERT INTO sw_people.person(person_id) VALUES (1);
+RESET ROLE;

@@ -1,0 +1,186 @@
+name: BP42 disposable actor-session permission validation
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp42/**"
+      - "scripts/migrate_bp42.py"
+      - "tests/database/bp42_fixture.sql"
+      - ".github/workflows/bp42-disposable-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp42-disposable-validation
+  cancel-in-progress: false
+
+jobs:
+  bp42-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP03 identity and game-role fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp42_fixture.sql
+      - name: Apply BP42 migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE
+      - name: Verify verified-session permission matching, lifecycle and isolation
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          from datetime import datetime, timedelta, timezone
+          dsn=os.environ["DATABASE_URL"]
+          principal="10000000-0000-0000-0000-000000000001"
+          session="20000000-0000-0000-0000-000000000001"
+          expired_session="20000000-0000-0000-0000-000000000002"
+          now=datetime.now(timezone.utc)
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              c.execute("SET ROLE sw_auth_owner")
+              c.execute("INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES ('BP42-TEST-V1','Disposable auth acceptance policy',true)")
+              c.execute("""
+                INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
+                VALUES (%s,'saltwater-test','player-1','player','active',1)
+              """,(principal,))
+              c.execute("""
+                INSERT INTO sw_auth.session(
+                  session_id,principal_id,credential_digest,status,issued_at,expires_at,
+                  active_person_id,authentication_strength,policy_version
+                ) VALUES
+                  (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1'),
+                  (%s,%s,%s,'active',%s,%s,1,'standard','BP42-TEST-V1')
+              """,(session,principal,bytes.fromhex("11"*32),now-timedelta(minutes=1),now+timedelta(hours=1),
+                   expired_session,principal,bytes.fromhex("22"*32),now-timedelta(hours=2),now-timedelta(hours=1)))
+              c.execute("""
+                INSERT INTO sw_auth.principal_role(principal_id,role_code)
+                VALUES (%s,'promotion_panel_reader')
+              """,(principal,))
+              c.execute("""
+                INSERT INTO sw_auth.permission_grant(
+                  action,resource_pattern,purpose,effect,principal_id,principal_kind,
+                  role_code,valid_from,expires_at,policy_version
+                ) VALUES
+                  ('career_panel.read','career:42:*','promotion_panel_review','allow',%s,'player',
+                   'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                  ('career_panel.read','career:42:*','general_view','allow',%s,'player',
+                   'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                  ('career_panel.read','career:43:*','promotion_panel_review','allow',%s,'player',
+                   'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                  ('career_panel.read','career:42:*','promotion_panel_review','allow',%s,'player',
+                   'promotion_panel_reader',%s,%s,'BP42-TEST-V1')
+              """,(principal,now-timedelta(hours=1),now+timedelta(hours=1),
+                   principal,now-timedelta(hours=1),now+timedelta(hours=1),
+                   principal,now-timedelta(hours=1),now+timedelta(hours=1),
+                   principal,now-timedelta(hours=1),now+timedelta(hours=1)))
+              c.execute("""
+                UPDATE sw_auth.permission_grant SET revoked_at=%s
+                WHERE purpose='promotion_panel_review' AND resource_pattern='career:42:*'
+                  AND action='career_panel.read' AND grant_id=(SELECT max(grant_id) FROM sw_auth.permission_grant)
+              """,(now-timedelta(seconds=1),))
+              c.execute("RESET ROLE")
+              c.execute("SET ROLE sw_game_command")
+              matches=c.execute("""
+                SELECT effect,principal_id,principal_kind,role_code
+                FROM sw_auth.matching_permission_grants(%s,'career_panel.read','career:42:panel',
+                                                        'promotion_panel_review',%s)
+              """,(session,now)).fetchall()
+              assert matches==[('allow',principal,'player','promotion_panel_reader')],matches
+              expired=c.execute("""
+                SELECT count(*) FROM sw_auth.matching_permission_grants(%s,'career_panel.read','career:42:panel',
+                                                                        'promotion_panel_review',%s)
+              """,(expired_session,now)).fetchone()[0]
+              assert expired==0,expired
+              invalid=c.execute("""
+                SELECT count(*) FROM sw_auth.matching_permission_grants(%s,'career_panel.read','career:43:panel',
+                                                                        'promotion_panel_review',%s)
+              """,(session,now)).fetchone()[0]
+              assert invalid==0,invalid
+              try:
+                with c.transaction():
+                  c.execute("SELECT count(*) FROM sw_auth.principal").fetchone()
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("game command can directly read BP42 principals")
+              c.execute("RESET ROLE")
+              c.execute("SET ROLE sw_game_readonly")
+              try:
+                with c.transaction():
+                  c.execute("""
+                    SELECT * FROM sw_auth.matching_permission_grants(
+                      %s,'career_panel.read','career:42:panel','promotion_panel_review',%s)
+                  """,(session,now)).fetchall()
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("read-only role can execute confidential permission reader")
+              c.execute("RESET ROLE")
+              c.execute("SET ROLE sw_auth_owner")
+              try:
+                with c.transaction():
+                  c.execute("UPDATE sw_auth.session SET credential_digest=%s WHERE session_id=%s",
+                            (bytes.fromhex("33"*32),session))
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("session identity/credential digest accepted mutation")
+              c.execute("UPDATE sw_auth.session SET status='revoked',revoked_at=%s WHERE session_id=%s",(now,session))
+              c.execute("""
+                INSERT INTO sw_auth.audit(decided_at,principal_id,session_id,action,resource,purpose,
+                                          allowed,reason,policy_version)
+                VALUES (%s,%s,%s,'career_panel.read','career:42:panel','promotion_panel_review',
+                        true,'Disposable acceptance audit','BP42-TEST-V1')
+              """,(now,principal,session))
+              try:
+                with c.transaction():
+                  c.execute("UPDATE sw_auth.audit SET reason='tampered' WHERE audit_id=1")
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("BP42 audit accepted mutation")
+              c.execute("RESET ROLE")
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              c.execute("SET TRANSACTION READ ONLY")
+              acl=c.execute("""
+                SELECT has_function_privilege('sw_game_command','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                       has_function_privilege('sw_game_readonly','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                       has_function_privilege('public','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                       has_table_privilege('sw_game_command','sw_auth.principal','SELECT'),
+                       has_table_privilege('sw_game_command','sw_auth.principal','INSERT'),
+                       has_table_privilege('sw_game_readonly','sw_auth.principal','SELECT'),
+                       (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_auth'),
+                       (SELECT count(*) FROM sw_auth.principal),
+                       (SELECT count(*) FROM sw_auth.session),
+                       (SELECT count(*) FROM sw_auth.permission_grant)
+              """).fetchone()
+              assert acl==(True,False,False,False,False,False,'sw_auth_owner',1,2,4),acl
+          print("BP42 PASS: owner migrations 2/2; session-bound exact action/resource/purpose/role matching; expiry/revocation fail-closed; immutable session identity/audit; no direct table access.")
+          PY
+      - name: Verify BP42 migration ledger read-only
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test

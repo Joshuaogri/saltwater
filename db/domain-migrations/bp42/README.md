@@ -1,0 +1,37 @@
+# BP42 actor, session and permission foundation
+
+## Migrations
+
+- `0001_bp42_actor_session_authorization.sql` creates the provider-neutral
+  principal, session, policy-version, principal-role, permission-grant and
+  immutable audit record families.
+- `0002_bp42_decision_scoped_permission_reader.sql` creates
+  `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)`.
+  PostgreSQL derives the principal and role set from the supplied verified
+  session ID; callers cannot supply an arbitrary principal or role.
+- The reader is executable only by `sw_game_command`; read-only and PUBLIC
+  cannot execute it. Game roles have schema USAGE but no direct table or
+  sequence access.
+- Session credential material is stored only as a 32-byte digest. Raw tokens
+  are not stored. NPCs do not receive login accounts or sessions.
+
+## Ownership and prerequisites
+
+- Schema and objects: `sw_auth_owner`.
+- BP03 owns `sw_people.person`; BP42 receives only USAGE and REFERENCES
+  privileges needed for the person foreign keys.
+- Ledger: `sw_auth.bp42_schema_migration`.
+- No BP42 table is directly readable or writable by ordinary game roles.
+- A future verified authentication provider must create the principal/session
+  facts. The migration does not invent a player principal or session.
+
+## Production boundary
+
+The schema and permission reader are installed in Neon production at ledger
+2/2. Production contains no policy version, principal, session, principal-role
+assignment, permission grant or audit row. Consequently, the reader returns no
+permission grants and restricted BP07 promotion-panel access remains
+fail-closed until a verified player/session integration and policy grant exist.
+
+Disposable PostgreSQL tests create synthetic principals and sessions only in
+the test database. Those fixtures are not copied to production.
