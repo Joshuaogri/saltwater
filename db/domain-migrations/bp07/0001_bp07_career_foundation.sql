@@ -4,10 +4,16 @@ BEGIN;
 
 CREATE TABLE sw_police.career_episode (
   career_episode_id uuid PRIMARY KEY,
+  career_id uuid NOT NULL UNIQUE,
   personnel_id uuid NOT NULL UNIQUE REFERENCES sw_police.personnel(personnel_id),
+  player_id uuid,
   career_track text NOT NULL CHECK (career_track IN ('sworn','reserve','civilian')),
   career_state text NOT NULL DEFAULT 'active' CHECK
     (career_state IN ('active','on_leave','suspended','retired','separated','closed')),
+  career_status text NOT NULL DEFAULT 'active' CHECK
+    (career_status IN ('active','on_leave','suspended','retired','separated','closed')),
+  career_stage text NOT NULL DEFAULT 'established' CHECK
+    (career_stage IN ('recruit','probationary','established','senior','command','closed')),
   effective_from_tick bigint NOT NULL CHECK (effective_from_tick >= 0),
   effective_to_tick bigint,
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
@@ -19,10 +25,15 @@ CREATE INDEX career_episode_state_track_idx ON sw_police.career_episode(career_s
 CREATE TABLE sw_police.career_event (
   career_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   career_episode_id uuid NOT NULL REFERENCES sw_police.career_episode(career_episode_id),
+  career_id uuid NOT NULL,
+  personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
   event_kind text NOT NULL CHECK (event_kind IN
     ('opening_career_created','promotion_recorded','transfer_recorded','retirement_recorded',
-     'separation_recorded','career_reopened','career_corrected','succession_handover_recorded')),
+     'separation_recorded','career_reopened','career_corrected','succession_handover_recorded','rank_changed')),
   effective_tick bigint NOT NULL CHECK (effective_tick >= 0),
+  event_id bigint,
+  resulting_stage text NOT NULL,
+  resulting_status text NOT NULL,
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
   actor_ref text NOT NULL CHECK (length(btrim(actor_ref)) BETWEEN 1 AND 120),
   authority_ref text,
@@ -34,11 +45,18 @@ CREATE INDEX career_event_history_idx ON sw_police.career_event(career_episode_i
 CREATE TABLE sw_police.career_rank_assignment (
   career_rank_assignment_id uuid PRIMARY KEY,
   career_episode_id uuid NOT NULL REFERENCES sw_police.career_episode(career_episode_id),
+  career_id uuid NOT NULL,
+  personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+  rank_assignment_id uuid NOT NULL UNIQUE,
   rank_code text NOT NULL REFERENCES sw_police.rank_definition(rank_code),
+  assignment_type text NOT NULL CHECK (assignment_type IN ('substantive','acting')),
   effective_from_tick bigint NOT NULL CHECK (effective_from_tick >= 0),
   effective_to_tick bigint,
+  source_event_id bigint,
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
   authority_ref text NOT NULL CHECK (length(btrim(authority_ref)) BETWEEN 1 AND 200),
+  decision_ref text NOT NULL DEFAULT 'BP07:CAREER-DECISION',
+  idempotency_key text NOT NULL UNIQUE,
   CHECK (effective_to_tick IS NULL OR effective_to_tick >= effective_from_tick)
 );
 CREATE UNIQUE INDEX career_one_current_rank_assignment ON sw_police.career_rank_assignment(career_episode_id)
@@ -109,18 +127,26 @@ BEGIN
          WHERE is_primary AND service_state='active' AND effective_to_tick IS NULL)<>500 THEN
     RAISE EXCEPTION 'BP06 must contain exactly 500 active primary personnel engagements';
   END IF;
-  INSERT INTO sw_police.career_episode(career_episode_id,personnel_id,career_track,career_state,effective_from_tick,source_ref)
-  SELECT md5('saltwater:bp07:career:'||p.personnel_id::text)::uuid,p.personnel_id,
+  INSERT INTO sw_police.career_episode(
+    career_episode_id,career_id,personnel_id,career_track,career_state,career_status,
+    career_stage,effective_from_tick,source_ref
+  )
+  SELECT md5('saltwater:bp07:career:'||p.personnel_id::text)::uuid,
+    md5('saltwater:bp07:career:'||p.personnel_id::text)::uuid,p.personnel_id,
     CASE p.personnel_category WHEN 'reserve' THEN 'reserve'
       WHEN 'sworn_officer' THEN 'sworn' ELSE 'civilian' END,
-    'active',e.effective_from_tick,p_source_ref||':'||p.personnel_id::text
+    'active','active','established',e.effective_from_tick,p_source_ref||':'||p.personnel_id::text
   FROM sw_police.personnel p
   JOIN sw_police.personnel_service_engagement e ON e.personnel_id=p.personnel_id
     AND e.is_primary AND e.service_state='active' AND e.effective_to_tick IS NULL;
   GET DIAGNOSTICS v_count=ROW_COUNT;
   IF v_count<>500 THEN RAISE EXCEPTION 'expected 500 opening career episodes, created %',v_count; END IF;
-  INSERT INTO sw_police.career_event(career_episode_id,event_kind,effective_tick,source_ref,actor_ref,authority_ref,reason)
-  SELECT c.career_episode_id,'opening_career_created',c.effective_from_tick,
+  INSERT INTO sw_police.career_event(
+    career_episode_id,career_id,personnel_id,event_kind,effective_tick,event_id,
+    resulting_stage,resulting_status,source_ref,actor_ref,authority_ref,reason
+  )
+  SELECT c.career_episode_id,c.career_id,c.personnel_id,'opening_career_created',
+    c.effective_from_tick,NULL,c.career_stage,c.career_status,
     p_source_ref||':event:'||c.personnel_id::text,p_actor_ref,NULL,p_reason
   FROM sw_police.career_episode c;
   SELECT count(*) INTO v_existing FROM sw_police.career_event WHERE event_kind='opening_career_created';
