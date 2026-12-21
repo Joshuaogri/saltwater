@@ -1,0 +1,55 @@
+name: BP06 Academy identity crosswalk branch validation
+
+on:
+  push:
+    branches:
+      - bp06-production-upload-package-2026-12-21
+    paths:
+      - "runtime/opening_police_person_seed.py"
+      - "runtime/build_bp03_opening_police_identity_materialisation.py"
+      - "data/people/saltwater-opening-academy-personnel-seed-v1.json"
+      - "tests/pkg001/test_opening_academy_personnel_seed.py"
+      - "tests/pkg001/test_opening_police_person_seed.py"
+      - "tests/pkg001/test_bp03_opening_police_identity_materialisation.py"
+      - ".github/workflows/bp06-academy-crosswalk-branch-validation.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bp06-academy-crosswalk-branch-validation
+  cancel-in-progress: false
+
+jobs:
+  build-test-persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bp06-production-upload-package-2026-12-21
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate the 500-person police seed and 34-record Academy crosswalk
+        run: python -m runtime.opening_police_person_seed
+      - name: Regenerate the BP03 police materialisation SQL from the canonical seed
+        run: python -m runtime.build_bp03_opening_police_identity_materialisation
+      - name: Run 500-person police identity regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed.py" -v
+      - name: Run 34-person Academy crosswalk regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_academy_personnel_seed.py" -v
+      - name: Run BP03 materialisation SQL regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp03_opening_police_identity_materialisation.py" -v
+      - name: Persist generated police seed, Academy crosswalk and BP03 SQL on branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json db/seed/bp03_opening_police_identity_materialisation.sql
+          if git diff --cached --quiet; then
+            echo "Academy identity crosswalk and BP03 materialisation are unchanged."
+            exit 0
+          fi
+          git commit -m "Map Academy staff into the 500-person police identity cohort"
+          git push origin HEAD:bp06-production-upload-package-2026-12-21

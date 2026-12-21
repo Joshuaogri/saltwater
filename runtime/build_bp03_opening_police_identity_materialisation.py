@@ -94,11 +94,15 @@ def render_materialisation_sql() -> str:
     overlay_marker = "-- Category overlay: data/people/saltwater-opening-police-person-category-allocation-v1.json"
     if overlay_marker not in sql:
         raise ValueError("BP03 SQL template is missing its category overlay marker")
-    sql = sql.replace(
-        overlay_marker,
-        overlay_marker + f"\n-- Category overlay source seed blob: {source_sha}",
-        1,
-    )
+    source_marker = f"-- Category overlay source seed blob: {source_sha}"
+    if re.search(r"(?m)^-- Category overlay source seed blob: [0-9a-f]{40}$", sql):
+        sql = re.sub(
+            r"(?m)^-- Category overlay source seed blob: [0-9a-f]{40}$",
+            source_marker,
+            sql,
+        )
+    else:
+        sql = sql.replace(overlay_marker, overlay_marker + f"\n{source_marker}", 1)
     return sql
 
 
