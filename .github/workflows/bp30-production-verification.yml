@@ -37,8 +37,10 @@ jobs:
                       (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)')),
                       has_schema_privilege('sw_game_command','sw_governance','USAGE'),
                       has_schema_privilege('sw_game_readonly','sw_governance','USAGE'),
+                      has_schema_privilege('sw_runtime_owner','sw_governance','USAGE'),
                       has_function_privilege('sw_game_command','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
                       has_function_privilege('sw_game_readonly','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
+                      has_function_privilege('sw_runtime_owner','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
                       has_function_privilege('public','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
                       has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT'),
                       has_table_privilege('sw_game_command','sw_governance.authority_grant','INSERT'),
@@ -51,8 +53,8 @@ jobs:
                       (SELECT count(*) FROM sw_police.bp07_schema_migration),
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(1,1,'sw_governance_owner','sw_governance_owner',
-                            True,False,True,False,False,False,False,False,
+                  expected=(2,2,'sw_governance_owner','sw_governance_owner',
+                            True,False,True,False,True,False,False,False,False,
                             0,0,0,False,5,4,'0:false:true:0')
                   assert row==expected,(row,expected)
           print(f"BP30 production read-only verification PASS (database_bytes={database_bytes}): reader command-only; no grants or decisions seeded; unknown authority fails closed.")
