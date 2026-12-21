@@ -36,6 +36,7 @@ on:
       - "tests/test_bp07_service_year.py"
       - "tests/database/bp07_fixture.sql"
       - ".github/workflows/bp07-disposable-validation.yml"
+      - ".github/workflows/bp05-production-neon-install.yml"
       - "runtime/opening_police_staffing_mapping.py"
       - "runtime/assign_opening_police_initial_constable_ranks.py"
       - "runtime/assign_opening_police_staffing_allocation.py"
