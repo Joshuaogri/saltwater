@@ -142,7 +142,7 @@ CREATE TABLE sw_police.chief_term_event (
   )),
   effective_tick bigint NOT NULL CHECK (effective_tick >= 0),
   actor_ref text NOT NULL CHECK (length(btrim(actor_ref)) BETWEEN 1 AND 200),
-  source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  source_event_id bigint NOT NULL UNIQUE,
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 240),
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 500),
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
