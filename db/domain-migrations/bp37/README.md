@@ -76,3 +76,6 @@ INSERT/REFERENCES plus SELECT on `event_id` only, not table-wide SELECT.
 Registration and activation require a matching approved BP30 decision. The
 world-date reader fails closed when no configuration has been activated. No
 calendar, epoch, timezone or active date has been invented.
+
+
+BP37 migration 0003 grants BP05 REFERENCES on temporal configuration and column-only UPDATE(last_event_id) on runtime state. No broad runtime-state UPDATE is granted.
