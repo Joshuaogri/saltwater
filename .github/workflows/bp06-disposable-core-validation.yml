@@ -19,6 +19,7 @@ on:
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
+      - "tests/database/test_bp06_qualification_acceptance.py"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   workflow_dispatch:
 
