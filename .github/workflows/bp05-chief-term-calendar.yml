@@ -5,6 +5,8 @@ on:
     paths:
       - "runtime/bp05_chief_term.py"
       - "runtime/temporal.py"
+      - "db/domain-migrations/bp05/source-proposals/0055_bp05_chief_term_ledger.sql"
+      - "db/domain-migrations/bp05/source-proposals/0056_bp05_chief_term_lifecycle_writer.sql"
       - "tests/pkg001/test_bp05_chief_term.py"
       - ".github/workflows/bp05-chief-term-calendar.yml"
   pull_request:
