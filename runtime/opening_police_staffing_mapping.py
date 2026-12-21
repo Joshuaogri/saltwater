@@ -16,10 +16,9 @@ def sha(salt: str, candidate_ref: str) -> str:
 def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> dict[str, dict[str, Any]]:
     categories = {row["candidate_ref"]: row["personnel_category"] for row in category_data["records"]}
     sworn = [ref for ref, category in categories.items() if category == "sworn_officer"]
-    reserve = [ref for ref, category in categories.items() if category == "reserve"]
     civilian = [ref for ref, category in categories.items() if category == "civilian_employee"]
-    if (len(categories), len(sworn), len(reserve), len(civilian)) != (500, 398, 20, 82):
-        raise SystemExit("Category overlay does not reconcile to 500 (398 sworn, 20 reserve, 82 civilian)")
+    if (len(categories), len(sworn), len(civilian)) != (500, 418, 82):
+        raise SystemExit("Category overlay does not reconcile to 500 (418 sworn, 82 civilian)")
 
     sworn_order = sorted(sworn, key=lambda ref: (sha(salts["sworn_posts"], ref), ref))
     civilian_order = sorted(civilian, key=lambda ref: (sha(salts["civilian_posts"], ref), ref))
@@ -60,16 +59,18 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
         ],
     )
 
-    for ref in sorted(reserve, key=lambda ref: (sha(salts["sworn_reserve"], ref), ref)):
+    remaining = sworn_order[200:]
+    reserve_order = sorted(remaining, key=lambda ref: (sha(salts["sworn_reserve"], ref), ref))
+    for ref in reserve_order[:20]:
         result[ref] = {
-            "candidate_ref": ref, "personnel_category": "reserve",
+            "candidate_ref": ref, "personnel_category": "sworn_officer",
             "allocation_role": "reserve", "position_id": None, "unit_id": None,
             "slot_no": None, "classification_code": None,
             "allocation_salt_key": "sworn_reserve",
         }
 
     progression_order = sorted(
-        sworn_order[200:],
+        reserve_order[20:],
         key=lambda ref: (sha(salts["sworn_qualification_posts"], ref), ref),
     )
     assign_posts(

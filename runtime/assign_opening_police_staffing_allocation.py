@@ -546,7 +546,7 @@ def main() -> None:
             expected_counts = {
                 ("unit_post","sworn_officer"):288,
                 ("unit_post","civilian_employee"):82,
-                ("reserve","reserve"):20,
+                ("reserve","sworn_officer"):20,
                 ("progression_pool","sworn_officer"):110,
             }
             if {(a,b):n for a,b,n in allocation_counts} != expected_counts:
@@ -585,7 +585,7 @@ def main() -> None:
                 """
                 SELECT count(*) FROM sw_police.opening_personnel_allocation allocation
                 JOIN sw_police.career_rank_assignment rank USING(personnel_id)
-                WHERE allocation.personnel_category IN ('sworn_officer','reserve')
+                WHERE allocation.personnel_category='sworn_officer'
                   AND rank.rank_code='CONSTABLE'
                   AND rank.assignment_type='substantive'
                   AND rank.effective_from_tick=0

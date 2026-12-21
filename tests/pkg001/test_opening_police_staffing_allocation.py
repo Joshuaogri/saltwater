@@ -45,7 +45,7 @@ class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
         })
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "sworn_officer" for r in records), 288)
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "civilian_employee" for r in records), 82)
-        self.assertEqual(sum(r["allocation_role"] == "reserve" and r["personnel_category"] == "reserve" for r in records), 20)
+        self.assertEqual(sum(r["allocation_role"] == "reserve" and r["personnel_category"] == "sworn_officer" for r in records), 20)
         self.assertEqual(sum(r["allocation_role"] == "progression_pool" for r in records), 110)
         self.assertFalse(self.allocation["production_import_authorized"])
         self.assertIn("418 sworn-service members (398 sworn officers plus 20 reserve officers) start at substantive Constable", self.allocation["policy"]["sworn"])
