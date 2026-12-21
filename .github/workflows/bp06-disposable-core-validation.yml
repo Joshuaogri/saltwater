@@ -64,6 +64,19 @@ jobs:
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
           CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          SET ROLE sw_police_owner;
+          CREATE TABLE sw_police.rank_definition(
+            rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order smallint NOT NULL
+          );
+          INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order)
+          VALUES ('CONSTABLE','Constable',1);
+          CREATE TABLE sw_police.position_definition(position_id text PRIMARY KEY);
+          CREATE TABLE sw_police.authorised_post(
+            post_id text PRIMARY KEY,post_code text NOT NULL,
+            position_id text REFERENCES sw_police.position_definition(position_id),
+            component_id text
+          );
+          RESET ROLE;
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY,source_ref text UNIQUE);
           INSERT INTO sw_people.person(person_id,source_ref) VALUES (1001,'test:person:1001'),(1002,'test:person:1002'),(1003,'test:person:1003');
