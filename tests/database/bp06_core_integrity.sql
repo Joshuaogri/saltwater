@@ -50,9 +50,20 @@ INSERT INTO sw_police.personnel_file_reference(
  'SERVICE','BP06','TEST-RECORD-1','personnel',0,'test:file-reference:1'
 );
 
-DO $$
+DO $
 DECLARE blocked boolean;
 BEGIN
+  -- BP06 may lock the runtime singleton but must not mutate simulation state.
+  SET LOCAL ROLE sw_police_personnel_owner;
+  PERFORM singleton FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
+  blocked := false;
+  BEGIN
+    UPDATE sw_runtime.state SET world_tick=1 WHERE singleton=1;
+  EXCEPTION WHEN insufficient_privilege THEN blocked := true;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'BP06 personnel owner must not update runtime world_tick'; END IF;
+  RESET ROLE;
+
   blocked := false;
   BEGIN
     INSERT INTO sw_police.personnel_service_engagement(

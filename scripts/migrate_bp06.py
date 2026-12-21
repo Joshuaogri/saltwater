@@ -81,6 +81,7 @@ def ensure_roles(conn):
     conn.execute("SET ROLE sw_runtime_owner")
     conn.execute("GRANT USAGE ON SCHEMA sw_runtime TO sw_police_personnel_owner")
     conn.execute("GRANT SELECT ON TABLE sw_runtime.state TO sw_police_personnel_owner")
+    conn.execute("GRANT UPDATE(singleton) ON TABLE sw_runtime.state TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_personnel_owner")
 
