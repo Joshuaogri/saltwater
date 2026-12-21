@@ -71,3 +71,6 @@ No principal, session, permission, governance decision, calendar, qualification,
 - BP07 ledger: sw_police.bp07_schema_migration.
 - BP07 migrations are independent of BP05/BP06 ledgers and do not replay historical global migrations.
 - Read-only verification is the default. Production application requires exact target, a source-reconciled migration chain, checksum verification, owner-role membership, explicit approval reference and a hard storage-growth ceiling.
+
+
+BP07 migration 0005 grants BP05 only SELECT/REFERENCES on career episodes and post appointments. It does not grant BP05 appointment writes.
