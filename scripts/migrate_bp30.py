@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 MIGRATION_DIR=ROOT/"db"/"domain-migrations"/"bp30"
 LEDGER="sw_governance.bp30_schema_migration"
 OWNER="sw_governance_owner"
-LOCK_KEY=0x425030305343484D
+LOCK_KEY=0x425033305343484D
 
 def migration_files():
     files=sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))

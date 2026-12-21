@@ -1,0 +1,135 @@
+name: BP30 disposable governance authority validation
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp30/**"
+      - "scripts/migrate_bp30.py"
+      - "tests/database/bp30_fixture.sql"
+      - ".github/workflows/bp30-disposable-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp30-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create game-role fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp30_fixture.sql
+      - name: Apply BP30 owner migration to disposable PostgreSQL
+        run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-DISPOSABLE-CI
+      - name: Verify scoped authority decisions, lifecycle and fail-closed permissions
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET ROLE sw_governance_owner")
+                  c.execute("""
+                    INSERT INTO sw_governance.authority_grant(
+                      authority_grant_id,grantor_ref,recipient_ref,authority_code,
+                      permitted_action,scope_kind,scope_ref,effective_from_tick,
+                      effective_to_tick,subdelegation_allowed,source_decision_ref,source_ref
+                    ) VALUES(
+                      'AG-BP30-TEST','npc-director:governance','npc:chief','BP30-TEST',
+                      'promote','personnel','SWP-TEST-0001',5,20,false,
+                      'DEC-BP30-TEST','BP30-TEST:GRANT'
+                    )
+                  """)
+                  c.execute("""
+                    INSERT INTO sw_governance.governance_decision(
+                      decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+                      authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+                      rationale,conditions,source_ref,idempotency_key
+                    ) VALUES(
+                      'DEC-BP30-TEST','promote','approved','npc:commandant','npc:chief',
+                      'AG-BP30-TEST','personnel','SWP-TEST-0001',5,15,
+                      'Disposable authority contract test','{}'::jsonb,
+                      'BP30-TEST:DECISION','BP30-TEST:DECISION:IDEMPOTENCY'
+                    )
+                  """)
+                  c.execute("RESET ROLE")
+                  fn="sw_governance.decision_authorises(text,text,text,text,text,bigint)"
+                  check=lambda actor,action,scope,tick: c.execute(
+                    "SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)",
+                    ("DEC-BP30-TEST",actor,action,"personnel",scope,tick)
+                  ).fetchone()[0]
+                  assert check("npc:chief","promote","SWP-TEST-0001",5) is True
+                  assert check("npc:other","promote","SWP-TEST-0001",5) is False
+                  assert check("npc:chief","retire","SWP-TEST-0001",5) is False
+                  assert check("npc:chief","promote","SWP-TEST-0002",5) is False
+                  assert check("npc:chief","promote","SWP-TEST-0001",4) is False
+                  assert check("npc:chief","promote","SWP-TEST-0001",15) is False
+                  c.execute("""
+                    INSERT INTO sw_governance.authority_grant_event(
+                      authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+                    ) VALUES('AG-BP30-TEST','suspended',7,'npc-director:governance',
+                      'DEC-BP30-TEST','Temporary suspension','BP30-TEST:SUSPEND')
+                  """)
+                  assert check("npc:chief","promote","SWP-TEST-0001",7) is False
+                  c.execute("""
+                    INSERT INTO sw_governance.authority_grant_event(
+                      authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+                    ) VALUES('AG-BP30-TEST','reactivated',9,'npc-director:governance',
+                      'DEC-BP30-TEST','Reactivated','BP30-TEST:REACTIVATE')
+                  """)
+                  assert check("npc:chief","promote","SWP-TEST-0001",9) is True
+                  c.execute("""
+                    INSERT INTO sw_governance.authority_grant_event(
+                      authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+                    ) VALUES('AG-BP30-TEST','revoked',12,'npc-director:governance',
+                      'DEC-BP30-TEST','Revoked','BP30-TEST:REVOKE')
+                  """)
+                  assert check("npc:chief","promote","SWP-TEST-0001",12) is False
+                  assert c.execute("SELECT count(*) FROM sw_governance.authority_grant").fetchone()[0]==1
+                  assert c.execute("SELECT count(*) FROM sw_governance.governance_decision").fetchone()[0]==1
+                  assert c.execute("SELECT count(*) FROM sw_governance.authority_grant_event").fetchone()[0]==3
+                  assert c.execute("SELECT count(*) FROM sw_governance.bp30_schema_migration").fetchone()[0]==1
+                  assert c.execute("SELECT has_schema_privilege('sw_game_command','sw_governance','USAGE')").fetchone()[0]
+                  assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT')").fetchone()[0] is False
+                  assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','INSERT')").fetchone()[0] is False
+                  assert c.execute("SELECT has_function_privilege('sw_game_command',%s,'EXECUTE')",(fn,)).fetchone()[0]
+                  assert c.execute("SELECT has_function_privilege('sw_game_readonly',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
+                  assert c.execute("SELECT has_function_privilege('public',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
+                  try:
+                    with c.transaction():
+                      c.execute("UPDATE sw_governance.governance_decision SET rationale='tampered' WHERE decision_id='DEC-BP30-TEST'")
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("governance decision accepted mutation")
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  assert c.execute("SELECT count(*) FROM sw_governance.governance_decision").fetchone()[0]==1
+          print("BP30 disposable PASS: exact scope/actor/tick authorization, suspension/reactivation/revocation, append-only records and command-only authority reader.")
+          PY
