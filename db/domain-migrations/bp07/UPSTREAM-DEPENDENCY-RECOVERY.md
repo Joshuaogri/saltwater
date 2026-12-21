@@ -22,7 +22,7 @@ BP07 migration 0001 and 0002 are installed in Neon production. The 500 career ep
 
 - BP06: `sw_police.personnel_service_current` and the controlled service writers needed for retirement/rehire.
 - BP08: `sw_police.unit_membership` and `sw_police.unit_roster_at_tick(uuid,text,bigint)`.
-- BP30: `sw_governance.decision_authorises(text,text,text,text,text,bigint)`.
+- BP30: the `sw_governance.decision_authorises(text,text,text,text,text,bigint)` reader is installed; authority grant and decision tables are empty, and trusted BP30 record writers remain pending BP42 actor/session integration.
 - BP32: qualification definitions, controlled assessment evidence and award publication to BP06.
 - BP37: active temporal configuration and world-date-at-tick reader.
 - BP42: `sw_auth` principal/session/permission tables and `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)`.
@@ -31,8 +31,8 @@ BP07 migration 0001 and 0002 are installed in Neon production. The 500 career ep
 
 ## Required owner-first implementation order
 
-1. BP37 temporal configuration and BP30 governance decision validation. These are prerequisites for exact retirement boundaries and any authoritative personnel decision.
-2. BP42 session identity, decision-scoped permissions and confidential promotion-panel reader. This must be built before restricted panel access is enabled.
+1. BP37 temporal configuration and BP30 governance decision validation (the read-only authority reader is installed; trusted record writers and approved decisions remain pending). These are prerequisites for exact retirement boundaries and any authoritative personnel decision.
+2. BP42 session identity, decision-scoped permissions and confidential promotion-panel reader. This must be built before restricted panel access or trusted BP30 governance writers are enabled.
 3. BP06 current-service projection and service lifecycle writer. BP06 remains the sole owner of personnel/service state.
 4. BP08 unit membership and protected roster reader. BP08 remains the sole owner of unit membership and deployment.
 5. BP32 qualification definitions, assessment evidence and award publication; BP31 professional-standards current finding reference.

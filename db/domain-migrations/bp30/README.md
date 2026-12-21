@@ -29,3 +29,24 @@ migration.
 
 The runner is read-only by default. Production apply requires the exact
 `neondb` target, an approval reference and a database-growth ceiling.
+
+
+## Production installation status
+
+BP30 migration 0001 is installed in Neon production. The `sw_governance`
+schema and all three append-only authority record tables are owned by
+`sw_governance_owner`; the `decision_authorises` reader is executable only by
+`sw_game_command`. Game-command and read-only roles have no direct table
+access, and read-only/PUBLIC cannot execute the reader.
+
+- BP30 ledger: 1/1.
+- Database size after installation: 130,588,672 bytes.
+- Observed growth from the preflight baseline: 360,448 bytes (0.34375 MiB).
+- Authority grants: 0.
+- Governance decisions: 0.
+- Authority grant lifecycle events: 0.
+- Unknown decision references return false.
+
+This is a read-only authority foundation, not a live delegation workflow.
+Trusted BP30 record writers remain blocked pending BP42 session-scoped actor
+identity and permission integration. No authority has been invented or seeded.
