@@ -1,0 +1,37 @@
+name: BP05 Chief-term calendar acceptance
+
+on:
+  push:
+    paths:
+      - "runtime/bp05_chief_term.py"
+      - "runtime/temporal.py"
+      - "tests/pkg001/test_bp05_chief_term.py"
+      - ".github/workflows/bp05-chief-term-calendar.yml"
+  pull_request:
+    paths:
+      - "runtime/bp05_chief_term.py"
+      - "runtime/temporal.py"
+      - "tests/pkg001/test_bp05_chief_term.py"
+      - ".github/workflows/bp05-chief-term-calendar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp05-chief-term-calendar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  chief-term-calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP05 and BP37 calendar modules
+        run: python -m py_compile runtime/temporal.py runtime/bp05_chief_term.py tests/pkg001/test_bp05_chief_term.py
+      - name: Verify five-year calendar anniversaries and one-renewal cap
+        run: python -m unittest tests.pkg001.test_bp05_chief_term -v
