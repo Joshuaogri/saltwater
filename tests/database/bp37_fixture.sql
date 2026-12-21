@@ -1,10 +1,9 @@
-CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+-- BP37 disposable fixture: owner-separated runtime, core event and governance contracts.
 CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_core_owner,sw_runtime_owner TO postgres;
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_core_owner,sw_runtime_owner,sw_game_command,sw_game_readonly TO postgres;
 
 CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
 SET ROLE sw_core_owner;
@@ -21,11 +20,11 @@ CREATE TABLE sw_core.simulation_event(
  world_tick bigint NOT NULL,
  causation_event_id bigint,
  correlation_id uuid,
- idempotency_key text NOT NULL UNIQUE,
+ idempotency_key text UNIQUE,
  subject_kind text,
  subject_id text,
- source_ref text NOT NULL,
- attributes jsonb NOT NULL
+ source_ref text,
+ attributes jsonb NOT NULL DEFAULT '{}'::jsonb
 );
 RESET ROLE;
 
@@ -37,9 +36,13 @@ CREATE TABLE sw_runtime.state(
  player_present boolean NOT NULL,
  bootstrap_open boolean NOT NULL,
  world_tick bigint NOT NULL,
+ calendar_day integer NOT NULL DEFAULT 0,
+ minute_of_day integer NOT NULL DEFAULT 0,
  last_event_id bigint,
  updated_at timestamptz NOT NULL DEFAULT now()
 );
-INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick,last_event_id)
-VALUES(1,2,true,false,0,NULL);
+INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick,calendar_day,minute_of_day)
+VALUES(1,2,true,false,0,0,0);
 RESET ROLE;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
