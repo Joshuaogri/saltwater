@@ -305,8 +305,9 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None,
 
 
 
-def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_reference: str) -> None:
+def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_reference: str, max_growth_bytes: int | None) -> None:
     """Record a reviewed upstream-owner ACL/schema delta before BP05 applies its own migrations."""
+    before_bytes = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
     ensure_owner_and_dependencies(conn)
     if not ledger_exists(conn):
         raise RuntimeError("BP05 ledger is absent; upstream fingerprint reconciliation is not applicable")
@@ -356,6 +357,10 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
         if conn.execute("SELECT count(*) FROM sw_police.bp05_schema_migration WHERE version=%s AND schema_fingerprint_sha256=%s AND schema_fingerprint_reconciliation_ref=%s",
                         (latest_version, actual, approval_reference)).fetchone()[0] != 1:
             raise RuntimeError("BP05 upstream fingerprint reconciliation did not verify")
+        after_bytes = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+        growth = max(0, after_bytes-before_bytes)
+        if max_growth_bytes is not None and growth > max_growth_bytes:
+            raise RuntimeError(f"BP05 fingerprint reconciliation growth {growth} exceeds ceiling {max_growth_bytes}; transaction rolled back")
     print(f"BP05 upstream fingerprint reconciled against reviewed owner migrations; approval={approval_reference}")
 
 
@@ -393,7 +398,7 @@ def main() -> int:
         if actual != args.expected_database:
             raise RuntimeError(f"Connected database is {actual!r}, expected {args.expected_database!r}")
         if args.apply and args.refresh_fingerprint:
-            refresh_upstream_fingerprint(conn, migrations, args.approval_reference)
+            refresh_upstream_fingerprint(conn, migrations, args.approval_reference, args.max_growth_bytes)
             print(f"BP05 fingerprint reconciliation approval reference: {args.approval_reference}")
         elif args.apply:
             apply(conn, migrations, args.through_version, args.max_growth_bytes)
