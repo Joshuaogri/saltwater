@@ -65,10 +65,11 @@ def ensure_dependencies(conn):
         raise RuntimeError("migration principal cannot assume sw_core_owner")
     if not conn.execute("SELECT has_schema_privilege(%s,'sw_governance','USAGE') AND has_function_privilege(%s,'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')",(OWNER,OWNER)).fetchone()[0]:
         raise RuntimeError("BP30 has not granted the runtime-only authority reader interface")
-    if not conn.execute("SELECT has_table_privilege(%s,'sw_core.event_type','SELECT') AND has_table_privilege(%s,'sw_core.simulation_event','SELECT') AND has_table_privilege(%s,'sw_core.simulation_event','INSERT') AND has_table_privilege(%s,'sw_core.simulation_event','REFERENCES')",(OWNER,OWNER,OWNER,OWNER)).fetchone()[0]:
-        raise RuntimeError("BP37 runtime core-event reader/writer grants are incomplete")
-    if not conn.execute("SELECT has_sequence_privilege(%s,pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')",(OWNER,)).fetchone()[0]:
-        raise RuntimeError("BP37 runtime core-event sequence grant is missing")
+    core_owner=conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_core'").fetchone()
+    if not core_owner or core_owner[0]!=CORE_OWNER:
+        raise RuntimeError("sw_core schema owner mismatch")
+    if not conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL AND pg_get_serial_sequence('sw_core.simulation_event','event_id') IS NOT NULL").fetchone()[0]:
+        raise RuntimeError("BP37 core event interface or identity sequence is missing")
 
 def main():
     ap=argparse.ArgumentParser()
