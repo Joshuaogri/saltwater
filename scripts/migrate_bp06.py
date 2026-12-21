@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BP06 local migration runner: read-only by default; disposable apply only."""
+"""BP06 local migration runner: read-only by default; guarded disposable/production apply."""
 from __future__ import annotations
 
 import argparse
@@ -97,51 +97,102 @@ def main():
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-disposable", action="store_true")
     parser.add_argument("--approval-reference", default="")
+    parser.add_argument("--expected-database", default="saltwater_test")
+    parser.add_argument("--allow-production", action="store_true")
+    parser.add_argument("--max-growth-bytes", type=int)
     args = parser.parse_args()
-    if args.apply and (not args.allow_disposable or not args.approval_reference.strip()):
-        raise SystemExit("apply requires --allow-disposable and a non-empty approval reference")
-    if not args.apply and args.allow_disposable:
-        raise SystemExit("--allow-disposable is meaningful only with --apply")
+
+    if args.apply and not args.approval_reference.strip():
+        raise SystemExit("apply requires a non-empty approval reference")
+    if not args.apply and (args.allow_disposable or args.allow_production or args.max_growth_bytes is not None):
+        raise SystemExit("apply guards are meaningful only with --apply")
+    if args.allow_disposable and args.allow_production:
+        raise SystemExit("choose exactly one apply environment")
+    if args.allow_production and args.expected_database != "neondb":
+        raise SystemExit("--allow-production is valid only with --expected-database neondb")
+    if args.expected_database == "neondb" and args.apply and not args.allow_production:
+        raise SystemExit("production Neon requires --allow-production explicitly")
+    if args.apply and not (args.allow_disposable or args.allow_production):
+        raise SystemExit("apply requires --allow-disposable or --allow-production")
+    if args.max_growth_bytes is not None and args.max_growth_bytes < 0:
+        raise SystemExit("--max-growth-bytes must be non-negative")
+    if args.allow_production and args.max_growth_bytes is None:
+        raise SystemExit("production apply requires --max-growth-bytes")
+
     dsn = os.environ.get("DATABASE_URL")
     if not dsn:
         raise SystemExit("DATABASE_URL is required")
     migrations = migration_files()
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("SET default_transaction_read_only = on")
-        verify(conn, migrations)
-        if not args.apply:
-            return
         dbname = conn.execute("SELECT current_database()").fetchone()[0]
-        if dbname not in ("postgres", "saltwater_test", "neondb_disposable"):
+        if dbname != args.expected_database:
+            raise SystemExit(f"connected to {dbname!r}, expected {args.expected_database!r}")
+        if not args.apply:
+            conn.execute("SET default_transaction_read_only = on")
+            if conn.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,)).fetchone()[0]:
+                can_assume = conn.execute(
+                    "SELECT to_regrole('sw_police_personnel_owner') IS NOT NULL "
+                    "AND pg_has_role(current_user,'sw_police_personnel_owner','MEMBER')"
+                ).fetchone()[0]
+                if can_assume:
+                    conn.execute("SET ROLE sw_police_personnel_owner")
+            verify(conn, migrations)
+            return
+
+        if args.allow_disposable and dbname not in ("postgres", "saltwater_test", "neondb_disposable"):
             raise SystemExit(f"refusing disposable apply to unexpected database {dbname!r}")
+        if args.allow_production and dbname != "neondb":
+            raise SystemExit("production apply target must be exactly neondb")
+
         conn.execute("SET default_transaction_read_only = off")
+        size_before = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
         ensure_roles(conn)
         conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
         try:
-            if conn.execute("SELECT to_regclass(%s) IS NULL", (LEDGER,)).fetchone()[0]:
-                conn.execute(f"""CREATE TABLE {LEDGER} (
-                    version integer PRIMARY KEY,
-                    migration_name text NOT NULL UNIQUE,
-                    checksum_sha256 text NOT NULL,
-                    applied_at timestamptz NOT NULL DEFAULT now()
-                )""")
-            for path, digest in migrations:
-                version = int(path.name[:4])
-                prior = conn.execute(
-                    f"SELECT migration_name,checksum_sha256 FROM {LEDGER} WHERE version=%s",
-                    (version,)
-                ).fetchone()
-                if prior:
-                    if prior != (path.stem[5:], digest):
-                        raise RuntimeError(f"BP06 checksum drift at {path.name}")
-                    continue
-                with conn.transaction():
+            # Schema objects and ledger rows are one atomic batch. Any migration,
+            # checksum or growth failure rolls the entire BP06 batch back.
+            with conn.transaction():
+                if conn.execute("SELECT to_regclass(%s) IS NULL", (LEDGER,)).fetchone()[0]:
+                    conn.execute(f"""CREATE TABLE {LEDGER} (
+                        version integer PRIMARY KEY,
+                        migration_name text NOT NULL UNIQUE,
+                        checksum_sha256 text NOT NULL,
+                        applied_at timestamptz NOT NULL DEFAULT now()
+                    )""")
+                rows = conn.execute(
+                    f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version"
+                ).fetchall()
+                if [r[0] for r in rows] != list(range(1, len(rows) + 1)):
+                    raise RuntimeError("BP06 ledger contains a version gap")
+                for version, name, checksum in rows:
+                    if version > len(migrations):
+                        raise RuntimeError(f"BP06 ledger contains unknown version {version}")
+                    path, expected_checksum = migrations[version - 1]
+                    if name != path.stem[5:] or checksum != expected_checksum:
+                        raise RuntimeError(f"BP06 checksum/identity mismatch at {version:04d}")
+                applied = {r[0] for r in rows}
+                for version, (path, digest) in enumerate(migrations, start=1):
+                    if version in applied:
+                        continue
                     conn.execute(body(path), prepare=False)
                     conn.execute(
                         f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
                         (version, path.stem[5:], digest)
                     )
-            verify(conn, migrations)
+                verify(conn, migrations)
+                size_after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                growth = max(0, size_after - size_before)
+                if args.max_growth_bytes is not None and growth > args.max_growth_bytes:
+                    raise RuntimeError(
+                        f"BP06 storage guard exceeded: growth {growth} bytes > "
+                        f"limit {args.max_growth_bytes} bytes; all BP06 migrations rolled back"
+                    )
+            print(
+                f"BP06 database size before={size_before} after={size_after} "
+                f"growth={growth} bytes"
+                + (f" limit={args.max_growth_bytes} bytes" if args.max_growth_bytes is not None else "")
+            )
+            print(f"BP06 apply approval reference: {args.approval_reference}")
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
             conn.execute("RESET ROLE")

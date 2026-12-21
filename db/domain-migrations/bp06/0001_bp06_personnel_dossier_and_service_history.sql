@@ -12,6 +12,16 @@ CREATE TABLE sw_police.personnel (
      'seconded_personnel','auxiliary','reserve')),
   service_classification text NOT NULL CHECK (service_classification IN
     ('sworn','civilian','auxiliary','contractor','seconded')),
+  CHECK (
+    (personnel_category IN ('sworn_officer','recruit','reserve') AND service_classification='sworn')
+    OR (personnel_category IN ('civilian_employee','technical_professional','administrative_staff','records_staff')
+        AND service_classification='civilian')
+    OR (personnel_category='auxiliary' AND service_classification='auxiliary')
+    OR (personnel_category='contractor' AND service_classification='contractor')
+    OR (personnel_category='seconded_personnel' AND service_classification='seconded')
+    OR (personnel_category='temporary_staff'
+        AND service_classification IN ('sworn','civilian','auxiliary','contractor','seconded'))
+  ),
   dossier_state text NOT NULL DEFAULT 'serving' CHECK (dossier_state IN
     ('serving','former','retired','deceased','rescinded')),
   identity_link_state text NOT NULL DEFAULT 'verified' CHECK (identity_link_state IN

@@ -40,3 +40,12 @@ validation only. Production application is a separate approval-gated step.
 The migration is intentionally structural: no 500-person cohort, no new BP03
 people, no service appointments, no vacancy filling, and no player/NPC career
 creation.
+
+
+## Production boundary
+
+The production workflow installs only the six empty BP06 structural record
+families and the BP06-local checksum ledger. It does not import the 500-person
+cohort, create BP03 identities, alter the 9,000-resident population, fill BP05
+posts, or create BP07/BP08 career and deployment records. Those are separate
+owner-domain integrations and approvals.

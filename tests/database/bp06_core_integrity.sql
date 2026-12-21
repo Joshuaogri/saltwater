@@ -73,6 +73,19 @@ BEGIN
       personnel_id,person_id,personnel_category,service_classification,
       created_tick,source_ref,created_by_ref
     ) VALUES (
+      '00000000-0000-4000-8000-000000000004',1003,'civilian_employee','sworn',0,
+      'test:invalid-civilian-sworn','test:fixture'
+    );
+  EXCEPTION WHEN check_violation THEN blocked := true;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'civilian personnel must not receive sworn service classification'; END IF;
+
+  blocked := false;
+  BEGIN
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,personnel_category,service_classification,
+      created_tick,source_ref,created_by_ref
+    ) VALUES (
       '00000000-0000-4000-8000-000000000003',9999,'sworn_officer','sworn',0,
       'test:unknown-person','test:fixture'
     );

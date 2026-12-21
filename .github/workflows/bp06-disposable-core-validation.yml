@@ -1,6 +1,12 @@
 name: BP06 disposable personnel-core validation
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp06/**"
+      - "scripts/migrate_bp06.py"
+      - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
     branches: [main]
     paths:
@@ -53,8 +59,28 @@ jobs:
           SQL
       - name: Compile runner
         run: python -m py_compile scripts/migrate_bp06.py
+      - name: Capture disposable database size before BP06
+        run: |
+          before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
+          echo "BP06_DB_BYTES_BEFORE=$before" >> "$GITHUB_ENV"
       - name: Apply BP06 core to disposable PostgreSQL
         run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+      - name: Report measured BP06 disposable storage growth
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+          before = int(os.environ["BP06_DB_BYTES_BEFORE"])
+          growth = max(0, after-before)
+          report = {"database_bytes_before":before,"database_bytes_after":after,
+                    "growth_bytes":growth,"growth_mib":round(growth/1048576,4)}
+          print(json.dumps(report,sort_keys=True))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("## BP06 disposable storage measurement\\n\\n")
+              f.write(f"- Before: {before:,} bytes\\n- After: {after:,} bytes\\n")
+              f.write(f"- Growth: {growth:,} bytes ({report['growth_mib']} MiB)\\n")
+          PY
       - name: Verify empty schema and BP03 identity boundary
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
