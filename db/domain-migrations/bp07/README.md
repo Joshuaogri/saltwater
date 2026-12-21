@@ -10,7 +10,7 @@ The first BP07 release is compatible with the installed BP05/BP06 contracts. It 
 - append-only post appointment history, constrained to BP05 authorised posts;
 - deterministic, idempotent opening-career materialisation.
 
-Opening materialisation requires exactly 500 BP06 personnel and 500 active primary engagements. It creates 500 episodes and 500 opening events. The career track is derived only from BP06 category: sworn officer, reserve, or civilian. No rank or post is assigned, and no promotion, transfer, retirement, or succession decision is invented.
+Opening materialisation requires exactly 500 BP06 personnel and 500 active primary engagements. It creates 500 episodes and 500 opening events. The career track is derived only from BP06 category: sworn officer, reserve, or civilian. The BP07 opening-career materialiser itself assigns no rank or post. A separate BP06-owned, policy-pinned writer subsequently recorded the initial substantive Constable baseline for 398 sworn officers and 20 reserves; civilians remain unranked and all posts remain vacant. No promotion, transfer, retirement, or succession decision is invented.
 
 ## Release 2 — read models
 
@@ -23,7 +23,7 @@ Both views are owned by sw_police_career_owner, have SELECT granted to the game 
 
 ## Workflow enablement boundary
 
-Promotion and acting-rank decisions require BP30 authority and BP42 identity/session/permission interfaces. Unit transfer and post-vacating require BP08 unit interfaces. Retirement boundary calculations require BP37 temporal configuration and BP06 current-service projections. Command succession requires BP05 chief-term lifecycle records. Professional-standards eligibility requires BP31. Those interfaces are absent from the audited production baseline and are not replaced with placeholder grants or text-only authority.
+Promotion and acting-rank decisions require BP30 authority and BP42 identity/session/permission interfaces. Unit transfer and post-vacating require BP08 unit interfaces. Retirement boundary calculations require BP37's installed temporal registry/date reader, an approved active calendar configuration (not yet present), and BP06 current-service projections (not yet installed). Command succession requires BP05 chief-term lifecycle records. Professional-standards eligibility requires BP31. The BP37 schema and date reader are installed, but no production calendar has been registered or activated. BP30 authority tables remain empty; BP06 current-service, BP08 unit, BP31 findings, BP32 qualifications, BP42 identity/session and BP05 Chief-term interfaces remain absent. None is replaced with placeholder grants or text-only authority.
 
 The foundation and read models are not the full requested BP07 operational completion. Do not describe live promotion, transfer, retirement, or succession as enabled until their owning interfaces are integrated, validated, and tested against production records.
 

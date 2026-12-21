@@ -33,7 +33,7 @@ The runner is read-only by default. Production apply requires the exact
 
 ## Production installation status
 
-BP30 migration 0001 is installed in Neon production. The `sw_governance`
+BP30 migrations 0001 and 0002 are installed in Neon production. The `sw_governance`
 schema and all three append-only authority record tables are owned by
 `sw_governance_owner`; the `decision_authorises` reader is executable only by
 `sw_game_command`. Game-command and read-only roles have no direct table

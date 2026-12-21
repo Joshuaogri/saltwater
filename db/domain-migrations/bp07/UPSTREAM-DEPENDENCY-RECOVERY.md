@@ -18,13 +18,13 @@ The following historical owner SQL sources were recovered verbatim from reposito
 
 ## Current authoritative production baseline
 
-BP07 migration 0001 and 0002 are installed in Neon production. The 500 career episodes and opening events are present, and the career profile/timeline views each return 500 rows. The following upstream database interfaces remain absent from the audited production baseline:
+BP07 migrations 0001–0004 are installed in Neon production. The 500 career episodes and opening events are present; the career profile returns 500 rows and the timeline returns 918 rows (500 opening plus 418 initial rank events). BP06 migrations 0001–0006 are installed; the BP06-owned opening-rank writer recorded 418 substantive Constable assignments (398 sworn officers and 20 reserves), with 82 civilians unranked and all posts vacant. BP30 migrations 0001–0002 are installed, with no grants or decisions. BP37 migrations 0001–0002 are installed, with no registered or active calendar. The following operational owner interfaces remain absent from the audited production baseline:
 
 - BP06: `sw_police.personnel_service_current` and the controlled service writers needed for retirement/rehire.
 - BP08: `sw_police.unit_membership` and `sw_police.unit_roster_at_tick(uuid,text,bigint)`.
 - BP30: the `sw_governance.decision_authorises(text,text,text,text,text,bigint)` reader is installed; authority grant and decision tables are empty, and trusted BP30 record writers remain pending BP42 actor/session integration.
 - BP32: qualification definitions, controlled assessment evidence and award publication to BP06.
-- BP37: active temporal configuration and world-date-at-tick reader.
+- BP37: schema, registry and `world_date_at_tick(bigint)` reader are installed; no active temporal configuration is registered, so date conversion fails closed.
 - BP42: `sw_auth` principal/session/permission tables and `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)`.
 - BP05: chief-term and selection-cycle lifecycle tables/writers for succession.
 - BP31: professional-standards findings interface used by promotion eligibility.
@@ -45,5 +45,5 @@ BP07 migration 0001 and 0002 are installed in Neon production. The 500 career ep
 - Never install an owner interface under BP07's schema ownership.
 - Never accept a free-form `authority_ref` as proof of a BP30 grant.
 - Never expose confidential promotion-panel material without BP42 session-scoped permission checks and durable audit.
-- Never infer ranks, qualifications, post appointments, unit memberships, service credit or chief tenure for the 500 opening personnel.
+- Never infer ranks above the policy-approved initial Constable baseline, qualifications, post appointments, unit memberships, service credit or chief tenure for the 500 opening personnel.
 - Keep the BP07 PR draft until all owner packages, integration tests, runtime wiring and production verification are complete.

@@ -29,3 +29,25 @@ the underlying tables remain inaccessible to those roles.
 
 No active configuration is seeded. Without a BP30 decision, register and
 activate calls fail closed.
+
+
+## Production installation status
+
+BP37 migrations 0001 and 0002 are installed in Neon production.
+
+- BP37 ledger: 2/2.
+- Migration 0001 checksum: `cb076a0ced2f3ddb4b37d8ba7d44c7cb4f18ff2f3d89b4e97898efe56b188ba3`.
+- Migration 0002 checksum: `c62664e6f1e84df8fc0335a2f87113b8b7b33d4ee468eb5508195b71140e3c0f`.
+- Database size before: 131,203,072 bytes.
+- Database size after: 131,424,256 bytes.
+- Growth: 221,184 bytes (0.2109375 MiB).
+- Owner: `sw_runtime_owner`.
+- The runtime owner receives INSERT/REFERENCES on `sw_core.simulation_event` and SELECT only on its `event_id` column for INSERT RETURNING; it has no full-table SELECT.
+- Command and read-only roles can execute `world_date_at_tick(bigint)`; configuration tables remain inaccessible.
+- No temporal configuration has been registered or activated. The date reader fails closed without an approved active configuration.
+- Runtime state remains `0:false:true:0`.
+
+Disposable PostgreSQL acceptance passed in GitHub Actions run #19:
+https://github.com/Joshuaogri/saltwater/actions/runs/50880292942
+
+The disposable calendar used only for acceptance is not production canon and was not imported.

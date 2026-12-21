@@ -109,3 +109,51 @@ The views are read-only runtime surfaces. They do not add career facts or mutate
 ## Upstream owner source recovery
 
 Twenty-five historical owner SQL sources pinned by the existing BP07 runtime dependency contract were recovered verbatim from commit `1f2598ead5ea9841ddb850ee626d7e6d49c3c131` into the relevant BP05/BP06/BP08/BP09/BP30/BP31/BP32/BP37/BP42 source-proposals folders. They are evidence only, not executable migrations. The exact inventory and owner-first implementation order are in `UPSTREAM-DEPENDENCY-RECOVERY.md`.
+
+
+## Release 4 — BP06 opening Constable baseline and BP37 temporal foundation
+
+### BP06 migration 0006 and opening rank assignments
+
+- The exact already-applied BP06 migration 0005 source was restored to its production checksum `6228464899b3d5b305b9b8ed0263ea4ec6bfcfddf1ca1ebfac4d7ea227ccdc74`; it was not rewritten.
+- BP06 migration 0006: `bp06_opening_constable_bootstrap_guard`.
+- Source bytes: 6,837 (0.00652 MiB).
+- SHA-256: `881cb9add6ca05d97d783530d4ac00014dca3b8909aea68e6ce96d5625a54015`.
+- The forward migration corrects the opening rank writer to require the unopened, player-absent tick-zero bootstrap.
+- Exact preflight database size: 130,621,440 bytes.
+- Database size after migration and rank baseline: 131,203,072 bytes.
+- Observed growth: 581,632 bytes (0.5546875 MiB), below the 2 MiB ceiling.
+- BP06 ledger: 6/6; BP07 ledger: 4/4.
+- 418 initial substantive Constable assignments: 398 sworn officers and 20 reserves.
+- 418 append-only rank-change events; 500 opening-career events remain intact.
+- 82 civilians receive no rank; all 524 authorised posts remain vacant.
+- Idempotent replay returns the existing assignment; non-Constable and civilian assignments were rejected in disposable PostgreSQL.
+- Runtime state remained `0:false:true:0`.
+
+### BP37 temporal registry and date reader
+
+- Migration 0001: `bp37_temporal_configuration`, 15,308 bytes.
+- SHA-256: `cb076a0ced2f3ddb4b37d8ba7d44c7cb4f18ff2f3d89b4e97898efe56b188ba3`.
+- Migration 0002: `bp37_world_date_at_tick_reader`, 7,336 bytes.
+- SHA-256: `c62664e6f1e84df8fc0335a2f87113b8b7b33d4ee468eb5508195b71140e3c0f`.
+- Exact preflight database size: 131,203,072 bytes.
+- Database size after migration: 131,424,256 bytes.
+- Observed growth: 221,184 bytes (0.2109375 MiB), below the 2 MiB ceiling.
+- BP37 ledger: 2/2; owner: `sw_runtime_owner`.
+- BP30 authority reader is available to BP37 runtime owner; the runtime owner can insert core events and read back only `event_id`, not the entire event table.
+- Game-command and read-only roles can execute the tick-to-date reader; neither can directly read temporal configuration tables.
+- No production temporal configuration, activation history or active configuration was inserted.
+- The reader therefore fails closed until a BP30-approved configuration is registered and activated. No production date or calendar was inferred.
+- Runtime state remained `0:false:true:0`.
+
+### Current production counts
+
+- BP05 ledger: 10/10.
+- BP06 ledger: 6/6.
+- BP07 ledger: 4/4.
+- BP30 ledger: 2/2.
+- BP37 ledger: 2/2.
+- Personnel: 500; active primary engagements: 500.
+- Career episodes: 500; career timeline events: 918.
+- Rank assignments: 418; post appointments: 0.
+- Database size: 131,424,256 bytes.
