@@ -136,3 +136,82 @@ jobs:
                   assert c.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==500
           print("BP07 disposable foundation/read-model PASS: 500 episodes, 500 immutable events, replay idempotent, 500 profile/timeline rows, no fabricated ranks/posts.")
           PY
+      - name: Verify guarded 418-member initial Constable rank writer
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          actor="domain:opening-establishment"
+          authority="BP06:OPENING-INITIAL-CONSTABLE-POLICY"
+          decision="user-directed:opening-constable-rank-policy-2026-12-08"
+          reason=("Initial substantive Constable rank for the opening sworn cohort under the "
+                  "user-directed opening policy; this is not a promotion or specialist qualification.")
+          source="BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1"
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  people=c.execute("""
+                    SELECT personnel_id,personnel_category
+                    FROM sw_police.personnel
+                    WHERE personnel_category IN ('sworn_officer','reserve')
+                    ORDER BY person_id
+                  """).fetchall()
+                  assert len(people)==418,len(people)
+                  assert sum(cat=='sworn_officer' for _,cat in people)==398
+                  assert sum(cat=='reserve' for _,cat in people)==20
+                  ids={}
+                  for pid,cat in people:
+                      key="BP06:OPENING-CONSTABLE:"+str(pid)
+                      ids[pid]=c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                      """,(pid,actor,authority,decision,reason,source,key)).fetchone()[0]
+                  replay=c.execute("""
+                    SELECT sw_police.assign_npc_initial_constable_rank(
+                      %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                  """,(people[0][0],actor,authority,decision,reason,source,
+                       "BP06:OPENING-CONSTABLE:"+str(people[0][0]))).fetchone()[0]
+                  assert replay==ids[people[0][0]],(replay,ids[people[0][0]])
+                  counts=c.execute("""
+                    SELECT p.personnel_category,count(*)
+                    FROM sw_police.career_rank_assignment ra
+                    JOIN sw_police.personnel p USING(personnel_id)
+                    GROUP BY p.personnel_category ORDER BY p.personnel_category
+                  """).fetchall()
+                  assert counts==[('reserve',20),('sworn_officer',398)],counts
+                  totals=c.execute("""
+                    SELECT (SELECT count(*) FROM sw_police.career_rank_assignment),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='rank_changed'),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                           (SELECT count(*) FROM sw_police.career_post_appointment)
+                  """).fetchone()
+                  assert totals==(418,418,500,0),totals
+                  try:
+                    with c.transaction():
+                      c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'SERGEANT',0,%s,%s,%s,%s,%s,%s)
+                      """,(people[0][0],actor,authority,decision,reason,source,
+                           "BP06:OPENING-CONSTABLE:NEGATIVE-RANK"))
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("initial-rank writer accepted a non-Constable rank")
+                  civilian=c.execute("SELECT personnel_id FROM sw_police.personnel WHERE personnel_category='civilian_employee' LIMIT 1").fetchone()[0]
+                  try:
+                    with c.transaction():
+                      c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                      """,(civilian,actor,authority,decision,reason,source,
+                           "BP06:OPENING-CONSTABLE:NEGATIVE-CIVILIAN"))
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("initial-rank writer assigned a civilian")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
+          print("BP06 rank-writer PASS: 398 sworn + 20 reserve Constable assignments; 82 civilians and all posts untouched; replay idempotent.")
+          PY
