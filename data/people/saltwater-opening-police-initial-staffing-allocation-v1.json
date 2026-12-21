@@ -5317,5 +5317,13 @@
   ],
   "production_import_authorized": false,
   "qualification_assignment_method": "SHA256_DETERMINISTIC_LOTTERY_V1",
-  "qualification_assignment_scope": "The 198 progression-pool sworn NPCs are sorted by SHA256('SW-OPENING-FOUNDATION-LOTTERY-V1|'||candidate_ref); first 48 Investigator, next 20 Safeguarding, next 10 Training, next 10 Custody. Remaining 110 stay in progression_pool. Existing 200 operational assignments are unchanged."
+  "qualification_assignment_scope": "The 198 progression-pool sworn NPCs are sorted by SHA256('SW-OPENING-FOUNDATION-LOTTERY-V1|'||candidate_ref); first 48 Investigator, next 20 Safeguarding, next 10 Training, next 10 Custody. Remaining 110 stay in progression_pool. Existing 200 operational assignments are unchanged.",
+  "academy_staffing_reconciled": false,
+  "staffing_allocation_status": "BLOCKED_PENDING_BP05_BP08_ACADEMY_POST_AND_CIVILIAN_CLASSIFICATION_RECONCILIATION",
+  "academy_candidate_count": 34,
+  "academy_candidate_ref_range": [
+    "SWPSEED-000419",
+    "SWPSEED-000452"
+  ],
+  "staffing_allocation_block_reason": "The 34 Academy employees are now mapped into the 82 civilian identities, but the existing staffing lottery still assigns those identities to six non-Academy classifications and assigns the 10 SWPS-POS-TRAINING posts to sworn officers. BP05 defines all 34 Academy incumbents as civilian. Do not materialise BP08 staffing appointments until the Academy post and civilian-classification mapping is reconciled."
 }

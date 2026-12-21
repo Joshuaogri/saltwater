@@ -1,0 +1,78 @@
+name: BP03 guarded 500-person police identity import
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp03_police_identity_import:
+        description: "Explicitly authorize adding the 500 opening police identities to BP03"
+        required: true
+        default: false
+        type: boolean
+      expected_database_bytes:
+        description: "Exact Neon database byte size from the latest read-only preflight"
+        required: true
+        default: "125943808"
+        type: string
+      max_growth_bytes:
+        description: "Hard maximum database growth for the 500 BP03 identities and BP01 name reservations"
+        required: true
+        default: "5242880"
+        type: string
+      approval_reference:
+        description: "Approval reference recorded in BP03 person/name events"
+        required: true
+        default: "BP03-OPENING-POLICE-IDENTITY-2026-12-21"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-production-police-identity-import
+  cancel-in-progress: false
+
+jobs:
+  preflight-and-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: \${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: \${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: \${{ inputs.max_growth_bytes }}
+      APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate canonical seed, BP01 name reservations and read-only production preflight
+        run: |
+          python -m py_compile scripts/preflight_bp03_opening_police_identities.py
+          python scripts/preflight_bp03_opening_police_identities.py \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --approval-reference "$APPROVAL_REFERENCE"
+      - name: Import 500 BP03 police identities and reserve their BP01 canonical names
+        if: \${{ inputs.confirm_bp03_police_identity_import }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "SET ROLE sw_people_owner" \
+            -c "SET saltwater.bp03_expected_database_bytes = '$EXPECTED_DATABASE_BYTES'" \
+            -c "SET saltwater.bp03_max_growth_bytes = '$MAX_GROWTH_BYTES'" \
+            -c "SET saltwater.bp03_approval_reference = '$APPROVAL_REFERENCE'" \
+            -f db/seed/bp03_opening_police_identity_materialisation.sql
+      - name: Verify committed BP03 and BP01 postflight
+        if: \${{ inputs.confirm_bp03_police_identity_import }}
+        run: |
+          python scripts/preflight_bp03_opening_police_identities.py \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --approval-reference "$APPROVAL_REFERENCE" \
+            --postflight
+      - name: Read-only result — no identity import requested
+        if: \${{ !inputs.confirm_bp03_police_identity_import }}
+        run: echo "Read-only preflight passed. No BP03 police identities or BP01 name reservations were written."

@@ -20,17 +20,29 @@ jobs:
           python-version: "3.12"
       - name: Generate opening 500-person police identity candidates
         run: python -m runtime.opening_police_person_seed
+      - name: Regenerate BP03 police identity materialisation SQL from the 500-person seed
+        run: python -m runtime.build_bp03_opening_police_identity_materialisation
+      - name: Generate the BP06 500-person personnel cohort manifest
+        run: python -m runtime.build_bp06_opening_personnel_cohort_manifest
       - name: Generate opening 9,000-person civilian resident identity candidates
         run: python -m runtime.opening_resident_person_seed
       - name: Run opening civilian resident seed regression tests
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_resident_person_seed.py" -v
       - name: Run opening police person seed regression tests
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed.py" -v
+      - name: Run opening Academy personnel crosswalk regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_academy_personnel_seed.py" -v
+      - name: Run BP03 police materialisation regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp03_opening_police_identity_materialisation.py" -v
+      - name: Run BP08 staffing allocation safety regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_staffing_allocation.py" -v
+      - name: Run BP06 personnel cohort manifest regression tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp06_opening_personnel_cohort_manifest.py" -v
       - name: Persist compressed and readable seed on main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-civilian-resident-seed-v1.json data/people/saltwater-opening-civilian-resident-seed-v1.json.gz
+          git add data/people/saltwater-opening-police-person-seed-v1.json data/people/saltwater-opening-police-person-seed-v1.json.gz data/people/saltwater-opening-academy-personnel-seed-v1.json data/people/saltwater-opening-police-person-category-allocation-v1.json data/people/saltwater-opening-police-initial-staffing-allocation-v1.json data/people/saltwater-opening-bp06-personnel-cohort-v1.json db/seed/bp03_opening_police_identity_materialisation.sql data/people/saltwater-opening-civilian-resident-seed-v1.json data/people/saltwater-opening-civilian-resident-seed-v1.json.gz
           if git diff --cached --quiet; then
             echo "Opening police person seed is unchanged."
             exit 0

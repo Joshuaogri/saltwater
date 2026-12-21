@@ -40,6 +40,7 @@ class OpeningPolicePersonSeedTests(unittest.TestCase):
         payload = build_opening_police_person_seed()
         self.assertEqual(payload["category_allocation_status"],
                          "NOT_ASSIGNED_PENDING_BP05_BP06_STAFFING_ALLOCATION")
+        self.assertEqual(payload["academy_crosswalk_status"], "34_OF_82_CIVILIAN_IDENTITIES_MAPPED")
         for row in payload["records"]:
             self.assertIsNone(row["person_id"])
             self.assertIsNone(row["personnel_category"])

@@ -53,6 +53,17 @@ INSERT INTO sw_police.personnel_file_reference(
 DO $$
 DECLARE blocked boolean;
 BEGIN
+  -- BP06 may lock the runtime singleton but must not mutate simulation state.
+  SET LOCAL ROLE sw_police_personnel_owner;
+  PERFORM singleton FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
+  blocked := false;
+  BEGIN
+    UPDATE sw_runtime.state SET world_tick=1 WHERE singleton=1;
+  EXCEPTION WHEN insufficient_privilege THEN blocked := true;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'BP06 personnel owner must not update runtime world_tick'; END IF;
+  RESET ROLE;
+
   blocked := false;
   BEGIN
     INSERT INTO sw_police.personnel_service_engagement(
@@ -66,6 +77,19 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN blocked := true;
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'one-active-primary appointment guard failed'; END IF;
+
+  blocked := false;
+  BEGIN
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,personnel_category,service_classification,
+      created_tick,source_ref,created_by_ref
+    ) VALUES (
+      '00000000-0000-4000-8000-000000000004',1003,'civilian_employee','sworn',0,
+      'test:invalid-civilian-sworn','test:fixture'
+    );
+  EXCEPTION WHEN check_violation THEN blocked := true;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'civilian personnel must not receive sworn service classification'; END IF;
 
   blocked := false;
   BEGIN
@@ -120,6 +144,10 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'self-supervision guard failed'; END IF;
 
+  IF (SELECT service_number FROM sw_police.personnel
+      WHERE personnel_id='00000000-0000-4000-8000-000000000001') <> 'SW-TEST-0001' THEN
+    RAISE EXCEPTION 'service number history must update the personnel current-number projection';
+  END IF;
   IF (SELECT count(*) FROM sw_police.personnel) <> 2
      OR (SELECT count(*) FROM sw_police.personnel_service_engagement) <> 2
      OR (SELECT count(*) FROM sw_police.personnel_service_event) <> 1
@@ -128,7 +156,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.personnel_file_reference) <> 1 THEN
     RAISE EXCEPTION 'BP06 fixture row-count reconciliation failed';
   END IF;
-  IF (SELECT count(*) FROM sw_people.person) <> 2 THEN
+  IF (SELECT count(*) FROM sw_people.person) <> 3 THEN
     RAISE EXCEPTION 'BP06 changed BP03 canonical people';
   END IF;
 END $$;
