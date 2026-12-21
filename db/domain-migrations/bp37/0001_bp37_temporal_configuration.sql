@@ -228,7 +228,7 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'temporal configuration activation requires an approved BP30 decision';
   END IF;
-  SELECT event_type INTO event_type FROM sw_core.event_type
+  SELECT event_type_id INTO event_type FROM sw_core.event_type
     WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED';
   IF event_type IS NULL THEN RAISE EXCEPTION 'temporal activation event type is missing'; END IF;
   INSERT INTO sw_core.simulation_event(
