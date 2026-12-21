@@ -110,10 +110,12 @@ $bp37_anniversary$;
 
 REVOKE ALL ON FUNCTION sw_runtime.anniversary_tick(bigint,integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_runtime.anniversary_tick(bigint,integer) TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_runtime.world_date_at_tick(bigint) TO sw_police_owner;
 
 DO $verify$
 BEGIN
   IF NOT has_function_privilege('sw_police_owner','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')
+     OR NOT has_function_privilege('sw_police_owner','sw_runtime.world_date_at_tick(bigint)','EXECUTE')
      OR has_function_privilege('sw_game_command','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE') THEN
     RAISE EXCEPTION 'BP37 anniversary reader must be BP05-owner-only';
   END IF;
