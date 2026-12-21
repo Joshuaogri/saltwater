@@ -96,6 +96,17 @@ def main() -> None:
             else:
                 raise AssertionError("read-only role can execute confidential permission reader")
             c.execute("RESET ROLE")
+            c.execute("SET ROLE sw_police_owner")
+            assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0]==1
+            assert c.execute("SELECT sw_auth.active_session_person(%s)",(expired_session,)).fetchone()[0] is None
+            try:
+                with c.transaction():
+                    c.execute("SELECT active_person_id FROM sw_auth.session WHERE session_id=%s",(session,)).fetchone()
+            except psycopg.Error:
+                pass
+            else:
+                raise AssertionError("BP05 owner can directly read BP42 session table")
+            c.execute("RESET ROLE")
             c.execute("SET ROLE sw_auth_owner")
             try:
                 with c.transaction():
@@ -106,6 +117,11 @@ def main() -> None:
             else:
                 raise AssertionError("session identity/credential digest accepted mutation")
             c.execute("UPDATE sw_auth.session SET status='revoked',revoked_at=%s WHERE session_id=%s",(now,session))
+            c.execute("RESET ROLE")
+            c.execute("SET ROLE sw_police_owner")
+            assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0] is None
+            c.execute("RESET ROLE")
+            c.execute("SET ROLE sw_auth_owner")
             revoked=c.execute("""
               SELECT count(*) FROM sw_auth.matching_permission_grants(
                 %s,'career_panel.read','career:42:panel','promotion_panel_review',%s)
