@@ -130,5 +130,8 @@ END
 $function$;
 REVOKE ALL ON FUNCTION sw_police.materialise_opening_careers(text,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_police.materialise_opening_careers(text,text,text) TO sw_police_career_owner, sw_game_command;
+GRANT SELECT ON sw_police.career_episode,sw_police.career_event,
+  sw_police.career_rank_assignment,sw_police.career_post_appointment
+  TO sw_game_readonly,sw_game_command;
 
 COMMIT;
