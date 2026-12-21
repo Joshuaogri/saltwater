@@ -29,6 +29,6 @@ FROM generate_series(1,500) n;
 INSERT INTO sw_police.personnel_service_engagement(
  appointment_id,personnel_id,is_primary,service_state,effective_from_tick,effective_to_tick
 )
-SELECT md5('fixture-appointment-'||n)::uuid,personnel_id,true,'active',0,NULL
+SELECT md5('fixture-appointment-'||person_id)::uuid,personnel_id,true,'active',0,NULL
 FROM sw_police.personnel;
 RESET ROLE;
