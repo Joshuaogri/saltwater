@@ -15,7 +15,7 @@ on:
       - "tests/database/bp06_opening_personnel_cohort_integrity.sql"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
-    branches: [main, "bp06/service-number-production-adaptation", "bp06/final-reconciliation-2026-12-21", "bp06/personnel-qualification-reference-2026-12-21"]
+    branches: [main, "bp06/service-number-production-adaptation", "bp06/final-reconciliation-2026-12-21", "bp06/personnel-qualification-reference-2026-12-21", "bp07/production-career-integration-2026-12-21"]
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
