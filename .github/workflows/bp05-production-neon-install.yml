@@ -41,8 +41,14 @@ jobs:
               db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
               if db!="neondb":
                   raise SystemExit(f"Refusing non-production database {db!r}")
+              # Reconcile every production owner ledger, not only the BP05/BP07
+              # dependency subset. The global ledger is owned by sw_core.
               expected={
-                "global":("sw_ops.schema_migration",11),
+                "global":("sw_core.schema_migration",11),
+                "BP01":("sw_names.bp01_schema_migration",1),
+                "BP02":("sw_geo.bp02_schema_migration",3),
+                "BP03":("sw_people.bp03_schema_migration",1),
+                "BP04":("sw_property.bp04_schema_migration",37),
                 "BP05":("sw_police.bp05_schema_migration",10),
                 "BP06":("sw_police.bp06_schema_migration",8),
                 "BP07":("sw_police.bp07_schema_migration",4),
