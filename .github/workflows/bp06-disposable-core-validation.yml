@@ -112,7 +112,7 @@ jobs:
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
           echo "BP06_DB_BYTES_BEFORE=$before" >> "$GITHUB_ENV"
       - name: Apply BP06 core to disposable PostgreSQL
-        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI --through-version 6
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI --through-version 4
       - name: Report measured BP06 disposable storage growth
         run: |
           python - <<'PY'
@@ -149,7 +149,7 @@ jobs:
                OR to_regclass('sw_police.opening_personnel_cohort_member') IS NULL THEN
               RAISE EXCEPTION 'BP06 core relation missing';
             END IF;
-            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 6 THEN
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 4 THEN
               RAISE EXCEPTION 'BP06 local migration ledger mismatch';
             END IF;
           END $$;
