@@ -1,0 +1,58 @@
+-- BP05 Chief-term authority contract. This is a source-level acceptance contract
+-- until the BP06/BP07 full-stack disposable fixture is connected to BP05's runner.
+BEGIN;
+DO $test$
+DECLARE
+  v_function oid;
+  v_definition text;
+  v_count integer;
+BEGIN
+  IF to_regclass('sw_police.chief_term') IS NULL
+     OR to_regclass('sw_police.chief_term_event') IS NULL
+     OR to_regclass('sw_police.chief_term_at_tick') IS NULL THEN
+    RAISE EXCEPTION 'Chief term authoritative records are missing';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM pg_trigger
+  WHERE tgrelid='sw_police.chief_term'::regclass AND NOT tgisinternal
+    AND tgname IN ('chief_term_insert_guard','chief_term_immutable');
+  IF v_count<>2 THEN RAISE EXCEPTION 'Chief term validation and immutability triggers missing'; END IF;
+
+  SELECT count(*) INTO v_count FROM pg_trigger
+  WHERE tgrelid='sw_police.chief_term_event'::regclass AND NOT tgisinternal
+    AND tgname IN ('chief_term_event_guard','chief_term_event_immutable');
+  IF v_count<>2 THEN RAISE EXCEPTION 'Lifecycle sequencing and append-only triggers missing'; END IF;
+
+  v_function:=to_regprocedure(
+    'sw_police.respond_to_player_chief_renewal(uuid,uuid,text,text,text,text)'
+  );
+  IF v_function IS NULL THEN RAISE EXCEPTION 'Session-bound player renewal writer missing'; END IF;
+  SELECT pg_get_functiondef(v_function) INTO v_definition;
+  IF v_definition NOT ILIKE '%sw_auth.session%'
+     OR v_definition NOT ILIKE '%active_person_id%'
+     OR v_definition NOT ILIKE '%sw_auth.matching_permission_grants%'
+     OR v_definition NOT ILIKE '%police.chief.renewal.respond%'
+     OR v_definition ILIKE '%sw_player.identity_binding%' THEN
+    RAISE EXCEPTION 'Player renewal must bind to the authenticated active character and scoped BP42 permission';
+  END IF;
+
+  v_function:=to_regprocedure(
+    'sw_police.record_chief_term_system_event(uuid,text,text,text,text,text)'
+  );
+  IF v_function IS NULL THEN RAISE EXCEPTION 'Trusted lifecycle system writer missing'; END IF;
+  SELECT pg_get_functiondef(v_function) INTO v_definition;
+  IF v_definition NOT ILIKE '%FOR UPDATE%'
+     OR v_definition NOT ILIKE '%SW-BP05:CHIEF-TERM:%'
+     OR v_definition NOT ILIKE '%CHIEF_TERM_LIFECYCLE_RECORDED%'
+     OR v_definition NOT ILIKE '%SWPS:BP05:CHIEF-TERM-SCHEDULER%' THEN
+    RAISE EXCEPTION 'System writer must lock runtime, emit canonical events and enforce source provenance';
+  END IF;
+
+  IF has_table_privilege('sw_game_command','sw_police.chief_term','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.chief_term_event','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_police.chief_term','INSERT') THEN
+    RAISE EXCEPTION 'Game roles must not bypass controlled term writers';
+  END IF;
+END
+$test$;
+ROLLBACK;
