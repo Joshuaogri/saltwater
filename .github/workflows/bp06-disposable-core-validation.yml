@@ -198,14 +198,14 @@ jobs:
       - name: Verify BP06 qualification-reference schema and writer
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
+          DO $$
           BEGIN
             IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 9
                OR to_regclass('sw_police.personnel_qualification_reference') IS NULL
                OR to_regprocedure('sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)') IS NULL THEN
               RAISE EXCEPTION 'BP06 qualification-reference migration is incomplete';
             END IF;
-          END $;
+          END $$;
           SQL
       - name: Validate BP06 qualification-reference writer and immutable history
         run: python tests/database/test_bp06_qualification_acceptance.py
