@@ -118,8 +118,8 @@ def read_only_preflight(conn: psycopg.Connection, payload: dict[str, Any], expec
         SELECT state,player_present,bootstrap_open,world_tick
         FROM sw_runtime.state WHERE singleton=1
     """).fetchone()
-    if runtime != (1, False, True, 0):
-        raise RuntimeError(f"opening cohort requires untouched tick-zero bootstrap: {runtime}")
+    if runtime is None or runtime[0] not in (0, 1) or runtime[1:] != (False, True, 0):
+        raise RuntimeError(f"opening cohort requires stopped, no-player, bootstrap-open tick-zero state (state 0 or 1): {runtime}")
 
     role = conn.execute("""
         SELECT pg_has_role(current_user,'sw_police_personnel_owner','MEMBER'),
