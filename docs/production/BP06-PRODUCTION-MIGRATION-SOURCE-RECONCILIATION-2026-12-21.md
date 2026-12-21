@@ -97,6 +97,6 @@ The source branch `bp06-production-upload-package-2026-12-21` contains the exact
 
 These exact files, the matching README, and the BP06 runner have been restored to `bp06/reconcile-production-migration-source`. The cohort manifest builder, provisioning script, academy crosswalk data, relevant SQL/Python acceptance fixtures and guarded BP06 workflows were also restored from that package branch.
 
-The restored disposable workflow was corrected to expect three contiguous BP06 ledger rows. The package branch's latest prior CI attempt failed at the empty-schema assertion because it still expected two ledger rows after migration 0003; the three migrations themselves applied successfully in that run. The corrected workflow now expects three and proceeds to the 500-member manifest and cohort integration tests.
+The restored disposable workflow initially expected three contiguous BP06 ledger rows. The service-number replacement capability was then added as migration 0004. The cohort provisioner is intentionally compatible with either the production three-migration baseline or the four-migration validation baseline: cohort creation depends only on 0001–0003, while 0004 is an independent runtime capability. The disposable validation applies all four and exercises the replacement function before running the 500-member manifest and cohort integration tests.
 
 No Neon operation was performed during source recovery. No Vercel or Render operation was performed. This branch is a recovery/PR candidate; `main` has not been changed or merged.

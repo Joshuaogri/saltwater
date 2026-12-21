@@ -32,7 +32,10 @@ that `personnel_service_event` has an `event_id` (neither exists in the installe
 production contract). The writer is executable by `sw_game_command` only.
 
 The migration is forward-only; it does not rewrite the three checksummed
-production migrations already recorded in Neon.
+production migrations already recorded in Neon. The opening-cohort provisioner
+continues to accept either the installed three-migration baseline or the
+four-migration baseline because cohort creation depends only on migrations
+0001–0003; migration 0004 is an independent service-number capability.
 
 ## Deliberately deferred
 
