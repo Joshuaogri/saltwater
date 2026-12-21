@@ -6,8 +6,16 @@ on:
       - "bp07/production-career-integration-2026-12-21"
   pull_request:
     paths:
+      - "db/domain-migrations/bp05/**"
+      - "db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql"
       - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp37/**"
       - "db/domain-migrations/bp42/**"
+      - "db/migrations/0012_bp35_bp05_chief_term_event_interface.sql"
+      - "scripts/migrate_bp05.py"
+      - "runtime/bp05_chief_term.py"
+      - "tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql"
+      - "tests/pkg001/test_bp05_chief_term.py"
       - "db/domain-migrations/bp30/**"
       - "db/domain-migrations/bp07-operations/**"
       - "scripts/migrate_bp30.py"
@@ -286,6 +294,7 @@ jobs:
       - name: Install BP35 canonical Chief-term event interface in disposable database
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
           CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
           SQL
@@ -312,4 +321,4 @@ jobs:
       - name: Verify BP05 five-calendar-year rule, one-renewal limit and schema-source regressions
         run: |
           python -m py_compile runtime/temporal.py runtime/bp05_chief_term.py
-          python -m unittest tests.pkg001.test_bp05_chief_term
+          python -m unittest discover -s tests/pkg001 -p 'test_bp05_chief_term.py'
