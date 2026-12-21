@@ -9,6 +9,7 @@ DECLARE
   v_tick bigint;
   v_result text;
   v_rejected boolean:=false;
+  v_error text;
   v_function text:='sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)';
 BEGIN
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
@@ -72,7 +73,9 @@ BEGIN
       'simulation:personnel-admin','BP06:TEST:AUTHORITY',
       'Conflicting replay','BP06:TEST:SN-CHANGE-CONFLICT','bp06-sn-replace-0001'
     );
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'service-number idempotency key replayed with a different or incomplete payload' THEN RAISE; END IF;
     v_rejected:=true;
   END;
   IF NOT v_rejected THEN
@@ -87,7 +90,9 @@ BEGIN
       'simulation:personnel-admin','BP06:TEST:AUTHORITY',
       'Attempt to reuse reserved number','BP06:TEST:SN-CHANGE-REUSE','bp06-sn-replace-0002'
     );
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'service number is already current or reserved in immutable history' THEN RAISE; END IF;
     v_rejected:=true;
   END;
   IF NOT v_rejected THEN
