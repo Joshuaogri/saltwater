@@ -6,7 +6,7 @@ Date: 21 December 2026
 
 The BP05 Chief-term source proposal is split into:
 
-- `0055_bp05_chief_term_ledger.sql`: immutable appointment-linked term records, append-only lifecycle events, interval and renewal-chain guards, and a current-world-tick projection.
+- `0055_bp05_chief_term_ledger.sql`: immutable appointment-linked term records, append-only lifecycle events, interval and renewal-chain guards, and a current-world-tick projection. The canon is a five-year initial term plus **one five-year renewal maximum**; each incumbent may have at most two terms, and the second term requires an accepted renewal of the first.
 - `0056_bp05_chief_term_lifecycle_writer.sql`: trusted system lifecycle writer and session-bound player renewal response.
 - `tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql`: schema, privilege, and authenticated-character contract.
 
@@ -34,3 +34,11 @@ The appointment FK uses the production BP07 primary key `career_post_appointment
 These files remain under `source-proposals/`; the BP05 migration runner does not execute them. No Neon production writes, migration dispatches, player/session records, appointments, or Chief-term records were created. No Vercel or Render operation was performed.
 
 The change is not complete or production-ready until the four blockers above are resolved and the executable migration stream passes disposable end-to-end validation.
+
+## Canon update and corrective review — 21 December 2026
+
+The Chief-term canon was changed from unlimited renewals to **one renewal only**. Maximum ordinary tenure is therefore two consecutive five-year terms (10 years). A second renewal is prohibited. The 35-year police-service compulsory-retirement rule remains an overriding limit and can terminate a Chief term before its scheduled end.
+
+The proposal was corrected to number terms per incumbent rather than globally per Chief post, so a new Chief can begin a fresh first term. A second term must be the same incumbent's immediate continuation, must reference the first term, and must have a recorded `renewal_accepted` event. The insert guard rejects any third term for that incumbent and renewal offers on a second term. Compulsory retirement is permitted to terminate a term before its scheduled boundary.
+
+A source review also repaired a duplicate PL/pgSQL variable declaration, removed a duplicated idempotency lookup, and aligned the acceptance contract with the actual `record_chief_term_event(...)` function name. These are source-level corrections only; no production database install or executable migration validation has occurred.
