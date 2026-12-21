@@ -47,3 +47,8 @@ A source review also repaired a duplicate PL/pgSQL variable declaration, removed
 ## BP42 permission-reader dependency proposal — 21 December 2026
 
 A BP42-owned source proposal now exists at `db/domain-migrations/bp42/source-proposals/chief-term-permission-reader-grant.sql`. It grants `sw_police_owner` only `USAGE` on `sw_auth` and `EXECUTE` on the exact `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)` reader. It explicitly verifies that the police owner receives no direct `SELECT` on `sw_auth.permission_grant`. The BP05 acceptance contract now checks this least-privilege integration. This is still proposal-only: BP42 must review and promote the grant through its own migration/release path before the BP05 player renewal writer can pass full-stack acceptance. Production Neon currently lacks both privileges for `sw_police_owner`.
+
+
+## Corrected BP37 calendar status — 21 December 2026
+
+The earlier statement that the Saltwater calendar had not been selected was incorrect. BP37-04 is approved by the user (2026-12-04) and defines the Gregorian/UTC calendar above. The remaining blocker is deployment/activation of that approved configuration in production Neon, not a missing calendar decision. The runtime temporal module exposes `TemporalConfiguration.anniversary_tick(start_tick, years)`, which must be used for five-year term boundaries so leap days are handled correctly. The Chief-term SQL currently validates that the BP07 appointment interval matches the term interval; full-stack acceptance must additionally prove that interval end was calculated as the five-calendar-year anniversary under the active BP37 configuration.
