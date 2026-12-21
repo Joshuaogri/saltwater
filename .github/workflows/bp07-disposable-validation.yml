@@ -1,6 +1,9 @@
 name: BP07 disposable career foundation validation
 
 on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
   pull_request:
     paths:
       - "db/domain-migrations/bp07/**"
