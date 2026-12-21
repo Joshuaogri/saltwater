@@ -74,9 +74,9 @@ jobs:
                       to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(4,4,6,6,2,2,2,2,500,500,500,500,918,418,418,0,500,
+                  expected=(4,4,7,7,2,2,2,2,500,500,500,500,918,418,418,0,500,
                             True,True,True,False,
-                            False,False,False,True,True,0,0,0,False,
+                            True,False,False,True,True,0,0,0,False,
                             False,True,True,True,True,0,0,0,False,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)

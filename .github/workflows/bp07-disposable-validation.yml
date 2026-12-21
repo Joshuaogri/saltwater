@@ -9,6 +9,7 @@ on:
       - "db/domain-migrations/bp07/**"
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
       - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
+      - "db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql"
       - "scripts/migrate_bp07.py"
       - "tests/database/bp07_fixture.sql"
       - ".github/workflows/bp07-disposable-validation.yml"
@@ -61,6 +62,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
       - name: Apply BP07 migration to disposable PostgreSQL
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
+      - name: Install BP06 current-service projection
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
       - name: Install BP06-owned initial rank writer against BP07 career contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
       - name: Install BP06 opening-bootstrap rank guard correction
@@ -94,6 +97,19 @@ jobs:
                   timeline=c.execute("SELECT count(*) FROM sw_police.v_career_timeline").fetchone()[0]
                   assert profile==(500,0,0),profile
                   assert timeline==500,timeline
+                  service=c.execute("""
+                    SELECT count(*),count(DISTINCT personnel_id),
+                           count(*) FILTER (WHERE service_state='active'),
+                           count(*) FILTER (WHERE current_tick=0)
+                    FROM sw_police.personnel_service_current
+                  """).fetchone()
+                  assert service==(500,500,500,500),service
+                  service_acl=c.execute("""
+                    SELECT has_table_privilege('sw_police_career_owner','sw_police.personnel_service_current','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.personnel_service_current','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.personnel_service_current','INSERT')
+                  """).fetchone()
+                  assert service_acl==(True,True,False),service_acl
                   episode_runtime=c.execute("""
                     SELECT count(*),count(career_id),
                            count(*) FILTER (WHERE career_stage='established' AND career_status='active'),

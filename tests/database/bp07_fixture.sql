@@ -3,7 +3,8 @@ CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROL
 CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner TO postgres;
+CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner,sw_people_owner TO postgres;
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
@@ -43,6 +44,27 @@ INSERT INTO sw_police.personnel_service_engagement(
 )
 SELECT md5('fixture-appointment-'||person_id)::uuid,personnel_id,'opening',personnel_category,true,'active',0,NULL
 FROM sw_police.personnel;
+RESET ROLE;
+
+CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
+SET ROLE sw_people_owner;
+CREATE TABLE sw_people.population_state(
+ person_id integer PRIMARY KEY,
+ life_status smallint NOT NULL,
+ scope_status smallint NOT NULL,
+ effective_tick bigint NOT NULL,
+ last_event_id bigint,
+ usual_resident boolean NOT NULL,
+ physically_present boolean NOT NULL,
+ active_police_service boolean NOT NULL
+);
+INSERT INTO sw_people.population_state(
+ person_id,life_status,scope_status,effective_tick,last_event_id,
+ usual_resident,physically_present,active_police_service
+)
+SELECT n,1,1,0,NULL,true,true,true FROM generate_series(1,500) n;
+GRANT USAGE ON SCHEMA sw_people TO sw_police_personnel_owner;
+GRANT SELECT ON sw_people.population_state TO sw_police_personnel_owner;
 RESET ROLE;
 
 CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
