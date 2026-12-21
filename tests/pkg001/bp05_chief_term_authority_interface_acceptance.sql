@@ -89,6 +89,7 @@ BEGIN
      OR NOT has_table_privilege('sw_police_owner','sw_core.event_type','SELECT')
      OR NOT has_table_privilege('sw_police_owner','sw_core.simulation_event','INSERT')
      OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','SELECT')
+     OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','idempotency_key','SELECT')
      OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','REFERENCES')
      OR NOT has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')
      OR NOT EXISTS (
