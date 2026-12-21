@@ -37,6 +37,8 @@ jobs:
                       (SELECT max(version) FROM sw_police.bp06_schema_migration),
                       (SELECT count(*) FROM sw_governance.bp30_schema_migration),
                       (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                      (SELECT count(*) FROM sw_runtime.bp37_schema_migration),
+                      (SELECT max(version) FROM sw_runtime.bp37_schema_migration),
                       (SELECT count(*) FROM sw_police.personnel),
                       (SELECT count(*) FROM sw_police.career_episode),
                       (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
@@ -60,23 +62,36 @@ jobs:
                       (SELECT count(*) FROM sw_governance.authority_grant_event),
                       sw_governance.decision_authorises('none','none','none','none','none',0),
                       to_regclass('sw_training.qualification_definition') IS NOT NULL,
+                      to_regclass('sw_runtime.temporal_configuration') IS NOT NULL,
+                      to_regclass('sw_runtime.temporal_configuration_activation') IS NOT NULL,
                       to_regclass('sw_runtime.active_temporal_configuration') IS NOT NULL,
-                      (SELECT count(*) FROM sw_runtime.bp37_schema_migration),
-                      (SELECT max(version) FROM sw_runtime.bp37_schema_migration),
                       to_regprocedure('sw_runtime.world_date_at_tick(bigint)') IS NOT NULL,
                       (SELECT count(*) FROM sw_runtime.temporal_configuration),
+                      (SELECT count(*) FROM sw_runtime.temporal_configuration_activation),
                       (SELECT count(*) FROM sw_runtime.active_temporal_configuration),
                       to_regclass('sw_auth.session') IS NOT NULL,
                       to_regclass('sw_police.chief_term') IS NOT NULL,
                       to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(4,4,6,6,2,2,500,500,500,500,918,418,418,0,500,
+                  expected=(4,4,6,6,2,2,2,2,500,500,500,500,918,418,418,0,500,
                             True,True,True,False,
                             False,False,False,True,True,0,0,0,False,
-                            False,True,2,2,True,0,0,
-                            False,False,False,False,False,
+                            False,True,True,True,True,0,0,0,False,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)
-          print(f"BP07 production read-only verification PASS (database_bytes={database_bytes}): career foundation 500/500; BP06 initial Constable baseline 418/418; no posts; BP30 authority reader empty; BP37 date reader installed but no active calendar; BP06/BP08/BP31/BP32/BP42/BP05 operational interfaces remain gated; runtime stopped at tick zero.")
+                  conn.execute("SET ROLE sw_runtime_owner")
+                  conn.execute("""
+                    DO $test$
+                    BEGIN
+                      BEGIN
+                        PERFORM sw_runtime.world_date_at_tick(0);
+                        RAISE EXCEPTION 'world date reader returned without an active temporal configuration';
+                      EXCEPTION WHEN no_data_found THEN NULL;
+                      END;
+                    END
+                    $test$
+                  """)
+                  conn.execute("RESET ROLE")
+          print(f"BP07 production verification PASS (database_bytes={database_bytes}): 500 career episodes, 418 initial ranks and 918 timeline rows; BP30/BP37 authority and calendar foundations installed but empty; remaining BP06/BP08/BP31/BP32/BP42/BP05 interfaces remain explicit blockers.")
           PY

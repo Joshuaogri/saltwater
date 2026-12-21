@@ -57,5 +57,5 @@ jobs:
                             True,False,True,False,True,False,False,False,False,
                             0,0,0,False,6,4,'0:false:true:0')
                   assert row==expected,(row,expected)
-          print(f"BP30 production read-only verification PASS (database_bytes={database_bytes}): reader command-only; no grants or decisions seeded; unknown authority fails closed.")
+          print(f"BP30 production read-only verification PASS (database_bytes={database_bytes}): reader available to game-command and BP37 runtime only; no grants or decisions seeded; unknown authority fails closed.")
           PY

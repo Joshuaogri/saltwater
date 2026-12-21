@@ -21,7 +21,7 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify BP06 migration ledger read-only
         run: python scripts/migrate_bp06.py --expected-database neondb
-      - name: Verify BP06/BP07 production integration read-only
+      - name: Verify BP06/BP07/BP30/BP37 production integration read-only
         run: |
           python - <<'PY'
           import os, psycopg
@@ -35,6 +35,10 @@ jobs:
                       (SELECT max(version) FROM sw_police.bp06_schema_migration),
                       (SELECT count(*) FROM sw_police.bp07_schema_migration),
                       (SELECT max(version) FROM sw_police.bp07_schema_migration),
+                      (SELECT count(*) FROM sw_governance.bp30_schema_migration),
+                      (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                      (SELECT count(*) FROM sw_runtime.bp37_schema_migration),
+                      (SELECT max(version) FROM sw_runtime.bp37_schema_migration),
                       (SELECT count(*) FROM sw_police.personnel),
                       (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='sworn_officer'),
                       (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='reserve'),
@@ -45,14 +49,38 @@ jobs:
                       (SELECT count(*) FROM sw_police.career_rank_assignment),
                       (SELECT count(*) FROM sw_police.career_event WHERE event_kind='rank_changed'),
                       (SELECT count(*) FROM sw_police.career_post_appointment),
+                      (SELECT count(*) FROM sw_police.career_rank_assignment
+                       WHERE rank_code='CONSTABLE' AND assignment_type='substantive'
+                         AND effective_from_tick=0 AND effective_to_tick IS NULL
+                         AND authority_ref='BP06:OPENING-INITIAL-CONSTABLE-POLICY'
+                         AND decision_ref='user-directed:opening-constable-rank-policy-2026-12-08'
+                         AND idempotency_key LIKE 'BP06:OPENING-CONSTABLE:%'),
+                      (SELECT count(*) FROM sw_police.career_rank_assignment ra
+                       JOIN sw_police.personnel p USING(personnel_id)
+                       WHERE p.personnel_category='sworn_officer'),
+                      (SELECT count(*) FROM sw_police.career_rank_assignment ra
+                       JOIN sw_police.personnel p USING(personnel_id)
+                       WHERE p.personnel_category='reserve'),
+                      (SELECT count(*) FROM sw_police.career_rank_assignment ra
+                       JOIN sw_police.personnel p USING(personnel_id)
+                       WHERE p.personnel_category='civilian_employee'),
+                      (SELECT count(*) FROM sw_police.v_career_profile),
+                      (SELECT count(*) FROM sw_police.v_career_timeline),
                       (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)')),
                       has_function_privilege('sw_game_command','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
                       has_function_privilege('sw_game_readonly','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
                       has_function_privilege('public','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
+                      (SELECT count(*) FROM sw_runtime.temporal_configuration),
+                      (SELECT count(*) FROM sw_runtime.temporal_configuration_activation),
+                      (SELECT count(*) FROM sw_runtime.active_temporal_configuration),
+                      to_regprocedure('sw_runtime.world_date_at_tick(bigint)') IS NOT NULL,
+                      (SELECT count(*) FROM sw_governance.authority_grant),
+                      (SELECT count(*) FROM sw_governance.governance_decision),
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(5,5,4,4,500,398,20,82,500,500,500,0,0,0,
-                            'sw_police_personnel_owner',True,False,False,'0:false:true:0')
+                  expected=(6,6,4,4,2,2,2,2,500,398,20,82,500,500,500,418,418,0,
+                            418,398,20,0,500,918,'sw_police_personnel_owner',
+                            True,False,False,0,0,0,True,0,0,'0:false:true:0')
                   assert row==expected,(row,expected)
-          print(f"BP06 production read-only verification PASS (database_bytes={database_bytes}): ledgers 5/5 and 4/4; personnel 398/20/82; 500 careers; rank writer command-only; no ranks or posts written; runtime still stopped at tick zero.")
+          print(f"BP06 production verification PASS (database_bytes={database_bytes}): 500 career episodes; 418 policy-compliant Constable ranks (398 sworn + 20 reserve); 82 civilians remain unranked; 918 timeline events; no posts or temporal/authority data fabricated; runtime stopped at tick zero.")
           PY
