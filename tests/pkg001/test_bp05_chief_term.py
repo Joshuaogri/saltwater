@@ -47,6 +47,8 @@ class ChiefTermCalendarTests(unittest.TestCase):
         self.assertIn("v_appointment_personnel_id <> NEW.personnel_id", sql)
         self.assertIn("v_episode_personnel_id <> NEW.personnel_id", sql)
         self.assertIn("v_appointment_personnel_id <> v_episode_personnel_id", sql)
+        self.assertIn("sw_runtime.anniversary_tick(NEW.starts_at_tick,5)", sql)
+        self.assertIn("NEW.ends_at_tick_exclusive<>v_expected_end_tick", sql)
         self.assertNotIn("v_appointment.personnel_id", sql)
 
     def test_player_renewal_response_is_idempotent_and_rejects_null_decision(self):
