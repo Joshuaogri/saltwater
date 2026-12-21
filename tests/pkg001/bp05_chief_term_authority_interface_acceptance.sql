@@ -1,5 +1,4 @@
--- BP05 Chief-term authority contract. This is a source-level acceptance contract
--- until the BP06/BP07 full-stack disposable fixture is connected to BP05's runner.
+-- BP05 Chief-term full-stack disposable acceptance contract.
 BEGIN;
 DO $test$
 DECLARE
@@ -20,6 +19,8 @@ BEGIN
 
   SELECT pg_get_functiondef('sw_police.guard_chief_term_insert()'::regprocedure) INTO v_definition;
   IF v_definition NOT ILIKE '%two-term maximum%'
+     OR v_definition NOT ILIKE '%sw_runtime.anniversary_tick%'
+     OR v_definition NOT ILIKE '%exactly five configured calendar years%'
      OR v_definition NOT ILIKE '%renewal_accepted%'
      OR v_definition NOT ILIKE '%v_prior.term_number<>1%' THEN
     RAISE EXCEPTION 'Chief term guard must enforce one renewal maximum and require accepted renewal';
@@ -80,6 +81,25 @@ BEGIN
      )
      OR has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT') THEN
     RAISE EXCEPTION 'BP42 must grant the BP05 owner only scoped-reader access, not grant-catalogue access';
+  END IF;
+
+  IF NOT has_schema_privilege('sw_police_owner','sw_core','USAGE')
+     OR NOT has_table_privilege('sw_police_owner','sw_core.event_type','SELECT')
+     OR NOT has_table_privilege('sw_police_owner','sw_core.simulation_event','INSERT')
+     OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','SELECT')
+     OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','REFERENCES')
+     OR NOT has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_constraint
+       WHERE conrelid='sw_police.chief_term_event'::regclass
+         AND conname='chief_term_event_source_event_fk'
+         AND contype='f' AND confrelid='sw_core.simulation_event'::regclass
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_core.event_type
+       WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED'
+     ) THEN
+    RAISE EXCEPTION 'BP35 must provide the narrow canonical event writer and source FK';
   END IF;
 
   IF has_table_privilege('sw_game_command','sw_police.chief_term','INSERT')
