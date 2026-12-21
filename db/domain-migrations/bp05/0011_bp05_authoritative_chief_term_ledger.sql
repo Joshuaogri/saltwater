@@ -37,6 +37,8 @@ DECLARE
   v_appointment_post_id text;
   v_appointment_from_tick bigint;
   v_appointment_to_tick bigint;
+  v_start_calendar jsonb;
+  v_expected_end_tick bigint;
   v_prior sw_police.chief_term%ROWTYPE;
   v_next_number integer;
   v_has_accepted_renewal boolean;
@@ -51,6 +53,16 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.chief_term
       WHERE personnel_id=NEW.personnel_id) >= 2 THEN
     RAISE EXCEPTION 'Chief incumbent has reached the two-term maximum';
+  END IF;
+
+  v_start_calendar:=sw_runtime.world_date_at_tick(NEW.starts_at_tick);
+  IF v_start_calendar->>'configuration_id' IS DISTINCT FROM NEW.temporal_configuration_id
+     OR (v_start_calendar->>'configuration_version')::integer IS DISTINCT FROM NEW.temporal_configuration_version THEN
+    RAISE EXCEPTION 'Chief term must use the BP37 configuration active at its start tick';
+  END IF;
+  v_expected_end_tick:=sw_runtime.anniversary_tick(NEW.starts_at_tick,5);
+  IF NEW.ends_at_tick_exclusive<>v_expected_end_tick THEN
+    RAISE EXCEPTION 'Each Chief term must be exactly five configured calendar years';
   END IF;
 
   SELECT a.personnel_id,c.personnel_id,a.post_id,a.effective_from_tick,a.effective_to_tick
