@@ -17,7 +17,7 @@ try:
     from runtime.opening_police_staffing_mapping import expected_mapping, require_academy_staffing_reconciled, sha
 except ModuleNotFoundError:
     # Direct script execution places runtime/ rather than the repository root on sys.path.
-    from opening_police_staffing_mapping import expected_mapping, sha
+    from opening_police_staffing_mapping import expected_mapping, require_academy_staffing_reconciled, sha
 
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -22,7 +22,7 @@ changes before a run, the preflight stops and requires a new read-only review.
 
 ## Disposable validation
 
-- GitHub Actions run: [BP06 disposable core validation #1](https://github.com/Joshuaogri/saltwater/actions/runs/50785042678).
+- GitHub Actions run: [BP06 disposable core validation #3](https://github.com/Joshuaogri/saltwater/actions/runs/50785042678).
 - Result: success.
 - PostgreSQL 18 disposable database growth: \`557,056\` bytes (\`0.5312 MiB\`).
 - Production workflow growth ceiling: \`1,048,576\` bytes (\`1 MiB\`), providing a measured buffer above disposable growth.
