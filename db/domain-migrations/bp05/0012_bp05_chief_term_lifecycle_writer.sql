@@ -3,11 +3,6 @@
 -- or caller-supplied actor identity is trusted.
 BEGIN;
 
-INSERT INTO sw_core.event_type(event_code,description)
-VALUES ('CHIEF_TERM_LIFECYCLE_RECORDED',
-        'A Police Chief term offer, decision or terminal event was recorded')
-ON CONFLICT(event_code) DO NOTHING;
-
 CREATE FUNCTION sw_police.record_chief_term_event(
   p_term_id uuid,p_event_kind text,p_actor_ref text,p_source_ref text,
   p_reason text,p_idempotency_key text
