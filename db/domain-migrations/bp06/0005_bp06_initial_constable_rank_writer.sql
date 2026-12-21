@@ -28,12 +28,12 @@ DECLARE
   v_event sw_police.career_event%ROWTYPE;
 BEGIN
   IF p_personnel_id IS NULL
-     OR p_rank_code<>'CONSTABLE'
-     OR p_effective_tick<>0
-     OR p_actor_ref<>'domain:opening-establishment'
-     OR p_authority_ref<>'BP06:OPENING-INITIAL-CONSTABLE-POLICY'
-     OR p_decision_ref<>'user-directed:opening-constable-rank-policy-2026-12-08'
-     OR p_source_ref<>'BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1'
+     OR p_rank_code IS DISTINCT FROM 'CONSTABLE'
+     OR p_effective_tick IS DISTINCT FROM 0
+     OR p_actor_ref IS DISTINCT FROM 'domain:opening-establishment'
+     OR p_authority_ref IS DISTINCT FROM 'BP06:OPENING-INITIAL-CONSTABLE-POLICY'
+     OR p_decision_ref IS DISTINCT FROM 'user-directed:opening-constable-rank-policy-2026-12-08'
+     OR p_source_ref IS DISTINCT FROM 'BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1'
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR p_idempotency_key IS NULL
      OR p_idempotency_key NOT LIKE 'BP06:OPENING-CONSTABLE:%'
