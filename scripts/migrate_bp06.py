@@ -36,7 +36,7 @@ def body(path: Path) -> str:
 
 
 def ensure_roles(conn):
-    for role in ("sw_police_owner", "sw_people_owner", "sw_police_personnel_owner"):
+    for role in ("sw_police_owner", "sw_people_owner", "sw_runtime_owner", "sw_police_personnel_owner"):
         exists = conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]
         if not exists:
             if role != "sw_police_personnel_owner":
@@ -68,7 +68,19 @@ def ensure_roles(conn):
         raise RuntimeError("BP06 requires the existing BP03-owned sw_people.person table")
     conn.execute("SET ROLE sw_people_owner")
     conn.execute("GRANT USAGE ON SCHEMA sw_people TO sw_police_personnel_owner")
-    conn.execute("GRANT REFERENCES ON TABLE sw_people.person TO sw_police_personnel_owner")
+    conn.execute("GRANT SELECT,REFERENCES ON TABLE sw_people.person TO sw_police_personnel_owner")
+    conn.execute("GRANT SELECT ON TABLE sw_people.population_state TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
+
+    runtime_schema = conn.execute(
+        "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_runtime'"
+    ).fetchone()
+    runtime_state = conn.execute("SELECT to_regclass('sw_runtime.state')").fetchone()[0]
+    if not runtime_schema or runtime_schema[0] != "sw_runtime_owner" or runtime_state is None:
+        raise RuntimeError("BP06 cohort provisioning requires the existing BP05-owned sw_runtime.state")
+    conn.execute("SET ROLE sw_runtime_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_runtime TO sw_police_personnel_owner")
+    conn.execute("GRANT SELECT ON TABLE sw_runtime.state TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_personnel_owner")
 

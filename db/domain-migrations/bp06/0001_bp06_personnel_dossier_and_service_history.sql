@@ -12,6 +12,7 @@ CREATE TABLE sw_police.personnel (
      'seconded_personnel','auxiliary','reserve')),
   service_classification text NOT NULL CHECK (service_classification IN
     ('sworn','civilian','auxiliary','contractor','seconded')),
+  service_number text CHECK (service_number IS NULL OR length(btrim(service_number)) BETWEEN 1 AND 40),
   CHECK (
     (personnel_category IN ('sworn_officer','recruit','reserve') AND service_classification='sworn')
     OR (personnel_category IN ('civilian_employee','technical_professional','administrative_staff','records_staff')
@@ -33,6 +34,8 @@ CREATE TABLE sw_police.personnel (
 );
 CREATE INDEX personnel_category_state_idx
   ON sw_police.personnel(personnel_category,dossier_state);
+CREATE UNIQUE INDEX personnel_current_service_number_uq
+  ON sw_police.personnel(service_number) WHERE service_number IS NOT NULL;
 
 CREATE TABLE sw_police.personnel_service_engagement (
   appointment_id uuid PRIMARY KEY,
@@ -94,6 +97,28 @@ CREATE TABLE sw_police.service_number_history (
 );
 CREATE INDEX service_number_person_history_idx
   ON sw_police.service_number_history(personnel_id,service_number_event_id);
+
+-- Current service number is a projection of the immutable service-number history.
+CREATE FUNCTION sw_police.apply_service_number_projection()
+RETURNS trigger LANGUAGE plpgsql AS $bp06$
+BEGIN
+  IF NEW.event_kind IN ('issued','changed') THEN
+    UPDATE sw_police.personnel
+       SET service_number=NEW.service_number
+     WHERE personnel_id=NEW.personnel_id;
+  ELSIF NEW.event_kind='retired' THEN
+    UPDATE sw_police.personnel
+       SET service_number=NULL
+     WHERE personnel_id=NEW.personnel_id
+       AND service_number=NEW.service_number;
+  END IF;
+  RETURN NEW;
+END
+$bp06$;
+
+CREATE TRIGGER service_number_history_projection
+AFTER INSERT ON sw_police.service_number_history
+FOR EACH ROW EXECUTE FUNCTION sw_police.apply_service_number_projection();
 
 CREATE TABLE sw_police.personnel_supervision_link (
   supervision_link_id uuid PRIMARY KEY,
