@@ -79,6 +79,7 @@ def main():
     if a.allow_production and a.expected_database!="neondb": raise SystemExit("production target must be neondb")
     if a.expected_database=="neondb" and a.apply and not a.allow_production: raise SystemExit("production requires --allow-production")
     if a.allow_production and a.max_growth_bytes is None: raise SystemExit("production requires storage growth ceiling")
+    if a.materialise_opening_careers and not a.apply: raise SystemExit("career materialisation requires --apply")
     if not a.apply and (a.allow_disposable or a.allow_production or a.max_growth_bytes is not None): raise SystemExit("apply guards require --apply")
     dsn=os.environ.get("DATABASE_URL")
     if not dsn: raise SystemExit("DATABASE_URL required")
@@ -106,11 +107,29 @@ def main():
                     if v in {r[0] for r in rows}: continue
                     c.execute(body(p),prepare=False)
                     c.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(v,p.stem[5:],h))
+                if a.materialise_opening_careers:
+                    created=c.execute(
+                        "SELECT sw_police.materialise_opening_careers(%s,%s,%s)",
+                        ("BP07-PRODUCTION-OPENING-COHORT-V1","BP07-PRODUCTION-MIGRATION",
+                         "Opening career records derived from the verified BP06 personnel cohort")
+                    ).fetchone()[0]
+                    if created!=500: raise RuntimeError(f"expected 500 opening careers, found {created}")
+                    counts=c.execute("""
+                      SELECT (SELECT count(*) FROM sw_police.career_episode),
+                             (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                             (SELECT count(*) FROM sw_police.career_rank_assignment),
+                             (SELECT count(*) FROM sw_police.career_post_appointment),
+                             (SELECT count(*) FROM sw_police.career_episode WHERE career_track='sworn'),
+                             (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve'),
+                             (SELECT count(*) FROM sw_police.career_episode WHERE career_track='civilian')
+                    """).fetchone()
+                    if counts!=(500,500,0,0,398,20,82):
+                        raise RuntimeError(f"BP07 opening career reconciliation failed: {counts}")
                 verify(c,items)
                 after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                 growth=max(0,after-before)
                 if a.max_growth_bytes is not None and growth>a.max_growth_bytes: raise RuntimeError(f"BP07 growth {growth} exceeds ceiling {a.max_growth_bytes}; transaction rolled back")
-            print(f"BP07 database bytes before={before} after={after} growth={growth}; approval={a.approval_reference}")
+            print(f"BP07 database bytes before={before} after={after} growth={growth}; approval={a.approval_reference}; opening_careers={a.materialise_opening_careers}")
         finally:
             c.execute("SELECT pg_advisory_unlock(%s)",(LOCK_KEY,)); c.execute("RESET ROLE")
 
