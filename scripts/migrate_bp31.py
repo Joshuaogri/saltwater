@@ -58,6 +58,7 @@ def ensure(conn,apply):
   conn.execute("GRANT SELECT,INSERT ON sw_core.event_type TO sw_professional_standards_owner")
   conn.execute("GRANT INSERT ON sw_core.simulation_event TO sw_professional_standards_owner")
   conn.execute("GRANT SELECT(event_id) ON sw_core.simulation_event TO sw_professional_standards_owner")
+  conn.execute("GRANT REFERENCES(event_id) ON sw_core.simulation_event TO sw_professional_standards_owner")
   conn.execute("RESET ROLE")
  return True
 
