@@ -1,12 +1,14 @@
 CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;\nCREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner TO postgres;
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
-CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_title text,rank_order smallint);\nINSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order) VALUES ('CONSTABLE','Constable',1);
+CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_title text,rank_order smallint);
+INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order) VALUES ('CONSTABLE','Constable',1);
 CREATE TABLE sw_police.position_definition(position_id text PRIMARY KEY);
 CREATE TABLE sw_police.authorised_post(post_id text PRIMARY KEY,post_code text,position_id text REFERENCES sw_police.position_definition(position_id),component_id text);
 RESET ROLE;
