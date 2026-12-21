@@ -48,7 +48,7 @@ def ensure_current_user_role_membership(conn, role: str):
 
 
 def ensure_roles(conn):
-    for role in ("sw_police_owner", "sw_people_owner", "sw_runtime_owner", "sw_police_personnel_owner"):
+    for role in ("sw_police_owner", "sw_people_owner", "sw_runtime_owner", "sw_core_owner", "sw_police_personnel_owner"):
         exists = conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]
         if not exists:
             if role != "sw_police_personnel_owner":
@@ -96,6 +96,20 @@ def ensure_roles(conn):
     conn.execute("GRANT SELECT ON TABLE sw_runtime.state TO sw_police_personnel_owner")
     conn.execute("GRANT UPDATE(singleton) ON TABLE sw_runtime.state TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
+
+    core_schema = conn.execute(
+        "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_core'"
+    ).fetchone()
+    core_event_type = conn.execute("SELECT to_regclass('sw_core.event_type')").fetchone()[0]
+    core_event = conn.execute("SELECT to_regclass('sw_core.simulation_event')").fetchone()[0]
+    if not core_schema or core_schema[0] != "sw_core_owner" or core_event_type is None or core_event is None:
+        raise RuntimeError("BP06 qualification history requires the existing BP01-owned sw_core event tables")
+    conn.execute("SET ROLE sw_core_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_core TO sw_police_personnel_owner")
+    conn.execute("GRANT SELECT,INSERT ON TABLE sw_core.event_type TO sw_police_personnel_owner")
+    conn.execute("GRANT INSERT ON TABLE sw_core.simulation_event TO sw_police_personnel_owner")
+    conn.execute("GRANT SELECT(event_id),REFERENCES(event_id) ON TABLE sw_core.simulation_event TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_personnel_owner")
 
 
@@ -116,6 +130,22 @@ def verify(conn, migrations):
             raise RuntimeError(f"BP06 migration checksum/identity mismatch at {version:04d}")
     pending = [p.name for p, _ in migrations if int(p.name[:4]) > len(rows)]
     print(f"BP06 ledger verified: {len(rows)} applied; pending={pending}")
+    if len(rows) >= 9:
+        fn="sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)"
+        acl=conn.execute("""
+          SELECT to_regclass('sw_police.personnel_qualification_reference') IS NOT NULL,
+                 to_regprocedure(%s) IS NOT NULL,
+                 (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.personnel_qualification_reference'::regclass),
+                 has_function_privilege('sw_game_command',%s,'EXECUTE'),
+                 has_function_privilege('sw_game_readonly',%s,'EXECUTE'),
+                 has_function_privilege('public',%s,'EXECUTE'),
+                 has_table_privilege('sw_game_command','sw_police.personnel_qualification_reference','SELECT'),
+                 has_table_privilege('sw_game_command','sw_police.personnel_qualification_reference','INSERT'),
+                 has_table_privilege('sw_game_readonly','sw_police.personnel_qualification_reference','SELECT')
+        """,(fn,fn,fn,fn)).fetchone()
+        expected=(True,True,"sw_police_personnel_owner",True,False,False,False,False,False)
+        if acl!=expected:
+            raise RuntimeError(f"BP06 qualification-reference ACL mismatch: {acl} != {expected}")
 
 
 def main():
