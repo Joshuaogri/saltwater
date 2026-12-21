@@ -109,9 +109,10 @@ def read_only_preflight(conn: psycopg.Connection, payload: dict[str, Any], expec
         population = conn.execute("""
             SELECT (SELECT count(*) FROM sw_people.person),
                    (SELECT count(*) FROM sw_people.person_residence_current),
+                   (SELECT living_included FROM sw_people.population_counter WHERE singleton=1),
                    (SELECT count(*) FROM sw_police.authorised_post)
         """).fetchone()
-        if population != (9500, 9000, 524):
+        if population != (9500, 9000, 9500, 524):
             raise RuntimeError(f"BP03/BP05 opening world must be 9,500 people, 9,000 residences and 524 posts: {population}")
     runtime = conn.execute("""
         SELECT state,player_present,bootstrap_open,world_tick

@@ -51,11 +51,19 @@ def load_source_package() -> tuple[dict[str, Any], list[dict[str, Any]], str]:
     if sum(value == "civilian_employee" for value in category_by_ref.values()) != 82:
         raise RuntimeError("BP03 police seed must contain 82 civilian candidates")
     academy = json.loads(ACADEMY_PATH.read_text(encoding="utf-8"))
+    academy_rows = academy.get("records", [])
     academy_refs = [f"SWPSEED-{i:06d}" for i in range(419, 453)]
-    if academy.get("crosswalk_count") != 34 or [row.get("candidate_ref") for row in academy.get("records", [])] != academy_refs:
+    if academy.get("crosswalk_count") != 34 or [row.get("candidate_ref") for row in academy_rows] != academy_refs:
         raise RuntimeError("Academy APF-001..034 crosswalk must map to candidate refs 419..452")
-    if any(category_by_ref[ref] != "civilian_employee" for ref in academy_refs):
-        raise RuntimeError("all 34 Academy identities must be civilian candidates")
+    seed_by_ref = {row["candidate_ref"]: row for row in records}
+    for row in academy_rows:
+        candidate = seed_by_ref[row["candidate_ref"]]
+        if category_by_ref[row["candidate_ref"]] != "civilian_employee":
+            raise RuntimeError("all 34 Academy identities must be civilian candidates")
+        if candidate["display_name"] != row.get("canonical_display_name"):
+            raise RuntimeError(f"Academy canonical name does not match BP03 identity for {row['apf_id']}")
+        if candidate["given_name"] != row.get("canonical_given_name") or candidate["family_name"] != row.get("canonical_family_name"):
+            raise RuntimeError(f"Academy canonical name components do not match BP03 identity for {row['apf_id']}")
 
     expected_refs = [f"SWPSEED-{i:06d}" for i in range(1, 501)]
     if [row["candidate_ref"] for row in records] != expected_refs:
@@ -163,6 +171,12 @@ def preflight(conn: psycopg.Connection, expected_bytes: int | None, postflight: 
     """, (candidates,)).fetchone()
     if not postflight and collisions != (0,0):
         raise RuntimeError(f"500 police names collide with active BP01 names: exact/near={collisions}")
+    normalized_unique = conn.execute("""
+        SELECT count(DISTINCT sw_names.normalize_name(x.display_name))
+        FROM jsonb_to_recordset(%s::jsonb) AS x(candidate_ref text,display_name text)
+    """, (candidates,)).fetchone()[0]
+    if normalized_unique != 500:
+        raise RuntimeError(f"500 police names are not unique under the live BP01 normalizer: {normalized_unique}")
     if postflight and collisions != (0,0):
         raise RuntimeError(f"BP03 police identity postflight found cross-cohort name collisions: {collisions}")
 
