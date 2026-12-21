@@ -44,6 +44,9 @@ def require_member(c):
         raise RuntimeError("sw_police schema owner mismatch")
 
 def preflight(c,fs):
+    # A preceding BP07 migration runner may return a pooled backend still SET ROLE'd.
+    # Restore the connection's database-owner role before inspecting BP30/BP42 schemas.
+    c.execute("RESET ROLE")
     db,principal,size=c.execute("SELECT current_database(),current_user,pg_database_size(current_database())").fetchone()
     if not c.execute("SELECT to_regclass('sw_police.career_episode') IS NOT NULL AND to_regclass('sw_police.career_event') IS NOT NULL AND to_regclass('sw_police.career_rank_assignment') IS NOT NULL").fetchone()[0]:
         raise RuntimeError("BP07 career foundation tables are missing")
