@@ -125,10 +125,10 @@ jobs:
                   }
                   print(json.dumps(report,sort_keys=True,default=str))
                   with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
-                    f.write("## BP06 production read-only preflight\\n\\n")
-                    f.write(f"- Database: {db[0]} ({db[1]})\\n- Size: {db[3]:,} bytes\\n")
-                    f.write(f"- BP03 people/residences: {population[0]:,}/{population[1]:,}\\n")
-                    f.write("- BP06 objects: absent; no production write performed during preflight.\\n")
+                    f.write("## BP06 production read-only preflight\n\n")
+                    f.write(f"- Database: {db[0]} ({db[1]})\n- Size: {db[3]:,} bytes\n")
+                    f.write(f"- BP03 people/residences: {population[0]:,}/{population[1]:,}\n")
+                    f.write("- BP06 objects: absent; no production write performed during preflight.\n")
           PY
       - name: Apply the BP06 core migration (explicit confirmation required)
         if: ${{ inputs.confirm_bp06_production_apply }}

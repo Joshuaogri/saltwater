@@ -33,9 +33,13 @@ only against authoritative owner contracts.
 
 The physical schema remains owned by `sw_police_owner`. BP06 objects are
 created under the dedicated `sw_police_personnel_owner` role, with only the
-schema and BP03 foreign-key privileges required by this migration. The local
-runner is read-only by default and initially supports disposable PostgreSQL
-validation only. Production application is a separate approval-gated step.
+schema and BP03 foreign-key privileges required by this migration. The local runner is read-only by default. Disposable PostgreSQL validation is
+supported, and production application is exposed only through the manual BP06
+guarded production Neon restore workflow. That workflow defaults to read-only
+preflight; applying requires its explicit boolean confirmation, an exact
+database-size baseline, an approval reference and a hard growth ceiling. The
+runner independently enforces the exact neondb target and growth limit. The
+migration batch and BP06 ledger rows commit atomically.
 
 The migration is intentionally structural: no 500-person cohort, no new BP03
 people, no service appointments, no vacancy filling, and no player/NPC career

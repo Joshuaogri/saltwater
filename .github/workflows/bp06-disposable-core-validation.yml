@@ -77,9 +77,9 @@ jobs:
                     "growth_bytes":growth,"growth_mib":round(growth/1048576,4)}
           print(json.dumps(report,sort_keys=True))
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
-              f.write("## BP06 disposable storage measurement\\n\\n")
-              f.write(f"- Before: {before:,} bytes\\n- After: {after:,} bytes\\n")
-              f.write(f"- Growth: {growth:,} bytes ({report['growth_mib']} MiB)\\n")
+              f.write("## BP06 disposable storage measurement\n\n")
+              f.write(f"- Before: {before:,} bytes\n- After: {after:,} bytes\n")
+              f.write(f"- Growth: {growth:,} bytes ({report['growth_mib']} MiB)\n")
           PY
       - name: Verify empty schema and BP03 identity boundary
         run: |
