@@ -143,10 +143,9 @@ class PostgresServiceYearReader:
                     cur.execute(
                         """
                         SELECT e.appointment_id, e.personnel_category, e.appointment_type,
-                               e.is_primary, e.effective_from_tick, e.appointment_event_id,
-                               e.source_ref, s.service_event_id, s.event_id,
-                               s.event_kind, s.new_state, s.effective_tick,
-                               s.source_ref
+                               e.is_primary, e.effective_from_tick, e.source_ref,
+                               s.service_event_id, s.event_kind, s.new_state,
+                               s.effective_tick, s.source_ref
                         FROM sw_police.personnel_service_engagement e
                         LEFT JOIN sw_police.personnel_service_event s
                           ON s.appointment_id=e.appointment_id
@@ -191,20 +190,19 @@ class PostgresServiceYearReader:
         engagements = {}
         for row in rows:
             (appointment_id, category, appointment_type, is_primary, start_tick,
-             appointment_event_id, source_ref, service_event_id, event_id,
-             event_kind, new_state, effective_tick, event_source_ref) = row
+             source_ref, service_event_id, event_kind, new_state,
+             effective_tick, event_source_ref) = row
             item = engagements.setdefault(appointment_id, {
                 "category": category, "appointment_type": appointment_type,
                 "is_primary": is_primary, "start_tick": start_tick,
-                "appointment_event_id": appointment_event_id,
                 "source_ref": source_ref, "events": [],
             })
             if service_event_id is not None and effective_tick <= evaluation_tick:
                 if effective_tick < start_tick:
-                    item["events"].append((event_id, "invalid_pre_commencement_event", new_state, effective_tick, event_source_ref))
+                    item["events"].append((service_event_id, "invalid_pre_commencement_event", new_state, effective_tick, event_source_ref))
                 else:
                     item["events"].append(
-                        (event_id, event_kind, new_state, effective_tick, event_source_ref)
+                        (service_event_id, event_kind, new_state, effective_tick, event_source_ref)
                     )
 
         def unresolved(reason, appointment_id=None, state=None):
@@ -232,8 +230,7 @@ class PostgresServiceYearReader:
         events = engagement["events"]
         appointed = [
             event for event in events
-            if event[0] == engagement["appointment_event_id"]
-            and event[1] == "appointed"
+            if event[1] == "appointed"
             and event[3] == engagement["start_tick"]
             and event[4] == engagement["source_ref"]
         ]
