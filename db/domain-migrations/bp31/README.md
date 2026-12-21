@@ -16,12 +16,20 @@
 - BP31 owns its schema and case records. BP03 owns identities, BP06 owns
   personnel/supervision, BP37 owns time, and BP35/core owns simulation events.
 
+## Disposable validation and production boundary
+
+The guarded runner creates the owner-controlled schema before applying
+migration 0001. Its preflight therefore checks for pre-existing domain tables,
+not the expected schema itself. The BP31 disposable workflow installs BP07's
+500-person career foundation, applies BP31 0001/0002, runs the acceptance suite,
+and verifies the ledger read-only.
+
 ## Production boundary
 
-BP31 schema and view are installed in Neon production at ledger 2/2. The four
-BP31 event types are registered. No matter, allegation, investigator
-assignment or final finding is seeded. The view returns zero rows until a
-case is properly recorded.
+BP31 schema is absent from Neon production at the latest read-only audit
+(ledger 0/2). Migrations 0001/0002 and the disposable workflow in this branch
+are not yet production-installed. No production matters, allegations,
+investigator assignments or findings are created by these migrations.
 
 The case-management writers require a running, player-present runtime and
 active BP06 personnel. The investigator and independent screener must be
