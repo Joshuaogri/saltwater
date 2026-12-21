@@ -59,8 +59,13 @@ def verify_manifest() -> dict[str, Any]:
         raise RuntimeError("BP06 requires the reconciled 34-person Academy crosswalk")
     member_by_ref = {row["candidate_ref"]: row for row in records}
     for row in academy["records"]:
-        if member_by_ref.get(row["candidate_ref"], {}).get("personnel_category") != "civilian_employee":
+        member = member_by_ref.get(row["candidate_ref"], {})
+        if member.get("personnel_category") != "civilian_employee":
             raise RuntimeError(f"Academy employee {row['apf_id']} is not a civilian BP06 member")
+        if member.get("academy_file_ref") != row["apf_id"]:
+            raise RuntimeError(f"Academy employee {row['apf_id']} is missing its BP06 personnel-file crosswalk")
+    if sum(row.get("academy_file_ref") is not None for row in records) != 34:
+        raise RuntimeError("BP06 cohort must persist exactly 34 Academy personnel-file references")
     return payload
 
 
@@ -144,7 +149,7 @@ def read_only_preflight(conn: psycopg.Connection, payload: dict[str, Any], expec
         WHERE cohort_code='OPENING-POLICE-500'
     """).fetchone()
     if existing:
-        if existing != (payload["manifest_sha256"], 500) or state != (500,500,500,500,0,0,1,500):
+        if existing != (payload["manifest_sha256"], 500) or state != (500,500,500,500,0,34,1,500):
             raise RuntimeError(f"existing BP06 cohort does not match the approved manifest: {existing}, {state}")
         already = True
     else:

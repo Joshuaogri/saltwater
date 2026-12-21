@@ -15,7 +15,8 @@ BEGIN
       WHEN n<=418 THEN 'reserve'
       ELSE 'civilian_employee'
     END,
-    'service_number','SWP-'||lpad(n::text,8,'0')
+    'service_number','SWP-'||lpad(n::text,8,'0'),
+    'academy_file_ref',CASE WHEN n BETWEEN 419 AND 452 THEN 'APF-'||lpad((n-418)::text,3,'0') ELSE NULL END
   ) ORDER BY n)
   INTO v_members
   FROM generate_series(1,500) AS n;
