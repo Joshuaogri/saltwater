@@ -97,7 +97,15 @@ def main():
             raise SystemExit(f"connected to {db!r}, expected {args.expected_database!r}")
         if not args.apply:
             conn.execute("SET default_transaction_read_only=on")
+            can_assume=conn.execute(
+                "SELECT to_regrole(%s) IS NOT NULL AND pg_has_role(current_user,%s,'MEMBER')",
+                (OWNER,OWNER)
+            ).fetchone()[0]
+            if can_assume:
+                conn.execute("SET ROLE "+OWNER)
             verify(conn,items)
+            if can_assume:
+                conn.execute("RESET ROLE")
             return
         if args.allow_disposable and db not in ("postgres","saltwater_test","neondb_disposable"):
             raise SystemExit(f"refusing disposable apply to {db!r}")
