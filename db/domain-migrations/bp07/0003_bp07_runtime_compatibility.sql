@@ -133,4 +133,55 @@ ALTER TABLE sw_police.career_post_appointment
   ADD CONSTRAINT career_post_appointment_position_fk FOREIGN KEY(position_id) REFERENCES sw_police.position_definition(position_id),
   ADD CONSTRAINT career_post_appointment_type_check CHECK(appointment_type IN ('substantive','acting','temporary'));
 
+CREATE OR REPLACE FUNCTION sw_police.materialise_opening_careers(p_source_ref text,p_actor_ref text,p_reason text)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police
+AS $function$
+DECLARE v_count integer; v_existing integer;
+BEGIN
+  IF p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+     OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
+     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 500 THEN
+    RAISE EXCEPTION 'opening career provenance is required';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('saltwater:bp07:opening-careers-v1',0));
+  SELECT count(*) INTO v_existing FROM sw_police.career_episode;
+  IF v_existing>0 THEN
+    IF v_existing<>500 OR (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created')<>500 THEN
+      RAISE EXCEPTION 'partial or inconsistent BP07 opening career population found';
+    END IF;
+    RETURN v_existing;
+  END IF;
+  IF (SELECT count(*) FROM sw_police.personnel)<>500
+     OR (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE is_primary AND service_state='active' AND effective_to_tick IS NULL)<>500 THEN
+    RAISE EXCEPTION 'BP06 must contain exactly 500 active primary personnel engagements';
+  END IF;
+  INSERT INTO sw_police.career_episode(
+    career_episode_id,career_id,personnel_id,career_track,career_state,
+    career_stage,career_status,started_tick,effective_from_tick,player_id,source_ref
+  )
+  SELECT md5('saltwater:bp07:career:'||p.personnel_id::text)::uuid,
+    md5('saltwater:bp07:career:'||p.personnel_id::text)::uuid,p.personnel_id,
+    CASE p.personnel_category WHEN 'reserve' THEN 'reserve'
+      WHEN 'sworn_officer' THEN 'sworn' ELSE 'civilian' END,
+    'active','established','active',e.effective_from_tick,e.effective_from_tick,NULL,
+    p_source_ref||':'||p.personnel_id::text
+  FROM sw_police.personnel p
+  JOIN sw_police.personnel_service_engagement e ON e.personnel_id=p.personnel_id
+    AND e.is_primary AND e.service_state='active' AND e.effective_to_tick IS NULL;
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  IF v_count<>500 THEN RAISE EXCEPTION 'expected 500 opening career episodes, created %',v_count; END IF;
+  INSERT INTO sw_police.career_event(
+    career_episode_id,career_id,personnel_id,event_kind,effective_tick,event_id,
+    resulting_stage,resulting_status,source_ref,actor_ref,authority_ref,reason
+  )
+  SELECT c.career_episode_id,c.career_id,c.personnel_id,'opening_career_created',
+    c.effective_from_tick,NULL,c.career_stage,c.career_status,
+    p_source_ref||':event:'||c.personnel_id::text,p_actor_ref,NULL,p_reason
+  FROM sw_police.career_episode c;
+  SELECT count(*) INTO v_existing FROM sw_police.career_event WHERE event_kind='opening_career_created';
+  IF v_existing<>500 THEN RAISE EXCEPTION 'opening career event count mismatch: %',v_existing; END IF;
+  RETURN v_count;
+END
+$function$;
+
 COMMIT;
