@@ -82,4 +82,21 @@ The recovered historical candidate files were independently hashed as raw UTF-8 
 | Historical `0233_bp06_personnel_file_reference_index.sql` | `45998eb18f6dfd8a78142996b89c32396398d9b1c381745d147ddbcbe5e61ff0` |
 | Current repository `0001_bp06_personnel_dossier_and_service_history.sql` | `06ce6bf97740af4db9dc475065bca1c7594f9cc17d4c5492a897793da71aca57` |
 
-The exact source for production versions 1–3 has therefore **not** been recovered from the current main tree or the inspected historical proposal commit. Do not relabel one of these candidates as an applied migration. The next safe recovery input is a source artifact/commit that actually produced the recorded checksums, or a documented forward-only reconciliation plan that leaves the existing ledger immutable.
+The exact source for production versions 1–3 was subsequently recovered from the existing branch `bp06-production-upload-package-2026-12-21`. All three source files were independently hashed and exactly match the production ledger checksums. The earlier conclusion in this section is superseded by the recovery recorded below.
+
+
+## 7. Exact source recovery and restoration
+
+The source branch `bp06-production-upload-package-2026-12-21` contains the exact applied files:
+
+| Production version | Recovered source file | Verified raw SHA-256 |
+|---|---|---|
+| 1 | `db/domain-migrations/bp06/0001_bp06_personnel_dossier_and_service_history.sql` | `5a106bd962f0304d7bb828be46576b95ebf82a67c36571d42860681737cc1efd` |
+| 2 | `db/domain-migrations/bp06/0002_bp06_opening_personnel_cohort.sql` | `673d238cc4141a475a306073156418a85019d19a87c1398a0ceb0efe09288d63` |
+| 3 | `db/domain-migrations/bp06/0003_bp06_stopped_bootstrap_guard.sql` | `93e17c6563ec5e1fc1563dda99821e05c6f9eb5c8aadc54a3e0088387f5bf6d4` |
+
+These exact files, the matching README, and the BP06 runner have been restored to `bp06/reconcile-production-migration-source`. The cohort manifest builder, provisioning script, academy crosswalk data, relevant SQL/Python acceptance fixtures and guarded BP06 workflows were also restored from that package branch.
+
+The restored disposable workflow was corrected to expect three contiguous BP06 ledger rows. The package branch's latest prior CI attempt failed at the empty-schema assertion because it still expected two ledger rows after migration 0003; the three migrations themselves applied successfully in that run. The corrected workflow now expects three and proceeds to the 500-member manifest and cohort integration tests.
+
+No Neon operation was performed during source recovery. No Vercel or Render operation was performed. This branch is a recovery/PR candidate; `main` has not been changed or merged.
