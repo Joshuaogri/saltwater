@@ -12,7 +12,7 @@ DECLARE
   v_error text;
   v_function text:='sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)';
 BEGIN
-  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  UPDATE sw_runtime.state SET state=2,player_present=true,bootstrap_open=false WHERE singleton=1;
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
 
   INSERT INTO sw_police.personnel(
@@ -99,9 +99,13 @@ BEGIN
     RAISE EXCEPTION 'previously issued service number was reused';
   END IF;
 
-  IF NOT has_function_privilege('sw_game_command',v_function,'EXECUTE')
+  IF NOT has_schema_privilege('sw_game_command','sw_police','USAGE')
+     OR has_schema_privilege('sw_game_readonly','sw_police','USAGE')
+     OR NOT has_column_privilege('sw_police_personnel_owner','sw_runtime.state','singleton','UPDATE')
+     OR NOT has_function_privilege('sw_game_command',v_function,'EXECUTE')
      OR has_function_privilege('sw_game_readonly',v_function,'EXECUTE')
-     OR EXISTS(SELECT 1 FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a\n               WHERE p.oid=to_regprocedure(v_function) AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
+     OR EXISTS(SELECT 1 FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+               WHERE p.oid=to_regprocedure(v_function) AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'service-number replacement function ACL is not command-only';
   END IF;
 END

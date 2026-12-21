@@ -8,7 +8,8 @@ on:
       - "scripts/migrate_bp06.py"
       - "runtime/build_bp06_opening_personnel_cohort_manifest.py"
       - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
-      - "tests/database/bp06_opening_personnel_cohort_fixture.sql"\n      - "tests/database/bp06_service_number_replacement_integrity.sql"
+      - "tests/database/bp06_opening_personnel_cohort_fixture.sql"
+      - "tests/database/bp06_service_number_replacement_integrity.sql"
       - "tests/database/bp06_opening_personnel_cohort_integrity.sql"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
@@ -51,7 +52,9 @@ jobs:
       - name: Create minimum BP03/BP05 owner fixtures
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;\n          CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;\n          CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
@@ -126,7 +129,9 @@ jobs:
           SQL
       - name: Exercise BP06 identity, lifecycle, history and relationship constraints
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp06_core_integrity.sql
-      - name: Exercise controlled service-number replacement on the production schema contract\n        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp06_service_number_replacement_integrity.sql\n      - name: Build and validate the 500-person BP06 cohort manifest
+      - name: Exercise controlled service-number replacement on the production schema contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp06_service_number_replacement_integrity.sql
+      - name: Build and validate the 500-person BP06 cohort manifest
         run: |
           python -m runtime.build_bp06_opening_personnel_cohort_manifest
           python -m unittest discover -s tests/pkg001 -p "test_bp06_opening_personnel_cohort_manifest.py" -v

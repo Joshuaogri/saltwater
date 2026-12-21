@@ -73,7 +73,7 @@ BEGIN
 
   SELECT * INTO STRICT v_runtime
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF v_runtime.state<>2 OR NOT v_runtime.player_present THEN
+  IF v_runtime.state<>2 OR NOT v_runtime.player_present OR v_runtime.bootstrap_open THEN
     RAISE EXCEPTION 'service-number replacement requires a running player-present simulation';
   END IF;
   IF p_effective_tick<>v_runtime.world_tick THEN
@@ -88,8 +88,19 @@ BEGIN
   IF v_personnel.service_number IS NULL THEN
     RAISE EXCEPTION 'service-number replacement requires an existing current service number';
   END IF;
+  IF v_personnel.dossier_state<>'serving' OR v_personnel.identity_link_state<>'verified' THEN
+    RAISE EXCEPTION 'service-number replacement requires a serving dossier with verified identity';
+  END IF;
   IF v_personnel.service_number=p_new_service_number THEN
     RAISE EXCEPTION 'new service number must differ from current number';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.service_number_history
+    WHERE personnel_id=p_personnel_id
+      AND service_number=v_personnel.service_number
+      AND event_kind IN ('issued','changed')
+  ) THEN
+    RAISE EXCEPTION 'current service number is missing its immutable issuance history';
   END IF;
 
   SELECT * INTO v_engagement

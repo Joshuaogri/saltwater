@@ -57,6 +57,7 @@ def ensure_roles(conn):
     if not schema or schema[0] != "sw_police_owner":
         raise RuntimeError("existing sw_police schema must remain owned by sw_police_owner")
     conn.execute("SET ROLE sw_police_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_game_command")
     conn.execute("GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
 
