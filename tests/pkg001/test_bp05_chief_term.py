@@ -42,8 +42,11 @@ class ChiefTermCalendarTests(unittest.TestCase):
     def test_appointment_personnel_is_resolved_through_bp07_career_episode(self):
         sql = (Path(__file__).resolve().parents[2] /
                "db/domain-migrations/bp05/source-proposals/0055_bp05_chief_term_ledger.sql").read_text()
+        self.assertIn("SELECT a.personnel_id,c.personnel_id,a.post_id", sql)
         self.assertIn("JOIN sw_police.career_episode c ON c.career_episode_id=a.career_episode_id", sql)
         self.assertIn("v_appointment_personnel_id <> NEW.personnel_id", sql)
+        self.assertIn("v_episode_personnel_id <> NEW.personnel_id", sql)
+        self.assertIn("v_appointment_personnel_id <> v_episode_personnel_id", sql)
         self.assertNotIn("v_appointment.personnel_id", sql)
 
     def test_player_renewal_response_is_idempotent_and_rejects_null_decision(self):
