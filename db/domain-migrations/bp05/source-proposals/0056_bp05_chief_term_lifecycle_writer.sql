@@ -23,7 +23,6 @@ DECLARE
   v_existing sw_police.chief_term_event%ROWTYPE;
   v_event_type smallint;
   v_event_id bigint;
-  v_existing sw_police.chief_term_event%ROWTYPE;
 BEGIN
   IF p_event_kind NOT IN ('renewal_offered','term_ended_retirement','term_ended_terminal')
      OR p_actor_ref NOT IN ('SWPS:BP05:CHIEF-TERM-SCHEDULER',
@@ -49,16 +48,6 @@ BEGIN
     RAISE EXCEPTION 'Retirement must end the term at its exclusive boundary';
   ELSIF p_event_kind='term_ended_terminal' AND v_tick>=v_term.ends_at_tick_exclusive THEN
     RAISE EXCEPTION 'Terminal service event must precede the scheduled boundary';
-  END IF;
-
-  SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
-  IF FOUND THEN
-    IF (v_existing.term_id,v_existing.event_kind,v_existing.effective_tick,
-        v_existing.actor_ref,v_existing.reason)
-       IS DISTINCT FROM (p_term_id,p_event_kind,v_tick,p_actor_ref,p_reason) THEN
-      RAISE EXCEPTION 'Chief term source reference is already bound to different content';
-    END IF;
-    RETURN v_existing.source_event_id;
   END IF;
 
   SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
