@@ -8,3 +8,5 @@ SET ROLE sw_people_owner;
 CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
 INSERT INTO sw_people.person(person_id) VALUES (1);
 RESET ROLE;
+CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_police_career_owner TO postgres;

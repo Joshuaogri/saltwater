@@ -135,13 +135,20 @@ def main() -> None:
                      has_table_privilege('sw_game_command','sw_auth.principal','SELECT'),
                      has_table_privilege('sw_game_command','sw_auth.principal','INSERT'),
                      has_table_privilege('sw_game_readonly','sw_auth.principal','SELECT'),
+                     has_schema_privilege('sw_police_career_owner','sw_auth','USAGE'),
+                     has_function_privilege('sw_police_career_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                     has_table_privilege('sw_police_career_owner','sw_auth.principal','SELECT'),
+                     has_table_privilege('sw_police_career_owner','sw_auth.session','SELECT'),
+                     has_table_privilege('sw_police_career_owner','sw_auth.permission_grant','SELECT'),
+                     has_table_privilege('sw_police_career_owner','sw_auth.audit','SELECT'),
+                     has_table_privilege('sw_police_career_owner','sw_auth.principal','INSERT'),
                      (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_auth'),
                      (SELECT count(*) FROM sw_auth.principal),
                      (SELECT count(*) FROM sw_auth.session),
                      (SELECT count(*) FROM sw_auth.permission_grant),
                      (SELECT count(*) FROM sw_auth.audit)
             """).fetchone()
-            assert acl==(True,False,False,False,False,False,'sw_auth_owner',1,2,4,1),acl
+            assert acl==(True,False,False,False,False,False,True,True,False,False,False,False,False,'sw_auth_owner',1,2,4,1),acl
     print("BP42 PASS: verified-session action/resource/purpose/role matching; expiry and revocation fail-closed; immutable session identity/audit; no direct table access.")
 
 
