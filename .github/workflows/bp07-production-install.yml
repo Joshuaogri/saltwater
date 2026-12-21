@@ -35,6 +35,8 @@ jobs:
                       (SELECT max(version) FROM sw_police.bp07_schema_migration),
                       (SELECT count(*) FROM sw_police.bp06_schema_migration),
                       (SELECT max(version) FROM sw_police.bp06_schema_migration),
+                      (SELECT count(*) FROM sw_governance.bp30_schema_migration),
+                      (SELECT max(version) FROM sw_governance.bp30_schema_migration),
                       (SELECT count(*) FROM sw_police.personnel),
                       (SELECT count(*) FROM sw_police.career_episode),
                       (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
@@ -64,7 +66,7 @@ jobs:
                       to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(4,4,5,5,500,500,500,500,500,0,0,0,500,
+                  expected=(4,4,5,5,2,2,500,500,500,500,500,0,0,0,500,
                             True,True,True,False,
                             True,True,0,0,0,False,
                             False,False,False,False,False,

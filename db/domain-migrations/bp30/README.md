@@ -39,9 +39,9 @@ schema and all three append-only authority record tables are owned by
 `sw_game_command`. Game-command and read-only roles have no direct table
 access, and read-only/PUBLIC cannot execute the reader.
 
-- BP30 ledger: 1/1.
+- BP30 ledger: 2/2.
 - Database size after installation: 130,588,672 bytes.
-- Observed growth from the preflight baseline: 360,448 bytes (0.34375 MiB).
+- Observed growth from the first preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
 - Authority grants: 0.
 - Governance decisions: 0.
 - Authority grant lifecycle events: 0.
