@@ -36,6 +36,11 @@ def setup_roles(conn):
             conn.execute("CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
         profile=conn.execute("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname=%s",(role,)).fetchone()
         if profile is None or any(profile): raise RuntimeError(f"{role} must be NOLOGIN, NOINHERIT and non-privileged")
+        if role=="sw_police_career_owner" and not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0]:
+            can_grant=conn.execute("SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user").fetchone()[0]
+            if not can_grant:
+                raise RuntimeError("migration principal cannot provision membership in the non-login BP07 owner role")
+            conn.execute("GRANT sw_police_career_owner TO CURRENT_USER")
         require_member(conn,role)
     owner=conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'").fetchone()
     if not owner or owner[0]!="sw_police_owner": raise RuntimeError("sw_police schema owner mismatch")
