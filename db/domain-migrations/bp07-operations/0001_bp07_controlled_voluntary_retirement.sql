@@ -9,8 +9,10 @@ SET search_path=pg_catalog,sw_police,sw_auth,sw_governance
 AS $retirement$
 DECLARE
   v_career sw_police.career_episode%ROWTYPE;
-  v_engagement sw_police.personnel_service_engagement%ROWTYPE;
   v_existing sw_police.career_event%ROWTYPE;
+  v_appointment_id uuid;
+  v_engagement_start_tick bigint;
+  v_service_state text;
   v_principal_id uuid;
   v_principal_kind text;
   v_allow_count integer;
@@ -49,12 +51,6 @@ BEGIN
            AND c.personnel_id=p_personnel_id
            AND c.career_state='retired' AND c.career_status='ended'
            AND c.effective_to_tick=v_existing.effective_tick
-       )
-       OR NOT EXISTS (
-         SELECT 1 FROM sw_police.personnel_service_engagement e
-         WHERE e.personnel_id=p_personnel_id AND e.is_primary
-           AND e.service_state='retired'
-           AND e.effective_to_tick=v_existing.effective_tick
        ) THEN
       RAISE EXCEPTION 'retirement source reference is already bound to different or incomplete facts';
     END IF;
@@ -69,20 +65,20 @@ BEGIN
     RAISE EXCEPTION 'retirement requires an open active career episode';
   END IF;
 
-  SELECT * INTO v_engagement
-  FROM sw_police.personnel_service_engagement
+  SELECT appointment_id,effective_from_tick,service_state
+    INTO v_appointment_id,v_engagement_start_tick,v_service_state
+  FROM sw_police.personnel_service_current
   WHERE personnel_id=p_personnel_id AND is_primary
     AND service_state IN ('probationary','active','leave','suspended','secondment_out','secondment_in','notice')
-    AND effective_to_tick IS NULL
   ORDER BY effective_from_tick DESC,appointment_id
-  LIMIT 1 FOR UPDATE;
+  LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'retirement requires a current primary service engagement';
   END IF;
 
   SELECT max(current_tick) INTO v_tick FROM sw_police.personnel_service_current;
   IF v_tick IS NULL OR v_career.effective_from_tick>v_tick
-     OR v_engagement.effective_from_tick>v_tick THEN
+     OR v_engagement_start_tick>v_tick THEN
     RAISE EXCEPTION 'retirement requires a current service tick on or after career and engagement start';
   END IF;
   IF EXISTS (
@@ -122,7 +118,7 @@ BEGIN
   -- BP06 enforces running/player-present/post-bootstrap state and serializes the tick.
   -- Any later BP30 failure rolls this service transition back in the same transaction.
   SELECT sw_police.transition_personnel_service_engagement(
-    v_engagement.appointment_id,'retired',p_source_ref||':service',
+    v_appointment_id,'retired',p_source_ref||':service',
     v_actor_ref,p_governance_decision_id,p_reason
   ) INTO v_service_event_id;
 
