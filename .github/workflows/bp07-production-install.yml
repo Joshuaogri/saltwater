@@ -68,7 +68,7 @@ jobs:
                   """).fetchone()
                   expected=(4,4,5,5,2,2,500,500,500,500,500,0,0,0,500,
                             True,True,True,False,
-                            True,True,0,0,0,False,
+                            False,False,False,True,True,0,0,0,False,
                             False,False,False,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)
