@@ -14,10 +14,9 @@ LEDGERS = {
     "sw_auth.bp42_schema_migration": 2,
 }
 
-# These are the observed BP07/BP30/BP37/BP42 production ledger fingerprints.
-# BP07's historical SQL sources for versions 2-4 are not currently restored
-# into the repository; this manifest detects production drift but is not
-# represented as a reproducible source checksum chain.
+# These are observed BP07/BP30/BP37/BP42 production ledger fingerprints.
+# The BP07 migration runner separately verifies the restored 0001-0004
+# source files against the production ledger checksums.
 PINNED = {
     "sw_police.bp07_schema_migration": [
         (1,"bp07_career_foundation","501d23c4fd194113225677ef5e8cf7fd08dc73880c2961190ca01eb346b48ead"),

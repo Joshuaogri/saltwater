@@ -41,15 +41,16 @@ Read-only Neon production audit:
 
 BP30 authority grants/decisions/events are all empty. BP37 calendar configuration/activation is empty. BP42 schema and permission reader are installed, but policy versions, principals, sessions, principal roles, permission grants and audit records are all empty. The BP06 controlled service-transition writer is installed. BP30 and BP42 decision/permission readers are available to the command role only.
 
-### Source-lineage reconciliation warning
+### Source-lineage reconciliation
 
-Production's BP07 ledger contains four intact entries:
-1. `bp07_career_foundation`
-2. `bp07_career_read_models`
-3. `bp07_runtime_compatibility`
-4. `bp07_bp06_rank_writer_grants`
+The production BP07 ledger contains four contiguous entries and the repository now restores the corresponding executable migration files:
 
-The current repository branch contains the recovered `0001_bp07_career_foundation.sql`, but the exact executable source files for production ledger versions 2–4 have not yet been restored. The pinned production ledger fingerprints in `scripts/verify_bp07_production.py` detect drift; they do not recreate or prove the missing SQL source chain. Do not use the current `scripts/migrate_bp07.py` against production until this history is reconciled. The separate read-only production verifier is safe and performs no writes.
+1. `0001_bp07_career_foundation.sql`
+2. `0002_bp07_career_read_models.sql`
+3. `0003_bp07_runtime_compatibility.sql`
+4. `0004_bp07_bp06_rank_writer_grants.sql`
+
+The production read-only workflow runs `scripts/migrate_bp07.py --expected-database neondb` to verify every migration name and SHA-256 checksum against the installed ledger before accepting the baseline. The separate pinned-ledger verifier is an additional drift check, not a replacement for source checksum verification.
 
 ### Remaining operational gates
 
