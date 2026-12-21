@@ -35,11 +35,26 @@ The migration is forward-only; it does not rewrite the three checksummed
 production migrations already recorded in Neon. The opening-cohort provisioner
 continues to accept any contiguous installed baseline from migrations 0001–0007 because cohort creation depends only on migrations 0001–0003; migrations 0004–0007 are additive capabilities.
 
+## 0009 personnel qualification-reference history
+
+`0009_bp06_personnel_qualification_reference.sql` adds the BP06-owned,
+append-only personnel qualification-reference record and controlled writer.
+The writer creates the corresponding `PERSONNEL_QUALIFICATION_REFERENCE_RECORDED`
+core event, requires a running/player-present/post-bootstrap runtime, retains
+the BP32 award source and BP30/BP32 authority reference, and supports
+idempotent replay. Game command receives function EXECUTE only; game roles
+cannot directly read or write the underlying qualification-reference table.
+
+BP06 owns the personnel-history reference. BP32 remains the owner of
+qualification definitions, assessment outcomes, award authority and verified
+award decisions. The BP06 migration does not seed a qualification catalogue,
+award, or verified qualification.
+
 ## Deliberately deferred
 
 Authentication principal FKs, BP03 population-qualification synchronization,
 BP05 command delegation, BP07 career, BP08 unit deployment, BP31 conduct
-outcomes, BP32 qualifications, BP33 recruitment/HR/leave, BP35 event integration,
+outcomes, BP32 qualification definitions/awards, BP33 recruitment/HR/leave, BP35 event integration,
 BP37 clock semantics and BP42 permission enforcement are not stubbed. Their
 historical proposal SQL is retained as source evidence and will be integrated
 only against authoritative owner contracts.
@@ -63,9 +78,7 @@ creation.
 
 ## Production boundary
 
-The production workflow initially installed the six BP06 structural record
-families and the BP06-local checksum ledger; subsequent additive migrations
-0005–0007 add the guarded opening-rank writer, bootstrap guard and current-service projection. It does not import the 500-person
+The production workflow installed the BP06 structural record families and the BP06-local checksum ledger; additive migrations 0005–0008 add the guarded opening-rank writer, bootstrap guard, current-service projection and controlled service-state transition. Migration 0009 adds the qualification-reference writer and is proposed, not yet production-applied. It does not import the 500-person
 cohort, create BP03 identities, alter the 9,000-resident population, fill BP05
 posts, or create BP07/BP08 career and deployment records. Those are separate
 owner-domain integrations and approvals.
