@@ -13,11 +13,22 @@ delegation agree on actor, action, scope and effective tick. Suspended or
 revoked delegations fail closed.
 
 The tables are not directly readable or writable by game-command or
-read-only roles. Only the reader function is executable by
-`sw_game_command`. Record insertion remains BP30-owner controlled until
-session-scoped BP42 actor authentication and BP30 writer services are integrated.
+read-only roles. The reader function is executable by `sw_game_command` and, after migration
+0003, the BP07 career owner. Record insertion remains BP30-owner controlled;
+BP07 receives no direct table or sequence privileges.
 No production authority grants or governance decisions are seeded by this
 migration.
+
+## 0003 BP07 career-owner reader grant
+
+Grants `sw_police_career_owner` schema USAGE and EXECUTE on the narrow
+`decision_authorises(...)` function only. This is required so BP07's
+security-definer career writer can validate a BP30 decision without direct
+access to governance tables. The migration refuses a missing or privileged
+career-owner role and verifies that direct table reads remain denied.
+
+This migration is owner-scoped to BP30. It does not create authority grants,
+governance decisions, or player principals.
 
 ## Ownership
 
@@ -39,7 +50,7 @@ schema and all three append-only authority record tables are owned by
 `sw_game_command`. Game-command and read-only roles have no direct table
 access, and read-only/PUBLIC cannot execute the reader.
 
-- BP30 ledger: 2/2.
+- BP30 ledger in production at last audit: 2/2; migration 0003 is proposed and not yet applied.
 - BP30 2/2. Database size at the latest full BP07 verification: 131,432,448 bytes.
 - Observed BP30 growth from its initial preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
 - Authority grants: 0.

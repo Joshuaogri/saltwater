@@ -40,6 +40,17 @@ def verify(conn,items):
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP30 checksum/identity mismatch at {version:04d}")
     print(f"BP30 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
+    if len(rows)>=3:
+        fn="sw_governance.decision_authorises(text,text,text,text,text,bigint)"
+        acl=conn.execute("""
+          SELECT has_schema_privilege('sw_police_career_owner','sw_governance','USAGE'),
+                 has_function_privilege('sw_police_career_owner',%s,'EXECUTE'),
+                 has_table_privilege('sw_police_career_owner','sw_governance.authority_grant','SELECT'),
+                 has_table_privilege('sw_police_career_owner','sw_governance.governance_decision','SELECT'),
+                 has_table_privilege('sw_police_career_owner','sw_governance.authority_grant_event','SELECT')
+        """,(fn,)).fetchone()
+        if acl!=(True,True,False,False,False):
+            raise RuntimeError(f"BP30 career-owner reader ACL mismatch: {acl}")
 
 def ensure_owner_and_schema(conn):
     exists=conn.execute("SELECT to_regrole(%s) IS NOT NULL",(OWNER,)).fetchone()[0]
