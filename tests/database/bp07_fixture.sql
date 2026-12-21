@@ -20,6 +20,7 @@ CREATE TABLE sw_police.personnel(
 CREATE TABLE sw_police.personnel_service_engagement(
  appointment_id uuid PRIMARY KEY,
  personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+ appointment_type text NOT NULL,
  is_primary boolean NOT NULL,
  service_state text NOT NULL,
  effective_from_tick bigint NOT NULL,
@@ -32,8 +33,8 @@ SELECT md5('fixture-personnel-'||n)::uuid,n,
  'SW-'||lpad(n::text,4,'0')
 FROM generate_series(1,500) n;
 INSERT INTO sw_police.personnel_service_engagement(
- appointment_id,personnel_id,is_primary,service_state,effective_from_tick,effective_to_tick
+ appointment_id,personnel_id,appointment_type,is_primary,service_state,effective_from_tick,effective_to_tick
 )
-SELECT md5('fixture-appointment-'||person_id)::uuid,personnel_id,true,'active',0,NULL
+SELECT md5('fixture-appointment-'||person_id)::uuid,personnel_id,'opening',true,'active',0,NULL
 FROM sw_police.personnel;
 RESET ROLE;
