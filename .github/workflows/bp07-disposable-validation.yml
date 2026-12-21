@@ -45,7 +45,7 @@ jobs:
       - name: Create BP05/BP06 contract fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
       - name: Apply BP07 migration to disposable PostgreSQL
-        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
       - name: Materialise and verify exactly 500 careers; verify idempotency and no invented rank/post
         run: |
           python - <<'PY'
