@@ -137,6 +137,8 @@ CREATE TABLE sw_core.simulation_event(
  source_ref text,
  attributes jsonb NOT NULL DEFAULT '{}'::jsonb
 );
+GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
+GRANT REFERENCES ON TABLE sw_core.simulation_event TO sw_runtime_owner;
 RESET ROLE;
 
 CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
