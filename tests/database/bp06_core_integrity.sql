@@ -133,6 +133,10 @@ BEGIN
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'self-supervision guard failed'; END IF;
 
+  IF (SELECT service_number FROM sw_police.personnel
+      WHERE personnel_id='00000000-0000-4000-8000-000000000001') <> 'SW-TEST-0001' THEN
+    RAISE EXCEPTION 'service number history must update the personnel current-number projection';
+  END IF;
   IF (SELECT count(*) FROM sw_police.personnel) <> 2
      OR (SELECT count(*) FROM sw_police.personnel_service_engagement) <> 2
      OR (SELECT count(*) FROM sw_police.personnel_service_event) <> 1

@@ -245,8 +245,21 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM sw_police.opening_personnel_cohort_member
   WHERE cohort_code='OPENING-POLICE-500';
-  IF v_count<>500 THEN
-    RAISE EXCEPTION 'BP06 opening cohort provisioned % members instead of 500',v_count;
+  IF v_count<>500
+     OR (SELECT count(*) FROM sw_police.personnel_service_engagement e
+         JOIN sw_police.opening_personnel_cohort_member m USING (personnel_id)
+         WHERE m.cohort_code='OPENING-POLICE-500')<>500
+     OR (SELECT count(*) FROM sw_police.personnel_service_event e
+         JOIN sw_police.opening_personnel_cohort_member m USING (personnel_id)
+         WHERE m.cohort_code='OPENING-POLICE-500')<>500
+     OR (SELECT count(*) FROM sw_police.service_number_history h
+         JOIN sw_police.opening_personnel_cohort_member m USING (personnel_id)
+         WHERE m.cohort_code='OPENING-POLICE-500')<>500
+     OR (SELECT count(*) FROM sw_police.personnel p
+         JOIN sw_police.opening_personnel_cohort_member m USING (personnel_id)
+         WHERE m.cohort_code='OPENING-POLICE-500'
+           AND p.service_number=m.service_number)<>500 THEN
+    RAISE EXCEPTION 'BP06 opening cohort did not fully reconcile all 500 personnel, engagements, events and service numbers';
   END IF;
   RETURN v_count;
 END
