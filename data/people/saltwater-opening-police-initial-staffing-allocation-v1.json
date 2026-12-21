@@ -5325,5 +5325,5 @@
     "SWPSEED-000419",
     "SWPSEED-000452"
   ],
-  "staffing_allocation_block_reason": "The 34 Academy employees are now mapped into the 82 civilian identities, but the existing staffing lottery still assigns those identities to six non-Academy classifications and assigns the 10 SWPS-POS-TRAINING posts to sworn officers. BP05 defines all 34 Academy incumbents as civilian. Do not materialise BP08 staffing appointments until the Academy post and civilian-classification mapping is reconciled."
+  "staffing_allocation_block_reason": "The 34 Academy employees are mapped into the 82 civilian identities, but the existing staffing lottery still assigns those identities to six non-Academy classifications and assigns the 10 SWPS-POS-TRAINING posts to sworn officers. BP05 defines all 34 Academy incumbents as civilian. Do not materialise BP08 staffing appointments until the Academy post and civilian-classification mapping is reconciled."
 }
