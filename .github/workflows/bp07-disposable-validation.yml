@@ -86,28 +86,18 @@ jobs:
           python -m unittest discover -s tests/pkg001 -p 'test_bp06_opening_personnel_cohort_manifest.py'
       - name: Create BP05/BP06 contract fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
-      - name: Apply BP42 actor/session permission migrations to disposable PostgreSQL
+      - name: Apply BP07 migrations to disposable PostgreSQL, including BP05 appointment reader grant
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
+      - name: Apply BP42 actor/session and BP05/BP07 reader migrations to disposable PostgreSQL
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE-CI
       - name: Verify BP42 verified-session permission matching and isolation
         run: python tests/database/test_bp42_acceptance.py
       - name: Verify BP42 migration ledger read-only
         run: python scripts/migrate_bp42.py --expected-database saltwater_test
-      - name: Apply BP07 migration to disposable PostgreSQL
-        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
       - name: Apply BP30 governance authority migrations to disposable PostgreSQL
         run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-DISPOSABLE-CI
-      - name: Grant BP07 career owner read-only access to BP30 and BP42 decision readers (disposable only)
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SET ROLE sw_auth_owner;
-          GRANT USAGE ON SCHEMA sw_auth TO sw_police_career_owner;
-          GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO sw_police_career_owner;
-          RESET ROLE;
-          SET ROLE sw_governance_owner;
-          GRANT USAGE ON SCHEMA sw_governance TO sw_police_career_owner;
-          GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) TO sw_police_career_owner;
-          RESET ROLE;
-          SQL
+      - name: Verify BP30 owner-scoped governance reader grant migration
+        run: python scripts/migrate_bp30.py --expected-database saltwater_test
       - name: Install BP06 current-service projection
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
       - name: Install BP06 controlled service transition writer
