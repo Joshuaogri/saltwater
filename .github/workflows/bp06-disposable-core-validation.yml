@@ -12,7 +12,7 @@ on:
       - "tests/database/bp06_opening_personnel_cohort_integrity.sql"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
-    branches: [main]
+    branches: [main, "bp06/service-number-production-adaptation"]
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
