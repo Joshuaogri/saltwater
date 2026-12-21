@@ -73,7 +73,7 @@ def main() -> None:
             assert expired==0,expired
             wrong_resource=c.execute("""
               SELECT count(*) FROM sw_auth.matching_permission_grants(
-                %s,'career_panel.read','career:43:panel','promotion_panel_review',%s)
+                %s,'career_panel.read','career:44:panel','promotion_panel_review',%s)
             """,(session,now)).fetchone()[0]
             assert wrong_resource==0,wrong_resource
             try:
