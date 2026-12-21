@@ -3,7 +3,7 @@
 **Repository:** Joshuaogri/saltwater  
 **Work branch:** bp06-production-upload-package-2026-12-21  
 **Production Neon:** project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4, database neondb  
-**Disposition:** implementation package assembled; current disposable validation is still pending. No BP06 or BP03 production write has been made.
+**Disposition:** BP06 implementation and full disposable PostgreSQL 18 validation passed. The guarded Stage A schema restore is prepared for production upload; it has not been applied. No BP06 or BP03 production write has been made.
 
 ## 1. Opening 500-person reconciliation
 
@@ -93,10 +93,14 @@ The opening staffing allocation still has a separate BP08 post-mapping issue inv
 
 ## 6. Validation and production status
 
-- The previous successful BP06 disposable run validated an earlier one-migration version. It is **not** evidence for the current two-migration stream.
-- bp06-disposable-core-validation.yml has been extended to apply both migrations, test runtime lock boundaries, reject invalid manifests, build the current 500-person manifest and provision that exact manifest in disposable PostgreSQL.
-- The current branch version of that workflow has not yet run. Therefore current SQL syntax, migration fingerprints, disposable storage growth and the end-to-end 500-person cohort are not yet CI-verified.
-- The 1 MiB schema ceiling and 5 MiB cohort ceiling are configured guards, not measured growth claims for the current version.
-- Neon was inspected read-only. BP06 schema is not installed; the 500 BP03 police identities are not imported; no production rows were written.
+- Current two-migration BP06 disposable workflow passed on PostgreSQL 18 in GitHub Actions run [#50798028478](https://github.com/Joshuaogri/saltwater/actions/runs/50798028478).
+- Both BP06 migrations applied; schema growth measured **745,472 bytes (0.7109 MiB)**, below the 1 MiB schema ceiling.
+- BP06 integrity checks passed for canonical BP03 person references, append-only service events and service-number history, temporal supervision constraints, owner boundaries and immutable personnel identity.
+- Invalid cohort cases (499 members, incorrect category split, wrong service number and missing BP03 identity) were rejected without leaving partial personnel rows.
+- The exact 500-member manifest then provisioned successfully in disposable PostgreSQL: 500 personnel dossiers, 500 active service engagements, 500 appointment events, 500 service-number history rows, 34 Academy file references, one cohort record and 500 cohort-member links.
+- Cohort transaction growth measured **1,458,176 bytes (1.3906 MiB)**, below the 5 MiB cohort ceiling. The read-only rerun recognised the exact manifest and was idempotent.
+- The disposable fixtures confirmed BP06 did not create or modify canonical BP03 people as part of schema migration; the cohort provisioning test linked only the 500 pre-existing BP03 identities.
+- A postflight signature mismatch in the BP06 production restore workflow was corrected to the actual six-argument function. The core integrity test's dollar quoting and two invalid-input test calls were also corrected before the passing run.
+- Current Neon was rechecked read-only: **125,943,808 bytes**, 9,000 people, 9,000 current residences, population counter 9,000, 524 BP05 authorised posts; BP06 ledger and personnel table are absent. No production rows or schemas were written.
 
-**Do not describe BP06 as production-upload verified until the current disposable workflow passes.** The repository implementation and guarded workflows are prepared; validation and the separately authorised production sequence remain outstanding.
+**Disposition:** the BP06 package is disposable-validated and ready for the guarded schema-upload stage after the branch is merged to `main`. Production Stage A remains a separate manually confirmed operation; Stage B BP03 identity materialisation and Stage C 500-person BP06 cohort provisioning remain separately gated. The disposable measurements are guard evidence, not a guarantee that production growth will be identical.
