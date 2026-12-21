@@ -1,0 +1,162 @@
+name: BP37 disposable temporal configuration and world-date validation
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp30/**"
+      - "scripts/migrate_bp30.py"
+      - "scripts/migrate_bp37.py"
+      - "tests/database/bp37_fixture.sql"
+      - ".github/workflows/bp37-disposable-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp37-disposable-validation-v2-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  bp37-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP30/BP37 owner and runtime fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp37_fixture.sql
+      - name: Apply BP30 authority reader and BP37 temporal migrations to disposable PostgreSQL
+        run: |
+          python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-DISPOSABLE-BP30
+          python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-DISPOSABLE
+      - name: Verify registration, activation, idempotency and world-date reader
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          actor="test:temporal-authority"
+          scope="test-calendar:1"
+          payload={
+            "format":"saltwater.temporal-configuration",
+            "format_version":1,
+            "configuration_id":"test-calendar",
+            "configuration_version":1,
+            "epoch_tick":0,
+            "ticks_per_day":24,
+            "calendar":{
+              "calendar_id":"test-30-day",
+              "version":1,
+              "epoch_year":1,
+              "month_cycle":[[30,30,30,30,30,30,30,30,30,30,30,30]]
+            },
+            "timezone":{"initial_offset_ticks":0,"transitions":[]}
+          }
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              c.execute("SET ROLE sw_governance_owner")
+              c.execute("""
+                INSERT INTO sw_governance.authority_grant(
+                  authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+                  scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+                ) VALUES
+                ('bp37-register-grant','test:grantor',%s,'temporal_configuration_admin',
+                 'register_temporal_configuration','temporal_configuration',%s,0,
+                 'bp37-register-decision','bp37-test:grant:register'),
+                ('bp37-activate-grant','test:grantor',%s,'temporal_configuration_admin',
+                 'activate_temporal_configuration','temporal_configuration',%s,0,
+                 'bp37-activate-decision','bp37-test:grant:activate')
+              """,(actor,scope,actor,scope))
+              c.execute("""
+                INSERT INTO sw_governance.governance_decision(
+                  decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+                  authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,
+                  conditions,source_ref,idempotency_key
+                ) VALUES
+                ('bp37-register-decision','register_temporal_configuration','approved',
+                 'test:proposer',%s,'bp37-register-grant','temporal_configuration',%s,0,
+                 'Disposable BP37 acceptance fixture','{}','bp37-test:decision:register','bp37-test:register'),
+                ('bp37-activate-decision','activate_temporal_configuration','approved',
+                 'test:proposer',%s,'bp37-activate-grant','temporal_configuration',%s,0,
+                 'Disposable BP37 acceptance fixture','{}','bp37-test:decision:activate','bp37-test:activate')
+              """,(actor,scope,actor,scope))
+              c.execute("RESET ROLE")
+              c.execute("SET ROLE sw_game_command")
+              fingerprint=c.execute("""
+                SELECT sw_runtime.register_temporal_configuration(
+                  'test-calendar',1,%s::jsonb,%s,'bp37-register-decision','bp37-test:configuration'
+                )
+              """,(json.dumps(payload),actor)).fetchone()[0]
+              replay=c.execute("""
+                SELECT sw_runtime.register_temporal_configuration(
+                  'test-calendar',1,%s::jsonb,%s,'bp37-register-decision','bp37-test:configuration'
+                )
+              """,(json.dumps(payload),actor)).fetchone()[0]
+              assert fingerprint==replay,(fingerprint,replay)
+              event_id=c.execute("""
+                SELECT sw_runtime.activate_temporal_configuration(
+                  'test-calendar',1,0,'bp37-test:activation',%s,'bp37-activate-decision'
+                )
+              """,(actor,)).fetchone()[0]
+              replay_event=c.execute("""
+                SELECT sw_runtime.activate_temporal_configuration(
+                  'test-calendar',1,0,'bp37-test:activation',%s,'bp37-activate-decision'
+                )
+              """,(actor,)).fetchone()[0]
+              assert event_id==replay_event,(event_id,replay_event)
+              date0=c.execute("SELECT sw_runtime.world_date_at_tick(0)").fetchone()[0]
+              date1=c.execute("SELECT sw_runtime.world_date_at_tick(24)").fetchone()[0]
+              date_month=c.execute("SELECT sw_runtime.world_date_at_tick(720)").fetchone()[0]
+              assert (date0["year"],date0["month"],date0["day"],date0["tick_of_day"])==(1,1,1,0),date0
+              assert (date1["year"],date1["month"],date1["day"],date1["tick_of_day"])==(1,1,2,0),date1
+              assert (date_month["year"],date_month["month"],date_month["day"])==(1,2,1),date_month
+              c.execute("SET ROLE sw_police_owner")
+              assert c.execute("SELECT sw_runtime.anniversary_tick(0,5)").fetchone()[0]==5*360*24
+              c.execute("RESET ROLE")
+              assert c.execute("SELECT has_function_privilege('sw_police_owner','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')").fetchone()[0] is True
+              assert c.execute("SELECT has_function_privilege('sw_police_owner','sw_runtime.world_date_at_tick(bigint)','EXECUTE')").fetchone()[0] is True
+              assert c.execute("SELECT has_function_privilege('sw_game_command','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')").fetchone()[0] is False
+              assert c.execute("SELECT count(*) FROM sw_runtime.get_active_temporal_configuration()").fetchone()[0]==1
+              assert c.execute("SELECT sw_governance.decision_authorises('unknown','x','x','x','x',0)").fetchone()[0] is False
+              c.execute("RESET ROLE")
+              assert c.execute("SELECT has_function_privilege('sw_game_readonly','sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)','EXECUTE')").fetchone()[0] is False
+              assert c.execute("SELECT has_function_privilege('sw_game_readonly','sw_runtime.world_date_at_tick(bigint)','EXECUTE')").fetchone()[0] is True
+              assert c.execute("SELECT has_table_privilege('sw_game_command','sw_runtime.temporal_configuration','SELECT')").fetchone()[0] is False
+              assert c.execute("SELECT has_table_privilege('sw_runtime_owner','sw_core.simulation_event','SELECT')").fetchone()[0] is False
+              assert c.execute("SELECT has_column_privilege('sw_runtime_owner','sw_core.simulation_event','event_id','SELECT')").fetchone()[0] is True
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              c.execute("SET TRANSACTION READ ONLY")
+              ledger=c.execute("SELECT (SELECT count(*) FROM sw_runtime.bp37_schema_migration),(SELECT max(version) FROM sw_runtime.bp37_schema_migration)").fetchone()
+              events=c.execute("SELECT count(*) FROM sw_core.simulation_event").fetchone()[0]
+              state=c.execute("SELECT last_event_id FROM sw_runtime.state WHERE singleton=1").fetchone()[0]
+              assert ledger==(4,4),ledger
+              assert events==1,events
+              assert state==event_id,(state,event_id)
+          print("BP37 PASS: owner migrations 4/4; BP30-authorised registration/activation; immutable history; idempotent replay; world-date projection across day/month boundaries; scoped reader ACLs.")
+          PY
+
+# CI refresh: BP37 core event SELECT privilege and runtime preflight are verified.

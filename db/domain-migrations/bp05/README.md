@@ -77,3 +77,18 @@ exact database target, owner-role profile, runtime-owner access, contiguous loca
 versions, SHA-256 checksums and a schema fingerprint after every migration. All pending migrations and ledger rows commit atomically; `--max-growth-bytes` enforces a database-size ceiling and rolls back the entire migration batch if exceeded. The disposable run measured 2,949,120 bytes of in-transaction growth, so the guarded validation and proposed production apply use a 5 MiB ceiling.
 Production application is a separate guarded workflow and is not triggered by
 this disposable validation workflow.
+
+
+## Chief-term lifecycle extension — 2026-12-21
+
+BP05 migrations 0011–0012 install the authoritative Chief-term ledger, immutable lifecycle events, current-tick projection, session-bound player renewal response and trusted runtime scheduler writer. The policy is one five-year initial term plus one five-year renewal maximum; a third term is prohibited. The BP37 calendar helper calculates anniversary ticks using the approved Gregorian/UTC configuration. No Chief/personnel/appointment rows are seeded by these migrations.
+
+The BP05 extension has explicit upstream owner prerequisites, applied before BP05 migrations:
+
+- BP06 migration 0010 grants BP05 SELECT/REFERENCES on the personnel identity table only.
+- BP07 migration 0005 grants BP05 SELECT/REFERENCES on career episodes and post appointments only.
+- BP37 migration 0003 grants REFERENCES on temporal configuration and column-scoped UPDATE(last_event_id) on runtime state; it does not grant broad runtime-state UPDATE.
+- BP35 global migration 0012 creates the canonical event type and grants BP05 only event_type SELECT, simulation_event INSERT, event_id SELECT/REFERENCES and event sequence USAGE.
+- BP42 migration 0004 exposes a verified active-session-person reader and the existing decision-scoped permission reader. BP05 receives EXECUTE only, not direct session/principal/permission catalogue access.
+
+Because the BP05 fingerprint intentionally covers shared BP06/BP07 objects and runtime-state ACLs, the runner now supports a separately approved, auditable upstream fingerprint reconciliation. The production sequence must first verify the original BP05 10/10 baseline, apply only the named owner migrations, reconcile the fingerprint with an approval reference, then apply BP05 0011–0012. The full-stack disposable workflow exercises the same dependency order.

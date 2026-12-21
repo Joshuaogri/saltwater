@@ -33,15 +33,28 @@ production contract). The writer is executable by `sw_game_command` only.
 
 The migration is forward-only; it does not rewrite the three checksummed
 production migrations already recorded in Neon. The opening-cohort provisioner
-continues to accept either the installed three-migration baseline or the
-four-migration baseline because cohort creation depends only on migrations
-0001–0003; migration 0004 is an independent service-number capability.
+continues to accept any contiguous installed baseline from migrations 0001–0007 because cohort creation depends only on migrations 0001–0003; migrations 0004–0007 are additive capabilities.
+
+## 0009 personnel qualification-reference history
+
+`0009_bp06_personnel_qualification_reference.sql` adds the BP06-owned,
+append-only personnel qualification-reference record and controlled writer.
+The writer creates the corresponding `PERSONNEL_QUALIFICATION_REFERENCE_RECORDED`
+core event, requires a running/player-present/post-bootstrap runtime, retains
+the BP32 award source and BP30/BP32 authority reference, and supports
+idempotent replay. Game command receives function EXECUTE only; game roles
+cannot directly read or write the underlying qualification-reference table.
+
+BP06 owns the personnel-history reference. BP32 remains the owner of
+qualification definitions, assessment outcomes, award authority and verified
+award decisions. The BP06 migration does not seed a qualification catalogue,
+award, or verified qualification.
 
 ## Deliberately deferred
 
 Authentication principal FKs, BP03 population-qualification synchronization,
 BP05 command delegation, BP07 career, BP08 unit deployment, BP31 conduct
-outcomes, BP32 qualifications, BP33 recruitment/HR/leave, BP35 event integration,
+outcomes, BP32 qualification definitions/awards, BP33 recruitment/HR/leave, BP35 event integration,
 BP37 clock semantics and BP42 permission enforcement are not stubbed. Their
 historical proposal SQL is retained as source evidence and will be integrated
 only against authoritative owner contracts.
@@ -65,8 +78,7 @@ creation.
 
 ## Production boundary
 
-The production workflow installs only the six empty BP06 structural record
-families and the BP06-local checksum ledger. It does not import the 500-person
+The production workflow installed the BP06 structural record families and the BP06-local checksum ledger; additive migrations 0005–0008 add the guarded opening-rank writer, bootstrap guard, current-service projection and controlled service-state transition. Migration 0009 adds the qualification-reference writer and is proposed, not yet production-applied. It does not import the 500-person
 cohort, create BP03 identities, alter the 9,000-resident population, fill BP05
 posts, or create BP07/BP08 career and deployment records. Those are separate
 owner-domain integrations and approvals.
@@ -75,3 +87,107 @@ owner-domain integrations and approvals.
 ## Additive production service-number migration
 
 The guarded workflow `.github/workflows/bp06-production-restore.yml` now targets the existing production baseline rather than the retired empty-core restore. Its read-only preflight requires the verified 9,500-person world and existing 500-person BP06 cohort, confirms BP06 ledger versions 1–3, and checks the exact database-size baseline. Its apply switch defaults to false and the migration runner applies only unapplied migration 0004. The operation adds no people, personnel, appointments or cohort rows. The postflight verifies the command-only writer, BP06 ownership, narrow runtime lock privilege and unchanged 500-person cohort.
+
+
+## 0005 opening substantive Constable writer
+
+`0005_bp06_initial_constable_rank_writer.sql` adds the BP06-owned, command-only
+writer for the user-approved opening substantive Constable baseline. It is
+restricted to the exact opening policy reference and tick zero, requires a
+running player-present simulation, and accepts the 418-person sworn-service
+cohort as 398 regular sworn officers plus 20 reserve officers. The 82 civilian
+employees are rejected. The writer creates no posts, unit memberships,
+qualifications or promotions. It records rank assignments and BP07 career
+events idempotently; later promotions remain subject to BP30 governance and
+BP42 decision-scoped permissions.
+
+The migration is installed in Neon production. BP06 ledger is now 6/6 after the bootstrap-guard correction in migration 0006; BP07 ledger is 4/4. The function owner is `sw_police_personnel_owner`; execution is
+granted only to `sw_game_command`, not PUBLIC or `sw_game_readonly`.
+Migration 0006 corrects the one-time writer to require the unopened, player-absent tick-zero bootstrap (`state=0, player_present=false, bootstrap_open=true, world_tick=0`). The approved opening policy has now been applied idempotently to all 418 sworn-service personnel: 398 sworn officers and 20 reserves. The 82 civilian employees remain unranked; no posts, unit memberships or qualifications were created.
+
+BP06 ledger 7/7, BP07 ledger 4/4, BP30 ledger 2/2 and BP37 ledger 2/2 are installed. The 418 rank assignments and 418 corresponding rank-change career events are present; the career timeline contains 918 rows (500 opening episodes plus 418 rank events). The BP06 writer remains owned by `sw_police_personnel_owner`, executable by `sw_game_command` only, and unable to update append-only career events. The runtime remains stopped at tick zero.
+
+
+## 0006 opening bootstrap guard and production rank materialisation
+
+Migration `0006_bp06_opening_constable_bootstrap_guard.sql` supersedes the
+initial migration-0005 runtime-state condition without rewriting applied
+migration history. It permits the initial rank baseline only while the world
+is unopened, player-absent and at tick zero. It was applied and recorded as
+BP06 migration 6.
+
+Production postflight confirms:
+
+- 500 personnel and 500 active primary engagements.
+- 500 active NPC career episodes and 500 opening career events.
+- 398 sworn officers + 20 reserves + 82 civilian employees.
+- 418 substantive Constable rank assignments and 418 corresponding career events.
+- 0 civilian rank assignments and 0 post appointments.
+- 500 career profile rows and 918 career timeline rows.
+- Runtime state remains `0:false:true:0`.
+
+The 418-row materialisation increased database size by 573,440 bytes
+(0.546875 MiB) from the BP30 2/2 post-migration baseline. It was an idempotent
+function-driven career-history write, not a bulk personnel re-import.
+
+
+## 0007 current personnel service projection
+
+Migration `0007_bp06_personnel_service_current_view.sql` adds the BP06-owned
+read-only `sw_police.personnel_service_current` view. It joins the current
+primary BP06 service engagement to the BP03 population-state projection and
+the BP37 runtime tick, returning only service engagements effective at the
+current world tick. It does not create or alter personnel, engagements,
+service events, population qualifications or career facts.
+
+- Migration source: 1,411 bytes.
+- SHA-256: `fd2afdfd91df4c711de5a57ece6de75901895e2f5616e84e38587c4b22447d9f`.
+- Production ledger: BP06 8/8.
+- The view returns 500 distinct personnel rows at tick zero: 398 sworn, 20
+  reserve and 82 civilian; all 500 are in active primary service.
+- View owner: `sw_police_personnel_owner`.
+- SELECT is granted to game command, read-only and BP07 career owner; no
+  write privileges are granted.
+- Database growth: 16,384 bytes.
+- Runtime remains `0:false:true:0`.
+
+This projection supplies the current-service read contract for BP07. It does
+not itself retire, separate, rehire or otherwise change a service engagement;
+those lifecycle writers remain BP06-owned and are still required.
+
+
+## 0008 controlled service-state transition writer
+
+Migration `0008_bp06_controlled_service_transition_writer.sql` provides the
+BP06-owned low-level service lifecycle transition used by BP07 orchestration.
+It serializes transitions at the committed world tick, enforces an explicit
+state-transition matrix, uses unique source-reference idempotency, appends
+immutable service events, and closes terminal engagements at their effective
+tick. It is executable only by `sw_police_career_owner`; game-command and
+read-only roles cannot call the writer directly. A unique open-primary
+engagement index prevents overlapping primary service appointments.
+
+This is a service-history primitive, not a complete retirement or transfer
+workflow. BP07 must still validate temporal eligibility and governance before
+calling it; BP08 must close unit memberships and BP05 must reconcile post
+occupancy through their own owner functions.
+
+
+## 0008 controlled service-state transition writer — production
+
+- Migration source: `0008_bp06_controlled_service_transition_writer.sql`.
+- Source bytes: 5,219.
+- SHA-256: `f08287b2984ade8c3ea5f6a800923fbaa4e518bcfc0f02c6495ea13581f7dbdb`.
+- BP06 ledger: 8/8.
+- Production database size before: 131,842,048 bytes.
+- Production database size after: 131,883,008 bytes.
+- Growth: 40,960 bytes (0.0390625 MiB).
+- The function `sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)` is owned by `sw_police_personnel_owner` and executable only by `sw_police_career_owner`.
+- A unique open-primary engagement index and a no-TRUNCATE guard protect service history.
+- The 500 opening service events, 500 active engagements and 500 current-service rows remain unchanged.
+- Runtime remains `0:false:true:0`.
+
+BP07 must validate BP30 governance and BP42 session permission before invoking this low-level BP06 writer. The writer is not a standalone retirement policy and does not determine retirement age or eligibility.
+
+
+BP06 migration 0010 grants BP05 only SELECT/REFERENCES on the BP06-owned personnel identity table, enabling Chief-term identity checks and FKs without write access.

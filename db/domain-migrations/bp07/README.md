@@ -1,0 +1,76 @@
+# BP07 Police Career Progression and Workforce Management
+
+## Release 1 — career foundation (production installed)
+
+The first BP07 release is compatible with the installed BP05/BP06 contracts. It creates:
+
+- one career episode per BP06 personnel dossier;
+- append-only career event history;
+- append-only rank assignment history, constrained to BP05 rank definitions;
+- append-only post appointment history, constrained to BP05 authorised posts;
+- deterministic, idempotent opening-career materialisation.
+
+Opening materialisation requires exactly 500 BP06 personnel and 500 active primary engagements. It creates 500 episodes and 500 opening events. The career track is derived only from BP06 category: sworn officer, reserve, or civilian. The BP07 opening-career materialiser itself assigns no rank or post. A separate BP06-owned, policy-pinned writer subsequently recorded the initial substantive Constable baseline for 398 sworn officers and 20 reserves; civilians remain unranked and all posts remain vacant. No promotion, transfer, retirement, or succession decision is invented.
+
+## Release 2 — read models
+
+Migration 0002 adds two read-only runtime views:
+
+- sw_police.v_career_profile: one row per career episode with BP06 dossier/service fields and optional current rank/post assignment.
+- sw_police.v_career_timeline: append-only career events joined to the owning personnel dossier.
+
+Both views are owned by sw_police_career_owner, have SELECT granted to the game command and read-only roles, and expose no write privileges.
+
+## Workflow enablement boundary
+
+Promotion and acting-rank decisions require BP30 authority and BP42's installed identity/session/permission schema. BP42 has no verified production principal, session or permission-grant records yet, so restricted decisions remain fail-closed. Unit transfer and post-vacating require BP08 unit interfaces. Retirement checks now have BP06's installed current-service projection and BP37's installed tick-to-date reader. They remain disabled until a BP30-approved active BP37 calendar configuration and verified BP42 player session/permission grant are available. Command succession requires BP05 chief-term lifecycle records. Professional-standards eligibility requires BP31. The BP37 schema and date reader are installed, but no production calendar has been registered or activated. BP30 authority tables remain empty; BP06 current-service projection and controlled service-transition writer are installed. BP42 schema and permission reader are installed, but verified production principal/session provisioning is absent. BP08 unit, BP31 findings, BP32 qualifications and BP05 Chief-term interfaces remain absent. None is replaced with placeholder grants or text-only authority.
+
+The foundation and read models are not the full requested BP07 operational completion. Do not describe live promotion, transfer, retirement, or succession as enabled until their owning interfaces are integrated, validated, and tested against production records.
+
+## Production baseline verified 2026-12-21
+
+Read-only Neon production audit:
+
+- Installed owner ledgers: BP05 10/10, BP06 8/8, BP07 4/4, BP30 2/2, BP37 2/2, BP42 2/2.
+- Personnel and primary service engagements: 500 each.
+- Career episodes: 500; opening career events: 500; total timeline events: 918.
+- Initial substantive Constable rank assignments: 418 (398 sworn officers + 20 reserves).
+- Career post appointments: 0; BP06 current-service projection rows: 500; BP06 service events: 500.
+- Database size at audit: 131,883,008 bytes (125.76 MiB).
+- Runtime remains unopened: state 0, player absent, bootstrap open, world tick 0.
+
+BP30 authority grants/decisions/events are all empty. BP37 calendar configuration/activation is empty. BP42 schema and permission reader are installed, but policy versions, principals, sessions, principal roles, permission grants and audit records are all empty. The BP06 controlled service-transition writer is installed. BP30 and BP42 decision/permission readers are available to the command role only.
+
+### Source-lineage reconciliation
+
+The production BP07 ledger contains four contiguous entries and the repository now restores the corresponding executable migration files:
+
+1. `0001_bp07_career_foundation.sql`
+2. `0002_bp07_career_read_models.sql`
+3. `0003_bp07_runtime_compatibility.sql`
+4. `0004_bp07_bp06_rank_writer_grants.sql`
+
+The production read-only workflow runs `scripts/migrate_bp07.py --expected-database neondb` to verify every migration name and SHA-256 checksum against the installed ledger before accepting the baseline. The separate pinned-ledger verifier is an additional drift check, not a replacement for source checksum verification.
+
+### Remaining operational gates
+
+- BP42 verified external player identity/session provisioning and policy grants.
+- BP30 trusted authority grant/decision creation.
+- BP37 approved and activated calendar configuration for date-based retirement rules.
+- BP08 unit membership/roster interfaces for unit transfer.
+- BP31 professional-standards eligibility findings and BP32 qualification/award interfaces for promotion eligibility.
+- BP05 chief-term/selection lifecycle for command succession.
+- BP42-to-player identity binding (the `sw_player` owner interface is not installed).
+
+No principal, session, permission, governance decision, calendar, qualification, chief term, promotion, transfer, retirement or succession event is to be fabricated to make these gates appear complete.
+
+## Ownership and execution
+
+- Schema: existing sw_police, owned by sw_police_owner.
+- BP07 objects: sw_police_career_owner.
+- BP07 ledger: sw_police.bp07_schema_migration.
+- BP07 migrations are independent of BP05/BP06 ledgers and do not replay historical global migrations.
+- Read-only verification is the default. Production application requires exact target, a source-reconciled migration chain, checksum verification, owner-role membership, explicit approval reference and a hard storage-growth ceiling.
+
+
+BP07 migration 0005 grants BP05 only SELECT/REFERENCES on career episodes and post appointments. It does not grant BP05 appointment writes.

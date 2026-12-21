@@ -2,7 +2,7 @@ name: BP06 disposable personnel-core validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, bp07/production-career-integration-2026-12-21]
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
@@ -11,13 +11,15 @@ on:
       - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
       - "tests/database/bp06_opening_personnel_cohort_fixture.sql"
       - "tests/database/bp06_service_number_replacement_integrity.sql"
+      - "tests/database/test_bp06_qualification_acceptance.py"
       - "tests/database/bp06_opening_personnel_cohort_integrity.sql"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   push:
-    branches: [main, "bp06/service-number-production-adaptation", "bp06/final-reconciliation-2026-12-21"]
+    branches: [main, "bp06/service-number-production-adaptation", "bp06/final-reconciliation-2026-12-21", "bp06/personnel-qualification-reference-2026-12-21", "bp07/production-career-integration-2026-12-21"]
     paths:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
+      - "tests/database/test_bp06_qualification_acceptance.py"
       - ".github/workflows/bp06-disposable-core-validation.yml"
   workflow_dispatch:
 
@@ -58,17 +60,32 @@ jobs:
           CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+          CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          SET ROLE sw_police_owner;
+          CREATE TABLE sw_police.rank_definition(
+            rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order smallint NOT NULL
+          );
+          INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order)
+          VALUES ('CONSTABLE','Constable',1);
+          CREATE TABLE sw_police.position_definition(position_id text PRIMARY KEY);
+          CREATE TABLE sw_police.authorised_post(
+            post_id text PRIMARY KEY,post_code text NOT NULL,
+            position_id text REFERENCES sw_police.position_definition(position_id),
+            component_id text
+          );
+          RESET ROLE;
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY,source_ref text UNIQUE);
           INSERT INTO sw_people.person(person_id,source_ref) VALUES (1001,'test:person:1001'),(1002,'test:person:1002'),(1003,'test:person:1003');
           CREATE TABLE sw_people.population_state(
             person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
-            life_status smallint NOT NULL,scope_status smallint NOT NULL,active_police_service boolean NOT NULL
+            life_status smallint NOT NULL,scope_status smallint NOT NULL,usual_resident boolean NOT NULL DEFAULT true,physically_present boolean NOT NULL DEFAULT true,active_police_service boolean NOT NULL
           );
-          INSERT INTO sw_people.population_state VALUES (1001,1,1,false),(1002,1,1,false),(1003,1,1,false);
+          INSERT INTO sw_people.population_state(person_id,life_status,scope_status,usual_resident,physically_present,active_police_service) VALUES (1001,1,1,false,true,false),(1002,1,1,false,true,false),(1003,1,1,false,true,false);
           RESET ROLE;
           SET ROLE sw_runtime_owner;
           CREATE TABLE sw_runtime.state(
@@ -77,7 +94,28 @@ jobs:
           );
           INSERT INTO sw_runtime.state VALUES (1,1,false,true,0);
           RESET ROLE;
-          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner TO postgres;
+          SET ROLE sw_core_owner;
+          CREATE TABLE sw_core.event_type(
+            event_type_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            event_code text NOT NULL UNIQUE,
+            description text NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+          CREATE TABLE sw_core.simulation_event(
+            event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            event_type_id smallint NOT NULL REFERENCES sw_core.event_type(event_type_id),
+            occurred_at timestamptz NOT NULL DEFAULT now(),
+            world_tick bigint NOT NULL CHECK(world_tick>=0),
+            causation_event_id bigint REFERENCES sw_core.simulation_event(event_id),
+            correlation_id uuid,
+            idempotency_key text UNIQUE,
+            subject_kind text NOT NULL,
+            subject_id text NOT NULL,
+            source_ref text NOT NULL,
+            attributes jsonb NOT NULL DEFAULT '{}'::jsonb
+          );
+          RESET ROLE;
+          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_game_command,sw_game_readonly TO postgres;
           SQL
       - name: Compile runner and execute role-membership fail-closed regression tests
         run: |
@@ -88,7 +126,7 @@ jobs:
           before=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
           echo "BP06_DB_BYTES_BEFORE=$before" >> "$GITHUB_ENV"
       - name: Apply BP06 core to disposable PostgreSQL
-        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI --through-version 4
       - name: Report measured BP06 disposable storage growth
         run: |
           python - <<'PY'
@@ -154,6 +192,24 @@ jobs:
             --actor-reference system:bp06-disposable-test \
             --authority-reference BP06-DISPOSABLE-APPROVAL \
             --max-growth-bytes 5242880
+      - name: Install BP07 career foundation on the 500-person disposable cohort
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP06-BP07-DISPOSABLE --materialise-opening-careers
+      - name: Apply BP06 rank, service-transition and qualification migrations
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+      - name: Verify BP06 qualification-reference schema and writer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 10
+               OR to_regclass('sw_police.personnel_qualification_reference') IS NULL
+               OR to_regprocedure('sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)') IS NULL THEN
+              RAISE EXCEPTION 'BP06 qualification-reference migration is incomplete';
+            END IF;
+          END $$;
+          SQL
+      - name: Validate BP06 qualification-reference writer and immutable history
+        run: python tests/database/test_bp06_qualification_acceptance.py
       - name: Report measured BP06 cohort storage growth
         run: |
           python - <<'PY'

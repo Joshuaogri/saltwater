@@ -81,9 +81,9 @@ class PostgresChiefSelectionStore:
         finally:
             conn.close()
 
-        if len(rows) != 418:
+        if len(rows) != 398:
             raise ChiefSelectionError(
-                f"opening Chief selection requires the complete 418-person sworn cohort; found {len(rows)} eligible records"
+                f"opening Chief selection requires the complete 398-person regular sworn-officer cohort (reserves excluded); found {len(rows)} eligible records"
             )
 
         records = []

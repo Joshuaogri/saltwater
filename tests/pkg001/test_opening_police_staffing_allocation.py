@@ -33,7 +33,8 @@ class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
         records = self.allocation["records"]
         self.assertEqual(self.allocation["counts"], {
             "total_personnel": 500,
-            "sworn_officers": 418,
+            "sworn_officers": 398,
+            "sworn_service_members": 418,
             "civilian_employees": 82,
             "sworn_unit_post_appointments": 288,
             "civilian_unit_post_appointments": 82,
@@ -44,10 +45,10 @@ class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
         })
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "sworn_officer" for r in records), 288)
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "civilian_employee" for r in records), 82)
-        self.assertEqual(sum(r["allocation_role"] == "reserve" for r in records), 20)
+        self.assertEqual(sum(r["allocation_role"] == "reserve" and r["personnel_category"] == "sworn_officer" for r in records), 20)
         self.assertEqual(sum(r["allocation_role"] == "progression_pool" for r in records), 110)
         self.assertFalse(self.allocation["production_import_authorized"])
-        self.assertIn("418 opening sworn NPCs start at substantive Constable", self.allocation["policy"]["sworn"])
+        self.assertIn("418 sworn-service members (398 sworn officers plus 20 reserve officers) start at substantive Constable", self.allocation["policy"]["sworn"])
 
     def test_all_288_sworn_post_holders_have_one_scoped_foundation_credential(self) -> None:
         counts: dict[str, int] = {}

@@ -11,19 +11,20 @@
     "sworn_qualification_posts": "SW-OPENING-FOUNDATION-LOTTERY-V1"
   },
   "policy": {
-    "sworn": "418 opening sworn NPCs start at substantive Constable. 200 original operational entry appointments remain (Patrol 150, Traffic 20, Port 15, Public Order 15). An additional 88 progression-pool officers are assigned by the SHA-256 foundation lottery to 48 Investigator, 20 Safeguarding, 10 Training and 10 Custody posts after receiving the corresponding narrowly scoped opening-baseline foundation credential. All 288 sworn post-holders receive one operational/post foundation credential. The remaining 110 progression-pool officers stay unposted because their authorised posts require substantive rank above Constable. The 20 reserves remain unposted. No rank above Constable is created at opening.",
+    "sworn": "418 sworn-service members (398 sworn officers plus 20 reserve officers) start at substantive Constable. 200 original operational entry appointments remain (Patrol 150, Traffic 20, Port 15, Public Order 15). An additional 88 progression-pool officers are assigned by the SHA-256 foundation lottery to 48 Investigator, 20 Safeguarding, 10 Training and 10 Custody posts after receiving the corresponding narrowly scoped opening-baseline foundation credential. All 288 sworn post-holders receive one operational/post foundation credential. The remaining 110 regular sworn progression-pool officers stay unposted because their authorised posts require substantive rank above Constable. The 20 reserves remain unposted. No rank above Constable is created at opening.",
     "civilian": "82 civilian NPCs are assigned to the six approved civilian entry classifications and their matching authorised posts: Call Handler 20, Dispatcher 20, Intelligence Analyst 25, Recruitment Officer 5, Resource Officer 7, Records Officer 5. Matching classification is the suitability gate; no additional BP32 qualification is required at entry."
   },
   "counts": {
     "total_personnel": 500,
-    "sworn_officers": 418,
+    "sworn_officers": 398,
     "civilian_employees": 82,
     "sworn_unit_post_appointments": 288,
     "civilian_unit_post_appointments": 82,
     "total_unit_post_appointments": 370,
     "reserve": 20,
     "progression_pool": 110,
-    "vacant_unit_posts": 110
+    "vacant_unit_posts": 110,
+    "sworn_service_members": 418
   },
   "records": [
     {

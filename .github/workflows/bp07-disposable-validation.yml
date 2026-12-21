@@ -1,0 +1,330 @@
+name: BP07 disposable career foundation validation
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp05/**"
+      - "db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql"
+      - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp42/**"
+      - "db/migrations/0012_bp35_bp05_chief_term_event_interface.sql"
+      - "scripts/migrate_bp05.py"
+      - "runtime/bp05_chief_term.py"
+      - "tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql"
+      - "tests/pkg001/test_bp05_chief_term.py"
+      - "db/domain-migrations/bp30/**"
+      - "db/domain-migrations/bp07-operations/**"
+      - "scripts/migrate_bp30.py"
+      - "scripts/migrate_bp07_operations.py"
+      - "tests/database/test_bp07_retirement_acceptance.py"
+      - "db/domain-migrations/bp31/**"
+      - "scripts/migrate_bp31.py"
+      - "tests/database/test_bp31_acceptance.py"
+      - "scripts/migrate_bp42.py"
+      - "tests/database/test_bp42_acceptance.py"
+      - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
+      - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
+      - "db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql"
+      - "db/domain-migrations/bp06/0008_bp06_controlled_service_transition_writer.sql"
+      - "tests/database/bp06_service_transition_acceptance.py"
+      - "scripts/migrate_bp07.py"
+      - "runtime/bp07_service_year.py"
+      - "tests/test_bp07_service_year.py"
+      - "tests/database/bp07_fixture.sql"
+      - ".github/workflows/bp07-disposable-validation.yml"
+      - ".github/workflows/bp05-production-neon-install.yml"
+      - "runtime/opening_police_staffing_mapping.py"
+      - "runtime/assign_opening_police_initial_constable_ranks.py"
+      - "runtime/assign_opening_police_staffing_allocation.py"
+      - "runtime/provision_opening_police_personnel_cohort.py"
+      - "runtime/chief_selection_store.py"
+      - "data/people/saltwater-opening-police-person-category-allocation-v1.json"
+      - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
+      - "tests/pkg001/test_opening_police_staffing_allocation.py"
+      - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp07-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration driver and pytest
+        run: python -m pip install "psycopg[binary]>=3.2,<4" pytest
+      - name: Validate BP07 service-year reader against BP06 event schema
+        run: python -m pytest -q tests/test_bp07_service_year.py
+      - name: Validate 500-person reserve and staffing allocation contracts
+        run: |
+          python -m unittest discover -s tests/pkg001 -p 'test_opening_police_staffing_allocation.py'
+          python -m unittest discover -s tests/pkg001 -p 'test_bp06_opening_personnel_cohort_manifest.py'
+      - name: Create BP05/BP06 contract fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
+      - name: Apply BP42 actor/session permission migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE-CI
+      - name: Verify BP42 verified-session permission matching and isolation
+        run: python tests/database/test_bp42_acceptance.py
+      - name: Verify BP42 migration ledger read-only
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test
+      - name: Apply BP07 migration to disposable PostgreSQL
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
+      - name: Apply BP30 governance authority migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-DISPOSABLE-CI
+      - name: Grant BP07 career owner read-only access to BP30 and BP42 decision readers (disposable only)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_auth_owner;
+          GRANT USAGE ON SCHEMA sw_auth TO sw_police_career_owner;
+          GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO sw_police_career_owner;
+          RESET ROLE;
+          SET ROLE sw_governance_owner;
+          GRANT USAGE ON SCHEMA sw_governance TO sw_police_career_owner;
+          GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) TO sw_police_career_owner;
+          RESET ROLE;
+          SQL
+      - name: Install BP06 current-service projection
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
+      - name: Install BP06 controlled service transition writer
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0008_bp06_controlled_service_transition_writer.sql
+      - name: Install BP06-owned initial rank writer against BP07 career contracts
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
+      - name: Install BP06 opening-bootstrap rank guard correction
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql
+      - name: Materialise and verify exactly 500 careers; verify idempotency and no invented rank/post
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  n=c.execute("SELECT sw_police.materialise_opening_careers(%s,%s,%s)",
+                    ("BP07-OPENING-500-V1","BP07-MIGRATION-TEST","Opening careers from the verified BP06 cohort")).fetchone()[0]
+                  assert n==500,n
+                  counts=c.execute("""
+                    SELECT (SELECT count(*) FROM sw_police.career_episode),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                           (SELECT count(*) FROM sw_police.career_rank_assignment),
+                           (SELECT count(*) FROM sw_police.career_post_appointment),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='sworn'),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve'),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='civilian')
+                  """).fetchone()
+                  assert counts==(500,500,0,0,398,20,82),counts
+                  again=c.execute("SELECT sw_police.materialise_opening_careers(%s,%s,%s)",
+                    ("BP07-OPENING-500-V1","BP07-MIGRATION-TEST","Opening careers from the verified BP06 cohort")).fetchone()[0]
+                  assert again==500,again
+                  after=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
+                  assert after==500,after
+                  profile=c.execute("SELECT count(*),count(*) FILTER (WHERE current_rank_code IS NOT NULL),count(*) FILTER (WHERE current_post_id IS NOT NULL) FROM sw_police.v_career_profile").fetchone()
+                  timeline=c.execute("SELECT count(*) FROM sw_police.v_career_timeline").fetchone()[0]
+                  assert profile==(500,0,0),profile
+                  assert timeline==500,timeline
+                  service=c.execute("""
+                    SELECT count(*),count(DISTINCT personnel_id),
+                           count(*) FILTER (WHERE service_state='active'),
+                           count(*) FILTER (WHERE current_tick=0)
+                    FROM sw_police.personnel_service_current
+                  """).fetchone()
+                  assert service==(500,500,500,500),service
+                  service_acl=c.execute("""
+                    SELECT has_table_privilege('sw_police_career_owner','sw_police.personnel_service_current','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.personnel_service_current','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.personnel_service_current','INSERT')
+                  """).fetchone()
+                  assert service_acl==(True,True,False),service_acl
+                  episode_runtime=c.execute("""
+                    SELECT count(*),count(career_id),
+                           count(*) FILTER (WHERE career_stage='established' AND career_status='active'),
+                           count(*) FILTER (WHERE player_id IS NULL),
+                           count(*) FILTER (WHERE started_tick=effective_from_tick)
+                    FROM sw_police.career_episode
+                  """).fetchone()
+                  assert episode_runtime==(500,500,500,500,500),episode_runtime
+                  event_runtime=c.execute("""
+                    SELECT count(*),count(career_id),count(personnel_id),
+                           count(*) FILTER (WHERE resulting_stage='established' AND resulting_status='active'),
+                           count(*) FILTER (WHERE event_id IS NOT NULL)
+                    FROM sw_police.career_event
+                  """).fetchone()
+                  assert event_runtime==(500,500,500,500,0),event_runtime
+                  compatibility_columns=c.execute("""
+                    SELECT
+                      (SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police'
+                        AND table_name='career_rank_assignment'
+                        AND column_name IN ('rank_assignment_id','career_id','personnel_id','assignment_type','source_event_id','decision_ref','idempotency_key')),
+                      (SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police'
+                        AND table_name='career_post_appointment'
+                        AND column_name IN ('position_appointment_id','career_id','personnel_id','position_id','appointment_type','source_event_id','idempotency_key'))
+                  """).fetchone()
+                  assert compatibility_columns==(7,7),compatibility_columns
+                  grants=c.execute("""
+                    SELECT has_table_privilege('sw_game_readonly','sw_police.v_career_profile','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.v_career_profile','INSERT'),
+                           has_table_privilege('sw_game_readonly','sw_police.v_career_timeline','UPDATE')
+                  """).fetchone()
+                  assert grants==(True,False,False),grants
+                  try:
+                    with c.transaction():
+                      c.execute("UPDATE sw_police.career_event SET reason='tampered' WHERE career_event_id=1")
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("career_event accepted mutation")
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]==500
+                  assert c.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==500
+          print("BP07 disposable foundation/read-model PASS: 500 episodes, 500 immutable events, replay idempotent, 500 profile/timeline rows, no fabricated ranks/posts.")
+          PY
+      - name: Verify guarded 418-member initial Constable rank writer
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          actor="domain:opening-establishment"
+          authority="BP06:OPENING-INITIAL-CONSTABLE-POLICY"
+          decision="user-directed:opening-constable-rank-policy-2026-12-08"
+          reason=("Initial substantive Constable rank for the opening sworn cohort under the "
+                  "user-directed opening policy; this is not a promotion or specialist qualification.")
+          source="BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1"
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  people=c.execute("""
+                    SELECT personnel_id,personnel_category
+                    FROM sw_police.personnel
+                    WHERE personnel_category IN ('sworn_officer','reserve')
+                    ORDER BY person_id
+                  """).fetchall()
+                  assert len(people)==418,len(people)
+                  assert sum(cat=='sworn_officer' for _,cat in people)==398
+                  assert sum(cat=='reserve' for _,cat in people)==20
+                  ids={}
+                  for pid,cat in people:
+                      key="BP06:OPENING-CONSTABLE:"+str(pid)
+                      ids[pid]=c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                      """,(pid,actor,authority,decision,reason,source,key)).fetchone()[0]
+                  replay=c.execute("""
+                    SELECT sw_police.assign_npc_initial_constable_rank(
+                      %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                  """,(people[0][0],actor,authority,decision,reason,source,
+                       "BP06:OPENING-CONSTABLE:"+str(people[0][0]))).fetchone()[0]
+                  assert replay==ids[people[0][0]],(replay,ids[people[0][0]])
+                  counts=c.execute("""
+                    SELECT p.personnel_category,count(*)
+                    FROM sw_police.career_rank_assignment ra
+                    JOIN sw_police.personnel p USING(personnel_id)
+                    GROUP BY p.personnel_category ORDER BY p.personnel_category
+                  """).fetchall()
+                  assert counts==[('reserve',20),('sworn_officer',398)],counts
+                  totals=c.execute("""
+                    SELECT (SELECT count(*) FROM sw_police.career_rank_assignment),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='rank_changed'),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                           (SELECT count(*) FROM sw_police.career_post_appointment)
+                  """).fetchone()
+                  assert totals==(418,418,500,0),totals
+                  try:
+                    with c.transaction():
+                      c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'SERGEANT',0,%s,%s,%s,%s,%s,%s)
+                      """,(people[0][0],actor,authority,decision,reason,source,
+                           "BP06:OPENING-CONSTABLE:NEGATIVE-RANK"))
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("initial-rank writer accepted a non-Constable rank")
+                  civilian=c.execute("SELECT personnel_id FROM sw_police.personnel WHERE personnel_category='civilian_employee' LIMIT 1").fetchone()[0]
+                  try:
+                    with c.transaction():
+                      c.execute("""
+                        SELECT sw_police.assign_npc_initial_constable_rank(
+                          %s,'CONSTABLE',0,%s,%s,%s,%s,%s,%s)
+                      """,(civilian,actor,authority,decision,reason,source,
+                           "BP06:OPENING-CONSTABLE:NEGATIVE-CIVILIAN"))
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("initial-rank writer assigned a civilian")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
+          print("BP06 rank-writer PASS: 398 sworn + 20 reserve Constable assignments; 82 civilians and all posts untouched; replay idempotent.")
+          PY
+
+      - name: Validate BP06 controlled service-state transitions
+        run: python tests/database/bp06_service_transition_acceptance.py
+      - name: Apply BP07 controlled voluntary-retirement operations migration
+        run: python scripts/migrate_bp07_operations.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-OPS-DISPOSABLE-CI
+      - name: Verify BP07 voluntary retirement, BP42 session binding and BP30 decision scope
+        run: python tests/database/test_bp07_retirement_acceptance.py
+      - name: Verify BP07 operations migration ledger read-only
+        run: python scripts/migrate_bp07_operations.py --expected-database saltwater_test
+
+      - name: Install BP06 personnel reference grant for BP05 in disposable database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_police_personnel_owner;
+          \i db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql
+          RESET ROLE;
+          SQL
+      - name: Prepare pgcrypto for BP37 temporal configuration fingerprints
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public"
+      - name: Apply BP37 temporal configuration and BP05 runtime-reference grants
+        run: python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-BP05-DISPOSABLE-CI
+      - name: Apply BP05 authoritative Chief-term ledger and lifecycle writer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_police_owner;
+          \i db/domain-migrations/bp05/0011_bp05_authoritative_chief_term_ledger.sql
+          \i db/domain-migrations/bp05/0012_bp05_chief_term_lifecycle_writer.sql
+          RESET ROLE;
+          SQL
+      - name: Install BP35 canonical Chief-term event interface in disposable database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          SELECT set_config('sw_migration.approval_reference','BP05-BP35-DISPOSABLE-CI',false);
+          SELECT set_config('sw_migration.database_bytes_before',pg_database_size(current_database())::text,false);
+          SELECT set_config('sw_migration.target_project_id','disposable',false);
+          SELECT set_config('sw_migration.target_branch_id','disposable',false);
+          \i db/migrations/0012_bp35_bp05_chief_term_event_interface.sql
+          SQL
+      - name: Verify BP05 Chief-term schema, BP06/BP07/BP37/BP35/BP42 grants and writer boundaries
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql
+      - name: Verify BP05 five-calendar-year rule, one-renewal limit and schema-source regressions
+        run: |
+          python -m py_compile scripts/migrate.py scripts/migrate_bp05.py runtime/temporal.py runtime/bp05_chief_term.py
+          python -m unittest discover -s tests/pkg001 -p 'test_bp05_chief_term.py'

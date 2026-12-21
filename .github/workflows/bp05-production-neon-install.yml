@@ -1,0 +1,144 @@
+name: BP05/BP07 controlled Neon production installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp05/**"
+      - "db/domain-migrations/bp06/**"
+      - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp07-operations/**"
+      - "db/domain-migrations/bp30/**"
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp42/**"
+      - "db/migrations/0012_bp35_bp05_chief_term_event_interface.sql"
+      - "scripts/migrate.py"
+      - "scripts/migrate_bp05.py"
+      - "scripts/migrate_bp06.py"
+      - "scripts/migrate_bp07.py"
+      - "scripts/migrate_bp07_operations.py"
+      - "scripts/migrate_bp30.py"
+      - "scripts/migrate_bp37.py"
+      - "scripts/migrate_bp42.py"
+      - ".github/workflows/bp05-production-neon-install.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp05-neon-production-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Read-only production target and migration baseline preflight
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn,autocommit=True) as c:
+              c.execute("SET default_transaction_read_only=on")
+              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
+              if db!="neondb":
+                  raise SystemExit(f"Refusing non-production database {db!r}")
+              expected={
+                "global":("sw_ops.schema_migration",11),
+                "BP05":("sw_police.bp05_schema_migration",10),
+                "BP06":("sw_police.bp06_schema_migration",8),
+                "BP07":("sw_police.bp07_schema_migration",4),
+                "BP30":("sw_governance.bp30_schema_migration",2),
+                "BP37":("sw_runtime.bp37_schema_migration",2),
+                "BP42":("sw_auth.bp42_schema_migration",2),
+              }
+              for label,(table,count) in expected.items():
+                  if not c.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
+                      raise SystemExit(f"{label} migration ledger is absent: {table}")
+                  observed=c.execute(f"SELECT count(*),max(version) FROM {table}").fetchone()
+                  if observed!=(count,count):
+                      raise SystemExit(f"{label} baseline mismatch: {observed}, expected {(count,count)}")
+              if c.execute("SELECT to_regclass('sw_police.bp07_operations_schema_migration') IS NOT NULL").fetchone()[0]:
+                  raise SystemExit("BP07 operations ledger already exists; review rather than replaying this install")
+              if c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL OR to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()[0]:
+                  raise SystemExit("Chief-term objects already exist; review current state before installation")
+              personnel=c.execute("SELECT count(*) FROM sw_police.personnel").fetchone()[0]
+              episodes=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
+              appointments=c.execute("SELECT count(*) FROM sw_police.career_post_appointment").fetchone()[0]
+              chief_post=c.execute("SELECT count(*) FILTER (WHERE post_status='vacant'),count(*) FROM sw_police.authorised_post WHERE position_id='SWPS-POS-CHIEF'").fetchone()
+              if (personnel,episodes,appointments)!=(500,500,0):
+                  raise SystemExit(f"Unexpected police cohort state: personnel={personnel}, careers={episodes}, appointments={appointments}")
+              if chief_post!=(1,1):
+                  raise SystemExit(f"Chief post must remain exactly one vacant authorised post before installation: {chief_post}")
+              active_calendar=c.execute("SELECT count(*) FROM sw_runtime.get_active_temporal_configuration()").fetchone()[0]
+              if active_calendar!=0:
+                  raise SystemExit(f"Expected no active temporal configuration before Chief-term activation; found {active_calendar}")
+              print(f"READ-ONLY PREFLIGHT PASS: database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; chief_post={chief_post}; active_calendars={active_calendar}; migration baselines match.")
+          PY
+
+      - name: Apply BP06 personnel-owner migrations 0009-0010
+        run: python scripts/migrate_bp06.py --apply --allow-production --expected-database neondb --approval-reference BP06-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 2097152
+      - name: Apply BP07 career-owner migration 0005
+        run: python scripts/migrate_bp07.py --apply --allow-production --expected-database neondb --approval-reference BP07-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 2097152
+      - name: Apply BP30 governance reader migration 0003
+        run: python scripts/migrate_bp30.py --apply --allow-production --expected-database neondb --approval-reference BP30-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 1048576
+      - name: Apply BP42 actor-session migrations 0003-0004
+        run: python scripts/migrate_bp42.py --apply --allow-production --expected-database neondb --approval-reference BP42-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 1048576
+      - name: Apply BP37 calendar and runtime-reference migrations 0003-0004
+        run: python scripts/migrate_bp37.py --apply --allow-production --expected-database neondb --approval-reference BP37-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 1048576
+      - name: Apply BP07 controlled voluntary-retirement operations migration
+        run: python scripts/migrate_bp07_operations.py --apply --allow-production --expected-database neondb --approval-reference BP07OPS-BP05-NEON-INSTALL-2026-12-21 --max-growth-bytes 1048576
+
+      - name: Reconcile BP05 fingerprint after reviewed upstream-owner migrations
+        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-UPSTREAM-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
+      - name: Install BP05 authoritative Chief-term ledger and lifecycle writer
+        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --approval-reference BP05-CHIEF-TERM-NEON-INSTALL-2026-12-21 --max-growth-bytes 5242880
+      - name: Apply BP35 canonical event interface, source FKs and audited checkpoint
+        run: python scripts/migrate.py --apply --allow-reviewed-fingerprint-drift --approval-reference BP35-BP05-NEON-INSTALL-2026-12-21 --target-project-id misty-breeze-20463094 --target-branch-id br-still-cloud-bdvaw8u4
+      - name: Reconcile BP05 fingerprint after BP35 source-event FKs
+        run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-BP35-FINAL-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
+
+      - name: Final read-only migration verification
+        run: |
+          python scripts/migrate.py
+          python scripts/migrate_bp05.py --expected-database neondb
+          python scripts/migrate_bp06.py --expected-database neondb
+          python scripts/migrate_bp07.py --expected-database neondb
+          python scripts/migrate_bp30.py --expected-database neondb
+          python scripts/migrate_bp37.py --expected-database neondb
+          python scripts/migrate_bp42.py --expected-database neondb
+          python scripts/migrate_bp07_operations.py --expected-database neondb
+
+      - name: Confirm installed schemas without creating Chief or appointment data
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              c.execute("SET default_transaction_read_only=on")
+              values=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_police.personnel),
+                  (SELECT count(*) FROM sw_police.career_episode),
+                  (SELECT count(*) FROM sw_police.career_post_appointment),
+                  (SELECT count(*) FROM sw_police.chief_term),
+                  (SELECT count(*) FROM sw_police.chief_term_event),
+                  (SELECT count(*) FROM sw_police.authorised_post WHERE position_id='SWPS-POS-CHIEF' AND post_status='vacant'),
+                  (SELECT count(*) FROM sw_core.event_type WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED'),
+                  (SELECT count(*) FROM sw_core.database_operation WHERE approval_reference='BP35-BP05-NEON-INSTALL-2026-12-21')
+              """).fetchone()
+              expected=(500,500,0,0,0,1,1,1)
+              if values!=expected:
+                  raise SystemExit(f"Final BP05/BP07 production verification mismatch: {values}; expected {expected}")
+              print(f"PRODUCTION INSTALL PASS: personnel={values[0]}; career episodes={values[1]}; appointments={values[2]}; Chief terms={values[3]}; lifecycle events={values[4]}; vacant Chief posts={values[5]}; BP35 event types={values[6]}; audited BP35 operation={values[7]}. No Chief, appointment, session or term data was created.")
+          PY

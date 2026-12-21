@@ -35,7 +35,7 @@ def main() -> None:
         raise SystemExit("Candidate references do not reconcile exactly between seed and category overlay")
 
     totals = Counter(category_by_ref.values())
-    if totals != Counter({"sworn_officer": 418, "civilian_employee": 82}):
+    if totals != Counter({"sworn_officer": 398, "reserve": 20, "civilian_employee": 82}):
         raise SystemExit(f"Approved personnel category totals mismatch: {dict(totals)}")
 
     dsn = os.environ.get("DATABASE_URL", "")
@@ -92,7 +92,7 @@ def main() -> None:
                 """
             )
             actual = dict(cur.fetchall())
-            if actual != {"sworn_officer": 418, "civilian_employee": 82}:
+            if actual != {"sworn_officer": 398, "reserve": 20, "civilian_employee": 82}:
                 raise SystemExit(f"BP06 dossier category totals mismatch: {actual}")
 
             cur.execute(

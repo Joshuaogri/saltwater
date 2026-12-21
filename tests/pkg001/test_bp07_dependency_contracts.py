@@ -16,8 +16,8 @@ class BP07DependencyContractTests(unittest.TestCase):
 
     def test_exact_pinned_dependency_matrix_is_accepted(self):
         result = validate_bp07_dependency_versions(self.versions)
-        self.assertEqual(len(result), 9)
-        self.assertEqual(BP07_DEPENDENCY_MATRIX_VERSION, "BP07-DEPENDENCIES-v1")
+        self.assertEqual(len(result), 11)
+        self.assertEqual(BP07_DEPENDENCY_MATRIX_VERSION, "BP07-DEPENDENCIES-v4")
 
     def test_missing_owner_fails_closed(self):
         versions = dict(self.versions)
@@ -43,6 +43,8 @@ class BP07DependencyContractTests(unittest.TestCase):
         self.assertIn("BP06 alone", contracts["BP06"].write_boundary)
         self.assertIn("BP08 alone", contracts["BP08"].write_boundary)
         self.assertIn("BP32 alone", contracts["BP32"].write_boundary)
+        self.assertIn("BP31 alone", contracts["BP31"].write_boundary)
+        self.assertIn("BP37 alone", contracts["BP37"].write_boundary)
         self.assertIn("BP42 alone", contracts["BP42"].write_boundary)
         self.assertIn("BP07 cannot self-approve", contracts["BP44"].write_boundary)
 

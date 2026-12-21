@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Guarded BP42 actor/session authorization migration runner."""
+from __future__ import annotations
+import argparse, hashlib, os
+from pathlib import Path
+import psycopg
+
+ROOT=Path(__file__).resolve().parents[1]
+MIGRATION_DIR=ROOT/"db"/"domain-migrations"/"bp42"
+LEDGER="sw_auth.bp42_schema_migration"
+OWNER="sw_auth_owner"
+LOCK_KEY=0x425034325343484D
+
+def migrations():
+    files=sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    if [int(p.name[:4]) for p in files] != list(range(1,len(files)+1)):
+        raise RuntimeError("BP42 migration files must be contiguous from 0001")
+    return [(p,hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
+
+def strip_transaction(sql):
+    sql=sql.lstrip()
+    if sql.upper().startswith("BEGIN;"): sql=sql[6:]
+    sql=sql.rstrip()
+    if sql.upper().endswith("COMMIT;"): sql=sql[:-7]
+    return sql
+
+def role_exists(conn,role):
+    return conn.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=%s)",(role,)).fetchone()[0]
+
+def ensure_owner(conn,apply):
+    if not role_exists(conn,OWNER):
+        if not apply:
+            print("BP42 owner role absent; it will be created only during --apply")
+            return False
+        conn.execute("CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+    if not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(OWNER,)).fetchone()[0]:
+        if not apply: raise RuntimeError("migration principal is not a member of sw_auth_owner")
+        conn.execute("GRANT sw_auth_owner TO CURRENT_USER")
+    if not conn.execute("SELECT pg_has_role(current_user,'sw_people_owner','MEMBER')").fetchone()[0]:
+        raise RuntimeError("migration principal must be a member of BP03 sw_people_owner")
+    for role in ("sw_game_command","sw_game_readonly","sw_police_owner"):
+        if not role_exists(conn,role): raise RuntimeError(f"required role {role} is absent")
+    if not conn.execute("SELECT to_regclass('sw_people.person') IS NOT NULL").fetchone()[0]:
+        raise RuntimeError("BP42 requires BP03 sw_people.person")
+    if apply:
+        conn.execute("SET ROLE sw_people_owner")
+        conn.execute("GRANT USAGE ON SCHEMA sw_people TO sw_auth_owner")
+        conn.execute("GRANT REFERENCES ON sw_people.person TO sw_auth_owner")
+        conn.execute("RESET ROLE")
+    return True
+
+def read_state(conn,files):
+    db,principal,size=conn.execute("SELECT current_database(),current_user,pg_database_size(current_database())").fetchone()
+    schema=conn.execute("SELECT to_regnamespace('sw_auth') IS NOT NULL").fetchone()[0]
+    applied=0
+    if schema:
+        conn.execute("SET ROLE sw_auth_owner")
+        if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(LEDGER,)).fetchone()[0]:
+            raise RuntimeError("sw_auth schema exists without BP42 migration ledger")
+        rows=conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version").fetchall()
+        if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP42 ledger gap")
+        for version,name,digest in rows:
+            if version>len(files) or (files[version-1][0].stem[5:],files[version-1][1])!=(name,digest):
+                raise RuntimeError(f"BP42 checksum/identity mismatch at {version:04d}")
+        applied=len(rows)
+    return db,principal,size,schema,applied
+
+def verify(conn,hashes):
+    row=conn.execute("""
+      SELECT
+        (SELECT count(*) FROM sw_auth.bp42_schema_migration),
+        (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+        (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_auth'),
+        to_regclass('sw_auth.principal') IS NOT NULL,
+        to_regclass('sw_auth.session') IS NOT NULL,
+        to_regclass('sw_auth.permission_grant') IS NOT NULL,
+        to_regclass('sw_auth.audit') IS NOT NULL,
+        to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NOT NULL,
+        has_function_privilege('sw_game_command','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_schema_privilege('sw_police_career_owner','sw_auth','USAGE'),
+        has_function_privilege('sw_police_career_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_function_privilege('sw_game_readonly','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_function_privilege('public','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_table_privilege('sw_game_command','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_game_command','sw_auth.principal','INSERT'),
+        has_table_privilege('sw_game_readonly','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.session','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.permission_grant','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.audit','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.principal','INSERT'),
+        to_regprocedure('sw_auth.active_session_person(uuid)') IS NOT NULL,
+        has_function_privilege('sw_police_owner','sw_auth.active_session_person(uuid)','EXECUTE'),
+        has_function_privilege('sw_police_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_table_privilege('sw_police_owner','sw_auth.session','SELECT'),
+        has_table_privilege('sw_police_owner','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT')
+    """).fetchone()
+    expected=(4,4,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+              True,True,True,False,False,False)
+    if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
+    for version,digest in hashes.items():
+        actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]
+        if actual!=digest: raise RuntimeError(f"BP42 checksum mismatch at {version:04d}")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--expected-database",required=True)
+    p.add_argument("--apply",action="store_true")
+    g=p.add_mutually_exclusive_group()
+    g.add_argument("--allow-disposable",action="store_true")
+    g.add_argument("--allow-production",action="store_true")
+    p.add_argument("--approval-reference")
+    p.add_argument("--max-growth-bytes",type=int,default=1_048_576)
+    a=p.parse_args()
+    if a.apply:
+        if a.allow_disposable==a.allow_production: raise SystemExit("--apply requires exactly one allow flag")
+        if not a.approval_reference or not a.approval_reference.strip(): raise SystemExit("--approval-reference required")
+    elif a.allow_disposable or a.allow_production: raise SystemExit("allow flags require --apply")
+    if a.max_growth_bytes<0: raise SystemExit("growth ceiling cannot be negative")
+    dsn=os.environ.get("DATABASE_URL")
+    if not dsn: raise SystemExit("DATABASE_URL required")
+    files=migrations()
+    hashes={i:d for i,(_,d) in enumerate(files,1)}
+    with psycopg.connect(dsn,autocommit=True) as c:
+        db=c.execute("SELECT current_database()").fetchone()[0]
+        if db!=a.expected_database: raise RuntimeError(f"database mismatch: expected {a.expected_database}, got {db}")
+        if a.allow_production and db!="neondb": raise RuntimeError("production mode restricted to neondb")
+        if a.allow_disposable and db!="saltwater_test": raise RuntimeError("disposable mode restricted to saltwater_test")
+        owner_ready=ensure_owner(c,a.apply)
+        db,principal,before,schema,applied=read_state(c,files)
+        print(f"BP42 target={db} principal={principal} bytes={before} schema={schema} ledger={applied}/{len(files)} pending={len(files)-applied}")
+        for i,(path,digest) in enumerate(files,1): print(f"{i:04d} {path.name} bytes={path.stat().st_size} sha256={digest}")
+        if not a.apply:
+            if schema: c.execute("RESET ROLE")
+            print("BP42 read-only preflight complete; no writes performed")
+            return
+        if not owner_ready: raise RuntimeError("BP42 owner role is unavailable")
+        if applied==len(files):
+            verify(c,hashes); c.execute("RESET ROLE")
+            print("BP42 already current; no migration writes required")
+            return
+        with c.transaction():
+            c.execute("SELECT pg_advisory_xact_lock(%s)",(LOCK_KEY,))
+            if applied==0:
+                c.execute("CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner")
+                c.execute("SET ROLE sw_auth_owner")
+                c.execute(strip_transaction(files[0][0].read_text()),prepare=False)
+                c.execute(f"""CREATE TABLE {LEDGER}(
+                  version integer PRIMARY KEY,
+                  migration_name text NOT NULL UNIQUE,
+                  checksum_sha256 text NOT NULL,
+                  applied_at timestamptz NOT NULL DEFAULT now()
+                )""")
+                c.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(1,%s,%s)",(files[0][0].stem[5:],files[0][1]))
+                applied=1
+            else:
+                c.execute("SET ROLE sw_auth_owner")
+            for version in range(applied+1,len(files)+1):
+                path,digest=files[version-1]
+                c.execute(strip_transaction(path.read_text()),prepare=False)
+                c.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(version,path.stem[5:],digest))
+            verify(c,hashes)
+            c.execute("RESET ROLE")
+        with c.transaction():
+            c.execute("SET TRANSACTION READ ONLY")
+            c.execute("SET ROLE sw_auth_owner")
+            verify(c,hashes)
+            c.execute("RESET ROLE")
+            after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+        growth=after-before
+        if growth<0 or growth>a.max_growth_bytes: raise RuntimeError(f"BP42 storage growth {growth} exceeds ceiling {a.max_growth_bytes}")
+        applied=len(files)
+        print(f"BP42 applied {applied} migration(s); bytes={after}; growth={growth}; approval={a.approval_reference}")
+
+if __name__=="__main__": main()

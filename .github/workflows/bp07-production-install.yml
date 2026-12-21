@@ -1,0 +1,41 @@
+name: BP07 production read-only verification
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+    paths:
+      - "scripts/verify_bp07_production.py"
+      - "scripts/migrate_bp07_operations.py"
+      - "db/domain-migrations/bp07-operations/**"
+      - ".github/workflows/bp07-production-install.yml"
+      - "db/domain-migrations/bp07/README.md"
+      - "db/domain-migrations/bp07/UPSTREAM-DEPENDENCY-RECOVERY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp07-production-read-only-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-bp07-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install read-only verification driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify BP07 source migration checksums against production ledger (read only)
+        run: python scripts/migrate_bp07.py --expected-database neondb
+      - name: Verify BP07 operations migration and BP30/BP42 reader grants (read only)
+        run: python scripts/migrate_bp07_operations.py --expected-database neondb
+      - name: Verify exact production ledgers, personnel and BP07 dependencies (read only)
+        run: python scripts/verify_bp07_production.py
