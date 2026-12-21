@@ -396,6 +396,11 @@ def main() -> int:
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report unapplied migrations without failing")
     parser.add_argument("--fingerprint-components", action="store_true", help="print read-only per-component schema fingerprint diagnostics")
     parser.add_argument("--fingerprint-column-rows", action="store_true", help="print read-only exact column rows included in the global schema fingerprint")
+    parser.add_argument("--allow-reviewed-fingerprint-drift", action="store_true",
+                        help="apply only the BP35 Chief-term checkpoint after verifying its named owner prerequisites")
+    parser.add_argument("--approval-reference", help="approval reference persisted in sw_core.database_operation")
+    parser.add_argument("--target-project-id", default="misty-breeze-20463094")
+    parser.add_argument("--target-branch-id", default="production")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
@@ -422,7 +427,15 @@ def main() -> int:
             if args.fingerprint_column_rows:
                 print(json.dumps(schema_fingerprint_column_rows(conn), indent=2, sort_keys=True, default=str))
                 return 0
-            if args.apply:
+            if args.apply and args.allow_reviewed_fingerprint_drift:
+                if conn.info.dbname != "neondb":
+                    raise RuntimeError("Reviewed fingerprint-drift allowance is restricted to production database neondb")
+                apply(conn, migrations, through_version=args.through_version,
+                      allow_reviewed_fingerprint_drift=True,
+                      approval_reference=args.approval_reference,
+                      target_project_id=args.target_project_id,
+                      target_branch_id=args.target_branch_id)
+            elif args.apply:
                 apply(conn, migrations, through_version=args.through_version)
             else:
                 verify(conn, migrations, allow_pending=args.allow_pending)
