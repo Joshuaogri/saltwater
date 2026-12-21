@@ -137,6 +137,18 @@ CREATE TABLE sw_core.simulation_event(
  source_ref text,
  attributes jsonb NOT NULL DEFAULT '{}'::jsonb
 );
+CREATE TABLE sw_core.database_operation(
+ operation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ operation_kind text NOT NULL CHECK(operation_kind IN ('migration','data_import','backup','restore','verification')),
+ target_project_id text NOT NULL,
+ target_branch_id text NOT NULL,
+ database_name text NOT NULL,
+ database_bytes_before bigint NOT NULL CHECK(database_bytes_before>=0),
+ database_bytes_after bigint NOT NULL CHECK(database_bytes_after>=0),
+ approval_reference text,
+ outcome text NOT NULL CHECK(outcome IN ('started','succeeded','failed','rejected')),
+ recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
 GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
 GRANT REFERENCES ON TABLE sw_core.simulation_event TO sw_runtime_owner;
 RESET ROLE;
