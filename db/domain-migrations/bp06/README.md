@@ -188,3 +188,6 @@ occupancy through their own owner functions.
 - Runtime remains `0:false:true:0`.
 
 BP07 must validate BP30 governance and BP42 session permission before invoking this low-level BP06 writer. The writer is not a standalone retirement policy and does not determine retirement age or eligibility.
+
+
+BP06 migration 0010 grants BP05 only SELECT/REFERENCES on the BP06-owned personnel identity table, enabling Chief-term identity checks and FKs without write access.
