@@ -69,7 +69,7 @@ jobs:
           INSERT INTO sw_people.person(person_id,source_ref) VALUES (1001,'test:person:1001'),(1002,'test:person:1002'),(1003,'test:person:1003');
           CREATE TABLE sw_people.population_state(
             person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
-            life_status smallint NOT NULL,scope_status smallint NOT NULL,active_police_service boolean NOT NULL
+            life_status smallint NOT NULL,scope_status smallint NOT NULL,usual_resident boolean NOT NULL DEFAULT true,physically_present boolean NOT NULL DEFAULT true,active_police_service boolean NOT NULL
           );
           INSERT INTO sw_people.population_state VALUES (1001,1,1,false),(1002,1,1,false),(1003,1,1,false);
           RESET ROLE;
