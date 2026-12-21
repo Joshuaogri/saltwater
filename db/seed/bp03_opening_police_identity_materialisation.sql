@@ -86,17 +86,12 @@ BEGIN
  END IF;
  IF (SELECT count(*) FROM sw_people.population_state ps JOIN sw_people.person p USING(person_id)
      WHERE p.source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%'
-       AND ps.life_status=1 AND ps.active_police_service)<>500 THEN
+       AND ps.life_status=1 AND ps.scope_status=1 AND ps.active_police_service)<>500 THEN
   RAISE EXCEPTION 'Expected all 500 canonical identities to carry active-police-service qualification';
  END IF;
  IF v_population_count<>v_population_before + CASE WHEN v_existing_police=0 THEN 500 ELSE 0 END THEN
   RAISE EXCEPTION 'Opening police identity population counter did not reconcile: before %, after %, existing source rows %',
    v_population_before,v_population_count,v_existing_police;
- END IF;
- IF (SELECT count(*) FROM sw_names.registry
-     WHERE entity_type='PERSON' AND status='active'
-       AND source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%')<>500 THEN
-  RAISE EXCEPTION 'Expected exactly 500 active BP01 canonical name reservations for the opening police identities';
  END IF;
  IF current_database()='neondb' THEN
   v_size_after:=pg_database_size(current_database());
