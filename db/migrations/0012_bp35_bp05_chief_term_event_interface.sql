@@ -67,6 +67,22 @@ DECLARE
 BEGIN
   SELECT oid INTO v_constraint
   FROM pg_constraint
+  WHERE conrelid='sw_police.chief_term'::regclass
+    AND conname='chief_term_source_event_fk';
+  IF v_constraint IS NULL THEN
+    ALTER TABLE sw_police.chief_term
+      ADD CONSTRAINT chief_term_source_event_fk
+      FOREIGN KEY(source_event_id) REFERENCES sw_core.simulation_event(event_id);
+  ELSIF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE oid=v_constraint AND contype='f'
+      AND confrelid='sw_core.simulation_event'::regclass
+  ) THEN
+    RAISE EXCEPTION 'Chief-term appointment event constraint exists with unexpected definition';
+  END IF;
+
+  SELECT oid INTO v_constraint
+  FROM pg_constraint
   WHERE conrelid='sw_police.chief_term_event'::regclass
     AND conname='chief_term_event_source_event_fk';
   IF v_constraint IS NULL THEN
@@ -78,7 +94,7 @@ BEGIN
     WHERE oid=v_constraint AND contype='f'
       AND confrelid='sw_core.simulation_event'::regclass
   ) THEN
-    RAISE EXCEPTION 'Chief-term source-event constraint exists with unexpected definition';
+    RAISE EXCEPTION 'Chief-term lifecycle event constraint exists with unexpected definition';
   END IF;
 END
 $install_fk$;
@@ -91,6 +107,12 @@ BEGIN
      OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','SELECT')
      OR NOT has_column_privilege('sw_police_owner','sw_core.simulation_event','event_id','REFERENCES')
      OR NOT has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_constraint
+       WHERE conrelid='sw_police.chief_term'::regclass
+         AND conname='chief_term_source_event_fk'
+         AND contype='f' AND confrelid='sw_core.simulation_event'::regclass
+     )
      OR NOT EXISTS (
        SELECT 1 FROM pg_constraint
        WHERE conrelid='sw_police.chief_term_event'::regclass
