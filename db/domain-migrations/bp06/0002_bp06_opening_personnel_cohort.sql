@@ -13,6 +13,7 @@ CREATE TABLE sw_police.opening_personnel_cohort (
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
   actor_ref text NOT NULL CHECK (length(btrim(actor_ref)) BETWEEN 1 AND 120),
   authority_ref text NOT NULL CHECK (length(btrim(authority_ref)) BETWEEN 1 AND 200),
+  approval_reference text NOT NULL CHECK (length(btrim(approval_reference)) BETWEEN 1 AND 200),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -41,6 +42,7 @@ CREATE FUNCTION sw_police.provision_opening_personnel_cohort(
   p_source_ref text,
   p_actor_ref text,
   p_authority_ref text,
+  p_approval_reference text,
   p_manifest_sha256 text
 ) RETURNS integer
 LANGUAGE plpgsql
@@ -54,6 +56,7 @@ DECLARE
   v_existing_source text;
   v_existing_actor text;
   v_existing_authority text;
+  v_existing_approval text;
   v_tick bigint;
   v_count integer;
   v_sworn integer;
@@ -70,6 +73,7 @@ BEGIN
   IF p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
      OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
      OR p_authority_ref IS NULL OR length(btrim(p_authority_ref)) NOT BETWEEN 1 AND 200
+     OR p_approval_reference IS NULL OR length(btrim(p_approval_reference)) NOT BETWEEN 1 AND 200
      OR p_manifest_sha256 IS NULL OR p_manifest_sha256 !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'opening personnel cohort provenance and manifest checksum are required';
   END IF;
@@ -123,8 +127,8 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended('saltwater:bp06:opening-police-cohort-v1',0));
 
-  SELECT member_manifest,manifest_sha256,source_ref,actor_ref,authority_ref
-    INTO v_existing_manifest,v_existing_sha,v_existing_source,v_existing_actor,v_existing_authority
+  SELECT member_manifest,manifest_sha256,source_ref,actor_ref,authority_ref,approval_reference
+    INTO v_existing_manifest,v_existing_sha,v_existing_source,v_existing_actor,v_existing_authority,v_existing_approval
   FROM sw_police.opening_personnel_cohort
   WHERE cohort_code='OPENING-POLICE-500'
   FOR UPDATE;
@@ -134,6 +138,7 @@ BEGIN
        OR v_existing_source IS DISTINCT FROM p_source_ref
        OR v_existing_actor IS DISTINCT FROM p_actor_ref
        OR v_existing_authority IS DISTINCT FROM p_authority_ref
+       OR v_existing_approval IS DISTINCT FROM p_approval_reference
        OR (SELECT count(*) FROM sw_police.opening_personnel_cohort_member
            WHERE cohort_code='OPENING-POLICE-500')<>500 THEN
       RAISE EXCEPTION 'opening personnel cohort exists with a different manifest or provenance';
@@ -176,10 +181,10 @@ BEGIN
 
   INSERT INTO sw_police.opening_personnel_cohort(
     cohort_code,member_manifest,manifest_sha256,member_count,effective_tick,
-    source_ref,actor_ref,authority_ref
+    source_ref,actor_ref,authority_ref,approval_reference
   ) VALUES (
     'OPENING-POLICE-500',v_manifest,p_manifest_sha256,500,0,
-    p_source_ref,p_actor_ref,p_authority_ref
+    p_source_ref,p_actor_ref,p_authority_ref,p_approval_reference
   );
 
   FOR v_member IN
@@ -268,7 +273,7 @@ $function$;
 REVOKE ALL ON TABLE sw_police.opening_personnel_cohort,
   sw_police.opening_personnel_cohort_member
   FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)
+REVOKE ALL ON FUNCTION sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text,text)
   FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)
   TO sw_police_personnel_owner;

@@ -174,13 +174,14 @@ def apply_cohort(conn: psycopg.Connection, payload: dict[str, Any], args: argpar
         conn.execute("SET LOCAL ROLE sw_police_personnel_owner")
         result = conn.execute("""
             SELECT sw_police.provision_opening_personnel_cohort(
-              %s::jsonb,%s,%s,%s,%s
+              %s::jsonb,%s,%s,%s,%s,%s
             )
         """, (
             json.dumps(payload["records"], separators=(",", ":")),
             "SW-OPENING-POLICE-PERSONNEL-COHORT-V1",
             args.actor_reference,
             args.authority_reference,
+            args.approval_reference,
             payload["manifest_sha256"],
         )).fetchone()[0]
         after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]

@@ -26,7 +26,7 @@ BEGIN
   BEGIN
     PERFORM sw_police.provision_opening_personnel_cohort(
       v_members-499,'BP06-DISPOSABLE-COHORT','system:bp06-disposable-test',
-      'BP06-DISPOSABLE-APPROVAL',repeat('a',64)
+      'BP06-DISPOSABLE-APPROVAL','BP06-DISPOSABLE-APPROVAL',repeat('a',64)
     );
   EXCEPTION WHEN raise_exception THEN v_blocked:=true;
   END;
@@ -37,7 +37,7 @@ BEGIN
   BEGIN
     PERFORM sw_police.provision_opening_personnel_cohort(
       v_bad,'BP06-DISPOSABLE-COHORT','system:bp06-disposable-test',
-      'BP06-DISPOSABLE-APPROVAL',repeat('a',64)
+      'BP06-DISPOSABLE-APPROVAL','BP06-DISPOSABLE-APPROVAL',repeat('a',64)
     );
   EXCEPTION WHEN raise_exception THEN v_blocked:=true;
   END;
@@ -70,7 +70,7 @@ BEGIN
 
   v_result:=sw_police.provision_opening_personnel_cohort(
     v_members,'BP06-DISPOSABLE-COHORT','system:bp06-disposable-test',
-    'BP06-DISPOSABLE-APPROVAL',repeat('a',64)
+    'BP06-DISPOSABLE-APPROVAL','BP06-DISPOSABLE-APPROVAL',repeat('a',64)
   );
   IF v_result<>500 THEN RAISE EXCEPTION 'expected 500 personnel records, got %',v_result; END IF;
 

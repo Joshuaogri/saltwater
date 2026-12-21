@@ -113,7 +113,7 @@ jobs:
                        AND to_regclass('sw_police.personnel_file_reference') IS NULL
                        AND to_regclass('sw_police.opening_personnel_cohort') IS NULL
                        AND to_regclass('sw_police.opening_personnel_cohort_member') IS NULL
-                       AND to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)') IS NULL
+                       AND to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text,text)') IS NULL
                   """).fetchone()[0], "partial BP06 objects already exist; reconcile before apply"
                   role = conn.execute("""
                     SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit
