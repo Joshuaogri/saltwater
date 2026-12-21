@@ -92,6 +92,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_runtime,sw_core,sw_auth
 AS $function$
 DECLARE
+  v_existing_idempotency_key text;
   v_tick bigint;
   v_state integer;
   v_player_present boolean;
