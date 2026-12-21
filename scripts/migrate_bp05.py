@@ -304,6 +304,38 @@ def apply(conn, migrations: list[Migration], through_version: int | None = None,
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
 
 
+
+def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_reference: str) -> None:
+    """Record a reviewed upstream-owner ACL/schema delta before BP05 applies its own migrations."""
+    ensure_owner_and_dependencies(conn)
+    if not ledger_exists(conn):
+        raise RuntimeError("BP05 ledger is absent; upstream fingerprint reconciliation is not applicable")
+    rows = read_ledger(conn)
+    seen = validate_ledger_rows(rows, migrations)
+    if len(rows) != 10 or seen != set(range(1, 11)):
+        raise RuntimeError(f"Expected the verified BP05 10-migration baseline before reconciliation; found {sorted(seen)}")
+    if conn.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0]:
+        raise RuntimeError("Chief-term objects already exist; refusing baseline-only reconciliation")
+    actual = schema_fingerprint(conn)
+    with conn.transaction():
+        conn.execute("""
+            ALTER TABLE sw_police.bp05_schema_migration
+              ADD COLUMN IF NOT EXISTS schema_fingerprint_reconciliation_ref text,
+              ADD COLUMN IF NOT EXISTS schema_fingerprint_reconciled_at timestamptz
+        """)
+        conn.execute("""
+            UPDATE sw_police.bp05_schema_migration
+            SET schema_fingerprint_sha256=%s,
+                schema_fingerprint_reconciliation_ref=%s,
+                schema_fingerprint_reconciled_at=transaction_timestamp()
+            WHERE version=10
+        """, (actual, approval_reference))
+        if conn.execute("SELECT count(*) FROM sw_police.bp05_schema_migration WHERE version=10 AND schema_fingerprint_sha256=%s AND schema_fingerprint_reconciliation_ref=%s",
+                        (actual, approval_reference)).fetchone()[0] != 1:
+            raise RuntimeError("BP05 upstream fingerprint reconciliation did not verify")
+    print(f"BP05 upstream fingerprint reconciled against reviewed owner migrations; approval={approval_reference}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dsn", default=os.environ.get("DATABASE_URL"))
@@ -313,6 +345,8 @@ def main() -> int:
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--approval-reference")
     parser.add_argument("--max-growth-bytes", type=int)
+    parser.add_argument("--refresh-fingerprint", action="store_true",
+                        help="record a reviewed upstream-owner schema/ACL delta before BP05 migrations")
     args = parser.parse_args()
     if not args.dsn:
         parser.error("--dsn or DATABASE_URL is required")
@@ -322,6 +356,10 @@ def main() -> int:
         parser.error("--max-growth-bytes requires --apply and a non-negative limit")
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
+    if args.refresh_fingerprint and (not args.apply or not args.allow_production or args.expected_database != "neondb"):
+        parser.error("--refresh-fingerprint requires --apply --allow-production --expected-database neondb")
+    if args.refresh_fingerprint and args.through_version is not None:
+        parser.error("--refresh-fingerprint cannot be combined with --through-version")
     if args.expected_database == "neondb" and args.apply and not args.allow_production:
         parser.error("Production Neon requires --allow-production explicitly")
     if args.allow_production and args.expected_database != "neondb":
@@ -331,7 +369,10 @@ def main() -> int:
         actual = conn.info.dbname
         if actual != args.expected_database:
             raise RuntimeError(f"Connected database is {actual!r}, expected {args.expected_database!r}")
-        if args.apply:
+        if args.apply and args.refresh_fingerprint:
+            refresh_upstream_fingerprint(conn, migrations, args.approval_reference)
+            print(f"BP05 fingerprint reconciliation approval reference: {args.approval_reference}")
+        elif args.apply:
             apply(conn, migrations, args.through_version, args.max_growth_bytes)
             print(f"BP05 apply approval reference: {args.approval_reference}")
         else:
