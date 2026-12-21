@@ -82,8 +82,8 @@ def read_only_preflight(conn: psycopg.Connection, payload: dict[str, Any], expec
         raise RuntimeError(f"production migration role must be neondb_owner, found {db[1]!r}")
 
     ledgers = conn.execute("SELECT count(*),max(version) FROM sw_police.bp06_schema_migration").fetchone()
-    if ledgers not in ((3, 3), (4, 4)):
-        raise RuntimeError(f"BP06 core migrations 0001-0003 must be applied first; optional service-number migration 0004 may also be present, found {ledgers}")
+    if ledgers[0] != ledgers[1] or ledgers[1] not in (3, 4, 5, 6, 7):
+        raise RuntimeError(f"BP06 ledger must be contiguous and within the supported 0003-0007 baseline, found {ledgers}")
 
     records_json = json.dumps(payload["records"], separators=(",", ":"))
     source_refs = conn.execute("""

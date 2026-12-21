@@ -33,9 +33,7 @@ production contract). The writer is executable by `sw_game_command` only.
 
 The migration is forward-only; it does not rewrite the three checksummed
 production migrations already recorded in Neon. The opening-cohort provisioner
-continues to accept either the installed three-migration baseline or the
-four-migration baseline because cohort creation depends only on migrations
-0001–0003; migration 0004 is an independent service-number capability.
+continues to accept any contiguous installed baseline from migrations 0001–0007 because cohort creation depends only on migrations 0001–0003; migrations 0004–0007 are additive capabilities.
 
 ## Deliberately deferred
 
@@ -65,8 +63,9 @@ creation.
 
 ## Production boundary
 
-The production workflow installs only the six empty BP06 structural record
-families and the BP06-local checksum ledger. It does not import the 500-person
+The production workflow initially installed the six BP06 structural record
+families and the BP06-local checksum ledger; subsequent additive migrations
+0005–0007 add the guarded opening-rank writer, bootstrap guard and current-service projection. It does not import the 500-person
 cohort, create BP03 identities, alter the 9,000-resident population, fill BP05
 posts, or create BP07/BP08 career and deployment records. Those are separate
 owner-domain integrations and approvals.
@@ -93,7 +92,7 @@ The migration is installed in Neon production. BP06 ledger is now 6/6 after the 
 granted only to `sw_game_command`, not PUBLIC or `sw_game_readonly`.
 Migration 0006 corrects the one-time writer to require the unopened, player-absent tick-zero bootstrap (`state=0, player_present=false, bootstrap_open=true, world_tick=0`). The approved opening policy has now been applied idempotently to all 418 sworn-service personnel: 398 sworn officers and 20 reserves. The 82 civilian employees remain unranked; no posts, unit memberships or qualifications were created.
 
-BP06 ledger 6/6, BP07 ledger 4/4, BP30 ledger 2/2 and BP37 ledger 2/2 are installed. The 418 rank assignments and 418 corresponding rank-change career events are present; the career timeline contains 918 rows (500 opening episodes plus 418 rank events). The BP06 writer remains owned by `sw_police_personnel_owner`, executable by `sw_game_command` only, and unable to update append-only career events. The runtime remains stopped at tick zero.
+BP06 ledger 7/7, BP07 ledger 4/4, BP30 ledger 2/2 and BP37 ledger 2/2 are installed. The 418 rank assignments and 418 corresponding rank-change career events are present; the career timeline contains 918 rows (500 opening episodes plus 418 rank events). The BP06 writer remains owned by `sw_police_personnel_owner`, executable by `sw_game_command` only, and unable to update append-only career events. The runtime remains stopped at tick zero.
 
 
 ## 0006 opening bootstrap guard and production rank materialisation
@@ -117,3 +116,28 @@ Production postflight confirms:
 The 418-row materialisation increased database size by 573,440 bytes
 (0.546875 MiB) from the BP30 2/2 post-migration baseline. It was an idempotent
 function-driven career-history write, not a bulk personnel re-import.
+
+
+## 0007 current personnel service projection
+
+Migration `0007_bp06_personnel_service_current_view.sql` adds the BP06-owned
+read-only `sw_police.personnel_service_current` view. It joins the current
+primary BP06 service engagement to the BP03 population-state projection and
+the BP37 runtime tick, returning only service engagements effective at the
+current world tick. It does not create or alter personnel, engagements,
+service events, population qualifications or career facts.
+
+- Migration source: 1,411 bytes.
+- SHA-256: `fd2afdfd91df4c711de5a57ece6de75901895e2f5616e84e38587c4b22447d9f`.
+- Production ledger: BP06 7/7.
+- The view returns 500 distinct personnel rows at tick zero: 398 sworn, 20
+  reserve and 82 civilian; all 500 are in active primary service.
+- View owner: `sw_police_personnel_owner`.
+- SELECT is granted to game command, read-only and BP07 career owner; no
+  write privileges are granted.
+- Database growth: 16,384 bytes.
+- Runtime remains `0:false:true:0`.
+
+This projection supplies the current-service read contract for BP07. It does
+not itself retire, separate, rehire or otherwise change a service engagement;
+those lifecycle writers remain BP06-owned and are still required.

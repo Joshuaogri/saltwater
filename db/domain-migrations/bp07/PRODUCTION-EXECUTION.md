@@ -179,3 +179,23 @@ projection, BP08 unit membership/roster interfaces, BP31 professional-standards
 eligibility, BP32 qualifications, BP42 actor/session permissions and BP05 Chief
 term/succession lifecycle. BP30 currently provides the read-only authority
 decision interface but no trusted record writer or seeded authority records.
+
+
+## Release 5 — BP06 current-service projection
+
+- Migration 0007: `bp06_personnel_service_current_view`.
+- Source bytes: 1,411 (0.00134 MiB).
+- SHA-256: `fd2afdfd91df4c711de5a57ece6de75901895e2f5616e84e38587c4b22447d9f`.
+- Exact preflight database size: 131,432,448 bytes.
+- Database size after migration: 131,448,832 bytes.
+- Observed growth: 16,384 bytes (0.015625 MiB), below the 1 MiB ceiling.
+- BP06 ledger: 7/7.
+- `sw_police.personnel_service_current`: 500 distinct current service rows at tick zero (398 sworn, 20 reserve, 82 civilian).
+- All 500 are active primary engagements; no service state or personnel data was changed.
+- View owner: `sw_police_personnel_owner`.
+- SELECT is granted to `sw_police_career_owner`, `sw_game_command` and `sw_game_readonly`; no write privilege is granted.
+- Disposable BP07 integration run #169 passed, including the 500-row service projection and access-control assertions:
+  https://github.com/Joshuaogri/saltwater/actions/runs/50881843047
+- Runtime state remains `0:false:true:0`.
+
+The view is a read-only BP06 interface. A BP06-owned service lifecycle writer and an approved BP37 active calendar remain prerequisites for live retirement.
