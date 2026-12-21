@@ -86,6 +86,18 @@ CREATE TRIGGER temporal_configuration_activation_immutable
 BEFORE UPDATE OR DELETE ON sw_runtime.temporal_configuration_activation
 FOR EACH ROW EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation();
 
+CREATE TRIGGER temporal_configuration_no_truncate
+BEFORE TRUNCATE ON sw_runtime.temporal_configuration
+FOR EACH STATEMENT EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation();
+
+CREATE TRIGGER temporal_configuration_activation_no_truncate
+BEFORE TRUNCATE ON sw_runtime.temporal_configuration_activation
+FOR EACH STATEMENT EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation();
+
+CREATE TRIGGER active_temporal_configuration_no_truncate
+BEFORE TRUNCATE ON sw_runtime.active_temporal_configuration
+FOR EACH STATEMENT EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation();
+
 CREATE FUNCTION sw_runtime.guard_active_temporal_configuration()
 RETURNS trigger LANGUAGE plpgsql AS $bp37$
 BEGIN
