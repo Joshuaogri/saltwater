@@ -1,0 +1,157 @@
+name: BP37 disposable temporal configuration validation
+
+on:
+  push:
+    branches:
+      - "bp07/production-career-integration-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp30/**"
+      - "scripts/migrate_bp37.py"
+      - "scripts/migrate_bp30.py"
+      - "tests/database/bp37_fixture.sql"
+      - ".github/workflows/bp37-disposable-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp37-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create core and runtime fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp37_fixture.sql
+      - name: Install BP30 authority reader and BP37 runtime permission
+        run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-BP37-DISPOSABLE
+      - name: Apply BP37 temporal configuration migration
+        run: python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-DISPOSABLE
+      - name: Verify authority-gated registration, activation, replay and read API
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          actor="npc:timekeeper"
+          config_id="standard"
+          version=1
+          payload={
+            "format":"saltwater.temporal-configuration",
+            "format_version":1,
+            "configuration_id":config_id,
+            "configuration_version":version,
+            "calendar":{"year_length_days":365,"days_per_month":[31,28,31,30,31,30,31,31,30,31,30,31],"week_length_days":7},
+            "timezone":{"name":"UTC","offset_minutes":0}
+          }
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              try:
+                with c.transaction():
+                  c.execute("""SELECT sw_runtime.register_temporal_configuration(%s,%s,%s::jsonb,%s,%s,%s)""",
+                    (config_id,version,__import__("json").dumps(payload),actor,"DEC-REG","BP37-TEST:REGISTER"))
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("registration succeeded without a BP30 decision")
+              c.execute("SET ROLE sw_governance_owner")
+              for grant_id,decision_id,action in [
+                ("AG-REG","DEC-REG","register_temporal_configuration"),
+                ("AG-ACT","DEC-ACT","activate_temporal_configuration")
+              ]:
+                c.execute("""
+                  INSERT INTO sw_governance.authority_grant(
+                    authority_grant_id,grantor_ref,recipient_ref,authority_code,
+                    permitted_action,scope_kind,scope_ref,effective_from_tick,
+                    effective_to_tick,subdelegation_allowed,source_decision_ref,source_ref
+                  ) VALUES(%s,'npc-director:governance',%s,'BP30-TEMPORAL',
+                    %s,'temporal_configuration','standard:1',0,100,false,%s,%s)
+                """,(grant_id,actor,action,decision_id,grant_id+":SOURCE"))
+                c.execute("""
+                  INSERT INTO sw_governance.governance_decision(
+                    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+                    authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+                    rationale,conditions,source_ref,idempotency_key
+                  ) VALUES(%s,%s,'approved','npc:commandant',%s,%s,
+                    'temporal_configuration','standard:1',0,100,
+                    'BP37 disposable authority test','{}'::jsonb,%s,%s)
+                """,(decision_id,action,actor,grant_id,decision_id+":SOURCE",decision_id+":IDEMPOTENCY"))
+              c.execute("RESET ROLE")
+              fingerprint=c.execute("""
+                SELECT sw_runtime.register_temporal_configuration(%s,%s,%s::jsonb,%s,%s,%s)
+              """,(config_id,version,__import__("json").dumps(payload),actor,"DEC-REG","BP37-TEST:REGISTER")).fetchone()[0]
+              replay=c.execute("""
+                SELECT sw_runtime.register_temporal_configuration(%s,%s,%s::jsonb,%s,%s,%s)
+              """,(config_id,version,__import__("json").dumps(payload),actor,"DEC-REG","BP37-TEST:REGISTER")).fetchone()[0]
+              assert fingerprint==replay and len(fingerprint)==64
+              try:
+                with c.transaction():
+                  c.execute("""
+                    SELECT sw_runtime.activate_temporal_configuration(%s,%s,0,%s,%s,%s)
+                  """,(config_id,version,"BP37-TEST:BAD-ACTION",actor,"DEC-REG"))
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("activation accepted a registration-only decision")
+              event_id=c.execute("""
+                SELECT sw_runtime.activate_temporal_configuration(%s,%s,0,%s,%s,%s)
+              """,(config_id,version,"BP37-TEST:ACTIVATE",actor,"DEC-ACT")).fetchone()[0]
+              replay_event=c.execute("""
+                SELECT sw_runtime.activate_temporal_configuration(%s,%s,0,%s,%s,%s)
+              """,(config_id,version,"BP37-TEST:ACTIVATE",actor,"DEC-ACT")).fetchone()[0]
+              assert event_id==replay_event
+              active=c.execute("SELECT * FROM sw_runtime.get_active_temporal_configuration()").fetchone()
+              assert active[0:2]==(config_id,version)
+              assert active[3]==fingerprint and active[4]==0 and active[5]==event_id
+              assert c.execute("SELECT count(*) FROM sw_runtime.temporal_configuration").fetchone()[0]==1
+              assert c.execute("SELECT count(*) FROM sw_runtime.temporal_configuration_activation").fetchone()[0]==1
+              assert c.execute("SELECT count(*) FROM sw_core.simulation_event").fetchone()[0]==1
+              assert c.execute("SELECT last_event_id FROM sw_runtime.state WHERE singleton=1").fetchone()[0]==event_id
+              assert c.execute("SELECT has_table_privilege('sw_game_command','sw_runtime.temporal_configuration','SELECT')").fetchone()[0] is False
+              assert c.execute("SELECT has_table_privilege('sw_game_readonly','sw_runtime.temporal_configuration','SELECT')").fetchone()[0] is False
+              assert c.execute("SELECT has_function_privilege('sw_game_command','sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)','EXECUTE')").fetchone()[0]
+              assert c.execute("SELECT has_function_privilege('sw_game_readonly','sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)','EXECUTE')").fetchone()[0] is False
+              assert c.execute("SELECT has_function_privilege('sw_game_command','sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text)','EXECUTE')").fetchone()[0]
+              assert c.execute("SELECT has_function_privilege('sw_game_readonly','sw_runtime.get_active_temporal_configuration()','EXECUTE')").fetchone()[0]
+              try:
+                with c.transaction():
+                  c.execute("UPDATE sw_runtime.temporal_configuration SET actor_ref='tampered' WHERE configuration_id='standard'")
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("temporal configuration accepted mutation")
+              try:
+                with c.transaction():
+                  c.execute("TRUNCATE sw_runtime.temporal_configuration_activation")
+              except psycopg.Error:
+                pass
+              else:
+                raise AssertionError("temporal activation history accepted TRUNCATE")
+          with psycopg.connect(dsn) as c:
+            with c.transaction():
+              c.execute("SET TRANSACTION READ ONLY")
+              assert c.execute("SELECT count(*) FROM sw_runtime.temporal_configuration_activation").fetchone()[0]==1
+          print("BP37 disposable PASS: BP30-gated registration/activation, exact action/scope, immutable registry, idempotent event and read-only active-config API.")
+          PY
