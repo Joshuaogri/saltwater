@@ -64,6 +64,32 @@ jobs:
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
           CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          -- Minimal BP07-owned relation contract for BP06's dependent writer migrations.
+          -- BP07's complete career schema and 500-person integration are validated by its own workflow.
+          SET ROLE sw_police_owner;
+          CREATE TABLE sw_police.rank_definition(
+            rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order integer NOT NULL
+          );
+          CREATE TABLE sw_police.career_episode(
+            career_episode_id uuid PRIMARY KEY,career_id uuid NOT NULL UNIQUE,
+            personnel_id uuid NOT NULL UNIQUE,career_status text NOT NULL,
+            career_stage text NOT NULL,player_id uuid
+          );
+          CREATE TABLE sw_police.career_rank_assignment(
+            career_rank_assignment_id uuid PRIMARY KEY,rank_assignment_id uuid NOT NULL,
+            career_episode_id uuid NOT NULL,career_id uuid NOT NULL,personnel_id uuid NOT NULL,
+            rank_code text NOT NULL,assignment_type text NOT NULL,effective_from_tick bigint NOT NULL,
+            effective_to_tick bigint,source_event_id bigint,source_ref text NOT NULL,
+            authority_ref text NOT NULL,decision_ref text NOT NULL,idempotency_key text NOT NULL
+          );
+          CREATE TABLE sw_police.career_event(
+            career_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            career_episode_id uuid NOT NULL,career_id uuid NOT NULL,personnel_id uuid NOT NULL,
+            event_kind text NOT NULL,effective_tick bigint NOT NULL,event_id bigint,
+            resulting_stage text NOT NULL,resulting_status text NOT NULL,source_ref text NOT NULL,
+            actor_ref text NOT NULL,authority_ref text NOT NULL,reason text NOT NULL
+          );
+          RESET ROLE;
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY,source_ref text UNIQUE);
           INSERT INTO sw_people.person(person_id,source_ref) VALUES (1001,'test:person:1001'),(1002,'test:person:1002'),(1003,'test:person:1003');
