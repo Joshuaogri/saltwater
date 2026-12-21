@@ -2,26 +2,6 @@ name: BP05/BP07 controlled Neon production installation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "db/domain-migrations/bp05/**"
-      - "db/domain-migrations/bp06/**"
-      - "db/domain-migrations/bp07/**"
-      - "db/domain-migrations/bp07-operations/**"
-      - "db/domain-migrations/bp30/**"
-      - "db/domain-migrations/bp37/**"
-      - "db/domain-migrations/bp42/**"
-      - "db/migrations/0012_bp35_bp05_chief_term_event_interface.sql"
-      - "scripts/migrate.py"
-      - "scripts/migrate_bp05.py"
-      - "scripts/migrate_bp06.py"
-      - "scripts/migrate_bp07.py"
-      - "scripts/migrate_bp07_operations.py"
-      - "scripts/migrate_bp30.py"
-      - "scripts/migrate_bp37.py"
-      - "scripts/migrate_bp42.py"
-      - ".github/workflows/bp05-production-neon-install.yml"
 
 permissions:
   contents: read
