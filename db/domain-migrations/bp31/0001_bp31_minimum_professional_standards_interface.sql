@@ -16,8 +16,9 @@ BEGIN
      OR to_regclass('sw_police.personnel_supervision_link') IS NULL THEN
     RAISE EXCEPTION 'BP31 requires canonical BP03 identity, runtime/event and BP06 personnel/supervision contracts';
   END IF;
-  IF to_regnamespace('sw_professional_standards') IS NOT NULL
-     OR to_regclass('sw_professional_standards.matter') IS NOT NULL THEN
+  -- The guarded runner creates the owner-controlled schema before applying this file.
+  -- Reconcile only an existing domain relation; schema existence is expected here.
+  IF to_regclass('sw_professional_standards.matter') IS NOT NULL THEN
     RAISE EXCEPTION 'BP31 relations already exist; reconcile before applying proposal 0110';
   END IF;
 END

@@ -1,0 +1,58 @@
+name: BP31 disposable professional-standards validation
+
+on:
+  push:
+    branches:
+      - "bp31/promotion-eligibility-reader-2026-12-21"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp31/**"
+      - "scripts/migrate_bp31.py"
+      - "tests/database/bp07_fixture.sql"
+      - "tests/database/test_bp31_acceptance.py"
+      - ".github/workflows/bp31-disposable-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp31-disposable-validation
+  cancel-in-progress: false
+
+jobs:
+  bp31-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP03/BP05/BP06 canonical disposable baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
+      - name: Install BP07 career owner and materialise 500 opening careers
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP31-BP07-DISPOSABLE --materialise-opening-careers
+      - name: Apply BP31 professional-standards migrations
+        run: python scripts/migrate_bp31.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP31-DISPOSABLE
+      - name: Verify BP31 intake, investigator independence, findings and downstream read
+        run: python tests/database/test_bp31_acceptance.py
+      - name: Verify BP31 migration ledger read-only
+        run: python scripts/migrate_bp31.py --expected-database saltwater_test

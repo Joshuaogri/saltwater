@@ -58,6 +58,7 @@ def ensure(conn,apply):
   conn.execute("GRANT SELECT,INSERT ON sw_core.event_type TO sw_professional_standards_owner")
   conn.execute("GRANT INSERT ON sw_core.simulation_event TO sw_professional_standards_owner")
   conn.execute("GRANT SELECT(event_id) ON sw_core.simulation_event TO sw_professional_standards_owner")
+  conn.execute("GRANT REFERENCES(event_id) ON sw_core.simulation_event TO sw_professional_standards_owner")
   conn.execute("RESET ROLE")
  return True
 
@@ -92,9 +93,10 @@ def verify(conn,hashes):
  has_table_privilege('sw_game_command','sw_professional_standards.matter','SELECT'),
  has_table_privilege('sw_game_readonly','sw_professional_standards.matter','SELECT'),
  has_table_privilege('sw_game_readonly','sw_professional_standards.bp31_downstream_finding_reference','SELECT'),
+ has_schema_privilege('sw_police_career_owner','sw_professional_standards','USAGE'),
  has_table_privilege('sw_police_career_owner','sw_professional_standards.bp31_downstream_finding_reference','SELECT')
  """).fetchone()
- exp=(2,2,OWNER,True,True,True,True,True,True,True,True,True,False,False,True,True)
+ exp=(2,2,OWNER,True,True,True,True,True,True,True,True,True,False,False,True,True,True)
  if row!=exp: raise RuntimeError(f"BP31 postflight mismatch {row} != {exp}")
  for v,h in hashes.items():
   if conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(v,)).fetchone()[0]!=h: raise RuntimeError(f"BP31 checksum mismatch {v}")
