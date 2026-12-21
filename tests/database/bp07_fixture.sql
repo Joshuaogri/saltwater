@@ -33,6 +33,29 @@ CREATE TABLE sw_police.personnel_service_engagement(
  effective_from_tick bigint NOT NULL,
  effective_to_tick bigint
 );
+CREATE TABLE sw_police.personnel_service_event(
+ service_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+ appointment_id uuid NOT NULL REFERENCES sw_police.personnel_service_engagement(appointment_id),
+ event_kind text NOT NULL,
+ prior_state text,
+ new_state text,
+ effective_tick bigint NOT NULL,
+ actor_ref text NOT NULL,
+ authority_ref text,
+ source_ref text NOT NULL UNIQUE,
+ reason text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE FUNCTION sw_police.reject_personnel_history_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $function$
+BEGIN
+  RAISE EXCEPTION '% is append-only; record a new service event',TG_TABLE_NAME;
+END
+$function$;
+CREATE TRIGGER personnel_service_event_immutable
+BEFORE UPDATE OR DELETE ON sw_police.personnel_service_event
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_personnel_history_mutation();
 INSERT INTO sw_police.personnel(personnel_id,person_id,personnel_category,service_classification,service_number,dossier_state,identity_link_state)
 SELECT md5('fixture-personnel-'||n)::uuid,n,
  CASE WHEN n<=398 THEN 'sworn_officer' WHEN n<=418 THEN 'reserve' ELSE 'civilian_employee' END,
