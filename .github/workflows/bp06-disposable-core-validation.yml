@@ -136,8 +136,16 @@ jobs:
         run: |
           after_fixture=$(psql "$DATABASE_URL" -Atc 'SELECT pg_database_size(current_database())')
           echo "BP06_COHORT_DB_BYTES_BEFORE=$after_fixture" >> "$GITHUB_ENV"
-      - name: Provision and verify the 500-person BP06 cohort in disposable PostgreSQL
+      - name: Reject invalid BP06 cohort manifests without writes
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp06_opening_personnel_cohort_integrity.sql
+      - name: Provision the exact generated 500-person BP06 cohort in disposable PostgreSQL
+        run: |
+          python scripts/provision_bp06_opening_cohort.py \
+            --apply --allow-disposable --expected-database saltwater_test \
+            --approval-reference BP06-DISPOSABLE-CI \
+            --actor-reference system:bp06-disposable-test \
+            --authority-reference BP06-DISPOSABLE-APPROVAL \
+            --max-growth-bytes 5242880
       - name: Report measured BP06 cohort storage growth
         run: |
           python - <<'PY'
