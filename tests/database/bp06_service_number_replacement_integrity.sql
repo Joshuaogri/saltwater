@@ -96,7 +96,7 @@ BEGIN
 
   IF NOT has_function_privilege('sw_game_command',v_function,'EXECUTE')
      OR has_function_privilege('sw_game_readonly',v_function,'EXECUTE')
-     OR has_function_privilege('PUBLIC',v_function,'EXECUTE') THEN
+     OR EXISTS(SELECT 1 FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a\n               WHERE p.oid=to_regprocedure(v_function) AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'service-number replacement function ACL is not command-only';
   END IF;
 END
