@@ -313,11 +313,14 @@ jobs:
       - name: Install BP35 canonical Chief-term event interface in disposable database
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
           CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          SELECT set_config('sw_migration.approval_reference','BP05-BP35-DISPOSABLE-CI',false);
+          SELECT set_config('sw_migration.database_bytes_before',pg_database_size(current_database())::text,false);
+          SELECT set_config('sw_migration.target_project_id','disposable',false);
+          SELECT set_config('sw_migration.target_branch_id','disposable',false);
+          \\i db/migrations/0012_bp35_bp05_chief_term_event_interface.sql
           SQL
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0012_bp35_bp05_chief_term_event_interface.sql
       - name: Verify BP05 Chief-term schema, BP06/BP07/BP37/BP35/BP42 grants and writer boundaries
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_term_authority_interface_acceptance.sql
       - name: Verify BP05 five-calendar-year rule, one-renewal limit and schema-source regressions
