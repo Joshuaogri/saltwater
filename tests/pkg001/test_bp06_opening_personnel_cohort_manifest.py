@@ -30,7 +30,9 @@ class BP06OpeningPersonnelCohortManifestTests(unittest.TestCase):
         for row in academy["records"]:
             member = members[row["candidate_ref"]]
             self.assertEqual(member["personnel_category"], "civilian_employee")
+            self.assertEqual(member["academy_file_ref"], row["apf_id"])
             self.assertEqual(row["personnel_category"], "civilian_employee")
+        self.assertEqual(sum(row["academy_file_ref"] is not None for row in payload["records"]), 34)
 
     def test_service_numbers_are_deterministic_and_import_is_not_authorised(self):
         payload = build_opening_personnel_cohort()

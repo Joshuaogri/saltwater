@@ -75,6 +75,7 @@ def build_opening_personnel_cohort() -> dict[str, Any]:
     if any(category_by_ref[ref] != "sworn_officer" for ref in reserve_refs):
         raise ValueError("reserve candidates must come from the 418-person sworn cohort")
 
+    academy_by_candidate = {row["candidate_ref"]: row["apf_id"] for row in academy_rows}
     records = []
     for row in sorted(seed["records"], key=lambda item: item["candidate_ref"]):
         candidate_ref = row["candidate_ref"]
@@ -85,6 +86,7 @@ def build_opening_personnel_cohort() -> dict[str, Any]:
             "candidate_ref": candidate_ref,
             "personnel_category": personnel_category,
             "service_number": f"SWP-{number:08d}",
+            "academy_file_ref": academy_by_candidate.get(candidate_ref),
         })
 
     category_counts = {
