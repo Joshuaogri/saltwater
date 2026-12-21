@@ -17,7 +17,7 @@ class BP07DependencyContractTests(unittest.TestCase):
     def test_exact_pinned_dependency_matrix_is_accepted(self):
         result = validate_bp07_dependency_versions(self.versions)
         self.assertEqual(len(result), 11)
-        self.assertEqual(BP07_DEPENDENCY_MATRIX_VERSION, "BP07-DEPENDENCIES-v3")
+        self.assertEqual(BP07_DEPENDENCY_MATRIX_VERSION, "BP07-DEPENDENCIES-v4")
 
     def test_missing_owner_fails_closed(self):
         versions = dict(self.versions)

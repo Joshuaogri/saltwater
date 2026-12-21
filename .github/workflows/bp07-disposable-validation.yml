@@ -8,6 +8,9 @@ on:
     paths:
       - "db/domain-migrations/bp07/**"
       - "db/domain-migrations/bp42/**"
+      - "db/domain-migrations/bp31/**"
+      - "scripts/migrate_bp31.py"
+      - "tests/database/test_bp31_acceptance.py"
       - "scripts/migrate_bp42.py"
       - "tests/database/test_bp42_acceptance.py"
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
@@ -254,3 +257,9 @@ jobs:
 
       - name: Validate BP06 controlled service-state transitions
         run: python tests/database/bp06_service_transition_acceptance.py
+      - name: Apply BP31 professional-standards interface to disposable PostgreSQL
+        run: python scripts/migrate_bp31.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP31-DISPOSABLE-CI
+      - name: Verify BP31 intake, findings, conflict screening and downstream read
+        run: python tests/database/test_bp31_acceptance.py
+      - name: Verify BP31 migration ledger read-only
+        run: python scripts/migrate_bp31.py --expected-database saltwater_test

@@ -77,7 +77,8 @@ BP07_DEPENDENCY_CONTRACTS: tuple[DependencyContract, ...] = (
     ),
     DependencyContract(
         "BP31",
-        ("db/proposals/0110_bp31_minimum_professional_standards_interface.sql",),
+        ("db/domain-migrations/bp31/0001_bp31_minimum_professional_standards_interface.sql",
+         "db/domain-migrations/bp31/0002_bp31_bp07_finding_reader_grant.sql"),
         ("sw_professional_standards.bp31_downstream_finding_reference",),
         (),
         "eligibility-query",

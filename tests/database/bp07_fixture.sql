@@ -4,7 +4,8 @@ CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERI
 CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner,sw_people_owner TO postgres;
+CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner,sw_people_owner,sw_core_owner TO postgres;
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
@@ -56,6 +57,18 @@ $function$;
 CREATE TRIGGER personnel_service_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.personnel_service_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_personnel_history_mutation();
+CREATE TABLE sw_police.personnel_supervision_link(
+ supervision_link_id uuid PRIMARY KEY,
+ supervisor_personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+ supervisee_personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+ relationship_type text NOT NULL,
+ effective_from_tick bigint NOT NULL,
+ effective_to_tick bigint,
+ authority_source text NOT NULL,
+ authorised_by_ref text,
+ source_ref text NOT NULL UNIQUE,
+ CHECK(effective_to_tick IS NULL OR effective_to_tick>=effective_from_tick)
+);
 INSERT INTO sw_police.personnel(personnel_id,person_id,personnel_category,service_classification,service_number,dossier_state,identity_link_state)
 SELECT md5('fixture-personnel-'||n)::uuid,n,
  CASE WHEN n<=398 THEN 'sworn_officer' WHEN n<=418 THEN 'reserve' ELSE 'civilian_employee' END,
@@ -100,6 +113,29 @@ INSERT INTO sw_people.population_state(
 SELECT n,1,1,0,NULL,true,true,true FROM generate_series(1,500) n;
 GRANT USAGE ON SCHEMA sw_people TO sw_police_personnel_owner;
 GRANT SELECT ON sw_people.population_state TO sw_police_personnel_owner;
+RESET ROLE;
+
+CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+SET ROLE sw_core_owner;
+CREATE TABLE sw_core.event_type(
+ event_type_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ event_code text NOT NULL UNIQUE,
+ description text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
+);
+CREATE TABLE sw_core.simulation_event(
+ event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ event_type_id smallint NOT NULL REFERENCES sw_core.event_type(event_type_id),
+ occurred_at timestamptz NOT NULL,
+ world_tick bigint NOT NULL,
+ causation_event_id bigint,
+ correlation_id uuid,
+ idempotency_key text UNIQUE,
+ subject_kind text,
+ subject_id bigint,
+ source_ref text,
+ attributes jsonb NOT NULL DEFAULT '{}'::jsonb
+);
 RESET ROLE;
 
 CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
