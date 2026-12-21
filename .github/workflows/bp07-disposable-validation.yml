@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp42/**"
+      - "scripts/migrate_bp42.py"
+      - "tests/database/test_bp42_acceptance.py"
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
       - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
       - "db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql"
@@ -64,6 +67,12 @@ jobs:
           python -m unittest discover -s tests/pkg001 -p 'test_bp06_opening_personnel_cohort_manifest.py'
       - name: Create BP05/BP06 contract fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
+      - name: Apply BP42 actor/session permission migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE-CI
+      - name: Verify BP42 verified-session permission matching and isolation
+        run: python tests/database/test_bp42_acceptance.py
+      - name: Verify BP42 migration ledger read-only
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test
       - name: Apply BP07 migration to disposable PostgreSQL
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
       - name: Install BP06 current-service projection

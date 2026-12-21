@@ -48,6 +48,8 @@ RESET ROLE;
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
+CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+INSERT INTO sw_people.person(person_id) SELECT n FROM generate_series(1,500) n;
 CREATE TABLE sw_people.population_state(
  person_id integer PRIMARY KEY,
  life_status smallint NOT NULL,
