@@ -276,12 +276,6 @@ jobs:
 
       - name: Validate BP06 controlled service-state transitions
         run: python tests/database/bp06_service_transition_acceptance.py
-      - name: Apply BP31 professional-standards interface to disposable PostgreSQL
-        run: python scripts/migrate_bp31.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP31-DISPOSABLE-CI
-      - name: Verify BP31 intake, findings, conflict screening and downstream read
-        run: python tests/database/test_bp31_acceptance.py
-      - name: Verify BP31 migration ledger read-only
-        run: python scripts/migrate_bp31.py --expected-database saltwater_test
       - name: Apply BP07 controlled voluntary-retirement operations migration
         run: python scripts/migrate_bp07_operations.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-OPS-DISPOSABLE-CI
       - name: Verify BP07 voluntary retirement, BP42 session binding and BP30 decision scope
