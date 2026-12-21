@@ -9,6 +9,7 @@ on:
       - "db/domain-migrations/bp42/**"
       - "scripts/migrate_bp42.py"
       - "tests/database/bp42_fixture.sql"
+      - "tests/database/test_bp42_acceptance.py"
       - ".github/workflows/bp42-disposable-validation.yml"
 
 permissions:

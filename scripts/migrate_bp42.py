@@ -77,13 +77,20 @@ def verify(conn,hashes):
         to_regclass('sw_auth.audit') IS NOT NULL,
         to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NOT NULL,
         has_function_privilege('sw_game_command','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+        has_schema_privilege('sw_police_career_owner','sw_auth','USAGE'),
+        has_function_privilege('sw_police_career_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
         has_function_privilege('sw_game_readonly','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
         has_function_privilege('public','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
         has_table_privilege('sw_game_command','sw_auth.principal','SELECT'),
         has_table_privilege('sw_game_command','sw_auth.principal','INSERT'),
-        has_table_privilege('sw_game_readonly','sw_auth.principal','SELECT')
+        has_table_privilege('sw_game_readonly','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.session','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.permission_grant','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.audit','SELECT'),
+        has_table_privilege('sw_police_career_owner','sw_auth.principal','INSERT')
     """).fetchone()
-    expected=(2,2,OWNER,True,True,True,True,True,True,False,False,False,False,False)
+    expected=(3,3,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]

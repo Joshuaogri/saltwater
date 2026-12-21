@@ -25,6 +25,19 @@
 - A future verified authentication provider must create the principal/session
   facts. The migration does not invent a player principal or session.
 
+## 0003 BP07 career-owner permission-reader grant
+
+Grants `sw_police_career_owner` schema USAGE and EXECUTE on
+`sw_auth.matching_permission_grants(...)` only. It does not grant SELECT,
+INSERT, UPDATE or DELETE on principals, sessions, permission grants or audit
+records. The migration refuses a missing or privileged career-owner role and
+verifies the restricted ACL.
+
+This allows BP07's security-definer career action writer to validate a
+session-bound permission without reading or writing BP42's private records.
+The migration is BP42-owned and must be applied through the BP42 migration
+runner.
+
 ## Production boundary
 
 The schema and permission reader are installed in Neon production at ledger
