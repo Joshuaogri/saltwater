@@ -36,12 +36,21 @@ BEGIN
   IF v_function IS NULL THEN RAISE EXCEPTION 'Session-bound player renewal writer missing'; END IF;
   SELECT pg_get_functiondef(v_function) INTO v_definition;
   IF v_definition NOT ILIKE '%sw_auth.active_session_person%'
-     OR v_definition NOT ILIKE '%active_person_id%'
      OR v_definition NOT ILIKE '%sw_auth.matching_permission_grants%'
      OR v_definition ILIKE '%FROM sw_auth.session%'
      OR v_definition NOT ILIKE '%police.chief.renewal.respond%'
      OR v_definition ILIKE '%sw_player.identity_binding%' THEN
     RAISE EXCEPTION 'Player renewal must bind to the authenticated active character and scoped BP42 permission';
+  END IF;
+
+  v_function:=to_regprocedure('sw_auth.active_session_person(uuid)');
+  IF v_function IS NULL THEN RAISE EXCEPTION 'BP42 active-session character reader missing'; END IF;
+  SELECT pg_get_functiondef(v_function) INTO v_definition;
+  IF v_definition NOT ILIKE '%active_person_id%'
+     OR v_definition NOT ILIKE '%revoked_at%'
+     OR v_definition NOT ILIKE '%expires_at%'
+     OR v_definition NOT ILIKE '%status%' THEN
+    RAISE EXCEPTION 'BP42 active-session reader must verify session lifecycle and return active character identity';
   END IF;
 
   v_function:=to_regprocedure(
