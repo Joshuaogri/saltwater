@@ -1,0 +1,168 @@
+name: BP07 guarded production career installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp07_production_apply:
+        description: "Explicitly authorize BP07 migration 0001 and materialisation of exactly 500 opening career records"
+        required: true
+        default: false
+        type: boolean
+      expected_database_bytes:
+        description: "Exact Neon production database-size baseline from a fresh read-only preflight"
+        required: true
+        default: "128753664"
+        type: string
+      max_growth_bytes:
+        description: "Hard maximum combined schema and career-record growth in bytes"
+        required: true
+        default: "2097152"
+        type: string
+      approval_reference:
+        description: "Approval reference recorded in the BP07 migration run"
+        required: true
+        default: "BP07-OPENING-CAREERS-500-2026-12-21"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp07-production-neon-career-foundation
+  cancel-in-progress: false
+
+jobs:
+  preflight-and-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Report package size and exact-target read-only preflight
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, sys, psycopg
+          if not os.environ.get("DATABASE_URL"):
+              sys.exit("Missing SALTWATER_NEON_BP03_IMPORT_URL.")
+          expected=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          limit=int(os.environ["MAX_GROWTH_BYTES"])
+          if expected<=0 or limit<0:
+              sys.exit("Invalid database baseline or growth ceiling.")
+          migration=pathlib.Path("db/domain-migrations/bp07/0001_bp07_career_foundation.sql")
+          package_bytes=migration.stat().st_size
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  db=conn.execute("""
+                    SELECT current_database(),current_user,
+                      current_setting('server_version_num')::integer,
+                      pg_database_size(current_database()),
+                      (SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user),
+                      pg_has_role(current_user,'sw_police_owner','MEMBER'),
+                      pg_has_role(current_user,'sw_police_personnel_owner','MEMBER')
+                  """).fetchone()
+                  assert db[0]=="neondb" and db[1]=="neondb_owner",db
+                  assert db[2]>=180000,db
+                  assert db[3]==expected,f"size baseline drift: expected {expected}, found {db[3]}"
+                  assert db[4] and db[5] and db[6],f"migration role privileges changed: {db}"
+                  bp06=conn.execute("""
+                    SELECT (SELECT count(*) FROM sw_police.personnel),
+                           (SELECT count(*) FROM sw_police.personnel_service_engagement
+                             WHERE is_primary AND service_state='active' AND effective_to_tick IS NULL),
+                           (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='sworn_officer'),
+                           (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='reserve'),
+                           (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='civilian_employee'),
+                           (SELECT count(*) FROM sw_police.authorised_post)
+                  """).fetchone()
+                  assert bp06==(500,500,398,20,82,524),bp06
+                  ledgers={
+                    "bp05":conn.execute("SELECT count(*),max(version) FROM sw_police.bp05_schema_migration").fetchone(),
+                    "bp06":conn.execute("SELECT count(*),max(version) FROM sw_police.bp06_schema_migration").fetchone()
+                  }
+                  assert ledgers=={"bp05":(10,10),"bp06":(4,4)},ledgers
+                  runtime=conn.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1").fetchone()
+                  assert runtime==(0,False,True,0),runtime
+                  absent=conn.execute("""
+                    SELECT to_regclass('sw_police.bp07_schema_migration') IS NULL,
+                           to_regclass('sw_police.career_episode') IS NULL,
+                           to_regclass('sw_police.career_event') IS NULL,
+                           to_regclass('sw_police.career_rank_assignment') IS NULL,
+                           to_regclass('sw_police.career_post_appointment') IS NULL,
+                           to_regrole('sw_police_career_owner') IS NULL
+                  """).fetchone()
+                  assert absent==(True,True,True,True,True,True),f"BP07 objects already exist; reconcile before apply: {absent}"
+                  owners=conn.execute("""
+                    SELECT (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'),
+                           (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.personnel'::regclass)
+                  """).fetchone()
+                  assert owners==("sw_police_owner","sw_police_personnel_owner"),owners
+                  report={
+                    "database":db[0],"migration_role":db[1],"postgres_version_num":db[2],
+                    "database_bytes":db[3],"expected_database_bytes":expected,
+                    "package_bytes":package_bytes,"package_megabytes":round(package_bytes/1048576,6),
+                    "planned_career_episodes":500,"planned_opening_events":500,
+                    "rank_assignments_created":0,"post_appointments_created":0,
+                    "bp06_counts":bp06,"owner_ledgers":ledgers,"runtime":runtime,
+                    "bp07_objects_absent":absent,"growth_ceiling_bytes":limit
+                  }
+                  print(json.dumps(report,sort_keys=True,default=str))
+                  with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+                    f.write("## BP07 production preflight and size report\n\n")
+                    f.write(f"- SQL package: {package_bytes:,} bytes ({package_bytes/1048576:.6f} MiB).\n")
+                    f.write("- Planned data: 500 career episodes + 500 opening events; 0 rank assignments; 0 post appointments.\n")
+                    f.write(f"- Production database baseline: {db[3]:,} bytes.\n")
+                    f.write(f"- Maximum combined database growth: {limit:,} bytes.\n")
+                    f.write("- BP05/BP06 owners and all 500 active personnel reconciled.\n")
+          PY
+      - name: Apply BP07 migration and materialise exactly 500 opening careers
+        if: ${{ inputs.confirm_bp07_production_apply }}
+        run: |
+          python -m py_compile scripts/migrate_bp07.py
+          python scripts/migrate_bp07.py \
+            --apply --allow-production --expected-database neondb \
+            --approval-reference "$APPROVAL_REFERENCE" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --materialise-opening-careers
+      - name: Read-only production postflight
+        if: ${{ inputs.confirm_bp07_production_apply }}
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            with conn.transaction():
+              conn.execute("SET TRANSACTION READ ONLY")
+              db=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              ledger=conn.execute("SELECT version,migration_name,checksum_sha256 FROM sw_police.bp07_schema_migration ORDER BY version").fetchall()
+              counts=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_police.career_episode),
+                       (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                       (SELECT count(*) FROM sw_police.career_rank_assignment),
+                       (SELECT count(*) FROM sw_police.career_post_appointment),
+                       (SELECT count(*) FROM sw_police.career_episode WHERE career_track='sworn'),
+                       (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve'),
+                       (SELECT count(*) FROM sw_police.career_episode WHERE career_track='civilian')
+              """).fetchone()
+              bp06=conn.execute("SELECT count(*) FROM sw_police.personnel").fetchone()[0]
+              assert len(ledger)==1 and ledger[0][0]==1,ledger
+              assert counts==(500,500,0,0,398,20,82),counts
+              assert bp06==500,bp06
+              report={"database_bytes_after":db,"bp07_ledger":ledger,"career_counts":counts,"bp06_personnel":bp06}
+              print(json.dumps(report,sort_keys=True,default=str))
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+                f.write("## BP07 production postflight PASS\n\n")
+                f.write("- Migration ledger 1/1.\n- Career episodes/events 500/500.\n")
+                f.write("- Rank/post assignments 0/0 (no invented appointments).\n")
+      - name: Read-only only — no production changes requested
+        if: ${{ !inputs.confirm_bp07_production_apply }}
+        run: echo "Read-only preflight passed; no production writes were performed."
