@@ -312,10 +312,24 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
         raise RuntimeError("BP05 ledger is absent; upstream fingerprint reconciliation is not applicable")
     rows = read_ledger(conn)
     seen = validate_ledger_rows(rows, migrations)
-    if len(rows) != 10 or seen != set(range(1, 11)):
-        raise RuntimeError(f"Expected the verified BP05 10-migration baseline before reconciliation; found {sorted(seen)}")
-    if conn.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0]:
-        raise RuntimeError("Chief-term objects already exist; refusing baseline-only reconciliation")
+    latest_version = rows[-1][0] if rows else 0
+    if latest_version == 10 and seen == set(range(1, 11)):
+        if conn.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0]:
+            raise RuntimeError("BP05 10-migration baseline unexpectedly contains Chief-term objects")
+    elif latest_version == 12 and seen == set(range(1, 13)):
+        if not conn.execute("""
+            SELECT to_regclass('sw_police.chief_term') IS NOT NULL
+               AND to_regclass('sw_police.chief_term_event') IS NOT NULL
+               AND EXISTS (
+                 SELECT 1 FROM pg_constraint
+                 WHERE conrelid='sw_police.chief_term_event'::regclass
+                   AND conname='chief_term_event_source_event_fk'
+                   AND confrelid='sw_core.simulation_event'::regclass
+               )
+        """).fetchone()[0]:
+            raise RuntimeError("BP05 12-migration baseline is missing the BP35 event FK checkpoint")
+    else:
+        raise RuntimeError(f"Unexpected BP05 reconciliation state at version {latest_version}: {sorted(seen)}")
     actual = schema_fingerprint(conn)
     with conn.transaction():
         conn.execute("""
@@ -328,10 +342,10 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
             SET schema_fingerprint_sha256=%s,
                 schema_fingerprint_reconciliation_ref=%s,
                 schema_fingerprint_reconciled_at=transaction_timestamp()
-            WHERE version=10
-        """, (actual, approval_reference))
-        if conn.execute("SELECT count(*) FROM sw_police.bp05_schema_migration WHERE version=10 AND schema_fingerprint_sha256=%s AND schema_fingerprint_reconciliation_ref=%s",
-                        (actual, approval_reference)).fetchone()[0] != 1:
+            WHERE version=%s
+        """, (actual, approval_reference, latest_version))
+        if conn.execute("SELECT count(*) FROM sw_police.bp05_schema_migration WHERE version=%s AND schema_fingerprint_sha256=%s AND schema_fingerprint_reconciliation_ref=%s",
+                        (latest_version, actual, approval_reference)).fetchone()[0] != 1:
             raise RuntimeError("BP05 upstream fingerprint reconciliation did not verify")
     print(f"BP05 upstream fingerprint reconciled against reviewed owner migrations; approval={approval_reference}")
 
