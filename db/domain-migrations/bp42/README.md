@@ -48,3 +48,6 @@ fail-closed until a verified player/session integration and policy grant exist.
 
 Disposable PostgreSQL tests create synthetic principals and sessions only in
 the test database. Those fixtures are not copied to production.
+
+
+BP42 migration 0004 exposes active session character identity through a SECURITY DEFINER reader and grants BP05 EXECUTE only. BP05 receives no direct session, principal or permission-catalogue SELECT.
