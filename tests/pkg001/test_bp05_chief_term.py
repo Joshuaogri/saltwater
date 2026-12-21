@@ -57,6 +57,9 @@ class ChiefTermCalendarTests(unittest.TestCase):
         self.assertNotIn("FROM sw_auth.session", sql)
         self.assertIn("WHERE source_ref=p_source_ref", sql)
         self.assertIn("RETURN v_existing.source_event_id", sql)
+        self.assertIn("v_existing_idempotency_key", sql)
+        self.assertIn("SW-BP05:CHIEF-TERM:'||p_idempotency_key", sql)
+        self.assertLess(sql.index("SELECT * INTO v_existing"), sql.index("Chief renewal response requires running player-present runtime"))
         self.assertIn("Chief renewal source reference is already bound to different content", sql)
 
     def setUp(self):
