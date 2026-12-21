@@ -75,6 +75,31 @@ jobs:
                   timeline=c.execute("SELECT count(*) FROM sw_police.v_career_timeline").fetchone()[0]
                   assert profile==(500,0,0),profile
                   assert timeline==500,timeline
+                  episode_runtime=c.execute("""
+                    SELECT count(*),count(career_id),
+                           count(*) FILTER (WHERE career_stage='established' AND career_status='active'),
+                           count(*) FILTER (WHERE player_id IS NULL),
+                           count(*) FILTER (WHERE started_tick=effective_from_tick)
+                    FROM sw_police.career_episode
+                  """).fetchone()
+                  assert episode_runtime==(500,500,500,500,500),episode_runtime
+                  event_runtime=c.execute("""
+                    SELECT count(*),count(career_id),count(personnel_id),
+                           count(*) FILTER (WHERE resulting_stage='established' AND resulting_status='active'),
+                           count(*) FILTER (WHERE event_id IS NOT NULL)
+                    FROM sw_police.career_event
+                  """).fetchone()
+                  assert event_runtime==(500,500,500,500,0),event_runtime
+                  compatibility_columns=c.execute("""
+                    SELECT
+                      (SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police'
+                        AND table_name='career_rank_assignment'
+                        AND column_name IN ('rank_assignment_id','career_id','personnel_id','assignment_type','source_event_id','decision_ref','idempotency_key')),
+                      (SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police'
+                        AND table_name='career_post_appointment'
+                        AND column_name IN ('position_appointment_id','career_id','personnel_id','position_id','appointment_type','source_event_id','idempotency_key'))
+                  """).fetchone()
+                  assert compatibility_columns==(7,7),compatibility_columns
                   grants=c.execute("""
                     SELECT has_table_privilege('sw_game_readonly','sw_police.v_career_profile','SELECT'),
                            has_table_privilege('sw_game_readonly','sw_police.v_career_profile','INSERT'),
