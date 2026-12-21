@@ -174,7 +174,9 @@ $function$;
 
 REVOKE ALL ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_police.respond_to_player_chief_renewal(uuid,uuid,text,text,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) TO sw_game_command;
+GRANT USAGE ON SCHEMA sw_police TO sw_runtime_owner;
+REVOKE ALL ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) FROM sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) TO sw_runtime_owner;
 GRANT EXECUTE ON FUNCTION sw_police.respond_to_player_chief_renewal(uuid,uuid,text,text,text,text) TO sw_game_command;
 
 COMMIT;
