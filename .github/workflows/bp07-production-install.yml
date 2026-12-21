@@ -52,6 +52,11 @@ jobs:
                       to_regclass('sw_police.unit_membership') IS NOT NULL,
                       to_regprocedure('sw_police.unit_roster_at_tick(uuid,text,bigint)') IS NOT NULL,
                       to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)') IS NOT NULL,
+                      to_regclass('sw_governance.authority_grant') IS NOT NULL,
+                      (SELECT count(*) FROM sw_governance.authority_grant),
+                      (SELECT count(*) FROM sw_governance.governance_decision),
+                      (SELECT count(*) FROM sw_governance.authority_grant_event),
+                      sw_governance.decision_authorises('none','none','none','none','none',0),
                       to_regclass('sw_training.qualification_definition') IS NOT NULL,
                       to_regclass('sw_runtime.active_temporal_configuration') IS NOT NULL,
                       to_regclass('sw_auth.session') IS NOT NULL,
@@ -61,7 +66,8 @@ jobs:
                   """).fetchone()
                   expected=(4,4,5,5,500,500,500,500,500,0,0,0,500,
                             True,True,True,False,
-                            False,False,False,False,False,False,False,False,False,
+                            True,True,0,0,0,False,
+                            False,False,False,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)
           print(f"BP07 production read-only verification PASS (database_bytes={database_bytes}): career foundation 500/500; no fabricated ranks/posts; BP06 writer grants restricted; upstream BP06/BP08/BP30/BP31/BP32/BP37/BP42/BP05 dependencies accurately reported absent; runtime stopped at tick zero.")
