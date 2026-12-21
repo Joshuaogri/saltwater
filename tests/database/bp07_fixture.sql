@@ -55,7 +55,7 @@ CREATE TABLE sw_runtime.state(
  world_tick bigint NOT NULL
 );
 INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick)
-VALUES(1,2,true,false,0);
+VALUES(1,0,false,true,0);
 GRANT USAGE ON SCHEMA sw_runtime TO sw_police_personnel_owner;
 GRANT SELECT ON sw_runtime.state TO sw_police_personnel_owner;
 GRANT UPDATE(singleton) ON sw_runtime.state TO sw_police_personnel_owner;
