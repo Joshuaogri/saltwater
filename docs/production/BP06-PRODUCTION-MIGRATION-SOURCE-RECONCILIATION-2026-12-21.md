@@ -36,6 +36,15 @@ The original BP06 acceptance `tests/pkg001/bp06_service_career_continuity_accept
 
 A read-only `to_regprocedure` check confirms that function is **absent** from production. The old service-number history and projection exist, but controlled replacement is not installed. The historical source is `db/proposals/0116_bp06_controlled_service_number_replacement.sql` at source commit `7b4bb87ecf4d77b1520f34167883da344e2bf5c7`. It must be dependency-reviewed before extraction; do not apply it directly.
 
+Further live-interface checks show why the historical function cannot be replayed unchanged:
+
+- Production `personnel_service_event` has no `event_id` column; the historical proposal inserts one.
+- Production has no `PERSONNEL_SERVICE_CHANGED` event type.
+- `sw_police_personnel_owner` owns BP06 tables and can read, but cannot insert into, `sw_core.event_type` or `sw_core.simulation_event`. No BP01 event-writer function is exposed in the inspected `sw_core`/ `sw_runtime` function catalogue.
+- The historical acceptance references `personnel_service_current` and `career_episode`; both are absent from the inspected production schema. That acceptance is therefore not a direct production-schema test as currently written.
+
+A safe implementation must use an approved BP01 event-writing contract or explicitly define a bounded BP06-local event boundary with owner approval. Do not silently grant BP06 broad write access to BP01 tables or skip the event-provenance requirement.
+
 ## 3. Recovered historical BP06 source evidence
 
 At historical source commit `7b4bb87ecf4d77b1520f34167883da344e2bf5c7`, the following BP06 proposals exist:
