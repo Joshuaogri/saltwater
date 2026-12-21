@@ -1,8 +1,9 @@
 """BP05 Chief-term calendar boundary tests using the approved BP37 calendar."""
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from runtime.bp05_chief_term import chief_term_end_tick
+from runtime.bp05_chief_term import chief_term_end_tick, compulsory_retirement_due
 from runtime.temporal import (
     CalendarDefinition,
     CalendarDate,
@@ -66,6 +67,21 @@ class ChiefTermCalendarTests(unittest.TestCase):
 
     def setUp(self):
         self.configuration = approved_saltwater_calendar()
+
+    def test_compulsory_retirement_requires_resolved_bp07_35_year_projection(self):
+        class Reader:
+            def __init__(self, status, due):
+                self.status = status
+                self.due = due
+            def read(self, personnel_id, evaluation_tick):
+                return SimpleNamespace(
+                    status=self.status,
+                    projection=SimpleNamespace(retirement_due=self.due) if self.status == "resolved" else None,
+                )
+        self.assertTrue(compulsory_retirement_due(Reader("resolved", True), "person-1", 100))
+        self.assertFalse(compulsory_retirement_due(Reader("resolved", False), "person-1", 100))
+        with self.assertRaises(TemporalError):
+            compulsory_retirement_due(Reader("unresolved", None), "person-1", 100)
 
     def test_five_calendar_year_term_includes_gregorian_leap_day(self):
         # 2026-01-01 to 2031-01-01 contains 1,826 days, not 1,825.
