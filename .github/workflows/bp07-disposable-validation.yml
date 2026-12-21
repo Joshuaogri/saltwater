@@ -72,7 +72,8 @@ jobs:
                   after=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
                   assert after==500,after
                   try:
-                    c.execute("UPDATE sw_police.career_event SET reason='tampered' WHERE career_event_id=1")
+                    with c.transaction():
+                      c.execute("UPDATE sw_police.career_event SET reason='tampered' WHERE career_event_id=1")
                   except psycopg.Error:
                     pass
                   else:
