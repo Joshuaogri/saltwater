@@ -31,7 +31,7 @@ PINNED = {
     ],
     "sw_runtime.bp37_schema_migration": [
         (1,"bp37_temporal_configuration","cb076a0ced2f3ddb4b37d8ba7d44c7cb4f18ff2f3d89b4e97898efe56b188ba3"),
-        (2,"bp37_world_date_at_tick_reader","c62664e6f1e84df8fc033a2f87113b8b7b33d4ee468eb5508195b71140e3c0f"),
+        (2,"bp37_world_date_at_tick_reader","c62664e6f1e84df8fc0335a2f87113b8b7b33d4ee468eb5508195b71140e3c0f"),
     ],
     "sw_auth.bp42_schema_migration": [
         (1,"bp42_actor_session_authorization","c445480b73eb9b094ca3d02da59c159a7aea1fb90a99cdee9bb1e2a6abf1ac04"),
