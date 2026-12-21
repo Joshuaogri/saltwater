@@ -178,7 +178,7 @@ jobs:
                     "file_references":conn.execute("SELECT count(*) FROM sw_police.personnel_file_reference").fetchone()[0],
                     "opening_cohorts":conn.execute("SELECT count(*) FROM sw_police.opening_personnel_cohort").fetchone()[0],
                     "opening_cohort_members":conn.execute("SELECT count(*) FROM sw_police.opening_personnel_cohort_member").fetchone()[0],
-                    "provision_function":conn.execute("SELECT to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)') IS NOT NULL").fetchone()[0]
+                    "provision_function":conn.execute("SELECT to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text,text)') IS NOT NULL").fetchone()[0]
                   }
                   owner = conn.execute("""
                     SELECT bool_and(pg_get_userbyid(c.relowner)='sw_police_personnel_owner')
