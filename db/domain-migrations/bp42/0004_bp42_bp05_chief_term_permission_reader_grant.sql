@@ -1,45 +1,42 @@
--- BP42-owned dependency proposal for the BP05 Chief-term lifecycle.
--- This is intentionally a source proposal, not an executable migration.
--- BP42 owns sw_auth schema and permission-reader ACLs.
+-- BP42-owned least-privilege active-session character reader for BP05.
 BEGIN;
 
-DO $bp42_grant$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner') THEN
-    RAISE EXCEPTION 'BP05 owner role sw_police_owner is not provisioned';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_proc p
-    JOIN pg_namespace n ON n.oid=p.pronamespace
-    WHERE n.nspname='sw_auth'
-      AND p.proname='matching_permission_grants'
-      AND pg_get_function_identity_arguments(p.oid)=
-        'p_session_id uuid, p_action text, p_resource text, p_purpose text, p_at timestamp with time zone'
-  ) THEN
-    RAISE EXCEPTION 'Expected BP42 decision-scoped permission reader signature is absent';
-  END IF;
-END
-$bp42_grant$;
+CREATE FUNCTION sw_auth.active_session_person(p_session_id uuid)
+RETURNS integer
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_auth
+AS $function$
+  SELECT s.active_person_id
+  FROM sw_auth.session s
+  JOIN sw_auth.principal p ON p.principal_id=s.principal_id AND p.status='active'
+  WHERE s.session_id=p_session_id
+    AND s.status='active'
+    AND s.revoked_at IS NULL
+    AND s.issued_at<=clock_timestamp()
+    AND s.expires_at>clock_timestamp()
+    AND s.active_person_id IS NOT NULL
+$function$;
 
--- The BP05 SECURITY DEFINER response function must call the reader as
--- sw_police_owner. It receives no direct access to the grant catalogue.
+REVOKE ALL ON FUNCTION sw_auth.active_session_person(uuid) FROM PUBLIC;
 GRANT USAGE ON SCHEMA sw_auth TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_auth.active_session_person(uuid) TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION
   sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)
   TO sw_police_owner;
 
-DO $bp42_verify$
+DO $verify$
 BEGIN
   IF NOT has_schema_privilege('sw_police_owner','sw_auth','USAGE')
-     OR NOT has_function_privilege(
-       'sw_police_owner',
-       'sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)',
-       'EXECUTE'
-     )
+     OR NOT has_function_privilege('sw_police_owner','sw_auth.active_session_person(uuid)','EXECUTE')
+     OR NOT has_function_privilege('sw_police_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE')
+     OR has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
+     OR has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
      OR has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT') THEN
-    RAISE EXCEPTION 'BP05 reader integration must be function-only and least-privileged';
+    RAISE EXCEPTION 'BP05 must use BP42 scoped session readers, not direct auth table access';
   END IF;
 END
-$bp42_verify$;
+$verify$;
 
 COMMIT;
