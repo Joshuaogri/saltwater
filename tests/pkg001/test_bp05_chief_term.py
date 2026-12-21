@@ -53,6 +53,8 @@ class ChiefTermCalendarTests(unittest.TestCase):
         sql = (Path(__file__).resolve().parents[2] /
                "db/domain-migrations/bp05/source-proposals/0056_bp05_chief_term_lifecycle_writer.sql").read_text()
         self.assertIn("p_decision IS NULL OR p_decision NOT IN ('accept','reject')", sql)
+        self.assertIn("sw_auth.active_session_person(p_session_id)", sql)
+        self.assertNotIn("FROM sw_auth.session", sql)
         self.assertIn("WHERE source_ref=p_source_ref", sql)
         self.assertIn("RETURN v_existing.source_event_id", sql)
         self.assertIn("Chief renewal source reference is already bound to different content", sql)
