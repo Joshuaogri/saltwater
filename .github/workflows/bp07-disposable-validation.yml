@@ -11,6 +11,8 @@ on:
       - "db/domain-migrations/bp06/0006_bp06_opening_constable_bootstrap_guard.sql"
       - "db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql"
       - "scripts/migrate_bp07.py"
+      - "runtime/bp07_service_year.py"
+      - "tests/test_bp07_service_year.py"
       - "tests/database/bp07_fixture.sql"
       - ".github/workflows/bp07-disposable-validation.yml"
       - "runtime/opening_police_staffing_mapping.py"
