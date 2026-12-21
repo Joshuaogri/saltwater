@@ -1,253 +1,58 @@
-name: BP06 guarded production Neon service-number migration
+name: BP06 production read-only verification
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm_bp06_service_number_apply:
-        description: "Explicitly authorize only BP06 migration 0004 (service-number replacement)"
-        required: true
-        default: false
-        type: boolean
-      expected_database_bytes:
-        description: "Exact production database-size baseline in bytes from a fresh read-only check"
-        required: true
-        default: "128753664"
-        type: string
-      max_growth_bytes:
-        description: "Hard maximum database growth in bytes; this migration imports no data"
-        required: true
-        default: "1048576"
-        type: string
-      approval_reference:
-        description: "Approval reference recorded in the BP06 migration run"
-        required: true
-        default: "BP06-SERVICE-NUMBER-REPLACEMENT-2026-12-21"
-        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: bp06-production-neon-service-number
-  cancel-in-progress: false
-
 jobs:
-  preflight-and-migrate:
+  verify-bp06-production:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
-      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
-      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
-      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install PostgreSQL migration driver
+      - name: Install migration driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Exact-target read-only production preflight
+      - name: Verify BP06 migration ledger read-only
+        run: python scripts/migrate_bp06.py --expected-database neondb
+      - name: Verify BP06/BP07 production integration read-only
         run: |
           python - <<'PY'
-          import json, os, sys, psycopg
-          if not os.environ.get("DATABASE_URL"):
-              sys.exit("Missing SALTWATER_NEON_BP03_IMPORT_URL.")
-          expected = int(os.environ["EXPECTED_DATABASE_BYTES"])
-          limit = int(os.environ["MAX_GROWTH_BYTES"])
-          if expected <= 0 or limit < 0:
-              sys.exit("Database baseline and growth limit must be valid byte counts.")
+          import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               with conn.transaction():
                   conn.execute("SET TRANSACTION READ ONLY")
-                  db = conn.execute("""
-                    SELECT current_database(),current_user,
-                      current_setting('server_version_num')::integer,
-                      pg_database_size(current_database()),
-                      has_database_privilege(current_user,current_database(),'CREATE'),
-                      (SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user)
-                  """).fetchone()
-                  assert db[0] == "neondb", f"wrong database: {db[0]}"
-                  assert db[1] == "neondb_owner", f"wrong migration role: {db[1]}"
-                  assert db[2] >= 180000, f"PostgreSQL 18 required: {db[2]}"
-                  assert db[3] == expected, f"size baseline changed: expected {expected}, found {db[3]}"
-                  assert db[4] and db[5], "migration role must retain database CREATE and CREATEROLE"
-                  ledgers = {
-                    "global":conn.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone(),
-                    "bp01":conn.execute("SELECT count(*),max(version) FROM sw_names.bp01_schema_migration").fetchone(),
-                    "bp02":conn.execute("SELECT count(*),max(version) FROM sw_geo.bp02_schema_migration").fetchone(),
-                    "bp03":conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone(),
-                    "bp04":conn.execute("SELECT count(*),max(version) FROM sw_property.bp04_schema_migration").fetchone(),
-                    "bp05":conn.execute("SELECT count(*),max(version) FROM sw_police.bp05_schema_migration").fetchone(),
-                    "bp06":conn.execute("SELECT count(*),max(version) FROM sw_police.bp06_schema_migration").fetchone()
-                  }
-                  expected_ledgers = {
-                    "global":(11,11),"bp01":(1,1),"bp02":(3,3),
-                    "bp03":(1,1),"bp04":(37,37),"bp05":(10,10),"bp06":(3,3)
-                  }
-                  assert ledgers == expected_ledgers, f"owner migration baseline changed: {ledgers}"
-                  population = conn.execute("""
-                    SELECT (SELECT count(*) FROM sw_people.person),
-                           (SELECT count(*) FROM sw_people.person_residence_current),
-                           (SELECT living_included FROM sw_people.population_counter WHERE singleton=1),
-                           (SELECT count(*) FROM sw_police.authorised_post)
-                  """).fetchone()
-                  assert population == (9500,9000,9500,524), f"BP03/BP05 baseline changed: {population}"
-                  personnel = conn.execute("""
-                    SELECT (SELECT count(*) FROM sw_police.personnel),
-                           (SELECT count(*) FROM sw_police.personnel_service_engagement),
-                           (SELECT count(*) FROM sw_police.personnel_service_event),
-                           (SELECT count(*) FROM sw_police.service_number_history),
-                           (SELECT count(*) FROM sw_police.personnel_supervision_link),
-                           (SELECT count(*) FROM sw_police.personnel_file_reference),
-                           (SELECT count(*) FROM sw_police.opening_personnel_cohort),
-                           (SELECT count(*) FROM sw_police.opening_personnel_cohort_member)
-                  """).fetchone()
-                  assert personnel == (500,500,500,500,0,34,1,500), f"BP06 production cohort changed: {personnel}"
-                  academy = conn.execute("""
-                    SELECT count(*) FROM sw_police.personnel_file_reference
-                    WHERE section_code='academy_personnel_file' AND record_owner='BP32'
-                  """).fetchone()[0]
-                  assert academy == 34, f"BP32 Academy crosswalk changed: {academy}"
-                  runtime = conn.execute("""
-                    SELECT state,player_present,bootstrap_open,world_tick
-                    FROM sw_runtime.state WHERE singleton=1
-                  """).fetchone()
-                  assert runtime == (0,False,True,0), f"runtime opening baseline changed: {runtime}"
-                  assert conn.execute("""
-                    SELECT to_regprocedure('sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)') IS NULL
-                  """).fetchone()[0], "service-number replacement function already exists; reconcile before apply"
-                  role = conn.execute("""
-                    SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit
-                    FROM pg_roles WHERE rolname='sw_police_personnel_owner'
-                  """).fetchone()
-                  assert role == (False,False,False,False,False,False,False), f"BP06 owner role is invalid: {role}"
-                  owners = conn.execute("""
+                  row=conn.execute("""
                     SELECT
-                      (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'),
-                      (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.personnel'::regclass),
-                      pg_has_role(current_user,'sw_police_owner','MEMBER'),
-                      pg_has_role(current_user,'sw_police_personnel_owner','MEMBER')
+                      pg_database_size(current_database()),
+                      (SELECT count(*) FROM sw_police.bp06_schema_migration),
+                      (SELECT max(version) FROM sw_police.bp06_schema_migration),
+                      (SELECT count(*) FROM sw_police.bp07_schema_migration),
+                      (SELECT max(version) FROM sw_police.bp07_schema_migration),
+                      (SELECT count(*) FROM sw_police.personnel),
+                      (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='sworn_officer'),
+                      (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='reserve'),
+                      (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='civilian_employee'),
+                      (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE is_primary AND service_state='active' AND effective_to_tick IS NULL),
+                      (SELECT count(*) FROM sw_police.career_episode),
+                      (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                      (SELECT count(*) FROM sw_police.career_rank_assignment),
+                      (SELECT count(*) FROM sw_police.career_event WHERE event_kind='rank_changed'),
+                      (SELECT count(*) FROM sw_police.career_post_appointment),
+                      (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)')),
+                      has_function_privilege('sw_game_command','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
+                      has_function_privilege('public','sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),
+                      (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  assert owners == ("sw_police_owner","sw_police_personnel_owner",True,True), owners
-                  runtime_grants = conn.execute("""
-                    SELECT has_table_privilege('sw_police_personnel_owner','sw_runtime.state','SELECT'),
-                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','singleton','UPDATE'),
-                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','world_tick','UPDATE'),
-                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','bootstrap_open','UPDATE')
-                  """).fetchone()
-                  assert runtime_grants == (True,True,False,False), runtime_grants
-                  report = {
-                    "database":db[0],"migration_role":db[1],"postgres_version_num":db[2],
-                    "database_bytes":db[3],"expected_database_bytes":expected,
-                    "growth_limit_bytes":limit,"migration_ledgers":ledgers,
-                    "population_people_residences_counter_posts":population,
-                    "bp06_personnel_engagements_events_numbers_supervision_files_cohorts_members":personnel,
-                    "academy_refs":academy,"runtime":runtime,"owners":owners,
-                    "runtime_lock_privileges":runtime_grants,"service_number_function_absent":True
-                  }
-                  print(json.dumps(report,sort_keys=True,default=str))
-                  with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
-                    f.write("## BP06 service-number migration read-only preflight\n\n")
-                    f.write(f"- Database: {db[0]} ({db[1]})\n- Size: {db[3]:,} bytes\n")
-                    f.write("- BP06 existing 500-person cohort and all 34 Academy references reconciled.\n")
-                    f.write("- Only migration 0004 is pending; no data import is part of this operation.\n")
+                  expected=(130228224,5,5,4,4,500,398,20,82,500,500,500,0,0,0,
+                            'sw_police_personnel_owner',True,False,False,'0:false:true:0')
+                  assert row==expected,(row,expected)
+          print("BP06 production read-only verification PASS: ledgers 5/5 and 4/4; personnel 398/20/82; 500 careers; rank writer command-only; no ranks or posts written; runtime still stopped at tick zero.")
           PY
-      - name: Apply only the pending BP06 migration (explicit confirmation required)
-        if: ${{ inputs.confirm_bp06_service_number_apply }}
-        run: |
-          python -m py_compile scripts/migrate_bp06.py
-          python scripts/migrate_bp06.py \
-            --apply \
-            --allow-production \
-            --expected-database neondb \
-            --approval-reference "$APPROVAL_REFERENCE" \
-            --max-growth-bytes "$MAX_GROWTH_BYTES"
-      - name: Read-only production postflight
-        if: ${{ inputs.confirm_bp06_service_number_apply }}
-        run: |
-          python - <<'PY'
-          import json, os, psycopg
-          expected = int(os.environ["EXPECTED_DATABASE_BYTES"])
-          limit = int(os.environ["MAX_GROWTH_BYTES"])
-          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              with conn.transaction():
-                  conn.execute("SET TRANSACTION READ ONLY")
-                  size = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-                  ledgers = {
-                    "global":conn.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone(),
-                    "bp01":conn.execute("SELECT count(*),max(version) FROM sw_names.bp01_schema_migration").fetchone(),
-                    "bp02":conn.execute("SELECT count(*),max(version) FROM sw_geo.bp02_schema_migration").fetchone(),
-                    "bp03":conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone(),
-                    "bp04":conn.execute("SELECT count(*),max(version) FROM sw_property.bp04_schema_migration").fetchone(),
-                    "bp05":conn.execute("SELECT count(*),max(version) FROM sw_police.bp05_schema_migration").fetchone(),
-                    "bp06":conn.execute("SELECT count(*),max(version) FROM sw_police.bp06_schema_migration").fetchone()
-                  }
-                  population = conn.execute("""
-                    SELECT (SELECT count(*) FROM sw_people.person),
-                           (SELECT count(*) FROM sw_people.person_residence_current),
-                           (SELECT living_included FROM sw_people.population_counter WHERE singleton=1),
-                           (SELECT count(*) FROM sw_police.authorised_post)
-                  """).fetchone()
-                  personnel = conn.execute("""
-                    SELECT (SELECT count(*) FROM sw_police.personnel),
-                           (SELECT count(*) FROM sw_police.personnel_service_engagement),
-                           (SELECT count(*) FROM sw_police.personnel_service_event),
-                           (SELECT count(*) FROM sw_police.service_number_history),
-                           (SELECT count(*) FROM sw_police.personnel_supervision_link),
-                           (SELECT count(*) FROM sw_police.personnel_file_reference),
-                           (SELECT count(*) FROM sw_police.opening_personnel_cohort),
-                           (SELECT count(*) FROM sw_police.opening_personnel_cohort_member)
-                  """).fetchone()
-                  function = conn.execute("""
-                    SELECT to_regprocedure('sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)') IS NOT NULL,
-                           pg_get_userbyid(p.proowner)
-                    FROM pg_proc p
-                    WHERE p.oid=to_regprocedure('sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)')
-                  """).fetchone()
-                  acl = conn.execute("""
-                    SELECT has_function_privilege('sw_game_command','sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)','EXECUTE'),
-                           has_function_privilege('sw_game_readonly','sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)','EXECUTE'),
-                           EXISTS(
-                             SELECT 1 FROM pg_proc p,
-                               LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
-                             WHERE p.oid=to_regprocedure('sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)')
-                               AND a.grantee=0 AND a.privilege_type='EXECUTE'
-                           ),
-                           has_schema_privilege('sw_game_command','sw_police','USAGE')
-                  """).fetchone()
-                  runtime_grants = conn.execute("""
-                    SELECT has_column_privilege('sw_police_personnel_owner','sw_runtime.state','singleton','UPDATE'),
-                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','world_tick','UPDATE'),
-                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','bootstrap_open','UPDATE')
-                  """).fetchone()
-                  expected_ledgers = {
-                    "global":(11,11),"bp01":(1,1),"bp02":(3,3),
-                    "bp03":(1,1),"bp04":(37,37),"bp05":(10,10),"bp06":(4,4)
-                  }
-                  assert ledgers == expected_ledgers, ledgers
-                  assert population == (9500,9000,9500,524), population
-                  assert personnel == (500,500,500,500,0,34,1,500), personnel
-                  assert function == (True,"sw_police_personnel_owner"), function
-                  assert acl == (True,False,False,True), acl
-                  assert runtime_grants == (True,False,False), runtime_grants
-                  growth = max(0,size-expected)
-                  assert growth <= limit, f"database growth {growth} exceeds {limit}"
-                  report = {
-                    "database_bytes_before":expected,"database_bytes_after":size,
-                    "growth_bytes":growth,"growth_limit_bytes":limit,
-                    "migration_ledgers":ledgers,"population":population,
-                    "bp06_personnel_baseline":personnel,"replacement_function":function,
-                    "command_only_acl_and_schema_usage":acl,"runtime_lock_privileges":runtime_grants
-                  }
-                  print(json.dumps(report,sort_keys=True,default=str))
-                  with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
-                    f.write("## BP06 service-number migration postflight\n\n")
-                    f.write(f"- Database growth: {growth:,} bytes (limit {limit:,}).\n")
-                    f.write("- BP06 migration ledger: 4/4; existing 500-person cohort unchanged.\n")
-                    f.write("- Service-number function: installed, BP06-owned and command-only.\n")
-      - name: Preflight-only result — no production changes requested
-        if: ${{ !inputs.confirm_bp06_service_number_apply }}
-        run: echo "Read-only preflight passed. Migration 0004 was NOT applied because confirmation was false."
