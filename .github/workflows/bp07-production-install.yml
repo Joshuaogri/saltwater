@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_bp07_production_apply:
-        description: "Explicitly authorize BP07 migration 0001 and materialisation of exactly 500 opening career records"
+        description: "Explicitly authorize BP07 migration 0002 (career read models) and idempotent reconciliation of the existing 500 career records"
         required: true
         default: false
         type: boolean
@@ -115,7 +115,7 @@ jobs:
                     "planned_career_episodes":500,"planned_opening_events":500,
                     "rank_assignments_created":0,"post_appointments_created":0,
                     "bp06_counts":bp06,"owner_ledgers":ledgers,"runtime":runtime,
-                    "bp07_objects_absent":absent,"growth_ceiling_bytes":limit
+                    "bp07_ledger":bp07,"bp07_foundation":existing,"growth_ceiling_bytes":limit
                   }
                   print(json.dumps(report,sort_keys=True,default=str))
                   with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
@@ -173,7 +173,7 @@ jobs:
               print(json.dumps(report,sort_keys=True,default=str))
               with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
                 f.write("## BP07 production postflight PASS\n\n")
-                f.write("- Migration ledger 1/1.\n- Career episodes/events 500/500.\n")
+                f.write("- Migration ledger 2/2.\n- Career episodes/events 500/500.\n")
                 f.write("- Rank/post assignments 0/0 (no invented appointments).\n")
       - name: Read-only only — no production changes requested
         if: ${{ !inputs.confirm_bp07_production_apply }}
