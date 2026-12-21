@@ -78,12 +78,16 @@ Database size immediately before Stage C was 127,115,264 bytes and after was 128
 
 ## 6. Repository and deployment boundary
 
-The corrected source is held on the feature branch named above. The production database has the complete three-migration BP06 stream and the verified 500-person cohort. The original production feature branch remains separate from `main`; no Vercel build, deployment, redeployment or merge-triggered Vercel operation was performed as part of this production sequence.
+The original production upload package was prepared on `bp06-production-upload-package-2026-12-21`. The corrected migration runner, guarded workflow, reserve-policy decision and final production execution record were subsequently reconciled and merged into `main` through [PR #10](https://github.com/Joshuaogri/saltwater/pull/10). The merge commit is `7881649d936d63675d81dc06fb93d372d21fc927`; post-merge validation run [#50860710769](https://github.com/Joshuaogri/saltwater/actions/runs/50860710769) passed.
+
+The final production BP06 migration ledger is **4/4**, not 3/3. The 3/3 count was the required pre-migration-0004 baseline used by the guarded migration workflow; migration 0004 was then applied and independently verified, bringing the production ledger to 4/4.
+
+No additional Vercel build, deployment or redeployment was requested or performed for the BP06 reconciliation. At the post-merge check, neither Saltwater Vercel project showed a deployment for the merge commit. This record does not authorize any future Vercel operation.
 
 **Production result:** BP06 Stage A, BP03 Stage B and BP06 Stage C are complete and verified in Neon. This record covers the installed BP06 core and opening cohort; it does not claim that downstream BP07/BP08 or every later BP06 integration is complete.
 
 
-## Additive migration 0004 readiness — read-only check, 21 December 2026
+## Migration 0004 installation and postflight — 21 December 2026
 
 Migration 0004 is installed in production. The corrected, guarded workflow completed successfully in run [50858633067](https://github.com/Joshuaogri/saltwater/actions/runs/50858633067). A fresh direct read-only Neon verification confirms:
 - database size: 128,753,664 bytes, with zero growth from the 0004 operation;
@@ -129,3 +133,12 @@ The 20 reserve personnel are part of, not additional to, the approved 500-person
 | Migration 0004 database growth | 0 bytes |
 
 Direct Neon read-only verification on 21 December 2026 independently confirmed the production state and access controls. No additional production write or personnel import is authorised by this documentation update.
+
+
+## Final repository reconciliation record
+
+- Reconciliation PR: [#10](https://github.com/Joshuaogri/saltwater/pull/10), merged.
+- Merge commit on `main`: `7881649d936d63675d81dc06fb93d372d21fc927`.
+- Post-merge validation: [GitHub Actions run #50860710769](https://github.com/Joshuaogri/saltwater/actions/runs/50860710769), successful.
+- The production migration workflow's 3/3 preflight is a deliberate prerequisite check before applying migration 0004; the resulting production ledger is 4/4.
+- This document correction is documentation-only. It makes no database changes, performs no personnel import and does not authorize a Vercel build or deployment.
