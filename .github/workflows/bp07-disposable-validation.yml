@@ -1,0 +1,83 @@
+name: BP07 disposable career foundation validation
+
+on:
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp07/**"
+      - "scripts/migrate_bp07.py"
+      - "tests/database/bp07_fixture.sql"
+      - ".github/workflows/bp07-disposable-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp07-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP05/BP06 contract fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
+      - name: Apply BP07 migration to disposable PostgreSQL
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI
+      - name: Materialise and verify exactly 500 careers; verify idempotency and no invented rank/post
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  n=c.execute("SELECT sw_police.materialise_opening_careers(%s,%s,%s)",
+                    ("BP07-OPENING-500-V1","BP07-MIGRATION-TEST","Opening careers from the verified BP06 cohort")).fetchone()[0]
+                  assert n==500,n
+                  counts=c.execute("""
+                    SELECT (SELECT count(*) FROM sw_police.career_episode),
+                           (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
+                           (SELECT count(*) FROM sw_police.career_rank_assignment),
+                           (SELECT count(*) FROM sw_police.career_post_appointment),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='sworn'),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve'),
+                           (SELECT count(*) FROM sw_police.career_episode WHERE career_track='civilian')
+                  """).fetchone()
+                  assert counts==(500,500,0,0,398,20,82),counts
+                  again=c.execute("SELECT sw_police.materialise_opening_careers(%s,%s,%s)",
+                    ("BP07-OPENING-500-V1","BP07-MIGRATION-TEST","Opening careers from the verified BP06 cohort")).fetchone()[0]
+                  assert again==500,again
+                  after=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
+                  assert after==500,after
+                  try:
+                    c.execute("UPDATE sw_police.career_event SET reason='tampered' WHERE career_event_id=1")
+                  except psycopg.Error:
+                    pass
+                  else:
+                    raise AssertionError("career_event accepted mutation")
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  assert c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]==500
+                  assert c.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==500
+          print("BP07 disposable foundation PASS: 500 episodes, 500 immutable events, replay idempotent, no fabricated ranks/posts.")
+          PY
