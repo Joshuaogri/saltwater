@@ -1,66 +1,102 @@
 # BP06 upload readiness — 21 December 2026
 
-## Scope
+**Repository:** Joshuaogri/saltwater  
+**Work branch:** bp06-production-upload-package-2026-12-21  
+**Production Neon:** project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4, database neondb  
+**Disposition:** implementation package assembled; current disposable validation is still pending. No BP06 or BP03 production write has been made.
 
-This package prepares the BP06 Police Personnel structural core for a guarded
-production Neon migration. It does not import the 500-person cohort. The
-production workflow defaults to read-only preflight and requires an explicit
-boolean confirmation, an exact database-size baseline, an approval reference
-and a hard storage ceiling before it can write.
+## 1. Opening 500-person reconciliation
 
-## Verified production baseline (read-only)
+The police cohort is exactly 500 identities, not 500 plus the Academy staff.
 
-- Database: \`neondb\`, PostgreSQL \`180007\`, connected role \`neondb_owner\`.
-- Database size: \`125,943,808\` bytes.
-- BP03 people: \`9,000\`; current residences: \`9,000\`.
-- BP05 authorised posts: \`524\`.
-- BP06 migration ledger, personnel table and owner role: absent.
-- No BP06 production writes were performed during this check.
+| Cohort | Count | BP06 personnel category |
+|---|---:|---|
+| Sworn officers excluding reserves | 398 | sworn_officer |
+| Reserves | 20 | reserve |
+| Civilian employees | 82 | civilian_employee |
+| **Total** | **500** | |
+| Academy employees included within civilian 82 | 34 | civilian_employee |
+| Other civilian employees | 48 | civilian_employee |
 
-The production workflow requires this exact byte baseline. If the database
-changes before a run, the preflight stops and requires a new read-only review.
+The BP03 category allocation remains 418 sworn and 82 civilian. BP06 refines 20 of the 418 sworn identities as reserves; it does not create 20 additional people.
 
-## Disposable validation
+The 34 Academy personnel records APF-001–APF-034 are crosswalked to civilian candidate identities SWPSEED-000419–SWPSEED-000452. Their canonical, title-free names are reconciled to the BP03 identity seed. Honorifics remain in the Academy source record; they do not create additional people or become name components.
 
-- GitHub Actions run: [BP06 disposable core validation #3](https://github.com/Joshuaogri/saltwater/actions/runs/50785042678).
-- Result: success.
-- PostgreSQL 18 disposable database growth: \`557,056\` bytes (\`0.5312 MiB\`).
-- Production workflow growth ceiling: \`1,048,576\` bytes (\`1 MiB\`), providing a measured buffer above disposable growth.
+## 2. Repository assets now prepared
 
-## 500-person / Academy identity reconciliation
+- data/people/saltwater-opening-police-person-seed-v1.json — 500 canonical identity candidates.
+- data/people/saltwater-opening-police-person-category-allocation-v1.json — 418 sworn / 82 civilian overlay bound to the exact seed blob.
+- data/people/saltwater-opening-academy-personnel-seed-v1.json — 34 APF-to-candidate crosswalk.
+- data/people/saltwater-opening-police-initial-staffing-allocation-v1.json — 500-person staffing source; post assignment remains separately gated.
+- data/people/saltwater-opening-bp06-personnel-cohort-v1.json — deterministic 500-member BP06 manifest, including 20 reserves, 34 APF references and service numbers SWP-00000001–SWP-00000500.
+- db/seed/bp03_opening_police_identity_materialisation.sql — regenerated embedded 500-person payload, with production baseline, approval and growth guards.
+- runtime/build_bp06_opening_personnel_cohort_manifest.py and tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py — deterministic builder and tests.
+- scripts/preflight_bp03_opening_police_identities.py — read-only production preflight for BP03/BP01 identity materialisation.
+- scripts/provision_bp06_opening_cohort.py — read-only preflight and guarded BP06 cohort provisioner.
 
-The seed-builder source code is prepared to map APF-001 through APF-034 one-to-one to the 34 candidate
-slots \`SWPSEED-000419\` through \`SWPSEED-000452\` inside the existing 82 civilian
-candidates. It preserves all 500 identities, the 418 sworn / 82 civilian split,
-and keeps titles such as Dr. and Captain as display metadata rather than
-canonical name components. The manual seed-build workflow regenerates the BP03 SQL materialisation from
-that same canonical manifest so the JSON seed and SQL payload cannot drift.
-The generated police JSON, Academy crosswalk, category-source checksum and BP03
-SQL payload have not yet been refreshed on this branch; they remain gated on a
-successful run of that seed-build workflow. Do not import the 500-person cohort
-until its generated artifacts and tests pass.
+The live BP01 name registry was checked against the 500 police candidate names using its own normalizer and similarity function. The check found **0 exact collisions and 0 near-collisions above 0.90** against the active person-name registry. The repository preflight repeats that check immediately before any future BP03 import.
 
-The existing BP08 staffing lottery is not compatible with the Academy
-crosswalk yet: it assigns those 34 candidate references to six non-Academy
-civilian classifications and allocates the 10 \`SWPS-POS-TRAINING\` posts to
-sworn officers, while BP05 says all 34 Academy incumbents are civilian. The
-seed build therefore marks the staffing allocation blocked and the runtime
-assignment runner fails closed until BP05/BP08 Academy post and civilian
-classification mappings are reconciled. This does not block the empty BP06
-schema migration; it blocks later staffing appointments.
+## 3. BP06 schema stream
 
-## Explicit exclusions
+Independent BP06 migration stream:
 
-- No 500-person BP03 identity import.
-- No BP06 personnel dossier rows or service appointments.
-- No change to the 9,000 residents/current residences.
-- No filling of BP05 posts or BP08 unit memberships.
-- No BP07 career, BP32 training enrolment or BP33 recruitment/HR records.
-- No changes to BP01–BP05 migration ledgers.
+1. db/domain-migrations/bp06/0001_bp06_personnel_dossier_and_service_history.sql
+   - personnel dossiers, service engagements/events, service-number history, supervision links and personnel-file reference index;
+   - current service number is a projection of append-only service-number history.
+2. db/domain-migrations/bp06/0002_bp06_opening_personnel_cohort.sql
+   - opening cohort manifest and 500-member crosswalk;
+   - guarded, idempotent sw_police.provision_opening_personnel_cohort(...);
+   - links only to existing BP03 police identities;
+   - creates 500 personnel dossiers, 500 active service engagements, 500 appointment events, 500 service-number history rows and 34 Academy file references.
 
-## State
+The BP06 owner receives only the read/reference access required to link BP03 people and read population state. It can lock the BP05 runtime singleton through column-level UPDATE(singleton) only; it cannot update world_tick or bootstrap_open. The cohort function requires untouched tick-zero bootstrap.
 
-The repository work is on branch
-\`bp06-production-upload-package-2026-12-21\`. It has not been merged to
-\`main\`, and the guarded production workflow has not been run. A production
-apply remains a separate explicit approval step.
+## 4. Guarded production workflows
+
+### Stage A — BP06 schema restore
+
+.github/workflows/bp06-production-restore.yml
+
+- Manual dispatch only; confirmation defaults false.
+- Applies BP06 migrations 0001–0002 only.
+- No 500-person cohort import and no BP03 population changes.
+- Uses the recorded Neon baseline of 125,943,808 bytes and a 1 MiB growth ceiling; the baseline must be rechecked before dispatch.
+- Postflight expects the BP06 tables and function to exist but all BP06 personnel/cohort tables to remain empty.
+
+### Stage B — BP03 police identities and BP01 name reservations
+
+.github/workflows/bp03-production-police-identity-import.yml
+
+- Manual dispatch only; confirmation defaults false.
+- Requires the existing 9,000-person/9,000-residence baseline, population counter 9,000, 524 BP05 posts, no existing police identity source refs, 9,000 active person-name reservations, no name collisions and tick-zero bootstrap.
+- Imports 500 canonical BP03 people and reserves their canonical names through the BP01 owner function.
+- The SQL checks the exact database-size baseline, records the approval reference in event reasons and enforces the supplied growth ceiling.
+- The default expected size is only the pre-BP06-schema baseline. If Stage A has run first, the operator must supply the exact current byte size from a fresh read-only check.
+
+### Stage C — BP06 personnel cohort
+
+.github/workflows/bp06-production-cohort-provisioning.yml
+
+- Manual dispatch only; confirmation defaults false.
+- Requires BP06 migrations 0001–0002 and all 500 BP03 police identities to exist and be active.
+- For production, it verifies 9,500 people, 9,000 current residences, population counter 9,500, 524 BP05 posts, 500 active police identities, the runtime tick-zero gate and the BP06 owner privilege boundary.
+- The 5 MiB ceiling applies to the BP06 cohort transaction.
+- It creates no BP03 people, no residences, no population-counter changes, no BP05 post assignments and no BP08 unit memberships.
+
+All three stages are separate guarded actions. A confirmation for one stage does not authorise another.
+
+## 5. Important remaining boundary
+
+The 500-person BP03 identity import is a separate prerequisite. It is not yet present in production: current Neon still has the 9,000-person resident population, not the 9,500-person combined opening population. The BP06 cohort workflow will refuse to run until the 500 BP03 identities and BP01 name reservations are present.
+
+The opening staffing allocation still has a separate BP08 post-mapping issue involving Academy posts and training positions. BP06 cohort provisioning deliberately does not fill posts or assign units; do not treat personnel creation as proof that BP08 staffing allocation is complete.
+
+## 6. Validation and production status
+
+- The previous successful BP06 disposable run validated an earlier one-migration version. It is **not** evidence for the current two-migration stream.
+- bp06-disposable-core-validation.yml has been extended to apply both migrations, test runtime lock boundaries, reject invalid manifests, build the current 500-person manifest and provision that exact manifest in disposable PostgreSQL.
+- The current branch version of that workflow has not yet run. Therefore current SQL syntax, migration fingerprints, disposable storage growth and the end-to-end 500-person cohort are not yet CI-verified.
+- The 1 MiB schema ceiling and 5 MiB cohort ceiling are configured guards, not measured growth claims for the current version.
+- Neon was inspected read-only. BP06 schema is not installed; the 500 BP03 police identities are not imported; no production rows were written.
+
+**Do not describe BP06 as production-upload verified until the current disposable workflow passes.** The repository implementation and guarded workflows are prepared; validation and the separately authorised production sequence remain outstanding.
