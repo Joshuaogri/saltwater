@@ -67,6 +67,15 @@ INSERT INTO sw_police.personnel_service_engagement(
 )
 SELECT md5('fixture-appointment-'||person_id)::uuid,personnel_id,'opening',personnel_category,true,'active',0,NULL
 FROM sw_police.personnel;
+INSERT INTO sw_police.personnel_service_event(
+ personnel_id,appointment_id,event_kind,prior_state,new_state,effective_tick,
+ actor_ref,authority_ref,source_ref,reason
+)
+SELECT e.personnel_id,e.appointment_id,'appointed',NULL,'active',0,
+ 'BP06-OPENING-IMPORT',NULL,'BP06-FIXTURE:APPOINTMENT:'||p.person_id::text,
+ 'Disposable opening appointment event for BP06 integration acceptance'
+FROM sw_police.personnel_service_engagement e
+JOIN sw_police.personnel p USING(personnel_id);
 RESET ROLE;
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
