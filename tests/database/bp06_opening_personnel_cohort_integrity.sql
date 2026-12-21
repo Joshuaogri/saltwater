@@ -49,7 +49,7 @@ BEGIN
   BEGIN
     PERFORM sw_police.provision_opening_personnel_cohort(
       v_bad,'BP06-DISPOSABLE-COHORT','system:bp06-disposable-test',
-      'BP06-DISPOSABLE-APPROVAL',repeat('a',64)
+      'BP06-DISPOSABLE-APPROVAL','BP06-DISPOSABLE-APPROVAL',repeat('a',64)
     );
   EXCEPTION WHEN raise_exception THEN v_blocked:=true;
   END;
@@ -63,7 +63,7 @@ BEGIN
   BEGIN
     PERFORM sw_police.provision_opening_personnel_cohort(
       v_bad,'BP06-DISPOSABLE-COHORT','system:bp06-disposable-test',
-      'BP06-DISPOSABLE-APPROVAL',repeat('a',64)
+      'BP06-DISPOSABLE-APPROVAL','BP06-DISPOSABLE-APPROVAL',repeat('a',64)
     );
   EXCEPTION WHEN raise_exception THEN v_blocked:=true;
   END;
