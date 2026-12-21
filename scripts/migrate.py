@@ -279,7 +279,7 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
             raise RuntimeError("Migration ledger is absent; apply the foundation migration first")
     rows = ledger_rows(conn)
     seen = validate_ledger_rows(rows, migrations)
-    pending = [m.filename for m in migrations if m.version not in seen]
+    pending = [m.path.name for m in migrations if m.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
     if rows and has_fingerprint_column(conn):
