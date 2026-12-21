@@ -109,6 +109,8 @@ def ensure_roles(conn):
     conn.execute("GRANT SELECT,INSERT ON TABLE sw_core.event_type TO sw_police_personnel_owner")
     conn.execute("GRANT INSERT ON TABLE sw_core.simulation_event TO sw_police_personnel_owner")
     conn.execute("GRANT SELECT(event_id),REFERENCES(event_id) ON TABLE sw_core.simulation_event TO sw_police_personnel_owner")
+    conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.event_type_event_type_id_seq TO sw_police_personnel_owner")
+    conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_personnel_owner")
 
