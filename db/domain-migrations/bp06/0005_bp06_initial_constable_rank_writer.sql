@@ -74,9 +74,9 @@ BEGIN
 
   SELECT * INTO STRICT v_runtime
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF v_runtime.state<>0 OR v_runtime.player_present OR NOT v_runtime.bootstrap_open
+  IF v_runtime.state<>2 OR NOT v_runtime.player_present OR v_runtime.bootstrap_open
      OR v_runtime.world_tick<>0 OR p_effective_tick<>v_runtime.world_tick THEN
-    RAISE EXCEPTION 'opening Constable assignment is restricted to the unopened, player-absent tick-zero bootstrap';
+    RAISE EXCEPTION 'opening Constable assignment requires a running, player-present tick-zero simulation';
   END IF;
 
   SELECT * INTO v_personnel
