@@ -62,3 +62,24 @@ The foundation and opening career histories are installed. The requested live wo
 - Professional-standards eligibility: BP31.
 
 Do not create substitute BP07-owned copies of those interfaces or treat free-form authority references as validated grants. Continue integration against the authoritative owning packages, then add BP07 migrations and production acceptance tests for each workflow.
+
+
+## Release 2 — production career read models
+
+- Migration: 0002, `bp07_career_read_models`.
+- Source bytes: 1,884 (0.0018 MiB).
+- SHA-256: `3af256fb03aedf920aec3624a5d3978e1c00459a56d110c6f634a665f0704a8f`.
+- Exact preflight database size: 129,638,400 bytes.
+- Database size after migration: 129,662,976 bytes.
+- Observed growth: 24,576 bytes (0.0234375 MiB), below the 1 MiB ceiling.
+- BP07 ledger: 2/2.
+- `sw_police.v_career_profile`: 500 rows, one per career episode.
+- `sw_police.v_career_timeline`: 500 opening-event rows.
+- Current rank assignments: 0; current post appointments: 0.
+- Both views are owned by `sw_police_career_owner`.
+- `sw_game_readonly` has SELECT and no INSERT; it cannot execute the materialiser.
+- `sw_game_command` retains materialiser EXECUTE.
+- Disposable PostgreSQL 18 validation run #39 passed:
+  https://github.com/Joshuaogri/saltwater/actions/runs/50870598694
+
+The views are read-only runtime surfaces. They do not add career facts or mutate BP05/BP06 data.
