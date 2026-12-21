@@ -21,6 +21,7 @@ DECLARE
   v_player_present boolean;
   v_term sw_police.chief_term%ROWTYPE;
   v_existing sw_police.chief_term_event%ROWTYPE;
+  v_existing_idempotency_key text;
   v_event_type smallint;
   v_event_id bigint;
 BEGIN
@@ -34,14 +35,27 @@ BEGIN
     RAISE EXCEPTION 'Invalid trusted Chief term system event';
   END IF;
 
+  SELECT * INTO STRICT v_term FROM sw_police.chief_term
+  WHERE term_id=p_term_id FOR UPDATE;
+
+  SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
+  IF FOUND THEN
+    SELECT idempotency_key INTO v_existing_idempotency_key
+    FROM sw_core.simulation_event WHERE event_id=v_existing.source_event_id;
+    IF (v_existing.term_id,v_existing.event_kind,v_existing.actor_ref,v_existing.reason,
+        v_existing_idempotency_key)
+       IS DISTINCT FROM
+       (p_term_id,p_event_kind,p_actor_ref,p_reason,'SW-BP05:CHIEF-TERM:'||p_idempotency_key) THEN
+      RAISE EXCEPTION 'Chief term source reference is already bound to different content';
+    END IF;
+    RETURN v_existing.source_event_id;
+  END IF;
+
   SELECT world_tick,state,player_present INTO v_tick,v_state,v_player_present
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR v_state<>2 OR NOT v_player_present THEN
     RAISE EXCEPTION 'Chief term event requires running player-present runtime';
   END IF;
-  SELECT * INTO STRICT v_term FROM sw_police.chief_term
-  WHERE term_id=p_term_id FOR UPDATE;
-
   IF p_event_kind='renewal_offered' AND v_tick<>v_term.ends_at_tick_exclusive-1 THEN
     RAISE EXCEPTION 'Renewal offer must occur on the final tick of the term';
   ELSIF p_event_kind='term_ended_retirement'
@@ -49,16 +63,6 @@ BEGIN
     RAISE EXCEPTION 'Compulsory retirement must fall within the incumbent Chief term';
   ELSIF p_event_kind='term_ended_terminal' AND v_tick>=v_term.ends_at_tick_exclusive THEN
     RAISE EXCEPTION 'Terminal service event must precede the scheduled boundary';
-  END IF;
-
-  SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
-  IF FOUND THEN
-    IF (v_existing.term_id,v_existing.event_kind,v_existing.effective_tick,
-        v_existing.actor_ref,v_existing.reason)
-       IS DISTINCT FROM (p_term_id,p_event_kind,v_tick,p_actor_ref,p_reason) THEN
-      RAISE EXCEPTION 'Chief term source reference is already bound to different content';
-    END IF;
-    RETURN v_existing.source_event_id;
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
@@ -111,12 +115,6 @@ BEGIN
     RAISE EXCEPTION 'no active authenticated personnel binding';
   END IF;
 
-  SELECT world_tick,state,player_present INTO v_tick,v_state,v_player_present
-  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF NOT FOUND OR v_state<>2 OR NOT v_player_present THEN
-    RAISE EXCEPTION 'Chief renewal response requires running player-present runtime';
-  END IF;
-
   SELECT * INTO STRICT v_term FROM sw_police.chief_term
   WHERE term_id=p_term_id FOR UPDATE;
   IF NOT EXISTS (
@@ -124,15 +122,6 @@ BEGIN
     WHERE p.personnel_id=v_term.personnel_id AND p.person_id=v_person_id
   ) THEN
     RAISE EXCEPTION 'authenticated character is not the incumbent Chief';
-  END IF;
-  IF v_tick<>v_term.ends_at_tick_exclusive-1 THEN
-    RAISE EXCEPTION 'no current Chief renewal offer';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_police.chief_term_event e
-    WHERE e.term_id=p_term_id AND e.event_kind='renewal_offered'
-  ) THEN
-    RAISE EXCEPTION 'no current Chief renewal offer';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM sw_auth.matching_permission_grants(
@@ -147,13 +136,31 @@ BEGIN
   SELECT * INTO v_existing FROM sw_police.chief_term_event
   WHERE source_ref=p_source_ref;
   IF FOUND THEN
-    IF (v_existing.term_id,v_existing.event_kind,v_existing.effective_tick,
-        v_existing.actor_ref,v_existing.reason)
+    SELECT idempotency_key INTO v_existing_idempotency_key
+    FROM sw_core.simulation_event WHERE event_id=v_existing.source_event_id;
+    IF (v_existing.term_id,v_existing.event_kind,v_existing.actor_ref,v_existing.reason,
+        v_existing_idempotency_key)
        IS DISTINCT FROM
-       (p_term_id,v_kind,v_tick,'sw_auth.session:'||p_session_id::text,p_reason) THEN
+       (p_term_id,v_kind,'sw_auth.session:'||p_session_id::text,p_reason,
+        'SW-BP05:CHIEF-TERM:'||p_idempotency_key) THEN
       RAISE EXCEPTION 'Chief renewal source reference is already bound to different content';
     END IF;
     RETURN v_existing.source_event_id;
+  END IF;
+
+  SELECT world_tick,state,player_present INTO v_tick,v_state,v_player_present
+  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT FOUND OR v_state<>2 OR NOT v_player_present THEN
+    RAISE EXCEPTION 'Chief renewal response requires running player-present runtime';
+  END IF;
+  IF v_tick<>v_term.ends_at_tick_exclusive-1 THEN
+    RAISE EXCEPTION 'no current Chief renewal offer';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.chief_term_event e
+    WHERE e.term_id=p_term_id AND e.event_kind='renewal_offered'
+  ) THEN
+    RAISE EXCEPTION 'no current Chief renewal offer';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
