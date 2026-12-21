@@ -4,19 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       confirm_bp07_production_apply:
-        description: "Explicitly authorize BP07 migration 0002 (career read models) and idempotent reconciliation of the existing 500 career records"
+        description: "Explicitly authorize BP07 migrations 0003/0004 (runtime compatibility and BP06 rank-writer grants); no ranks or posts are assigned"
         required: true
         default: false
         type: boolean
       expected_database_bytes:
         description: "Exact Neon production database-size baseline from a fresh read-only preflight"
         required: true
-        default: "129638400"
+        default: "129662976"
         type: string
       max_growth_bytes:
         description: "Hard maximum combined schema and career-record growth in bytes"
         required: true
-        default: "1048576"
+        default: "2097152"
         type: string
       approval_reference:
         description: "Approval reference recorded in the BP07 migration run"
@@ -59,8 +59,10 @@ jobs:
           limit=int(os.environ["MAX_GROWTH_BYTES"])
           if expected<=0 or limit<0:
               sys.exit("Invalid database baseline or growth ceiling.")
-          migration=pathlib.Path("db/domain-migrations/bp07/0002_bp07_career_read_models.sql")
-          package_bytes=migration.stat().st_size
+          migration_paths=[pathlib.Path("db/domain-migrations/bp07/0003_bp07_runtime_compatibility.sql"),
+                           pathlib.Path("db/domain-migrations/bp07/0004_bp07_bp06_rank_writer_grants.sql")]
+          package_bytes=sum(p.stat().st_size for p in migration_paths)
+          package_checksums={p.name:__import__("hashlib").sha256(p.read_bytes()).hexdigest() for p in migration_paths}
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               with conn.transaction():
                   conn.execute("SET TRANSACTION READ ONLY")
@@ -94,15 +96,16 @@ jobs:
                   runtime=conn.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1").fetchone()
                   assert runtime==(0,False,True,0),runtime
                   bp07=conn.execute("SELECT count(*),max(version) FROM sw_police.bp07_schema_migration").fetchone()
-                  assert bp07==(1,1),f"BP07 must be exactly at migration 0001 before read-model apply: {bp07}"
+                  assert bp07==(2,2),f"BP07 must be exactly at migration 0002 before runtime compatibility apply: {bp07}"
                   existing=conn.execute("""
                     SELECT (SELECT count(*) FROM sw_police.career_episode),
                            (SELECT count(*) FROM sw_police.career_event WHERE event_kind='opening_career_created'),
-                           to_regclass('sw_police.v_career_profile') IS NULL,
-                           to_regclass('sw_police.v_career_timeline') IS NULL,
+                           to_regclass('sw_police.v_career_profile') IS NOT NULL,
+                           to_regclass('sw_police.v_career_timeline') IS NOT NULL,
+                           (SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police' AND table_name='career_episode' AND column_name='career_id'),
                            (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.career_episode'::regclass)
                   """).fetchone()
-                  assert existing==(500,500,True,True,'sw_police_career_owner'),f"BP07 foundation baseline changed: {existing}"
+                  assert existing==(500,500,True,True,0,'sw_police_career_owner'),f"BP07 foundation baseline changed: {existing}"
                   owners=conn.execute("""
                     SELECT (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'),
                            (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.personnel'::regclass)
@@ -111,7 +114,7 @@ jobs:
                   report={
                     "database":db[0],"migration_role":db[1],"postgres_version_num":db[2],
                     "database_bytes":db[3],"expected_database_bytes":expected,
-                    "package_bytes":package_bytes,"package_megabytes":round(package_bytes/1048576,6),
+                    "package_bytes":package_bytes,"package_megabytes":round(package_bytes/1048576,6),"package_checksums":package_checksums,
                     "planned_career_episodes":500,"planned_opening_events":500,
                     "rank_assignments_created":0,"post_appointments_created":0,
                     "bp06_counts":bp06,"owner_ledgers":ledgers,"runtime":runtime,
@@ -126,7 +129,7 @@ jobs:
                     f.write(f"- Maximum combined database growth: {limit:,} bytes.\n")
                     f.write("- BP05/BP06 owners and all 500 active personnel reconciled.\n")
           PY
-      - name: Apply BP07 migration and materialise exactly 500 opening careers
+      - name: Apply BP07 runtime compatibility migrations and idempotently verify the 500 opening careers
         if: ${{ inputs.confirm_bp07_production_apply }}
         run: |
           python -m py_compile scripts/migrate_bp07.py
@@ -155,7 +158,7 @@ jobs:
                        (SELECT count(*) FROM sw_police.career_episode WHERE career_track='civilian')
               """).fetchone()
               bp06=conn.execute("SELECT count(*) FROM sw_police.personnel").fetchone()[0]
-              assert len(ledger)==2 and ledger[-1][0]==2,ledger
+              assert len(ledger)==4 and ledger[-1][0]==4,ledger
               assert counts==(500,500,0,0,398,20,82),counts
               assert bp06==500,bp06
               views=conn.execute("""
@@ -167,13 +170,22 @@ jobs:
                        has_function_privilege('sw_game_readonly','sw_police.materialise_opening_careers(text,text,text)','EXECUTE')
               """).fetchone()
               assert views==(500,500,0,True,False,False),views
+              runtime_fields=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_police.career_episode WHERE career_id=career_episode_id AND started_tick=effective_from_tick AND career_stage='established' AND career_status='active' AND player_id IS NULL),
+                       (SELECT count(*) FROM sw_police.career_event WHERE career_id IS NOT NULL AND personnel_id IS NOT NULL AND resulting_stage='established' AND resulting_status='active' AND event_id IS NULL),
+                       has_table_privilege('sw_police_personnel_owner','sw_police.career_episode','SELECT'),
+                       has_table_privilege('sw_police_personnel_owner','sw_police.career_rank_assignment','INSERT'),
+                       has_table_privilege('sw_police_personnel_owner','sw_police.career_event','INSERT'),
+                       has_table_privilege('sw_police_personnel_owner','sw_police.career_event','UPDATE')
+              """).fetchone()
+              assert runtime_fields==(500,500,True,True,True,False),runtime_fields
               growth=db-int(os.environ["EXPECTED_DATABASE_BYTES"])
               assert 0<=growth<=int(os.environ["MAX_GROWTH_BYTES"]),growth
-              report={"database_bytes_after":db,"growth_bytes":growth,"bp07_ledger":ledger,"career_counts":counts,"bp07_views":views,"bp06_personnel":bp06}
+              report={"database_bytes_after":db,"growth_bytes":growth,"bp07_ledger":ledger,"career_counts":counts,"bp07_views":views,"runtime_fields":runtime_fields,"bp06_personnel":bp06}
               print(json.dumps(report,sort_keys=True,default=str))
               with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
                 f.write("## BP07 production postflight PASS\n\n")
-                f.write("- Migration ledger 2/2.\n- Career episodes/events 500/500.\n")
+                f.write("- Migration ledger 4/4.\n- Career episodes/events 500/500 with runtime-compatible fields.\n")
                 f.write("- Rank/post assignments 0/0 (no invented appointments).\n")
       - name: Read-only only — no production changes requested
         if: ${{ !inputs.confirm_bp07_production_apply }}
