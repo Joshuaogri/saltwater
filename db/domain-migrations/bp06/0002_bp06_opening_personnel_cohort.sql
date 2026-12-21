@@ -172,7 +172,7 @@ BEGIN
 
   SELECT world_tick INTO v_tick
   FROM sw_runtime.state
-  WHERE singleton=1 AND state=1 AND player_present=false
+  WHERE singleton=1 AND state IN (0,1) AND player_present=false
     AND bootstrap_open=true AND world_tick=0
   FOR SHARE;
   IF NOT FOUND THEN
