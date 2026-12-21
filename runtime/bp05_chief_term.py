@@ -28,3 +28,25 @@ def chief_term_end_tick(
     if type(term_number) is not int or term_number not in (1, 2):
         raise TemporalError("Chief tenure permits only an initial term and one renewal")
     return configuration.anniversary_tick(starts_at_tick, CHIEF_TERM_YEARS)
+
+
+def compulsory_retirement_due(service_year_reader, personnel_id, evaluation_tick: int) -> bool:
+    """Fail closed unless BP07 resolves the authoritative 35-year service threshold.
+
+    The trusted BP05 scheduler must call this before recording a retirement
+    event through the runtime-owner-only SQL writer. Unsupported service
+    histories, conflicting credits, missing calendar configuration, or
+    unresolved service projections never trigger compulsory retirement.
+    """
+    read = getattr(service_year_reader, "read", None)
+    if not callable(read):
+        raise TypeError("service_year_reader must expose the BP07 read interface")
+    if type(evaluation_tick) is not int or evaluation_tick < 0:
+        raise TemporalError("retirement evaluation tick must be a non-negative integer")
+    reading = read(personnel_id, evaluation_tick)
+    if getattr(reading, "status", None) != "resolved":
+        raise TemporalError("BP07 service-year history is unresolved; compulsory retirement is blocked")
+    projection = getattr(reading, "projection", None)
+    if projection is None or getattr(projection, "retirement_due", None) not in (True, False):
+        raise TemporalError("BP07 35-year retirement projection is incomplete")
+    return projection.retirement_due
