@@ -13,7 +13,9 @@ SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(
  personnel_id uuid PRIMARY KEY,
  person_id integer NOT NULL UNIQUE,
- personnel_category text NOT NULL
+ personnel_category text NOT NULL,
+ service_classification text NOT NULL,
+ service_number text NOT NULL
 );
 CREATE TABLE sw_police.personnel_service_engagement(
  appointment_id uuid PRIMARY KEY,
@@ -23,9 +25,11 @@ CREATE TABLE sw_police.personnel_service_engagement(
  effective_from_tick bigint NOT NULL,
  effective_to_tick bigint
 );
-INSERT INTO sw_police.personnel(personnel_id,person_id,personnel_category)
+INSERT INTO sw_police.personnel(personnel_id,person_id,personnel_category,service_classification,service_number)
 SELECT md5('fixture-personnel-'||n)::uuid,n,
- CASE WHEN n<=398 THEN 'sworn_officer' WHEN n<=418 THEN 'reserve' ELSE 'civilian_employee' END
+ CASE WHEN n<=398 THEN 'sworn_officer' WHEN n<=418 THEN 'reserve' ELSE 'civilian_employee' END,
+ CASE WHEN n<=418 THEN 'sworn' ELSE 'civilian' END,
+ 'SW-'||lpad(n::text,4,'0')
 FROM generate_series(1,500) n;
 INSERT INTO sw_police.personnel_service_engagement(
  appointment_id,personnel_id,is_primary,service_state,effective_from_tick,effective_to_tick
