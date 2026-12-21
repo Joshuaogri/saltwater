@@ -142,3 +142,5 @@ jobs:
                   raise SystemExit(f"Final BP05/BP07 production verification mismatch: {values}; expected {expected}")
               print(f"PRODUCTION INSTALL PASS: personnel={values[0]}; career episodes={values[1]}; appointments={values[2]}; Chief terms={values[3]}; lifecycle events={values[4]}; vacant Chief posts={values[5]}; BP35 event types={values[6]}; audited BP35 operation={values[7]}. No Chief, appointment, session or term data was created.")
           PY
+
+# Post-merge trigger: controlled BP05/BP07 Neon installation after disposable acceptance.
