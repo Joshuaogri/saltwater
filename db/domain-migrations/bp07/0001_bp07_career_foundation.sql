@@ -67,10 +67,24 @@ END
 $bp07$;
 CREATE TRIGGER career_event_immutable BEFORE UPDATE OR DELETE ON sw_police.career_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_career_history_mutation();
-CREATE TRIGGER career_rank_assignment_immutable BEFORE UPDATE OR DELETE ON sw_police.career_rank_assignment
-FOR EACH ROW EXECUTE FUNCTION sw_police.reject_career_history_mutation();
-CREATE TRIGGER career_post_appointment_immutable BEFORE UPDATE OR DELETE ON sw_police.career_post_appointment
-FOR EACH ROW EXECUTE FUNCTION sw_police.reject_career_history_mutation();
+CREATE FUNCTION sw_police.close_career_assignment_once()
+RETURNS trigger LANGUAGE plpgsql AS $bp07$
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION '% is append-only; delete is prohibited',TG_TABLE_NAME;
+  END IF;
+  IF OLD.effective_to_tick IS NOT NULL OR NEW.effective_to_tick IS NULL
+     OR NEW.effective_to_tick < OLD.effective_from_tick
+     OR (to_jsonb(NEW)-'effective_to_tick') IS DISTINCT FROM (to_jsonb(OLD)-'effective_to_tick') THEN
+    RAISE EXCEPTION '% permits only one effective_to_tick closure',TG_TABLE_NAME;
+  END IF;
+  RETURN NEW;
+END
+$bp07$;
+CREATE TRIGGER career_rank_assignment_close_once BEFORE UPDATE OR DELETE ON sw_police.career_rank_assignment
+FOR EACH ROW EXECUTE FUNCTION sw_police.close_career_assignment_once();
+CREATE TRIGGER career_post_appointment_close_once BEFORE UPDATE OR DELETE ON sw_police.career_post_appointment
+FOR EACH ROW EXECUTE FUNCTION sw_police.close_career_assignment_once();
 
 CREATE FUNCTION sw_police.materialise_opening_careers(p_source_ref text,p_actor_ref text,p_reason text)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police
@@ -114,5 +128,7 @@ BEGIN
   RETURN v_count;
 END
 $function$;
+REVOKE ALL ON FUNCTION sw_police.materialise_opening_careers(text,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_police.materialise_opening_careers(text,text,text) TO sw_game_command;
 
 COMMIT;
