@@ -28,6 +28,7 @@ BEGIN
      OR NOT has_table_privilege('sw_police_owner','sw_police.career_episode','SELECT')
      OR NOT has_table_privilege('sw_police_owner','sw_police.career_post_appointment','REFERENCES')
      OR NOT has_function_privilege('sw_police_owner','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')
+     OR NOT has_function_privilege('sw_police_owner','sw_runtime.world_date_at_tick(bigint)','EXECUTE')
      OR NOT has_function_privilege('sw_police_owner','sw_auth.active_session_person(uuid)','EXECUTE')
      OR NOT has_function_privilege('sw_police_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE')
      OR NOT has_column_privilege('sw_police_owner','sw_runtime.state','last_event_id','UPDATE') THEN
