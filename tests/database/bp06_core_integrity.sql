@@ -50,7 +50,7 @@ INSERT INTO sw_police.personnel_file_reference(
  'SERVICE','BP06','TEST-RECORD-1','personnel',0,'test:file-reference:1'
 );
 
-DO $
+DO $$
 DECLARE blocked boolean;
 BEGIN
   -- BP06 may lock the runtime singleton but must not mutate simulation state.
