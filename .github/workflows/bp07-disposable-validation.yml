@@ -8,6 +8,11 @@ on:
     paths:
       - "db/domain-migrations/bp07/**"
       - "db/domain-migrations/bp42/**"
+      - "db/domain-migrations/bp30/**"
+      - "db/domain-migrations/bp07-operations/**"
+      - "scripts/migrate_bp30.py"
+      - "scripts/migrate_bp07_operations.py"
+      - "tests/database/test_bp07_retirement_acceptance.py"
       - "db/domain-migrations/bp31/**"
       - "scripts/migrate_bp31.py"
       - "tests/database/test_bp31_acceptance.py"
@@ -80,6 +85,20 @@ jobs:
         run: python scripts/migrate_bp42.py --expected-database saltwater_test
       - name: Apply BP07 migration to disposable PostgreSQL
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
+      - name: Apply BP30 governance authority migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-DISPOSABLE-CI
+      - name: Grant BP07 career owner read-only access to BP30 and BP42 decision readers (disposable only)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_auth_owner;
+          GRANT USAGE ON SCHEMA sw_auth TO sw_police_career_owner;
+          GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO sw_police_career_owner;
+          RESET ROLE;
+          SET ROLE sw_governance_owner;
+          GRANT USAGE ON SCHEMA sw_governance TO sw_police_career_owner;
+          GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) TO sw_police_career_owner;
+          RESET ROLE;
+          SQL
       - name: Install BP06 current-service projection
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
       - name: Install BP06 controlled service transition writer
@@ -263,3 +282,9 @@ jobs:
         run: python tests/database/test_bp31_acceptance.py
       - name: Verify BP31 migration ledger read-only
         run: python scripts/migrate_bp31.py --expected-database saltwater_test
+      - name: Apply BP07 controlled voluntary-retirement operations migration
+        run: python scripts/migrate_bp07_operations.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-OPS-DISPOSABLE-CI
+      - name: Verify BP07 voluntary retirement, BP42 session binding and BP30 decision scope
+        run: python tests/database/test_bp07_retirement_acceptance.py
+      - name: Verify BP07 operations migration ledger read-only
+        run: python scripts/migrate_bp07_operations.py --expected-database saltwater_test
