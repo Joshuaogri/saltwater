@@ -141,3 +141,20 @@ service events, population qualifications or career facts.
 This projection supplies the current-service read contract for BP07. It does
 not itself retire, separate, rehire or otherwise change a service engagement;
 those lifecycle writers remain BP06-owned and are still required.
+
+
+## 0008 controlled service-state transition writer
+
+Migration `0008_bp06_controlled_service_transition_writer.sql` provides the
+BP06-owned low-level service lifecycle transition used by BP07 orchestration.
+It serializes transitions at the committed world tick, enforces an explicit
+state-transition matrix, uses unique source-reference idempotency, appends
+immutable service events, and closes terminal engagements at their effective
+tick. It is executable only by `sw_police_career_owner`; game-command and
+read-only roles cannot call the writer directly. A unique open-primary
+engagement index prevents overlapping primary service appointments.
+
+This is a service-history primitive, not a complete retirement or transfer
+workflow. BP07 must still validate temporal eligibility and governance before
+calling it; BP08 must close unit memberships and BP05 must reconcile post
+occupancy through their own owner functions.
