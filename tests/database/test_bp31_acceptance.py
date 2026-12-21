@@ -6,7 +6,7 @@ def main():
  dsn=os.environ["DATABASE_URL"]
  with psycopg.connect(dsn) as c:
   with c.transaction():
-   original=c.execute("SELECT state,player_present,bootstrap_open,world_tick,last_event_id FROM sw_runtime.state WHERE singleton=1").fetchone()
+   original=c.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1").fetchone()
    c.execute("SET ROLE sw_runtime_owner")
    c.execute("UPDATE sw_runtime.state SET state=2,player_present=true,bootstrap_open=false,world_tick=0 WHERE singleton=1")
    c.execute("RESET ROLE")
@@ -80,7 +80,7 @@ def main():
    else: raise AssertionError("BP31 final finding accepted mutation")
    c.execute("RESET ROLE")
    c.execute("SET ROLE sw_runtime_owner")
-   c.execute("UPDATE sw_runtime.state SET state=%s,player_present=%s,bootstrap_open=%s,world_tick=%s,last_event_id=%s WHERE singleton=1",original)
+   c.execute("UPDATE sw_runtime.state SET state=%s,player_present=%s,bootstrap_open=%s,world_tick=%s WHERE singleton=1",original)
    c.execute("RESET ROLE")
  with psycopg.connect(dsn) as c:
   with c.transaction():
