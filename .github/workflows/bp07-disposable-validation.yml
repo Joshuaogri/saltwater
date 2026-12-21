@@ -71,6 +71,16 @@ jobs:
                   assert again==500,again
                   after=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
                   assert after==500,after
+                  profile=c.execute("SELECT count(*),count(*) FILTER (WHERE current_rank_code IS NOT NULL),count(*) FILTER (WHERE current_post_id IS NOT NULL) FROM sw_police.v_career_profile").fetchone()
+                  timeline=c.execute("SELECT count(*) FROM sw_police.v_career_timeline").fetchone()[0]
+                  assert profile==(500,0,0),profile
+                  assert timeline==500,timeline
+                  grants=c.execute("""
+                    SELECT has_table_privilege('sw_game_readonly','sw_police.v_career_profile','SELECT'),
+                           has_table_privilege('sw_game_readonly','sw_police.v_career_profile','INSERT'),
+                           has_table_privilege('sw_game_readonly','sw_police.v_career_timeline','UPDATE')
+                  """).fetchone()
+                  assert grants==(True,False,False),grants
                   try:
                     with c.transaction():
                       c.execute("UPDATE sw_police.career_event SET reason='tampered' WHERE career_event_id=1")
@@ -83,5 +93,5 @@ jobs:
                   c.execute("SET TRANSACTION READ ONLY")
                   assert c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]==500
                   assert c.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==500
-          print("BP07 disposable foundation PASS: 500 episodes, 500 immutable events, replay idempotent, no fabricated ranks/posts.")
+          print("BP07 disposable foundation/read-model PASS: 500 episodes, 500 immutable events, replay idempotent, 500 profile/timeline rows, no fabricated ranks/posts.")
           PY
