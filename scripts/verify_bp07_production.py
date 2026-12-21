@@ -43,6 +43,10 @@ def main() -> None:
     if not dsn:
         raise SystemExit("DATABASE_URL is required")
     with psycopg.connect(dsn,autocommit=True) as conn:
+        # The preceding BP07 checksum runner may leave a pooled backend under
+        # sw_police_career_owner. Restore the connection's database-owner role
+        # before the cross-owner read-only audit.
+        conn.execute("RESET ROLE")
         db=conn.execute("SELECT current_database()").fetchone()[0]
         if db!="neondb":
             raise RuntimeError(f"production preflight expected neondb, received {db}")
