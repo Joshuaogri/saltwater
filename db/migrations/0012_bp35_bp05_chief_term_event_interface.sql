@@ -5,6 +5,9 @@ BEGIN;
 
 DO $preflight$
 BEGIN
+  IF COALESCE(current_setting('sw_migration.approval_reference',true),'')='' THEN
+    RAISE EXCEPTION 'BP35 Chief-term checkpoint requires a recorded production/disposable approval reference';
+  END IF;
   IF to_regclass('sw_police.personnel') IS NULL
      OR to_regclass('sw_police.career_episode') IS NULL
      OR to_regclass('sw_police.career_post_appointment') IS NULL
@@ -98,5 +101,20 @@ BEGIN
 END
 $verify$;
 
+RESET ROLE;
+SET LOCAL ROLE sw_core_owner;
+INSERT INTO sw_core.database_operation(
+  operation_kind,target_project_id,target_branch_id,database_name,
+  database_bytes_before,database_bytes_after,approval_reference,outcome
+) VALUES (
+  'migration',
+  COALESCE(NULLIF(current_setting('sw_migration.target_project_id',true),''),'misty-breeze-20463094'),
+  COALESCE(NULLIF(current_setting('sw_migration.target_branch_id',true),''),'production'),
+  current_database(),
+  COALESCE(NULLIF(current_setting('sw_migration.database_bytes_before',true),'' )::bigint,pg_database_size(current_database())),
+  pg_database_size(current_database()),
+  current_setting('sw_migration.approval_reference',true),
+  'succeeded'
+);
 RESET ROLE;
 COMMIT;
