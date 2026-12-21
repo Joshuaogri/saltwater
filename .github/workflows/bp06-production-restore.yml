@@ -97,10 +97,12 @@ jobs:
                     SELECT
                       (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'),
                       (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_people'),
+                      (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_runtime'),
                       pg_has_role(current_user,'sw_police_owner','MEMBER'),
-                      pg_has_role(current_user,'sw_people_owner','MEMBER')
+                      pg_has_role(current_user,'sw_people_owner','MEMBER'),
+                      pg_has_role(current_user,'sw_runtime_owner','MEMBER')
                   """).fetchone()
-                  assert owners == ("sw_police_owner","sw_people_owner",True,True), owners
+                  assert owners == ("sw_police_owner","sw_people_owner","sw_runtime_owner",True,True,True), owners
                   assert conn.execute("""
                     SELECT to_regclass('sw_police.bp06_schema_migration') IS NULL
                        AND to_regclass('sw_police.personnel') IS NULL
@@ -109,6 +111,9 @@ jobs:
                        AND to_regclass('sw_police.service_number_history') IS NULL
                        AND to_regclass('sw_police.personnel_supervision_link') IS NULL
                        AND to_regclass('sw_police.personnel_file_reference') IS NULL
+                       AND to_regclass('sw_police.opening_personnel_cohort') IS NULL
+                       AND to_regclass('sw_police.opening_personnel_cohort_member') IS NULL
+                       AND to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)') IS NULL
                   """).fetchone()[0], "partial BP06 objects already exist; reconcile before apply"
                   role = conn.execute("""
                     SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit
@@ -170,7 +175,10 @@ jobs:
                     "events":conn.execute("SELECT count(*) FROM sw_police.personnel_service_event").fetchone()[0],
                     "service_numbers":conn.execute("SELECT count(*) FROM sw_police.service_number_history").fetchone()[0],
                     "supervision_links":conn.execute("SELECT count(*) FROM sw_police.personnel_supervision_link").fetchone()[0],
-                    "file_references":conn.execute("SELECT count(*) FROM sw_police.personnel_file_reference").fetchone()[0]
+                    "file_references":conn.execute("SELECT count(*) FROM sw_police.personnel_file_reference").fetchone()[0],
+                    "opening_cohorts":conn.execute("SELECT count(*) FROM sw_police.opening_personnel_cohort").fetchone()[0],
+                    "opening_cohort_members":conn.execute("SELECT count(*) FROM sw_police.opening_personnel_cohort_member").fetchone()[0],
+                    "provision_function":conn.execute("SELECT to_regprocedure('sw_police.provision_opening_personnel_cohort(jsonb,text,text,text,text)') IS NOT NULL").fetchone()[0]
                   }
                   owner = conn.execute("""
                     SELECT bool_and(pg_get_userbyid(c.relowner)='sw_police_personnel_owner')
@@ -178,7 +186,8 @@ jobs:
                     WHERE n.nspname='sw_police' AND c.relname IN
                       ('bp06_schema_migration','personnel','personnel_service_engagement',
                        'personnel_service_event','service_number_history',
-                       'personnel_supervision_link','personnel_file_reference')
+                       'personnel_supervision_link','personnel_file_reference',
+                       'opening_personnel_cohort','opening_personnel_cohort_member')
                   """).fetchone()[0]
                   growth = max(0,size-expected)
                   assert people == 9000 and residences == 9000, (people,residences)
@@ -188,17 +197,24 @@ jobs:
                     "bp03":(1,1),"bp04":(37,37),"bp05":(10,10)
                   }, ledgers
                   assert bp06 == {
-                    "ledger":(1,1),"personnel":0,"engagements":0,"events":0,
-                    "service_numbers":0,"supervision_links":0,"file_references":0
+                    "ledger":(2,2),"personnel":0,"engagements":0,"events":0,
+                    "service_numbers":0,"supervision_links":0,"file_references":0,
+                    "opening_cohorts":0,"opening_cohort_members":0,"provision_function":True
                   }, bp06
                   assert owner is True, "one or more BP06 objects have the wrong owner"
+                  lock_privileges = conn.execute("""
+                    SELECT has_column_privilege('sw_police_personnel_owner','sw_runtime.state','singleton','UPDATE'),
+                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','world_tick','UPDATE'),
+                           has_column_privilege('sw_police_personnel_owner','sw_runtime.state','bootstrap_open','UPDATE')
+                  """).fetchone()
+                  assert lock_privileges == (True,False,False), lock_privileges
                   assert growth <= limit, f"database growth {growth} exceeds {limit}"
                   print(json.dumps({
                     "database_bytes_before":expected,"database_bytes_after":size,
                     "growth_bytes":growth,"growth_limit_bytes":limit,
                     "bp03_people":people,"bp03_residences":residences,
                     "bp05_authorised_posts":bp05_posts,"migration_ledgers":ledgers,
-                    "bp06_empty_core":bp06,"bp06_objects_owned_by": "sw_police_personnel_owner"
+                    "bp06_empty_core":bp06,"bp06_objects_owned_by": "sw_police_personnel_owner","runtime_lock_privileges":lock_privileges
                   },sort_keys=True,default=str))
           PY
       - name: Preflight-only result — no production changes requested
