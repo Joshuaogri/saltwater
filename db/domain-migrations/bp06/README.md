@@ -75,3 +75,28 @@ owner-domain integrations and approvals.
 ## Additive production service-number migration
 
 The guarded workflow `.github/workflows/bp06-production-restore.yml` now targets the existing production baseline rather than the retired empty-core restore. Its read-only preflight requires the verified 9,500-person world and existing 500-person BP06 cohort, confirms BP06 ledger versions 1–3, and checks the exact database-size baseline. Its apply switch defaults to false and the migration runner applies only unapplied migration 0004. The operation adds no people, personnel, appointments or cohort rows. The postflight verifies the command-only writer, BP06 ownership, narrow runtime lock privilege and unchanged 500-person cohort.
+
+
+## 0005 opening substantive Constable writer
+
+`0005_bp06_initial_constable_rank_writer.sql` adds the BP06-owned, command-only
+writer for the user-approved opening substantive Constable baseline. It is
+restricted to the exact opening policy reference and tick zero, requires a
+running player-present simulation, and accepts the 418-person sworn-service
+cohort as 398 regular sworn officers plus 20 reserve officers. The 82 civilian
+employees are rejected. The writer creates no posts, unit memberships,
+qualifications or promotions. It records rank assignments and BP07 career
+events idempotently; later promotions remain subject to BP30 governance and
+BP42 decision-scoped permissions.
+
+The migration is installed in Neon production. BP06 ledger is 5/5 and BP07
+ledger is 4/4. The function owner is `sw_police_personnel_owner`; execution is
+granted only to `sw_game_command`, not PUBLIC or `sw_game_readonly`.
+Production currently has zero rank assignments and zero rank-change events:
+the runtime remains `state=0, player_present=false, bootstrap_open=true,
+world_tick=0`, so the tick-zero opening-rank operation has correctly not run.
+
+Production database size after installation: 130,228,224 bytes. The migration
+added no personnel or career rows. BP07 migration 0004 grants the BP06 owner
+only the SELECT/INSERT permissions required on career history; append-only
+career events remain non-updatable by BP06.
