@@ -28,7 +28,7 @@
 ## Production boundary
 
 The schema and permission reader are installed in Neon production at ledger
-2/2. Production contains no policy version, principal, session, principal-role
+2/2 (migration checksums recorded and verified). Production contains no policy version, principal, session, principal-role
 assignment, permission grant or audit row. Consequently, the reader returns no
 permission grants and restricted BP07 promotion-panel access remains
 fail-closed until a verified player/session integration and policy grant exist.

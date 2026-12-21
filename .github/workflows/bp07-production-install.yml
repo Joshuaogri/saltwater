@@ -53,6 +53,10 @@ jobs:
                       has_table_privilege('sw_police_personnel_owner','sw_police.career_event','INSERT'),
                       has_table_privilege('sw_police_personnel_owner','sw_police.career_event','UPDATE'),
                       to_regclass('sw_police.personnel_service_current') IS NOT NULL,
+                      to_regprocedure('sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)') IS NOT NULL,
+                      has_function_privilege('sw_police_career_owner','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
+                      has_function_privilege('sw_game_command','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)','EXECUTE'),
                       to_regclass('sw_police.unit_membership') IS NOT NULL,
                       to_regprocedure('sw_police.unit_roster_at_tick(uuid,text,bigint)') IS NOT NULL,
                       to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)') IS NOT NULL,
@@ -69,15 +73,26 @@ jobs:
                       (SELECT count(*) FROM sw_runtime.temporal_configuration),
                       (SELECT count(*) FROM sw_runtime.temporal_configuration_activation),
                       (SELECT count(*) FROM sw_runtime.active_temporal_configuration),
+                      (SELECT count(*) FROM sw_auth.bp42_schema_migration),
+                      (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                      to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NOT NULL,
+                      (SELECT count(*) FROM sw_auth.policy_version),
+                      (SELECT count(*) FROM sw_auth.principal),
+                      (SELECT count(*) FROM sw_auth.session),
+                      (SELECT count(*) FROM sw_auth.principal_role),
+                      (SELECT count(*) FROM sw_auth.permission_grant),
+                      (SELECT count(*) FROM sw_auth.audit),
                       to_regclass('sw_auth.session') IS NOT NULL,
                       to_regclass('sw_police.chief_term') IS NOT NULL,
                       to_regclass('sw_professional_standards.bp31_downstream_finding_reference') IS NOT NULL,
                       (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
                   """).fetchone()
-                  expected=(4,4,7,7,2,2,2,2,500,500,500,500,918,418,418,0,500,
+                  expected=(4,4,8,8,2,2,2,2,500,500,500,500,918,418,418,0,500,
                             True,True,True,False,
-                            True,False,False,True,True,0,0,0,False,
-                            False,True,True,True,True,0,0,0,False,False,False,
+                            True,True,True,False,False,
+                            False,False,True,True,0,0,0,False,
+                            False,True,True,True,True,0,0,0,
+                            2,2,True,0,0,0,0,0,0,True,False,False,
                             '0:false:true:0')
                   assert row==expected,(row,expected)
                   conn.execute("SET ROLE sw_runtime_owner")
@@ -93,5 +108,5 @@ jobs:
                     $test$
                   """)
                   conn.execute("RESET ROLE")
-          print(f"BP07 production verification PASS (database_bytes={database_bytes}): 500 career episodes, 418 initial ranks and 918 timeline rows; BP30/BP37 authority and calendar foundations installed but empty; remaining BP06/BP08/BP31/BP32/BP42/BP05 interfaces remain explicit blockers.")
+          print(f"BP07 production verification PASS (database_bytes={database_bytes}): 500 career episodes, 418 initial ranks and 918 timeline rows; BP30/BP37 authority and calendar foundations installed but empty; BP06 service lifecycle writer and BP42 schema are installed; verified player sessions, active BP37 calendar, BP08/BP31/BP32/BP05 owner interfaces remain explicit blockers.")
           PY

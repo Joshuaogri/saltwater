@@ -199,3 +199,33 @@ decision interface but no trusted record writer or seeded authority records.
 - Runtime state remains `0:false:true:0`.
 
 The view is a read-only BP06 interface. A BP06-owned service lifecycle writer and an approved BP37 active calendar remain prerequisites for live retirement.
+
+
+## Release 6 — BP06 service-transition writer and BP42 identity/permission foundation
+
+### BP06 migration 0008
+
+- Migration: `bp06_controlled_service_transition_writer`.
+- Source bytes: 5,219 (0.00497 MiB).
+- SHA-256: `f08287b2984ade8c3ea5f6a800923fbaa4e518bcfc0f02c6495ea13581f7dbdb`.
+- Database size before: 131,842,048 bytes.
+- Database size after: 131,883,008 bytes.
+- Growth: 40,960 bytes (0.0390625 MiB).
+- BP06 ledger: 8/8.
+- Service transition function owner: `sw_police_personnel_owner`; EXECUTE only for `sw_police_career_owner`.
+- 500 existing service events, 500 active primary engagements and 500 current-service rows unchanged.
+- No retirement, separation or transfer records created.
+
+### BP42 migrations 0001/0002
+
+- Migration 0001: `bp42_actor_session_authorization`, SHA-256 `c445480b73eb9b094ca3d02da59c159a7aea1fb90a99cdee9bb1e2a6abf1ac04`.
+- Migration 0002: `bp42_decision_scoped_permission_reader`, SHA-256 `8f1990f46a5d4ddabb34f48544205bb2c28b0e28ed77b5c62ebfe622a584b91b`.
+- BP42 ledger: 2/2; owner: `sw_auth_owner`.
+- BP42 reader EXECUTE is granted to `sw_game_command` only; read-only/PUBLIC and direct table access are denied.
+- BP03 `sw_people.person` is referenced through narrow USAGE/REFERENCES grants.
+- Production contains zero policy versions, principals, sessions, principal roles, permission grants and audit rows.
+- No real player identity, raw credential, NPC login or session was created.
+- BP42 disposable permission tests passed in the BP07 integration workflow.
+- BP07 restricted promotion-panel access remains fail-closed until a verified authentication provider provisions the real player principal/session and BP42 policy grants.
+
+The production foundation is installed; operational retirement/promotion remains gated on a real player session, BP30 governance decision, BP37 active calendar and the remaining BP08/BP31/BP32/BP05 owner interfaces.

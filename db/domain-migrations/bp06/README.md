@@ -129,7 +129,7 @@ service events, population qualifications or career facts.
 
 - Migration source: 1,411 bytes.
 - SHA-256: `fd2afdfd91df4c711de5a57ece6de75901895e2f5616e84e38587c4b22447d9f`.
-- Production ledger: BP06 7/7.
+- Production ledger: BP06 8/8.
 - The view returns 500 distinct personnel rows at tick zero: 398 sworn, 20
   reserve and 82 civilian; all 500 are in active primary service.
 - View owner: `sw_police_personnel_owner`.
@@ -158,3 +158,20 @@ This is a service-history primitive, not a complete retirement or transfer
 workflow. BP07 must still validate temporal eligibility and governance before
 calling it; BP08 must close unit memberships and BP05 must reconcile post
 occupancy through their own owner functions.
+
+
+## 0008 controlled service-state transition writer — production
+
+- Migration source: `0008_bp06_controlled_service_transition_writer.sql`.
+- Source bytes: 5,219.
+- SHA-256: `f08287b2984ade8c3ea5f6a800923fbaa4e518bcfc0f02c6495ea13581f7dbdb`.
+- BP06 ledger: 8/8.
+- Production database size before: 131,842,048 bytes.
+- Production database size after: 131,883,008 bytes.
+- Growth: 40,960 bytes (0.0390625 MiB).
+- The function `sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)` is owned by `sw_police_personnel_owner` and executable only by `sw_police_career_owner`.
+- A unique open-primary engagement index and a no-TRUNCATE guard protect service history.
+- The 500 opening service events, 500 active engagements and 500 current-service rows remain unchanged.
+- Runtime remains `0:false:true:0`.
+
+BP07 must validate BP30 governance and BP42 session permission before invoking this low-level BP06 writer. The writer is not a standalone retirement policy and does not determine retirement age or eligibility.
