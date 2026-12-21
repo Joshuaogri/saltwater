@@ -39,10 +39,7 @@ def main() -> None:
             assert c.execute("SELECT service_state FROM sw_police.personnel_service_engagement WHERE personnel_id=%s AND is_primary",(personnel_ok,)).fetchone()[0]=="active"
 
             c.execute("SET ROLE sw_auth_owner")
-            c.execute("""
-              INSERT INTO sw_auth.policy_version(policy_version,description,active)
-              VALUES ('BP07-RETIRE-TEST-V1','Disposable BP07 retirement permission policy',true)
-            """)
+            # Reuse the sole active policy version created by BP42 acceptance.
             c.execute("""
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
               VALUES (%s,'saltwater-test','bp07-retirement-player','player','active',1)
@@ -51,7 +48,7 @@ def main() -> None:
               INSERT INTO sw_auth.session(
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
-              ) VALUES (%s,%s,%s,'active',%s,%s,1,'strong','BP07-RETIRE-TEST-V1')
+              ) VALUES (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1')
             """,(SESSION,PRINCIPAL,bytes.fromhex("44"*32),issued,expires))
             c.execute("""
               INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_at)
