@@ -54,8 +54,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install migration driver
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Install migration driver and pytest
+        run: python -m pip install "psycopg[binary]>=3.2,<4" pytest
+      - name: Validate BP07 service-year reader against BP06 event schema
+        run: python -m pytest -q tests/test_bp07_service_year.py
       - name: Validate 500-person reserve and staffing allocation contracts
         run: |
           python -m unittest discover -s tests/pkg001 -p 'test_opening_police_staffing_allocation.py'
