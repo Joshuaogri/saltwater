@@ -3,7 +3,7 @@
 **Repository:** `Joshuaogri/saltwater`  
 **Source branch:** `bp06-production-upload-package-2026-12-21`  
 **Production Neon:** project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, database `neondb`  
-**Disposition:** BP06 personnel core and the approved opening 500-person cohort are installed and independently verified in production.
+**Disposition:** BP06 personnel core, approved opening 500-person cohort and service-number replacement migration are installed and independently verified in production. The four-migration BP06 stream is complete.
 
 ## 1. Production sequence
 
@@ -19,6 +19,7 @@
 | 1 | `bp06_personnel_dossier_and_service_history` | `5a106bd962f0304d7bb828be46576b95ebf82a67c36571d42860681737cc1efd` |
 | 2 | `bp06_opening_personnel_cohort` | `673d238cc4141a475a306073156418a85019d19a87c1398a0ceb0efe09288d63` |
 | 3 | `bp06_stopped_bootstrap_guard` | `93e17c6563ec5e1fc1563dda99821e05c6f9eb5c8aadc54a3e0088387f5bf6d4` |
+| 4 | `bp06_production_service_number_replacement` | `be33189d6fb7ac156896fd229ba00812db7fb371bdc135a9ba3f378db8b3b5f2` |
 
 Migration 0002 remains unchanged after application. Migration 0003 is an additive, separately checksummed `CREATE OR REPLACE FUNCTION` correction.
 
@@ -60,7 +61,7 @@ Read-only verification after the committed Stage C transaction confirmed:
 | Opening cohort records | 1 |
 | Cohort-member links | 500 |
 | Supervision links | 0 |
-| BP06 migration ledger versions | 3 |
+| BP06 migration ledger versions | 4 |
 
 Runtime remained unchanged and safe: state 0, no player present, bootstrap open, world tick 0. The provisioning function remains owned by `sw_police_personnel_owner`.
 
@@ -77,23 +78,54 @@ Database size immediately before Stage C was 127,115,264 bytes and after was 128
 
 ## 6. Repository and deployment boundary
 
-The corrected source is held on the feature branch named above. The production database has the complete three-migration BP06 stream and the verified 500-person cohort. The feature PR remains separate from `main`; no Vercel build, deployment, redeployment or merge-triggered Vercel operation was performed as part of this production sequence.
+The corrected source is held on the feature branch named above. The production database has the complete three-migration BP06 stream and the verified 500-person cohort. The original production feature branch remains separate from `main`; no Vercel build, deployment, redeployment or merge-triggered Vercel operation was performed as part of this production sequence.
 
 **Production result:** BP06 Stage A, BP03 Stage B and BP06 Stage C are complete and verified in Neon. This record covers the installed BP06 core and opening cohort; it does not claim that downstream BP07/BP08 or every later BP06 integration is complete.
 
 
 ## Additive migration 0004 readiness — read-only check, 21 December 2026
 
-The repository now contains BP06 migration 0004 for controlled service-number replacement. Its PostgreSQL 18 disposable acceptance has passed, including exact replay, conflicting replay rejection, historical-number reservation, current-tick/runtime checks and command-only ACL verification.
-
-Production has **not** received migration 0004. A fresh read-only Neon check found:
-- database size: 128,753,664 bytes;
-- BP06 migration ledger: 3 rows, latest version 3;
+Migration 0004 is installed in production. The corrected, guarded workflow completed successfully in run [50858633067](https://github.com/Joshuaogri/saltwater/actions/runs/50858633067). A fresh direct read-only Neon verification confirms:
+- database size: 128,753,664 bytes, with zero growth from the 0004 operation;
+- BP06 migration ledger: 4 rows, latest version 4;
 - 9,500 canonical people, 9,000 current residences and population counter 9,500;
 - 524 BP05 authorised posts;
-- 500 BP06 personnel, engagements, appointment events, service-number history rows and cohort links;
+- 500 BP06 personnel, active engagements, appointment events, service-number history rows and cohort links;
 - 34 BP32 Academy file references; zero person-to-person supervision links;
-- replacement function absent;
-- `sw_game_command` does not yet have `USAGE` on `sw_police`; `sw_police_personnel_owner` already has only the required `UPDATE(singleton)` runtime lock privilege.
+- replacement function present, owned by `sw_police_personnel_owner`;
+- `sw_game_command` has EXECUTE and schema USAGE; `sw_game_readonly` and PUBLIC do not have EXECUTE;
+- personnel owner has `UPDATE(singleton)` only for the runtime lock and cannot update world tick or bootstrap state.
 
-The updated guarded production workflow defaults to read-only. Applying 0004 requires its explicit confirmation input, exact current database-size baseline, growth ceiling and approval reference. No cohort import or other data change is part of that operation.
+The migration operation did not import another cohort or change population data. The opening cohort already provisioned remains unchanged.
+
+
+## Final reconciliation addendum — 21 December 2026
+
+### Migration runner and workflow
+
+- The corrected migration runner now checks that the executing role is already a member of each required owner role. It does not attempt to grant itself membership or request ADMIN OPTION. Missing membership fails closed with an actionable error.
+- The guarded production workflow checks out the selected GitHub ref rather than silently checking out `main`, ensuring the validated runner is the runner actually executed.
+- The workflow's preflight expects BP06 ledger 3/3 before migration 0004; its postflight expects 4/4. This is intentional and reflects the single migration this workflow is permitted to apply.
+- Regression tests cover existing role membership (accepted without GRANT) and missing membership (rejected without GRANT).
+
+### Opening reserve policy cross-reference
+
+The 20 reserve personnel are part of, not additional to, the approved 500-person opening cohort. The opening allocation is 398 sworn officers, 20 reserves and 82 civilian employees. The 20 reserve places are not assignments to additional authorised posts and do not create BP05 post-fill or BP08 unit-assignment records. See `docs/blueprint/decisions/SW-POL-002-opening-police-reserve-establishment.md` and the opening cohort manifest. This record documents the approved opening allocation only; changes to reserve strength or deployment require the owning policy/establishment process.
+
+### Current verified production state
+
+| Check | Result |
+|---|---:|
+| BP06 migration ledger | 4/4 |
+| Personnel dossiers | 500 |
+| Active engagements | 500 |
+| Appointment events | 500 |
+| Service-number history | 500 |
+| Cohort-member links | 500 |
+| Academy file references (BP32-owned) | 34 |
+| Supervision links | 0; no supervisor identities fabricated |
+| Replacement function | Present; BP06 owner; command-only EXECUTE |
+| Database bytes | 128,753,664 |
+| Migration 0004 database growth | 0 bytes |
+
+Direct Neon read-only verification on 21 December 2026 independently confirmed the production state and access controls. No additional production write or personnel import is authorised by this documentation update.
