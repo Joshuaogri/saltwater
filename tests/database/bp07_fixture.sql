@@ -7,7 +7,8 @@ CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
 CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_title text,rank_order smallint);
-CREATE TABLE sw_police.authorised_post(post_id text PRIMARY KEY,post_code text,component_id text);
+CREATE TABLE sw_police.position_definition(position_id text PRIMARY KEY);
+CREATE TABLE sw_police.authorised_post(post_id text PRIMARY KEY,post_code text,position_id text REFERENCES sw_police.position_definition(position_id),component_id text);
 RESET ROLE;
 SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(
