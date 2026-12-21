@@ -154,3 +154,72 @@ jobs:
           PY
 
 # CI refresh: BP37 core event SELECT privilege and runtime preflight are verified.
+
+  bp37-production:
+    needs: bp37-disposable
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/bp07/production-career-integration-2026-12-21' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Read-only BP37 production preflight
+        run: python scripts/migrate_bp37.py --expected-database neondb
+      - name: Apply BP37 temporal registry and tick-to-date reader
+        run: |
+          python scripts/migrate_bp37.py --apply --allow-production --expected-database neondb \
+            --approval-reference BP07-BP37-TEMPORAL-FOUNDATION-2026-12-21 \
+            --max-growth-bytes 2097152
+      - name: Verify production schema, owner grants and fail-closed empty calendar
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION READ ONLY")
+                  row=c.execute("""
+                    SELECT
+                      (SELECT count(*) FROM sw_runtime.bp37_schema_migration),
+                      (SELECT max(version) FROM sw_runtime.bp37_schema_migration),
+                      (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_runtime'),
+                      to_regprocedure('sw_runtime.world_date_at_tick(bigint)') IS NOT NULL,
+                      to_regprocedure('sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)') IS NOT NULL,
+                      to_regprocedure('sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text)') IS NOT NULL,
+                      (SELECT count(*) FROM sw_runtime.temporal_configuration),
+                      (SELECT count(*) FROM sw_runtime.temporal_configuration_activation),
+                      (SELECT count(*) FROM sw_runtime.active_temporal_configuration),
+                      (SELECT count(*) FROM sw_core.event_type WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED'),
+                      has_function_privilege('sw_game_command','sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text)','EXECUTE'),
+                      has_function_privilege('sw_game_command','sw_runtime.world_date_at_tick(bigint)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_runtime.world_date_at_tick(bigint)','EXECUTE'),
+                      has_table_privilege('sw_runtime_owner','sw_core.simulation_event','SELECT'),
+                      has_column_privilege('sw_runtime_owner','sw_core.simulation_event','event_id','SELECT'),
+                      (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT count(*) FROM sw_police.bp06_schema_migration),
+                      (SELECT max(version) FROM sw_police.bp06_schema_migration),
+                      (SELECT count(*) FROM sw_police.bp07_schema_migration),
+                      (SELECT max(version) FROM sw_police.bp07_schema_migration)
+                  """).fetchone()
+                  expected=(2,2,'sw_runtime_owner',True,True,True,0,0,0,1,
+                            True,False,True,True,False,True,
+                            '0:false:true:0',6,6,4,4)
+                  assert row==expected,(row,expected)
+                  try:
+                    with c.transaction():
+                      c.execute("SELECT sw_runtime.world_date_at_tick(0)").fetchone()
+                  except psycopg.Error as e:
+                    assert e.sqlstate=="P0002",e.sqlstate
+                  else:
+                    raise AssertionError("BP37 returned a date without an approved active temporal configuration")
+          print("BP37 production PASS: migrations 2/2; date reader installed; no calendar registered/activated; no production date inferred; runtime unchanged.")
+          PY
