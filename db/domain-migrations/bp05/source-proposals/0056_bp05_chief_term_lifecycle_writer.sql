@@ -96,9 +96,10 @@ DECLARE
   v_event_type smallint;
   v_event_id bigint;
   v_kind text;
+  v_existing sw_police.chief_term_event%ROWTYPE;
 BEGIN
   IF p_session_id IS NULL OR p_term_id IS NULL
-     OR p_decision NOT IN ('accept','reject')
+     OR p_decision IS NULL OR p_decision NOT IN ('accept','reject')
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 240
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 500
      OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key)) NOT BETWEEN 1 AND 180 THEN
@@ -149,6 +150,18 @@ BEGIN
   END IF;
 
   v_kind:=CASE p_decision WHEN 'accept' THEN 'renewal_accepted' ELSE 'renewal_rejected' END;
+  SELECT * INTO v_existing FROM sw_police.chief_term_event
+  WHERE source_ref=p_source_ref;
+  IF FOUND THEN
+    IF (v_existing.term_id,v_existing.event_kind,v_existing.effective_tick,
+        v_existing.actor_ref,v_existing.reason)
+       IS DISTINCT FROM
+       (p_term_id,v_kind,v_tick,'sw_auth.session:'||p_session_id::text,p_reason) THEN
+      RAISE EXCEPTION 'Chief renewal source reference is already bound to different content';
+    END IF;
+    RETURN v_existing.source_event_id;
+  END IF;
+
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
   WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED';
   INSERT INTO sw_core.simulation_event(
