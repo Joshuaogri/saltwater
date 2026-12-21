@@ -70,7 +70,9 @@ BEGIN
     RAISE EXCEPTION 'Trusted system writer must be runtime-owner-only, not player-command callable';
   END IF;
 
-  IF NOT has_schema_privilege('sw_police_owner','sw_auth','USAGE')
+  IF NOT has_function_privilege('sw_police_owner','sw_runtime.world_date_at_tick(bigint)','EXECUTE')
+     OR NOT has_function_privilege('sw_police_owner','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')
+     OR NOT has_schema_privilege('sw_police_owner','sw_auth','USAGE')
      OR NOT has_function_privilege('sw_police_owner','sw_auth.active_session_person(uuid)','EXECUTE')
      OR has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
      OR has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
