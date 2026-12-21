@@ -44,8 +44,9 @@ BEGIN
 
   IF p_event_kind='renewal_offered' AND v_tick<>v_term.ends_at_tick_exclusive-1 THEN
     RAISE EXCEPTION 'Renewal offer must occur on the final tick of the term';
-  ELSIF p_event_kind='term_ended_retirement' AND v_tick<>v_term.ends_at_tick_exclusive THEN
-    RAISE EXCEPTION 'Retirement must end the term at its exclusive boundary';
+  ELSIF p_event_kind='term_ended_retirement'
+        AND (v_tick<v_term.starts_at_tick OR v_tick>v_term.ends_at_tick_exclusive) THEN
+    RAISE EXCEPTION 'Compulsory retirement must fall within the incumbent Chief term';
   ELSIF p_event_kind='term_ended_terminal' AND v_tick>=v_term.ends_at_tick_exclusive THEN
     RAISE EXCEPTION 'Terminal service event must precede the scheduled boundary';
   END IF;
