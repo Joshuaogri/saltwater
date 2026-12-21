@@ -8,7 +8,7 @@ VALUES ('CHIEF_TERM_LIFECYCLE_RECORDED',
         'A Police Chief term offer, decision or terminal event was recorded')
 ON CONFLICT(event_code) DO NOTHING;
 
-CREATE FUNCTION sw_police.record_chief_term_system_event(
+CREATE FUNCTION sw_police.record_chief_term_event(
   p_term_id uuid,p_event_kind text,p_actor_ref text,p_source_ref text,
   p_reason text,p_idempotency_key text
 ) RETURNS bigint
@@ -23,6 +23,7 @@ DECLARE
   v_existing sw_police.chief_term_event%ROWTYPE;
   v_event_type smallint;
   v_event_id bigint;
+  v_existing sw_police.chief_term_event%ROWTYPE;
 BEGIN
   IF p_event_kind NOT IN ('renewal_offered','term_ended_retirement','term_ended_terminal')
      OR p_actor_ref NOT IN ('SWPS:BP05:CHIEF-TERM-SCHEDULER',
@@ -48,6 +49,16 @@ BEGIN
     RAISE EXCEPTION 'Retirement must end the term at its exclusive boundary';
   ELSIF p_event_kind='term_ended_terminal' AND v_tick>=v_term.ends_at_tick_exclusive THEN
     RAISE EXCEPTION 'Terminal service event must precede the scheduled boundary';
+  END IF;
+
+  SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
+  IF FOUND THEN
+    IF (v_existing.term_id,v_existing.event_kind,v_existing.effective_tick,
+        v_existing.actor_ref,v_existing.reason)
+       IS DISTINCT FROM (p_term_id,p_event_kind,v_tick,p_actor_ref,p_reason) THEN
+      RAISE EXCEPTION 'Chief term source reference is already bound to different content';
+    END IF;
+    RETURN v_existing.source_event_id;
   END IF;
 
   SELECT * INTO v_existing FROM sw_police.chief_term_event WHERE source_ref=p_source_ref;
@@ -154,7 +165,7 @@ BEGIN
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
     attributes,idempotency_key
   ) VALUES (
-    v_event_type,clock_timestamp(),v_tick,'personnel',v_person_id::text,p_source_ref,
+    v_event_type,clock_timestamp(),v_tick,'personnel',v_person_id::bigint,p_source_ref,
     jsonb_build_object('term_id',p_term_id,'event_kind',v_kind,
       'actor_ref','sw_auth.session:'||p_session_id::text,'reason',p_reason),
     'SW-BP05:CHIEF-TERM:'||p_idempotency_key
@@ -171,9 +182,9 @@ BEGIN
 END
 $function$;
 
-REVOKE ALL ON FUNCTION sw_police.record_chief_term_system_event(uuid,text,text,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_police.respond_to_player_chief_renewal(uuid,uuid,text,text,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_police.record_chief_term_system_event(uuid,text,text,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.record_chief_term_event(uuid,text,text,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.respond_to_player_chief_renewal(uuid,uuid,text,text,text,text) TO sw_game_command;
 
 COMMIT;
