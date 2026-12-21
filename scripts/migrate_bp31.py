@@ -31,7 +31,7 @@ def ensure(conn,apply):
  if not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(OWNER,)).fetchone()[0]:
   if not apply: raise RuntimeError("migration principal is not member of BP31 owner")
   conn.execute("GRANT sw_professional_standards_owner TO CURRENT_USER")
- deps=("sw_people_owner","sw_police_personnel_owner","sw_runtime_owner","sw_core_owner")
+ deps=("sw_people_owner","sw_police_owner","sw_police_personnel_owner","sw_runtime_owner","sw_core_owner")
  for dep in deps:
   if not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(dep,)).fetchone()[0]:
    raise RuntimeError(f"BP31 requires membership in {dep}")
@@ -42,8 +42,10 @@ def ensure(conn,apply):
   conn.execute("GRANT USAGE ON SCHEMA sw_people TO sw_professional_standards_owner")
   conn.execute("GRANT SELECT,REFERENCES ON sw_people.person TO sw_professional_standards_owner")
   conn.execute("RESET ROLE")
-  conn.execute("SET ROLE sw_police_personnel_owner")
+  conn.execute("SET ROLE sw_police_owner")
   conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_professional_standards_owner")
+  conn.execute("RESET ROLE")
+  conn.execute("SET ROLE sw_police_personnel_owner")
   conn.execute("GRANT SELECT ON sw_police.personnel,sw_police.personnel_service_engagement,sw_police.personnel_supervision_link TO sw_professional_standards_owner")
   conn.execute("RESET ROLE")
   conn.execute("SET ROLE sw_runtime_owner")
