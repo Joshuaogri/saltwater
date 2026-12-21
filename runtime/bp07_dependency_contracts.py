@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 
-BP07_DEPENDENCY_MATRIX_VERSION = "BP07-DEPENDENCIES-v2"
+BP07_DEPENDENCY_MATRIX_VERSION = "BP07-DEPENDENCIES-v4"
 
 
 @dataclass(frozen=True, slots=True)
