@@ -1,4 +1,4 @@
-"""Assign the user-approved initial Constable rank to the 418 sworn opening NPCs.
+"""Assign the user-approved initial Constable rank to 418 sworn-service NPCs: 398 sworn officers plus 20 reserves.
 
 This runner is disposable-only. It never creates people, qualifications or post
 appointments, and refuses to run unless the connected database is saltwater_test.
@@ -62,13 +62,15 @@ def main() -> None:
                 raise SystemExit("Expected exactly 500 unique opening personnel dossiers")
 
             sworn = [personnel_id for personnel_id, category in members if category == "sworn_officer"]
+            reserves = [personnel_id for personnel_id, category in members if category == "reserve"]
             civilian = [personnel_id for personnel_id, category in members if category == "civilian_employee"]
-            if len(sworn) != 418 or len(civilian) != 82:
+            if (len(sworn), len(reserves), len(civilian)) != (398, 20, 82):
                 raise SystemExit(
-                    f"Opening category totals mismatch: sworn={len(sworn)}, civilian={len(civilian)}"
+                    f"Opening category totals mismatch: sworn={len(sworn)}, reserve={len(reserves)}, civilian={len(civilian)}"
                 )
+            sworn_service = sworn + reserves
 
-            for personnel_id in sworn:
+            for personnel_id in sworn_service:
                 cur.execute(
                     """
                     SELECT sw_police.assign_npc_initial_constable_rank(
@@ -94,6 +96,7 @@ def main() -> None:
                 FROM sw_police.opening_personnel_cohort_member member
                 JOIN sw_police.career_rank_assignment rank USING(personnel_id)
                 WHERE member.cohort_code='OPENING-POLICE-500'
+                  AND member.personnel_category IN ('sworn_officer','reserve')
                 """
             )
             correct_constables, incorrect_ranks = cur.fetchone()
@@ -137,7 +140,8 @@ def main() -> None:
             print(json.dumps({
                 "result": "PASS",
                 "opening_personnel": 500,
-                "sworn_initial_constable_ranks": correct_constables,
+                "sworn_service_initial_constable_ranks": correct_constables,
+                "reserve_initial_constable_ranks": 20,
                 "civilian_sworn_rank_assignments": civilian_ranks,
                 "bp08_authorised_unit_posts": unit_posts,
                 "post_appointments": post_appointments,
