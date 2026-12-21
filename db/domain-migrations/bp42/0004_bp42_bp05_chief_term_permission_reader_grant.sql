@@ -4,7 +4,6 @@ BEGIN;
 CREATE FUNCTION sw_auth.active_session_person(p_session_id uuid)
 RETURNS integer
 LANGUAGE sql
-STABLE
 SECURITY DEFINER
 SET search_path=pg_catalog,sw_auth
 AS $function$
