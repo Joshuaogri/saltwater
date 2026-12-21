@@ -80,3 +80,20 @@ Database size immediately before Stage C was 127,115,264 bytes and after was 128
 The corrected source is held on the feature branch named above. The production database has the complete three-migration BP06 stream and the verified 500-person cohort. The feature PR remains separate from `main`; no Vercel build, deployment, redeployment or merge-triggered Vercel operation was performed as part of this production sequence.
 
 **Production result:** BP06 Stage A, BP03 Stage B and BP06 Stage C are complete and verified in Neon. This record covers the installed BP06 core and opening cohort; it does not claim that downstream BP07/BP08 or every later BP06 integration is complete.
+
+
+## Additive migration 0004 readiness — read-only check, 21 December 2026
+
+The repository now contains BP06 migration 0004 for controlled service-number replacement. Its PostgreSQL 18 disposable acceptance has passed, including exact replay, conflicting replay rejection, historical-number reservation, current-tick/runtime checks and command-only ACL verification.
+
+Production has **not** received migration 0004. A fresh read-only Neon check found:
+- database size: 128,753,664 bytes;
+- BP06 migration ledger: 3 rows, latest version 3;
+- 9,500 canonical people, 9,000 current residences and population counter 9,500;
+- 524 BP05 authorised posts;
+- 500 BP06 personnel, engagements, appointment events, service-number history rows and cohort links;
+- 34 BP32 Academy file references; zero person-to-person supervision links;
+- replacement function absent;
+- `sw_game_command` does not yet have `USAGE` on `sw_police`; `sw_police_personnel_owner` already has only the required `UPDATE(singleton)` runtime lock privilege.
+
+The updated guarded production workflow defaults to read-only. Applying 0004 requires its explicit confirmation input, exact current database-size baseline, growth ceiling and approval reference. No cohort import or other data change is part of that operation.

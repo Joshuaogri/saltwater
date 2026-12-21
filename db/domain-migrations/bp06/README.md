@@ -70,3 +70,8 @@ families and the BP06-local checksum ledger. It does not import the 500-person
 cohort, create BP03 identities, alter the 9,000-resident population, fill BP05
 posts, or create BP07/BP08 career and deployment records. Those are separate
 owner-domain integrations and approvals.
+
+
+## Additive production service-number migration
+
+The guarded workflow `.github/workflows/bp06-production-restore.yml` now targets the existing production baseline rather than the retired empty-core restore. Its read-only preflight requires the verified 9,500-person world and existing 500-person BP06 cohort, confirms BP06 ledger versions 1–3, and checks the exact database-size baseline. Its apply switch defaults to false and the migration runner applies only unapplied migration 0004. The operation adds no people, personnel, appointments or cohort rows. The postflight verifies the command-only writer, BP06 ownership, narrow runtime lock privilege and unchanged 500-person cohort.
