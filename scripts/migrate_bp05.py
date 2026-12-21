@@ -322,6 +322,12 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
                AND to_regclass('sw_police.chief_term_event') IS NOT NULL
                AND EXISTS (
                  SELECT 1 FROM pg_constraint
+                 WHERE conrelid='sw_police.chief_term'::regclass
+                   AND conname='chief_term_source_event_fk'
+                   AND confrelid='sw_core.simulation_event'::regclass
+               )
+               AND EXISTS (
+                 SELECT 1 FROM pg_constraint
                  WHERE conrelid='sw_police.chief_term_event'::regclass
                    AND conname='chief_term_event_source_event_fk'
                    AND confrelid='sw_core.simulation_event'::regclass
