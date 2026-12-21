@@ -31,12 +31,14 @@ def main():
     'The reasoned outcome follows from the evidence balance and the applicable standard.',
     'not_substantiated','Independent internal review route','BP31:TEST:FINDING:001')""",(allegation,)).fetchone()[0]
    assert (matter,allegation,assignment,finding)==('PS-M-001','PS-A-001','PS-I-001','PS-F-001')
+   c.execute("RESET ROLE")
+   c.execute("SET ROLE sw_police_career_owner")
    downstream=c.execute("SELECT matter_id,allegation_id,subject_person_id,finding_id,outcome FROM sw_professional_standards.bp31_downstream_finding_reference").fetchall()
    assert downstream==[('PS-M-001','PS-A-001',3,'PS-F-001','not_substantiated')],downstream
    try:
     with c.transaction(): c.execute("SELECT count(*) FROM sw_professional_standards.matter").fetchone()
    except psycopg.Error: pass
-   else: raise AssertionError("game command can directly read BP31 matter table")
+   else: raise AssertionError("BP07 career owner can directly read BP31 matter table")
    c.execute("RESET ROLE")
    c.execute("SET ROLE sw_game_readonly")
    assert c.execute("SELECT count(*) FROM sw_professional_standards.bp31_downstream_finding_reference").fetchone()[0]==1
