@@ -135,6 +135,7 @@ jobs:
               assert (date_month["year"],date_month["month"],date_month["day"])==(1,2,1),date_month
               assert c.execute("SELECT sw_runtime.anniversary_tick(0,5)").fetchone()[0]==5*360*24
               assert c.execute("SELECT has_function_privilege('sw_police_owner','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')").fetchone()[0] is True
+              assert c.execute("SELECT has_function_privilege('sw_police_owner','sw_runtime.world_date_at_tick(bigint)','EXECUTE')").fetchone()[0] is True
               assert c.execute("SELECT has_function_privilege('sw_game_command','sw_runtime.anniversary_tick(bigint,integer)','EXECUTE')").fetchone()[0] is False
               assert c.execute("SELECT count(*) FROM sw_runtime.get_active_temporal_configuration()").fetchone()[0]==1
               assert c.execute("SELECT sw_governance.decision_authorises('unknown','x','x','x','x',0)").fetchone()[0] is False
