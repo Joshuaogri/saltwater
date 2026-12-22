@@ -127,7 +127,7 @@ class BP16AccessTests(unittest.TestCase):
 
 
 
-    def test_npc_director_dialogue_is_limited_to_neutral_template_codes(self):
+    def test_every_npc_dialogue_template_is_identity_noninterfering(self):
         audit = InMemoryGameAccessAudit()
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.NPC_DIRECTOR, "read",
