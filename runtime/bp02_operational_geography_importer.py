@@ -17,6 +17,8 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+from runtime.geography_identity_reconciliation import validate_identity_map
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "build/bp02-operational-geography-v1.json.gz"
 MANIFEST = ROOT / "build/bp02-operational-geography-v1.manifest.json"
@@ -52,6 +54,20 @@ def load_package(package_path: Path = PACKAGE, manifest_path: Path = MANIFEST) -
 def validate_package(payload: dict, manifest: dict, compressed: bytes) -> dict:
     geography = payload["geography"]
     canonical = payload["canonical_geography"]
+    identity_map = payload.get("identity_map")
+    if not isinstance(identity_map, dict):
+        raise ValueError("BP02 package is missing its portable spatial identity map")
+    validate_identity_map(geography, identity_map)
+    if identity_map.get("dataset_id") != geography.get("dataset_id"):
+        raise ValueError("BP02 identity map dataset does not match the geography source")
+    roots = identity_map.get("root_entities")
+    if not isinstance(roots, list) or len(roots) != 2:
+        raise ValueError("BP02 identity map must contain the sovereign and city root entities")
+    root_by_code = {row.get("entity_code"): row for row in roots}
+    if root_by_code.get("saltwater-state", {}).get("entity_kind") != 1 or root_by_code.get("saltwater-city", {}).get("entity_kind") != 2:
+        raise ValueError("BP02 identity map root entity codes/kinds are invalid")
+    if identity_map.get("counts", {}).get("non_root_entries") != 100:
+        raise ValueError("BP02 identity map must contain exactly 100 non-root canonical entities")
     expected = {
         "districts": 8, "neighbourhoods": 24, "features": 54, "roads": 42,
         "network_nodes": 367, "road_segments": 685, "routes": 5,
@@ -95,6 +111,142 @@ def validate_package(payload: dict, manifest: dict, compressed: bytes) -> dict:
     return actual
 
 
+
+
+_IDENTITY_OWNER_RELATIONS = {
+    "DISTRICT": ("bp02_district", None),
+    "NEIGHBOURHOOD": ("bp02_neighbourhood", None),
+    "LANDMARK": ("bp02_feature", "LANDMARK"),
+    "ROUTE": ("bp02_route", None),
+    "GEO_ZONE": ("bp02_feature", "GEO_ZONE"),
+    "ROAD": ("bp02_road", None),
+}
+
+
+def _identity_specs(identity_map: dict) -> list[dict]:
+    specs = []
+    for root in identity_map["root_entities"]:
+        specs.append({
+            "entity_code": root["entity_code"],
+            "kind": root["entity_kind"],
+            "name": root["display_name"],
+            "parent_entity_code": None,
+            "source_ref": f"SW-GEO-V1:root:{root['entity_code']}",
+            "root": True,
+        })
+    for entry in identity_map["entries"]:
+        specs.append({
+            "entity_code": entry["entity_code"],
+            "kind": entry["entity_kind"],
+            "name": entry["display_name"],
+            "parent_entity_code": entry["parent_entity_code"],
+            "source_ref": entry["source_ref"],
+            "root": False,
+            "entity_type": entry["entity_type"],
+        })
+    return specs
+
+
+def _verify_spatial_identity(conn, identity_map: dict) -> dict[str, int]:
+    specs = _identity_specs(identity_map)
+    ids: dict[str, int] = {}
+    for spec in specs:
+        row = conn.execute(
+            "SELECT spatial_id,kind FROM sw_geo.entity WHERE entity_code=%s",
+            (spec["entity_code"],),
+        ).fetchone()
+        if row is None or row[1] != spec["kind"]:
+            raise ValueError(f"BP02 canonical entity is absent or has a conflicting kind: {spec['entity_code']}")
+        ids[spec["entity_code"]] = row[0]
+    for spec in specs:
+        row = conn.execute(
+            """SELECT version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
+               FROM sw_geo.version WHERE spatial_id=%s AND version_no=1""",
+            (ids[spec["entity_code"]],),
+        ).fetchone()
+        parent_id = ids.get(spec["parent_entity_code"]) if spec["parent_entity_code"] else None
+        expected = (1, 0, parent_id, spec["name"], True, spec["source_ref"], 1)
+        if row != expected:
+            raise ValueError(f"BP02 canonical entity version 1 is absent or conflicts with the identity map: {spec['entity_code']}")
+    return ids
+
+
+def _materialize_spatial_identity(conn, identity_map: dict) -> dict[str, int]:
+    specs = _identity_specs(identity_map)
+    for entry in identity_map["entries"]:
+        relation, feature_type = _IDENTITY_OWNER_RELATIONS[entry["entity_type"]]
+        if feature_type is None:
+            found = conn.execute(
+                f"SELECT 1 FROM sw_geo.{relation} WHERE source_id=%s",
+                (entry["source_id"],),
+            ).fetchone()
+        else:
+            found = conn.execute(
+                f"SELECT 1 FROM sw_geo.{relation} WHERE source_id=%s AND entity_type=%s",
+                (entry["source_id"], feature_type),
+            ).fetchone()
+        if found is None:
+            raise ValueError(
+                f"BP02 identity map source is not present in its owner relation: "
+                f"{entry['entity_type']}:{entry['source_id']}"
+            )
+
+    conn.cursor().executemany(
+        """INSERT INTO sw_geo.entity(entity_code,kind)
+           VALUES (%s,%s) ON CONFLICT(entity_code) DO NOTHING""",
+        [(spec["entity_code"], spec["kind"]) for spec in specs],
+    )
+    ids: dict[str, int] = {}
+    for spec in specs:
+        row = conn.execute(
+            "SELECT spatial_id,kind FROM sw_geo.entity WHERE entity_code=%s",
+            (spec["entity_code"],),
+        ).fetchone()
+        if row is None or row[1] != spec["kind"]:
+            raise ValueError(f"BP02 spatial entity kind conflicts with identity map: {spec['entity_code']}")
+        ids[spec["entity_code"]] = row[0]
+
+    # Root versions first, then parent-level entities, then neighbourhood children.
+    ordered = [spec for spec in specs if spec["root"]]
+    ordered += [spec for spec in specs if not spec["root"] and spec.get("entity_type") != "NEIGHBOURHOOD"]
+    ordered += [spec for spec in specs if not spec["root"] and spec.get("entity_type") == "NEIGHBOURHOOD"]
+    conn.execute(
+        "SELECT set_config('sw_names.actor_ref',%s,true)",
+        ("system:bp02-operational-geography-importer",),
+    )
+    conn.execute(
+        "SELECT set_config('sw_names.reason',%s,true)",
+        ("Materialise approved SW-GEO-V1 stable source identity map",),
+    )
+    conn.execute("SELECT set_config('sw_names.generation_batch_id','',true)")
+    for spec in ordered:
+        spatial_id = ids[spec["entity_code"]]
+        parent_id = ids.get(spec["parent_entity_code"]) if spec["parent_entity_code"] else None
+        existing = conn.execute(
+            """SELECT version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
+               FROM sw_geo.version WHERE spatial_id=%s AND version_no=1""",
+            (spatial_id,),
+        ).fetchone()
+        expected = (1, 0, parent_id, spec["name"], True, spec["source_ref"], 1)
+        if existing is not None:
+            if existing != expected:
+                raise ValueError(f"BP02 spatial version conflicts with identity map: {spec['entity_code']}")
+            continue
+        latest = conn.execute(
+            "SELECT COALESCE(MAX(version_no),0) FROM sw_geo.version WHERE spatial_id=%s",
+            (spatial_id,),
+        ).fetchone()[0]
+        if latest != 0:
+            raise ValueError(f"BP02 spatial entity has version history without version 1: {spec['entity_code']}")
+        conn.execute(
+            """INSERT INTO sw_geo.version
+               (spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code)
+               VALUES (%s,1,0,%s,%s,true,%s,1)""",
+            (spatial_id, parent_id, spec["name"], spec["source_ref"]),
+        )
+    _verify_spatial_identity(conn, identity_map)
+    return ids
+
 def _body(sql: str) -> str:
     upper = sql.upper()
     begin, commit = upper.find("BEGIN;"), upper.rfind("COMMIT;")
@@ -115,10 +267,11 @@ def import_package(conn, payload: dict, manifest: dict, compressed: bytes,
             raise PermissionError("Package identity map does not approve production seeding")
     elif allow_production:
         raise ValueError("--allow-production is valid only for neondb")
-    if actual_database == "neondb":
-        # Keep all BP02 operational records owned by the existing geography
-        # owner; the guarded production executor has SET ROLE membership.
-        conn.execute("SET ROLE sw_geo_owner")
+    # Operational geography and canonical spatial identity rows share the BP02 owner.
+    # Production callers must have the explicitly granted SET membership.
+    if not conn.execute("SELECT to_regrole('sw_geo_owner') IS NOT NULL").fetchone()[0]:
+        raise RuntimeError("BP02 geography owner role is absent")
+    conn.execute("SET ROLE sw_geo_owner")
 
     counts = validate_package(payload, manifest, compressed)
     package_sha = hashlib.sha256(compressed).hexdigest()
@@ -129,8 +282,10 @@ def import_package(conn, payload: dict, manifest: dict, compressed: bytes,
     if existing:
         if existing[0].strip() != package_sha:
             raise ValueError("BP02 release ID already exists with a different package checksum")
+        identity_ids = _verify_spatial_identity(conn, payload["identity_map"])
         return {"status": "already_present", "release_id": RELEASE_ID,
-                "package_sha256": package_sha, "record_counts": counts}
+                "package_sha256": package_sha, "record_counts": counts,
+                "spatial_identity_count": len(identity_ids)}
 
     geo, canonical = payload["geography"], payload["canonical_geography"]
     network = geo["network"]
@@ -217,8 +372,10 @@ def import_package(conn, payload: dict, manifest: dict, compressed: bytes,
               r["operational_status"], r["engineering_assessment_id"], Jsonb(r))
              for r in canonical["bridge_connectors"]],
         )
+        identity_ids = _materialize_spatial_identity(conn, payload["identity_map"])
     return {"status": "inserted", "release_id": RELEASE_ID,
-            "package_sha256": package_sha, "record_counts": counts}
+            "package_sha256": package_sha, "record_counts": counts,
+            "spatial_identity_count": len(identity_ids)}
 
 
 def main() -> None:
