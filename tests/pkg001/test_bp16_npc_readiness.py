@@ -9,7 +9,7 @@ from runtime.bp16_npc_readiness import (
 
 
 class Cursor:
-    def __init__(self, row, interfaces=(True, True, True, True, True, True, True))
+    def __init__(self, row, interfaces=(True, True, True, True, True, True, True)):
         self.row = row
         self.interfaces = interfaces
         self.query = None
@@ -32,7 +32,7 @@ class Connection:
 
 
 class BP16NPCReadinessTests(unittest.TestCase):
-    def reader(self, row, interfaces=(True, True, True, True, True, True, True))
+    def reader(self, row, interfaces=(True, True, True, True, True, True, True)):
         cursor = Cursor(row, interfaces=interfaces)
         return PostgresBP16NPCReadinessReader(lambda: Connection(cursor)), cursor
 
