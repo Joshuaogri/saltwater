@@ -62,37 +62,6 @@ jobs:
           else:
               print("DATABASE_URL already uses a direct Neon endpoint.")
           PY
-      - name: Diagnose exact global routine projection (read only)
-        run: |
-          python - <<'PY'
-          import hashlib, os
-          from pathlib import Path
-          import psycopg
-          from scripts import fresh_schema_fingerprint as fp
-          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
-              manifest = fp.load_manifest(Path("db/schema-manifests/0012.json"))
-              catalogue = fp.collect_catalogue(conn, manifest, allow_pre_0012_domain_overlay=True)
-              catalogue = fp.exclude_bp02_domain_objects(catalogue)
-              catalogue = fp._exclude_bp01_bp03_owner_ledgers(catalogue)
-              catalogue = fp._exclude_bp03_person_detail_overlay(catalogue)
-              catalogue = fp._exclude_bp35_owner_ledger(catalogue)
-              catalogue = fp._exclude_bp37_domain_objects(catalogue)
-              routines = catalogue["routines"]
-              expected = conn.execute(
-                  "SELECT schema_fingerprint_sha256 FROM sw_core.schema_migration WHERE version=12"
-              ).fetchone()[0]
-              actual = fp.sha256_json(routines)
-              print(f"normalized routine count={len(routines)} expected={expected} actual={actual}")
-              matches = []
-              for index, row in enumerate(routines):
-                  candidate = fp.sha256_json(routines[:index] + routines[index + 1:])
-                  if candidate == expected:
-                      matches.append((row[0], row[1], row[2], row[4], row[11], row[12]))
-              print(f"single-extra-routine candidates={matches!r}")
-              for row in routines:
-                  definition_sha = hashlib.sha256(row[13].encode("utf-8")).hexdigest()
-                  print(f"ROUTINE {row[0]}.{row[1]}({row[2]}) result={row[4]} owner={row[11]} acl={row[12]} definition_sha256={definition_sha}")
-          PY
       - name: Verify global, BP03 and BP04 baselines (read only)
         run: |
           python scripts/fresh_migrate.py --preflight --through-version 12
