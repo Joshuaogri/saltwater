@@ -21,6 +21,376 @@ class FingerprintError(RuntimeError):
     pass
 
 
+# Reviewed pre-0012 production overlay. These are the only domain-owned
+# additions allowed while validating the global v11 fingerprint. They are
+# removed from the v11 projection only after their exact inventory/ACLs pass.
+PRE_0012_DOMAIN_SCHEMAS = {
+    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner"}),
+    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner"}),
+    "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
+}
+PRE_0012_DOMAIN_ROLES = frozenset({
+    "sw_auth_owner", "sw_governance_owner", "sw_police_career_owner",
+    "sw_police_owner", "sw_police_personnel_owner", "sw_property_owner",
+})
+PRE_0012_EXTRA_MEMBERSHIPS = [{
+    "granted_role": "sw_property_owner", "member": "sw_migration_executor",
+    "admin_option": False, "inherit_option": False, "set_option": True,
+}]
+PRE_0012_ACL_REMOVALS = {
+    "database": {
+        "neondb": {"sw_property_owner=C/neondb_owner"},
+    },
+    "schemas": {
+        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
+        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
+    },
+    "relations": {
+        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
+        ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
+        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner"},
+    },
+    "columns": {
+        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
+        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner"},
+    },
+}
+
+
+def _acl_entries(value: str, context: str) -> list[str]:
+    if not isinstance(value, str) or not value.startswith("{") or not value.endswith("}"):
+        raise FingerprintError(f"Malformed ACL while reconciling reviewed v11 overlay: {context}")
+    return value[1:-1].split(",") if value[1:-1] else []
+
+
+def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
+    entries = _acl_entries(value, context)
+    for entry in sorted(removals):
+        if entries.count(entry) != 1:
+            raise FingerprintError(f"Expected exactly one reviewed ACL entry {entry!r} on {context}")
+        entries.remove(entry)
+    return "{" + ",".join(entries) + "}" if entries else ""
+
+
+
+
+BP37_DOMAIN_TABLES = frozenset({
+    "bp37_schema_migration",
+    "temporal_configuration",
+    "active_temporal_configuration",
+    "temporal_configuration_activation",
+})
+BP37_DOMAIN_ROUTINES = {
+    ("reject_temporal_configuration_mutation", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("guard_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("register_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_payload jsonb, p_actor_ref text, p_approval_ref text, p_source_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
+    ("activate_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_expected_world_tick bigint, p_idempotency_key text, p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
+    ("get_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
+    ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
+}
+
+
+BP01_BP03_OWNER_LEDGER_TABLES = {
+    "sw_names": frozenset({"bp01_schema_migration"}),
+    "sw_people": frozenset({"bp03_schema_migration"}),
+}
+
+
+def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any]:
+    table_refs = {
+        (schema, table)
+        for schema, tables in BP01_BP03_OWNER_LEDGER_TABLES.items()
+        for table in tables
+    }
+    table_ref_names = {f"{schema}.{table}" for schema, table in table_refs}
+    sequence_refs = {
+        (row[0], row[1]) for row in catalogue["sequences"]
+        if (row[0], row[9]) in table_ref_names
+    }
+    sequence_names = {name for _, name in sequence_refs}
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if (row[0], row[1]) in table_refs
+    }
+    excluded_relations = {table for _, table in table_refs} | sequence_names | index_names
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not ((row[0], row[1]) in table_refs or (row[0] in BP01_BP03_OWNER_LEDGER_TABLES and row[1] in excluded_relations))
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not ((row[0], row[1]) in table_refs or (row[0] in BP01_BP03_OWNER_LEDGER_TABLES and row[1] in excluded_relations))
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [row for row in catalogue[group] if (row[0], row[1]) not in table_refs]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if (row[0], row[1]) not in sequence_refs
+    ]
+    excluded_types = {
+        (schema, name)
+        for schema, table in table_refs
+        for name in (table, "_" + table)
+    }
+    catalogue["types"] = [row for row in catalogue["types"] if (row[0], row[1]) not in excluded_types]
+    catalogue["enum_labels"] = [row for row in catalogue["enum_labels"] if (row[0], row[1]) not in excluded_types]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if (row[0], row[1]) not in table_refs and (row[2], row[3]) not in table_refs
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(str(row[1]).strip('"') in {f"{schema}.{table}", f'"{schema}"."{table}"'} for schema, table in table_refs)
+    ]
+    return catalogue
+
+
+def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
+    tables = BP37_DOMAIN_TABLES
+    sequence_names = {
+        row[1] for row in catalogue["sequences"]
+        if row[0] == "sw_runtime" and row[9] == "sw_runtime.temporal_configuration_activation"
+    }
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if row[0] == "sw_runtime" and row[1] in tables
+    }
+    excluded_relations = tables | sequence_names | index_names
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [
+            row for row in catalogue[group]
+            if not (row[0] == "sw_runtime" and row[1] in tables)
+        ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not (row[0] == "sw_runtime" and (row[1] in tables or row[1] in sequence_names
+             or row[9] == "sw_runtime.temporal_configuration_activation"))
+    ]
+    excluded_types = tables | frozenset("_" + name for name in tables)
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if not ((row[0] == "sw_runtime" and row[1] in tables)
+                or (row[2] == "sw_runtime" and row[3] in tables))
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(str(row[1]).strip('"') in {f"sw_runtime.{name}", f'"sw_runtime"."{name}"'} for name in tables)
+    ]
+
+    kept_routines = []
+    found = {key: 0 for key in BP37_DOMAIN_ROUTINES}
+    for row in catalogue["routines"]:
+        key = (row[1], row[2]) if row[0] == "sw_runtime" else None
+        if key in BP37_DOMAIN_ROUTINES:
+            if row[11] != "sw_runtime_owner" or row[12] != BP37_DOMAIN_ROUTINES[key]:
+                raise FingerprintError(f"BP37 domain routine owner/ACL drift: {key!r}")
+            found[key] += 1
+            continue
+        kept_routines.append(row)
+    if any(count != 1 for count in found.values()):
+        raise FingerprintError(f"BP37 temporal routine inventory mismatch: {found!r}")
+    catalogue["routines"] = kept_routines
+    return catalogue
+
+
+def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str, context: str) -> str:
+    entries = _acl_entries(value, context)
+    prefix = grantee + "="
+    suffix = "/" + grantor
+    matches = [i for i, entry in enumerate(entries) if entry.startswith(prefix) and entry.endswith(suffix)]
+    if len(matches) != 1:
+        raise FingerprintError(f"Expected exactly one ACL item for {grantee} on {context}")
+    index = matches[0]
+    token = entries[index]
+    privileges = token[len(prefix):-len(suffix)]
+    if privileges.count(privilege) != 1:
+        raise FingerprintError(f"Expected exactly one {privilege} privilege for {grantee} on {context}")
+    remaining = privileges.replace(privilege, "", 1)
+    entries[index] = f"{grantee}={remaining}{suffix}"
+    return "{" + ",".join(entries) + "}"
+
+
+def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
+    for row in catalogue["database"]:
+        removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
+        if removals:
+            row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
+    for row in catalogue["schemas"]:
+        removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
+        if removals:
+            row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
+    for row in catalogue["relations"]:
+        removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
+        if removals:
+            row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+        if (row[0], row[1]) == ("sw_core", "simulation_event"):
+            row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+    for row in catalogue["columns"]:
+        removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
+        if removals:
+            row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
+
+    # Any unlisted grant to a domain role on a v11-owned object remains visible
+    # and therefore fails this gate instead of being silently normalised.
+    acl_fields = {
+        "database": (7,), "schemas": (2,), "relations": (5,), "columns": (11,),
+        "types": (11,), "routines": (12,), "default_privileges": (3,), "languages": (6,),
+    }
+    extra_domain_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
+    for group, indexes in acl_fields.items():
+        for row in catalogue.get(group, []):
+            for index in indexes:
+                acl = row[index] if index < len(row) else ""
+                if isinstance(acl, str) and any(role in acl for role in extra_domain_roles):
+                    raise FingerprintError(f"Unreviewed pre-0012 domain-role ACL remains in {group}: {row[:3]!r}")
+
+
+def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_roles, memberships, extensions):
+    baseline_schemas = set(manifest["schemas"])
+    baseline_roles = set(manifest["roles"])
+    if set(actual_schemas) != baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS):
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed four-schema allowlist")
+    extra_schema_rows = _rows(conn, """
+        SELECT n.nspname,pg_get_userbyid(n.nspowner),COALESCE(n.nspacl::text,'{}')
+        FROM pg_namespace n WHERE n.nspname=ANY(%s) ORDER BY n.nspname
+    """, (list(PRE_0012_DOMAIN_SCHEMAS),))
+    for name, owner, acl in extra_schema_rows:
+        expected_owner, expected_acl = PRE_0012_DOMAIN_SCHEMAS[name]
+        if owner != expected_owner or set(_acl_entries(acl, f"extra schema {name}")) != expected_acl:
+            raise FingerprintError(f"Pre-0012 schema owner/ACL drift for {name}")
+
+    extra_roles = [row for row in actual_roles if row[0] not in baseline_roles]
+    expected_extra_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
+    if {row[0] for row in extra_roles} != expected_extra_roles:
+        raise FingerprintError("Pre-0012 role overlay differs from the reviewed domain-role allowlist")
+    for row in extra_roles:
+        if tuple(row[1:]) != (False, False, False, False, False, False, False):
+            raise FingerprintError(f"Pre-0012 domain role has unexpected attributes: {row[0]}")
+
+    extra_memberships = [m for m in memberships if m["granted_role"] not in baseline_roles or m["member"] not in baseline_roles]
+    if extra_memberships != PRE_0012_EXTRA_MEMBERSHIPS:
+        raise FingerprintError(f"Pre-0012 role-membership overlay mismatch: {extra_memberships!r}")
+
+    extension_names = [row[0] for row in extensions]
+    if set(extension_names) != set(manifest["extensions"]) | {"pgcrypto"}:
+        raise FingerprintError("Pre-0012 extension overlay differs from the reviewed pgcrypto addition")
+    pgcrypto = next((row for row in extensions if row[0] == "pgcrypto"), None)
+    database_owner = _rows(conn, "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()")[0][0]
+    if pgcrypto is None or (pgcrypto[1], pgcrypto[2], pgcrypto[3]) != ("1.4", "public", database_owner):
+        raise FingerprintError("Pre-0012 pgcrypto extension version, schema or owner is unexpected")
+    website_role = _rows(conn, """
+        SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,
+               rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil
+        FROM pg_roles WHERE rolname='saltwater_website_reader'
+    """)
+    if website_role != [[True, False, False, False, False, False, False, -1, None]]:
+        raise FingerprintError("The external Saltwater website reader role is absent or has unexpected attributes")
+    website_memberships = _rows(conn, """
+        SELECT granted.rolname,member.rolname,am.admin_option,am.inherit_option,am.set_option
+        FROM pg_auth_members am
+        JOIN pg_roles granted ON granted.oid=am.roleid
+        JOIN pg_roles member ON member.oid=am.member
+        WHERE granted.rolname='saltwater_website_reader' OR member.rolname='saltwater_website_reader'
+        ORDER BY 1,2,3,4,5
+    """)
+    if website_memberships != [["saltwater_website_reader", "neondb_owner", True, False, False]]:
+        raise FingerprintError(f"External website reader role membership drift: {website_memberships!r}")
+
+    pgcrypto_routines = _rows(conn, """
+        SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
+        FROM pg_depend d
+        JOIN pg_extension e ON d.refclassid='pg_extension'::regclass AND d.refobjid=e.oid
+        JOIN pg_proc p ON d.classid='pg_proc'::regclass AND d.objid=p.oid
+        JOIN pg_namespace n ON n.oid=p.pronamespace
+        WHERE e.extname='pgcrypto' AND d.deptype='e'
+        ORDER BY 1,2,3
+    """)
+    if len(pgcrypto_routines) != 37:
+        raise FingerprintError(f"Unexpected pgcrypto extension member count: {len(pgcrypto_routines)}")
+    return {(row[0], row[1], row[2]) for row in pgcrypto_routines}
+
+
+
+
+BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION = """CREATE OR REPLACE FUNCTION sw_names.assert_entity_exists(p_entity_type text, p_entity_id bigint, p_entity_ref text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'sw_names'
+AS $function$
+DECLARE v_connected boolean;
+BEGIN
+ SELECT connected INTO v_connected FROM sw_names.entity_type_contract
+ WHERE entity_type=p_entity_type FOR SHARE;
+ IF NOT FOUND OR NOT v_connected THEN
+  RAISE EXCEPTION 'SW-UNS owner % is not connected to its approved domain table',p_entity_type USING ERRCODE='55000';
+ END IF;
+ CASE p_entity_type
+  WHEN 'GEOGRAPHY' THEN PERFORM 1 FROM sw_geo.entity WHERE spatial_id=p_entity_id FOR UPDATE;
+  WHEN 'PERSON' THEN PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id;
+  WHEN 'BUSINESS' THEN PERFORM 1 FROM sw_property.business WHERE business_id=p_entity_ref FOR UPDATE;
+  WHEN 'PROPERTY' THEN PERFORM 1 FROM sw_property.property WHERE property_id=p_entity_ref FOR UPDATE;
+  WHEN 'BUILDING' THEN PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
+  WHEN 'PREMISES' THEN PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
+  WHEN 'ORGANISATION' THEN PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
+  ELSE RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type USING ERRCODE='22023';
+ END CASE;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'SW-UNS owner entity does not exist: type %, numeric ID %, text ID %',p_entity_type,p_entity_id,p_entity_ref
+   USING ERRCODE='23503';
+ END IF;
+END
+$function$
+"""
+
+
+def _normalise_sw_uns_domain_adapters(catalogue: dict[str, Any]) -> None:
+    geography = ("sw_geo", "assert_sw_uns_geography_exists", "p_spatial_id bigint")
+    person = ("sw_people", "assert_sw_uns_person_exists", "p_person_id bigint")
+    bp01 = ("sw_names", "assert_entity_exists", "p_entity_type text, p_entity_id bigint, p_entity_ref text")
+    found = {geography: 0, person: 0, bp01: 0}
+    kept = []
+    for row in catalogue["routines"]:
+        key = (row[0], row[1], row[2])
+        if key == geography:
+            if row[11] != "sw_geo_owner" or row[12] != "{sw_geo_owner=X/sw_geo_owner,sw_names_owner=X/sw_geo_owner}":
+                raise FingerprintError("BP02 geography verifier owner/ACL differs from its reviewed adapter contract")
+            found[geography] += 1
+            continue
+        if key == person:
+            if row[11] != "sw_people_owner" or row[12] != "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}":
+                raise FingerprintError("BP03 person verifier owner/ACL differs from its reviewed adapter contract")
+            found[person] += 1
+            continue
+        if key == bp01:
+            if row[11] != "sw_names_owner" or row[12] != "{sw_names_owner=X/sw_names_owner}":
+                raise FingerprintError("BP01 SW-UNS adapter owner/ACL differs from its global baseline contract")
+            row[13] = BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION
+            found[bp01] += 1
+        kept.append(row)
+    if found != {geography: 1, person: 1, bp01: 1}:
+        raise FingerprintError(f"Expected exactly one BP01/BP02/BP03 SW-UNS adapter set, found {found!r}")
+    catalogue["routines"] = kept
+
+
 def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -75,7 +445,7 @@ def _rows(conn, sql: str, params: tuple = ()) -> list[list[Any]]:
         return [list(row) for row in cur.fetchall()]
 
 
-def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
+def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False) -> dict[str, Any]:
     schemas = manifest["schemas"]
     roles = sorted(manifest["roles"])
 
@@ -88,10 +458,12 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             ORDER BY nspname
         """)
     ]
-    if actual_schemas != schemas:
+    if not allow_pre_0012_domain_overlay and actual_schemas != schemas:
         raise FingerprintError(
             f"Schema manifest mismatch: expected {schemas!r}, found {actual_schemas!r}"
         )
+    if allow_pre_0012_domain_overlay and set(actual_schemas) != set(schemas) | set(PRE_0012_DOMAIN_SCHEMAS):
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed allowlist")
 
     actual_roles = _rows(conn, """
         SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
@@ -100,11 +472,15 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         WHERE left(rolname,3)='sw_'
         ORDER BY rolname
     """)
-    if [row[0] for row in actual_roles] != roles:
+    all_actual_roles = actual_roles
+    if not allow_pre_0012_domain_overlay and [row[0] for row in actual_roles] != roles:
         raise FingerprintError(
             f"Role manifest mismatch: expected {roles!r}, "
             f"found {[row[0] for row in actual_roles]!r}"
         )
+    if allow_pre_0012_domain_overlay and {row[0] for row in actual_roles} != set(roles) | PRE_0012_DOMAIN_ROLES:
+        raise FingerprintError("Pre-0012 role overlay differs from the reviewed allowlist")
+    actual_roles = [row for row in all_actual_roles if row[0] in roles]
     role_rows = []
     for row in actual_roles:
         current = {
@@ -144,6 +520,11 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         manifest["role_memberships"],
         key=lambda x: (x["granted_role"], x["member"]),
     )
+    if allow_pre_0012_domain_overlay:
+        extra_memberships = [m for m in actual_memberships if m["granted_role"] not in roles or m["member"] not in roles]
+        if extra_memberships != PRE_0012_EXTRA_MEMBERSHIPS:
+            raise FingerprintError(f"Pre-0012 role-membership overlay mismatch: {extra_memberships!r}")
+        actual_memberships = [m for m in actual_memberships if m["granted_role"] in roles and m["member"] in roles]
     if actual_memberships != expected_memberships:
         raise FingerprintError(
             f"Role membership mismatch: expected {expected_memberships!r}, "
@@ -158,11 +539,21 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         ORDER BY e.extname
     """)
     actual_extensions = [row[0] for row in extensions]
-    if actual_extensions != manifest["extensions"]:
+    if allow_pre_0012_domain_overlay:
+        if set(actual_extensions) != set(manifest["extensions"]) | {"pgcrypto"}:
+            raise FingerprintError("Pre-0012 extension overlay differs from the reviewed allowlist")
+    elif actual_extensions != manifest["extensions"]:
         raise FingerprintError(
             f"Extension manifest mismatch: expected {manifest['extensions']!r}, "
             f"found {actual_extensions!r}"
         )
+
+    pgcrypto_routine_keys = set()
+    if allow_pre_0012_domain_overlay:
+        pgcrypto_routine_keys = _validate_pre_0012_domain_overlay(
+            conn, manifest, actual_schemas, all_actual_roles, actual_memberships + PRE_0012_EXTRA_MEMBERSHIPS, extensions
+        )
+        extensions = [row for row in extensions if row[0] in manifest["extensions"]]
 
     extension_membership = _rows(conn, """
         SELECT e.extname,pg_describe_object(d.classid,d.objid,d.objsubid),d.deptype
@@ -172,6 +563,9 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         WHERE d.deptype='e'
         ORDER BY e.extname,2
     """)
+
+    if allow_pre_0012_domain_overlay:
+        extension_membership = [row for row in extension_membership if row[0] in manifest["extensions"]]
 
     catalogue = {
         "extension_membership": extension_membership,
@@ -513,6 +907,13 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
     catalogue["role_attributes"] = role_rows
     catalogue["role_memberships"] = actual_memberships
     catalogue["extensions"] = extensions
+    if allow_pre_0012_domain_overlay:
+        catalogue["routines"] = [
+            row for row in catalogue["routines"]
+            if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
+        ]
+        _normalise_pre_0012_acl_overlay(catalogue, set(roles))
+        _normalise_sw_uns_domain_adapters(catalogue)
     return catalogue
 
 
@@ -611,8 +1012,14 @@ def fingerprint(
     manifest: dict[str, Any],
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
+    normalize_pre_0012_domain_overlay: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    catalogue = exclude_bp02_domain_objects(collect_catalogue(conn, manifest))
+    catalogue = exclude_bp02_domain_objects(collect_catalogue(
+        conn, manifest, allow_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay
+    ))
+    if normalize_pre_0012_domain_overlay:
+        catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
+        catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
         # A prior guarded BP03 repair granted this one function directly in

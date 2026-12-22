@@ -2,6 +2,13 @@ name: BP05/BP07 controlled Neon production installation
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Fresh schema migration fingerprint guard
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -12,11 +19,17 @@ concurrency:
 
 jobs:
   install:
-    if: github.ref == 'refs/heads/main'
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -97,14 +110,30 @@ jobs:
         run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-UPSTREAM-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
       - name: Install BP05 authoritative Chief-term ledger and lifecycle writer
         run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --approval-reference BP05-CHIEF-TERM-NEON-INSTALL-2026-12-21 --max-growth-bytes 5242880
-      - name: Apply BP35 canonical event interface, source FKs and audited checkpoint
-        run: python scripts/migrate.py --apply --allow-reviewed-fingerprint-drift --approval-reference BP35-BP05-NEON-INSTALL-2026-12-21 --target-project-id misty-breeze-20463094 --target-branch-id br-still-cloud-bdvaw8u4
+      - name: Apply BP35 canonical event interface through the modern global ledger
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          command=[sys.executable,"scripts/fresh_migrate.py","--preflight","--through-version","12"]
+          result=subprocess.run(command,check=True,text=True,capture_output=True)
+          report,_=json.JSONDecoder().raw_decode(result.stdout)
+          expected=["0012_bp35_bp05_chief_term_event_interface.sql"]
+          if report.get("status")!="PREFLIGHT_PASS" or report.get("pending_migrations")!=expected:
+              raise SystemExit(f"Refusing unexpected BP35 migration plan: {report}")
+          if report.get("target",{}).get("project_id")!="misty-breeze-20463094" or report.get("target",{}).get("branch_id")!="br-still-cloud-bdvaw8u4":
+              raise SystemExit(f"Refusing unexpected Neon target: {report.get('target')}")
+          apply=[sys.executable,"scripts/fresh_migrate.py","--apply","--through-version","12",
+                 "--approval-reference",report["approval_reference_required"],
+                 "--expected-plan-sha256",report["plan_sha256"],
+                 "--expected-database-bytes",str(report["database_bytes_before"])]
+          subprocess.run(apply,check=True)
+          PY
       - name: Reconcile BP05 fingerprint after BP35 source-event FKs
         run: python scripts/migrate_bp05.py --apply --allow-production --expected-database neondb --refresh-fingerprint --approval-reference BP05-BP35-FINAL-FINGERPRINT-2026-12-21 --max-growth-bytes 1048576
 
       - name: Final read-only migration verification
         run: |
-          python scripts/migrate.py
+          python scripts/fresh_migrate.py
           python scripts/migrate_bp05.py --expected-database neondb
           python scripts/migrate_bp06.py --expected-database neondb
           python scripts/migrate_bp07.py --expected-database neondb

@@ -23,7 +23,13 @@ if str(ROOT) not in sys.path:
 
 import psycopg
 
-from scripts.fresh_schema_fingerprint import FingerprintError, fingerprint, load_manifest
+from scripts.fresh_schema_fingerprint import (
+    PRE_0012_DOMAIN_ROLES,
+    PRE_0012_DOMAIN_SCHEMAS,
+    FingerprintError,
+    fingerprint,
+    load_manifest,
+)
 from scripts.neon_target_guard import (
     EXPECTED_BRANCH_ID,
     EXPECTED_DATABASE,
@@ -161,12 +167,14 @@ def _verify_current_fingerprint(
     row: tuple,
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
+    normalize_pre_0012_domain_overlay: bool = False,
 ) -> str:
     manifest = load_manifest(migration.manifest_path)
     actual, components = fingerprint(
         conn,
         manifest,
         normalize_pre_0011_record_batch_grant=normalize_pre_0011_record_batch_grant,
+        normalize_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay,
     )
     expected = row[6]
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
@@ -177,6 +185,40 @@ def _verify_current_fingerprint(
             f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
         )
     return actual
+
+
+def _pre_0012_domain_overlay_present(conn, manifest: dict) -> bool:
+    """Distinguish clean global-only and exact installed domain-overlay catalogues."""
+    actual_schemas = {row[0] for row in conn.execute(
+        "SELECT nspname FROM pg_namespace WHERE left(nspname,3)<>'pg_' AND nspname<>'information_schema'"
+    ).fetchall()}
+    actual_roles = {row[0] for row in conn.execute(
+        "SELECT rolname FROM pg_roles WHERE left(rolname,3)='sw_'"
+    ).fetchall()}
+    actual_extensions = {row[0] for row in conn.execute("SELECT extname FROM pg_extension").fetchall()}
+    baseline_schemas = set(manifest["schemas"])
+    baseline_roles = set(manifest["roles"])
+    baseline_extensions = set(manifest["extensions"])
+    if (actual_schemas, actual_roles, actual_extensions) == (
+        baseline_schemas, baseline_roles, baseline_extensions
+    ):
+        return False
+    reviewed_overlay = (
+        baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS),
+        baseline_roles | set(PRE_0012_DOMAIN_ROLES),
+        baseline_extensions | {"pgcrypto"},
+    )
+    if (actual_schemas, actual_roles, actual_extensions) == reviewed_overlay:
+        return True
+    raise RuntimeError(
+        "Unreviewed pre-0012 catalogue inventory: "
+        f"schemas_added={sorted(actual_schemas-baseline_schemas)!r}, "
+        f"schemas_missing={sorted(baseline_schemas-actual_schemas)!r}, "
+        f"roles_added={sorted(actual_roles-baseline_roles)!r}, "
+        f"roles_missing={sorted(baseline_roles-actual_roles)!r}, "
+        f"extensions_added={sorted(actual_extensions-baseline_extensions)!r}, "
+        f"extensions_missing={sorted(baseline_extensions-actual_extensions)!r}"
+    )
 
 
 def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
@@ -199,14 +241,29 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
             for migration in migrations
         )
     )
+    has_bp05_bp07_0012_transition = (
+        latest_version >= 11
+        and any(
+            migration.version == 12
+            and migration.name == "bp35_bp05_chief_term_event_interface"
+            for migration in migrations
+        )
+    )
+    allow_bp05_bp07_0012_transition = (
+        _pre_0012_domain_overlay_present(conn, load_manifest(latest_migration.manifest_path))
+        if has_bp05_bp07_0012_transition else False
+    )
     _verify_current_fingerprint(
         conn,
         latest_migration,
         rows[-1],
         normalize_pre_0011_record_batch_grant=allow_bp03_0011_transition,
+        normalize_pre_0012_domain_overlay=allow_bp05_bp07_0012_transition,
     )
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
+    if allow_bp05_bp07_0012_transition:
+        print("Verified the exact reviewed BP04/BP05/BP06/BP07/BP30/BP37/BP42 domain overlay under the global core-owned fingerprint projection.")
     pending = [migration.filename for migration in migrations if migration.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
@@ -498,7 +555,11 @@ def apply(
 
                 # The catalogue is read on this same transaction so it sees
                 # uncommitted DDL. No second connection or branch is required.
-                digest, _components = fingerprint(conn, manifest)
+                digest, _components = fingerprint(
+                    conn,
+                    manifest,
+                    normalize_pre_0012_domain_overlay=migration.version >= 12,
+                )
 
                 with conn.cursor() as cur:
                     cur.execute("SET LOCAL ROLE sw_migration_executor")
