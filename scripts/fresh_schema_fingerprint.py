@@ -72,6 +72,104 @@ def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
     return "{" + ",".join(entries) + "}"
 
 
+
+
+BP37_DOMAIN_TABLES = frozenset({
+    "temporal_configuration",
+    "active_temporal_configuration",
+    "temporal_configuration_activation",
+})
+BP37_DOMAIN_ROUTINES = {
+    ("reject_temporal_configuration_mutation", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("guard_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("register_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_payload jsonb, p_actor_ref text, p_approval_ref text, p_source_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
+    ("activate_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_expected_world_tick bigint, p_idempotency_key text, p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
+    ("get_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
+    ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
+}
+
+
+def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
+    tables = BP37_DOMAIN_TABLES
+    sequence_names = {
+        row[1] for row in catalogue["sequences"]
+        if row[0] == "sw_runtime" and row[9] == "sw_runtime.temporal_configuration_activation"
+    }
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if row[0] == "sw_runtime" and row[1] in tables
+    }
+    excluded_relations = tables | sequence_names | index_names
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_runtime" and row[1] in tables)
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [
+            row for row in catalogue[group]
+            if not (row[0] == "sw_runtime" and row[1] in tables)
+        ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not (row[0] == "sw_runtime" and (row[1] in tables or row[1] in sequence_names
+             or row[9] == "sw_runtime.temporal_configuration_activation"))
+    ]
+    excluded_types = tables | frozenset("_" + name for name in tables)
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if not ((row[0] == "sw_runtime" and row[1] in tables)
+                or (row[2] == "sw_runtime" and row[3] in tables))
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(str(row[1]).strip('"') in {f"sw_runtime.{name}", f'"sw_runtime"."{name}"'} for name in tables)
+    ]
+
+    kept_routines = []
+    found = {key: 0 for key in BP37_DOMAIN_ROUTINES}
+    for row in catalogue["routines"]:
+        key = (row[1], row[2]) if row[0] == "sw_runtime" else None
+        if key in BP37_DOMAIN_ROUTINES:
+            if row[11] != "sw_runtime_owner" or row[12] != BP37_DOMAIN_ROUTINES[key]:
+                raise FingerprintError(f"BP37 domain routine owner/ACL drift: {key!r}")
+            found[key] += 1
+            continue
+        kept_routines.append(row)
+    if any(count != 1 for count in found.values()):
+        raise FingerprintError(f"BP37 temporal routine inventory mismatch: {found!r}")
+    catalogue["routines"] = kept_routines
+    return catalogue
+
+
+def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str, context: str) -> str:
+    entries = _acl_entries(value, context)
+    prefix = grantee + "="
+    suffix = "/" + grantor
+    matches = [i for i, entry in enumerate(entries) if entry.startswith(prefix) and entry.endswith(suffix)]
+    if len(matches) != 1:
+        raise FingerprintError(f"Expected exactly one ACL item for {grantee} on {context}")
+    index = matches[0]
+    token = entries[index]
+    privileges = token[len(prefix):-len(suffix)]
+    if privileges.count(privilege) != 1:
+        raise FingerprintError(f"Expected exactly one {privilege} privilege for {grantee} on {context}")
+    remaining = privileges.replace(privilege, "", 1)
+    entries[index] = f"{grantee}={remaining}{suffix}"
+    return "{" + ",".join(entries) + "}"
+
+
 def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
     for row in catalogue["database"]:
         removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
