@@ -58,7 +58,7 @@ BEGIN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_feature x
       JOIN sw_geo.entity e ON e.entity_code=x.source_id
-      WHERE x.source_id=parts[3] AND x.entity_type='LANDMARK';
+      WHERE x.source_id=parts[3] AND x.entity_type='landmark';
     WHEN 'bp02_route' THEN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_route x
@@ -68,7 +68,7 @@ BEGIN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_feature x
       JOIN sw_geo.entity e ON e.entity_code=x.source_id
-      WHERE x.source_id=parts[3] AND x.entity_type='GEO_ZONE';
+      WHERE x.source_id=parts[3] AND x.entity_type='terrain_feature';
     WHEN 'bp02_road' THEN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_road x
