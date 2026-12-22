@@ -140,10 +140,10 @@ jobs:
           SQL
       - name: Verify BP02 canonical location resolver and least-privilege access
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/database/bp02_location_reader_acceptance.sql
-      - name: Apply BP15, BP16 and BP35 owner migrations to disposable PostgreSQL
-        run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
       - name: Install disposable BP03 person-promotion and BP42 player-binding owner contracts
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/database/bp16_bp03_promotion_setup.sql
+      - name: Apply BP15, BP16 and BP35 owner migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
       - name: Verify durable investigation, idempotency, chronology and permissions
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
       - name: Run focused BP16 adapter, NPC, owner and correction tests
