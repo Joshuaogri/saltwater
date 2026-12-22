@@ -379,6 +379,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         policy=GameAccessPolicy((
             GameGrant(GameActorKind.NPC_DIRECTOR,"write",
                 "investigation:INV-BRIDGE","person_detail_promotion",True),
+            GameGrant(GameActorKind.NPC_DIRECTOR,"read",
+                "source:BP19:PERSON-RECORD","person_detail_promotion_source",True),
         ),InMemoryGameAccessAudit(),"bp16-bp03-person-promotion")
         workflow=PostgresBP16SpecialistWorkflowService(
             lambda: connection,port,OwnerPort(),policy,authority)
