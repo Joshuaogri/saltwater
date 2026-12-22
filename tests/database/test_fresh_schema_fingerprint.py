@@ -7,7 +7,7 @@ from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
     _exclude_bp01_bp03_owner_ledgers, PRE_0012_DOMAIN_SCHEMAS,
-    PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS,
+    PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, BP37_DOMAIN_ROUTINES,
 )
 
 
@@ -155,6 +155,12 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["constraints"], [])
         self.assertEqual(catalogue["indexes"], [])
         self.assertEqual(catalogue["types"], [])
+
+    def test_bp37_bp08_temporal_reader_grant_is_exact(self):
+        self.assertEqual(
+            BP37_DOMAIN_ROUTINES[("get_active_temporal_configuration", "")],
+            "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
+        )
 
     def test_bp33_hr_schema_is_an_exact_reviewed_domain_overlay(self):
         owner, acl = PRE_0012_DOMAIN_SCHEMAS["sw_hr"]
