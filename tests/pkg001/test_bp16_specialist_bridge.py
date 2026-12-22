@@ -397,6 +397,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(result["promotion_id"],733)
         self.assertEqual(connection.calls[0][0],"SELECT sw_auth.is_player_person_bound(%s)")
         self.assertIn("sw_people.promote_person_detail",connection.calls[1][0])
+        self.assertEqual(connection.calls[1][1][-1],5)
         self.assertIs(port.saved[0],connection)
         item=next(x for x in port.current.items
                   if x.record_id=="PERSON-PROMOTION:BP16-PERSON-PROMOTION")
