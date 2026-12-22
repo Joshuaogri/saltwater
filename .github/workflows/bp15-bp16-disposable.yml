@@ -1,0 +1,70 @@
+name: BP15-BP16 disposable persistence verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp15/**"
+      - "db/domain-migrations/bp16/**"
+      - "scripts/migrate_bp16.py"
+      - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
+      - "tests/pkg001/test_postgres_investigation_port.py"
+      - "tests/pkg001/test_bp16_specialist_owner_integrity.py"
+      - ".github/workflows/bp15-bp16-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp15-bp16-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saltwater
+          POSTGRES_PASSWORD: disposable-only-password
+          POSTGRES_DB: saltwater_bp16_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater -d saltwater_bp16_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp16_test
+      PGPASSWORD: disposable-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Prepare isolated owner roles and empty BP05 schema boundary
+        run: |
+          set -euo pipefail
+          psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_police_investigation_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_police_owner,sw_police_investigation_owner TO saltwater;
+          CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
+          GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
+          SQL
+      - name: Apply BP15 and BP16 owner migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
+      - name: Verify durable investigation, idempotency, chronology and permissions
+        run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
+      - name: Run focused BP16 adapter and specialist-owner unit tests
+        run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation -v
+      - name: Verify migration checksums without writes
+        run: python scripts/migrate_bp16.py --expected-database saltwater_bp16_test
