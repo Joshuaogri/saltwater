@@ -1,0 +1,63 @@
+# BP30 governance authority record stream
+
+BP30 is the sole owner of governance decisions and delegated authority. This
+stream provides the database authority record interface consumed by BP07 and
+other blueprint owners.
+
+## 0001 authority record foundation
+
+Creates append-only authority grants, grant lifecycle events, governance
+decisions and the narrow `sw_governance.decision_authorises(...)` reader.
+The reader returns false unless an approved decision and matching live
+delegation agree on actor, action, scope and effective tick. Suspended or
+revoked delegations fail closed.
+
+The tables are not directly readable or writable by game-command or
+read-only roles. The reader function is executable by `sw_game_command` and, after migration
+0003, the BP07 career owner. Record insertion remains BP30-owner controlled;
+BP07 receives no direct table or sequence privileges.
+No production authority grants or governance decisions are seeded by this
+migration.
+
+## 0003 BP07 career-owner reader grant
+
+Grants `sw_police_career_owner` schema USAGE and EXECUTE on the narrow
+`decision_authorises(...)` function only. This is required so BP07's
+security-definer career writer can validate a BP30 decision without direct
+access to governance tables. The migration refuses a missing or privileged
+career-owner role and verifies that direct table reads remain denied.
+
+This migration is owner-scoped to BP30. It does not create authority grants,
+governance decisions, or player principals.
+
+## Ownership
+
+- Schema and objects: `sw_governance_owner`.
+- Ledger: `sw_governance.bp30_schema_migration`.
+- Game command: function execution only.
+- Read-only role: no schema or table access.
+- BP07 must not create, update or duplicate governance records.
+
+The runner is read-only by default. Production apply requires the exact
+`neondb` target, an approval reference and a database-growth ceiling.
+
+
+## Production installation status
+
+BP30 migrations 0001 and 0002 are installed in Neon production. The `sw_governance`
+schema and all three append-only authority record tables are owned by
+`sw_governance_owner`; the `decision_authorises` reader is executable only by
+`sw_game_command`. Game-command and read-only roles have no direct table
+access, and read-only/PUBLIC cannot execute the reader.
+
+- BP30 ledger in production at last audit: 2/2; migration 0003 is proposed and not yet applied.
+- BP30 2/2. Database size at the latest full BP07 verification: 131,432,448 bytes.
+- Observed BP30 growth from its initial preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
+- Authority grants: 0.
+- Governance decisions: 0.
+- Authority grant lifecycle events: 0.
+- Unknown decision references return false.
+
+BP37 runtime has execute-only access to the BP30 decision reader so temporal registration and activation can validate exact actor/action/scope/tick. This remains a read-only authority foundation, not a live delegation workflow.
+Trusted BP30 record writers remain blocked pending BP42 session-scoped actor
+identity and permission integration. No authority has been invented or seeded.

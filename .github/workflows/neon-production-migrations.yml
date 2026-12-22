@@ -1,0 +1,16 @@
+name: DISABLED — legacy Saltwater BP04 production Neon release
+
+# Disabled on 2026-12-19. This workflow belongs to the superseded migration
+# baseline and must not apply legacy migrations or import data. A future
+# production operation requires the approved fresh architecture, exact artifact
+# size report, measured database baseline, and specific user authorization.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Disabled pending approved fresh-start database architecture."

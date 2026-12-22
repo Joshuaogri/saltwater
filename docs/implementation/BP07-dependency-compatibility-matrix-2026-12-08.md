@@ -1,0 +1,23 @@
+# BP07 dependency compatibility and ownership matrix — 2026-12-08
+
+**Scope:** BP07 Career System integration contracts only. This matrix verifies the currently assembled disposable PostgreSQL schema and runtime interfaces; it is not a claim that production Neon has been migrated.
+
+| Owner | BP07 consumes | Authoritative version/source reference | Direction and boundary | Acceptance |
+|---|---|---|---|---|
+| BP05 | Rank definitions, authorised posts and position/establishment rules | db/proposals/0025_bp07_career_rank_and_post_history.sql; db/proposals/0261_bp05_chief_position_qualification_policy.sql | BP07 reads rank/post definitions. BP05 remains owner of rank/post/establishment policy. | PKG-001 compatibility acceptance |
+| BP06 | Personnel identity, service engagements, service-state events and terminal service events | db/proposals/0024_bp06_personnel_service_records.sql; db/proposals/0211_bp06_controlled_rehire_service_appointment.sql | BP07 consumes personnel/service facts and records career episodes; it cannot create or rewrite BP06 personnel/service facts. | PKG-001 compatibility and continuity acceptance |
+| BP08 | Unit membership, unit status and protected roster interface | db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql; db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql; db/proposals/0241_bp08_controlled_unit_deployment_orders.sql | BP07 issues source-linked career closure/re-entry referrals. BP08 owns membership and roster state. | PKG-001 compatibility and owner-handover acceptance |
+| BP09 | Vehicle profile and dispatch-readiness projection | db/proposals/0160_bp09_vehicle_fleet_operations.sql; db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql | BP07 refers affected career status; BP09 owns assets, vehicle and resource readiness. | PKG-001 compatibility acceptance |
+| BP30 | Exact-scope governance authority resolver | db/proposals/0061_bp30_governance_authority_records.sql | BP07 requests/validates governance authority; BP30 owns grants, delegations and governance decisions. | PKG-001 authority-gate and compatibility acceptance |
+| BP32 | Qualification definition/read model, assessment outcomes and award publication | db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql; db/proposals/0148_bp32_publish_award_to_bp06.sql; db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql; db/proposals/0150_bp32_assessment_authority_gate.sql | BP07 consumes verified qualification evidence; BP32 owns qualifications, assessments and awards. | PKG-001 compatibility and qualification-gate acceptance |
+| BP41 | In-game notification service, delivery state and receipt reference | runtime/bp41_notifications_reporting.py | BP07 submits notice requests and stores references in its review ledger; BP41 owns notification semantics and delivery. Current reference provider receipts remain in-memory, so durable BP41 provider receipt compatibility is still an open release item. | Fast-feedback BP30/BP41 tests |
+| BP42 | Session-scoped permission grants and confidential panel reader | db/migrations/0072_bp42_decision_scoped_permission_reader.sql; db/proposals/0237_bp07_confidential_promotion_panel_records.sql | BP07 panel records are read through BP42 audited session permissions; BP42 owns access decisions and audit. | PKG-001 BP42 and BP07 review acceptance |
+| BP44 | Change-control and release approval | runtime/bp44_change_control.py and BP07 release-candidate manifest | BP07 supplies evidence; BP44 owns change approval and release. BP07 cannot self-approve its own release. | Release gate remains pending |
+
+## Executable compatibility check
+
+tests/pkg001/bp07_dependency_compatibility_acceptance.sql checks the presence of principal upstream tables/views/functions and verifies that the game command role cannot write BP05/BP06/BP08/BP09/BP32-owned tables directly. The test runs after all owning schemas have been applied to disposable PostgreSQL.
+
+## Version limitation
+
+The repository has proposal/migration identifiers for the database contracts but does not yet expose a single canonical semver/schema-version registry for every runtime and database owner. The acceptance therefore verifies the exact current interfaces and ownership boundaries, not forward/backward compatibility across multiple deployed schema versions. That semver registry and cross-version matrix remain a release limitation; AC-069 must not be marked fully verified until that registry exists and its supported-version combinations are exercised.

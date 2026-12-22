@@ -1,0 +1,61 @@
+name: BP30 production read-only verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-bp30-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify BP30 migration ledger read-only
+        run: python scripts/migrate_bp30.py --expected-database neondb
+      - name: Verify authority reader and empty production baseline
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  database_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                  row=conn.execute("""
+                    SELECT
+                      (SELECT count(*) FROM sw_governance.bp30_schema_migration),
+                      (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                      (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_governance'),
+                      (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)')),
+                      has_schema_privilege('sw_game_command','sw_governance','USAGE'),
+                      has_schema_privilege('sw_game_readonly','sw_governance','USAGE'),
+                      has_schema_privilege('sw_runtime_owner','sw_governance','USAGE'),
+                      has_function_privilege('sw_game_command','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
+                      has_function_privilege('sw_runtime_owner','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
+                      has_function_privilege('public','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
+                      has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT'),
+                      has_table_privilege('sw_game_command','sw_governance.authority_grant','INSERT'),
+                      has_table_privilege('sw_game_readonly','sw_governance.authority_grant','SELECT'),
+                      (SELECT count(*) FROM sw_governance.authority_grant),
+                      (SELECT count(*) FROM sw_governance.governance_decision),
+                      (SELECT count(*) FROM sw_governance.authority_grant_event),
+                      sw_governance.decision_authorises('none','none','none','none','none',0),
+                      (SELECT count(*) FROM sw_police.bp06_schema_migration),
+                      (SELECT count(*) FROM sw_police.bp07_schema_migration),
+                      (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text FROM sw_runtime.state WHERE singleton=1)
+                  """).fetchone()
+                  expected=(2,2,'sw_governance_owner','sw_governance_owner',
+                            True,False,True,False,True,False,False,False,False,
+                            0,0,0,False,8,4,'0:false:true:0')
+                  assert row==expected,(row,expected)
+          print(f"BP30 production read-only verification PASS (database_bytes={database_bytes}): reader available to game-command and BP37 runtime only; no grants or decisions seeded; unknown authority fails closed.")
+          PY

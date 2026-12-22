@@ -1,0 +1,115 @@
+name: Saltwater active-blueprint Gemini solutions
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Solve blockers in changed files or the complete active-blueprint scope"
+        required: true
+        type: choice
+        options:
+          - full
+          - changed
+        default: full
+      active_bp:
+        description: "Blueprint division to review (for example BP02)"
+        required: true
+        default: "BP04"
+        type: string
+      model:
+        description: "Gemini model"
+        required: true
+        default: "gemini-3.8-flash"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: saltwater-gemini-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  project-review:
+    name: Active-blueprint engineering solution
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Check out the reviewed main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Select review scope
+        id: scope
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
+          DISPATCH_SCOPE: ${{ inputs.scope }}
+          DISPATCH_MODEL: ${{ inputs.model }}
+          DISPATCH_BP: ${{ inputs.active_bp }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            scope="full"
+            active_bp="${DISPATCH_BP:-BP04}"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            scope="${DISPATCH_SCOPE:-full}"
+            active_bp="${DISPATCH_BP:-BP04}"
+          else
+            scope="changed"
+            active_bp="BP04"
+            if [[ -n "${EVENT_BEFORE:-}" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
+              changed_files="$(git diff --name-only "${EVENT_BEFORE}...${GITHUB_SHA}")"
+              if grep -Eq '(^docs/blueprint/divisions/BP-05-|^docs/implementation/BP05-|^db/proposals/002[3-5]_bp0[5-7]_|^db/proposals/004[123]_bp05_|^db/proposals/0044_bp07_|^runtime/police_chief_selection\.py$|^tests/pkg001/(test_police_chief_selection\.py|police_architecture_acceptance\.sql|bp05_architecture_controls_acceptance\.sql|bp05_command_succession_acceptance\.sql)$|^scripts/gemini_saltwater_review\.py$)' <<< "$changed_files"; then
+                active_bp="BP05"
+              elif grep -Eq '(^docs/blueprint/divisions/BP-04-|^docs/implementation/BP04-|^db/proposals/.*bp04|^runtime/.*bp04|^tests/pkg001/.*bp04)' <<< "$changed_files"; then
+                active_bp="BP04"
+              elif grep -Eq '(^docs/blueprint/divisions/BP-03-|^db/proposals/.*bp03|^runtime/.*population|^tests/pkg001/.*population)' <<< "$changed_files"; then
+                active_bp="BP03"
+              elif grep -Eq '(^docs/blueprint/divisions/BP-02-|^db/proposals/.*bp02|^runtime/.*geography|^tests/pkg001/.*bp02)' <<< "$changed_files"; then
+                active_bp="BP02"
+              fi
+            fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "model=${DISPATCH_MODEL:-gemini-3.8-flash}" >> "$GITHUB_OUTPUT"
+          echo "active_bp=$active_bp" >> "$GITHUB_OUTPUT"
+
+      - name: Validate reviewer runner syntax
+        run: python -m py_compile scripts/gemini_saltwater_review.py
+
+      - name: Ask Gemini to solve the active-blueprint blockers
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ steps.scope.outputs.model }}
+          REVIEW_SCOPE: ${{ steps.scope.outputs.scope }}
+          ACTIVE_BP: ${{ steps.scope.outputs.active_bp }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python scripts/gemini_saltwater_review.py
+
+      - name: Publish Gemini engineering solution in workflow summary
+        if: always() && hashFiles('gemini-saltwater-project-review.md') != ''
+        run: cat gemini-saltwater-project-review.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload complete Gemini solution report
+        if: always() && hashFiles('gemini-saltwater-project-review.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-saltwater-project-review-${{ github.run_id }}
+          path: gemini-saltwater-project-review.md
+          if-no-files-found: error
+          retention-days: 30

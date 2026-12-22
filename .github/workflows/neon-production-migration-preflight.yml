@@ -1,0 +1,72 @@
+name: Saltwater Neon migration preflight — read only
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - ".github/workflows/neon-production-migration-preflight.yml"
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-neon-migration-parity
+  cancel-in-progress: false
+
+jobs:
+  parity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the approved source of truth
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install 'psycopg[binary]>=3.2,<4'
+
+      - name: Verify exact production target and prepare the read-only migration plan
+        id: parity
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+          # fresh_migrate verifies the live catalogue against the manifest
+          # recorded for the latest contiguous production migration (currently v10).
+          # Read-only preflight reports exact pending migrations, package bytes,
+          # database baseline and approval hash. It never applies SQL.
+          python scripts/fresh_migrate.py --preflight --through-version 11
+
+      - name: Publish parity result
+        if: always()
+        run: |
+          {
+            echo "## Saltwater production Neon migration preflight"
+            echo
+            if [ "${{ steps.parity.outcome }}" = "success" ]; then
+              echo "- Result: PASS — exact production target and read-only migration plan verified. No database writes."
+            else
+              echo "- Result: **ALARM** — production target, migration ledger, schema fingerprint or preflight could not be verified."
+              echo "- Inspect the failing step for missing credentials, target mismatch, migration ordering, checksum drift or live schema drift."
+              echo "- This workflow is read-only; it never applies migrations."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,330 @@
+name: BP01 guarded SW-UNS cross-domain Neon integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp01_sw_uns_integration:
+        description: Explicitly approve BP02/BP03/BP04 verifier migrations and BP01 SW-UNS registry integration on production Neon
+        required: true
+        type: boolean
+        default: false
+      expected_database_bytes:
+        description: Exact production database size from the latest read-only preflight
+        required: true
+        type: string
+        default: "123265024"
+      approval_reference:
+        description: Change approval reference for this exact BP01 SW-UNS integration
+        required: true
+        type: string
+        default: "BP01-SW-UNS-CROSS-DOMAIN-2026-12-20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-neon-bp01-sw-uns-integration
+  cancel-in-progress: false
+
+jobs:
+  integrate-sw-uns:
+    if: inputs.confirm_bp01_sw_uns_integration == true
+    name: Apply owner-scoped SW-UNS verifiers and connect BP01 contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+    steps:
+      - name: Check out reviewed main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Exact-target read-only preflight before any production write
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing SALTWATER_NEON_BP03_IMPORT_URL."; exit 1; }
+          [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]+$ ]] || { echo "::error::Expected database bytes must be an integer."; exit 1; }
+          test -n "${APPROVAL_REFERENCE:-}" || { echo "::error::Approval reference is required."; exit 1; }
+          python - <<'PY'
+          import json, os, sys, psycopg
+
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  target = conn.execute("""
+                    SELECT current_database(), current_user, current_setting('server_version'),
+                           pg_database_size(current_database())
+                  """).fetchone()
+                  core = conn.execute("""
+                    SELECT count(*),max(version) FROM sw_core.schema_migration
+                  """).fetchone()
+                  bp02 = conn.execute("""
+                    SELECT array_agg(version ORDER BY version),
+                           count(*),max(version)
+                    FROM sw_geo.bp02_schema_migration
+                  """).fetchone()
+                  bp03_exists = conn.execute(
+                    "SELECT to_regclass('sw_people.bp03_schema_migration') IS NOT NULL"
+                  ).fetchone()[0]
+                  bp03 = conn.execute("""
+                    SELECT count(*),max(version) FROM sw_people.bp03_schema_migration
+                  """).fetchone() if bp03_exists else (0,None)
+                  bp04 = conn.execute("""
+                    SELECT count(*),max(version) FROM sw_property.bp04_schema_migration
+                  """).fetchone()
+                  bp01_exists = conn.execute(
+                    "SELECT to_regclass('sw_names.bp01_schema_migration') IS NOT NULL"
+                  ).fetchone()[0]
+                  bp01 = conn.execute("""
+                    SELECT count(*),max(version) FROM sw_names.bp01_schema_migration
+                  """).fetchone() if bp01_exists else (0,None)
+                  population = conn.execute("""
+                    SELECT (SELECT count(*) FROM sw_people.person),
+                           (SELECT count(*) FROM sw_people.person_residence_current)
+                  """).fetchone()
+                  property_inventory = conn.execute("""
+                    SELECT
+                      (SELECT count(*) FROM information_schema.tables
+                       WHERE table_schema='sw_property' AND table_type='BASE TABLE'
+                         AND table_name<>'bp04_schema_migration'),
+                      (SELECT count(*) FROM information_schema.views WHERE table_schema='sw_property')
+                  """).fetchone()
+                  role_memberships = conn.execute("""
+                    SELECT pg_has_role(current_user,'sw_geo_owner','MEMBER'),
+                           pg_has_role(current_user,'sw_people_owner','MEMBER'),
+                           pg_has_role(current_user,'sw_property_owner','MEMBER'),
+                           pg_has_role(current_user,'sw_names_owner','MEMBER')
+                  """).fetchone()
+                  contracts = conn.execute("""
+                    SELECT entity_type,owner_relation,connected
+                    FROM sw_names.entity_type_contract
+                    WHERE entity_type IN ('BUSINESS','PROPERTY','BUILDING','PREMISES','ORGANISATION')
+                    ORDER BY entity_type
+                  """).fetchall()
+
+          expected_contracts = {
+            "BUILDING": ("building",False),
+            "BUSINESS": ("business",False),
+            "ORGANISATION": ("organisation",False),
+            "PREMISES": ("premises",False),
+            "PROPERTY": ("property",False),
+          }
+          actual_contracts = {name:(relation,connected) for name,relation,connected in contracts}
+          report = {
+            "database":target[0],"connected_role":target[1],"postgres_version":target[2],
+            "database_bytes":target[3],"global_migrations":core,
+            "bp02_migration_versions":bp02[0],"bp02_ledger_rows":bp02[1],"bp02_ledger_max":bp02[2],
+            "bp03_extension_ledger":bp03,"bp04_migrations":bp04,
+            "bp01_extension_ledger":bp01,"bp03_people_and_residences":population,
+            "bp04_domain_tables_and_views":property_inventory,
+            "owner_role_memberships":role_memberships,"bp04_sw_uns_contracts":actual_contracts
+          }
+          print(json.dumps(report,sort_keys=True,default=str))
+          checks = {
+            "exact_database":target[0]=="neondb",
+            "expected_login":target[1]=="neondb_owner",
+            "postgres_18":target[2].startswith("18."),
+            "exact_size_baseline":target[3]==expected_bytes,
+            "global_migration_baseline":core==(11,11),
+            "bp02_baseline_or_resumable":bp02[0] in ([1,2],[1,2,3]) and bp02[1] in (2,3),
+            "bp03_baseline_or_resumable":bp03 in ((0,None),(1,1)),
+            "bp04_baseline_or_resumable":bp04 in ((36,36),(37,37)),
+            "bp01_not_partially_recorded":bp01 in ((0,None),(1,1)),
+            "bp03_population_preserved":population==(9000,9000),
+            "bp04_inventory":property_inventory==(115,4),
+            "owner_roles_assumable":all(role_memberships),
+            "bp04_contracts_match_expected":actual_contracts==expected_contracts,
+          }
+          for name,passed in checks.items():
+            print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+            sys.exit("Production preflight failed. No migration was started.")
+          PY
+
+      - name: Apply BP02-owned geography identity verifier
+        run: python scripts/migrate_bp02.py --apply --expected-database neondb --allow-production
+
+      - name: Apply BP03-owned person identity verifier
+        run: python scripts/migrate_bp03.py --apply --expected-database neondb --allow-production --approval-reference "$APPROVAL_REFERENCE"
+
+      - name: Apply BP04-owned property identity verifier
+        run: python scripts/migrate_bp04.py --apply --expected-database neondb --allow-production
+
+      - name: Apply BP01-owned SW-UNS contract and adapter integration
+        run: python scripts/migrate_bp01.py --apply --expected-database neondb --allow-production --approval-reference "$APPROVAL_REFERENCE"
+
+      - name: Verify all seven SW-UNS owner checks and production invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as conn:
+            with conn.transaction():
+              conn.execute("SET TRANSACTION READ ONLY")
+              target=conn.execute("""
+                SELECT current_database(),pg_database_size(current_database()),
+                       (SELECT count(*) FROM sw_core.schema_migration),
+                       (SELECT max(version) FROM sw_core.schema_migration)
+              """).fetchone()
+
+              conn.execute("SET LOCAL ROLE sw_geo_owner")
+              bp02=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_geo.bp02_schema_migration),
+                       (SELECT max(version) FROM sw_geo.bp02_schema_migration),
+                       (SELECT pg_get_userbyid(p.proowner)='sw_geo_owner' AND p.prosecdef
+                        FROM pg_proc p WHERE p.oid='sw_geo.assert_sw_uns_geography_exists(bigint)'::regprocedure),
+                       has_function_privilege('sw_names_owner','sw_geo.assert_sw_uns_geography_exists(bigint)','EXECUTE')
+              """).fetchone()
+              conn.execute("RESET ROLE")
+
+              conn.execute("SET LOCAL ROLE sw_people_owner")
+              bp03=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_people.bp03_schema_migration),
+                       (SELECT max(version) FROM sw_people.bp03_schema_migration),
+                       (SELECT count(*) FROM sw_people.person),
+                       (SELECT count(*) FROM sw_people.person_residence_current),
+                       (SELECT pg_get_userbyid(p.proowner)='sw_people_owner' AND p.prosecdef
+                        FROM pg_proc p WHERE p.oid='sw_people.assert_sw_uns_person_exists(bigint)'::regprocedure),
+                       has_function_privilege('sw_names_owner','sw_people.assert_sw_uns_person_exists(bigint)','EXECUTE')
+              """).fetchone()
+              conn.execute("RESET ROLE")
+
+              conn.execute("SET LOCAL ROLE sw_property_owner")
+              bp04=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                       (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                       (SELECT count(*) FROM information_schema.tables
+                        WHERE table_schema='sw_property' AND table_type='BASE TABLE'
+                          AND table_name<>'bp04_schema_migration'),
+                       (SELECT count(*) FROM information_schema.views WHERE table_schema='sw_property'),
+                       (SELECT pg_get_userbyid(p.proowner)='sw_property_owner' AND p.prosecdef
+                        FROM pg_proc p WHERE p.oid='sw_property.assert_sw_uns_bp04_entity_exists(text,text)'::regprocedure),
+                       has_function_privilege('sw_names_owner','sw_property.assert_sw_uns_bp04_entity_exists(text,text)','EXECUTE')
+              """).fetchone()
+              conn.execute("RESET ROLE")
+
+              conn.execute("SET LOCAL ROLE sw_names_owner")
+              bp01=conn.execute("""
+                SELECT (SELECT count(*) FROM sw_names.bp01_schema_migration),
+                       (SELECT max(version) FROM sw_names.bp01_schema_migration),
+                       (SELECT pg_get_userbyid(p.proowner)='sw_names_owner' AND p.prosecdef
+                        FROM pg_proc p WHERE p.oid='sw_names.assert_entity_exists(text,bigint,text)'::regprocedure),
+                       (SELECT count(*) FROM sw_names.entity_type_contract
+                        WHERE owner_blueprint='BP04' AND connected AND disabled_reason IS NULL
+                          AND (entity_type,owner_relation,identity_column) IN (
+                            ('BUSINESS','business','business_id'),
+                            ('PROPERTY','property_site','property_id'),
+                            ('BUILDING','building','building_id'),
+                            ('PREMISES','premises','premises_id'),
+                            ('ORGANISATION','organisation','organisation_id')
+                          ))
+              """).fetchone()
+              contracts=conn.execute("""
+                SELECT entity_type,owner_relation,connected,disabled_reason
+                FROM sw_names.entity_type_contract
+                WHERE entity_type IN ('BUSINESS','PROPERTY','BUILDING','PREMISES','ORGANISATION')
+                ORDER BY entity_type
+              """).fetchall()
+              no_direct_update=conn.execute("""
+                SELECT NOT has_table_privilege('sw_names_owner','sw_geo.entity','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_people.person','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_property.business','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_property.property_site','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_property.building','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_property.premises','UPDATE'),
+                       NOT has_table_privilege('sw_names_owner','sw_property.organisation','UPDATE')
+              """).fetchone()
+              conn.execute("RESET ROLE")
+
+          # Exercise all seven owner paths with deliberately absent IDs. The
+          # expected FK violations prove the owner verifiers ran, without
+          # changing or locking any existing game-world record.
+          probe_results=[]
+          with psycopg.connect(dsn,autocommit=True) as probe:
+            probe.execute("SET ROLE sw_names_owner")
+            for entity_type,numeric_id,text_id in (
+              ("GEOGRAPHY",9223372036854775000,None),
+              ("PERSON",9223372036854775000,None),
+              ("BUSINESS",None,"SW-UNS-PROBE-MISSING"),
+              ("PROPERTY",None,"SW-UNS-PROBE-MISSING"),
+              ("BUILDING",None,"SW-UNS-PROBE-MISSING"),
+              ("PREMISES",None,"SW-UNS-PROBE-MISSING"),
+              ("ORGANISATION",None,"SW-UNS-PROBE-MISSING"),
+            ):
+              try:
+                with probe.transaction():
+                  probe.execute(
+                    "SELECT sw_names.assert_entity_exists(%s,%s,%s)",
+                    (entity_type,numeric_id,text_id),
+                  )
+              except psycopg.errors.ForeignKeyViolation:
+                probe_results.append((entity_type,"expected_missing_entity"))
+              else:
+                raise RuntimeError(f"{entity_type} missing-entity probe did not fail closed")
+            probe.execute("RESET ROLE")
+
+          after=target[1]
+          report={
+            "database":target[0],"database_bytes_after":after,
+            "global_migrations":target[2:4],
+            "bp02_ledger_and_helper":bp02,
+            "bp03_ledger_population_and_helper":bp03,
+            "bp04_ledger_inventory_and_helper":bp04,
+            "bp01_registry_ledger_and_function":bp01,
+            "bp04_contracts":contracts,
+            "sw_names_owner_has_no_direct_update":no_direct_update,
+            "owner_path_probes":probe_results
+          }
+          print(json.dumps(report,sort_keys=True,default=str))
+          expected_contracts={
+            "BUILDING":("building",True,None),
+            "BUSINESS":("business",True,None),
+            "ORGANISATION":("organisation",True,None),
+            "PREMISES":("premises",True,None),
+            "PROPERTY":("property_site",True,None),
+          }
+          actual={name:(relation,connected,reason) for name,relation,connected,reason in contracts}
+          checks={
+            "database":target[0]=="neondb",
+            "global_ledger_unchanged":target[2:4]==(11,11),
+            "bp02_verifier":bp02==(3,3,True,True),
+            "bp03_verifier_and_population":bp03==(1,1,9000,9000,True,True),
+            "bp04_verifier_and_inventory":bp04==(37,37,115,4,True,True),
+            "bp01_registry_integration":bp01==(1,1,True,5),
+            "all_five_bp04_contracts":actual==expected_contracts,
+            "no_direct_owner_table_updates":all(no_direct_update),
+            "all_seven_owner_paths":len(probe_results)==7,
+          }
+          for name,passed in checks.items():
+            print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+            sys.exit("Production SW-UNS integration postflight failed.")
+
+          before=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          delta=after-before
+          print(json.dumps({
+            "database_bytes_before":before,
+            "database_bytes_after":after,
+            "database_growth_bytes":delta,
+            "database_growth_decimal_mb":round(delta/1000000,6),
+            "database_growth_mib":round(delta/1048576,6)
+          },sort_keys=True))
+          if delta < 0 or delta > 1048576:
+            sys.exit("Production database growth was outside the reviewed 0–1 MiB envelope.")
+          PY

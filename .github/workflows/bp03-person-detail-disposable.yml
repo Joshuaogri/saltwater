@@ -1,0 +1,116 @@
+name: BP03 person detail promotion disposable verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/domain-migrations/bp03/**"
+      - "scripts/migrate_bp03.py"
+      - "tests/database/bp03_person_detail_promotion_acceptance.sql"
+      - ".github/workflows/bp03-person-detail-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-person-detail-disposable
+  cancel-in-progress: false
+
+jobs:
+  promotion:
+    name: promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saltwater
+          POSTGRES_PASSWORD: saltwater
+          POSTGRES_DB: saltwater_bp03_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater -d saltwater_bp03_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater:saltwater@localhost:5432/saltwater_bp03_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install BP03 migration dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Prepare isolated BP03 owner boundary fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_names_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB CREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_schema_verifier NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          GRANT sw_runtime_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          GRANT sw_people_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          GRANT sw_migration_executor TO saltwater WITH INHERIT FALSE, SET TRUE;
+
+          CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+          CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
+
+          SET ROLE sw_core_owner;
+          CREATE TABLE sw_core.event_type (
+            event_type_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            event_code text NOT NULL UNIQUE,
+            description text NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
+          );
+          CREATE TABLE sw_core.simulation_event (
+            event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            event_type_id smallint NOT NULL REFERENCES sw_core.event_type(event_type_id),
+            occurred_at timestamptz NOT NULL,
+            world_tick bigint NOT NULL CHECK(world_tick>=0),
+            causation_event_id bigint REFERENCES sw_core.simulation_event(event_id),
+            correlation_id uuid,
+            idempotency_key text,
+            subject_kind text,
+            subject_id bigint,
+            source_ref text,
+            attributes jsonb NOT NULL DEFAULT '{}'::jsonb
+          );
+          CREATE UNIQUE INDEX simulation_event_idempotency_uq
+            ON sw_core.simulation_event(idempotency_key) WHERE idempotency_key IS NOT NULL;
+          RESET ROLE;
+
+          SET ROLE sw_runtime_owner;
+          CREATE TABLE sw_runtime.state (
+            singleton smallint PRIMARY KEY CHECK(singleton=1),
+            world_tick bigint NOT NULL CHECK(world_tick>=0)
+          );
+          INSERT INTO sw_runtime.state(singleton,world_tick) VALUES(1,700);
+          RESET ROLE;
+
+          SET ROLE sw_people_owner;
+          CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+          RESET ROLE;
+          SQL
+      - name: Apply BP03 owner migrations to disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp03.py --apply --expected-database saltwater_bp03_test --approval-reference github-actions:bp03-person-detail-disposable
+      - name: Verify promotion, replay, source provenance and no-downgrade controls
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp03_person_detail_promotion_acceptance.sql
+      - name: Verify BP03 migration checksums read-only
+        run: python scripts/migrate_bp03.py --expected-database saltwater_bp03_test

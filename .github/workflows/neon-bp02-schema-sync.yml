@@ -1,0 +1,15 @@
+name: DISABLED — legacy Saltwater BP02 Neon schema sync
+
+# Disabled on 2026-12-19. Saltwater permits one fresh global migration ledger,
+# not a separate BP02 ledger. This legacy workflow could write production on
+# push and expects a migration directory that is absent from main.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Disabled pending approved fresh-start database architecture."

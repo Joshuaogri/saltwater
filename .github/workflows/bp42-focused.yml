@@ -1,0 +1,379 @@
+name: BP42 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp42_game_access.py"
+      - "db/migrations/0103_bp42_npc_director_audit_principal.sql"
+      - "tests/pkg001/test_bp42_game_access_postgres.py"
+      - "runtime/bp38_record_store.py"
+      - "runtime/bp19_interviews.py"
+      - "tests/pkg001/test_bp38_record_store.py"
+      - "tests/pkg001/test_bp19_interviews.py"
+      - "tests/pkg001/test_player_application.py"
+      - "runtime/bp41_notifications_reporting.py"
+      - "runtime/redaction.py"
+      - "runtime/security.py"
+      - "runtime/postgres_security.py"
+      - "runtime/postgres_sessions.py"
+      - "runtime/player_host_adapter.py"
+      - "runtime/bp23_evidence_management.py"
+      - "runtime/bp21_intelligence.py"
+      - "runtime/bp22_crime_scenes.py"
+      - "runtime/bp15_case_management.py"
+      - "runtime/bp17_victims_witnesses.py"
+      - "runtime/bp18_suspects_offenders.py"
+      - "runtime/bp16_access.py"
+      - "runtime/bp16_player_service.py"
+      - "runtime/bp16_player_service.py"
+      - "runtime/bp34_finance.py"
+      - "runtime/bp33_human_resources.py"
+      - "runtime/bp31_professional_standards.py"
+      - "runtime/bp36_postgres_authorization.py"
+      - "runtime/bp36_postgres.py"
+      - "runtime/bp36_social_context.py"
+      - "runtime/bp14_occurrence_expansion.py"
+      - "runtime/crime_occurrence.py"
+      - "runtime/bp14_crime_generation.py"
+      - "runtime/bp32_training.py"
+      - "tests/pkg001/test_bp32_player_interface.py"
+      - "runtime/bp19_interviews.py"
+      - "runtime/bp20_surveillance.py"
+      - "runtime/bp24_forensic_examination.py"
+      - "runtime/bp25_arrests_warrants.py"
+      - "runtime/bp26_custody_detention.py"
+      - "runtime/bp27_legal_processes.py"
+      - "runtime/bp28_courts_outcomes.py"
+      - "runtime/bp29_corrections.py"
+      - "runtime/bp04_police_access.py"
+      - "runtime/bp11_dispatch_board.py"
+      - "runtime/bp11_operator_console.py"
+      - "runtime/bp11_text_records.py"
+      - "runtime/bp11_emergency_override.py"
+      - "runtime/security_incidents.py"
+      - "tests/pkg001/test_security_incidents.py"
+      - "runtime/bp09_resource_service.py"
+      - "runtime/bp10_field_activity_read.py"
+      - "runtime/bp10_field_activity_operations_read.py"
+      - "runtime/bp12_incident_service.py"
+      - "runtime/bp12_incident_location_history.py"
+      - "runtime/bp12_incident_operational_events.py"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/bp12_incident_operational_events.py"
+      - "runtime/bp12_incident_location_history.py"
+      - "runtime/bp12_incident_service.py"
+      - "runtime/bp10_field_activity_read.py"
+      - "runtime/bp09_resource_service.py"
+      - "runtime/bp11_emergency_override.py"
+      - "runtime/bp11_text_records.py"
+      - "runtime/bp11_operator_console.py"
+      - "runtime/bp11_dispatch_board.py"
+      - "runtime/application.py"
+      - "runtime/bp08_roster_scheduler.py"
+      - "runtime/simulation_director.py"
+      - "runtime/bp10_npc_patrol_postgres.py"
+      - "tests/pkg001/test_bp10_npc_patrol_postgres.py"
+      - "tests/pkg001/test_simulation_director.py"
+      - "runtime/player_command_runtime.py"
+      - "requirements.txt"
+      - "api/player/bootstrap.py"
+      - "api/player/command.py"
+      - "api/server.py"
+      - ".github/workflows/bp42-focused.yml"
+      - ".github/workflows/bp42-disposable-postgres.yml"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp42_game_access.py"
+      - "tests/pkg001/test_bp42_game_access_postgres.py"
+      - "tests/pkg001/test_bp41_notifications_reporting.py"
+      - "tests/pkg001/test_redaction.py"
+      - "tests/pkg001/test_postgres_security_review.py"
+      - "tests/pkg001/test_authorization.py"
+      - "tests/pkg001/test_player_host_adapter.py"
+      - "tests/pkg001/test_retired_player_serverless_routes.py"
+      - "tests/pkg001/test_player_api_bootstrap.py"
+      - "tests/pkg001/test_player_api_logout.py"
+      - "tests/pkg001/test_postgres_session_lifecycle.py"
+      - "tests/pkg001/test_player_application.py"
+      - "tests/pkg001/test_bp08_roster_scheduler.py"
+      - "tests/pkg001/test_player_interface.py"
+      - "tests/pkg001/test_player_command_runtime.py"
+      - "tests/pkg001/test_bp42_workflow_safety.py"
+      - "tests/pkg001/test_bp23_evidence_management.py"
+      - "tests/pkg001/test_bp23_player_interface.py"
+      - "tests/pkg001/test_bp21_intelligence.py"
+      - "tests/pkg001/test_bp22_crime_scenes.py"
+      - "tests/pkg001/test_bp22_player_interface.py"
+      - "tests/pkg001/test_bp15_case_management.py"
+      - "tests/pkg001/test_bp15_player_case_commands.py"
+      - "tests/pkg001/test_bp17_victims_witnesses.py"
+      - "tests/pkg001/test_bp18_suspects_offenders.py"
+      - "tests/pkg001/test_bp16_access.py"
+      - "tests/pkg001/test_bp16_player_commands.py"
+      - "tests/pkg001/test_bp34_finance.py"
+      - "tests/pkg001/test_bp34_player_interface.py"
+      - "tests/pkg001/test_bp33_human_resources.py"
+      - "tests/pkg001/test_bp33_player_interface.py"
+      - "tests/pkg001/test_bp31_professional_standards.py"
+      - "tests/pkg001/test_bp31_player_interface.py"
+      - "tests/pkg001/test_bp36_postgres_authorization.py"
+      - "tests/pkg001/test_bp36_postgres.py"
+      - "tests/pkg001/test_bp36_social_context_access.py"
+      - "tests/pkg001/test_bp36_social_context.py"
+      - "tests/pkg001/test_bp14_occurrence_expansion.py"
+      - "tests/pkg001/test_crime_occurrence.py"
+      - "tests/pkg001/test_bp32_training.py"
+      - "tests/pkg001/test_bp19_interviews.py"
+      - "tests/pkg001/test_bp20_surveillance.py"
+      - "tests/pkg001/test_bp24_forensic_examination.py"
+      - "tests/pkg001/test_bp24_player_interface.py"
+      - "tests/pkg001/test_bp25_arrests_warrants.py"
+      - "tests/pkg001/test_bp25_player_interface.py"
+      - "tests/pkg001/test_bp26_custody_detention.py"
+      - "tests/pkg001/test_bp26_player_interface.py"
+      - "tests/pkg001/test_bp27_legal_processes.py"
+      - "tests/pkg001/test_bp27_player_interface.py"
+      - "tests/pkg001/test_bp28_courts_outcomes.py"
+      - "tests/pkg001/test_bp28_player_interface.py"
+      - "tests/pkg001/test_bp29_corrections.py"
+      - "tests/pkg001/test_bp29_player_interface.py"
+      - "tests/pkg001/test_bp04_police_access.py"
+      - "tests/pkg001/test_bp30_governance.py"
+      - "tests/pkg001/test_bp30_player_interface.py"
+      - "tests/pkg001/test_bp30_authority_gate.py"
+      - "tests/pkg001/test_bp12_authorised_operational_timeline.py"
+      - "tests/pkg001/test_bp11_emergency_override.py"
+      - "tests/pkg001/test_bp11_text_records.py"
+      - "tests/pkg001/test_bp11_operator_console.py"
+      - "tests/pkg001/test_bp11_dispatch_board.py"
+      - "tests/pkg001/test_bp12_authorised_location_history.py"
+      - "tests/pkg001/test_bp12_authorised_command_handover.py"
+      - "tests/pkg001/test_bp10_field_activity_read.py"
+      - "tests/pkg001/test_bp10_field_activity_operations_read.py"
+      - "tests/pkg001/test_bp09_resource_service.py"
+      - "tests/pkg001/test_bp41_mailbox.py"
+      - "website/api/search.js"
+      - "website/api/bp04-search.js"
+      - "website/tests/bp42-output-routes.test.js"
+      - "website/tests/bp42-browser-output.test.js"
+      - "website/app.js"
+      - "docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md"
+      - ".github/workflows/bp42-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp42-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp42-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install focused API/runtime dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile BP42 game access boundary
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp08_roster_scheduler.py runtime/simulation_director.py runtime/bp10_npc_patrol_postgres.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp16_player_service.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
+      - name: Run BP42 game actor and permission tests
+        run: python -m unittest tests.pkg001.test_bp42_game_access -v
+      - name: Run BP42 durable NPC Director audit sink regression
+        run: python -m unittest tests.pkg001.test_bp42_game_access_postgres -v
+      - name: Run BP38 durable record authorization and BP19 consumer tests
+        run: python -m unittest tests.pkg001.test_bp38_record_store tests.pkg001.test_bp19_interviews -v
+      - name: Run BP32 player Academy action and learner-scope authorization tests
+        run: python -m unittest tests.pkg001.test_bp32_player_interface -v
+      - name: Run BP41 notification and report authorization tests
+        run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
+      - name: Run authenticated session authorization tests
+        run: python -m unittest tests.pkg001.test_authorization -v
+      - name: Run authenticated player command runtime and secret-safe logging tests
+        run: python -m unittest tests.pkg001.test_player_command_runtime -v
+      - name: Verify BP42 CI database isolation
+        run: python -m unittest tests.pkg001.test_bp42_workflow_safety -v
+      - name: Run trusted player host-boundary tests
+        run: python -m unittest tests.pkg001.test_player_host_adapter -v
+      - name: Run retired legacy player serverless route tests
+        run: python -m unittest tests.pkg001.test_retired_player_serverless_routes -v
+      - name: Install FastAPI API-host dependency for bootstrap tests
+        run: python -m pip install "fastapi>=0.115,<1" "psycopg[binary]>=3.2,<4"
+      - name: Run Render player API bootstrap authentication tests
+        run: python -m unittest tests.pkg001.test_player_api_bootstrap -v
+      - name: Run authenticated player logout and revocation tests
+        run: python -m unittest tests.pkg001.test_player_api_logout -v
+      - name: Run PostgreSQL session lifecycle transaction tests
+        run: python -m unittest tests.pkg001.test_postgres_session_lifecycle -v
+      - name: Run player command gateway and BP04 scoped authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_authorizes_and_audits_before_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_authorizes_property_lookup_before_player_interface_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_entity_scoped_bp04_inspection_permission \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp04_lookup_without_scoped_permission_before_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_case_scoped_permission_for_show_and_assign \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_case_read_before_case_port_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_requires_separate_bp05_permissions_for_renewal_and_succession \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp05_chief_succession_before_dispatch \
+            tests.pkg001.test_player_application.PostgresPlayerApplicationTests.test_gateway_denies_bp05_candidate_without_candidate_read_permission -v
+      - name: Run BP04 player output redaction tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_inspect_property_address_business_and_building \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_find_address_and_business_are_connected_to_lookup -v
+      - name: Run BP19/BP20 persisted output authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_interview_list_hides_case_when_case_source_read_is_denied \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_interview_create_requires_case_and_participant_source_reads \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_persisted_interview_read_requires_bp42_and_filters_dialogue_fields \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_list_hides_operation_when_linked_case_is_inaccessible \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_create_requires_case_investigation_and_authority_reads \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_show_requires_source_owner_person_read \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_observation_requires_source_read \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_summary_requires_source_read \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_persisted_surveillance_read_requires_bp42_sources_and_fields \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_interview_commands_restore_from_bp38_store_in_a_new_interface \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_surveillance_commands_restore_from_bp38_store \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_persisted_interview_mutations_require_action_scoped_bp42_grants \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp20_persisted_surveillance_mutations_require_action_scoped_bp42_grants -v
+      - name: Run BP19 NPC interview knowledge and input minimisation tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_uses_director_response_and_known_source_check \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_requires_independent_npc_source_authorizer \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_rejects_hidden_truth_even_if_listed_as_known \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp19_npc_turn_rejects_central_hidden_truth_namespace_even_if_listed_as_known -v
+      - name: Run BP05 Chief shortlist and request-context authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_chief_shortlist_requires_candidate_read_for_every_disclosed_personnel_record \
+            tests.pkg001.test_player_interface.PlayerCommandInterfaceTests.test_bp42_authorizer_binding_restores_nested_request_context -v
+      - name: Run shared BP42 field-redaction tests
+        run: python -m unittest tests.pkg001.test_redaction -v
+      - name: Run BP42 audit review and health-threshold policy tests
+        run: python -m unittest tests.pkg001.test_postgres_security_review -v
+      - name: Run BP11 dispatch-board authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_dispatch_board -v
+      - name: Run BP11 operator-console authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_operator_console -v
+      - name: Run BP11 text-record redaction tests
+        run: python -m unittest tests.pkg001.test_bp11_text_records -v
+      - name: Run BP11 emergency-override authorization tests
+        run: python -m unittest tests.pkg001.test_bp11_emergency_override -v
+      - name: Run BP42 security incident lifecycle tests
+        run: python -m unittest tests.pkg001.test_security_incidents -v
+      - name: Run BP09 resource redaction integration tests
+        run: python -m unittest tests.pkg001.test_bp09_resource_service -v
+      - name: Run BP10 field activity redaction integration tests
+        run: python -m unittest tests.pkg001.test_bp10_field_activity_read -v
+      - name: Run BP10 field-activity operations linked-record authorization tests
+        run: python -m unittest tests.pkg001.test_bp10_field_activity_operations_read -v
+      - name: Run BP10 NPC patrol Simulation Director authorization tests
+        run: python -m unittest tests.pkg001.test_bp10_npc_patrol_postgres -v
+      - name: Run shared Simulation Director BP42 policy tests
+        run: python -m unittest tests.pkg001.test_simulation_director -v
+      - name: Run BP08 NPC roster BP42 authorization tests
+        run: python -m unittest tests.pkg001.test_bp08_roster_scheduler -v
+      - name: Run BP12 authorised command handover tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_command_handover -v
+      - name: Run BP12 authorised location history tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_location_history -v
+      - name: Run BP12 authorised operational timeline tests
+        run: python -m unittest tests.pkg001.test_bp12_authorised_operational_timeline -v
+      - name: Run BP04 officer-authorised property lookup tests
+        run: python -m unittest tests.pkg001.test_bp04_police_access -v
+      - name: Run BP30 delegated-authority and separation-of-duties tests
+        run: python -m unittest tests.pkg001.test_bp30_authority_gate tests.pkg001.test_bp30_governance -v
+      - name: Run BP30 player governance authorization tests
+        run: python -m unittest tests.pkg001.test_bp30_player_interface -v
+      - name: Run BP29 corrections disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp29_corrections -v
+      - name: Run BP29 corrections player authorization tests
+        run: python -m unittest tests.pkg001.test_bp29_player_interface -v
+      - name: Run BP28 court proceeding disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp28_courts_outcomes -v
+      - name: Run BP28 court player authorization tests
+        run: python -m unittest tests.pkg001.test_bp28_player_interface -v
+      - name: Run BP27 legal-process disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp27_legal_processes -v
+      - name: Run BP27 legal player authorization tests
+        run: python -m unittest tests.pkg001.test_bp27_player_interface -v
+      - name: Run BP26 custody disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp26_custody_detention -v
+      - name: Run BP26 custody player authorization tests
+        run: python -m unittest tests.pkg001.test_bp26_player_interface -v
+      - name: Run BP25 arrest/warrant/search disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp25_arrests_warrants -v
+      - name: Run BP25 arrest/warrant/search player authorization tests
+        run: python -m unittest tests.pkg001.test_bp25_player_interface -v
+      - name: Run BP24 forensic disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp24_forensic_examination -v
+      - name: Run BP24 forensic player authorization tests
+        run: python -m unittest tests.pkg001.test_bp24_player_interface -v
+      - name: Run BP20 surveillance disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp20_surveillance -v
+      - name: Run BP19 interview disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp19_interviews -v
+      - name: Run BP32 academy learner disclosure tests
+        run: python -m unittest tests.pkg001.test_bp32_training -v
+      - name: Run BP36 durable authorization adapter tests
+        run: python -m unittest tests.pkg001.test_bp36_postgres_authorization -v
+      - name: Run BP36 durable social-context reader and writer tests
+        run: python -m unittest tests.pkg001.test_bp36_postgres -v
+      - name: Run BP36 NPC knowledge source and hidden-truth tests
+        run: python -m unittest tests.pkg001.test_bp36_social_context_access -v
+      - name: Run BP36 relationship, household and knowledge access tests
+        run: python -m unittest tests.pkg001.test_bp36_social_context -v
+      - name: Run BP14 hidden-truth reveal authorization tests
+        run: python -m unittest tests.pkg001.test_bp14_occurrence_expansion -v
+      - name: Run canonical crime-occurrence hidden-truth authorization tests
+        run: python -m unittest tests.pkg001.test_crime_occurrence -v
+      - name: Run BP31 professional-standards disclosure tests
+        run: python -m unittest tests.pkg001.test_bp31_professional_standards -v
+      - name: Run BP31 player matter authorization tests
+        run: python -m unittest tests.pkg001.test_bp31_player_interface -v
+      - name: Run BP33 HR disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp33_human_resources -v
+      - name: Run BP33 HR player authorization tests
+        run: python -m unittest tests.pkg001.test_bp33_player_interface -v
+      - name: Run BP34 finance disclosure authorization tests
+        run: python -m unittest tests.pkg001.test_bp34_finance -v
+      - name: Run BP34 finance player authorization tests
+        run: python -m unittest tests.pkg001.test_bp34_player_interface -v
+      - name: Run BP16 investigative output and hidden-truth tests
+        run: python -m unittest tests.pkg001.test_bp16_access -v
+      - name: Run BP16 interview dialogue source authorization tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_displays_bp19_owned_turns_without_copying_them_into_bp16 \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_composes_bp42_owner_read_with_player_facing_bp19_output \
+            tests.pkg001.test_bp16_player_commands.BP16PlayerCommandTests.test_show_interview_denies_turn_when_source_read_is_missing -v
+      - name: Run BP18 suspect/offender authorization tests
+        run: python -m unittest tests.pkg001.test_bp18_suspects_offenders -v
+      - name: Run BP17 participant output authorization tests
+        run: python -m unittest tests.pkg001.test_bp17_victims_witnesses -v
+      - name: Run BP15 case output authorization tests
+        run: python -m unittest tests.pkg001.test_bp15_case_management -v
+      - name: Run BP15 player case field-level output tests
+        run: python -m unittest tests.pkg001.test_bp15_player_case_commands -v
+      - name: Run BP22 crime-scene output authorization tests
+        run: python -m unittest tests.pkg001.test_bp22_crime_scenes -v
+      - name: Run BP22 crime-scene player authorization tests
+        run: python -m unittest tests.pkg001.test_bp22_player_interface -v
+      - name: Run BP21 intelligence dissemination authorization tests
+        run: python -m unittest tests.pkg001.test_bp21_intelligence -v
+      - name: Run BP23 evidence output authorization tests
+        run: python -m unittest tests.pkg001.test_bp23_evidence_management -v
+      - name: Run BP23 player evidence authorization tests
+        run: python -m unittest tests.pkg001.test_bp23_player_interface -v
+      - name: Run BP41 mailbox authorization tests
+        run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+      - name: Run BP42 browser output and storage surface tests
+        run: node --test website/tests/bp42-browser-output.test.js website/tests/bp42-output-routes.test.js

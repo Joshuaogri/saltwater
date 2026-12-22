@@ -1,0 +1,168 @@
+{
+  "manifest_version": 1,
+  "migration_version": 10,
+  "purpose": "BP03 append-only residence history with exact BP04 dwelling references and BP02 address crosswalk",
+  "schemas": [
+    "public",
+    "sw_core",
+    "sw_geo",
+    "sw_names",
+    "sw_people",
+    "sw_runtime"
+  ],
+  "roles": {
+    "sw_core_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_game_command": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_game_readonly": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_migration_executor": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": true,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_names_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_schema_verifier": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_geo_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_runtime_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    },
+    "sw_people_owner": {
+      "login": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "inherit": false,
+      "replication": false,
+      "bypassrls": false
+    }
+  },
+  "role_memberships": [
+    {
+      "granted_role": "sw_core_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_geo_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_geo_owner",
+      "member": "sw_migration_executor",
+      "admin_option": true,
+      "inherit_option": false,
+      "set_option": false
+    },
+    {
+      "granted_role": "sw_names_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_names_owner",
+      "member": "sw_migration_executor",
+      "admin_option": true,
+      "inherit_option": false,
+      "set_option": false
+    },
+    {
+      "granted_role": "sw_runtime_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_runtime_owner",
+      "member": "sw_migration_executor",
+      "admin_option": true,
+      "inherit_option": false,
+      "set_option": false
+    },
+    {
+      "granted_role": "sw_people_owner",
+      "member": "sw_migration_executor",
+      "admin_option": false,
+      "inherit_option": false,
+      "set_option": true
+    },
+    {
+      "granted_role": "sw_people_owner",
+      "member": "sw_migration_executor",
+      "admin_option": true,
+      "inherit_option": false,
+      "set_option": false
+    }
+  ],
+  "extensions": [
+    "pg_trgm",
+    "plpgsql"
+  ],
+  "pg_catalog_collations": [
+    "und-x-icu"
+  ]
+}

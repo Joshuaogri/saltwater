@@ -1,0 +1,43 @@
+name: BP38 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/bp38_record_store.py"
+      - "runtime/postgres_academy_recruitment.py"
+      - "runtime/academy_recruitment.py"
+      - "tests/test_postgres_academy_recruitment.py"
+      - "tests/test_academy_recruitment.py"
+      - "runtime/bp19_interviews.py"
+      - "tests/pkg001/test_bp38_record_store.py"
+      - "tests/pkg001/test_bp19_interviews.py"
+      - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
+      - ".github/workflows/bp38-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp38-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp38-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP38 canonical record and Academy workflow contracts
+        run: python -m compileall -q runtime/bp38_record_store.py runtime/academy_recruitment.py runtime/postgres_academy_recruitment.py
+      - name: Run BP38 canonical record contract tests
+        run: python -m unittest tests.pkg001.test_bp38_record_store -v
+      - name: Run BP19 interview persistence adapter tests
+        run: python -m unittest tests.pkg001.test_bp19_interviews -v
+      - name: Run Academy Personnel File repository tests
+        run: python -m unittest tests.test_academy_recruitment tests.test_postgres_academy_recruitment -v

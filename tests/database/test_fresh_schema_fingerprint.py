@@ -1,0 +1,192 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.fresh_schema_fingerprint import (
+    FingerprintError, canonical_json, load_manifest, sha256_json,
+    _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
+    _exclude_bp01_bp03_owner_ledgers,
+)
+
+
+class FreshSchemaFingerprintTests(unittest.TestCase):
+    def test_canonical_json_is_independent_of_mapping_insertion_order(self):
+        left = {"b": 2, "a": {"y": 1, "x": 0}}
+        right = {"a": {"x": 0, "y": 1}, "b": 2}
+        self.assertEqual(canonical_json(left), canonical_json(right))
+        self.assertEqual(sha256_json(left), sha256_json(right))
+
+    def test_loads_versioned_bootstrap_manifest(self):
+        manifest = load_manifest()
+        self.assertEqual(manifest["migration_version"], 1)
+        self.assertEqual(manifest["schemas"], ["public", "sw_core"])
+        self.assertEqual(
+            sorted(manifest["roles"]),
+            ["sw_core_owner", "sw_game_command", "sw_game_readonly",
+             "sw_migration_executor", "sw_schema_verifier"],
+        )
+        self.assertEqual(manifest["extensions"], ["plpgsql"])
+        self.assertEqual(manifest["pg_catalog_collations"], ["und-x-icu"])
+        self.assertTrue(all(
+            role["replication"] is False and role["bypassrls"] is False
+            for role in manifest["roles"].values()
+        ))
+
+    def test_manifest_preserves_multiple_grants_for_one_role_pair(self):
+        value = {
+            "manifest_version": 1,
+            "migration_version": 1,
+            "schemas": ["public", "sw_core"],
+            "roles": {"sw_core_owner": {}, "sw_migration_executor": {}},
+            "role_memberships": [
+                {"granted_role": "sw_core_owner", "member": "sw_migration_executor",
+                 "admin_option": False, "inherit_option": False, "set_option": True},
+                {"granted_role": "sw_core_owner", "member": "sw_migration_executor",
+                 "admin_option": True, "inherit_option": False, "set_option": False},
+            ],
+            "extensions": ["plpgsql"],
+            "pg_catalog_collations": ["und-x-icu"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            self.assertEqual(len(load_manifest(path)["role_memberships"]), 2)
+
+    def test_committed_manifests_preserve_expected_role_membership_grants(self):
+        root = Path(__file__).resolve().parents[2]
+        for version, expected_count in ((2, 3), (3, 3), (4, 5)):
+            manifest_path = root / "db/schema-manifests" / f"{version:04d}.json"
+            with self.subTest(manifest=manifest_path.name):
+                manifest = load_manifest(manifest_path)
+                self.assertEqual(len(manifest["role_memberships"]), expected_count)
+
+    def test_rejects_unsorted_or_duplicate_schema_allowlist(self):
+        value = {
+            "manifest_version": 1,
+            "migration_version": 1,
+            "schemas": ["sw_core", "public"],
+            "roles": {},
+            "role_memberships": [],
+            "extensions": ["plpgsql"],
+            "pg_catalog_collations": ["und-x-icu"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            with self.assertRaisesRegex(FingerprintError, "unique and sorted"):
+                load_manifest(path)
+
+
+    def test_pre_0012_overlay_removes_only_exact_reviewed_acl_entries(self):
+        original = "{owner=UC/owner,sw_police_owner=U/sw_runtime_owner,reader=U/owner}"
+        self.assertEqual(
+            _strip_acl_entries(original, {"sw_police_owner=U/sw_runtime_owner"}, "schema sw_runtime"),
+            "{owner=UC/owner,reader=U/owner}",
+        )
+        with self.assertRaisesRegex(FingerprintError, "Expected exactly one reviewed ACL entry"):
+            _strip_acl_entries(original, {"sw_auth_owner=U/sw_people_owner"}, "schema sw_people")
+
+
+    def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
+        catalogue = {
+            "schemas": [
+                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner}"],
+                ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner}"],
+            ],
+            "relations": [
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner}"],
+                ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
+                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner}"],
+            ],
+            "columns": [
+                ["sw_core", "simulation_event", 1, "event_id", "bigint", True, "", "", "", "", "", "{sw_police_owner=rx/sw_core_owner,sw_runtime_owner=r/sw_core_owner,sw_police_personnel_owner=rx/sw_core_owner}", ""],
+                ["sw_runtime", "state", 1, "singleton", "smallint", True, "", "", "", "", "", "{sw_police_owner=w/sw_runtime_owner,sw_police_personnel_owner=w/sw_runtime_owner}", ""],
+            ],
+            "database": [["neondb", "neondb_owner", 0, "", "", "", "", "{sw_property_owner=C/neondb_owner,saltwater_website_reader=c/neondb_owner}"]],
+            "types": [], "routines": [], "default_privileges": [], "languages": [],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
+        self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][1][5], "")
+        self.assertEqual(catalogue["relations"][2][5], "")
+        self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
+        self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner}")
+        self.assertEqual(catalogue["schemas"][1][2], "")
+        self.assertEqual(catalogue["columns"][1][11], "")
+
+
+    def test_bp37_removes_only_its_added_core_event_insert_privilege(self):
+        original = "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"
+        self.assertEqual(
+            _strip_acl_privilege(original, "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event"),
+            "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}",
+        )
+        with self.assertRaisesRegex(FingerprintError, "Expected exactly one a privilege"):
+            _strip_acl_privilege("{sw_runtime_owner=x/sw_core_owner}", "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+
+
+    def test_bp01_and_bp03_owner_ledger_tables_are_outside_global_projection(self):
+        catalogue = {
+            "relations": [
+                ["sw_names", "bp01_schema_migration", "r", "p", "sw_names_owner", "{}"],
+                ["sw_names", "bp01_schema_migration_pkey", "i", "p", "sw_names_owner", "{}"],
+                ["sw_names", "entity_type_contract", "r", "p", "sw_names_owner", "{}"],
+                ["sw_people", "bp03_schema_migration", "r", "p", "sw_people_owner", "{}"],
+                ["sw_people", "bp03_schema_migration_pkey", "i", "p", "sw_people_owner", "{}"],
+            ],
+            "columns": [
+                ["sw_names", "bp01_schema_migration", 1, "version"],
+                ["sw_names", "entity_type_contract", 1, "entity_type"],
+                ["sw_people", "bp03_schema_migration", 1, "version"],
+            ],
+            "constraints": [["sw_names", "bp01_schema_migration", "bp01_pk"], ["sw_people", "bp03_schema_migration", "bp03_pk"]],
+            "indexes": [["sw_names", "bp01_schema_migration", "bp01_schema_migration_pkey"], ["sw_people", "bp03_schema_migration", "bp03_schema_migration_pkey"]],
+            "triggers": [], "policies": [], "rules": [], "partitioned_tables": [],
+            "sequences": [], "types": [["sw_names", "bp01_schema_migration"], ["sw_people", "bp03_schema_migration"]],
+            "enum_labels": [], "partitions": [], "publication_tables": [],
+        }
+        _exclude_bp01_bp03_owner_ledgers(catalogue)
+        self.assertEqual([(r[0], r[1]) for r in catalogue["relations"]], [("sw_names", "entity_type_contract")])
+        self.assertEqual([(r[0], r[1]) for r in catalogue["columns"]], [("sw_names", "entity_type_contract")])
+        self.assertEqual(catalogue["constraints"], [])
+        self.assertEqual(catalogue["indexes"], [])
+        self.assertEqual(catalogue["types"], [])
+
+    def test_v12_manifest_declares_exact_production_owner_catalogue(self):
+        root = Path(__file__).resolve().parents[2]
+        manifest = load_manifest(root / "db/schema-manifests/0012.json")
+        self.assertEqual(manifest["migration_version"], 12)
+        self.assertEqual(
+            manifest["schemas"],
+            ["public", "sw_core", "sw_geo", "sw_names", "sw_people", "sw_runtime"],
+        )
+        self.assertEqual(
+            sorted(manifest["roles"]),
+            ["sw_core_owner", "sw_game_command", "sw_game_readonly", "sw_geo_owner",
+             "sw_migration_executor", "sw_names_owner", "sw_people_owner",
+             "sw_police_owner", "sw_runtime_owner", "sw_schema_verifier"],
+        )
+        self.assertEqual(manifest["extensions"], ["pg_trgm", "plpgsql"])
+        self.assertEqual(len(manifest["role_memberships"]), 9)
+
+    def test_rejects_unknown_manifest_version(self):
+        value = {
+            "manifest_version": 2,
+            "migration_version": 1,
+            "schemas": ["public", "sw_core"],
+            "roles": {},
+            "role_memberships": [],
+            "extensions": ["plpgsql"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            with self.assertRaisesRegex(FingerprintError, "Unsupported"):
+                load_manifest(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
