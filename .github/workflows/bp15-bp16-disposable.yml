@@ -56,7 +56,7 @@ jobs:
           CREATE ROLE sw_police_investigation_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-          GRANT sw_police_owner,sw_police_investigation_owner TO saltwater;
+          GRANT sw_police_owner,sw_police_investigation_owner,sw_game_command,sw_game_readonly TO saltwater;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
           GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
           SQL
