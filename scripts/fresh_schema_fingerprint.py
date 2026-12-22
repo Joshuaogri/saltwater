@@ -178,9 +178,9 @@ def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
     columns = [row for row in catalogue["columns"] if tuple(row[:2]) == table]
     expected_columns = [
         (1, "version", "integer", True, "", "", "", ""),
-        (2, "migration_name", "text", True, "default", "", "", ""),
-        (3, "checksum_sha256", "character(64)", True, "default", "", "", ""),
-        (4, "applied_at", "timestamp with time zone", True, "", "", "", ""),
+        (2, "migration_name", "text", True, "", "", "", ""),
+        (3, "checksum_sha256", "character(64)", True, "", "", "", ""),
+        (4, "applied_at", "timestamp with time zone", True, "transaction_timestamp()", "", "", ""),
     ]
     actual_columns = [
         (row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[11])
