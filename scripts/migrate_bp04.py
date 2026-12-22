@@ -254,8 +254,10 @@ def main() -> int:
             raise RuntimeError(f"Connected database is {actual_database!r}, expected {args.expected_database!r}")
         if args.allow_production and actual_database != "neondb":
             raise RuntimeError("--allow-production is valid only for the production database neondb")
-        if actual_database == "neondb" and not args.allow_production:
-            raise RuntimeError("Production BP04 migration is blocked; pass --allow-production only after explicit approval")
+        if args.allow_production and not args.apply:
+            raise RuntimeError("--allow-production is valid only with --apply")
+        if actual_database == "neondb" and args.apply and not args.allow_production:
+            raise RuntimeError("Production BP04 apply requires --allow-production after explicit approval")
         if args.apply:
             ensure_property_owner(conn, actual_database)
             apply(conn, migrations, args.through_version)
