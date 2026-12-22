@@ -260,6 +260,16 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertTrue(correction_attributes["prior_decisions_unchanged"])
         self.assertEqual(correction_attributes["old_source_version"], "v1")
         self.assertEqual(correction_attributes["new_source_version"], "v2")
+        supersession_event = next(
+            event for event in restored.events
+            if event.event_id == "INV-BP16-CORRECTION:SUPERSESSION"
+        )
+        self.assertEqual(supersession_event.actor_ref, "player")
+        self.assertEqual(supersession_event.tick, 82004)
+        self.assertEqual(supersession_event.reason, "BP23 issued a corrected report")
+        self.assertEqual(supersession_event.source_refs, (
+            "BP23:REPORT:ORIGINAL", "BP23:REPORT:REVISED"
+        ))
 
         replay = port.save(
             investigation,
