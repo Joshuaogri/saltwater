@@ -161,6 +161,203 @@ def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any
     return catalogue
 
 
+def _exclude_bp03_person_detail_overlay(catalogue: dict[str, Any]) -> dict[str, Any]:
+    """Exclude the checksum-verified BP03 person-detail promotion objects added after global v12."""
+    relation_names = {
+        "person_detail_promotion",
+        "person_detail_status",
+        "person_detail_promotion_promotion_id_seq",
+    }
+    relations = [row for row in catalogue["relations"]
+                 if row[0] == "sw_people" and row[1] in relation_names]
+    expected_relations = {
+        "person_detail_promotion": ("r", "p", "sw_people_owner", "{sw_people_owner=arwdDxtm/sw_people_owner}", "d"),
+        "person_detail_status": ("v", "p", "sw_people_owner", "{sw_people_owner=arwdDxtm/sw_people_owner,sw_game_command=r/sw_people_owner,sw_game_readonly=r/sw_people_owner}", "n"),
+        "person_detail_promotion_promotion_id_seq": ("S", "p", "sw_people_owner", "", "n"),
+    }
+    actual_relations = {
+        row[1]: (row[2], row[3], row[4], row[5], row[11])
+        for row in relations
+    }
+    if actual_relations != expected_relations:
+        raise FingerprintError(f"BP03 person-detail relation owner/ACL contract mismatch: {actual_relations!r}")
+    for row in relations:
+        if (row[6], row[7], row[8], row[9], row[10], row[12], row[13], row[14]) != (
+            "", False, False, False, True, "", "", ""
+        ):
+            raise FingerprintError(f"BP03 person-detail relation storage contract mismatch: {row[1]}")
+
+    columns = [row for row in catalogue["columns"]
+               if row[0] == "sw_people" and row[1] in relation_names]
+    expected_table_columns = [
+        (1, "promotion_id", "bigint", True, "a"),
+        (2, "person_id", "integer", True, ""),
+        (3, "source_ref", "text", True, ""),
+        (4, "source_version", "text", True, ""),
+        (5, "actor_ref", "text", True, ""),
+        (6, "authority_ref", "text", True, ""),
+        (7, "reason", "text", True, ""),
+        (8, "effective_tick", "bigint", True, ""),
+        (9, "last_event_id", "bigint", True, ""),
+        (10, "recorded_at", "timestamp with time zone", True, ""),
+    ]
+    actual_table_columns = [
+        (row[2], row[3], row[4], row[5], row[7])
+        for row in columns if row[1] == "person_detail_promotion"
+    ]
+    expected_view_columns = [
+        (1, "person_id", "integer", False),
+        (2, "detail_level", "text", False),
+        (3, "first_promoted_tick", "bigint", False),
+        (4, "promotion_evidence_count", "bigint", False),
+        (5, "last_event_id", "bigint", False),
+    ]
+    actual_view_columns = [
+        (row[2], row[3], row[4], row[5])
+        for row in columns if row[1] == "person_detail_status"
+    ]
+    expected_sequence_columns = [
+        (1, "last_value", "bigint", True),
+        (2, "log_cnt", "bigint", True),
+        (3, "is_called", "boolean", True),
+    ]
+    actual_sequence_columns = [
+        (row[2], row[3], row[4], row[5])
+        for row in columns if row[1] == "person_detail_promotion_promotion_id_seq"
+    ]
+    if (actual_table_columns != expected_table_columns
+        or actual_view_columns != expected_view_columns
+        or actual_sequence_columns != expected_sequence_columns):
+        raise FingerprintError("BP03 person-detail column contract mismatch")
+
+    constraints = [row for row in catalogue["constraints"]
+                   if row[0] == "sw_people" and row[1] == "person_detail_promotion"]
+    expected_constraints = {
+        ("person_detail_promotion_actor_ref_check", "c"),
+        ("person_detail_promotion_actor_ref_not_null", "n"),
+        ("person_detail_promotion_authority_ref_check", "c"),
+        ("person_detail_promotion_authority_ref_not_null", "n"),
+        ("person_detail_promotion_effective_tick_check", "c"),
+        ("person_detail_promotion_effective_tick_not_null", "n"),
+        ("person_detail_promotion_last_event_id_fkey", "f"),
+        ("person_detail_promotion_last_event_id_key", "u"),
+        ("person_detail_promotion_last_event_id_not_null", "n"),
+        ("person_detail_promotion_person_id_fkey", "f"),
+        ("person_detail_promotion_person_id_not_null", "n"),
+        ("person_detail_promotion_person_id_source_ref_source_version_key", "u"),
+        ("person_detail_promotion_pkey", "p"),
+        ("person_detail_promotion_promotion_id_not_null", "n"),
+        ("person_detail_promotion_reason_check", "c"),
+        ("person_detail_promotion_reason_not_null", "n"),
+        ("person_detail_promotion_recorded_at_not_null", "n"),
+        ("person_detail_promotion_source_ref_check", "c"),
+        ("person_detail_promotion_source_ref_not_null", "n"),
+        ("person_detail_promotion_source_version_check", "c"),
+        ("person_detail_promotion_source_version_not_null", "n"),
+    }
+    if {(row[2], row[3]) for row in constraints} != expected_constraints or len(constraints) != 21:
+        raise FingerprintError("BP03 person-detail constraint inventory mismatch")
+    if any(not row[4] or row[5] or row[6] or not row[7] or not row[8] or row[9] != 0
+           for row in constraints):
+        raise FingerprintError("BP03 person-detail constraint enforcement differs")
+
+    indexes = [row for row in catalogue["indexes"]
+               if row[0] == "sw_people" and row[1] == "person_detail_promotion"]
+    expected_indexes = {
+        ("person_detail_promotion_last_event_id_key",
+         "CREATE UNIQUE INDEX person_detail_promotion_last_event_id_key ON sw_people.person_detail_promotion USING btree (last_event_id)"),
+        ("person_detail_promotion_person_id_source_ref_source_version_key",
+         "CREATE UNIQUE INDEX person_detail_promotion_person_id_source_ref_source_version_key ON sw_people.person_detail_promotion USING btree (person_id, source_ref, source_version)"),
+        ("person_detail_promotion_person_tick_idx",
+         "CREATE INDEX person_detail_promotion_person_tick_idx ON sw_people.person_detail_promotion USING btree (person_id, effective_tick, promotion_id)"),
+        ("person_detail_promotion_pkey",
+         "CREATE UNIQUE INDEX person_detail_promotion_pkey ON sw_people.person_detail_promotion USING btree (promotion_id)"),
+    }
+    if {(row[2], row[20]) for row in indexes} != expected_indexes or len(indexes) != 4:
+        raise FingerprintError("BP03 person-detail index inventory mismatch")
+    if any(not row[4] or not row[6] or not row[7] or row[8] or row[9] or not row[10]
+           for row in indexes):
+        raise FingerprintError("BP03 person-detail index enforcement differs")
+
+    triggers = [row for row in catalogue["triggers"]
+                if row[0] == "sw_people" and row[1] == "person_detail_promotion"]
+    expected_triggers = {
+        "person_detail_promotion_no_truncate",
+        "person_detail_promotion_no_update_delete",
+    }
+    if {row[2] for row in triggers} != expected_triggers or len(triggers) != 2:
+        raise FingerprintError("BP03 person-detail trigger inventory mismatch")
+
+    routines = [row for row in catalogue["routines"]
+                if row[0] == "sw_people" and row[1] in {
+                    "reject_person_detail_promotion_mutation",
+                    "promote_person_detail",
+                    "is_person_detail_promoted",
+                }]
+    expected_routines = {
+        ("reject_person_detail_promotion_mutation", "", "sw_people_owner", ""),
+        ("promote_person_detail",
+         "p_person_id integer, p_source_ref text, p_source_version text, p_actor_ref text, p_authority_ref text, p_reason text, p_expected_tick bigint",
+         "sw_people_owner", "{sw_people_owner=X/sw_people_owner,sw_game_command=X/sw_people_owner}"),
+        ("is_person_detail_promoted", "p_person_id integer", "sw_people_owner",
+         "{sw_people_owner=X/sw_people_owner,sw_game_command=X/sw_people_owner,sw_game_readonly=X/sw_people_owner}"),
+    }
+    if {(row[1], row[2], row[11], row[12]) for row in routines} != expected_routines or len(routines) != 3:
+        raise FingerprintError("BP03 person-detail routine owner/ACL inventory mismatch")
+
+    sequences = [row for row in catalogue["sequences"]
+                 if row[0] == "sw_people" and row[1] == "person_detail_promotion_promotion_id_seq"]
+    if len(sequences) != 1 or sequences[0][2:] != [
+        "bigint", 1, 1, 9223372036854775807, 1, 1, False,
+        "sw_people.person_detail_promotion", 1
+    ]:
+        raise FingerprintError("BP03 person-detail sequence ownership/configuration mismatch")
+
+    index_names = {row[2] for row in indexes}
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_people" and row[1] in relation_names)
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_people" and (row[1] in relation_names or row[1] in index_names))
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [
+            row for row in catalogue[group]
+            if not (row[0] == "sw_people" and row[1] == "person_detail_promotion")
+        ]
+    catalogue["routines"] = [
+        row for row in catalogue["routines"]
+        if not (row[0] == "sw_people" and row[1] in {
+            "reject_person_detail_promotion_mutation", "promote_person_detail", "is_person_detail_promoted"
+        })
+    ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not (row[0] == "sw_people" and row[1] == "person_detail_promotion_promotion_id_seq")
+    ]
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_people" and row[1] in {
+            "person_detail_promotion", "_person_detail_promotion",
+            "person_detail_status", "_person_detail_status"
+        })
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_people" and row[1] in {
+            "person_detail_promotion", "_person_detail_promotion",
+            "person_detail_status", "_person_detail_status"
+        })
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not (row[0] == "sw_people" and row[1] == "person_detail_promotion")
+    ]
+    return catalogue
+
+
 def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Exclude only the exact BP35 owner ledger created after global migration 0012."""
     table = ("sw_core", "bp35_schema_migration")
@@ -1166,6 +1363,7 @@ def fingerprint(
     ))
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
+        catalogue = _exclude_bp03_person_detail_overlay(catalogue)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
