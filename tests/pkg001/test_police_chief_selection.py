@@ -17,7 +17,7 @@ def candidate(
     ident,
     service_year,
     *,
-    rank=3,
+    rank=6,
     interview=70,
     serving=True,
 ):
@@ -158,7 +158,7 @@ class PoliceChiefSelectionTests(unittest.TestCase):
             ])
 
     def test_exact_interview_metric_dimensions_are_required(self):
-        broken = candidate("broken", 35, rank=9)
+        broken = candidate("broken", 35, rank=8)
         object.__setattr__(broken, "interview_metrics", {"leadership_and_command": 80})
         with self.assertRaises(ChiefSelectionError):
             select_chief([broken])
