@@ -88,6 +88,7 @@ CREATE TABLE sw_police.career_rank_assignment(
   effective_to_tick bigint
 );
 CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_order smallint NOT NULL);
+SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel_qualification_reference(
   qualification_record_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   personnel_id uuid NOT NULL,
@@ -96,11 +97,11 @@ CREATE TABLE sw_police.personnel_qualification_reference(
   valid_to_tick bigint,
   effective_from_tick bigint NOT NULL
 );
-
 CREATE VIEW sw_police.personnel_service_current AS
 SELECT personnel_id,personnel_category,service_state,effective_from_tick,effective_to_tick
 FROM sw_police.personnel_service_engagement
 WHERE is_primary;
+RESET ROLE;
 CREATE FUNCTION sw_police.authorised_post_component_owner_at(p_post_id text,p_tick bigint)
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
@@ -120,7 +121,6 @@ $bp08_fixture$;
 GRANT SELECT ON sw_police.organisation_component,sw_police.current_organisation_component,
   sw_police.position_reporting_relationship,sw_police.career_episode,
   sw_police.career_post_appointment,sw_police.career_rank_assignment,
-  sw_police.rank_definition,sw_police.personnel_service_current,
-  sw_police.personnel_qualification_reference TO sw_police_owner;
+  sw_police.rank_definition TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION sw_police.authorised_post_component_owner_at(text,bigint),
   sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) TO sw_police_owner;
