@@ -7,7 +7,6 @@ on:
       - "db/domain-migrations/bp05/0013_bp05_bp32_training_schema_usage.sql"
       - "db/domain-migrations/bp06/0011_bp06_bp32_qualification_writer_grant.sql"
       - "db/domain-migrations/bp06/0013_bp06_bp32_verified_qualification_trigger.sql"
-      - "db/domain-migrations/bp06/0013_bp06_bp32_verified_qualification_trigger.sql"
       - "db/domain-migrations/bp30/0004_bp30_bp32_governance_reader_grant.sql"
       - "db/domain-migrations/bp37/0005_bp37_bp32_runtime_tick_reader_grant.sql"
       - "db/domain-migrations/bp32/**"
@@ -62,7 +61,7 @@ jobs:
       - name: Apply BP32 owner migration chain
         run: python scripts/migrate_bp32.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP32-DISPOSABLE-CI
       - name: Install BP06-owned verified qualification gate
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0012_bp06_bp32_verified_qualification_trigger.sql
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0013_bp06_bp32_verified_qualification_trigger.sql
       - name: Verify BP32 award, assessment, publication, replay and ACL contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp32_acceptance.sql
       - name: Verify BP32 migration checksums read-only
