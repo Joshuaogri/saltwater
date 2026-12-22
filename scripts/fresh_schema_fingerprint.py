@@ -1294,8 +1294,46 @@ BP02_DOMAIN_TABLES = frozenset({
 })
 
 
+BP02_DOMAIN_ROUTINES = {
+    ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {
+        "return_type": "integer",
+        "owner": "sw_geo_owner",
+        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner}",
+        "definition_sha256": "8281004e032382ec363386802f3224c17597b6910e59f64c84d35cc67bedda03",
+    },
+    ("sw_geo", "resolve_bp02_location_record", "p_location_ref text"): {
+        "return_type": "jsonb",
+        "owner": "sw_geo_owner",
+        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_police_owner=X/sw_geo_owner}",
+        "definition_sha256": "275488d6833a18d26e427731c73f92ce08e8314eeb69fd315dbe16ad45f70c6d",
+    },
+}
+
+
 def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Remove only BP02-domain-owned objects from the global schema fingerprint."""
+    found = {}
+    kept_routines = []
+    for row in catalogue["routines"]:
+        key = (row[0], row[1], row[2])
+        expected = BP02_DOMAIN_ROUTINES.get(key)
+        if expected is None:
+            kept_routines.append(row)
+            continue
+        actual = {
+            "return_type": row[4],
+            "owner": row[11],
+            "acl": row[12],
+            "definition_sha256": hashlib.sha256(row[13].encode("utf-8")).hexdigest(),
+        }
+        if (row[3] != "f" or row[5] != "plpgsql" or row[6] != "s"
+            or row[7] is not False or row[8] is not True or row[9] is not False
+            or row[10] != ["search_path=pg_catalog, sw_geo"] or actual != expected):
+            raise FingerprintError(f"BP02 resolver routine owner/ACL/definition drift: {key!r}")
+        found[key] = 1 + found.get(key, 0)
+    if found != {key: 1 for key in BP02_DOMAIN_ROUTINES}:
+        raise FingerprintError(f"BP02 resolver routine inventory mismatch: {found!r}")
+    catalogue["routines"] = kept_routines
     tables = BP02_DOMAIN_TABLES
     index_names = {
         row[2] for row in catalogue["indexes"]
