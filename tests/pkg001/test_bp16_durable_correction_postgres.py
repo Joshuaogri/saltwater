@@ -76,7 +76,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             source_refs=("BP23:OFFMAP:SOURCE",),
         )
         port = PostgresInvestigationPort(connect, PostgresBP16LocationReferenceValidator())
-        port.save(investigation, expected_version=0, actor_ref="player", tick=83008,
+        port.save(investigation, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83008,
                   reason="Persist separate canonical and off-map scenes",
                   idempotency_key="bp16:scene-location:save")
         restored, version = port.get_versioned(investigation_id)
@@ -115,7 +115,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             attributes={"scene_owner_ref":"team:alpha",
                         "location_ref":"bp02:bp02_district:UNKNOWN"})
         with self.assertRaises(ValueError):
-            port.save(invalid, expected_version=0, actor_ref="player", tick=83008,
+            port.save(invalid, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83008,
                 reason="Unknown BP02 scene must be rejected",
                 idempotency_key="bp16:scene-location:unknown")
         self.assertIsNone(port.get_versioned(invalid_id))
@@ -146,7 +146,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                         "location_ref":"bp02:bp02_neighbourhood:SW-D01-N1",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",))
-        port.save(second, expected_version=0, actor_ref="player", tick=83013,
+        port.save(second, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83013,
             reason="Persist second case with shared source",
             idempotency_key="bp16:shared-source:save")
         second_restored, second_version = port.get_versioned(second_investigation_id)
@@ -284,7 +284,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             lambda: psycopg.connect(os.environ["DATABASE_URL"])
         )
         saved = port.save(
-            investigation, expected_version=0, actor_ref="player", tick=82005,
+            investigation, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=82005,
             reason="Persist conflicting source times",
             idempotency_key="bp16:time-conflict:save",
         )
@@ -370,7 +370,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         result = port.save(
             investigation,
             expected_version=0,
-            actor_ref="player",
+            actor_ref="player", authority_ref="BP30:test-authority",
             tick=82005,
             reason="Persist original and corrected source history",
             idempotency_key="bp16:correction:save",
@@ -413,7 +413,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         replay = port.save(
             investigation,
             expected_version=0,
-            actor_ref="player",
+            actor_ref="player", authority_ref="BP30:test-authority",
             tick=82005,
             reason="Persist original and corrected source history",
             idempotency_key="bp16:correction:save",
