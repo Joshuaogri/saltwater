@@ -460,16 +460,56 @@ class PostgresBP16PlayerService:
             "DECISION": ("question", "decision", "rationale", "uncertainty"),
             "SPECIALIST_REQUEST": ("owner_division", "requested_action", "scope", "purpose"),
         }
+        withdrawn_source_notices = []
+        withdrawn_source_refs = set()
+        for item in inv.items:
+            attributes = dict(item.attributes)
+            if (item.kind != "CHRONOLOGY_NOTE"
+                    or attributes.get("record_type") != "SOURCE_WITHDRAWAL"):
+                continue
+            source_ref = attributes.get("source_ref")
+            source_version = attributes.get("source_version")
+            disposition = attributes.get("disposition")
+            policy_ref = attributes.get("policy_ref")
+            if (not isinstance(source_ref, str) or not source_ref.strip()
+                    or not isinstance(source_version, str) or not source_version.strip()
+                    or disposition not in {"WITHDRAWN", "RESTRICTED"}
+                    or not isinstance(policy_ref, str) or not policy_ref.strip()
+                    or attributes.get("content_copied") is not False
+                    or attributes.get("notification_required") is not True):
+                raise BP16PlayerServiceError("Investigation contains an invalid source-withdrawal record.")
+            withdrawn_source_refs.add(source_ref)
+            withdrawn_source_notices.append({
+                "notice_id": item.record_id, "created_tick": item.created_tick,
+                "source_ref": source_ref, "source_version": source_version,
+                "disposition": disposition, "policy_ref": policy_ref,
+                "reason": attributes.get("withdrawal_reason"),
+            })
         visible_items = []
         source_correction_notices = []
         time_conflicts = []
         for item in inv.items:
             attributes = dict(item.attributes)
+            lead_source_versions = attributes.get("source_versions", ())
+            try:
+                lead_source_refs = set(dict(lead_source_versions))
+            except (TypeError, ValueError):
+                lead_source_refs = set()
+            affected_withdrawals = tuple(sorted(lead_source_refs & withdrawn_source_refs))
+            if item.kind == "LEAD" and affected_withdrawals:
+                visible_status = "SOURCE_REVIEW_REQUIRED"
+                visible_details = {
+                    "source_review_required": True,
+                    "withdrawn_source_refs": affected_withdrawals,
+                }
+            else:
+                visible_status = item.status
+                visible_details = {key: attributes[key]
+                    for key in item_fields.get(item.kind, ()) if key in attributes}
             visible_items.append({
                 "record_id": item.record_id, "kind": item.kind,
-                "status": item.status, "created_tick": item.created_tick,
-                "details": {key: attributes[key]
-                    for key in item_fields.get(item.kind, ()) if key in attributes},
+                "status": visible_status, "created_tick": item.created_tick,
+                "details": visible_details,
             })
             if (item.kind == "CHRONOLOGY_NOTE"
                     and attributes.get("record_type") == "TIME_CONFLICT"):
@@ -511,8 +551,12 @@ class PostgresBP16PlayerService:
             "title": inv.title, "status": inv.status, "version": inv.version,
             "tasks": [
                 {"task_id": task.task_id, "description": task.description,
-                 "status": task.status, "owner_ref": task.owner_ref,
+                 "status": ("SOURCE_REVIEW_REQUIRED" if
+                     set(task.knowledge_refs) & withdrawn_source_refs else task.status),
+                 "owner_ref": task.owner_ref,
                  "priority": task.priority, "due_tick": task.due_tick,
+                 "description": ("Source withdrawn/restricted; task requires review"
+                     if set(task.knowledge_refs) & withdrawn_source_refs else task.description),
                  "deadline_status": deadline_statuses.get(task.task_id, "NO_DEADLINE"),
                  "required_capabilities": task.required_capabilities,
                  "required_authorities": task.required_authorities,
@@ -523,6 +567,7 @@ class PostgresBP16PlayerService:
             ],
             "items": visible_items,
             "source_correction_notices": source_correction_notices,
+            "source_withdrawal_notices": withdrawn_source_notices,
             "time_conflicts": time_conflicts,
             "completion": investigation_completion_state(inv),
             "event_count": len(inv.events),
@@ -536,7 +581,12 @@ class PostgresBP16PlayerService:
             output_source_refs.extend(event.source_refs)
         for item in inv.items:
             output_source_refs.extend(dict(item.attributes).get("source_refs", ()))
-        output_source_refs = tuple(dict.fromkeys(output_source_refs))
+        output_source_refs = tuple(
+            ref for ref in dict.fromkeys(output_source_refs)
+            if ref not in withdrawn_source_refs
+        )
+        if not output_source_refs:
+            output_source_refs = (f"BP16:INVESTIGATION:{investigation_id}",)
         safe = prepare_investigation_output(self._policy, actor_ref="player",
             investigation_id=investigation_id, channel="dialogue",
             purpose="view_investigation", payload=payload,
@@ -566,6 +616,16 @@ class PostgresBP16PlayerService:
                 lines.append(
                     f"  Result: {task['result_category'] or 'uncategorised'} — "
                     f"{task['result_summary'] or 'no summary'}"
+                )
+        withdrawal_notices = safe.get("source_withdrawal_notices", ())
+        if withdrawal_notices:
+            lines.append("Source withdrawal/restriction notifications:")
+            for notice in withdrawal_notices:
+                lines.append(
+                    f"- Tick {notice['created_tick']}: {notice['source_ref']} "
+                    f"v{notice['source_version']} is {notice['disposition']} "
+                    f"under {notice['policy_ref']}; affected content is held for review. "
+                    f"Reason: {notice['reason']}"
                 )
         notices = safe.get("source_correction_notices", ())
         if notices:
