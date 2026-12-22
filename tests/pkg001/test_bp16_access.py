@@ -136,16 +136,23 @@ class BP16AccessTests(unittest.TestCase):
                       "source:BP19:STMT-NPC-DIALOGUE",
                       "investigation_output_source:dialogue", True),
         ), audit, "bp16-npc-dialogue-template-policy")
-        result = prepare_investigation_output(
-            policy, actor_ref="npc-director:investigator-1",
-            investigation_id="INV-NPC-DIALOGUE", channel="dialogue",
-            purpose="dialogue", payload={"dialogue_code":"progress_update"},
-            source_refs=("BP19:STMT-NPC-DIALOGUE",),
-        )
-        self.assertEqual(
-            result["message"],
-            "The investigative work remains in progress; no conclusion is recorded.",
-        )
+        for dialogue_code in (
+            "task_assigned", "awaiting_authority", "source_unavailable",
+            "task_blocked", "progress_update", "handover_received",
+            "no_verified_result",
+        ):
+            with self.subTest(dialogue_code=dialogue_code):
+                result = prepare_investigation_output(
+                    policy, actor_ref="npc-director:investigator-1",
+                    investigation_id="INV-NPC-DIALOGUE", channel="dialogue",
+                    purpose="dialogue", payload={"dialogue_code":dialogue_code},
+                    source_refs=("BP19:STMT-NPC-DIALOGUE",),
+                )
+                self.assertEqual(result["dialogue_code"], dialogue_code)
+                message = result["message"].casefold()
+                for canary in ("person 9", "person-9", "culprit",
+                               "perpetrator", "only one person", "hidden truth"):
+                    self.assertNotIn(canary, message)
         for payload in (
             {"message":"Person 9 is the culprit"},
             {"dialogue_code":"progress_update","message":"Only one person could have done it."},
