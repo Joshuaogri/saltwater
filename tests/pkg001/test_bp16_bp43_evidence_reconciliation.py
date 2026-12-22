@@ -17,7 +17,7 @@ RUNS = {
         "environment": "current-main disposable PostgreSQL BP15/BP16 with all seven neutral NPC dialogue templates and identity-canary rejection",
         "executed_at": datetime(2026, 12, 22, 17, 27, 21, tzinfo=timezone.utc),
     },
-    "51122491313": {
+    "51122979195": {
         "commit": "8be118ddeafb40b7cb10364f6960149f30839e3c",
         "environment": "current-main disposable PostgreSQL BP15/BP16 owner integration, 218 focused tests, exhaustive NPC dialogue identity noninterference, migration checksum verification",
         "executed_at": datetime(2026, 12, 22, 17, 25, 8, tzinfo=timezone.utc),
@@ -343,11 +343,11 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
                    if x[0] == "BP43-BP16-INV-077")
         self.assertEqual(row[2], "PASS")
         self.assertIn("test_every_npc_dialogue_template_is_identity_noninterfering", row[3])
-        self.assertIn("51122491313", row[4])
+        self.assertIn("51122979195", row[4])
         qa, _ = build_bp43_register()
         result = next(x for x in qa.results() if x.test_id == "BP43-BP16-INV-077")
         self.assertEqual(result.status, ResultStatus.PASS)
-        self.assertEqual(result.commit, RUNS["51122491313"]["commit"])
+        self.assertEqual(result.commit, RUNS["51122979195"]["commit"])
 
     def test_bp20_durable_authorised_progression_has_reproducible_evidence(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
