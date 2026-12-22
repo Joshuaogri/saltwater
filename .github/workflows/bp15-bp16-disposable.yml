@@ -113,7 +113,7 @@ jobs:
                  ('SW-RT-001',6),('SW-TERR-001',7),('SWR-B1',8);
           INSERT INTO sw_geo.bp02_district VALUES ('SW-D01');
           INSERT INTO sw_geo.bp02_neighbourhood VALUES ('SW-D01-N1');
-          INSERT INTO sw_geo.bp02_feature VALUES ('SW-POI-001','LANDMARK'),('SW-TERR-001','GEO_ZONE');
+          INSERT INTO sw_geo.bp02_feature VALUES ('SW-POI-001','landmark'),('SW-TERR-001','terrain_feature');
           INSERT INTO sw_geo.bp02_route VALUES ('SW-RT-001');
           INSERT INTO sw_geo.bp02_road VALUES ('SWR-B1');
           RESET ROLE;
