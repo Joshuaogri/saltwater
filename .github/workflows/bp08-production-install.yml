@@ -135,6 +135,9 @@ jobs:
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+                   AND has_schema_privilege('sw_police_owner','sw_geo','USAGE')
+                   AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
+                   AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
                    AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
                    AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
@@ -243,6 +246,7 @@ jobs:
               ledgers={
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
+                "sw_geo.bp02_schema_migration":4,
                 "sw_hr.bp33_schema_migration":8,
                 "sw_police.bp08_schema_migration":4,
                 "sw_police.bp05_schema_migration":12,
