@@ -63,7 +63,12 @@ class PostgresBP16NPCReadinessReader:
                             JOIN pg_namespace n ON n.oid=p.pronamespace
                             WHERE n.nspname='sw_auth'
                               AND p.proname='is_player_person_bound'
-                          )
+                          ),
+                          to_regclass('sw_hr.employment') IS NOT NULL,
+                          to_regclass('sw_hr.work_rest_policy_version') IS NOT NULL,
+                          to_regclass('sw_hr.actual_attendance_reference') IS NOT NULL,
+                          to_regclass('sw_hr.leave_decision') IS NOT NULL,
+                          to_regclass('sw_hr.leave_cancellation_event') IS NOT NULL
                         """,
                         (),
                     )
@@ -74,6 +79,16 @@ class PostgresBP16NPCReadinessReader:
                             missing.append("BP08 roster eligibility reader")
                         if not interfaces or len(interfaces) < 2 or not bool(interfaces[1]):
                             missing.append("BP42 player-person binding reader")
+                        hr_dependencies = (
+                            ("sw_hr.employment", 2),
+                            ("sw_hr.work_rest_policy_version", 3),
+                            ("sw_hr.actual_attendance_reference", 4),
+                            ("sw_hr.leave_decision", 5),
+                            ("sw_hr.leave_cancellation_event", 6),
+                        )
+                        for relation, index in hr_dependencies:
+                            if not interfaces or len(interfaces) <= index or not bool(interfaces[index]):
+                                missing.append(relation)
                         raise BP16NPCReadinessError(
                             "NPC task assignment is fail-closed; missing owner interfaces: "
                             + ", ".join(missing)
