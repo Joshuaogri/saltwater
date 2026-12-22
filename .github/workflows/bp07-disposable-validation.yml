@@ -23,6 +23,7 @@ on:
       - "scripts/migrate_bp37.py"
       - "scripts/migrate_bp42.py"
       - "tests/database/bp07_fixture.sql"
+      - "tests/database/test_bp07_retirement_acceptance.py"
       - ".github/workflows/bp07-disposable-validation.yml"
   pull_request:
     paths:
