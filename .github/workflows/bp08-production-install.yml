@@ -3,6 +3,10 @@ name: BP08 guarded production Neon installation
 # Global preflight includes the BP35 ledger exclusion and exact migration-0012 sequence ACL.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp08-production-install.yml"
   workflow_dispatch:
     inputs:
       apply:
@@ -20,14 +24,14 @@ concurrency:
 
 jobs:
   release-bp08:
-    if: inputs.apply == true
+    if: github.event_name == 'push' || inputs.apply == true
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP08_APPROVAL_REFERENCE: BP08-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
-      BP08_EXPECTED_DATABASE_BYTES: "132349952"
+      BP08_EXPECTED_DATABASE_BYTES: "134356992"
       BP08_MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
       - uses: actions/checkout@v4
@@ -77,26 +81,36 @@ jobs:
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
               ledgers={
                 "sw_people.bp03_schema_migration":3,
-                "sw_property.bp04_schema_migration":38,
+                "sw_property.bp04_schema_migration":39,
                 "sw_police.bp05_schema_migration":12,
                 "sw_police.bp06_schema_migration":12,
                 "sw_police.bp07_schema_migration":9,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":7,
                 "sw_auth.bp42_schema_migration":7,
+                "sw_hr.bp33_schema_migration":8,
+                "sw_police.bp08_schema_migration":3,
               }
               for ledger,latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
                   assert versions==list(range(1,latest+1)),(ledger,versions)
               assert c.execute("""
-                SELECT to_regclass('sw_hr.bp33_schema_migration') IS NULL
-                   AND to_regclass('sw_police.bp08_schema_migration') IS NULL
-                   AND to_regclass('sw_police.unit_profile') IS NULL
+                SELECT to_regclass('sw_hr.bp33_schema_migration') IS NOT NULL
+                   AND to_regclass('sw_police.bp08_schema_migration') IS NOT NULL
+                   AND to_regclass('sw_police.unit_profile') IS NOT NULL
+                   AND (SELECT count(*) FROM sw_police.unit_profile)=31
                    AND to_regclass('sw_people.person_detail_promotion') IS NOT NULL
                    AND NOT EXISTS(SELECT 1 FROM sw_people.person_detail_promotion)
-                   AND NOT EXISTS(SELECT 1 FROM sw_property.organisation
-                                  WHERE organisation_id='SWPS-DEP-001')
-              """).fetchone()[0],"pending schema/employer state differs from reviewed baseline"
+                   AND (SELECT count(*) FROM sw_property.organisation
+                        WHERE organisation_id='SWPS-DEP-001'
+                          AND jsonb_typeof(source_record)='object'
+                          AND source_record->>'canonical_police_department'='true')=1
+                   AND (SELECT count(*) FROM sw_police.unit_membership)=0
+                   AND (SELECT count(*) FROM sw_police.unit_deployment)=0
+                   AND (SELECT count(*) FROM sw_police.duty_roster_plan)=0
+                   AND (SELECT count(*) FROM sw_hr.employment)=0
+                   AND (SELECT count(*) FROM sw_hr.work_rest_policy_version)=0
+              """).fetchone()[0],"installed schema or intentionally empty staffing baseline differs"
               assert c.execute("""
                 SELECT has_schema_privilege('sw_hr_owner','sw_people','USAGE')
                    AND has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
@@ -106,17 +120,24 @@ jobs:
                    AND has_table_privilege('sw_hr_owner','sw_property.organisation','REFERENCES')
                    AND has_table_privilege('sw_hr_owner','sw_property.business','SELECT')
                    AND has_table_privilege('sw_hr_owner','sw_property.establishment','SELECT')
+                   AND has_schema_privilege('sw_hr_owner','sw_police','USAGE')
                    AND has_table_privilege('sw_hr_owner','sw_police.personnel','SELECT')
                    AND has_function_privilege('sw_hr_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND has_table_privilege('sw_hr_owner','sw_police.career_episode','SELECT')
                    AND has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
                    AND has_function_privilege('sw_hr_owner','sw_auth.is_player_person_bound(integer)','EXECUTE')
-                   AND NOT has_schema_privilege('sw_hr_owner','sw_police','USAGE')
-                   AND NOT has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
-                   AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
-                   AND NOT has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
-                   AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
-              """).fetchone()[0],"BP03/BP04/BP06/BP07/BP42 provider contracts differ from reviewed baseline"
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
+                   AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+                   AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
+                   AND has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','UPDATE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','DELETE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
+              """).fetchone()[0],"BP03/BP04/BP05/BP06/BP07/BP33/BP42 provider contracts differ from reviewed baseline"
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.personnel),
                        (SELECT count(*) FROM sw_police.career_episode),
@@ -124,17 +145,28 @@ jobs:
                        (SELECT count(*) FROM sw_police.career_rank_assignment),
                        (SELECT count(*) FROM sw_police.career_post_appointment),
                        (SELECT count(*) FROM sw_police.chief_term),
+                       (SELECT count(*) FROM sw_police.unit_membership),
+                       (SELECT count(*) FROM sw_police.unit_deployment),
+                       (SELECT count(*) FROM sw_police.duty_roster_plan),
+                       (SELECT count(*) FROM sw_police.duty_shift_instance),
+                       (SELECT count(*) FROM sw_police.duty_roster_coverage_slot),
+                       (SELECT count(*) FROM sw_police.duty_roster_assignment),
+                       (SELECT count(*) FROM sw_police.duty_roster_plan_event),
+                       (SELECT count(*) FROM sw_hr.employment),
+                       (SELECT count(*) FROM sw_hr.work_rest_policy_version),
+                       (SELECT count(*) FROM sw_auth.principal),
+                       (SELECT count(*) FROM sw_auth.session),
                        (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
                        (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
               """).fetchone()
-              assert counts==(500,500,918,418,0,0,0,False),counts
+              assert counts==(500,500,918,418,0,0,0,0,0,0,0,0,0,0,0,0,0,0,False),counts
               unit_ids=c.execute("""
                 SELECT component_id FROM sw_police.organisation_component
                 WHERE component_id LIKE 'SWPS-UNIT-%' ORDER BY component_id
               """).fetchall()
               assert len(unit_ids)==31,(len(unit_ids),unit_ids)
               print(f"BP08 preflight PASS: {db}, principal={principal}, bytes={size}, "
-                    f"{len(roles)} owner memberships, BP03 3/3, BP04 38/39; "
+                    f"{len(roles)} owner memberships, BP03 3/3, BP04 39/39, BP33 8/8, BP08 3/3; "
                     "500 personnel/careers preserved; no appointments, Chief or player session.")
           PY
       - name: Apply BP04 employer reference and canonical police employer
@@ -167,7 +199,7 @@ jobs:
         run: |
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
-      - name: Install BP08 owner migrations 0001 through 0003 in Neon
+      - name: Install all pending BP08 owner migrations in Neon
         run: >-
           python scripts/migrate_bp08.py --apply --allow-production
           --expected-database neondb
