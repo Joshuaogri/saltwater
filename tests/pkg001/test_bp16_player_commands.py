@@ -51,14 +51,35 @@ class BP16PlayerCommandTests(unittest.TestCase):
         service.show_report.assert_called_once_with("INV-1", "REPORT-1")
 
     def test_show_report_uses_bp42_report_output_and_keeps_sources_versioned(self):
-        from runtime.bp16_investigation import create_investigation_report
+        from runtime.bp16_investigation import (
+            create_investigation_report, link_source, link_source_representation,
+        )
         inv = create_investigation(
             investigation_id="INV-REPORT", case_id="CASE-REPORT",
             title="Report output test", actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:STATEMENT-REPORT",
+            source_version="BP19:INTERVIEW-1:owner-v3", actor_ref="player",
+            tick=1, reason="Link original owner source", event_id="REPORT-SOURCE-1")
+        inv = link_source(inv, source_ref="BP19:SUMMARY-REPORT",
+            source_version="BP19:SUMMARY-1:owner-v1", actor_ref="player",
+            tick=1, reason="Link derived summary owner source", event_id="REPORT-SOURCE-2")
+        inv = link_source_representation(inv, representation_id="REPORT-ORIGINAL",
+            source_ref="BP19:STATEMENT-REPORT", source_version="BP19:INTERVIEW-1:owner-v3",
+            representation_kind="ORIGINAL", derived_from_ref=None,
+            actor_ref="player", tick=1, reason="Label original source",
+            event_id="REPORT-REPRESENTATION-ORIGINAL")
+        inv = link_source_representation(inv, representation_id="REPORT-SUMMARY",
+            source_ref="BP19:SUMMARY-REPORT", source_version="BP19:SUMMARY-1:owner-v1",
+            representation_kind="SUMMARY", derived_from_ref="BP19:STATEMENT-REPORT",
+            actor_ref="player", tick=1, reason="Label derived summary",
+            event_id="REPORT-REPRESENTATION-SUMMARY")
         inv = create_investigation_report(
             inv, report_id="REPORT-1", as_of_tick=1, author_ref="player",
             scope="Internal assessment", summary="The available accounts conflict.",
-            source_versions={"BP19:STATEMENT-REPORT":"BP19:INTERVIEW-1:owner-v3"},
+            source_versions={
+                "BP19:STATEMENT-REPORT":"BP19:INTERVIEW-1:owner-v3",
+                "BP19:SUMMARY-REPORT":"BP19:SUMMARY-1:owner-v1",
+            },
             limitations=("The account has not been independently verified.",),
             classification="INTERNAL", actor_ref="player", tick=2,
             reason="Create derived internal report")
@@ -75,6 +96,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 "investigation:INV-REPORT", "prepare_investigation_output", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "source:BP19:STATEMENT-REPORT", "investigation_output_source:report", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:SUMMARY-REPORT", "investigation_output_source:report", True),
         ), InMemoryGameAccessAudit(), "bp16-report-output")
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(
@@ -83,6 +106,10 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("Report REPORT-1", rendered)
         self.assertIn("Author: player | As of tick: 1", rendered)
         self.assertIn("BP19:STATEMENT-REPORT @ BP19:INTERVIEW-1:owner-v3", rendered)
+        self.assertIn("ORIGINAL: BP19:STATEMENT-REPORT", rendered)
+        self.assertIn("SUMMARY: BP19:SUMMARY-REPORT", rendered)
+        self.assertIn("derived from BP19:STATEMENT-REPORT", rendered)
+        self.assertIn("owner-held source; not copied", rendered)
         self.assertIn("not been independently verified", rendered)
         self.assertIn("not a finding of truth or guilt", rendered)
         self.assertNotIn("raw_statement_content", rendered)
