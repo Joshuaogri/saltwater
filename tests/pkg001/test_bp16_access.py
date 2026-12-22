@@ -126,6 +126,40 @@ class BP16AccessTests(unittest.TestCase):
         self.assertIn("unverified", safe["answer"])
 
 
+
+    def test_npc_director_dialogue_is_limited_to_neutral_template_codes(self):
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                      "investigation:INV-NPC-DIALOGUE", "dialogue", True),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                      "source:BP19:STMT-NPC-DIALOGUE",
+                      "investigation_output_source:dialogue", True),
+        ), audit, "bp16-npc-dialogue-template-policy")
+        result = prepare_investigation_output(
+            policy, actor_ref="npc-director:investigator-1",
+            investigation_id="INV-NPC-DIALOGUE", channel="dialogue",
+            purpose="dialogue", payload={"dialogue_code":"progress_update"},
+            source_refs=("BP19:STMT-NPC-DIALOGUE",),
+        )
+        self.assertEqual(
+            result["message"],
+            "The investigative work remains in progress; no conclusion is recorded.",
+        )
+        for payload in (
+            {"message":"Person 9 is the culprit"},
+            {"dialogue_code":"progress_update","message":"Only one person could have done it."},
+            {"dialogue_code":"unapproved"},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(BP16AccessError):
+                    prepare_investigation_output(
+                        policy, actor_ref="npc-director:investigator-1",
+                        investigation_id="INV-NPC-DIALOGUE", channel="dialogue",
+                        purpose="dialogue", payload=payload,
+                        source_refs=("BP19:STMT-NPC-DIALOGUE",),
+                    )
+
     def test_cumulative_permitted_queries_never_return_protected_truth(self):
         channels = {
             "dialogue": ("read", "dialogue"),
