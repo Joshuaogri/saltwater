@@ -17,11 +17,6 @@ RUNS = {
         "environment": "current-main disposable PostgreSQL BP15/BP16/BP35 persistence, BP03/BP42 owner fixtures, BP16 full suite and BP08/BP33/BP42 fail-closed readiness",
         "executed_at": datetime(2026, 12, 22, 17, 32, 0, tzinfo=timezone.utc),
     },
-    "51124154285": {
-        "commit": "60005a370b569d79f2b0e69f40b8bffb9986776f",
-        "environment": "current-main disposable PostgreSQL BP15/BP16 with all seven neutral NPC dialogue templates and identity-canary rejection",
-        "executed_at": datetime(2026, 12, 22, 17, 27, 21, tzinfo=timezone.utc),
-    },
     "51122290999": {
         "commit": "28fd5b55c76154934365d94bb1acef2df9e13bbe",
         "environment": "current-main disposable PostgreSQL BP15/BP16 plus neutral NPC dialogue and non-disclosure acceptance",
