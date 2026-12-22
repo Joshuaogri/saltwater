@@ -1,5 +1,5 @@
 name: BP08 guarded production Neon installation
-# Global preflight includes the exact BP42-to-BP33 sw_hr_owner schema grant.
+# Global preflight includes the exact BP35/BP37/BP07/BP42 domain-owner ACL overlay.
 
 on:
   push:
