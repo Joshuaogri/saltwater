@@ -116,7 +116,7 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('BP08:ROSTER:SLOT:'||p_coverage_slot_id::text,0));
 
   SELECT * INTO v_person FROM sw_police.personnel
-  WHERE personnel_id=p_personnel_id FOR UPDATE;
+  WHERE personnel_id=p_personnel_id;
   IF NOT FOUND OR v_person.dossier_state<>'serving' OR v_person.identity_link_state<>'verified' THEN
     RAISE EXCEPTION 'roster assignment requires active BP06 personnel';
   END IF;
@@ -131,7 +131,7 @@ BEGIN
   END IF;
 
   SELECT * INTO v_actor FROM sw_police.personnel
-  WHERE personnel_id=p_actor_personnel_id FOR SHARE;
+  WHERE personnel_id=p_actor_personnel_id;
   IF NOT FOUND OR v_actor.dossier_state<>'serving' OR v_actor.identity_link_state<>'verified' THEN
     RAISE EXCEPTION 'roster assignment actor must be active NPC command personnel';
   END IF;
@@ -359,7 +359,7 @@ BEGIN
   END IF;
 
   SELECT * INTO v_actor FROM sw_police.personnel
-  WHERE personnel_id=p_actor_personnel_id FOR SHARE;
+  WHERE personnel_id=p_actor_personnel_id;
   IF NOT FOUND OR v_actor.dossier_state<>'serving' OR v_actor.identity_link_state<>'verified' THEN
     RAISE EXCEPTION 'assignment closure actor must be active NPC command personnel';
   END IF;
@@ -526,7 +526,7 @@ BEGIN
   WHERE roster_plan_id=p_roster_plan_id FOR UPDATE;
 
   SELECT * INTO v_actor FROM sw_police.personnel
-  WHERE personnel_id=p_actor_personnel_id FOR SHARE;
+  WHERE personnel_id=p_actor_personnel_id;
   IF NOT FOUND OR v_actor.dossier_state<>'serving' OR v_actor.identity_link_state<>'verified' THEN
     RAISE EXCEPTION 'roster plan actor must be active NPC command personnel';
   END IF;
