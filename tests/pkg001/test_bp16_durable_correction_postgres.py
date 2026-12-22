@@ -196,8 +196,10 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         investigation = record_source_withdrawal(
             investigation, source_ref="BP19:RESTRICTED-RECORD",
             source_version="INTERVIEW:V4", disposition="RESTRICTED",
-            policy_ref="BP19:POLICY:RESTRICT-17", actor_ref="BP19:SOURCE-OWNER",
-            tick=82503, reason="Owner restricted further disclosure",
+            policy_ref="BP19:POLICY:RESTRICT-17",
+            source_owner_ref="BP19:SOURCE-OWNER",
+            authority_ref="AUTH:BP30:SOURCE-WITHDRAWAL",
+            actor_ref="npc-director:bp19-source-owner", tick=82503, reason="Owner restricted further disclosure",
             event_id="BP16-SOURCE-WITHDRAWAL",
         )
         port = PostgresInvestigationPort(connect)
@@ -217,11 +219,13 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         attributes = dict(notice.attributes)
         self.assertEqual(attributes["disposition"], "RESTRICTED")
         self.assertEqual(attributes["policy_ref"], "BP19:POLICY:RESTRICT-17")
+        self.assertEqual(attributes["source_owner_ref"], "BP19:SOURCE-OWNER")
+        self.assertEqual(attributes["authority_ref"], "AUTH:BP30:SOURCE-WITHDRAWAL")
         self.assertTrue(attributes["notification_required"])
         self.assertFalse(attributes["content_copied"])
         event = next(item for item in restored.events
                      if item.event_id == "BP16-SOURCE-WITHDRAWAL")
-        self.assertEqual(event.actor_ref, "BP19:SOURCE-OWNER")
+        self.assertEqual(event.actor_ref, "npc-director:bp19-source-owner")
         self.assertEqual(event.tick, 82503)
         self.assertEqual(event.reason, "Owner restricted further disclosure")
         self.assertEqual(event.source_refs, ("BP19:RESTRICTED-RECORD",))
