@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "db/migrations/0002_sw_uns_registry_storage.sql"
+      - "db/migrations/0003_sw_uns_registry_routines.sql"
+      - "db/migrations/0004_bp02_geography.sql"
       - "db/domain-migrations/bp02/**"
       - "runtime/bp02_operational_geography_importer.py"
       - "runtime/geography_identity_reconciliation.py"
