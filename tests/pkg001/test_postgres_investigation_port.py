@@ -154,6 +154,31 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
         self.assertIn("save_investigation_snapshot", cursor.calls[1][0])
 
+    def test_all_location_bearing_work_items_reject_unmapped_geography(self):
+        contextual = add_work_item(self.inv, record_id="LOCATION-NOTE",
+            kind="CHRONOLOGY_NOTE", actor_ref="player", tick=11,
+            reason="Record contextual location",
+            attributes={"location_ref":"unmapped:invented-place"})
+        cursor = Cursor(("INV-1", 1, False))
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        with self.assertRaises(ValueError):
+            port.save(contextual, expected_version=0, actor_ref="player", tick=11,
+                      reason="Reject unresolvable location",
+                      idempotency_key="bp16:location:reject")
+        self.assertEqual(cursor.calls, [])
+
+        offmap = add_work_item(self.inv, record_id="OFFMAP-NOTE",
+            kind="CHRONOLOGY_NOTE", actor_ref="player", tick=11,
+            reason="Record off-map context",
+            attributes={"location_ref":"offmap:external:Port of departure"})
+        offmap_cursor = Cursor(("INV-1", 1, False))
+        PostgresInvestigationPort(lambda: Connection(offmap_cursor)).save(
+            offmap, expected_version=0, actor_ref="player", tick=11,
+            reason="Save explicit off-map context",
+            idempotency_key="bp16:location:offmap")
+        self.assertIn("save_investigation_snapshot", offmap_cursor.calls[0][0])
+        self.assertNotIn("resolve_bp02_location", offmap_cursor.calls[0][0])
+
     def test_bp02_location_validator_resolves_spatial_id_and_keeps_offmap_context_nonspatial(self):
         validator = PostgresBP16LocationReferenceValidator()
         cursor = Cursor((17,))
