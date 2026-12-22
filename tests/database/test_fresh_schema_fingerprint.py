@@ -8,6 +8,7 @@ from scripts.fresh_schema_fingerprint import (
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
     _exclude_bp01_bp03_owner_ledgers, PRE_0012_DOMAIN_SCHEMAS,
     PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, BP37_DOMAIN_ROUTINES,
+    BP02_DOMAIN_ROUTINES,
 )
 
 
@@ -155,6 +156,21 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["constraints"], [])
         self.assertEqual(catalogue["indexes"], [])
         self.assertEqual(catalogue["types"], [])
+
+    def test_bp02_resolver_routines_have_exact_definition_hashes_and_owner_acls(self):
+        self.assertEqual(
+            BP02_DOMAIN_ROUTINES[("sw_geo", "resolve_bp02_location", "p_location_ref text")],
+            {
+                "return_type": "integer",
+                "owner": "sw_geo_owner",
+                "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner}",
+                "definition_sha256": "8281004e032382ec363386802f3224c17597b6910e59f64c84d35cc67bedda03",
+            },
+        )
+        self.assertEqual(
+            BP02_DOMAIN_ROUTINES[("sw_geo", "resolve_bp02_location_record", "p_location_ref text")]["return_type"],
+            "jsonb",
+        )
 
     def test_bp37_bp08_temporal_reader_grant_is_exact(self):
         self.assertEqual(
