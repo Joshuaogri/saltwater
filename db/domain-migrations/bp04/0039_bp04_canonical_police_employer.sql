@@ -8,6 +8,35 @@ BEGIN
   END IF;
 END
 $preflight$;
+DO $source_record_preflight$
+DECLARE v_type oid;
+BEGIN
+  SELECT a.atttypid INTO v_type
+  FROM pg_attribute a
+  WHERE a.attrelid='sw_property.organisation'::regclass
+    AND a.attname='source_record' AND a.attnum>0 AND NOT a.attisdropped;
+  IF v_type IS NOT NULL AND v_type<>'jsonb'::regtype THEN
+    RAISE EXCEPTION 'BP04 organisation.source_record exists with an incompatible type';
+  END IF;
+END
+$source_record_preflight$;
+
+ALTER TABLE sw_property.organisation
+  ADD COLUMN IF NOT EXISTS source_record jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+DO $source_record_constraint$
+BEGIN
+  IF NOT EXISTS(
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='sw_property.organisation'::regclass
+      AND conname='organisation_source_record_object'
+  ) THEN
+    ALTER TABLE sw_property.organisation
+      ADD CONSTRAINT organisation_source_record_object
+      CHECK (jsonb_typeof(source_record)='object');
+  END IF;
+END
+$source_record_constraint$;
 INSERT INTO sw_property.organisation(
   organisation_id,display_name,organisation_type,registered_city,status,
   source_dataset,source_record
@@ -27,6 +56,7 @@ BEGIN
       AND organisation_type='public_safety_agency'
       AND registered_city='Saltwater' AND status='active'
       AND source_dataset='saltwater-fictional-canon'
+      AND jsonb_typeof(source_record)='object'
       AND source_record->>'canonical_police_department'='true'
   ) THEN
     RAISE EXCEPTION 'BP04 canonical police employer SWPS-DEP-001 is missing or conflicts with the approved identity';
