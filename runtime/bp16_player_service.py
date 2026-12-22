@@ -471,10 +471,14 @@ class PostgresBP16PlayerService:
             source_version = attributes.get("source_version")
             disposition = attributes.get("disposition")
             policy_ref = attributes.get("policy_ref")
+            source_owner_ref = attributes.get("source_owner_ref")
+            authority_ref = attributes.get("authority_ref")
             if (not isinstance(source_ref, str) or not source_ref.strip()
                     or not isinstance(source_version, str) or not source_version.strip()
                     or disposition not in {"WITHDRAWN", "RESTRICTED"}
                     or not isinstance(policy_ref, str) or not policy_ref.strip()
+                    or not isinstance(source_owner_ref, str) or not source_owner_ref.strip()
+                    or not isinstance(authority_ref, str) or not authority_ref.strip()
                     or attributes.get("content_copied") is not False
                     or attributes.get("notification_required") is not True):
                 raise BP16PlayerServiceError("Investigation contains an invalid source-withdrawal record.")
@@ -483,6 +487,8 @@ class PostgresBP16PlayerService:
                 "notice_id": item.record_id, "created_tick": item.created_tick,
                 "source_ref": source_ref, "source_version": source_version,
                 "disposition": disposition, "policy_ref": policy_ref,
+                "source_owner_ref": source_owner_ref,
+                "authority_ref": authority_ref,
                 "reason": attributes.get("withdrawal_reason"),
             })
         visible_items = []
@@ -623,8 +629,9 @@ class PostgresBP16PlayerService:
             for notice in withdrawal_notices:
                 lines.append(
                     f"- Tick {notice['created_tick']}: {notice['source_ref']} "
-                    f"v{notice['source_version']} is {notice['disposition']} "
-                    f"under {notice['policy_ref']}; affected content is held for review. "
+                    f"v{notice['source_version']} is {notice['disposition']} by "
+                    f"{notice['source_owner_ref']} under {notice['policy_ref']} "
+                    f"(authority {notice['authority_ref']}); affected content is held for review. "
                     f"Reason: {notice['reason']}"
                 )
         notices = safe.get("source_correction_notices", ())
