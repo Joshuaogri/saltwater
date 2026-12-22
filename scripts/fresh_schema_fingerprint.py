@@ -104,10 +104,12 @@ def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any
         for schema, tables in BP01_BP03_OWNER_LEDGER_TABLES.items()
         for table in tables
     }
-    sequence_names = {
-        row[1] for row in catalogue["sequences"]
-        if (row[0], row[9]) in {f"{schema}.{table}" for schema, table in table_refs}
+    table_ref_names = {f"{schema}.{table}" for schema, table in table_refs}
+    sequence_refs = {
+        (row[0], row[1]) for row in catalogue["sequences"]
+        if (row[0], row[9]) in table_ref_names
     }
+    sequence_names = {name for _, name in sequence_refs}
     index_names = {
         row[2] for row in catalogue["indexes"]
         if (row[0], row[1]) in table_refs
@@ -124,9 +126,7 @@ def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any
         catalogue[group] = [row for row in catalogue[group] if (row[0], row[1]) not in table_refs]
     catalogue["sequences"] = [
         row for row in catalogue["sequences"]
-        if not ((row[0], row[1]) in table_refs or (row[0], row[1]) in {
-            (schema, name) for schema in BP01_BP03_OWNER_LEDGER_TABLES for name in sequence_names
-        } or (row[0], row[9]) in {f"{schema}.{table}" for schema, table in table_refs})
+        if (row[0], row[1]) not in sequence_refs
     ]
     excluded_types = {
         (schema, name)
