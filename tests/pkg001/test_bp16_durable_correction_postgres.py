@@ -213,7 +213,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         port = PostgresInvestigationPort(connect)
         port.save(
-            investigation, expected_version=0, actor_ref="BP19:SOURCE-OWNER",
+            investigation, expected_version=0, actor_ref="BP19:SOURCE-OWNER", authority_ref="BP30:test-authority",
             tick=82503, reason="Persist source withdrawal audit",
             idempotency_key="bp16:source-withdrawal:save",
         )
