@@ -63,3 +63,8 @@ The BP08 implementation reconciliation document records proposal 0245 and the co
 ## Deployment boundary
 
 Restoring source files does not install schemas, execute migrations, create personnel classifications, allocate live memberships, appoint personnel to posts, or publish live rosters. BP08's original UNIT-001–UNIT-040 acceptance remains disposable-test evidence. Production Neon remains untouched. Before production use, the proposal set must be reconciled into an ordered, checksum-tracked BP08 owner migration chain with dependency, ACL, rollback/recovery and production preflight evidence, and explicit production authorization.
+
+
+## Dependency reconciliation
+
+See [`BP08-source-collision-and-upstream-interface-matrix-2026-12-22.md`](../../../docs/implementation/BP08-source-collision-and-upstream-interface-matrix-2026-12-22.md) for confirmed same-object proposal collisions, upstream BP32/BP33 SQL gaps, and safe sequencing constraints. This is an audit, not an installable migration chain.
