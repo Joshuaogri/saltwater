@@ -28,7 +28,8 @@ concurrency:
 
 jobs:
   release-bp08:
-    if: github.event_name == 'push' || inputs.apply == true
+    # Production writes require an explicit workflow_dispatch approval; pushes are never apply events.
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
