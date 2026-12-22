@@ -17,6 +17,7 @@ on:
       - "tests/pkg001/test_police_chief_selection.py"
       - "tests/pkg001/test_chief_selection_integration.py"
       - "tests/pkg001/test_bp05_chief_selection_cycle.py"
+      - "tests/pkg001/test_chief_selection_store.py"
   workflow_dispatch:
 
 permissions:
