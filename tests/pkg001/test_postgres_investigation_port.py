@@ -135,10 +135,10 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         port.save(scene, expected_version=0, actor_ref="player", tick=11,
                   reason="Save scene", idempotency_key="bp16:scene:1")
         self.assertEqual(validator.refs, ["bp02:bp02_address:SW-ADDR-001"])
-        with self.assertRaises(PostgresInvestigationPortError):
+        with self.assertRaises(ValueError):
             PostgresInvestigationPort(lambda: Connection(Cursor(("INV-1", 1, False)))).save(
                 scene, expected_version=0, actor_ref="player", tick=11,
-                reason="Reject unvalidated scene", idempotency_key="bp16:scene:2")
+                reason="Reject unknown BP02 location", idempotency_key="bp16:scene:2")
 
     def test_default_port_always_uses_bp02_location_validator_for_scenes(self):
         scene = add_work_item(self.inv, record_id="SCENE-DEFAULT", kind="SCENE",
