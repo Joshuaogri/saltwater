@@ -116,7 +116,7 @@ class ChiefSelectionStoreTests(unittest.TestCase):
     def test_reads_frozen_candidate_rank_and_cycle_assessments(self):
         person = uuid4()
         store, cursor, reader = self.make_store(
-            [(person, "SW-001", 9, 35)],
+            [(person, "SW-001", 8, 35)],
             [(person, metrics(88))],
             {person: service_reading(person)},
         )
