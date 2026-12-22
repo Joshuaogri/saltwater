@@ -754,7 +754,8 @@ RETURNS TABLE (
   employment_availability_state text,
   candidate_state text
 )
-LANGUAGE plpgsql STABLE
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_hr,sw_auth
 AS $bp08_roster_candidate_reader$
 BEGIN
   IF p_tick IS NULL OR p_tick<0 THEN
