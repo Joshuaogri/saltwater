@@ -39,7 +39,7 @@ BEGIN
   SELECT t.term_id INTO STRICT v_term_id
   FROM sw_police.chief_term t
   JOIN sw_police.career_post_appointment a
-    ON a.position_appointment_id=t.position_appointment_id
+    ON a.position_appointment_id=t.career_post_appointment_id
    AND a.personnel_id=t.personnel_id
    AND a.appointment_type='substantive'
    AND a.effective_from_tick<=0
