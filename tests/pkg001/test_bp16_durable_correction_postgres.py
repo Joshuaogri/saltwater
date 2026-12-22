@@ -55,7 +55,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation, record_id="SCENE-BP02-ADDRESS", kind="SCENE",
             actor_ref="player", tick=83005, reason="Record address scene",
             attributes={"scene_owner_ref":"team:alpha",
-                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "location_ref":"bp02:bp02_district:SW-D01",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",),
         )
@@ -63,7 +63,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation, record_id="SCENE-BP02-PARCEL", kind="SCENE",
             actor_ref="player", tick=83006, reason="Record parcel scene",
             attributes={"scene_owner_ref":"team:bravo",
-                        "location_ref":"bp02:bp02_parcel:SW-PARCEL-001",
+                        "location_ref":"bp02:bp02_road:SWR-B1",
                         "time_basis":"SIMULATION_TICK"},
             source_refs=("BP23:SCENE-REPORT:BRAVO",),
         )
@@ -113,7 +113,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         invalid = add_work_item(invalid, record_id="SCENE-UNKNOWN", kind="SCENE",
             actor_ref="player", tick=83007, reason="Attempt unknown BP02 location",
             attributes={"scene_owner_ref":"team:alpha",
-                        "location_ref":"bp02:bp02_address:UNKNOWN"})
+                        "location_ref":"bp02:bp02_district:UNKNOWN"})
         with self.assertRaises(ValueError):
             port.save(invalid, expected_version=0, actor_ref="player", tick=83008,
                 reason="Unknown BP02 scene must be rejected",
@@ -143,7 +143,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             kind="SCENE", actor_ref="player", tick=83012,
             reason="Record second case scene",
             attributes={"scene_owner_ref":"team:delta",
-                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "location_ref":"bp02:bp02_district:SW-D01",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",))
         port.save(second, expected_version=0, actor_ref="player", tick=83013,
