@@ -16,6 +16,7 @@ on:
       - "db/domain-migrations/bp33/**"
       - "db/domain-migrations/bp35/**"
       - "db/domain-migrations/bp37/**"
+      - "tests/database/bp37_temporal_configuration_fixture.sql"
       - "db/domain-migrations/bp42/**"
       - "scripts/migrate_bp07.py"
       - "scripts/migrate_bp33.py"
@@ -318,6 +319,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public"
       - name: Apply BP37 temporal configuration and BP05 runtime-reference grants
         run: python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-BP05-DISPOSABLE-CI
+      - name: Seed deterministic 360-day temporal configuration for Chief-term acceptance
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp37_temporal_configuration_fixture.sql
       - name: Apply BP05 authoritative Chief-term ledger and lifecycle writer
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
