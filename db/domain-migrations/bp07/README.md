@@ -111,10 +111,14 @@ BP07 grants the BP08 police owner the PostgreSQL TRIGGER privilege on the BP07-o
 
 **BP07 production schema/interface release: SUCCESS — 9/9 migrations installed.** GitHub Actions [run 51152618208](https://github.com/Joshuaogri/saltwater/actions/runs/51152618208), commit `b15c7bf78f8a80db06d6e1a2f688fa7b009a4802`, completed the guarded owner-ordered release and final verification.
 
+The integrated disposable acceptance run [51153546059](https://github.com/Joshuaogri/saltwater/actions/runs/51153546059) also passed after exercising BP07 NPC appointment/Chief-term behavior, the 500-person BP33 employment baseline, BP06 service transitions, BP07 retirement, BP42 session binding and BP30 decision scope. The disposable player identity is a civilian person outside the police personnel cohort.
+
 Installed owner ledgers now read BP05 12/12, BP06 12/12, BP07 9/9, BP07 operations 1/1, BP30 3/3, BP35 3/3, BP37 7/7 and BP42 7/7; the global ledger remains 12/12. BP06 supplies the temporal personnel-service reader; BP42 supplies the player-binding predicate; BP35 supplies the career event type/writer boundary; BP37 supplies the runtime lock grants. BP07 owns its NPC appointment writer and occupancy reader, grants BP33 HR read-only career access, grants BP08 read-only rank history, and grants BP08 trigger-only access to the post-appointment table.
 
 Direct Neon read-back confirmed 500 personnel, 500 service engagements, 500 career episodes, 918 career events and 418 rank assignments. Career post appointments, Chief terms, Chief-term events, auth principals and auth sessions remain **zero**. Runtime remains unopened (state 0, player absent, bootstrap open, world tick 0). No player identity is linked to an existing police personnel record; the player has not joined. No Chief, promotion, transfer, retirement or succession record was fabricated.
 
 The production database grew by 49,152 bytes (48 KiB), from 132,218,880 to 132,268,032 bytes. All four new BP07 migrations and the upstream provider migrations passed source-checksum, ownership, grant and data-preservation verification.
+
+A later documentation-only push briefly triggered the old broad production path filter; [run 51153580807](https://github.com/Joshuaogri/saltwater/actions/runs/51153580807) correctly stopped at its exact-baseline preflight because the 9/9 release was already installed and made no writes. Production triggers are now restricted to migration SQL and runner changes, not README updates.
 
 **Scope boundary:** BP07's production schema/interface release is complete, but this does not claim that every gameplay workflow is enabled. Promotion/acting-rank, transfer, retirement and succession remain fail-closed until their actual BP30 authority decisions, BP37 active calendar, BP08 unit interfaces, BP31 findings, BP32 qualifications and verified player-session requirements are satisfied. The absence of those records is intentional.
