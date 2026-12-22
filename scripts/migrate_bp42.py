@@ -38,7 +38,7 @@ def ensure_owner(conn,apply):
         conn.execute("GRANT sw_auth_owner TO CURRENT_USER")
     if not conn.execute("SELECT pg_has_role(current_user,'sw_people_owner','MEMBER')").fetchone()[0]:
         raise RuntimeError("migration principal must be a member of BP03 sw_people_owner")
-    for role in ("sw_game_command","sw_game_readonly","sw_police_owner"):
+    for role in ("sw_game_command","sw_game_readonly","sw_police_owner","sw_hr_owner"):
         if not role_exists(conn,role): raise RuntimeError(f"required role {role} is absent")
     if not conn.execute("SELECT to_regclass('sw_people.person') IS NOT NULL").fetchone()[0]:
         raise RuntimeError("BP42 requires BP03 sw_people.person")
@@ -98,10 +98,18 @@ def verify(conn,hashes):
         to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL,
         has_function_privilege('sw_game_command','sw_auth.is_player_person_bound(integer)','EXECUTE'),
         has_function_privilege('sw_game_readonly','sw_auth.is_player_person_bound(integer)','EXECUTE'),
-        has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE')
+        has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+        has_schema_privilege('sw_police_owner','sw_auth','USAGE'),
+        has_function_privilege('sw_police_owner','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+        has_schema_privilege('sw_hr_owner','sw_auth','USAGE'),
+        has_function_privilege('sw_hr_owner','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+        has_table_privilege('sw_police_owner','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_police_owner','sw_auth.session','SELECT'),
+        has_table_privilege('sw_hr_owner','sw_auth.principal','SELECT'),
+        has_table_privilege('sw_hr_owner','sw_auth.session','SELECT')
     """).fetchone()
-    expected=(5,5,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
-              True,True,True,False,False,False,True,True,False,False)
+    expected=(6,6,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+              True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]

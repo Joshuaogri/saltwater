@@ -62,3 +62,8 @@ persistent across session expiry or logout, so the NPC Director cannot assign
 a former/offline player character as an NPC. The function does not expose
 principal, session, credential or permission rows; only `sw_game_command`
 may execute it. The BP16 NPC-readiness adapter consumes this interface.
+
+
+## 0006 privacy-preserving player-binding consumer grants
+
+Migration 0006 grants only schema USAGE and EXECUTE on `sw_auth.is_player_person_bound(integer)` to the BP08 `sw_police_owner` and BP33 `sw_hr_owner` roles. Both owners receive a boolean-only privacy-preserving predicate; neither receives direct SELECT on principal or session records. This supports BP08 controlled NPC roster assignment and BP33's opening employment/work-rest materialisers without crossing the BP42 data boundary.

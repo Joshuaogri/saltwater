@@ -107,6 +107,8 @@ def main() -> None:
                 raise AssertionError("read-only role can execute confidential permission reader")
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_police_owner")
+            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0]==1
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(expired_session,)).fetchone()[0] is None
             try:
@@ -116,6 +118,17 @@ def main() -> None:
                 pass
             else:
                 raise AssertionError("BP05 owner can directly read BP42 session table")
+            c.execute("RESET ROLE")
+            c.execute("SET ROLE sw_hr_owner")
+            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
+            try:
+                with c.transaction():
+                    c.execute("SELECT count(*) FROM sw_auth.principal").fetchone()
+            except psycopg.Error:
+                pass
+            else:
+                raise AssertionError("BP33 owner can directly read BP42 principals")
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_auth_owner")
             try:
