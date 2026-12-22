@@ -96,6 +96,23 @@ SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE REFERENCES sw_people.person(person_id),dossier_state text NOT NULL,identity_link_state text NOT NULL);
 CREATE TABLE sw_police.personnel_service_engagement(appointment_id uuid PRIMARY KEY,personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),personnel_category text NOT NULL,service_state text NOT NULL,is_primary boolean NOT NULL,effective_from_tick bigint NOT NULL,effective_to_tick bigint);
 RESET ROLE;
+
+-- BP07 career-history interfaces consumed read-only by BP33 opening materialisers.
+SET ROLE sw_police_career_owner;
+CREATE TABLE sw_police.career_episode(
+  career_episode_id uuid PRIMARY KEY,
+  personnel_id uuid NOT NULL,
+  episode_status text NOT NULL
+);
+CREATE TABLE sw_police.career_post_appointment(
+  appointment_id uuid PRIMARY KEY,
+  personnel_id uuid NOT NULL,
+  post_id text NOT NULL,
+  effective_from_tick bigint NOT NULL
+);
+RESET ROLE;
+GRANT SELECT ON sw_police.career_episode,sw_police.career_post_appointment TO sw_hr_owner;
+
 CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
 SET ROLE sw_auth_owner;
 CREATE TABLE sw_auth.principal(principal_id uuid PRIMARY KEY,principal_kind text NOT NULL,person_id integer NOT NULL);
