@@ -6,6 +6,7 @@ from pathlib import Path
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
+    _exclude_bp01_bp03_owner_ledgers,
 )
 
 
@@ -124,6 +125,34 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(FingerprintError, "Expected exactly one a privilege"):
             _strip_acl_privilege("{sw_runtime_owner=x/sw_core_owner}", "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+
+
+    def test_bp01_and_bp03_owner_ledger_tables_are_outside_global_projection(self):
+        catalogue = {
+            "relations": [
+                ["sw_names", "bp01_schema_migration", "r", "p", "sw_names_owner", "{}"],
+                ["sw_names", "bp01_schema_migration_pkey", "i", "p", "sw_names_owner", "{}"],
+                ["sw_names", "entity_type_contract", "r", "p", "sw_names_owner", "{}"],
+                ["sw_people", "bp03_schema_migration", "r", "p", "sw_people_owner", "{}"],
+                ["sw_people", "bp03_schema_migration_pkey", "i", "p", "sw_people_owner", "{}"],
+            ],
+            "columns": [
+                ["sw_names", "bp01_schema_migration", 1, "version"],
+                ["sw_names", "entity_type_contract", 1, "entity_type"],
+                ["sw_people", "bp03_schema_migration", 1, "version"],
+            ],
+            "constraints": [["sw_names", "bp01_schema_migration", "bp01_pk"], ["sw_people", "bp03_schema_migration", "bp03_pk"]],
+            "indexes": [["sw_names", "bp01_schema_migration", "bp01_schema_migration_pkey"], ["sw_people", "bp03_schema_migration", "bp03_schema_migration_pkey"]],
+            "triggers": [], "policies": [], "rules": [], "partitioned_tables": [],
+            "sequences": [], "types": [["sw_names", "bp01_schema_migration"], ["sw_people", "bp03_schema_migration"]],
+            "enum_labels": [], "partitions": [], "publication_tables": [],
+        }
+        _exclude_bp01_bp03_owner_ledgers(catalogue)
+        self.assertEqual([(r[0], r[1]) for r in catalogue["relations"]], [("sw_names", "entity_type_contract")])
+        self.assertEqual([(r[0], r[1]) for r in catalogue["columns"]], [("sw_names", "entity_type_contract")])
+        self.assertEqual(catalogue["constraints"], [])
+        self.assertEqual(catalogue["indexes"], [])
+        self.assertEqual(catalogue["types"], [])
 
     def test_v12_manifest_declares_exact_production_owner_catalogue(self):
         root = Path(__file__).resolve().parents[2]
