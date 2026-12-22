@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+from dataclasses import replace
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator, Mapping
 
@@ -53,10 +54,22 @@ class PostgresInvestigationPort:
         return value.strip()
 
     def save_in_transaction(self, conn, investigation: Investigation, *, expected_version: int,
-                            actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+                            actor_ref: str, authority_ref: str, tick: int,
+                            reason: str, idempotency_key: str) -> dict:
         """Persist BP16 snapshot and every BP15 chronology projection on a caller-owned transaction."""
         if not isinstance(investigation, Investigation):
             raise ValueError("investigation must be a BP16 Investigation")
+        authority = self._text(authority_ref, "authority_ref")
+        events = tuple(
+            replace(event, authority_ref=(
+                self._text(event.authority_ref, "event.authority_ref")
+                if event.authority_ref is not None else authority
+            ))
+            for event in investigation.events
+        )
+        if not events or any(not event.authority_ref for event in events):
+            raise ValueError("every persisted BP16 event requires an authority basis")
+        investigation = replace(investigation, events=events)
         if type(expected_version) is not int or expected_version < 0:
             raise ValueError("expected_version must be a non-negative integer")
         if type(tick) is not int or tick < investigation.created_tick:
@@ -131,11 +144,13 @@ class PostgresInvestigationPort:
             raise PostgresInvestigationPortError("BP16 shared transaction failed") from exc
 
     def save(self, investigation: Investigation, *, expected_version: int,
-             actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+             actor_ref: str, authority_ref: str, tick: int,
+             reason: str, idempotency_key: str) -> dict:
         try:
             with self.transaction() as conn:
                 return self.save_in_transaction(conn, investigation,
-                    expected_version=expected_version, actor_ref=actor_ref, tick=tick,
+                    expected_version=expected_version, actor_ref=actor_ref,
+                    authority_ref=authority_ref, tick=tick,
                     reason=reason, idempotency_key=idempotency_key)
         except PostgresInvestigationPortError:
             raise
