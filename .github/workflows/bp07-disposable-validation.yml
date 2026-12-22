@@ -396,6 +396,8 @@ jobs:
                     ) VALUES('SWPS-POST-CHIEF','CHIEF-OF-POLICE-001','SWPS-POS-CHIEF','SWPS-DIV-EXEC',1,'vacant',0,'BP07:TEST:POST:CHIEF')
                   """)
                   q.execute("RESET ROLE")
+                  q.execute("SELECT count(*) FROM sw_police.personnel p WHERE sw_auth.is_player_person_bound(p.person_id)")
+                  assert q.fetchone()[0]==0, "player must not be bound to any existing police personnel"
                   q.execute("SELECT personnel_id FROM sw_police.personnel WHERE personnel_category='civilian_employee' ORDER BY personnel_id LIMIT 1")
                   civilian=q.fetchone()[0]
                   q.execute("SET ROLE sw_game_command")
