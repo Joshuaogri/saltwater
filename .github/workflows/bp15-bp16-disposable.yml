@@ -66,7 +66,7 @@ jobs:
           python-version: "3.12"
       - name: Install test dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Prepare isolated owner roles and empty BP05 schema boundary
+      - name: Prepare isolated BP15, BP16 and BP35 owner boundaries
         run: |
           set -euo pipefail
           psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 <<'SQL'
@@ -80,18 +80,7 @@ jobs:
           SET ROLE sw_core_owner;
           CREATE TABLE sw_core.event_type (
             event_type_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            event_code text NOT NULL UNIQUE CHECK(event_code ~ '^[A-Z][A-Z0-9_]{1,63}
-          GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
-          SQL
-      - name: Apply BP15 and BP16 owner migrations to disposable PostgreSQL
-        run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
-      - name: Verify durable investigation, idempotency, chronology and permissions
-        run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
-      - name: Run focused BP16 adapter, readiness and specialist-owner unit tests
-        run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_task_deadline_notifications tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_durable_correction_postgres -v
-      - name: Verify migration checksums without writes
-        run: python scripts/migrate_bp16.py --expected-database saltwater_bp16_test
-),
+            event_code text NOT NULL UNIQUE CHECK(event_code ~ '^[A-Z][A-Z0-9_]{1,63}$'),
             description text NOT NULL CHECK(length(btrim(description)) BETWEEN 1 AND 240),
             created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
           );
@@ -99,11 +88,11 @@ jobs:
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
           GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
           SQL
-      - name: Apply BP15 and BP16 owner migrations to disposable PostgreSQL
+      - name: Apply BP15, BP16 and BP35 owner migrations to disposable PostgreSQL
         run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
       - name: Verify durable investigation, idempotency, chronology and permissions
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
-      - name: Run focused BP16 adapter, readiness and specialist-owner unit tests
+      - name: Run focused BP16 adapter, NPC, owner and correction tests
         run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_task_deadline_notifications tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_durable_correction_postgres -v
       - name: Verify migration checksums without writes
         run: python scripts/migrate_bp16.py --expected-database saltwater_bp16_test
