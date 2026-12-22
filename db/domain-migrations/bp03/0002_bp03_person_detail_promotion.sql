@@ -5,7 +5,7 @@ BEGIN;
 SET LOCAL ROLE sw_core_owner;
 GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
 GRANT SELECT ON sw_core.event_type TO sw_people_owner;
-GRANT INSERT ON sw_core.simulation_event TO sw_people_owner;
+GRANT INSERT,REFERENCES ON sw_core.simulation_event TO sw_people_owner;
 GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_people_owner;
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('BP03_PERSON_DETAIL_PROMOTED',
