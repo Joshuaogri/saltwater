@@ -18,8 +18,10 @@ import psycopg
 ROOT = Path(__file__).resolve().parents[1]
 BP15_DIR = ROOT / "db" / "domain-migrations" / "bp15"
 BP16_DIR = ROOT / "db" / "domain-migrations" / "bp16"
+BP35_DIR = ROOT / "db" / "domain-migrations" / "bp35"
 BP15_LEDGER = "sw_police.bp15_schema_migration"
 BP16_LEDGER = "sw_police.bp16_schema_migration"
+BP35_LEDGER = "sw_core.bp35_schema_migration"
 LOCK_KEY = 0x425031364D494752
 MIGRATION_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9_]+)\.sql$")
 
@@ -91,6 +93,40 @@ def verify_ledger(conn, ledger: str, items, owner: str, domain_objects: tuple[st
         conn.execute("RESET ROLE")
 
 
+def verify_bp35_ledger(conn, items):
+    conn.execute("SET ROLE sw_core_owner")
+    try:
+        exists = conn.execute(
+            "SELECT to_regclass(%s) IS NOT NULL", (BP35_LEDGER,)
+        ).fetchone()[0]
+        event_row = conn.execute(
+            "SELECT description FROM sw_core.event_type WHERE event_code='BP16_TASK_OVERDUE'"
+        ).fetchone()
+        if not exists:
+            if event_row is not None:
+                raise RuntimeError("BP35 event type exists without its owner migration ledger; baseline adoption is blocked")
+            return set()
+        rows = conn.execute(
+            f"SELECT version,migration_name,checksum_sha256 FROM {BP35_LEDGER} ORDER BY version"
+        ).fetchall()
+        if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
+            raise RuntimeError("BP35 migration ledger has a version gap")
+        by_version = {item[0]: item for item in items}
+        for version, name, checksum in rows:
+            item = by_version.get(version)
+            if item is None or item[1] != name or item[3] != checksum:
+                raise RuntimeError(f"BP35 identity/checksum mismatch at {version:04d}")
+        if event_row is not None and event_row[0] != (
+            "An open BP16 investigative task passed its simulation-tick deadline"
+        ):
+            raise RuntimeError("BP35 BP16 overdue event description conflicts with the owner contract")
+        if len(rows) == len(items) and event_row is None:
+            raise RuntimeError("BP35 migration ledger is current but BP16 overdue event type is absent")
+        return {row[0] for row in rows}
+    finally:
+        conn.execute("RESET ROLE")
+
+
 def create_ledger(conn, ledger: str, owner: str):
     conn.execute(f"SET ROLE {owner}")
     conn.execute(
@@ -140,6 +176,7 @@ def main():
         raise SystemExit("DATABASE_URL is required")
     bp15 = discover(BP15_DIR)
     bp16 = discover(BP16_DIR)
+    bp35 = discover(BP35_DIR)
 
     with psycopg.connect(dsn, autocommit=True) as conn:
         database = conn.execute("SELECT current_database()").fetchone()[0]
@@ -149,6 +186,7 @@ def main():
             conn.execute("SET default_transaction_read_only=on")
         require_owner(conn, "sw_police_owner")
         require_owner(conn, "sw_police_investigation_owner")
+        require_owner(conn, "sw_core_owner")
         schema_owner = conn.execute(
             "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'"
         ).fetchone()
@@ -157,6 +195,16 @@ def main():
         for role in ("sw_game_command", "sw_game_readonly"):
             if not conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]:
                 raise RuntimeError(f"required game role {role} is absent")
+        core_owner = conn.execute(
+            "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_core'"
+        ).fetchone()
+        event_owner = conn.execute(
+            "SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid=to_regclass('sw_core.event_type')"
+        ).fetchone()
+        if not core_owner or core_owner[0] != "sw_core_owner" or not event_owner or event_owner[0] != "sw_core_owner":
+            raise RuntimeError("sw_core and sw_core.event_type must remain owned by sw_core_owner")
+        if not conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL").fetchone()[0]:
+            raise RuntimeError("BP35 event_type catalogue is absent")
 
         if args.apply:
             conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
@@ -167,9 +215,11 @@ def main():
                 conn.execute("RESET ROLE")
                 create_ledger(conn, BP15_LEDGER, "sw_police_owner")
                 create_ledger(conn, BP16_LEDGER, "sw_police_investigation_owner")
+                create_ledger(conn, BP35_LEDGER, "sw_core_owner")
 
                 applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
                 applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
+                applied35 = verify_bp35_ledger(conn, bp35)
                 for item in bp15[:2]:
                     if item[0] not in applied15:
                         apply_item(conn, item, BP15_LEDGER, "sw_police_owner")
@@ -193,16 +243,24 @@ def main():
                         apply_item(conn, item, BP16_LEDGER, "sw_police_investigation_owner")
                 applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
                 applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
-                if applied15 != {1, 2, 3} or applied16 != {1, 2}:
-                    raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)}")
-                print(f"BP15 3/3 and BP16 2/2 installed on disposable database {database}; approval={args.approval_reference}")
+                applied35 = verify_bp35_ledger(conn, bp35)
+                for item in bp35:
+                    if item[0] not in applied35:
+                        apply_item(conn, item, BP35_LEDGER, "sw_core_owner")
+                applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
+                applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
+                applied35 = verify_bp35_ledger(conn, bp35)
+                if applied15 != {1, 2, 3} or applied16 != {1, 2} or applied35 != {1}:
+                    raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)} BP35={sorted(applied35)}")
+                print(f"BP15 3/3, BP16 2/2 and BP35 1/1 installed on disposable database {database}; approval={args.approval_reference}")
             finally:
                 conn.execute("RESET ROLE")
                 conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
         else:
             applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
             applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
-            print(f"read-only: BP15 {len(applied15)}/3; BP16 {len(applied16)}/2")
+            applied35 = verify_bp35_ledger(conn, bp35)
+            print(f"read-only: BP15 {len(applied15)}/3; BP16 {len(applied16)}/2; BP35 {len(applied35)}/1")
             print("BP39 checkpoint-binding functions are a separate dependency and are not claimed installed.")
 
 
