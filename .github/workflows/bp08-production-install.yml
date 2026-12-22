@@ -74,11 +74,12 @@ jobs:
           python - <<'PY'
           import os, psycopg
           expected=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
+          growth_ceiling=int(os.environ["BP08_MAX_TOTAL_GROWTH_BYTES"])
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
               db,principal,size=c.execute(
                   "SELECT current_database(),current_user,pg_database_size(current_database())"
               ).fetchone()
-              assert (db,size)==("neondb",expected),(db,principal,size,expected)
+              assert db=="neondb" and 0<=size-expected<=growth_ceiling,(db,principal,size,expected,growth_ceiling)
               roles=("sw_people_owner","sw_property_owner","sw_geo_owner","sw_police_owner",
                      "sw_police_personnel_owner","sw_police_career_owner","sw_hr_owner",
                      "sw_core_owner","sw_runtime_owner","sw_auth_owner")
@@ -86,21 +87,22 @@ jobs:
                   assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
               ledgers={
-                "sw_people.bp03_schema_migration":3,
-                "sw_geo.bp02_schema_migration":3,
-                "sw_property.bp04_schema_migration":39,
-                "sw_police.bp05_schema_migration":12,
-                "sw_police.bp06_schema_migration":12,
-                "sw_police.bp07_schema_migration":9,
-                "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":7,
-                "sw_auth.bp42_schema_migration":7,
-                "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":3,
+                "sw_people.bp03_schema_migration":(3,),
+                "sw_geo.bp02_schema_migration":(3,5),
+                "sw_property.bp04_schema_migration":(39,),
+                "sw_police.bp05_schema_migration":(12,),
+                "sw_police.bp06_schema_migration":(12,),
+                "sw_police.bp07_schema_migration":(9,),
+                "sw_core.bp35_schema_migration":(3,),
+                "sw_runtime.bp37_schema_migration":(7,8),
+                "sw_auth.bp42_schema_migration":(7,),
+                "sw_hr.bp33_schema_migration":(8,),
+                "sw_police.bp08_schema_migration":(3,4),
               }
-              for ledger,latest in ledgers.items():
+              for ledger,allowed_latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
-                  assert versions==list(range(1,latest+1)),(ledger,versions)
+                  expected_histories=[list(range(1,latest+1)) for latest in allowed_latest]
+                  assert versions in expected_histories,(ledger,versions,allowed_latest)
               assert c.execute("""
                 SELECT to_regclass('sw_hr.bp33_schema_migration') IS NOT NULL
                    AND to_regclass('sw_police.bp08_schema_migration') IS NOT NULL
@@ -137,10 +139,20 @@ jobs:
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
-                   AND NOT has_schema_privilege('sw_police_owner','sw_geo','USAGE')
-                   AND to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NULL
-                   AND to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NULL
-                   AND NOT has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
+                   AND CASE
+                     WHEN to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NULL
+                       AND to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NULL
+                     THEN NOT has_schema_privilege('sw_police_owner','sw_geo','USAGE')
+                       AND NOT has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
+                     WHEN to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL
+                       AND to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NOT NULL
+                     THEN has_schema_privilege('sw_police_owner','sw_geo','USAGE')
+                       AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location_record(text)','EXECUTE')
+                       AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
+                       AND pg_get_function_result(to_regprocedure('sw_geo.resolve_bp02_location(text)'))='integer'
+                       AND pg_get_function_result(to_regprocedure('sw_geo.resolve_bp02_location_record(text)'))='jsonb'
+                     ELSE false
+                   END
                    AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
                    AND has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
@@ -177,7 +189,8 @@ jobs:
               """).fetchall()
               assert len(unit_ids)==31,(len(unit_ids),unit_ids)
               print(f"BP08 preflight PASS: {db}, principal={principal}, bytes={size}, "
-                    f"{len(roles)} owner memberships, BP03 3/3, BP04 39/39, BP33 8/8, BP08 3/3; "
+                    f"{len(roles)} owner memberships; BP02/BP37/BP08 baseline or installed state accepted; "
+                    f"BP03 3/3, BP04 39/39, BP33 8/8; "
                     "500 personnel/careers preserved; no appointments, Chief or player session.")
           PY
       - name: Install BP02 canonical location resolver for BP08
