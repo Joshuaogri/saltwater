@@ -12,12 +12,15 @@ minimum BP15 prerequisite/interface migrations in the required dependency order.
 - BP16 0001: versioned investigation snapshots and append-only snapshot event ledger.
 - BP15 0003: append-only BP16 activity projection into the BP15 case chronology.
 - BP16 0002: typed, versioned BP17–BP27 specialist owner-record snapshots and history.
+- BP35 0001: BP35-owned registration of the `BP16_TASK_OVERDUE` event consumed by
+  BP16 deadline notifications and BP41 reporting.
 
 The order is enforced by `scripts/migrate_bp16.py`. BP15 tables and chronology
 functions remain owned by `sw_police_owner`; BP16 tables and functions are owned
-by `sw_police_investigation_owner`. The runner verifies role membership and the
-`sw_police` schema owner, and grants only the BP15 case read/reference and
-BP16 investigation read interfaces needed across the boundary.
+by `sw_police_investigation_owner`; the event catalogue remains owned by
+`sw_core_owner`. The runner verifies role membership and both schema/table owners, and grants
+only the BP15 case read/reference and BP16 investigation read interfaces needed
+across the boundary.
 
 ## Safety
 
@@ -36,6 +39,8 @@ main migration stream, so they are intentionally not copied into BP16's owner
 migration. `PostgresInvestigationPort.bind_checkpoint` and
 `validate_checkpoint_binding` must not be represented as production-ready
 until the BP39 owner migration is restored and the end-to-end restore gate passes.
+The BP35 overdue event type is installed by the BP35 owner migration; it does not
+provide the missing BP39 checkpoint contract.
 
 ## Verification
 
