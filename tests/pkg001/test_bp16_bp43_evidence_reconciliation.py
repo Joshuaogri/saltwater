@@ -340,13 +340,12 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         self.assertIn("test_decision_source_version_reader_resolves_typed_bp17_bp27_owner_versions", row[3])
         self.assertIn("48892969385", row[4])
 
-    def test_withdrawn_bp39_checkpoint_evidence_is_not_treated_as_current_main_pass(self):
+    def test_bp16_handover_pass_is_based_on_current_main_snapshot_restore_not_bp39_checkpoint(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
                    if x[0] == "BP43-BP16-INV-099")
-        self.assertEqual(row[2], "PARTIAL")
-        self.assertIn("No passing run recorded for current", row[4])
-        self.assertIn("48323605510", row[4])
-        self.assertIn("not accepted as current-main evidence", row[4])
+        self.assertEqual(row[2], "PASS")
+        self.assertIn("51116189998", row[4])
+        self.assertIn("BP39 world checkpoints are a separate owner feature", row[5])
 
     def test_partial_and_out_of_scope_criteria_are_not_promoted_to_pass(self):
         qa, _ = build_bp43_register()
