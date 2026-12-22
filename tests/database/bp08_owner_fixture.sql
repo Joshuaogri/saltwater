@@ -72,6 +72,15 @@ INSERT INTO sw_police.position_definition(
 ('SWPS-POS-RECRUIT','RECRUIT','Recruitment Officer','civilian','SWPS-UNIT-RECRUIT',NULL,NULL),
 ('SWPS-POS-RESOURCE','RESOURCE','Resource Officer','civilian','SWPS-UNIT-LOGISTICS',NULL,NULL),
 ('SWPS-POS-RECORDS','RECORDS','Records Officer','civilian','SWPS-UNIT-RECORDS',NULL,NULL);
+INSERT INTO sw_police.position_definition(
+  position_id,position_code,position_title,position_type,component_id,minimum_rank_order,maximum_rank_order
+) VALUES
+('SWPS-POS-PATROL','PATROL','Patrol Officer','sworn','SWPS-UNIT-PATROL',1,9),
+('SWPS-POS-TRAFFIC','TRAFFIC','Traffic Officer','sworn','SWPS-UNIT-TRAFFIC',1,9),
+('SWPS-POS-PORT','PORT','Port Officer','sworn','SWPS-UNIT-PORT',1,9),
+('SWPS-POS-PUBLICORDER','PUBLICORDER','Public Order Officer','sworn','SWPS-UNIT-PUBLICORDER',1,9),
+('SWPS-POS-INVESTIGATOR','INVESTIGATOR','Investigator','sworn','SWPS-UNIT-GENINV',1,9);
+
 
 
 SET ROLE sw_police_owner;
