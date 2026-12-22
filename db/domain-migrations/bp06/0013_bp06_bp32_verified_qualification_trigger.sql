@@ -17,7 +17,7 @@ BEGIN
       AND tgname='personnel_qualification_requires_bp32_award'
       AND NOT tgisinternal
   ) THEN
-    RAISE EXCEPTION 'BP32 qualification trigger already exists; reconcile before applying BP06 0012';
+    RAISE EXCEPTION 'BP32 qualification trigger already exists; reconcile before applying BP06 0013';
   END IF;
 END
 $preflight$;
