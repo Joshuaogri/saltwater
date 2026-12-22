@@ -336,27 +336,44 @@ BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION = """CREATE OR REPLACE FUNCTION sw
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'sw_names'
 AS $function$
-DECLARE v_connected boolean;
+DECLARE
+  v_connected boolean;
 BEGIN
- SELECT connected INTO v_connected FROM sw_names.entity_type_contract
- WHERE entity_type=p_entity_type FOR SHARE;
- IF NOT FOUND OR NOT v_connected THEN
-  RAISE EXCEPTION 'SW-UNS owner % is not connected to its approved domain table',p_entity_type USING ERRCODE='55000';
- END IF;
- CASE p_entity_type
-  WHEN 'GEOGRAPHY' THEN PERFORM 1 FROM sw_geo.entity WHERE spatial_id=p_entity_id FOR UPDATE;
-  WHEN 'PERSON' THEN PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id;
-  WHEN 'BUSINESS' THEN PERFORM 1 FROM sw_property.business WHERE business_id=p_entity_ref FOR UPDATE;
-  WHEN 'PROPERTY' THEN PERFORM 1 FROM sw_property.property WHERE property_id=p_entity_ref FOR UPDATE;
-  WHEN 'BUILDING' THEN PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
-  WHEN 'PREMISES' THEN PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
-  WHEN 'ORGANISATION' THEN PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
-  ELSE RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type USING ERRCODE='22023';
- END CASE;
- IF NOT FOUND THEN
-  RAISE EXCEPTION 'SW-UNS owner entity does not exist: type %, numeric ID %, text ID %',p_entity_type,p_entity_id,p_entity_ref
-   USING ERRCODE='23503';
- END IF;
+  SELECT connected INTO v_connected
+  FROM sw_names.entity_type_contract
+  WHERE entity_type=p_entity_type
+  FOR SHARE;
+
+  IF NOT FOUND OR NOT v_connected THEN
+    RAISE EXCEPTION 'SW-UNS owner % is not connected to its approved domain table',p_entity_type
+      USING ERRCODE='55000';
+  END IF;
+
+  CASE p_entity_type
+    WHEN 'GEOGRAPHY' THEN
+      PERFORM 1 FROM sw_geo.entity WHERE spatial_id=p_entity_id FOR UPDATE;
+    WHEN 'PERSON' THEN
+      PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id FOR UPDATE;
+    WHEN 'BUSINESS' THEN
+      PERFORM 1 FROM sw_property.business WHERE business_id=p_entity_ref FOR UPDATE;
+    WHEN 'PROPERTY' THEN
+      PERFORM 1 FROM sw_property.property WHERE property_id=p_entity_ref FOR UPDATE;
+    WHEN 'BUILDING' THEN
+      PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
+    WHEN 'PREMISES' THEN
+      PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
+    WHEN 'ORGANISATION' THEN
+      PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
+    ELSE
+      RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type
+        USING ERRCODE='22023';
+  END CASE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'SW-UNS owner entity does not exist: type %, numeric ID %, text ID %',
+      p_entity_type,p_entity_id,p_entity_ref
+      USING ERRCODE='23503';
+  END IF;
 END
 $function$
 """
