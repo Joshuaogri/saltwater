@@ -88,3 +88,10 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 - BP16-S27 (simulation-tick task deadlines) is now verified PASS with player-facing pause-safe status.
 - BP16-S13 (BP20 authority and coverage limits) is now verified PASS with durable PostgreSQL, BP30 authority and BP42 read evidence.
 - BP16 is not release-complete until the 30 active requirements are accepted. The next implementation work should address the PARTIAL requirements through NPC Director defaults and existing owner interfaces, not new player-facing subsystems.
+
+
+## Current evidence status — 2026-12-22
+
+**21/30 integrated requirements PASS; 9/30 remain PARTIAL.** The 120-ID crosswalk currently records 96 PASS, 15 PARTIAL and 9 NOT APPLICABLE. BP16-C28 is now supported by current-main disposable PostgreSQL evidence [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). BP16-C25 remains open because BP39 checkpoint persistence is not installed on current `main`; C20 still needs BP03 person-promotion integration and C21 still needs an authority basis on every material action.
+
+Remaining partial groups: C09, C18, C20, C21, C23, C24, C25, C29 and C30. No production Neon writes are claimed.
