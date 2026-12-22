@@ -59,6 +59,7 @@ VALUES
 ('SWPS-UNIT-PERF','performance_assurance','governance','Monitor performance and organisational assurance.','No access to case/personnel detail beyond authorised assurance purpose.',false,1,3,6,ARRAY['performance','assurance','inspection'],'SALTWATER_CITY_STATE','active','SWPS-ORG-V1');
 
 -- Position qualification policy is BP08-owned; BP06 owns personnel evidence.
+-- Position qualification policy and requirements are BP08-owned; BP06 owns verified personnel evidence.
 CREATE TABLE sw_police.position_qualification_policy (
   policy_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
@@ -74,7 +75,18 @@ CREATE TABLE sw_police.position_qualification_policy (
 CREATE TABLE sw_police.position_qualification_requirement (
   requirement_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
-  qualification_ref text NOT NULL CHECK(qualification_ref ~ '^SWPS-QUAL-[A-Z0-9-]{2,80}REVOKE ALL ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
+  qualification_ref text NOT NULL CHECK(qualification_ref ~ '^SWPS-QUAL-[A-Z0-9-]{2,80}$'),
+  qualification_version text NOT NULL CHECK(length(btrim(qualification_version)) BETWEEN 1 AND 40),
+  effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
+  effective_to_tick bigint,
+  authority_ref text NOT NULL CHECK(length(btrim(authority_ref)) BETWEEN 3 AND 200),
+  source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 3 AND 200),
+  reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 10 AND 1000),
+  created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+  CHECK(effective_to_tick IS NULL OR effective_to_tick>effective_from_tick),
+  UNIQUE(position_id,qualification_ref,qualification_version,effective_from_tick)
+);
+REVOKE ALL ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
   FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT SELECT ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
   TO sw_game_command,sw_game_readonly;
@@ -562,72 +574,6 @@ $bp08$;
 
 COMMENT ON FUNCTION sw_police.unit_post_staffing_at_tick(bigint) IS
   'Read-only BP08 post-level staffing reconciliation at an effective tick. Distinguishes vacant authorised posts from posts with a verified active NPC substantive holder; does not allocate personnel, infer rank eligibility or create appointments.';
-COMMIT;
-),
-  qualification_version text NOT NULL CHECK(length(btrim(qualification_version)) BETWEEN 1 AND 40),
-  effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
-  effective_to_tick bigint,
-  authority_ref text NOT NULL CHECK(length(btrim(authority_ref)) BETWEEN 3 AND 200),
-  source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 3 AND 200),
-  reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 10 AND 1000),
-  created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
-  CHECK(effective_to_tick IS NULL OR effective_to_tick>effective_from_tick),
-  UNIQUE(position_id,qualification_ref,qualification_version,effective_from_tick)
-);
-REVOKE ALL ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
-  FROM PUBLIC,sw_game_command,sw_game_readonly;
-GRANT SELECT ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
-  TO sw_game_command,sw_game_readonly;
-
-CREATE TABLE sw_police.unit_membership (
-  membership_id uuid PRIMARY KEY,
-  personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
-  unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
-  post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
-  position_appointment_id uuid NOT NULL UNIQUE REFERENCES sw_police.career_post_appointment(position_appointment_id),
-  membership_type text NOT NULL CHECK(membership_type IN ('primary','secondary','attachment','temporary_task_group','liaison')),
-  supervisor_personnel_id uuid REFERENCES sw_police.personnel(personnel_id),
-  effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
-  planned_end_tick bigint,
-  actual_end_tick bigint,
-  source_ref text NOT NULL,
-  CHECK(planned_end_tick IS NULL OR planned_end_tick>=effective_from_tick),
-  CHECK(actual_end_tick IS NULL OR actual_end_tick>=effective_from_tick)
-);
-CREATE UNIQUE INDEX unit_one_active_primary_membership_per_person
-  ON sw_police.unit_membership(personnel_id)
-  WHERE membership_type='primary' AND actual_end_tick IS NULL;
-CREATE UNIQUE INDEX unit_one_active_member_per_post
-  ON sw_police.unit_membership(post_id)
-  WHERE actual_end_tick IS NULL;
-CREATE INDEX unit_membership_unit_idx
-  ON sw_police.unit_membership(unit_id,effective_from_tick DESC);
-
-CREATE FUNCTION sw_police.create_unit_membership_from_post()
-RETURNS trigger LANGUAGE plpgsql AS $bp08$
-DECLARE v_unit_id text;
-BEGIN
-  SELECT c.component_id INTO v_unit_id
-  FROM sw_police.authorised_post p
-  JOIN sw_police.organisation_component c ON c.component_id=p.component_id
-  WHERE p.post_id=NEW.post_id AND c.component_type='unit';
-  IF v_unit_id IS NOT NULL THEN
-    INSERT INTO sw_police.unit_membership(
-      membership_id,personnel_id,unit_id,post_id,position_appointment_id,
-      membership_type,effective_from_tick,source_ref
-    ) VALUES (
-      gen_random_uuid(),NEW.personnel_id,v_unit_id,NEW.post_id,
-      NEW.position_appointment_id,CASE WHEN NEW.appointment_type='substantive' THEN 'primary' ELSE 'attachment' END,NEW.effective_from_tick,
-      'BP08:career-post:'||NEW.position_appointment_id::text
-    );
-  END IF;
-  RETURN NEW;
-END
-$bp08$;
-CREATE TRIGGER unit_membership_from_career_post
-AFTER INSERT ON sw_police.career_post_appointment
-FOR EACH ROW EXECUTE FUNCTION sw_police.create_unit_membership_from_post();
-
 CREATE TABLE sw_police.unit_status_event (
   unit_status_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
