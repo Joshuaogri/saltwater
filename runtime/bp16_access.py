@@ -84,10 +84,17 @@ _PROTECTED_OUTPUT_KEYS = frozenset({
     "hidden_truth", "perpetrator", "culprit", "accomplice",
     "generator_truth", "secret_solution", "bp14_truth",
 })
+_PROTECTED_IDENTITY_TERMS = (
+    "hidden truth", "secret solution", "culprit", "perpetrator",
+    "accomplice", "bp14",
+)
 
 
 def _contains_protected_output(value):
     from collections.abc import Mapping
+    if isinstance(value, str):
+        lowered = value.casefold()
+        return any(term in lowered for term in _PROTECTED_IDENTITY_TERMS)
     if isinstance(value, Mapping):
         return any(str(key).strip().lower() in _PROTECTED_OUTPUT_KEYS
                    or _contains_protected_output(child)
