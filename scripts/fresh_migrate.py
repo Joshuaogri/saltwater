@@ -23,7 +23,13 @@ if str(ROOT) not in sys.path:
 
 import psycopg
 
-from scripts.fresh_schema_fingerprint import FingerprintError, fingerprint, load_manifest
+from scripts.fresh_schema_fingerprint import (
+    PRE_0012_DOMAIN_ROLES,
+    PRE_0012_DOMAIN_SCHEMAS,
+    FingerprintError,
+    fingerprint,
+    load_manifest,
+)
 from scripts.neon_target_guard import (
     EXPECTED_BRANCH_ID,
     EXPECTED_DATABASE,
@@ -181,6 +187,40 @@ def _verify_current_fingerprint(
     return actual
 
 
+def _pre_0012_domain_overlay_present(conn, manifest: dict) -> bool:
+    """Distinguish clean global-only and exact installed domain-overlay catalogues."""
+    actual_schemas = {row[0] for row in conn.execute(
+        "SELECT nspname FROM pg_namespace WHERE left(nspname,3)<>'pg_' AND nspname<>'information_schema'"
+    ).fetchall()}
+    actual_roles = {row[0] for row in conn.execute(
+        "SELECT rolname FROM pg_roles WHERE left(rolname,3)='sw_'"
+    ).fetchall()}
+    actual_extensions = {row[0] for row in conn.execute("SELECT extname FROM pg_extension").fetchall()}
+    baseline_schemas = set(manifest["schemas"])
+    baseline_roles = set(manifest["roles"])
+    baseline_extensions = set(manifest["extensions"])
+    if (actual_schemas, actual_roles, actual_extensions) == (
+        baseline_schemas, baseline_roles, baseline_extensions
+    ):
+        return False
+    reviewed_overlay = (
+        baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS),
+        baseline_roles | set(PRE_0012_DOMAIN_ROLES),
+        baseline_extensions | {"pgcrypto"},
+    )
+    if (actual_schemas, actual_roles, actual_extensions) == reviewed_overlay:
+        return True
+    raise RuntimeError(
+        "Unreviewed pre-0012 catalogue inventory: "
+        f"schemas_added={sorted(actual_schemas-baseline_schemas)!r}, "
+        f"schemas_missing={sorted(baseline_schemas-actual_schemas)!r}, "
+        f"roles_added={sorted(actual_roles-baseline_roles)!r}, "
+        f"roles_missing={sorted(baseline_roles-actual_roles)!r}, "
+        f"extensions_added={sorted(actual_extensions-baseline_extensions)!r}, "
+        f"extensions_missing={sorted(baseline_extensions-actual_extensions)!r}"
+    )
+
+
 def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
     if not _exists(conn, "sw_core.schema_migration"):
         raise RuntimeError("Fresh migration ledger is absent; apply migration 0001 first")
@@ -201,13 +241,17 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
             for migration in migrations
         )
     )
-    allow_bp05_bp07_0012_transition = (
+    has_bp05_bp07_0012_transition = (
         latest_version >= 11
         and any(
             migration.version == 12
             and migration.name == "bp35_bp05_chief_term_event_interface"
             for migration in migrations
         )
+    )
+    allow_bp05_bp07_0012_transition = (
+        _pre_0012_domain_overlay_present(conn, load_manifest(latest_migration.manifest_path))
+        if has_bp05_bp07_0012_transition else False
     )
     _verify_current_fingerprint(
         conn,
