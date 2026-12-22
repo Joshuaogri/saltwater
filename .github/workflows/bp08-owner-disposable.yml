@@ -9,6 +9,8 @@ on:
       - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
       - "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql"
       - "db/domain-migrations/bp05/0017_bp05_temporal_authorised_post_component_owner_reader.sql"
+      - "db/domain-migrations/bp07/0009_bp07_bp08_career_post_trigger_grant.sql"
+      - "db/domain-migrations/bp05/0017_bp05_temporal_authorised_post_component_owner_reader.sql"
       - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
       - "db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql"
       - "db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql"
@@ -71,6 +73,8 @@ jobs:
           python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-BP35
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0017_bp05_temporal_authorised_post_component_owner_reader.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0009_bp07_bp08_career_post_trigger_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
