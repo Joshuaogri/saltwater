@@ -31,7 +31,8 @@ class BP16BP03PromotionPostgresTests(unittest.TestCase):
 
     def test_promotion_is_atomic_monotonic_and_never_converts_player_person_to_npc(self):
         case_id = "SW-CASE-BP16-BP03-PROMOTION"
-        PostgresCasePort(self.connect).register_case(
+        case_port = PostgresCasePort(self.connect)
+        case_port.register_case(
             case_id=case_id,
             title="BP16 BP03 person promotion acceptance",
             creation_basis="Disposable owner-integration test for persistent person detail",
@@ -156,6 +157,26 @@ class BP16BP03PromotionPostgresTests(unittest.TestCase):
                 }
             )
 
+        case_port.transition_case(
+            case_id=case_id, expected_state="OPEN", new_state="CLOSED",
+            actor_ref="player", tick=83008,
+            reason="Close the investigation case after the promotion work",
+            source_ref="BP16:PERSON-PROMOTION-CLOSEOUT",
+            idempotency_key="bp16:bp03-promotion:case-close",
+        )
+        # The append-only BP03 owner ledger has no downgrade path, even after closure.
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute("SET ROLE sw_people_owner")
+            with self.assertRaises(psycopg.Error):
+                conn.execute(
+                    "UPDATE sw_people.person_detail_promotion SET reason='downgraded' WHERE person_id=2"
+                )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute("SET ROLE sw_people_owner")
+            with self.assertRaises(psycopg.Error):
+                conn.execute(
+                    "DELETE FROM sw_people.person_detail_promotion WHERE person_id=2"
+                )
         with self.connect() as conn:
             status = conn.execute(
                 "SELECT detail_level,promotion_evidence_count FROM sw_people.person_detail_status WHERE person_id=2"
