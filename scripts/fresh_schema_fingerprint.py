@@ -53,6 +53,7 @@ PRE_0012_ACL_REMOVALS = {
     },
     "schemas": {
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner"},
+        "sw_geo": {"sw_police_owner=U/sw_geo_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner"},
     },
