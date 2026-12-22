@@ -162,7 +162,8 @@ class PostgresBP16NPCAssignmentService:
         ))
         return self._port.save_in_transaction(
             conn, changed, expected_version=expected_version, actor_ref=actor_ref,
-            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+            authority_ref=authority_ref, tick=world_tick, reason=reason,
+            idempotency_key=idempotency_key,
         )
     def __init__(
         self,
@@ -286,12 +287,13 @@ class PostgresBP16NPCAssignmentService:
                     conn, changed, task, reservations, actor_ref=actor_ref,
                     world_tick=world_tick, reason=reason,
                     idempotency_key=idempotency_key,
-                    expected_version=record_version,
+                    expected_version=record_version, authority_ref=authority_ref,
                 )
         else:
             saved = self._port.save(
                 changed, expected_version=record_version, actor_ref=actor_ref,
-                tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+                authority_ref=authority_ref, tick=world_tick, reason=reason,
+                idempotency_key=idempotency_key,
             )
         return {
             "investigation_id": investigation_id,
