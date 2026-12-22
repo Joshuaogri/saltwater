@@ -10,7 +10,6 @@ BEGIN
   END IF;
 END
 $preflight$;
-GRANT USAGE ON SCHEMA sw_police TO sw_police_owner;
 GRANT SELECT ON TABLE sw_police.personnel_service_current TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_owner;
 DO $verify$
