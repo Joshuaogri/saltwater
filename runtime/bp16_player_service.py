@@ -287,6 +287,41 @@ class PostgresBP16PlayerService:
                                or not k.strip() or not v.strip()
                                for k, v in versions.items()):
             raise BP16PlayerServiceError("Investigation report has no verified source-version basis.")
+        representations = []
+        representation_source_refs = set(versions)
+        for item in inv.items:
+            item_attributes = dict(item.attributes)
+            if (item.kind != "CHRONOLOGY_NOTE"
+                    or item_attributes.get("record_type") != "SOURCE_REPRESENTATION"):
+                continue
+            source_ref = item_attributes.get("source_ref")
+            derived_from_ref = item_attributes.get("derived_from_ref")
+            kind = item_attributes.get("representation_kind")
+            source_version = item_attributes.get("source_version")
+            if (kind not in {"ORIGINAL", "SUMMARY"}
+                    or not isinstance(source_ref, str) or not source_ref.strip()
+                    or not isinstance(source_version, str) or not source_version.strip()
+                    or (kind == "ORIGINAL" and derived_from_ref is not None)
+                    or (kind == "SUMMARY" and (
+                        not isinstance(derived_from_ref, str) or not derived_from_ref.strip()
+                    ))
+                    or item_attributes.get("content_copied") is not False):
+                raise BP16PlayerServiceError(
+                    "Investigation report contains an invalid source-representation record."
+                )
+            if source_ref not in versions and derived_from_ref not in versions:
+                continue
+            representation_source_refs.add(source_ref)
+            if derived_from_ref:
+                representation_source_refs.add(derived_from_ref)
+            representations.append({
+                "representation_id": item.record_id,
+                "representation_kind": kind,
+                "source_ref": source_ref,
+                "source_version": source_version,
+                "derived_from_ref": derived_from_ref,
+                "content_copied": False,
+            })
         payload = {
             "report_id": report.record_id,
             "author_ref": attributes.get("author_ref"),
@@ -294,6 +329,7 @@ class PostgresBP16PlayerService:
             "scope": attributes.get("scope"),
             "summary": attributes.get("summary"),
             "source_versions": dict(versions),
+            "source_representations": tuple(representations),
             "limitations": tuple(attributes.get("limitations", ())),
             "classification": attributes.get("classification"),
             "adjudicated_fact": False,
@@ -302,7 +338,7 @@ class PostgresBP16PlayerService:
         safe = prepare_investigation_output(
             self._policy, actor_ref="player", investigation_id=investigation_id,
             channel="report", purpose="prepare_investigation_output", payload=payload,
-            source_refs=tuple(versions.keys()),
+            source_refs=tuple(sorted(representation_source_refs)),
         )
         lines = [
             f"Report {safe['report_id']} | {safe['classification']} | Derived assessment",
@@ -313,6 +349,22 @@ class PostgresBP16PlayerService:
         ]
         lines.extend(f"- {source_ref} @ {version}"
                      for source_ref, version in sorted(safe["source_versions"].items()))
+        lines.append("Source representation types:")
+        if safe["source_representations"]:
+            for representation in safe["source_representations"]:
+                if representation["representation_kind"] == "ORIGINAL":
+                    lines.append(
+                        f"- ORIGINAL: {representation['source_ref']} @ "
+                        f"{representation['source_version']} (owner-held source; not copied)"
+                    )
+                else:
+                    lines.append(
+                        f"- SUMMARY: {representation['source_ref']} @ "
+                        f"{representation['source_version']} derived from "
+                        f"{representation['derived_from_ref']} (derived; not original source)"
+                    )
+        else:
+            lines.append("- No explicit original/summary representation labels recorded.")
         lines.append("Limitations:")
         lines.extend(f"- {limitation}" for limitation in safe["limitations"])
         lines.append("This is an internal assessment, not a finding of truth or guilt.")
