@@ -24,6 +24,12 @@ class _ReadOnlyConnection:
 
     def execute(self, sql):
         self.statements.append(sql.strip())
+        if sql.strip().upper() in {"SET ROLE SW_GEO_OWNER", "RESET ROLE"}:
+            return _Result()
+        if "resolve_bp02_location_record" in sql:
+            return _Result(one=(True, True, True, True, False, "jsonb"))
+        if "resolve_bp02_location(text)" in sql:
+            return _Result(one=(True, True, True, False))
         if "current_database()" in sql:
             return _Result(one=("saltwater_test",))
         if "to_regclass('sw_geo.bp02_schema_migration')" in sql:
@@ -36,6 +42,9 @@ class _ReadOnlyConnection:
 PLAN = [
     {"version": 1, "migration_name": "0001_source_archive", "checksum_sha256": "a" * 64},
     {"version": 2, "migration_name": "0002_operational_geography", "checksum_sha256": "b" * 64},
+    {"version": 3, "migration_name": "0003_bp02_sw_uns_geography_verifier", "checksum_sha256": "c" * 64},
+    {"version": 4, "migration_name": "0004_bp02_spatial_location_resolver", "checksum_sha256": "d" * 64},
+    {"version": 5, "migration_name": "0005_bp02_canonical_location_record_resolver", "checksum_sha256": "e" * 64},
 ]
 
 
@@ -84,6 +93,20 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
         with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
             with self.assertRaisesRegex(RuntimeError, "ledger is absent"):
                 verify_bp02(conn, "saltwater_test")
+
+    def test_spatial_and_canonical_record_resolvers_are_verified_at_their_versions(self):
+        conn = _ReadOnlyConnection([
+            (1, PLAN[0]["migration_name"], PLAN[0]["checksum_sha256"]),
+            (2, PLAN[1]["migration_name"], PLAN[1]["checksum_sha256"]),
+            (3, PLAN[2]["migration_name"], PLAN[2]["checksum_sha256"]),
+            (4, PLAN[3]["migration_name"], PLAN[3]["checksum_sha256"]),
+            (5, PLAN[4]["migration_name"], PLAN[4]["checksum_sha256"]),
+        ])
+        with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
+            result = verify_bp02(conn, "saltwater_test")
+        self.assertTrue(result["spatial_location_resolver_ready"])
+        self.assertTrue(result["canonical_location_record_resolver_ready"])
+        self.assertTrue(all(sql.upper().startswith(("SELECT", "SET ROLE", "RESET ROLE")) for sql in conn.statements))
 
     def test_wrong_database_fails_closed(self):
         conn = _ReadOnlyConnection([])
