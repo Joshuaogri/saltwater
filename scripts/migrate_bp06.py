@@ -148,6 +148,21 @@ def verify(conn, migrations):
         expected=(True,True,"sw_police_personnel_owner",True,False,False,False,False,False)
         if acl!=expected:
             raise RuntimeError(f"BP06 qualification-reference ACL mismatch: {acl} != {expected}")
+    if len(conn.execute(f"SELECT version FROM {LEDGER}").fetchall()) >= 12:
+        reader="sw_police.personnel_service_at_tick(uuid,bigint)"
+        temporal=conn.execute("""
+          SELECT to_regprocedure(%s) IS NOT NULL,
+                 (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure(%s)),
+                 has_function_privilege('sw_police_career_owner',%s,'EXECUTE'),
+                 has_function_privilege('sw_hr_owner',%s,'EXECUTE'),
+                 has_table_privilege('sw_police_career_owner','sw_police.personnel','SELECT'),
+                 has_table_privilege('sw_hr_owner','sw_police.personnel','SELECT'),
+                 has_table_privilege('sw_police_career_owner','sw_police.personnel_service_engagement','SELECT'),
+                 has_table_privilege('sw_hr_owner','sw_police.personnel_service_engagement','SELECT')
+        """,(reader,reader,reader,reader)).fetchone()
+        expected=(True,"sw_police_personnel_owner",True,True,True,True,False,False)
+        if temporal!=expected:
+            raise RuntimeError(f"BP06 BP07/BP33 temporal service-reader contract mismatch: {temporal} != {expected}")
     if len(conn.execute(f"SELECT version FROM {LEDGER}").fetchall()) >= 14:
         reader="sw_police.personnel_service_at_tick(uuid,bigint)"
         acl=conn.execute("""
