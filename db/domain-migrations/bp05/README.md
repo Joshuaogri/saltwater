@@ -67,6 +67,7 @@ the trusted \`pgcrypto\` extension in \`public\` if it is absent, before assumin
 | 0008 | migration 0066 |
 | 0009 | migration 0068 |
 | 0010 | migration 0069 |
+| 0017 | approved Chief substantive-rank eligibility (orders 6–8) |
 
 ## Runner and safety
 
@@ -102,3 +103,8 @@ Because the BP05 fingerprint intentionally covers shared BP06/BP07 objects and r
 
 
 - `0016` adds the BP05-owned tick-zero initial Chief term writer. It requires a BP07 substantive appointment to the canonical Chief post, the BP37 five-calendar-year anniversary boundary, and BP42's NPC/player-binding reader. It creates the immutable term row and source event; it does not select or invent the incumbent.
+
+
+## Chief eligibility rank boundary — 2026-12-22
+
+BP05 migration `0017` narrows the canonical Chief position rank band to orders 6–8. Chief Superintendent (6), Assistant Chief (7), and Deputy Chief (8) are eligible; Superintendent (5) and below are ineligible, and Chief of Police (9) is excluded from ordinary candidate selection/reappointment. The BP07 appointment writer already enforces the canonical position rank band, so this migration closes the appointment-path gap as well as the selection-cycle filter. No NPC is promoted or appointed by this migration.
