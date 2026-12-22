@@ -305,6 +305,9 @@ class PostgresBP16PlayerService:
                     or (kind == "SUMMARY" and (
                         not isinstance(derived_from_ref, str) or not derived_from_ref.strip()
                     ))
+                    or source_ref not in versions
+                    or versions.get(source_ref) != source_version
+                    or (derived_from_ref is not None and derived_from_ref not in versions)
                     or item_attributes.get("content_copied") is not False):
                 raise BP16PlayerServiceError(
                     "Investigation report contains an invalid source-representation record."
@@ -322,6 +325,13 @@ class PostgresBP16PlayerService:
                 "derived_from_ref": derived_from_ref,
                 "content_copied": False,
             })
+        represented_source_refs = {
+            item["source_ref"] for item in representations
+        }
+        if represented_source_refs != set(versions):
+            raise BP16PlayerServiceError(
+                "Every report source version must be explicitly labelled ORIGINAL or SUMMARY."
+            )
         payload = {
             "report_id": report.record_id,
             "author_ref": attributes.get("author_ref"),
