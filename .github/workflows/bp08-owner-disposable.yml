@@ -1,5 +1,5 @@
 name: BP08 roster and command owner disposable validation
-# Apply and execute the full three-migration BP08 stream against provider-owned disposable contracts.
+# Apply and execute the full four-migration BP08 stream against provider-owned disposable contracts.
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
         run: |
-          python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 4
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 5
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql
