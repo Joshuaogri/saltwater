@@ -59,10 +59,11 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_training_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_hr_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-          GRANT sw_runtime_owner,sw_police_owner,sw_training_owner,sw_hr_owner,sw_police_career_owner TO saltwater_test;
+          GRANT sw_runtime_owner,sw_police_owner,sw_police_personnel_owner,sw_training_owner,sw_hr_owner,sw_police_career_owner TO saltwater_test;
           CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
@@ -100,24 +101,36 @@ jobs:
       - name: Add minimal BP06 and BP07 owner contracts for chief-term references
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SET ROLE sw_police_owner;
+          GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner,sw_police_career_owner;
+          SET ROLE sw_police_personnel_owner;
           CREATE TABLE sw_police.personnel(
             personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE
           );
+          RESET ROLE;
+          GRANT REFERENCES ON TABLE sw_police.personnel TO sw_police_career_owner;
+          SET ROLE sw_police_career_owner;
           CREATE TABLE sw_police.career_episode(
             career_episode_id uuid PRIMARY KEY,
             personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
-            career_track text NOT NULL,career_state text NOT NULL,
-            effective_from_tick bigint NOT NULL,effective_to_tick bigint,
+            career_track text NOT NULL,career_state text NOT NULL,career_status text NOT NULL,
+            player_id integer,effective_from_tick bigint NOT NULL,effective_to_tick bigint,
             source_ref text NOT NULL UNIQUE
           );
           CREATE TABLE sw_police.career_post_appointment(
             career_post_appointment_id uuid PRIMARY KEY,
             career_episode_id uuid NOT NULL REFERENCES sw_police.career_episode(career_episode_id),
-            post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
+            personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+            post_id text NOT NULL,position_id text NOT NULL,appointment_type text NOT NULL,
             effective_from_tick bigint NOT NULL,effective_to_tick bigint,
-            source_ref text NOT NULL UNIQUE,authority_ref text NOT NULL
+            source_ref text NOT NULL UNIQUE,authority_ref text NOT NULL,
+            idempotency_key text NOT NULL UNIQUE,source_event_id bigint
           );
+          RESET ROLE;
+          SET ROLE sw_police_personnel_owner;
+          \\i db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql
+          RESET ROLE;
+          SET ROLE sw_police_career_owner;
+          \\i db/domain-migrations/bp07/0005_bp07_bp05_chief_appointment_reader_grant.sql
           RESET ROLE;
           SQL
       - name: Apply BP05 chief-term and BP32 interface migrations

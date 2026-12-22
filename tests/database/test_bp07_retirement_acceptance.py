@@ -49,7 +49,7 @@ def main() -> None:
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
               ) VALUES (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1')
-            """,(SESSION,PRINCIPAL,bytes.fromhex("44"*32),issued,expires))
+            """,(SESSION,PRINCIPAL,bytes.fromhex("55"*32),issued,expires))
             c.execute("""
               INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_at)
               VALUES (%s,'career_retirement_authorizer',%s)
