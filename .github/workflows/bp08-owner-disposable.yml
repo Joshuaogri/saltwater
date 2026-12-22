@@ -10,7 +10,6 @@ on:
       - "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql"
       - "db/domain-migrations/bp07/0009_bp07_bp08_career_post_trigger_grant.sql"
       - "db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql"
-      - "db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql"
       - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
       - "db/domain-migrations/bp07/0005_bp07_bp05_chief_appointment_reader_grant.sql"
       - "db/domain-migrations/bp07/0008_bp07_bp08_career_rank_reader_grant.sql"
