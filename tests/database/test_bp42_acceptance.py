@@ -11,6 +11,8 @@ def main() -> None:
     principal="10000000-0000-0000-0000-000000000001"
     session="20000000-0000-0000-0000-000000000001"
     expired_session="20000000-0000-0000-0000-000000000002"
+    officer_principal="10000000-0000-0000-0000-000000000002"
+    officer_session="20000000-0000-0000-0000-000000000003"
     now=datetime.now(timezone.utc)
     earlier=now-timedelta(minutes=1)
     with psycopg.connect(dsn) as c:
@@ -25,14 +27,20 @@ def main() -> None:
               VALUES (%s,'saltwater-test','player-1','player','active',1)
             """,(principal,))
             c.execute("""
+              INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
+              VALUES (%s,'saltwater-test','officer-1','officer','active',2)
+            """,(officer_principal,))
+            c.execute("""
               INSERT INTO sw_auth.session(
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
               ) VALUES
                 (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1'),
-                (%s,%s,%s,'active',%s,%s,1,'standard','BP42-TEST-V1')
+                (%s,%s,%s,'active',%s,%s,1,'standard','BP42-TEST-V1'),
+                (%s,%s,%s,'active',%s,%s,2,'strong','BP42-TEST-V1')
             """,(session,principal,bytes.fromhex("11"*32),earlier,now+timedelta(hours=1),
-                 expired_session,principal,bytes.fromhex("22"*32),now-timedelta(hours=2),now-timedelta(hours=1)))
+                 expired_session,principal,bytes.fromhex("22"*32),now-timedelta(hours=2),now-timedelta(hours=1),
+                 officer_session,officer_principal,bytes.fromhex("44"*32),earlier,now+timedelta(hours=1)))
             c.execute("""
               INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_at)
               VALUES (%s,'promotion_panel_reader',%s)
@@ -60,6 +68,8 @@ def main() -> None:
             """,(earlier,))
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_game_command")
+            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             matches=c.execute("""
               SELECT effect,principal_id,principal_kind,role_code
               FROM sw_auth.matching_permission_grants(
@@ -118,6 +128,9 @@ def main() -> None:
                 raise AssertionError("session identity/credential digest accepted mutation")
             c.execute("UPDATE sw_auth.session SET status='revoked',revoked_at=%s WHERE session_id=%s",(now,session))
             c.execute("RESET ROLE")
+            c.execute("SET ROLE sw_game_command")
+            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            c.execute("RESET ROLE")
             c.execute("SET ROLE sw_police_owner")
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0] is None
             c.execute("RESET ROLE")
@@ -162,9 +175,12 @@ def main() -> None:
                      (SELECT count(*) FROM sw_auth.principal),
                      (SELECT count(*) FROM sw_auth.session),
                      (SELECT count(*) FROM sw_auth.permission_grant),
-                     (SELECT count(*) FROM sw_auth.audit)
+                     (SELECT count(*) FROM sw_auth.audit),
+                     has_function_privilege('sw_game_command','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+                     has_function_privilege('sw_game_readonly','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+                     has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE')
             """).fetchone()
-            assert acl==(True,False,False,False,False,False,True,True,False,False,False,False,False,'sw_auth_owner',1,2,4,1),acl
+            assert acl==(True,False,False,False,False,False,True,True,False,False,False,False,False,'sw_auth_owner',2,3,4,1,True,False,False),acl
     print("BP42 PASS: verified-session action/resource/purpose/role matching; expiry and revocation fail-closed; immutable session identity/audit; no direct table access.")
 
 
