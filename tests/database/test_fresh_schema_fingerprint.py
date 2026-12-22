@@ -92,18 +92,16 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(manifest["migration_version"], 12)
         self.assertEqual(
             manifest["schemas"],
-            ["public", "sw_auth", "sw_core", "sw_geo", "sw_governance",
-             "sw_names", "sw_people", "sw_police", "sw_property", "sw_runtime"],
+            ["public", "sw_core", "sw_geo", "sw_names", "sw_people", "sw_runtime"],
         )
         self.assertEqual(
             sorted(manifest["roles"]),
-            ["sw_auth_owner", "sw_core_owner", "sw_game_command", "sw_game_readonly",
-             "sw_geo_owner", "sw_governance_owner", "sw_migration_executor",
-             "sw_names_owner", "sw_people_owner", "sw_police_career_owner",
-             "sw_police_owner", "sw_police_personnel_owner", "sw_property_owner",
-             "sw_runtime_owner", "sw_schema_verifier"],
+            ["sw_core_owner", "sw_game_command", "sw_game_readonly", "sw_geo_owner",
+             "sw_migration_executor", "sw_names_owner", "sw_people_owner",
+             "sw_police_owner", "sw_runtime_owner", "sw_schema_verifier"],
         )
-        self.assertEqual(manifest["extensions"], ["pg_trgm", "pgcrypto", "plpgsql"])
+        self.assertEqual(manifest["extensions"], ["pg_trgm", "plpgsql"])
+        self.assertEqual(len(manifest["role_memberships"]), 9)
 
     def test_rejects_unknown_manifest_version(self):
         value = {
