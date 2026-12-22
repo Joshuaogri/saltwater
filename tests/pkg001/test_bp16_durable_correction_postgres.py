@@ -32,7 +32,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             tick=83000,
             source_ref="acceptance:bp16:scene-location:case",
             idempotency_key="bp16:scene-location:case:create",
-            owner_ref="npc-director:case-owner",
+            owner_ref="npc-director:case-owner-alpha",
         )
         investigation_id = "INV-BP16-SCENE-LOCATION"
         investigation = create_investigation(
@@ -119,6 +119,57 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                 reason="Unknown BP02 scene must be rejected",
                 idempotency_key="bp16:scene-location:unknown")
         self.assertIsNone(port.get_versioned(invalid_id))
+
+        # A second case cites the same source without sharing ownership or chronology.
+        second_case_id = "SW-CASE-BP16-SHARED-SOURCE"
+        PostgresCasePort(connect).register_case(
+            case_id=second_case_id, title="BP16 shared-source case",
+            creation_basis="Disposable multi-case shared-source acceptance",
+            actor_ref="player", tick=83009,
+            source_ref="acceptance:bp16:shared-source:case",
+            idempotency_key="bp16:shared-source:case:create",
+            owner_ref="npc-director:case-owner-bravo",
+        )
+        second_investigation_id = "INV-BP16-SHARED-SOURCE"
+        second = create_investigation(
+            investigation_id=second_investigation_id, case_id=second_case_id,
+            title="Second case using shared source", actor_ref="player", tick=83010,
+        )
+        second = link_source(second, source_ref="BP23:SCENE-REPORT:ALPHA",
+            source_version="v1", actor_ref="player", tick=83011,
+            reason="Independently link shared source to second case",
+            event_id="INV-BP16-SHARED-SOURCE:SOURCE-ALPHA")
+        second = add_work_item(second, record_id="SCENE-SHARED-SOURCE",
+            kind="SCENE", actor_ref="player", tick=83012,
+            reason="Record second case scene",
+            attributes={"scene_owner_ref":"team:delta",
+                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "time_basis":"SOURCE_REPORTED"},
+            source_refs=("BP23:SCENE-REPORT:ALPHA",))
+        port.save(second, expected_version=0, actor_ref="player", tick=83013,
+            reason="Persist second case with shared source",
+            idempotency_key="bp16:shared-source:save")
+        second_restored, second_version = port.get_versioned(second_investigation_id)
+        self.assertEqual(second_version, 1)
+        self.assertEqual(second_restored.case_id, second_case_id)
+        self.assertEqual(second_restored.source_refs, ("BP23:SCENE-REPORT:ALPHA",))
+        with psycopg.connect(os.environ["DATABASE_URL"]) as inspect_conn:
+            with inspect_conn.cursor() as cur:
+                cur.execute(
+                    "SELECT investigation_id,case_id FROM sw_police.case_event "
+                    "WHERE investigation_id IN (%s,%s) GROUP BY investigation_id,case_id",
+                    (investigation_id, second_investigation_id))
+                ownership_rows = {(row[0], row[1]) for row in cur.fetchall()}
+                cur.execute(
+                    "SELECT case_id,owner_ref FROM sw_police.case_record "
+                    "WHERE case_id IN (%s,%s) ORDER BY case_id",
+                    (case_id, second_case_id))
+                owner_rows = dict(cur.fetchall())
+        self.assertEqual(ownership_rows, {
+            (investigation_id, case_id), (second_investigation_id, second_case_id)
+        })
+        self.assertEqual(owner_rows[case_id], "npc-director:case-owner-alpha")
+        self.assertEqual(owner_rows[second_case_id], "npc-director:case-owner-bravo")
 
     def test_source_correction_roundtrip_replay_and_atomic_rollback(self):
         def connect():
