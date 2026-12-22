@@ -74,7 +74,8 @@ CREATE FUNCTION sw_people.promote_person_detail(
   p_source_version text,
   p_actor_ref text,
   p_authority_ref text,
-  p_reason text
+  p_reason text,
+  p_expected_tick bigint
 ) RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -93,7 +94,8 @@ BEGIN
     OR p_source_version IS NULL OR length(btrim(p_source_version)) NOT BETWEEN 1 AND 200
     OR p_actor_ref IS NULL OR p_actor_ref NOT LIKE 'npc-director:%'
     OR p_authority_ref IS NULL OR length(btrim(p_authority_ref)) NOT BETWEEN 1 AND 200
-    OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
+    OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240
+    OR p_expected_tick IS NULL OR p_expected_tick<0 THEN
     RAISE EXCEPTION 'canonical person, owner source/version, NPC Director actor, BP30 authority and reason are required';
   END IF;
 
@@ -119,6 +121,9 @@ BEGIN
   SELECT world_tick INTO v_tick FROM sw_runtime.state WHERE singleton=1;
   IF NOT FOUND OR v_tick IS NULL OR v_tick<0 THEN
     RAISE EXCEPTION 'canonical simulation tick is unavailable for BP03 promotion';
+  END IF;
+  IF v_tick<>p_expected_tick THEN
+    RAISE EXCEPTION 'BP03 promotion tick differs from the current canonical world tick';
   END IF;
 
   SELECT event_type_id INTO v_event_type
@@ -162,7 +167,7 @@ BEGIN
 END
 $fn$;
 
-ALTER FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text)
+ALTER FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)
   OWNER TO sw_people_owner;
 
 CREATE FUNCTION sw_people.is_person_detail_promoted(p_person_id integer)
@@ -181,12 +186,12 @@ $fn$;
 ALTER FUNCTION sw_people.is_person_detail_promoted(integer) OWNER TO sw_people_owner;
 
 REVOKE ALL ON TABLE sw_people.person_detail_promotion FROM PUBLIC,sw_game_command,sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text)
+REVOKE ALL ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)
   FROM PUBLIC,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.is_person_detail_promoted(integer)
   FROM PUBLIC;
 GRANT USAGE ON SCHEMA sw_people TO sw_game_command,sw_game_readonly;
-GRANT EXECUTE ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text)
+GRANT EXECUTE ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.is_person_detail_promoted(integer)
   TO sw_game_command,sw_game_readonly;
@@ -194,7 +199,7 @@ GRANT SELECT ON sw_people.person_detail_status TO sw_game_command,sw_game_readon
 
 COMMENT ON TABLE sw_people.person_detail_promotion IS
   'Append-only BP03 record that a canonical person has reached FULL detail status; promotions are monotonic and never downgraded.';
-COMMENT ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text) IS
+COMMENT ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text,bigint) IS
   'Trusted BP16/NPC Director adapter operation. Caller must first enforce BP42 write access and BP30 person-scoped authority.';
 COMMENT ON FUNCTION sw_people.is_person_detail_promoted(integer) IS
   'Narrow boolean BP03 reader; exposes no personal profile or source content.';
@@ -202,7 +207,7 @@ COMMENT ON FUNCTION sw_people.is_person_detail_promoted(integer) IS
 DO $verify$
 BEGIN
   IF (SELECT pg_get_userbyid(proowner) FROM pg_proc
-       WHERE oid='sw_people.promote_person_detail(integer,text,text,text,text,text)'::regprocedure)
+       WHERE oid='sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)'::regprocedure)
        <> 'sw_people_owner'
      OR NOT has_table_privilege('sw_people_owner','sw_core.simulation_event','INSERT')
      OR NOT has_table_privilege('sw_people_owner','sw_core.simulation_event','SELECT')
@@ -210,11 +215,11 @@ BEGIN
      OR NOT has_table_privilege('sw_people_owner','sw_runtime.state','SELECT')
      OR NOT has_sequence_privilege('sw_people_owner','sw_core.simulation_event_event_id_seq','USAGE')
      OR NOT has_function_privilege('sw_game_command',
-       'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
+       'sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
-       'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
+       'sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)','EXECUTE')
      OR has_function_privilege('public',
-       'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
+       'sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
        'sw_people.is_person_detail_promoted(integer)','EXECUTE') IS FALSE
      OR has_table_privilege('sw_game_command','sw_people.person_detail_promotion','SELECT')
