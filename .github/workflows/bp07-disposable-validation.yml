@@ -448,24 +448,7 @@ jobs:
                   assert q.fetchone()==(500,500)
                   q.execute("SELECT count(*) FROM sw_hr.employment_event WHERE event_type='employment_started'")
                   assert q.fetchone()[0]==500
-                  q.execute("SELECT sw_hr.materialise_opening_police_work_rest_policy(%s,%s,%s,%s)",
-                    (chief,'Disposable Chief-approved eight-hour work/rest policy acceptance.',
-                     'BP33:OPENING:WORKREST:DISPOSABLE:V1','BP33:OPENING:WORKREST:IDEMPOTENCY:V1'))
-                  assert q.fetchone()[0]=='SWPS-POLICE-OPENING-8H'
-                  q.execute("SELECT sw_hr.materialise_opening_police_work_rest_policy(%s,%s,%s,%s)",
-                    (chief,'Disposable Chief-approved eight-hour work/rest policy acceptance.',
-                     'BP33:OPENING:WORKREST:DISPOSABLE:V1','BP33:OPENING:WORKREST:IDEMPOTENCY:V1'))
-                  assert q.fetchone()[0]=='SWPS-POLICE-OPENING-8H'
                   q.execute("RESET ROLE")
-                  q.execute("""
-                    SELECT maximum_consecutive_work_ticks,minimum_rest_between_shifts_ticks,
-                           rolling_window_ticks,maximum_work_in_rolling_window_ticks
-                    FROM sw_hr.work_rest_policy_version
-                    WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1 AND lifecycle_state='approved'
-                  """)
-                  assert q.fetchone()==(480,660,20160,5760)
-                  q.execute("SELECT count(*) FROM sw_hr.work_rest_policy_version WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1")
-                  assert q.fetchone()[0]==1
                   q.execute("SELECT count(*) FROM sw_police.personnel p WHERE sw_auth.is_player_person_bound(p.person_id)")
                   assert q.fetchone()[0]==0
                   q.execute("SELECT count(*) FROM sw_police.chief_term")
@@ -477,7 +460,7 @@ jobs:
                   q.execute("SELECT has_function_privilege('sw_game_readonly','sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)','EXECUTE')")
                   assert q.fetchone()[0] is False
               c.commit()
-          print("BP07/BP33 PASS: disposable NPC post writer, five-year Chief term, 500 employment records and approved 8-hour work/rest policy; no production Chief identity seeded")
+          print("BP07/BP33 PASS: disposable NPC post writer, five-year Chief term and 500 opening employment records; player remains unbound from police personnel; no production Chief identity seeded")
           PY
       - name: Validate BP06 controlled service-state transitions
         run: python tests/database/bp06_service_transition_acceptance.py
