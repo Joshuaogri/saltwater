@@ -56,9 +56,9 @@
 
 ## Current evidence status — 2026-12-22
 
-**Active gate: 21/30 PASS; 9/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 96 PASS, 15 PARTIAL and 9 NOT APPLICABLE.
+**Active gate: 22/30 PASS; 8/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 97 PASS, 14 PARTIAL and 9 NOT APPLICABLE. C24 now has reproducible report provenance evidence: every report source is explicitly typed ORIGINAL or SUMMARY, with untyped records rejected.
 
-The remaining partial groups are **C09, C18, C20, C21, C23, C24, C25, C29 and C30**. C25 is explicitly open again because the current `main` branch does not contain the BP39 checkpoint-manifest and BP16 checkpoint-binding database contracts; historical checkpoint runs do not prove current-main handover restore. C20 remains partial because BP03 person promotion/downgrade is not integrated; C21 remains partial because authority basis is not persisted for every material action. No production Neon writes are claimed.
+The remaining partial groups are **C09, C18, C20, C21, C23, C25, C29 and C30**. C25 is explicitly open again because the current `main` branch does not contain the BP39 checkpoint-manifest and BP16 checkpoint-binding database contracts; historical checkpoint runs do not prove current-main handover restore. C20 remains partial because BP03 person promotion/downgrade is not integrated; C21 remains partial because authority basis is not persisted for every material action. No production Neon writes are claimed.
 
 ## Completion gate
 
