@@ -257,8 +257,8 @@ class PostgresBP16SpecialistWorkflowService:
                             "player-bound canonical person cannot be promoted as an NPC"
                         )
                     cur.execute(
-                        "SELECT sw_people.promote_person_detail(%s,%s,%s,%s,%s,%s)",
-                        (person_id, source_ref, source_version, actor_ref, authority_ref, reason),
+                        "SELECT sw_people.promote_person_detail(%s,%s,%s,%s,%s,%s,%s)",
+                        (person_id, source_ref, source_version, actor_ref, authority_ref, reason, tick),
                     )
                     promotion_row = cur.fetchone()
                     if promotion_row is None or type(promotion_row[0]) is not int:
