@@ -56,19 +56,33 @@ INSERT INTO sw_police.organisation_component(component_id,component_type,officia
 ('SWPS-UNIT-PERF','unit','Performance');
 CREATE VIEW sw_police.current_organisation_component AS
 SELECT component_id,official_name,component_type FROM sw_police.organisation_component;
-CREATE FUNCTION sw_police.organisation_component_at_tick(p_tick bigint)
-RETURNS TABLE(component_id text)
-LANGUAGE sql STABLE
-AS $bp08_fixture$
-  SELECT c.component_id FROM sw_police.organisation_component c
-  WHERE p_tick>=0 AND c.created_tick<=p_tick
-$bp08_fixture$;
 
 
 INSERT INTO sw_police.position_definition(position_id,position_title,position_type,component_id,minimum_rank_order,maximum_rank_order)
 VALUES('BP08-FIXTURE-POSITION','Fixture unit commander','sworn','SWPS-UNIT-PATROL',1,9);
 INSERT INTO sw_police.authorised_post(post_id,position_id,component_id,post_status,authorised_tick)
 VALUES('BP08-FIXTURE-POST','BP08-FIXTURE-POSITION','SWPS-UNIT-PATROL','vacant',0);
+
+SET ROLE sw_police_owner;
+CREATE TABLE sw_police.authorised_post_component_transfer(
+  transfer_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  post_id text NOT NULL,
+  to_component_id text NOT NULL,
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0)
+);
+CREATE FUNCTION sw_police.authorised_post_component_owner_at(p_post_id text,p_tick bigint)
+RETURNS text
+LANGUAGE sql STABLE SECURITY INVOKER
+SET search_path=pg_catalog,sw_police
+AS $bp08_fixture$
+  SELECT COALESCE(
+    (SELECT t.to_component_id FROM sw_police.authorised_post_component_transfer t
+     WHERE t.post_id=p_post_id AND t.effective_tick<=p_tick
+     ORDER BY t.effective_tick DESC,t.transfer_id DESC LIMIT 1),
+    (SELECT p.component_id FROM sw_police.authorised_post p WHERE p.post_id=p_post_id)
+  )
+$bp08_fixture$;
+RESET ROLE;
 
 CREATE TABLE sw_police.position_reporting_relationship(
   relationship_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -102,8 +102,3 @@ Because the BP05 fingerprint intentionally covers shared BP06/BP07 objects and r
 
 
 - `0016` adds the BP05-owned tick-zero initial Chief term writer. It requires a BP07 substantive appointment to the canonical Chief post, the BP37 five-calendar-year anniversary boundary, and BP42's NPC/player-binding reader. It creates the immutable term row and source event; it does not select or invent the incumbent.
-
-
-## 0017 — temporal authorised-post component-owner reader
-
-BP05 exposes `sw_police.authorised_post_component_owner_at(post_id,tick)` for BP08 unit membership and command projections. It returns the authorised post's BP05-owned component only when the post and component are both effective at the requested tick. The function is SECURITY DEFINER with a fixed search path; callers receive execute-only access and do not gain direct access to BP05 source tables. The post's component assignment remains BP05-owned; BP08 does not duplicate or mutate organisational ownership.
