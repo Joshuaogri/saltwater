@@ -89,6 +89,18 @@ _PROTECTED_IDENTITY_TERMS = (
     "accomplice", "bp14",
 )
 
+# BP16 NPC dialogue is intentionally finite and neutral. Owner source records
+# may contain allegations, but NPC-generated dialogue cannot improvise hints.
+_NPC_DIALOGUE_TEMPLATES = {
+    "task_assigned": "I have accepted the assigned investigative task.",
+    "awaiting_authority": "I cannot proceed until the required authority is confirmed.",
+    "source_unavailable": "The referenced source is unavailable.",
+    "task_blocked": "The task is blocked because a required capability, access permission or resource is unavailable.",
+    "progress_update": "The investigative work remains in progress; no conclusion is recorded.",
+    "handover_received": "The handover has been received; outstanding tasks and handling restrictions remain in force.",
+    "no_verified_result": "No verified result is available from this task.",
+}
+
 
 def _contains_protected_output(value):
     from collections.abc import Mapping
@@ -149,6 +161,20 @@ def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
             )
         except GameAccessError as exc:
             raise BP16AccessError("BP42 denied an investigative output source") from exc
+    if channel == "dialogue" and (
+        actor_ref == "npc-director" or actor_ref.startswith("npc-director:")
+    ):
+        if not isinstance(payload, dict) or set(payload) != {"dialogue_code"}:
+            raise BP16AccessError(
+                "NPC dialogue must use an approved neutral dialogue code; free text is not permitted"
+            )
+        dialogue_code = payload.get("dialogue_code")
+        if not isinstance(dialogue_code, str) or dialogue_code not in _NPC_DIALOGUE_TEMPLATES:
+            raise BP16AccessError("NPC dialogue code is not approved")
+        payload = {
+            "dialogue_code": dialogue_code,
+            "message": _NPC_DIALOGUE_TEMPLATES[dialogue_code],
+        }
     if _contains_protected_output(payload):
         raise BP16AccessError("protected occurrence truth cannot enter an investigative output")
     try:
