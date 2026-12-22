@@ -82,9 +82,9 @@ jobs:
             PRIMARY KEY(configuration_id,configuration_version)
           );
           CREATE FUNCTION sw_runtime.world_date_at_tick(p_tick bigint) RETURNS jsonb
-          LANGUAGE sql STABLE AS $ SELECT jsonb_build_object('configuration_id','TEST','configuration_version',1,'year',1,'day',1) $;
+          LANGUAGE sql STABLE AS $ SELECT jsonb_build_object('configuration_id','TEST','configuration_version',1,'year',1,'month',1,'day',1,'tick_of_day',0) $;
           CREATE FUNCTION sw_runtime.anniversary_tick(p_utc_tick bigint,p_years integer) RETURNS bigint
-          LANGUAGE sql IMMUTABLE AS $ SELECT p_utc_tick + (p_years::bigint * 365) $;
+          LANGUAGE sql IMMUTABLE AS $ SELECT p_utc_tick + (p_years::bigint * 360 * 24) $;
           GRANT USAGE ON SCHEMA sw_runtime TO sw_police_owner;
           GRANT REFERENCES ON TABLE sw_runtime.temporal_configuration TO sw_police_owner;
           GRANT SELECT ON TABLE sw_runtime.state TO sw_police_owner;
