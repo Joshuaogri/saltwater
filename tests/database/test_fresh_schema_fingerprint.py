@@ -96,7 +96,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             ],
             "relations": [
                 ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner}"],
-                ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner}"],
+                ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
                 ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
                 ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner}"],
             ],
