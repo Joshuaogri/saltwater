@@ -1,5 +1,5 @@
 name: BP08 guarded production Neon installation
-# Global preflight reconciles the strict BP35 ledger normalizer and later owner ACLs.
+# Global preflight includes the BP35 ledger exclusion and exact migration-0012 sequence ACL.
 
 on:
   push:
