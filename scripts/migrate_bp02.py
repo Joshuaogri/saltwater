@@ -163,14 +163,28 @@ def verify_bp02(conn, expected_database: str) -> dict:
                      has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE')
             """).fetchone()
             if resolver_state != (True, True, True, False):
-                raise RuntimeError(f"BP02 canonical location resolver or least-privilege ACL failed: {resolver_state!r}")
+                raise RuntimeError(f"BP02 spatial location resolver or least-privilege ACL failed: {resolver_state!r}")
             resolver_ready = True
+        record_resolver_ready = False
+        if len(rows) >= 5:
+            record_resolver_state = conn.execute("""
+              SELECT to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NOT NULL,
+                     has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location_record(text)','EXECUTE'),
+                     has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location_record(text)','EXECUTE'),
+                     has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location_record(text)','EXECUTE'),
+                     has_function_privilege('public','sw_geo.resolve_bp02_location_record(text)','EXECUTE'),
+                     pg_get_function_result(to_regprocedure('sw_geo.resolve_bp02_location_record(text)'))
+            """).fetchone()
+            if record_resolver_state != (True, True, True, True, False, "jsonb"):
+                raise RuntimeError(f"BP02 canonical location-record resolver or least-privilege ACL failed: {record_resolver_state!r}")
+            record_resolver_ready = True
         pending = [item["migration_name"] for item in plan[len(rows):]]
         return {
             "status": "verified",
             "current_version": len(rows),
             "pending_migrations": pending,
             "spatial_location_resolver_ready": resolver_ready,
+            "canonical_location_record_resolver_ready": record_resolver_ready,
             "independent_ledger": "sw_geo.bp02_schema_migration",
             "global_migration_ledger_touched": False,
             "database_write_performed": False,
