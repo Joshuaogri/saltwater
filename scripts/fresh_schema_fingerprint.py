@@ -21,6 +21,128 @@ class FingerprintError(RuntimeError):
     pass
 
 
+# Reviewed pre-0012 production overlay. These are the only domain-owned
+# additions allowed while validating the global v11 fingerprint. They are
+# removed from the v11 projection only after their exact inventory/ACLs pass.
+PRE_0012_DOMAIN_SCHEMAS = {
+    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner"}),
+    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner"}),
+    "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
+}
+PRE_0012_DOMAIN_ROLES = frozenset({
+    "sw_auth_owner", "sw_governance_owner", "sw_police_career_owner",
+    "sw_police_owner", "sw_police_personnel_owner", "sw_property_owner",
+})
+PRE_0012_EXTRA_MEMBERSHIPS = [{
+    "granted_role": "sw_property_owner", "member": "sw_migration_executor",
+    "admin_option": False, "inherit_option": False, "set_option": True,
+}]
+PRE_0012_ACL_REMOVALS = {
+    "schemas": {
+        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
+        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
+    },
+    "relations": {
+        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
+        ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
+        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
+    },
+    "columns": {
+        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
+    },
+}
+
+
+def _acl_entries(value: str, context: str) -> list[str]:
+    if not isinstance(value, str) or not value.startswith("{") or not value.endswith("}"):
+        raise FingerprintError(f"Malformed ACL while reconciling reviewed v11 overlay: {context}")
+    return value[1:-1].split(",") if value[1:-1] else []
+
+
+def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
+    entries = _acl_entries(value, context)
+    for entry in sorted(removals):
+        if entries.count(entry) != 1:
+            raise FingerprintError(f"Expected exactly one reviewed ACL entry {entry!r} on {context}")
+        entries.remove(entry)
+    return "{" + ",".join(entries) + "}"
+
+
+def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any]) -> None:
+    for row in catalogue["schemas"]:
+        removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
+        if removals:
+            row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
+    for row in catalogue["relations"]:
+        removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
+        if removals:
+            row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+    for row in catalogue["columns"]:
+        removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
+        if removals:
+            row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
+
+    # Any unlisted grant to a domain role on a v11-owned object remains visible
+    # and therefore fails this gate instead of being silently normalised.
+    acl_fields = {
+        "database": (7,), "schemas": (2,), "relations": (5,), "columns": (11,),
+        "types": (11,), "routines": (12,), "default_privileges": (3,), "languages": (6,),
+    }
+    for group, indexes in acl_fields.items():
+        for row in catalogue.get(group, []):
+            for index in indexes:
+                acl = row[index] if index < len(row) else ""
+                if isinstance(acl, str) and any(role in acl for role in PRE_0012_DOMAIN_ROLES):
+                    raise FingerprintError(f"Unreviewed pre-0012 domain-role ACL remains in {group}: {row[:3]!r}")
+
+
+def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_roles, memberships, extensions):
+    baseline_schemas = set(manifest["schemas"])
+    baseline_roles = set(manifest["roles"])
+    if set(actual_schemas) != baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS):
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed four-schema allowlist")
+    extra_schema_rows = _rows(conn, """
+        SELECT n.nspname,pg_get_userbyid(n.nspowner),COALESCE(n.nspacl::text,'{}')
+        FROM pg_namespace n WHERE n.nspname=ANY(%s) ORDER BY n.nspname
+    """, (list(PRE_0012_DOMAIN_SCHEMAS),))
+    for name, owner, acl in extra_schema_rows:
+        expected_owner, expected_acl = PRE_0012_DOMAIN_SCHEMAS[name]
+        if owner != expected_owner or set(_acl_entries(acl, f"extra schema {name}")) != expected_acl:
+            raise FingerprintError(f"Pre-0012 schema owner/ACL drift for {name}")
+
+    extra_roles = [row for row in actual_roles if row[0] not in baseline_roles]
+    if {row[0] for row in extra_roles} != PRE_0012_DOMAIN_ROLES:
+        raise FingerprintError("Pre-0012 role overlay differs from the reviewed six-role allowlist")
+    for row in extra_roles:
+        if tuple(row[1:]) != (False, False, False, False, False, False, False):
+            raise FingerprintError(f"Pre-0012 domain role has unexpected attributes: {row[0]}")
+
+    extra_memberships = [m for m in memberships if m["granted_role"] not in baseline_roles or m["member"] not in baseline_roles]
+    if extra_memberships != PRE_0012_EXTRA_MEMBERSHIPS:
+        raise FingerprintError(f"Pre-0012 role-membership overlay mismatch: {extra_memberships!r}")
+
+    extension_names = [row[0] for row in extensions]
+    if set(extension_names) != set(manifest["extensions"]) | {"pgcrypto"}:
+        raise FingerprintError("Pre-0012 extension overlay differs from the reviewed pgcrypto addition")
+    pgcrypto = next((row for row in extensions if row[0] == "pgcrypto"), None)
+    database_owner = _rows(conn, "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()")[0][0]
+    if pgcrypto is None or (pgcrypto[1], pgcrypto[2], pgcrypto[3]) != ("1.4", "public", database_owner):
+        raise FingerprintError("Pre-0012 pgcrypto extension version, schema or owner is unexpected")
+    pgcrypto_routines = _rows(conn, """
+        SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
+        FROM pg_depend d
+        JOIN pg_extension e ON d.refclassid='pg_extension'::regclass AND d.refobjid=e.oid
+        JOIN pg_proc p ON d.classid='pg_proc'::regclass AND d.objid=p.oid
+        JOIN pg_namespace n ON n.oid=p.pronamespace
+        WHERE e.extname='pgcrypto' AND d.deptype='e'
+        ORDER BY 1,2,3
+    """)
+    if len(pgcrypto_routines) != 37:
+        raise FingerprintError(f"Unexpected pgcrypto extension member count: {len(pgcrypto_routines)}")
+    return {(row[0], row[1], row[2]) for row in pgcrypto_routines}
+
+
 def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -75,7 +197,7 @@ def _rows(conn, sql: str, params: tuple = ()) -> list[list[Any]]:
         return [list(row) for row in cur.fetchall()]
 
 
-def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
+def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False) -> dict[str, Any]:
     schemas = manifest["schemas"]
     roles = sorted(manifest["roles"])
 
@@ -88,10 +210,12 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
             ORDER BY nspname
         """)
     ]
-    if actual_schemas != schemas:
+    if not allow_pre_0012_domain_overlay and actual_schemas != schemas:
         raise FingerprintError(
             f"Schema manifest mismatch: expected {schemas!r}, found {actual_schemas!r}"
         )
+    if allow_pre_0012_domain_overlay and set(actual_schemas) != set(schemas) | set(PRE_0012_DOMAIN_SCHEMAS):
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed allowlist")
 
     actual_roles = _rows(conn, """
         SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
@@ -100,11 +224,15 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         WHERE left(rolname,3)='sw_'
         ORDER BY rolname
     """)
-    if [row[0] for row in actual_roles] != roles:
+    all_actual_roles = actual_roles
+    if not allow_pre_0012_domain_overlay and [row[0] for row in actual_roles] != roles:
         raise FingerprintError(
             f"Role manifest mismatch: expected {roles!r}, "
             f"found {[row[0] for row in actual_roles]!r}"
         )
+    if allow_pre_0012_domain_overlay and {row[0] for row in actual_roles} != set(roles) | PRE_0012_DOMAIN_ROLES:
+        raise FingerprintError("Pre-0012 role overlay differs from the reviewed allowlist")
+    actual_roles = [row for row in all_actual_roles if row[0] in roles]
     role_rows = []
     for row in actual_roles:
         current = {
@@ -144,6 +272,11 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         manifest["role_memberships"],
         key=lambda x: (x["granted_role"], x["member"]),
     )
+    if allow_pre_0012_domain_overlay:
+        extra_memberships = [m for m in actual_memberships if m["granted_role"] not in roles or m["member"] not in roles]
+        if extra_memberships != PRE_0012_EXTRA_MEMBERSHIPS:
+            raise FingerprintError(f"Pre-0012 role-membership overlay mismatch: {extra_memberships!r}")
+        actual_memberships = [m for m in actual_memberships if m["granted_role"] in roles and m["member"] in roles]
     if actual_memberships != expected_memberships:
         raise FingerprintError(
             f"Role membership mismatch: expected {expected_memberships!r}, "
@@ -158,11 +291,21 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         ORDER BY e.extname
     """)
     actual_extensions = [row[0] for row in extensions]
-    if actual_extensions != manifest["extensions"]:
+    if allow_pre_0012_domain_overlay:
+        if set(actual_extensions) != set(manifest["extensions"]) | {"pgcrypto"}:
+            raise FingerprintError("Pre-0012 extension overlay differs from the reviewed allowlist")
+    elif actual_extensions != manifest["extensions"]:
         raise FingerprintError(
             f"Extension manifest mismatch: expected {manifest['extensions']!r}, "
             f"found {actual_extensions!r}"
         )
+
+    pgcrypto_routine_keys = set()
+    if allow_pre_0012_domain_overlay:
+        pgcrypto_routine_keys = _validate_pre_0012_domain_overlay(
+            conn, manifest, actual_schemas, all_actual_roles, actual_memberships + PRE_0012_EXTRA_MEMBERSHIPS, extensions
+        )
+        extensions = [row for row in extensions if row[0] in manifest["extensions"]]
 
     extension_membership = _rows(conn, """
         SELECT e.extname,pg_describe_object(d.classid,d.objid,d.objsubid),d.deptype
@@ -172,6 +315,9 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
         WHERE d.deptype='e'
         ORDER BY e.extname,2
     """)
+
+    if allow_pre_0012_domain_overlay:
+        extension_membership = [row for row in extension_membership if row[0] in manifest["extensions"]]
 
     catalogue = {
         "extension_membership": extension_membership,
@@ -513,6 +659,12 @@ def collect_catalogue(conn, manifest: dict[str, Any]) -> dict[str, Any]:
     catalogue["role_attributes"] = role_rows
     catalogue["role_memberships"] = actual_memberships
     catalogue["extensions"] = extensions
+    if allow_pre_0012_domain_overlay:
+        catalogue["routines"] = [
+            row for row in catalogue["routines"]
+            if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
+        ]
+        _normalise_pre_0012_acl_overlay(catalogue)
     return catalogue
 
 
@@ -611,8 +763,11 @@ def fingerprint(
     manifest: dict[str, Any],
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
+    normalize_pre_0012_domain_overlay: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    catalogue = exclude_bp02_domain_objects(collect_catalogue(conn, manifest))
+    catalogue = exclude_bp02_domain_objects(collect_catalogue(
+        conn, manifest, allow_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay
+    ))
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
         # A prior guarded BP03 repair granted this one function directly in
