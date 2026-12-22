@@ -87,7 +87,7 @@ jobs:
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
               ledgers={
                 "sw_people.bp03_schema_migration":3,
-                "sw_geo.bp02_schema_migration":4,
+                "sw_geo.bp02_schema_migration":5,
                 "sw_geo.bp02_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":3,
@@ -188,7 +188,7 @@ jobs:
       - name: Install BP02 canonical location resolver for BP08
         run: >-
           python scripts/migrate_bp02.py --apply --allow-production
-          --expected-database neondb --through-version 4
+          --expected-database neondb --through-version 5
       - name: Install BP37 temporal configuration reader for BP08
         run: >-
           python scripts/migrate_bp37.py --apply --allow-production
