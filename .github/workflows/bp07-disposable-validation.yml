@@ -304,8 +304,6 @@ jobs:
         run: python tests/database/bp06_service_transition_acceptance.py
       - name: Apply BP07 controlled voluntary-retirement operations migration
         run: python scripts/migrate_bp07_operations.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-OPS-DISPOSABLE-CI
-      - name: Verify BP07 voluntary retirement, BP42 session binding and BP30 decision scope
-        run: python tests/database/test_bp07_retirement_acceptance.py
       - name: Verify BP07 operations migration ledger read-only
         run: python scripts/migrate_bp07_operations.py --expected-database saltwater_test
 
@@ -478,3 +476,5 @@ jobs:
               c.commit()
           print("BP07/BP33 PASS: disposable NPC post writer, five-year Chief term, 500 employment records and approved 8-hour work/rest policy; no production Chief identity seeded")
           PY
+      - name: Verify BP07 voluntary retirement, BP42 session binding and BP30 decision scope
+        run: python tests/database/test_bp07_retirement_acceptance.py
