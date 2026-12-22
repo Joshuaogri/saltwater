@@ -11,8 +11,14 @@ DECLARE address_id integer; parcel_id integer;
 BEGIN
   address_id:=sw_geo.resolve_bp02_location('bp02:bp02_address:SW-ADDR-001');
   parcel_id:=sw_geo.resolve_bp02_location('bp02:bp02_parcel:SW-PARCEL-001');
-  IF address_id IS NULL OR address_id<=0 OR parcel_id IS NULL OR parcel_id<=0 THEN
-    RAISE EXCEPTION 'BP02 canonical address/parcel location did not resolve';
+  IF address_id IS NULL OR address_id<=0 OR parcel_id IS NULL OR parcel_id<=0
+     OR sw_geo.resolve_bp02_location('bp02:bp02_district:SW-DISTRICT-001') IS NULL
+     OR sw_geo.resolve_bp02_location('bp02:bp02_neighbourhood:SW-NEIGHBOURHOOD-001') IS NULL
+     OR sw_geo.resolve_bp02_location('bp02:bp02_road:SW-ROAD-001') IS NULL
+     OR sw_geo.resolve_bp02_location('bp02:bp02_node:SW-NODE-001') IS NULL
+     OR sw_geo.resolve_bp02_location('bp02:bp02_segment:SW-SEGMENT-001') IS NULL
+     OR sw_geo.resolve_bp02_location('bp02:bp02_access_point:SW-ACCESS-001') IS NULL THEN
+    RAISE EXCEPTION 'BP02 canonical location type did not resolve';
   END IF;
   IF sw_geo.resolve_bp02_location('bp02:bp02_address:UNKNOWN') IS NOT NULL THEN
     RAISE EXCEPTION 'BP02 unknown location unexpectedly resolved';
