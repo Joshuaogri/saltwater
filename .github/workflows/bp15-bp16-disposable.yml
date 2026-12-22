@@ -102,35 +102,19 @@ jobs:
             entity_code text NOT NULL UNIQUE,
             kind smallint NOT NULL CHECK(kind BETWEEN 1 AND 12)
           );
-          CREATE TABLE sw_geo.bp02_parcel (
-            source_id text PRIMARY KEY,
-            spatial_id integer REFERENCES sw_geo.entity(spatial_id)
-          );
-          CREATE TABLE sw_geo.bp02_address (
-            source_id text PRIMARY KEY,
-            parcel_source_id text NOT NULL REFERENCES sw_geo.bp02_parcel(source_id),
-            spatial_id integer REFERENCES sw_geo.entity(spatial_id)
-          );
           CREATE TABLE sw_geo.bp02_district (source_id text PRIMARY KEY);
           CREATE TABLE sw_geo.bp02_neighbourhood (source_id text PRIMARY KEY);
+          CREATE TABLE sw_geo.bp02_feature (source_id text PRIMARY KEY,entity_type text NOT NULL);
+          CREATE TABLE sw_geo.bp02_route (source_id text PRIMARY KEY);
           CREATE TABLE sw_geo.bp02_road (source_id text PRIMARY KEY);
-          CREATE TABLE sw_geo.bp02_node (source_id text PRIMARY KEY);
-          CREATE TABLE sw_geo.bp02_segment (source_id text PRIMARY KEY);
-          CREATE TABLE sw_geo.bp02_access_point (source_id text PRIMARY KEY);
           INSERT INTO sw_geo.entity(entity_code,kind)
-          VALUES ('SW-PARCEL-001',1),('SW-ADDR-001',2),('SW-DISTRICT-001',3),
-                 ('SW-NEIGHBOURHOOD-001',4),('SW-ROAD-001',5),('SW-NODE-001',6),
-                 ('SW-SEGMENT-001',7),('SW-ACCESS-001',8);
-          INSERT INTO sw_geo.bp02_parcel(source_id,spatial_id)
-          SELECT 'SW-PARCEL-001',spatial_id FROM sw_geo.entity WHERE entity_code='SW-PARCEL-001';
-          INSERT INTO sw_geo.bp02_address(source_id,parcel_source_id,spatial_id)
-          SELECT 'SW-ADDR-001','SW-PARCEL-001',spatial_id FROM sw_geo.entity WHERE entity_code='SW-ADDR-001';
-          INSERT INTO sw_geo.bp02_district VALUES ('SW-DISTRICT-001');
-          INSERT INTO sw_geo.bp02_neighbourhood VALUES ('SW-NEIGHBOURHOOD-001');
-          INSERT INTO sw_geo.bp02_road VALUES ('SW-ROAD-001');
-          INSERT INTO sw_geo.bp02_node VALUES ('SW-NODE-001');
-          INSERT INTO sw_geo.bp02_segment VALUES ('SW-SEGMENT-001');
-          INSERT INTO sw_geo.bp02_access_point VALUES ('SW-ACCESS-001');
+          VALUES ('SW-D01',3),('SW-D01-N1',4),('SW-POI-001',5),
+                 ('SW-RT-001',6),('SW-TERR-001',7),('SWR-B1',8);
+          INSERT INTO sw_geo.bp02_district VALUES ('SW-D01');
+          INSERT INTO sw_geo.bp02_neighbourhood VALUES ('SW-D01-N1');
+          INSERT INTO sw_geo.bp02_feature VALUES ('SW-POI-001','LANDMARK'),('SW-TERR-001','GEO_ZONE');
+          INSERT INTO sw_geo.bp02_route VALUES ('SW-RT-001');
+          INSERT INTO sw_geo.bp02_road VALUES ('SWR-B1');
           RESET ROLE;
           GRANT USAGE ON SCHEMA sw_geo TO sw_game_command,sw_game_readonly;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
