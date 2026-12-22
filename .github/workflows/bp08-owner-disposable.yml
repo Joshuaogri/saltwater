@@ -18,6 +18,9 @@ on:
       - "db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql"
       - "db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql"
       - "db/domain-migrations/bp08/**"
+      - "db/domain-migrations/bp02/*.sql"
+      - "db/domain-migrations/bp37/*.sql"
+      - "scripts/migrate_bp02.py"
       - "db/domain-migrations/bp33/**"
       - "db/domain-migrations/bp35/**"
       - "db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql"
@@ -69,16 +72,18 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Compile guarded BP08 and global fingerprint runners
-        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py
+        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp02.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py
       - name: Create BP05/BP06/BP07/BP33/BP35/BP37/BP42 owner-contract fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
         run: |
+          python scripts/migrate_bp02.py --apply --allow-disposable --expected-database saltwater_test --through-version 4
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql
           python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-BP35
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0008_bp37_bp08_temporal_configuration_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0005_bp07_bp05_chief_appointment_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0008_bp07_bp08_career_rank_reader_grant.sql
