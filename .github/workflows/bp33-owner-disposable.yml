@@ -1,0 +1,68 @@
+name: BP33 employment and HR owner disposable validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql"
+      - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
+      - "db/domain-migrations/bp35/**"
+      - "db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql"
+      - "db/domain-migrations/bp33/**"
+      - "scripts/migrate_bp33.py"
+      - "scripts/migrate_bp35.py"
+      - "tests/database/bp33_fixture.sql"
+      - "tests/database/bp33_acceptance.sql"
+      - ".github/workflows/bp33-owner-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp33-owner-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  bp33-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP03/BP04/BP35/BP37 upstream owner fixtures
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_fixture.sql
+      - name: Apply provider-owned BP03 and BP04 reference grants
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
+      - name: Apply BP35 event-log owner chain and BP37 runtime grants
+        run: |
+          python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP33-DISPOSABLE-BP35
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql
+      - name: Apply BP33 employment and HR owner migrations
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP33-DISPOSABLE-CI
+      - name: Verify employment lifecycle, leave cancellation, attendance, work/rest and BP08 read contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_acceptance.sql
+      - name: Verify BP33 migration checksums read-only
+        run: python scripts/migrate_bp33.py

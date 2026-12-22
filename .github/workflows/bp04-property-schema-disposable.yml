@@ -109,6 +109,12 @@ jobs:
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference BP04-disposable-workflow
       - name: Apply BP02-owned SW-UNS geography verifier after the global migration ledger is complete
         run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+      - name: Provision BP33 HR owner role for provider-owned BP03 and BP04 grants
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_hr_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_hr_owner TO saltwater_test;
+          SQL
       - name: Compile and apply BP03-owned SW-UNS person verifier in disposable PostgreSQL
         run: |
           python -m py_compile scripts/migrate_bp03.py

@@ -1,33 +1,24 @@
-# BP33 SQL source proposal archive
+# BP33-owned employment and HR migrations
 
-This directory preserves the recovered historical BP33 PostgreSQL source proposals. It is not an ordered BP33 production migration chain and must not be applied by filename order.
+BP33 owns employment episodes, employment event history, leave decisions/cancellations, actual attendance and work/rest policy. BP03 owns people; BP04 owns employers/establishments; BP35 owns the shared event log; BP37 owns the canonical simulation tick; BP08 owns duty rosters.
 
-Recovered files:
-- `0111_bp33_minimum_hr_leave_attendance_interface.sql`
-- `0132_bp33_work_rest_policy_registry.sql`
-- `0134_bp33_controlled_work_rest_policy_writer.sql`
-- `0262_bp33_opening_police_employment_baseline.sql`
-- `0268_bp33_opening_police_work_rest_policy.sql`
-- `0285_bp33_civilian_assignment_attributes.sql`
-- `0286_bp33_civilian_employment_start_writer.sql`
-- `0287_bp33_civilian_requisition_register.sql`
-- `0288_bp33_civilian_candidate_evidence.sql`
-- `0289_bp33_civilian_weekly_shift_register.sql`
+## Current owner chain
 
-All ten files were recovered byte-for-byte from historical parent commit `777ad61ff589f2f9b25702c05934d281531dba91`. This proves historical source recovery only, not current-schema compatibility or production approval.
+1. `0001` — owner-clean port of the recovered historical BP33 employment foundation. The BP04 staff-role section is intentionally excluded. Employment and employment-event history are protected against row mutation and truncation; game roles receive read-only access.
+2. `0002` — minimum HR leave, cancellation, actual-attendance and availability interfaces (proposal 0111).
+3. `0003` — versioned work/rest policy registry (proposal 0132).
+4. `0004` — controlled work/rest policy writer and append-only event history (proposal 0134).
+5. `0005` — BP33-owned read-only employment/leave/attendance/work-rest contracts for BP08.
 
-The prior `.github/workflows/bp33-civilian-postgres.yml` is explicitly disabled and references legacy `db/proposals/` paths. BP33 needs a reconciled owner migration chain, dependency/ACL review, a current disposable PostgreSQL workflow and its SQL acceptance tests before any production installation. No BP33 production schema or records are changed by this archive.
+The later source proposals for opening police employment/work-rest materialisation and civilian hiring/weekly shifts remain preserved in `source-proposals/`; they are not yet part of this executable owner chain.
 
-## Recovered historical employment foundation
+## Provider-owned prerequisites
 
-The historical global migration `db/migrations/0030_bp33_npc_employment_population_integration.sql` has been recovered byte-for-byte from historical parent commit `777ad61ff589f2f9b25702c05934d281531dba91` into `source-proposals/0030_bp33_npc_employment_population_integration.sql` (Git blob `442d95bdf064d862686cbd15ceaa9df13ba1b338`). This closes the source-recovery gap only. The historical migration also alters BP04 staff-role objects; that cross-owner section must be separated before it can become a BP33-owned migration.
+- BP03 `0003`: BP03 person read/reference grant to `sw_hr_owner`.
+- BP04 `0038`: BP04 business, organisation and establishment read/reference grant to `sw_hr_owner`.
+- BP35 `0002`: append-only event-log privileges to `sw_hr_owner` and `sw_police_owner`.
+- BP37 `0006`: canonical runtime state read/lock-column grants to `sw_hr_owner` and `sw_police_owner`.
 
-## Recovered historical employment foundation
+Apply those provider migrations first, then run `scripts/migrate_bp33.py`. BP33 `0005` grants BP08 read-only access to HR projections and execute-only access to the availability reader. BP33 does not create people, employers, police personnel, career records, rosters or player bindings.
 
-The historical global migration `db/migrations/0030_bp33_npc_employment_population_integration.sql` has been recovered byte-for-byte from historical parent commit `777ad61ff589f2f9b25702c05934d281531dba91` into `source-proposals/0030_bp33_npc_employment_population_integration.sql` (Git blob `442d95bdf064d862686cbd15ceaa9df13ba1b338`). This closes the source-recovery gap only. The historical migration also alters BP04 staff-role objects; that cross-owner section must be separated before it can become a BP33-owned migration.
-
-## Unresolved foundation dependency
-
-The recovered 0111 HR interface explicitly preflights for `sw_hr.employment` and `sw_hr.employment_event`; it does not create either relation. The recovered 0030 source supplies those relations, but it is a historical mixed-owner migration, not yet an approved BP33 owner migration. The recovered 0030 source supplies those relations, but it is a historical mixed-owner migration, not yet an approved BP33 owner migration. The recovered 0262 opening police employment writer and 0286 civilian employment writer also write to `sw_hr.employment`, while 0262 requires matching `employment_started` events. The current BP04 staff-role link is not a substitute: it stores a `bp33_employment_ref` string but does not own employment episodes. No BP33 employment-base migration is present in this archive or the current numbered owner-migration tree.
-
-Therefore do not apply 0111, 0262, 0285–0289, or BP08's HR-dependent readers until the canonical BP33 employment/employment-event foundation is recovered or designed, schema-reviewed, and validated in disposable PostgreSQL. The base contract must reconcile all referenced columns, keys, employment lifecycle semantics, event immutability, employer/person foreign keys, temporal rules, and access grants. Do not infer a production schema from runtime query fragments.
+The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-privileged. The runner is read-only by default; disposable apply requires `--apply --allow-disposable`. Production requires separate explicit authorisation, exact `neondb` targeting and a measured storage-growth ceiling.
