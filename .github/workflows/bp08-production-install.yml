@@ -1,5 +1,5 @@
 name: BP08 guarded production Neon installation
-# Global preflight preserves BP35 migration-0012 grants and normalises later owner additions.
+# Global preflight reconciles the strict BP35 ledger normalizer and later owner ACLs.
 
 on:
   push:
@@ -65,7 +65,7 @@ jobs:
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
       - name: Diagnose exact global ACL projection without changing Neon
         if: always()
-        run: python scripts/diagnose_pre0012_acl_overlay.py
+        run: python -m scripts.diagnose_pre0012_acl_overlay
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
