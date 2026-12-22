@@ -66,13 +66,11 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
     has_geo_owner = conn.execute(
         "SELECT to_regrole('sw_geo_owner') IS NOT NULL"
     ).fetchone()[0]
-    if actual == "neondb" and not has_geo_owner:
-        raise RuntimeError("Production BP02 migration requires sw_geo_owner")
-    if has_geo_owner:
-        # Match production ownership in disposable PostgreSQL as well: BP02
-        # domain objects must be owned by sw_geo_owner so the global BP03
-        # migration can grant its narrowly scoped cross-domain read access.
-        conn.execute("SET ROLE sw_geo_owner")
+    if not has_geo_owner:
+        raise RuntimeError("BP02 migration requires the sw_geo_owner role")
+    # Match production ownership in disposable PostgreSQL as well: BP02
+    # domain objects and the private migration ledger must be owned by sw_geo_owner.
+    conn.execute("SET ROLE sw_geo_owner")
 
     plan = migration_plan()
     if through_version is not None and not 1 <= through_version <= len(plan):
