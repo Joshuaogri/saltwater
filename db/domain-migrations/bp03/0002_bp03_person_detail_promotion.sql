@@ -141,7 +141,7 @@ BEGIN
       'detail_level','FULL'
     )
   )
-  ON CONFLICT (idempotency_key) DO NOTHING
+  ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
   RETURNING event_id INTO v_event_id;
 
   IF v_event_id IS NULL THEN
