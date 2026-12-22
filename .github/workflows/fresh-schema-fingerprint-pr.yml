@@ -176,4 +176,4 @@ jobs:
       - name: Apply global migrations 0005-0011 after BP02 prerequisites
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference DISPOSABLE-CI
       - name: Verify disposable global v11 baseline without touching Neon
-        run: python scripts/fresh_migrate.py --allow-pending
+        run: python scripts/fresh_migrate.py --disposable --allow-pending
