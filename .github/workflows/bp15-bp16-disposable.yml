@@ -17,6 +17,7 @@ on:
       - "db/domain-migrations/bp16/**"
       - "db/domain-migrations/bp35/**"
       - "scripts/migrate_bp16.py"
+      - "scripts/migrate_bp02.py"
       - "runtime/bp16_npc_readiness.py"
       - "runtime/bp16_npc_assignment_service.py"
       - "runtime/bp16_npc_task_result_service.py"
