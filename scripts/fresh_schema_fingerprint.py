@@ -323,9 +323,10 @@ def _exclude_bp03_person_detail_overlay(catalogue: dict[str, Any]) -> dict[str, 
         if not (row[0] == "sw_people" and (row[1] in relation_names or row[1] in index_names))
     ]
     for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        excluded_names = relation_names if group == "rules" else {"person_detail_promotion"}
         catalogue[group] = [
             row for row in catalogue[group]
-            if not (row[0] == "sw_people" and row[1] == "person_detail_promotion")
+            if not (row[0] == "sw_people" and row[1] in excluded_names)
         ]
     catalogue["routines"] = [
         row for row in catalogue["routines"]
