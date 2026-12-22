@@ -117,7 +117,8 @@ class PostgresBP16PlayerService:
                 scope=scope, purpose=purpose, authority_ref=authority_ref,
                 actor_ref='player', tick=tick, reason='Player requested specialist work')
             saved = self._port.save(changed, expected_version=record_version,
-                actor_ref='player', tick=tick, reason='Persist player specialist request',
+                actor_ref='player', authority_ref=authority_ref, tick=tick,
+                reason='Persist player specialist request',
                 idempotency_key=f'bp16-player:specialist-request:{investigation_id}:{request_id}')
             return f'Specialist request {request_id} submitted to {owner_division}. Durable record version {saved["record_version"]}.'
         except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
@@ -255,7 +256,7 @@ class PostgresBP16PlayerService:
         try:
             inv = create_investigation(investigation_id=investigation_id,
                 case_id=case_id, title=title, actor_ref="player", tick=tick)
-            result = self._port.save(inv, expected_version=0, actor_ref="player",
+            result = self._port.save(inv, expected_version=0, actor_ref="player", authority_ref="BP42:game_access:investigation.write",
                 tick=tick, reason="Player opened an investigation against an existing BP15 case",
                 idempotency_key=f"bp16-player:create:{investigation_id}")
             return f"Investigation {investigation_id} opened for case {case_id}. Durable record version {result['record_version']}."
@@ -688,7 +689,8 @@ class PostgresBP16PlayerService:
                 reason="Player recorded an investigative lead",
                 disposition="UNASSESSED", evidential_direction="NEUTRAL")
             saved = self._port.save(changed, expected_version=record_version,
-                actor_ref="player", tick=tick, reason="Persist player-created investigative lead",
+                actor_ref="player", authority_ref="BP42:game_access:investigation.write",
+                tick=tick, reason="Persist player-created investigative lead",
                 idempotency_key=f"bp16-player:lead:{investigation_id}:{lead_id}")
             return f"Lead {lead_id} recorded as UNASSESSED. Durable record version {saved['record_version']}."
         except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
@@ -705,7 +707,8 @@ class PostgresBP16PlayerService:
                 actor_ref="player", tick=tick, reason="Player created investigative work",
                 priority="NORMAL")
             saved = self._port.save(changed, expected_version=record_version,
-                actor_ref="player", tick=tick, reason="Persist player-created investigative task",
+                actor_ref="player", authority_ref="BP42:game_access:investigation.write",
+                tick=tick, reason="Persist player-created investigative task",
                 idempotency_key=f"bp16-player:task:{investigation_id}:{task_id}")
             return f"Task {task_id} recorded OPEN. NPC Director assignment remains explicit. Durable record version {saved['record_version']}."
         except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
