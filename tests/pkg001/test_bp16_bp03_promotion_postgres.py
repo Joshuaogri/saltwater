@@ -158,7 +158,7 @@ class BP16BP03PromotionPostgresTests(unittest.TestCase):
             )
 
         case_port.transition_case(
-            case_id=case_id, expected_state="OPEN", new_state="CLOSED",
+            case_id=case_id, expected_state="REGISTERED", new_state="CLOSED",
             actor_ref="player", tick=83008,
             reason="Close the investigation case after the promotion work",
             source_ref="BP16:PERSON-PROMOTION-CLOSEOUT",
