@@ -228,6 +228,10 @@ class PostgresBP16PlayerService:
                         visible.append((inv.investigation_id, inv.case_id, inv.title, inv.status))
                 except PermissionError:
                     continue
+            if not visible:
+                # Match the same response whether no records exist or every
+                # candidate is inaccessible; never expose hidden record counts.
+                return "No accessible investigations are recorded."
             payload = {"investigations": [
                 {"investigation_id": iid, "case_id": case_id,
                  "status": status, "title": title}
