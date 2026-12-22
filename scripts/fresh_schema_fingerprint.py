@@ -34,6 +34,7 @@ PRE_0012_DOMAIN_SCHEMAS = {
 # checked exactly, then removed only from the v11/v12 global projection.
 PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS = {
     "sw_auth": {"sw_hr_owner=U/sw_auth_owner"},
+    "sw_property": {"sw_hr_owner=U/sw_property_owner"},
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
     "sw_auth_owner", "sw_governance_owner", "sw_hr_owner",
@@ -50,11 +51,11 @@ PRE_0012_ACL_REMOVALS = {
     },
     "schemas": {
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner"},
-        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
+        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner"},
     },
     "relations": {
-        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
+        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner", "sw_hr_owner=rx/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
         ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner"},
         ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
