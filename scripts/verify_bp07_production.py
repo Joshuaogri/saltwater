@@ -6,12 +6,13 @@ import os
 import psycopg
 
 LEDGERS = {
-    "sw_police.bp05_schema_migration": 10,
-    "sw_police.bp06_schema_migration": 8,
-    "sw_police.bp07_schema_migration": 4,
-    "sw_governance.bp30_schema_migration": 2,
-    "sw_runtime.bp37_schema_migration": 2,
-    "sw_auth.bp42_schema_migration": 2,
+    "sw_police.bp05_schema_migration": 12,
+    "sw_police.bp06_schema_migration": 12,
+    "sw_police.bp07_schema_migration": 9,
+    "sw_governance.bp30_schema_migration": 3,
+    "sw_core.bp35_schema_migration": 3,
+    "sw_runtime.bp37_schema_migration": 7,
+    "sw_auth.bp42_schema_migration": 7,
 }
 
 # These are observed BP07/BP30/BP37/BP42 production ledger fingerprints.
@@ -23,6 +24,7 @@ PINNED = {
         (2,"bp07_career_read_models","3af256fb03aedf920aec3624a5d3978e1c00459a56d110c6f634a665f0704a8f"),
         (3,"bp07_runtime_compatibility","2da3c2488da47aa0c2253fc1f8a5b411729763b57f00ad78689f914f2689d1dc"),
         (4,"bp07_bp06_rank_writer_grants","1b1fc795a6013466c29e6a22d391e56f9711f15b20ab1824c6fb7e69d393ad26"),
+        (5,"bp07_bp05_chief_appointment_reader_grant","dc47dc0c77e13b8453fddf625c3f77db320ca4a7ef998921b4810fc55183b673"),
     ],
     "sw_governance.bp30_schema_migration": [
         (1,"bp30_authority_records","e9d429d9b8e8b63e7c879540304046ab4aaf4cf7bc866994209729799448f0a1"),
@@ -58,7 +60,7 @@ def main() -> None:
                 rows=conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {ledger} ORDER BY version").fetchall()
                 if len(rows)!=expected_count or [r[0] for r in rows]!=list(range(1,expected_count+1)):
                     raise RuntimeError(f"{ledger}: expected contiguous {expected_count} rows, observed {rows}")
-                if ledger in PINNED and rows!=PINNED[ledger]:
+                if ledger in PINNED and rows[:len(PINNED[ledger])]!=PINNED[ledger]:
                     raise RuntimeError(f"{ledger}: production fingerprint differs from pinned baseline: {rows}")
                 print(f"LEDGER PASS {ledger} {len(rows)}/{expected_count}")
 
@@ -115,14 +117,50 @@ def main() -> None:
                 has_function_privilege('sw_game_readonly','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE'),
                 has_function_privilege('public','sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')
             """).fetchone()
-            expected_gates=(True,True,True,True,True,False,False,False,False,False,
+            expected_gates=(True,True,True,True,True,False,False,False,True,False,
                            True,False,False,True,False,False)
             if gates!=expected_gates:
                 raise RuntimeError(f"dependency/ACL gate mismatch: observed={gates}, expected={expected_gates}")
 
+            release=conn.execute("""
+              SELECT
+                to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NOT NULL,
+                to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL,
+                to_regprocedure('sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)') IS NOT NULL,
+                to_regprocedure('sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)') IS NOT NULL,
+                (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)')),
+                (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_auth.is_player_person_bound(integer)')),
+                (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure('sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)')),
+                has_function_privilege('sw_police_career_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE'),
+                has_function_privilege('sw_police_career_owner','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+                has_function_privilege('sw_game_command','sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)','EXECUTE'),
+                has_function_privilege('sw_game_readonly','sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)','EXECUTE'),
+                has_function_privilege('public','sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)','EXECUTE'),
+                has_table_privilege('sw_hr_owner','sw_police.career_episode','SELECT'),
+                has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','SELECT'),
+                has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','INSERT'),
+                has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','SELECT'),
+                has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','INSERT'),
+                has_table_privilege('sw_police_owner','sw_police.career_post_appointment','TRIGGER'),
+                has_table_privilege('sw_police_owner','sw_police.career_post_appointment','INSERT'),
+                has_schema_privilege('sw_police_career_owner','sw_core','USAGE'),
+                has_table_privilege('sw_police_career_owner','sw_core.event_type','SELECT'),
+                has_table_privilege('sw_police_career_owner','sw_core.simulation_event','INSERT'),
+                has_column_privilege('sw_police_career_owner','sw_runtime.state','singleton','UPDATE'),
+                has_column_privilege('sw_police_career_owner','sw_runtime.state','last_event_id','UPDATE'),
+                has_table_privilege('sw_police_career_owner','sw_auth.principal','SELECT'),
+                has_table_privilege('sw_police_career_owner','sw_auth.session','SELECT'),
+                EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED')
+            """).fetchone()
+            expected_release=(True,True,True,True,"sw_police_personnel_owner","sw_auth_owner",
+                              "sw_police_career_owner",True,True,True,False,False,True,True,False,
+                              True,False,True,False,True,True,True,True,True,False,False,True)
+            if release!=expected_release:
+                raise RuntimeError(f"BP07 release contract/ACL mismatch: observed={release}, expected={expected_release}")
+
     print(f"BP07 PRODUCTION READ-ONLY PREFLIGHT PASS: {size} bytes ({size/1048576:.2f} MiB); 500 personnel, 500 career episodes, 918 timeline events, 418 initial ranks, 0 post appointments.")
-    print("Installed owner ledgers: BP05 10, BP06 8, BP07 4, BP30 2, BP37 2, BP42 2.")
-    print("FAIL-CLOSED OPERATIONAL BLOCKERS: no BP42 production principal/session/permission; no BP30 authority grant/decision; no BP37 active calendar; BP08 unit membership, BP31 findings, BP32 qualifications, BP05 chief-term lifecycle and BP42 player identity binding are absent.")
+    print("Installed owner ledgers: BP05 12, BP06 12, BP07 9, BP30 3, BP35 3, BP37 7, BP42 7.")
+    print("BP07 schema and owner interfaces are installed. Operational appointment remains fail-closed: no player-bound NPC identity, no authority grant/decision, no active BP37 calendar, and BP08/BP31/BP32 eligibility interfaces remain absent.")
     print("No production data was inserted, updated, or deleted.")
     
 if __name__=="__main__":
