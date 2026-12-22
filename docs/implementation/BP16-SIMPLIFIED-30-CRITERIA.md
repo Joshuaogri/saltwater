@@ -78,10 +78,10 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 
 ## Current evidence position
 
-- 91 historical criteria have verified PASS evidence.
-- 20 remain PARTIAL against the simplified scope and must not be described as complete.
-- The active 30-criterion catalogue now stands at 21 PASS and 9 PARTIAL; BP16 is not release-complete.
-- Newly closed active groups include decision source-version pinning (S08), BP19 interview version display (S12), BP24 forensic owner provenance (S14), pause-safe scheduling (S19), restricted-source/reviewer access (S22), and task retry idempotency (S25). NPC assignment rejects deceased, separated and unavailable personnel; task-specific resource readiness remains open.
+- 97 historical criteria have verified PASS evidence.
+- 14 remain PARTIAL against the simplified scope and must not be described as complete.
+- The active 30-criterion catalogue now stands at 22 PASS and 8 PARTIAL; BP16 is not release-complete.
+- Newly closed active groups include decision source-version pinning (S08), BP19 interview version display (S12), BP24 forensic owner provenance (S14), pause-safe scheduling (S19), restricted-source/reviewer access (S22), and task retry idempotency (S25), and explicit original-versus-derived report provenance (S24). NPC assignment rejects deceased, separated and unavailable personnel; task-specific resource readiness remains open.
 - BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
@@ -92,6 +92,6 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 
 ## Current evidence status — 2026-12-22
 
-**21/30 integrated requirements PASS; 9/30 remain PARTIAL.** The 120-ID crosswalk currently records 96 PASS, 15 PARTIAL and 9 NOT APPLICABLE. BP16-C28 is now supported by current-main disposable PostgreSQL evidence [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). BP16-C25 remains open because BP39 checkpoint persistence is not installed on current `main`; C20 still needs BP03 person-promotion integration and C21 still needs an authority basis on every material action.
+**21/30 integrated requirements PASS; 9/30 remain PARTIAL.** The 120-ID crosswalk currently records 97 PASS, 14 PARTIAL and 9 NOT APPLICABLE. BP16-C28 is now supported by current-main disposable PostgreSQL evidence [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). BP16-C25 remains open because BP39 checkpoint persistence is not installed on current `main`; C20 still needs BP03 person-promotion integration and C21 still needs an authority basis on every material action.
 
-Remaining partial groups: C09, C18, C20, C21, C23, C24, C25, C29 and C30. No production Neon writes are claimed.
+Remaining partial groups: C09, C18, C20, C21, C23, C25, C29 and C30. C24 is now PASS: every report source version is explicitly typed ORIGINAL or SUMMARY, summaries identify their original source, and untyped source versions fail closed. Disposable PostgreSQL run [51105700451](https://github.com/Joshuaogri/saltwater/actions/runs/51105700451) passed the report acceptance tests. No production Neon writes are claimed.
