@@ -19,6 +19,8 @@ INTERVIEW_METRICS = (
     "strategic_and_administrative_performance",
 )
 SERVICE_YEAR_FALLBACK = (35, 34, 33, 32, 31, 30)
+MIN_CHIEF_CANDIDATE_RANK = 6
+MAX_CHIEF_CANDIDATE_RANK = 8
 MAX_INTERVIEW_CANDIDATES = 3
 
 
@@ -99,11 +101,17 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
         if candidate.serving:
             serving.append(candidate)
 
-    if not serving:
-        raise ChiefSelectionError("no serving officers were supplied")
+    eligible_ranks = [
+        person for person in serving
+        if MIN_CHIEF_CANDIDATE_RANK <= person.rank_order <= MAX_CHIEF_CANDIDATE_RANK
+    ]
+    if not eligible_ranks:
+        raise ChiefSelectionError(
+            "no serving officers meet Chief rank eligibility (orders 6 through 8)"
+        )
 
     for cohort in SERVICE_YEAR_FALLBACK:
-        eligible = [person for person in serving if person.service_year == cohort]
+        eligible = [person for person in eligible_ranks if person.service_year == cohort]
         if not eligible:
             continue
 
@@ -148,7 +156,7 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
     # Final fallback: no serving officer has reached the 30th service year.
     # Highest substantive rank wins; stable identity resolves an exact rank tie.
     fallback = sorted(
-        serving,
+        eligible_ranks,
         key=lambda person: (
             -person.rank_order,
             person.personnel_id,
