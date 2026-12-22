@@ -84,7 +84,7 @@ jobs:
           from pathlib import Path
           from scripts.fresh_schema_fingerprint import (
               _exclude_bp01_bp03_owner_ledgers, _exclude_bp37_domain_objects,
-              _normalise_sw_uns_domain_adapters, collect_catalogue,
+              collect_catalogue,
               exclude_bp02_domain_objects, load_manifest,
           )
           manifest=load_manifest(Path("db/schema-manifests/0011.json"))
@@ -94,7 +94,6 @@ jobs:
               catalogue=exclude_bp02_domain_objects(catalogue)
               catalogue=_exclude_bp01_bp03_owner_ledgers(catalogue)
               catalogue=_exclude_bp37_domain_objects(catalogue)
-              _normalise_sw_uns_domain_adapters(catalogue)
               print(json.dumps({"raw_sw_runtime_relations":raw_runtime,
                   "filtered_relations":[(r[0],r[1],r[2]) for r in catalogue["relations"]],
                   "group_counts":{k:len(v) for k,v in catalogue.items()}},sort_keys=True))
@@ -165,7 +164,7 @@ jobs:
           from pathlib import Path
           from scripts.fresh_schema_fingerprint import (
               _exclude_bp01_bp03_owner_ledgers, _exclude_bp37_domain_objects,
-              _normalise_sw_uns_domain_adapters, collect_catalogue,
+              collect_catalogue,
               exclude_bp02_domain_objects, load_manifest,
           )
           manifest=load_manifest(Path("db/schema-manifests/0011.json"))
@@ -175,7 +174,6 @@ jobs:
               production=exclude_bp02_domain_objects(production)
               production=_exclude_bp01_bp03_owner_ledgers(production)
               production=_exclude_bp37_domain_objects(production)
-              _normalise_sw_uns_domain_adapters(production)
           ignored={"database","collations","extensions","languages","operator_classes","operator_families","operator_family_operators","operator_family_procedures","operators"}
           differences={}
           for group in sorted(set(local)|set(production)):
