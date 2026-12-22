@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BP08 owner migration runner: checksum-verified, read-only by default; disposable apply only."""
+"""BP08 owner migration runner: checksum-verified, read-only by default; guarded disposable/production apply."""
 from __future__ import annotations
 import argparse,hashlib,os,re
 from pathlib import Path
@@ -41,6 +41,7 @@ def ensure_owner(conn):
 def prerequisites(conn):
     checks={
       "BP05 authorised posts":conn.execute("SELECT to_regclass('sw_police.authorised_post') IS NOT NULL").fetchone()[0],
+      "BP08 game roles":conn.execute("SELECT to_regrole('sw_game_command') IS NOT NULL AND to_regrole('sw_game_readonly') IS NOT NULL").fetchone()[0],
       "BP05 organisation components":conn.execute("SELECT to_regclass('sw_police.organisation_component') IS NOT NULL AND to_regclass('sw_police.current_organisation_component') IS NOT NULL").fetchone()[0],
       "BP05 post-owner reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_component_owner_at(text,bigint)') IS NOT NULL").fetchone()[0],
       "BP07 occupancy reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)') IS NOT NULL").fetchone()[0],
