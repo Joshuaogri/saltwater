@@ -29,6 +29,7 @@ BEGIN
   parts:=string_to_array(p_location_ref,':');
   IF array_length(parts,1)<>3
      OR parts[1]<>'bp02'
+     OR parts[2] IS NULL
      OR parts[2] NOT IN ('bp02_address','bp02_parcel')
      OR parts[3] IS NULL
      OR length(btrim(parts[3])) NOT BETWEEN 1 AND 128 THEN
@@ -36,13 +37,13 @@ BEGIN
   END IF;
 
   IF parts[2]='bp02_address' THEN
-    SELECT address.spatial_id INTO resolved_spatial_id
-    FROM sw_geo.bp02_address address
-    WHERE address.source_id=parts[3];
+    SELECT a.spatial_id INTO resolved_spatial_id
+    FROM sw_geo.bp02_address a
+    WHERE a.source_id=parts[3];
   ELSE
-    SELECT parcel.spatial_id INTO resolved_spatial_id
-    FROM sw_geo.bp02_parcel parcel
-    WHERE parcel.source_id=parts[3];
+    SELECT p.spatial_id INTO resolved_spatial_id
+    FROM sw_geo.bp02_parcel p
+    WHERE p.source_id=parts[3];
   END IF;
   RETURN resolved_spatial_id;
 END
