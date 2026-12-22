@@ -65,7 +65,7 @@ BEGIN
     RAISE EXCEPTION 'Each Chief term must be exactly five configured calendar years';
   END IF;
 
-  SELECT a.personnel_id,c.personnel_id,a.post_id,a.effective_from_tick,a.effective_to_tick
+  SELECT c.personnel_id,c.personnel_id,a.post_id,a.effective_from_tick,a.effective_to_tick
     INTO STRICT v_appointment_personnel_id,v_episode_personnel_id,
                 v_appointment_post_id,v_appointment_from_tick,v_appointment_to_tick
   FROM sw_police.career_post_appointment a
