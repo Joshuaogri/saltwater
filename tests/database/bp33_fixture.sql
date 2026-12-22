@@ -98,6 +98,7 @@ CREATE TABLE sw_police.personnel_service_engagement(appointment_id uuid PRIMARY 
 RESET ROLE;
 
 -- BP07 career-history interfaces consumed read-only by BP33 opening materialisers.
+GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_career_owner;
 SET ROLE sw_police_career_owner;
 CREATE TABLE sw_police.career_episode(
   career_episode_id uuid PRIMARY KEY,
