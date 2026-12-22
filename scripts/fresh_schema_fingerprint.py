@@ -654,7 +654,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
                    x.indisunique,x.indisprimary,x.indisvalid,x.indisready,
                    x.indnullsnotdistinct,x.indisexclusion,x.indimmediate,x.indisclustered,
                    x.indisreplident,x.indkey::text,x.indcollation::text,
-                   ARRAY(SELECT format('%I.%I',opc_ns.nspname,opc.opcname)
+                   ARRAY(SELECT format('%%I.%%I',opc_ns.nspname,opc.opcname)
                          FROM unnest(x.indclass) WITH ORDINALITY AS opclass_oid(oid,ord)
                          JOIN pg_opclass opc ON opc.oid=opclass_oid.oid
                          JOIN pg_namespace opc_ns ON opc_ns.oid=opc.opcnamespace
