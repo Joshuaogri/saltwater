@@ -25,10 +25,15 @@ class FingerprintError(RuntimeError):
 # additions allowed while validating the global v11 fingerprint. They are
 # removed from the v11 projection only after their exact inventory/ACLs pass.
 PRE_0012_DOMAIN_SCHEMAS = {
-    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner", "sw_hr_owner=U/sw_auth_owner"}),
+    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner"}),
     "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner"}),
     "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner"}),
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
+}
+# BP42's HR consumer grant was added after global migration 0012. It is
+# checked exactly, then removed only from the v11/v12 global projection.
+PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS = {
+    "sw_auth": {"sw_hr_owner=U/sw_auth_owner"},
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
     "sw_auth_owner", "sw_governance_owner", "sw_hr_owner",
@@ -295,7 +300,12 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     """, (list(PRE_0012_DOMAIN_SCHEMAS),))
     for name, owner, acl in extra_schema_rows:
         expected_owner, expected_acl = PRE_0012_DOMAIN_SCHEMAS[name]
-        if owner != expected_owner or set(_acl_entries(acl, f"extra schema {name}")) != expected_acl:
+        entries = _acl_entries(acl, f"extra schema {name}")
+        for removal in sorted(PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(name, set())):
+            if entries.count(removal) != 1:
+                raise FingerprintError(f"Expected exactly one reviewed domain-schema ACL entry {removal!r} on {name}")
+            entries.remove(removal)
+        if owner != expected_owner or set(entries) != expected_acl:
             raise FingerprintError(f"Pre-0012 schema owner/ACL drift for {name}")
 
     extra_roles = [row for row in actual_roles if row[0] not in baseline_roles]
