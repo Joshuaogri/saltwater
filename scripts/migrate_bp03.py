@@ -140,10 +140,12 @@ def main():
         actual = conn.info.dbname
         if actual != args.expected_database:
             raise RuntimeError(f"Connected to {actual!r}; expected {args.expected_database!r}")
-        if actual == "neondb" and not (args.apply and args.allow_production and args.approval_reference):
-            raise RuntimeError("Production BP03 migration is blocked without explicit approval")
         if args.allow_production and actual != "neondb":
             raise RuntimeError("--allow-production is valid only for production neondb")
+        if args.allow_production and not args.apply:
+            raise RuntimeError("--allow-production is valid only with --apply")
+        if actual == "neondb" and args.apply and not (args.allow_production and args.approval_reference):
+            raise RuntimeError("Production BP03 apply requires --allow-production and an approval reference")
         assume_people_owner(conn)
         if args.apply:
             apply(conn, migrations)
