@@ -229,3 +229,14 @@ The view is a read-only BP06 interface. A BP06-owned service lifecycle writer an
 - BP07 restricted promotion-panel access remains fail-closed until a verified authentication provider provisions the real player principal/session and BP42 policy grants.
 
 The production foundation is installed; operational retirement/promotion remains gated on a real player session, BP30 governance decision, BP37 active calendar and the remaining BP08/BP31/BP32/BP05 owner interfaces.
+
+
+## BP05 Chief-term interface integration — 2026-12-22
+
+The BP05 authoritative Chief-term tables and lifecycle writer are now installed in Neon production. BP07 migration 0005, `0005_bp07_bp05_chief_appointment_reader_grant.sql`, grants BP05 only SELECT and REFERENCES on `career_episode` and `career_post_appointment`; BP05 has no INSERT or UPDATE privilege on BP07 appointments. This is the correct owner boundary: BP07 creates authorised post appointments, BP05 consumes them to create Chief-term records.
+
+The global BP35 event interface is installed at global migration version 12. Both expected source-event foreign keys are present, and the BP05 schema-fingerprint reconciliation was corrected to use catalogue joins without requiring BP05 owner USAGE on `sw_core` before the narrow event grant. The checkpoint accepts exactly zero or both expected foreign keys and rejects a partial state. The correction is on main at commit `c32acdd053bf29ba09f76cfa63ec5b98ab154e90`; its disposable PostgreSQL validation passed 31 substantive checks on the preceding equivalent branch, and main fast feedback passed.
+
+Read-only production verification reported: personnel 500; career episodes 500; career events 918; rank assignments 418 (398 sworn, 20 reserve); post appointments 0; Chief-term records/events 0/0; one vacant authorised Chief post; one canonical Chief-term event type; two Chief-term source-event foreign keys; BP05 12 migrations; BP06 10; BP07 5; BP07 operations 1; BP30 3; BP37 4; BP42 4; global migration version 12.
+
+No Chief or post appointment was invented. A Chief term cannot be instantiated until a valid BP07-owned appointment exists and BP37 has an approved active calendar. The runtime must be running/player-present for lifecycle writes. Renewal responses additionally require the authenticated incumbent's BP42 session and scoped permission. Production BP42 principals/sessions/permission grants and BP30 governance authority records remain empty. Chief selection-cycle, acting-command and succession-handover operations are not yet complete.
