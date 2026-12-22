@@ -112,7 +112,6 @@ jobs:
           import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
               conn.execute("CREATE ROLE neondb_owner NOLOGIN")
-              conn.execute("ALTER DATABASE saltwater_test OWNER TO neondb_owner")
           PY
       - name: Apply global migrations 0005-0011 after BP02 prerequisites
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference DISPOSABLE-CI
