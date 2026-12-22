@@ -1,5 +1,8 @@
 -- BP08 unit, membership and command readers; reconciled to current BP05/BP06/BP07 owner contracts.
 BEGIN;
+SET LOCAL ROLE sw_police_owner;
+GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
+RESET ROLE;
 -- BP08 operational unit catalogue, membership, readiness and deployment.
 
 

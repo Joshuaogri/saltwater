@@ -165,6 +165,16 @@ INSERT INTO sw_police.duty_roster_coverage_slot(
 );
 RESET ROLE;
 
+-- The privileged fixture assertion is checked before entering the game-command role.
+DO $bp08_membership$
+BEGIN
+  IF (SELECT count(*) FROM sw_police.unit_membership
+      WHERE unit_id='SWPS-UNIT-PATROL' AND actual_end_tick IS NULL)<>3 THEN
+    RAISE EXCEPTION 'BP08 career-post trigger did not create exactly three effective unit memberships';
+  END IF;
+END
+$bp08_membership$;
+
 -- End-to-end command path: submit, authorise, prove full-shift eligibility, assign,
 -- replay idempotently, publish, release, and reassign to a different NPC.
 SET ROLE sw_game_command;
@@ -184,11 +194,6 @@ DECLARE
   v_eligible integer;
   v_message text;
 BEGIN
-  IF (SELECT count(*) FROM sw_police.unit_membership
-      WHERE unit_id='SWPS-UNIT-PATROL' AND actual_end_tick IS NULL)<>3 THEN
-    RAISE EXCEPTION 'BP08 career-post trigger did not create exactly three effective unit memberships';
-  END IF;
-
   IF NOT EXISTS(
     SELECT 1 FROM sw_police.unit_command_roles_at_tick(0)
     WHERE unit_id='SWPS-UNIT-PATROL'
