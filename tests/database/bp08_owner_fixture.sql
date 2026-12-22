@@ -1,6 +1,26 @@
 \set ON_ERROR_STOP on
 \ir bp33_fixture.sql
 
+-- BP42 decision-scoped permission matcher contract stub for BP08 tests.
+-- It returns no grants by default; the BP42 suite tests the authoritative grant semantics.
+SET ROLE sw_auth_owner;
+CREATE FUNCTION sw_auth.matching_permission_grants(
+  p_session_id uuid,
+  p_permission_code text,
+  p_resource_ref text,
+  p_purpose text,
+  p_as_of timestamptz
+)
+RETURNS TABLE(effect text)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_auth
+AS $bp42_fixture$
+  SELECT 'deny'::text WHERE false
+$bp42_fixture$;
+REVOKE ALL ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO sw_police_owner;
+RESET ROLE;
+
 -- BP05/BP06/BP07 provider-owned contracts required by BP08's real migration runner.
 ALTER TABLE sw_police.position_definition ADD COLUMN position_code text;
 ALTER TABLE sw_police.career_episode
