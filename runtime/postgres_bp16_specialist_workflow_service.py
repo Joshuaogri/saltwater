@@ -4,7 +4,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from runtime.bp16_access import require_investigation_access, require_source_read
-from runtime.bp16_investigation import add_work_item, record_source_withdrawal
+from runtime.bp16_investigation import (
+    add_work_item, record_source_withdrawal, record_person_detail_promotion,
+)
 from runtime.bp16_specialist_bridge import (
     progress_bp17_participant,
     progress_bp18_suspect_role,
@@ -178,6 +180,103 @@ class PostgresBP16SpecialistWorkflowService:
             "disposition": disposition,
             "record_version": saved["record_version"],
             "replayed": saved["replayed"],
+        }
+
+    def promote_relevant_person(
+        self, investigation_id: str, *, person_id: int, source_ref: str,
+        source_version: str, actor_ref: str, authority_ref: str,
+        tick: int, reason: str, event_id: str, idempotency_key: str,
+    ) -> dict:
+        """Atomically promote a relevant canonical BP03 person and link the BP16 evidence."""
+        if type(person_id) is not int or person_id <= 0:
+            raise SpecialistDispatchError("canonical BP03 person_id must be a positive integer")
+        if not isinstance(actor_ref, str) or not actor_ref.startswith("npc-director:"):
+            raise SpecialistDispatchError("person-detail promotion must be processed by NPC Director")
+        try:
+            require_investigation_access(
+                self._access, actor_ref=actor_ref, action="write",
+                investigation_id=investigation_id, purpose="person_detail_promotion",
+            )
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied person-detail promotion") from exc
+        try:
+            self._authority.require_authority(
+                authority_ref=authority_ref, actor_ref=actor_ref,
+                action="person_detail_promotion", scope_ref=f"person:{person_id}",
+                tick=tick, scope_kind="person",
+            )
+        except (PermissionError, ValueError) as exc:
+            raise SpecialistDispatchError("BP30 denied person-detail promotion") from exc
+        versioned = self._investigations.get_versioned(investigation_id)
+        if versioned is None:
+            raise SpecialistDispatchError("investigation not found")
+        investigation, version = versioned
+        prior_event = next(
+            (event for event in investigation.events if event.event_id == event_id), None
+        )
+        if prior_event is not None:
+            prior_item = next(
+                (item for item in investigation.items
+                 if item.record_id == f"PERSON-PROMOTION:{event_id}"), None
+            )
+            attributes = dict(prior_item.attributes) if prior_item else {}
+            if (
+                prior_item is not None
+                and attributes.get("person_id") == person_id
+                and attributes.get("source_ref") == source_ref
+                and attributes.get("source_version") == source_version
+                and attributes.get("authority_ref") == authority_ref
+                and attributes.get("detail_level") == "FULL"
+                and prior_event.actor_ref == actor_ref
+                and prior_event.tick == tick
+                and prior_event.reason == reason
+                and prior_event.source_refs == (source_ref,)
+            ):
+                return {
+                    "investigation_id": investigation_id, "person_id": person_id,
+                    "detail_level": "FULL", "promotion_id": attributes["promotion_id"],
+                    "record_version": version, "replayed": True,
+                }
+            raise SpecialistDispatchError("person-promotion event ID was reused with different content")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT sw_auth.is_player_person_bound(%s)", (person_id,))
+                    player_row = cur.fetchone()
+                    if player_row is None:
+                        raise SpecialistDispatchError("BP42 player-binding reader returned no result")
+                    if player_row[0] is True:
+                        raise SpecialistDispatchError(
+                            "player-bound canonical person cannot be promoted as an NPC"
+                        )
+                    cur.execute(
+                        "SELECT sw_people.promote_person_detail(%s,%s,%s,%s,%s,%s)",
+                        (person_id, source_ref, source_version, actor_ref, authority_ref, reason),
+                    )
+                    promotion_row = cur.fetchone()
+                    if promotion_row is None or type(promotion_row[0]) is not int:
+                        raise SpecialistDispatchError("BP03 person-detail promotion returned no ID")
+                    promotion_id = promotion_row[0]
+                changed = record_person_detail_promotion(
+                    investigation, person_id=person_id, source_ref=source_ref,
+                    source_version=source_version, promotion_id=promotion_id,
+                    authority_ref=authority_ref, actor_ref=actor_ref,
+                    tick=tick, reason=reason, event_id=event_id,
+                )
+                saved = self._investigations.save_in_transaction(
+                    conn, changed, expected_version=version, actor_ref=actor_ref,
+                    tick=tick, reason=reason, idempotency_key=idempotency_key,
+                )
+        except SpecialistDispatchError:
+            raise
+        except Exception as exc:
+            raise SpecialistDispatchError(
+                "BP03 promotion and BP16 source link failed; shared transaction rolled back"
+            ) from exc
+        return {
+            "investigation_id": investigation_id, "person_id": person_id,
+            "detail_level": "FULL", "promotion_id": promotion_id,
+            "record_version": saved["record_version"], "replayed": saved["replayed"],
         }
 
     def dispatch(
