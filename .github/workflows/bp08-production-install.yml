@@ -3,16 +3,6 @@ name: BP08 guarded production Neon installation
 # Global preflight includes the BP35 ledger exclusion and exact migration-0012 sequence ACL.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/bp08-production-install.yml"
-      - "scripts/fresh_schema_fingerprint.py"
-      - "scripts/migrate_bp08.py"
-      - "scripts/migrate_bp03.py"
-      - "scripts/migrate_bp04.py"
-      - "scripts/migrate_bp33.py"
-      - "db/domain-migrations/bp08/*.sql"
   workflow_dispatch:
     inputs:
       apply:
@@ -30,7 +20,7 @@ concurrency:
 
 jobs:
   release-bp08:
-    if: github.event_name == 'push' || inputs.apply == true
+    if: inputs.apply == true
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
