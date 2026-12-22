@@ -128,7 +128,5 @@ AS $bp08_fixture$
 $bp08_fixture$;
 
 GRANT SELECT ON sw_police.organisation_component,sw_police.current_organisation_component,
-  sw_police.position_reporting_relationship,sw_police.career_episode,
-  sw_police.career_post_appointment,sw_police.career_rank_assignment,
-  sw_police.rank_definition TO sw_police_owner;
+  sw_police.position_reporting_relationship,sw_police.rank_definition TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) TO sw_police_owner;
