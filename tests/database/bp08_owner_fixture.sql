@@ -101,18 +101,12 @@ CREATE VIEW sw_police.personnel_service_current AS
 SELECT personnel_id,personnel_category,service_state,effective_from_tick,effective_to_tick
 FROM sw_police.personnel_service_engagement
 WHERE is_primary;
-CREATE FUNCTION sw_police.personnel_service_at_tick(p_personnel_id uuid,p_tick bigint)
-RETURNS TABLE(personnel_category text,service_state text)
-LANGUAGE sql STABLE SECURITY DEFINER
+CREATE FUNCTION sw_police.authorised_post_component_owner_at(p_post_id text,p_tick bigint)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp08_fixture$
-  SELECT e.personnel_category,e.service_state
-  FROM sw_police.personnel_service_engagement e
-  WHERE e.personnel_id=p_personnel_id
-    AND e.effective_from_tick<=p_tick
-    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>=p_tick)
-  ORDER BY e.is_primary DESC,e.effective_from_tick DESC
-  LIMIT 1
+  SELECT p.component_id FROM sw_police.authorised_post p
+  WHERE p.post_id=p_post_id AND p.authorised_tick<=p_tick
 $bp08_fixture$;
 
 CREATE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_personnel_id uuid)
@@ -128,5 +122,5 @@ GRANT SELECT ON sw_police.organisation_component,sw_police.current_organisation_
   sw_police.career_post_appointment,sw_police.career_rank_assignment,
   sw_police.rank_definition,sw_police.personnel_service_current,
   sw_police.personnel_qualification_reference TO sw_police_owner;
-GRANT EXECUTE ON FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid),
-  sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_police.authorised_post_component_owner_at(text,bigint),
+  sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) TO sw_police_owner;
