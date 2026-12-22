@@ -62,13 +62,10 @@ class PostgresInvestigationPort:
         if type(tick) is not int or tick < investigation.created_tick:
             raise ValueError("tick must be a non-negative tick at or after creation")
         for item in investigation.items:
-            if item.kind == "SCENE":
-                if self._location_validator is None:
-                    raise PostgresInvestigationPortError(
-                        "scene persistence requires the BP02/off-map location validator"
-                    )
+            attributes = dict(item.attributes)
+            if item.kind == "SCENE" or "location_ref" in attributes:
                 self._location_validator.validate_in_transaction(
-                    conn, dict(item.attributes).get("location_ref")
+                    conn, attributes.get("location_ref")
                 )
         snapshot = investigation_snapshot(investigation)
         try:
