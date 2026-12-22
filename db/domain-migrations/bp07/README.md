@@ -96,3 +96,8 @@ BP07 `0007` grants BP33 HR read-only access to career episodes and post appointm
 ## 0008 BP08 career-rank reader grant
 
 Migration 0008 grants BP08's sw_police_owner SELECT only on the BP07-owned career_rank_assignment history. BP08 may evaluate current rank against a post's rank band, but cannot create, alter or delete rank assignments. BP07 remains the sole owner of rank progression history.
+
+
+## 0009 — BP08 career-post trigger boundary
+
+BP07 grants the BP08 police owner the PostgreSQL TRIGGER privilege on the BP07-owned `career_post_appointment` table. This permits BP08 to attach its unit-membership and civilian-classification guard triggers without transferring ownership of career history or granting INSERT/UPDATE/DELETE rights. BP07 remains the owner of appointment records.

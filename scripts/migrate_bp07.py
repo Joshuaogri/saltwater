@@ -75,6 +75,9 @@ def verify(conn,items):
         """).fetchone()
         if acl!=(True,False,False,False):
             raise RuntimeError(f"BP07 BP08 career-rank reader ACL mismatch: {acl}")
+    if len(rows)>=9:
+        if not conn.execute("SELECT has_table_privilege('sw_police_owner','sw_police.career_post_appointment','TRIGGER')").fetchone()[0]:
+            raise RuntimeError("BP07 BP08 career-post trigger grant missing")
     print(f"BP07 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
