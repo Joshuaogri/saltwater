@@ -86,7 +86,7 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 - 0 criteria remain labelled BLOCKED.
 - BP16-S27 (simulation-tick task deadlines) remains verified PASS with player-facing pause-safe status.
 - BP16-S13 (BP20 authority and coverage limits) remains verified PASS with durable PostgreSQL, BP30 authority and BP42 read evidence.
-- The only remaining partial group is C09. C18 passes through the neutral NPC dialogue template gate. C09 awaits BP08 roster owner schema/reader plus production BP42 player-binding v5 and BP03 person-promotion v2 migrations; the runtime fails closed until installed.
+- The only remaining partial group is C09. C18 passes through the neutral NPC dialogue template gate. C09 awaits an ordered BP08 roster owner schema/reader chain, the BP33 employment/work-rest/leave/attendance foundation required by BP08, production BP42 player-binding v5 and BP03 person-promotion v2 migrations. BP08's 47 recovered SQL proposals and BP33's 10 recovered proposals are source archives, not ordered production chains; the runtime fails closed until owner migrations are reconciled, validated and installed.
 
 
 ## Current evidence status — 2026-12-22
