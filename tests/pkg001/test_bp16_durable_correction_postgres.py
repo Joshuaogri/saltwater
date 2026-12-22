@@ -6,16 +6,85 @@ import psycopg
 
 from runtime.bp16_investigation import (
     create_investigation, link_source, add_lead, record_source_supersession,
-    record_action,
+    record_action, add_work_item,
 )
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.postgres_investigation_port import (
     PostgresInvestigationPort, PostgresInvestigationPortError,
+    PostgresBP16LocationReferenceValidator,
 )
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16DurableCorrectionTests(unittest.TestCase):
+    def test_scene_locations_resolve_through_bp02_and_preserve_offmap_context(self):
+        def connect():
+            conn = psycopg.connect(os.environ["DATABASE_URL"])
+            conn.execute("SET ROLE sw_game_command")
+            return conn
+
+        case_id = "SW-CASE-BP16-SCENE-LOCATION"
+        PostgresCasePort(connect).register_case(
+            case_id=case_id,
+            title="BP16 BP02 scene location acceptance",
+            creation_basis="Disposable BP02 scene resolver acceptance",
+            actor_ref="player",
+            tick=83000,
+            source_ref="acceptance:bp16:scene-location:case",
+            idempotency_key="bp16:scene-location:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation_id = "INV-BP16-SCENE-LOCATION"
+        investigation = create_investigation(
+            investigation_id=investigation_id, case_id=case_id,
+            title="Separate scene locations", actor_ref="player", tick=83001,
+        )
+        investigation = add_work_item(
+            investigation, record_id="SCENE-BP02-ADDRESS", kind="SCENE",
+            actor_ref="player", tick=83002, reason="Record address scene",
+            attributes={"scene_owner_ref":"team:alpha",
+                        "location_ref":"bp02:bp02_address:SW-ADDR-001"},
+        )
+        investigation = add_work_item(
+            investigation, record_id="SCENE-BP02-PARCEL", kind="SCENE",
+            actor_ref="player", tick=83003, reason="Record parcel scene",
+            attributes={"scene_owner_ref":"team:bravo",
+                        "location_ref":"bp02:bp02_parcel:SW-PARCEL-001"},
+        )
+        investigation = add_work_item(
+            investigation, record_id="SCENE-OFFMAP", kind="SCENE",
+            actor_ref="player", tick=83004, reason="Record off-map scene context",
+            attributes={"scene_owner_ref":"team:charlie",
+                        "location_ref":"offmap:external:Port of departure"},
+        )
+        port = PostgresInvestigationPort(connect, PostgresBP16LocationReferenceValidator())
+        port.save(investigation, expected_version=0, actor_ref="player", tick=83005,
+                  reason="Persist separate canonical and off-map scenes",
+                  idempotency_key="bp16:scene-location:save")
+        restored, version = port.get_versioned(investigation_id)
+        self.assertEqual(version, 1)
+        scenes = {item.record_id: dict(item.attributes) for item in restored.items
+                  if item.kind == "SCENE"}
+        self.assertEqual(len(scenes), 3)
+        self.assertEqual(scenes["SCENE-BP02-ADDRESS"]["scene_owner_ref"], "team:alpha")
+        self.assertEqual(scenes["SCENE-BP02-PARCEL"]["scene_owner_ref"], "team:bravo")
+        self.assertEqual(scenes["SCENE-OFFMAP"]["scene_owner_ref"], "team:charlie")
+        self.assertEqual(scenes["SCENE-OFFMAP"]["location_ref"],
+                         "offmap:external:Port of departure")
+
+        invalid_id = "INV-BP16-UNKNOWN-SCENE"
+        invalid = create_investigation(investigation_id=invalid_id, case_id=case_id,
+            title="Reject unknown BP02 scene", actor_ref="player", tick=83006)
+        invalid = add_work_item(invalid, record_id="SCENE-UNKNOWN", kind="SCENE",
+            actor_ref="player", tick=83007, reason="Attempt unknown BP02 location",
+            attributes={"scene_owner_ref":"team:alpha",
+                        "location_ref":"bp02:bp02_address:UNKNOWN"})
+        with self.assertRaises(ValueError):
+            port.save(invalid, expected_version=0, actor_ref="player", tick=83008,
+                reason="Unknown BP02 scene must be rejected",
+                idempotency_key="bp16:scene-location:unknown")
+        self.assertIsNone(port.get_versioned(invalid_id))
+
     def test_source_correction_roundtrip_replay_and_atomic_rollback(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
