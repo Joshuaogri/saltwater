@@ -97,7 +97,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "relations": [
                 ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner}"],
                 ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner}"],
-                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner}"],
                 ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner}"],
             ],
             "columns": [
@@ -111,7 +111,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner}")
         self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
         self.assertEqual(catalogue["relations"][1][5], "")
-        self.assertEqual(catalogue["relations"][2][5], "")
+        self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
         self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner}")
         self.assertEqual(catalogue["schemas"][1][2], "")
