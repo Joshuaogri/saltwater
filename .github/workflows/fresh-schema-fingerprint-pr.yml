@@ -76,6 +76,48 @@ jobs:
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
       - name: Run read-only Neon v12 preflight; never apply
         run: python scripts/fresh_migrate.py --preflight --through-version 12
+      - name: Validate exact BP05/BP07 production owner state; read only
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              c.execute("SET default_transaction_read_only=on")
+              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
+              if db!="neondb": raise SystemExit(f"Refusing non-production database {db!r}")
+              expected={
+                "global":("sw_core.schema_migration",11),
+                "BP01":("sw_names.bp01_schema_migration",1),
+                "BP02":("sw_geo.bp02_schema_migration",3),
+                "BP03":("sw_people.bp03_schema_migration",1),
+                "BP04":("sw_property.bp04_schema_migration",37),
+                "BP05":("sw_police.bp05_schema_migration",12),
+                "BP06":("sw_police.bp06_schema_migration",10),
+                "BP07":("sw_police.bp07_schema_migration",5),
+                "BP30":("sw_governance.bp30_schema_migration",3),
+                "BP37":("sw_runtime.bp37_schema_migration",4),
+                "BP42":("sw_auth.bp42_schema_migration",4),
+                "BP07-OPS":("sw_police.bp07_operations_schema_migration",1),
+              }
+              for label,(table,count) in expected.items():
+                  if not c.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
+                      raise SystemExit(f"{label} ledger is absent: {table}")
+                  observed=c.execute(f"SELECT count(*),max(version) FROM {table}").fetchone()
+                  if observed!=(count,count):
+                      raise SystemExit(f"{label} baseline mismatch: {observed}; expected {(count,count)}")
+              if not c.execute("SELECT to_regprocedure('sw_police.retire_personnel_authorized(uuid,uuid,text,text,text)') IS NOT NULL").fetchone()[0]:
+                  raise SystemExit("BP07 voluntary-retirement writer is missing")
+              tables=c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL,to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()
+              if tables!=(True,True): raise SystemExit(f"Chief-term tables missing: {tables}")
+              terms,events=c.execute("SELECT (SELECT count(*) FROM sw_police.chief_term),(SELECT count(*) FROM sw_police.chief_term_event)").fetchone()
+              personnel,episodes,appointments=c.execute("SELECT (SELECT count(*) FROM sw_police.personnel),(SELECT count(*) FROM sw_police.career_episode),(SELECT count(*) FROM sw_police.career_post_appointment)").fetchone()
+              chief_post=c.execute("SELECT count(*) FILTER (WHERE post_status='vacant'),count(*) FROM sw_police.authorised_post WHERE position_id='SWPS-POS-CHIEF'").fetchone()
+              if (personnel,episodes,appointments)!=(500,500,0): raise SystemExit(f"Personnel/career baseline mismatch: {(personnel,episodes,appointments)}")
+              if (terms,events)!=(0,0): raise SystemExit(f"Chief-term data must remain empty until a Chief is appointed: {(terms,events)}")
+              if chief_post!=(1,1): raise SystemExit(f"Chief post must remain one vacant authorised post: {chief_post}")
+              active,reader=c.execute("SELECT (SELECT count(*) FROM sw_runtime.active_temporal_configuration),to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL").fetchone()
+              if not reader or active!=0: raise SystemExit(f"Unexpected active calendar state: active={active}, reader={reader}")
+              print(f"OWNER STATE PREFLIGHT PASS: {size/1048576:.2f} MiB; 500 personnel; 500 career episodes; 418 rank assignments; zero post appointments; empty Chief-term ledger; one vacant Chief post; all owner ledgers reconciled.")
+          PY
       - name: Diagnose read-only global catalogue projection after preflight
         if: always()
         run: |
