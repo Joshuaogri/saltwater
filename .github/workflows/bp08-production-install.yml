@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/bp08-production-install.yml"
+      - "scripts/migrate_bp08.py"
   workflow_dispatch:
     inputs:
       apply:
