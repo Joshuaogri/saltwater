@@ -129,6 +129,7 @@ class InvestigationEvent:
     reason: str
     subject_ref: str | None = None
     source_refs: tuple[str, ...] = ()
+    authority_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1631,7 +1632,8 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "attributes": dict(x.attributes)} for x in inv.items],
         "events": [{"event_id": e.event_id, "kind": e.kind, "actor_ref": e.actor_ref,
             "tick": e.tick, "reason": e.reason, "subject_ref": e.subject_ref,
-            "source_refs": list(e.source_refs)} for e in inv.events],
+            "source_refs": list(e.source_refs), "authority_ref": e.authority_ref}
+            for e in inv.events],
     }
 
 
