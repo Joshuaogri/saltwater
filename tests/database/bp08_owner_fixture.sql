@@ -63,6 +63,16 @@ INSERT INTO sw_police.position_definition(position_id,position_title,position_ty
 VALUES('BP08-FIXTURE-POSITION','Fixture unit commander','sworn','SWPS-UNIT-PATROL',1,9);
 INSERT INTO sw_police.authorised_post(post_id,position_id,component_id,post_status,authorised_tick)
 VALUES('BP08-FIXTURE-POST','BP08-FIXTURE-POSITION','SWPS-UNIT-PATROL','vacant',0);
+INSERT INTO sw_police.position_definition(
+  position_id,position_code,position_title,position_type,component_id,minimum_rank_order,maximum_rank_order
+) VALUES
+('SWPS-POS-CALLHANDLER','CALLHANDLER','Call Handler','civilian','SWPS-UNIT-CALLTAKE',NULL,NULL),
+('SWPS-POS-DISPATCHER','DISPATCHER','Dispatcher','civilian','SWPS-UNIT-DISPATCH',NULL,NULL),
+('SWPS-POS-ANALYST','ANALYST','Intelligence Analyst','civilian','SWPS-UNIT-CRIMEAN',NULL,NULL),
+('SWPS-POS-RECRUIT','RECRUIT','Recruitment Officer','civilian','SWPS-UNIT-RECRUIT',NULL,NULL),
+('SWPS-POS-RESOURCE','RESOURCE','Resource Officer','civilian','SWPS-UNIT-LOGISTICS',NULL,NULL),
+('SWPS-POS-RECORDS','RECORDS','Records Officer','civilian','SWPS-UNIT-RECORDS',NULL,NULL);
+
 
 SET ROLE sw_police_owner;
 CREATE TABLE sw_police.authorised_post_component_transfer(
