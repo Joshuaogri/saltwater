@@ -102,7 +102,11 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply global migrations 0001-0011 to clean disposable PostgreSQL
+      - name: Apply global migrations 0001-0010 to clean disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 10 --approval-reference DISPOSABLE-CI
+      - name: Install BP02 owner migrations 0001-0002 required by global migration 0011
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+      - name: Apply global migration 0011 after its BP02 prerequisite
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference DISPOSABLE-CI
       - name: Export disposable v11 catalogue groups for comparison
         run: |
