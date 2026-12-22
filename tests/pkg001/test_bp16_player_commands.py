@@ -114,6 +114,39 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("not a finding of truth or guilt", rendered)
         self.assertNotIn("raw_statement_content", rendered)
 
+    def test_show_report_rejects_source_versions_without_explicit_representation_type(self):
+        from runtime.bp16_investigation import link_source, create_investigation_report
+        from runtime.bp16_player_service import BP16PlayerServiceError
+        inv = create_investigation(
+            investigation_id="INV-REPORT-UNTYPED", case_id="CASE-REPORT-UNTYPED",
+            title="Untyped report source", actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:UNTYPED",
+            source_version="BP19:OWNER-V1", actor_ref="player", tick=1,
+            reason="Link report source", event_id="REPORT-UNTYPED:SOURCE")
+        inv = create_investigation_report(
+            inv, report_id="REPORT-UNTYPED", as_of_tick=1, author_ref="player",
+            scope="Internal assessment", summary="Unverified source summary",
+            source_versions={"BP19:UNTYPED":"BP19:OWNER-V1"},
+            limitations=("Original/summary classification has not been supplied.",),
+            classification="INTERNAL", actor_ref="player", tick=2,
+            reason="Create untyped report")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-REPORT-UNTYPED", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "export",
+                "investigation:INV-REPORT-UNTYPED", "prepare_investigation_output", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:UNTYPED", "investigation_output_source:report", True),
+        ), InMemoryGameAccessAudit(), "bp16-report-requires-source-type")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy)
+            with self.assertRaisesRegex(BP16PlayerServiceError, "explicitly labelled"):
+                service.show_report("INV-REPORT-UNTYPED", "REPORT-UNTYPED")
+
     def test_investigation_search_does_not_reveal_inaccessible_record_existence(self):
         get_calls = []
         class Cursor:
