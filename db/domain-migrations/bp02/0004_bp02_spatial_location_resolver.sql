@@ -4,7 +4,8 @@ BEGIN;
 
 DO $preflight$
 BEGIN
-  IF to_regclass('sw_geo.bp02_parcel') IS NULL
+  IF to_regclass('sw_geo.entity') IS NULL
+     OR to_regclass('sw_geo.bp02_parcel') IS NULL
      OR to_regclass('sw_geo.bp02_address') IS NULL
      OR to_regclass('sw_geo.bp02_district') IS NULL
      OR to_regclass('sw_geo.bp02_neighbourhood') IS NULL
