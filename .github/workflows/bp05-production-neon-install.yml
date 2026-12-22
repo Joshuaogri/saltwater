@@ -2,6 +2,13 @@ name: BP05/BP07 controlled Neon production installation
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Fresh schema migration fingerprint guard
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -12,7 +19,12 @@ concurrency:
 
 jobs:
   install:
-    if: github.ref == 'refs/heads/main'
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
