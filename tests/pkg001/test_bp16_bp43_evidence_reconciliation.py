@@ -17,11 +17,6 @@ RUNS = {
         "environment": "current-main disposable PostgreSQL BP15/BP16 with all seven neutral NPC dialogue templates and identity-canary rejection",
         "executed_at": datetime(2026, 12, 22, 17, 27, 21, tzinfo=timezone.utc),
     },
-    "51122979195": {
-        "commit": "8be118ddeafb40b7cb10364f6960149f30839e3c",
-        "environment": "current-main disposable PostgreSQL BP15/BP16 owner integration, 218 focused tests, exhaustive NPC dialogue identity noninterference, migration checksum verification",
-        "executed_at": datetime(2026, 12, 22, 17, 25, 8, tzinfo=timezone.utc),
-    },
     "51122290999": {
         "commit": "28fd5b55c76154934365d94bb1acef2df9e13bbe",
         "environment": "current-main disposable PostgreSQL BP15/BP16 plus neutral NPC dialogue and non-disclosure acceptance",
