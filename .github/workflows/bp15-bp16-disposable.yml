@@ -7,6 +7,8 @@ on:
       - "db/domain-migrations/bp15/**"
       - "db/domain-migrations/bp16/**"
       - "scripts/migrate_bp16.py"
+      - "runtime/bp16_npc_readiness.py"
+      - "tests/pkg001/test_bp16_npc_readiness.py"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
       - "tests/pkg001/test_postgres_investigation_port.py"
       - "tests/pkg001/test_bp16_specialist_owner_integrity.py"
@@ -64,7 +66,7 @@ jobs:
         run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
       - name: Verify durable investigation, idempotency, chronology and permissions
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
-      - name: Run focused BP16 adapter and specialist-owner unit tests
-        run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation -v
+      - name: Run focused BP16 adapter, readiness and specialist-owner unit tests
+        run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation -v
       - name: Verify migration checksums without writes
         run: python scripts/migrate_bp16.py --expected-database saltwater_bp16_test
