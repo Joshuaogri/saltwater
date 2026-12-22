@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """BP08 owner migration runner: checksum-verified, read-only by default; guarded disposable/production apply."""
+# Production release includes migration 0004 capability qualification readiness and the BP42-protected roster reader.
 from __future__ import annotations
 import argparse,hashlib,os,re
 from pathlib import Path
