@@ -40,7 +40,7 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 }]
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner"},
+        "neondb": {"sw_property_owner=C/neondb_owner", "saltwater_website_reader=c/neondb_owner"},
     },
     "schemas": {
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
@@ -138,6 +138,24 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     database_owner = _rows(conn, "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()")[0][0]
     if pgcrypto is None or (pgcrypto[1], pgcrypto[2], pgcrypto[3]) != ("1.4", "public", database_owner):
         raise FingerprintError("Pre-0012 pgcrypto extension version, schema or owner is unexpected")
+    website_role = _rows(conn, """
+        SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,
+               rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil
+        FROM pg_roles WHERE rolname='saltwater_website_reader'
+    """)
+    if website_role != [[True, False, False, False, False, False, False, -1, None]]:
+        raise FingerprintError("The external Saltwater website reader role is absent or has unexpected attributes")
+    website_memberships = _rows(conn, """
+        SELECT granted.rolname,member.rolname,am.admin_option,am.inherit_option,am.set_option
+        FROM pg_auth_members am
+        JOIN pg_roles granted ON granted.oid=am.roleid
+        JOIN pg_roles member ON member.oid=am.member
+        WHERE granted.rolname='saltwater_website_reader' OR member.rolname='saltwater_website_reader'
+        ORDER BY 1,2,3,4,5
+    """)
+    if website_memberships != [["saltwater_website_reader", "neondb_owner", True, False, False]]:
+        raise FingerprintError(f"External website reader role membership drift: {website_memberships!r}")
+
     pgcrypto_routines = _rows(conn, """
         SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
         FROM pg_depend d
