@@ -473,11 +473,20 @@ class PostgresBP16PlayerService:
             })
             if (item.kind == "CHRONOLOGY_NOTE"
                     and attributes.get("record_type") == "TIME_CONFLICT"):
-                observations = attributes.get("observations")
-                if (not isinstance(observations, tuple) or len(observations) < 2
+                raw_observations = attributes.get("observations")
+                if (not isinstance(raw_observations, tuple) or len(raw_observations) < 2
                         or attributes.get("resolution_state") != "UNRESOLVED"
                         or attributes.get("winner_selected") is not False):
                     raise BP16PlayerServiceError("Investigation contains an invalid time-conflict record.")
+                try:
+                    observations = tuple(
+                        dict(observation) if isinstance(observation, tuple) else dict(observation)
+                        for observation in raw_observations
+                    )
+                except (TypeError, ValueError) as exc:
+                    raise BP16PlayerServiceError(
+                        "Investigation contains malformed time observations."
+                    ) from exc
                 time_conflicts.append({
                     "conflict_id": item.record_id,
                     "observations": observations,
