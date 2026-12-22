@@ -39,9 +39,21 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation_id=investigation_id, case_id=case_id,
             title="Separate scene locations", actor_ref="player", tick=83001,
         )
+        investigation = link_source(investigation,
+            source_ref="BP23:SCENE-REPORT:ALPHA", source_version="v1",
+            actor_ref="player", tick=83002, reason="Link first scene source",
+            event_id="INV-BP16-SCENE-LOCATION:SOURCE-ALPHA")
+        investigation = link_source(investigation,
+            source_ref="BP23:SCENE-REPORT:BRAVO", source_version="v1",
+            actor_ref="player", tick=83003, reason="Link second scene source",
+            event_id="INV-BP16-SCENE-LOCATION:SOURCE-BRAVO")
+        investigation = link_source(investigation,
+            source_ref="BP23:OFFMAP:SOURCE", source_version="v1",
+            actor_ref="player", tick=83004, reason="Link off-map source",
+            event_id="INV-BP16-SCENE-LOCATION:SOURCE-OFFMAP")
         investigation = add_work_item(
             investigation, record_id="SCENE-BP02-ADDRESS", kind="SCENE",
-            actor_ref="player", tick=83002, reason="Record address scene",
+            actor_ref="player", tick=83005, reason="Record address scene",
             attributes={"scene_owner_ref":"team:alpha",
                         "location_ref":"bp02:bp02_address:SW-ADDR-001",
                         "time_basis":"SOURCE_REPORTED"},
@@ -49,7 +61,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-BP02-PARCEL", kind="SCENE",
-            actor_ref="player", tick=83003, reason="Record parcel scene",
+            actor_ref="player", tick=83006, reason="Record parcel scene",
             attributes={"scene_owner_ref":"team:bravo",
                         "location_ref":"bp02:bp02_parcel:SW-PARCEL-001",
                         "time_basis":"SIMULATION_TICK"},
@@ -57,18 +69,21 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-OFFMAP", kind="SCENE",
-            actor_ref="player", tick=83004, reason="Record off-map scene context",
+            actor_ref="player", tick=83007, reason="Record off-map scene context",
             attributes={"scene_owner_ref":"team:charlie",
                         "location_ref":"offmap:external:Port of departure",
                         "time_basis":"UNKNOWN"},
             source_refs=("BP23:OFFMAP:SOURCE",),
         )
         port = PostgresInvestigationPort(connect, PostgresBP16LocationReferenceValidator())
-        port.save(investigation, expected_version=0, actor_ref="player", tick=83005,
+        port.save(investigation, expected_version=0, actor_ref="player", tick=83008,
                   reason="Persist separate canonical and off-map scenes",
                   idempotency_key="bp16:scene-location:save")
         restored, version = port.get_versioned(investigation_id)
         self.assertEqual(version, 1)
+        self.assertEqual(restored.source_refs, (
+            "BP23:SCENE-REPORT:ALPHA", "BP23:SCENE-REPORT:BRAVO", "BP23:OFFMAP:SOURCE"
+        ))
         scenes = {item.record_id: dict(item.attributes) for item in restored.items
                   if item.kind == "SCENE"}
         self.assertEqual(len(scenes), 3)
@@ -88,9 +103,9 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                          ("BP23:SCENE-REPORT:BRAVO",))
         self.assertEqual(scene_events["SCENE-OFFMAP"].source_refs,
                          ("BP23:OFFMAP:SOURCE",))
-        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].tick, 83002)
-        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].tick, 83003)
-        self.assertEqual(scene_events["SCENE-OFFMAP"].tick, 83004)
+        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].tick, 83005)
+        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].tick, 83006)
+        self.assertEqual(scene_events["SCENE-OFFMAP"].tick, 83007)
 
         invalid_id = "INV-BP16-UNKNOWN-SCENE"
         invalid = create_investigation(investigation_id=invalid_id, case_id=case_id,
