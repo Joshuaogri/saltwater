@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "51115313342": {
+        "commit": "f1184ff728715ccfe61a0ae0f7ee175b2ecc609e",
+        "environment": "current-main disposable PostgreSQL BP15/BP16 plus BP03 person-promotion and BP42 player-binding owner integration",
+        "executed_at": datetime(2026, 12, 22, 16, 53, 6, tzinfo=timezone.utc),
+    },
     "51108222514": {
         "commit": "3071b81dfcd8fae4674513ef301a599d70b10c13",
         "environment": "current-main disposable PostgreSQL BP15/BP16 correction, atomic rollback, canonical scene, multi-scene and source provenance acceptance",
@@ -272,8 +277,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 97)
-        self.assertEqual(summary.partial, 14)
+        self.assertEqual(summary.passed, 99)
+        self.assertEqual(summary.partial, 12)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -283,7 +288,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 97)
+        self.assertEqual(len(passed), 99)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -343,7 +348,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 14)
+        self.assertEqual(len(partial), 12)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
