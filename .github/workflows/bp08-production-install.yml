@@ -66,7 +66,7 @@ jobs:
         run: |
           python scripts/fresh_migrate.py --preflight --through-version 12
           python scripts/migrate_bp02.py --verify --expected-database neondb
-          python scripts/migrate_bp37.py
+          python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
       - name: Enforce exact production baseline and owner memberships (read only)
@@ -224,7 +224,7 @@ jobs:
       - name: Verify BP33 and BP08 prerequisites before BP08 installation
         run: |
           python scripts/migrate_bp02.py --verify --expected-database neondb
-          python scripts/migrate_bp37.py
+          python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
       - name: Install all pending BP08 owner migrations in Neon
@@ -236,7 +236,7 @@ jobs:
       - name: Verify migration ledgers, owner grants and unchanged production records
         run: |
           python scripts/migrate_bp02.py --verify --expected-database neondb
-          python scripts/migrate_bp37.py
+          python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
