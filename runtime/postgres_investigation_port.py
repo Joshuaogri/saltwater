@@ -39,9 +39,9 @@ class PostgresInvestigationPort:
     def __init__(self, connect: Callable[[], Any], location_validator: Any | None = None):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
-        if location_validator is not None and not callable(
-            getattr(location_validator, "validate_in_transaction", None)
-        ):
+        if location_validator is None:
+            location_validator = PostgresBP16LocationReferenceValidator()
+        if not callable(getattr(location_validator, "validate_in_transaction", None)):
             raise TypeError("location_validator must provide validate_in_transaction")
         self._connect = connect
         self._location_validator = location_validator
