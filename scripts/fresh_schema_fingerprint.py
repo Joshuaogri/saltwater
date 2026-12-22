@@ -40,7 +40,7 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 }]
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner", "saltwater_website_reader=c/neondb_owner"},
+        "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
@@ -71,7 +71,7 @@ def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
         if entries.count(entry) != 1:
             raise FingerprintError(f"Expected exactly one reviewed ACL entry {entry!r} on {context}")
         entries.remove(entry)
-    return "{" + ",".join(entries) + "}"
+    return "{" + ",".join(entries) + "}" if entries else ""
 
 
 
@@ -120,7 +120,8 @@ def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any
         if not ((row[0], row[1]) in table_refs or (row[0] in BP01_BP03_OWNER_LEDGER_TABLES and row[1] in excluded_relations))
     ]
     catalogue["columns"] = [
-        row for row in catalogue["columns"] if (row[0], row[1]) not in table_refs
+        row for row in catalogue["columns"]
+        if not ((row[0], row[1]) in table_refs or (row[0] in BP01_BP03_OWNER_LEDGER_TABLES and row[1] in excluded_relations))
     ]
     for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
         catalogue[group] = [row for row in catalogue[group] if (row[0], row[1]) not in table_refs]
@@ -163,7 +164,7 @@ def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     ]
     catalogue["columns"] = [
         row for row in catalogue["columns"]
-        if not (row[0] == "sw_runtime" and row[1] in tables)
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
     ]
     for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
         catalogue[group] = [
