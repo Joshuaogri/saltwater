@@ -40,21 +40,6 @@ BEGIN
 END
 $bp05_reader$;
 
--- Verify the BP05-owned temporal post-owner reader against its disposable authorised post.
-DO $bp05_reader$
-BEGIN
-  IF sw_police.authorised_post_component_owner_at('BP08-FIXTURE-POST',0)<>'SWPS-UNIT-PATROL' THEN
-    RAISE EXCEPTION 'BP05 temporal authorised-post owner reader returned the wrong component';
-  END IF;
-  BEGIN
-    PERFORM sw_police.authorised_post_component_owner_at('BP08-FIXTURE-POST',-1);
-    RAISE EXCEPTION 'BP05 reader accepted a negative tick';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM='BP05 reader accepted a negative tick' THEN RAISE; END IF;
-  END;
-END
-$bp05_reader$;
-
 -- Execute each read path against an empty disposable world so SQL bodies and
 -- upstream contracts are actually resolved, without inventing personnel data.
 SELECT count(*) FROM sw_police.unit_command_roles_at_tick(0);
