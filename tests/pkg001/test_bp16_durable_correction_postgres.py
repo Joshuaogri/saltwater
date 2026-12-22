@@ -6,7 +6,7 @@ import psycopg
 
 from runtime.bp16_investigation import (
     create_investigation, link_source, add_lead, record_source_supersession,
-    record_action, add_work_item,
+    record_action, record_time_conflict, add_work_item,
 )
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.postgres_investigation_port import (
@@ -170,6 +170,76 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         })
         self.assertEqual(owner_rows[case_id], "npc-director:case-owner-alpha")
         self.assertEqual(owner_rows[second_case_id], "npc-director:case-owner-bravo")
+
+    def test_conflicting_time_observations_roundtrip_without_selecting_a_winner(self):
+        cases = PostgresCasePort(lambda: psycopg.connect(os.environ["DATABASE_URL"]))
+        cases.register_case(
+            case_id="SW-CASE-BP16-TIME-CONFLICT",
+            title="BP16 conflicting time acceptance",
+            creation_basis="Preserve contradictory source time observations",
+            actor_ref="player", tick=82000,
+            source_ref="acceptance:bp16:time-conflict:case",
+            idempotency_key="bp16:time-conflict:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation = create_investigation(
+            investigation_id="INV-BP16-TIME-CONFLICT",
+            case_id="SW-CASE-BP16-TIME-CONFLICT",
+            title="Conflicting source times",
+            actor_ref="player", tick=82001,
+        )
+        investigation = link_source(
+            investigation, source_ref="BP19:TIME-A", source_version="INTERVIEW-A:V1",
+            actor_ref="player", tick=82002, reason="Link first time account",
+            event_id="INV-BP16-TIME-CONFLICT:SOURCE-A",
+        )
+        investigation = link_source(
+            investigation, source_ref="BP19:TIME-B", source_version="INTERVIEW-B:V1",
+            actor_ref="player", tick=82003, reason="Link second time account",
+            event_id="INV-BP16-TIME-CONFLICT:SOURCE-B",
+        )
+        investigation = record_time_conflict(
+            investigation, conflict_id="TIME-CONFLICT-1",
+            observations=(
+                {"observation_id":"OBS-A","source_ref":"BP19:TIME-A",
+                 "reported_time":"08:10","time_basis":"interviewee estimate",
+                 "uncertainty":"approximately ten minutes"},
+                {"observation_id":"OBS-B","source_ref":"BP19:TIME-B",
+                 "reported_time":"08:35","time_basis":"device timestamp",
+                 "uncertainty":"device clock offset not verified"},
+            ), actor_ref="player", tick=82004,
+            reason="Preserve contradictory time evidence",
+            event_id="INV-BP16-TIME-CONFLICT:RECORDED",
+        )
+        port = PostgresInvestigationPort(
+            lambda: psycopg.connect(os.environ["DATABASE_URL"])
+        )
+        saved = port.save(
+            investigation, expected_version=0, actor_ref="player", tick=82005,
+            reason="Persist conflicting source times",
+            idempotency_key="bp16:time-conflict:save",
+        )
+        self.assertEqual(saved["record_version"], 1)
+        restored, version = port.get_versioned("INV-BP16-TIME-CONFLICT")
+        self.assertEqual(version, 1)
+        conflict = next(item for item in restored.items
+                        if item.record_id == "TIME-CONFLICT-1")
+        attributes = dict(conflict.attributes)
+        observations = tuple(dict(item) for item in attributes["observations"])
+        self.assertEqual(attributes["resolution_state"], "UNRESOLVED")
+        self.assertFalse(attributes["winner_selected"])
+        self.assertEqual(
+            [(item["source_ref"], item["reported_time"], item["time_basis"],
+              item["uncertainty"]) for item in observations],
+            [
+                ("BP19:TIME-A","08:10","interviewee estimate","approximately ten minutes"),
+                ("BP19:TIME-B","08:35","device timestamp","device clock offset not verified"),
+            ],
+        )
+        event = next(item for item in restored.events
+                     if item.event_id == "INV-BP16-TIME-CONFLICT:RECORDED")
+        self.assertEqual(set(event.source_refs), {"BP19:TIME-A","BP19:TIME-B"})
+
 
     def test_source_correction_roundtrip_replay_and_atomic_rollback(self):
         def connect():
