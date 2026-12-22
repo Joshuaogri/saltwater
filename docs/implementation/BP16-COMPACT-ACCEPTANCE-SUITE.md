@@ -56,9 +56,9 @@
 
 ## Current evidence status — 2026-12-22
 
-**Active gate: 26/30 PASS; 4/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 106 PASS, 5 PARTIAL and 9 NOT APPLICABLE. C24 now has reproducible report provenance evidence: every report source is explicitly typed ORIGINAL or SUMMARY, with untyped records rejected.
+**Active gate: 28/30 PASS; 2/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 108 PASS, 3 PARTIAL and 9 NOT APPLICABLE. C24 now has reproducible report provenance evidence: every report source is explicitly typed ORIGINAL or SUMMARY, with untyped records rejected.
 
-The remaining partial groups are **C09, C18, C23 and C29**. C25 now passes on current-main PostgreSQL snapshot restore: open tasks, unresolved leads, restrictions, exact source-version pins, recipient acknowledgement and idempotent replay survive a fresh read. BP39 world-checkpoint manifests remain a separate owner feature, not a prerequisite for this compact BP16 handover gate. C20 now passes: the full BP02 identity package resolves all 100 source IDs, and BP03 promotion plus monotonic FULL status are verified. No production Neon writes are claimed.
+The remaining partial groups are **C09 and C18**. C25 now passes on current-main PostgreSQL snapshot restore: open tasks, unresolved leads, restrictions, exact source-version pins, recipient acknowledgement and idempotent replay survive a fresh read. BP39 world-checkpoint manifests remain a separate owner feature, not a prerequisite for this compact BP16 handover gate. C20 now passes: the full BP02 identity package resolves all 100 source IDs, and BP03 promotion plus monotonic FULL status are verified. No production Neon writes are claimed.
 
 ## Completion gate
 
