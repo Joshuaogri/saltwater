@@ -126,8 +126,6 @@ def verify_bp35_ledger(conn, items):
                 raise RuntimeError(f"BP35 identity/checksum mismatch at {version:04d}")
         if not rows and event_row is not None:
             raise RuntimeError("BP35 event type exists without a recorded owner migration; baseline adoption is blocked")
-        if not rows and event_row is not None:
-            raise RuntimeError("BP35 event type exists without a recorded owner migration; baseline adoption is blocked")
         if event_row is not None and event_row[0] != (
             "An open BP16 investigative task passed its simulation-tick deadline"
         ):
