@@ -23,7 +23,7 @@ Both views are owned by sw_police_career_owner, have SELECT granted to the game 
 
 ## Workflow enablement boundary
 
-Promotion and acting-rank decisions require BP30 authority and BP42's installed identity/session/permission schema. BP42 has no verified production principal, session or permission-grant records yet, so restricted decisions remain fail-closed. Unit transfer and post-vacating require BP08 unit interfaces. Retirement checks now have BP06's installed current-service projection and BP37's installed tick-to-date reader. They remain disabled until a BP30-approved active BP37 calendar configuration and verified BP42 player session/permission grant are available. Command succession requires BP05 chief-term lifecycle records. Professional-standards eligibility requires BP31. The BP37 schema and date reader are installed, but no production calendar has been registered or activated. BP30 authority tables remain empty; BP06 current-service projection and controlled service-transition writer are installed. BP42 schema and permission reader are installed, but verified production principal/session provisioning is absent. BP08 unit, BP31 findings, BP32 qualifications and BP05 Chief-term interfaces remain absent. None is replaced with placeholder grants or text-only authority.
+Promotion and acting-rank decisions require BP30 authority and BP42's installed identity/session/permission schema. BP42 has no verified production principal, session or permission-grant records yet, so restricted decisions remain fail-closed. Unit transfer and post-vacating require BP08 unit interfaces. Retirement checks now have BP06's installed current-service projection and BP37's installed tick-to-date reader. They remain disabled until a BP30-approved active BP37 calendar configuration and verified BP42 player session/permission grant are available. Command succession requires the installed BP05 chief-term lifecycle, plus a valid BP07 Chief post appointment, active BP37 calendar, running player-present runtime and verified BP42 session/permission. Professional-standards eligibility requires BP31. The BP37 schema and date reader are installed, but no production calendar has been registered or activated. BP30 authority tables remain empty; BP06 current-service projection and controlled service-transition writer are installed. BP42 schema and permission reader are installed, but verified production principal/session provisioning is absent. BP08 unit, BP31 findings, BP32 qualifications and BP05 Chief-term tables and lifecycle writers are installed; no term rows exist because the authorised Chief post remains vacant and no appointment has been fabricated. None is replaced with placeholder grants or text-only authority.
 
 The foundation and read models are not the full requested BP07 operational completion. Do not describe live promotion, transfer, retirement, or succession as enabled until their owning interfaces are integrated, validated, and tested against production records.
 
@@ -31,7 +31,7 @@ The foundation and read models are not the full requested BP07 operational compl
 
 Read-only Neon production audit:
 
-- Installed owner ledgers: BP05 10/10, BP06 8/8, BP07 4/4, BP30 2/2, BP37 2/2, BP42 2/2.
+- Installed owner ledgers: BP05 12/12, BP06 10/10, BP07 5/5, BP30 3/3, BP37 4/4, BP42 4/4; BP07 operations 1/1; global ledger 12/12.
 - Personnel and primary service engagements: 500 each.
 - Career episodes: 500; opening career events: 500; total timeline events: 918.
 - Initial substantive Constable rank assignments: 418 (398 sworn officers + 20 reserves).
@@ -49,6 +49,7 @@ The production BP07 ledger contains four contiguous entries and the repository n
 2. `0002_bp07_career_read_models.sql`
 3. `0003_bp07_runtime_compatibility.sql`
 4. `0004_bp07_bp06_rank_writer_grants.sql`
+5. `0005_bp07_bp05_chief_appointment_reader_grant.sql`
 
 The production read-only workflow runs `scripts/migrate_bp07.py --expected-database neondb` to verify every migration name and SHA-256 checksum against the installed ledger before accepting the baseline. The separate pinned-ledger verifier is an additional drift check, not a replacement for source checksum verification.
 
@@ -59,7 +60,7 @@ The production read-only workflow runs `scripts/migrate_bp07.py --expected-datab
 - BP37 approved and activated calendar configuration for date-based retirement rules.
 - BP08 unit membership/roster interfaces for unit transfer.
 - BP31 professional-standards eligibility findings and BP32 qualification/award interfaces for promotion eligibility.
-- BP05 chief-term/selection lifecycle for command succession.
+- BP05 chief-term schema and lifecycle writer are installed. A real Chief appointment still requires an authorised BP07 post appointment, active BP37 calendar, running runtime and verified BP42 player/session permission; Chief selection-cycle and acting-command interfaces remain outstanding.
 - BP42-to-player identity binding (the `sw_player` owner interface is not installed).
 
 No principal, session, permission, governance decision, calendar, qualification, chief term, promotion, transfer, retirement or succession event is to be fabricated to make these gates appear complete.
@@ -74,3 +75,12 @@ No principal, session, permission, governance decision, calendar, qualification,
 
 
 BP07 migration 0005 grants BP05 only SELECT/REFERENCES on career episodes and post appointments. It does not grant BP05 appointment writes.
+
+
+## Production integration update — 2026-12-22
+
+The BP05 Chief-term lifecycle interface is now installed and source-reconciled in production. The BP07-owned migration 0005 grants BP05 only SELECT/REFERENCES on career episodes and post appointments; BP05 receives no appointment write privilege. The global BP35 event interface is installed with both source-event foreign keys, and the BP05 fingerprint checkpoint accepts only the valid pre-BP35 or complete post-BP35 state.
+
+Verified production state: 500 personnel, 500 career episodes, 918 career events, 418 rank assignments (398 sworn and 20 reserve), zero career post appointments, zero Chief-term records, zero Chief-term events, one vacant authorised Chief post, one canonical Chief-term event type, BP05 12 migrations, BP06 10, BP07 5, BP07 operations 1, BP30 3, BP37 4, BP42 4, and global ledger version 12. No Chief appointment, Chief term, player session, governance decision or calendar activation was created.
+
+This is a completed schema/interface integration, not completed command succession. The term writer correctly refuses to create a term without a real BP07 Chief appointment and an active BP37 calendar. BP42 production principal/session/permission records and BP30 authority records remain unprovisioned. Selection-cycle, acting-command and succession handover remain separate work.
