@@ -1,0 +1,68 @@
+name: BP32 owner disposable PostgreSQL validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp05/0013_bp05_bp32_training_schema_usage.sql"
+      - "db/domain-migrations/bp06/0011_bp06_bp32_qualification_writer_grant.sql"
+      - "db/domain-migrations/bp06/0012_bp06_bp32_verified_qualification_trigger.sql"
+      - "db/domain-migrations/bp30/0004_bp30_bp32_governance_reader_grant.sql"
+      - "db/domain-migrations/bp37/0005_bp37_bp32_runtime_tick_reader_grant.sql"
+      - "db/domain-migrations/bp32/**"
+      - "scripts/migrate_bp32.py"
+      - "tests/database/bp32_fixture.sql"
+      - "tests/database/bp32_acceptance.sql"
+      - ".github/workflows/bp32-owner-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp32-owner-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  bp32-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: saltwater_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create upstream owner-contract fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp32_fixture.sql
+      - name: Apply provider-owned BP05/BP06/BP30/BP37 grants
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0013_bp05_bp32_training_schema_usage.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0011_bp06_bp32_qualification_writer_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp30/0004_bp30_bp32_governance_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0005_bp37_bp32_runtime_tick_reader_grant.sql
+      - name: Apply BP32 owner migration chain
+        run: python scripts/migrate_bp32.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP32-DISPOSABLE-CI
+      - name: Install BP06-owned verified qualification gate
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0012_bp06_bp32_verified_qualification_trigger.sql
+      - name: Verify BP32 award, assessment, publication, replay and ACL contracts
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp32_acceptance.sql
+      - name: Verify BP32 migration checksums read-only
+        run: python scripts/migrate_bp32.py
