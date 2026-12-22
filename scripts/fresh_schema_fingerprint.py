@@ -170,6 +170,70 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     return {(row[0], row[1], row[2]) for row in pgcrypto_routines}
 
 
+
+
+BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION = """CREATE OR REPLACE FUNCTION sw_names.assert_entity_exists(p_entity_type text, p_entity_id bigint, p_entity_ref text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'sw_names'
+AS $function$
+DECLARE v_connected boolean;
+BEGIN
+ SELECT connected INTO v_connected FROM sw_names.entity_type_contract
+ WHERE entity_type=p_entity_type FOR SHARE;
+ IF NOT FOUND OR NOT v_connected THEN
+  RAISE EXCEPTION 'SW-UNS owner % is not connected to its approved domain table',p_entity_type USING ERRCODE='55000';
+ END IF;
+ CASE p_entity_type
+  WHEN 'GEOGRAPHY' THEN PERFORM 1 FROM sw_geo.entity WHERE spatial_id=p_entity_id FOR UPDATE;
+  WHEN 'PERSON' THEN PERFORM 1 FROM sw_people.person WHERE person_id=p_entity_id;
+  WHEN 'BUSINESS' THEN PERFORM 1 FROM sw_property.business WHERE business_id=p_entity_ref FOR UPDATE;
+  WHEN 'PROPERTY' THEN PERFORM 1 FROM sw_property.property WHERE property_id=p_entity_ref FOR UPDATE;
+  WHEN 'BUILDING' THEN PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
+  WHEN 'PREMISES' THEN PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
+  WHEN 'ORGANISATION' THEN PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
+  ELSE RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type
+    USING ERRCODE='22023';
+ END CASE;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'SW-UNS owner entity does not exist: type %, numeric ID %, text ID %',p_entity_type,p_entity_id,p_entity_ref
+   USING ERRCODE='23503';
+ END IF;
+END
+$function$
+"""
+
+
+def _normalise_sw_uns_domain_adapters(catalogue: dict[str, Any]) -> None:
+    geography = ("sw_geo", "assert_sw_uns_geography_exists", "p_spatial_id bigint")
+    person = ("sw_people", "assert_sw_uns_person_exists", "p_person_id bigint")
+    bp01 = ("sw_names", "assert_entity_exists", "p_entity_type text, p_entity_id bigint, p_entity_ref text")
+    found = {geography: 0, person: 0, bp01: 0}
+    kept = []
+    for row in catalogue["routines"]:
+        key = (row[0], row[1], row[2])
+        if key == geography:
+            if row[11] != "sw_geo_owner" or row[12] != "{sw_geo_owner=X/sw_geo_owner,sw_names_owner=X/sw_geo_owner}":
+                raise FingerprintError("BP02 geography verifier owner/ACL differs from its reviewed adapter contract")
+            found[geography] += 1
+            continue
+        if key == person:
+            if row[11] != "sw_people_owner" or row[12] != "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}":
+                raise FingerprintError("BP03 person verifier owner/ACL differs from its reviewed adapter contract")
+            found[person] += 1
+            continue
+        if key == bp01:
+            if row[11] != "sw_names_owner" or row[12] != "{sw_names_owner=X/sw_names_owner}":
+                raise FingerprintError("BP01 SW-UNS adapter owner/ACL differs from its global baseline contract")
+            row[13] = BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION
+            found[bp01] += 1
+        kept.append(row)
+    if found != {geography: 1, person: 1, bp01: 1}:
+        raise FingerprintError(f"Expected exactly one BP01/BP02/BP03 SW-UNS adapter set, found {found!r}")
+    catalogue["routines"] = kept
+
+
 def load_manifest(path: Path = DEFAULT_MANIFEST) -> dict[str, Any]:
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -692,6 +756,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
         ]
         _normalise_pre_0012_acl_overlay(catalogue, set(roles))
+        _normalise_sw_uns_domain_adapters(catalogue)
     return catalogue
 
 
