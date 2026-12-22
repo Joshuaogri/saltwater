@@ -1,19 +1,43 @@
 CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_hr_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_training_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner,sw_people_owner,sw_core_owner TO postgres;
+GRANT sw_police_owner,sw_police_personnel_owner,sw_runtime_owner,sw_people_owner,sw_core_owner,sw_police_career_owner,sw_hr_owner,sw_training_owner,sw_property_owner TO postgres;
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
 CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_title text,rank_order smallint);
 INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order) VALUES ('CONSTABLE','Constable',1);
-CREATE TABLE sw_police.position_definition(position_id text PRIMARY KEY);
-CREATE TABLE sw_police.authorised_post(post_id text PRIMARY KEY,post_code text,position_id text REFERENCES sw_police.position_definition(position_id),component_id text);
+CREATE TABLE sw_police.organisation_component(
+ component_id text PRIMARY KEY,component_code text NOT NULL UNIQUE,component_name text NOT NULL
+);
+CREATE TABLE sw_police.position_definition(
+ position_id text PRIMARY KEY,position_code text NOT NULL UNIQUE,
+ component_id text NOT NULL REFERENCES sw_police.organisation_component(component_id),
+ position_title text NOT NULL,position_type text NOT NULL CHECK(position_type IN ('sworn','civilian','mixed')),
+ purpose text NOT NULL,command_scope text NOT NULL,
+ minimum_rank_order smallint,maximum_rank_order smallint,source_ref text NOT NULL,
+ CHECK ((position_type='civilian' AND minimum_rank_order IS NULL AND maximum_rank_order IS NULL)
+     OR (position_type IN ('sworn','mixed') AND minimum_rank_order BETWEEN 1 AND 9
+         AND maximum_rank_order BETWEEN minimum_rank_order AND 9))
+);
+CREATE TABLE sw_police.authorised_post(
+ post_id text PRIMARY KEY,post_code text NOT NULL UNIQUE,
+ position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
+ component_id text NOT NULL REFERENCES sw_police.organisation_component(component_id),
+ slot_no smallint NOT NULL CHECK(slot_no>0),
+ post_status text NOT NULL DEFAULT 'vacant' CHECK(post_status IN ('vacant','filled','frozen','abolished')),
+ authorised_tick bigint NOT NULL DEFAULT 0 CHECK(authorised_tick>=0),
+ source_ref text NOT NULL,
+ UNIQUE(position_id,component_id,slot_no)
+);
 RESET ROLE;
 SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(
@@ -171,4 +195,24 @@ VALUES(1,0,false,true,0);
 GRANT USAGE ON SCHEMA sw_runtime TO sw_police_personnel_owner;
 GRANT SELECT ON sw_runtime.state TO sw_police_personnel_owner;
 GRANT UPDATE(singleton) ON sw_runtime.state TO sw_police_personnel_owner;
+RESET ROLE;
+
+
+-- BP04-owned employer reference fixture used by BP33 opening employment acceptance.
+CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner;
+SET ROLE sw_property_owner;
+CREATE TABLE sw_property.business(
+ business_id text PRIMARY KEY,legal_name text NOT NULL,status text NOT NULL,
+ source_dataset text,source_record jsonb
+);
+CREATE TABLE sw_property.organisation(
+ organisation_id text PRIMARY KEY,display_name text NOT NULL,
+ organisation_type text NOT NULL,registered_city text NOT NULL,status text NOT NULL,
+ source_dataset text NOT NULL,source_record jsonb NOT NULL
+);
+CREATE TABLE sw_property.establishment(
+ establishment_id text PRIMARY KEY,business_id text REFERENCES sw_property.business(business_id),
+ organisation_id text REFERENCES sw_property.organisation(organisation_id),
+ establishment_name text NOT NULL,status text NOT NULL,source_dataset text,source_record jsonb
+);
 RESET ROLE;

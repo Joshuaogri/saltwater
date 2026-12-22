@@ -79,3 +79,8 @@ calendar, epoch, timezone or active date has been invented.
 
 
 BP37 migration 0003 grants BP05 REFERENCES on temporal configuration and column-only UPDATE(last_event_id) on runtime state. No broad runtime-state UPDATE is granted.
+
+
+## 0007 BP07 career runtime lock
+
+BP37 `0007` grants the BP07 career owner read access to runtime state and update access only to the singleton/last-event lock columns required by the controlled appointment writer.

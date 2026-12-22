@@ -3,7 +3,27 @@ name: BP07 disposable career foundation validation
 on:
   push:
     branches:
+      - main
       - "bp07/production-career-integration-2026-12-21"
+    paths:
+      - "db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql"
+      - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
+      - "db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql"
+      - "db/domain-migrations/bp05/**"
+      - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
+      - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp30/**"
+      - "db/domain-migrations/bp33/**"
+      - "db/domain-migrations/bp35/**"
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp42/**"
+      - "scripts/migrate_bp07.py"
+      - "scripts/migrate_bp33.py"
+      - "scripts/migrate_bp35.py"
+      - "scripts/migrate_bp37.py"
+      - "scripts/migrate_bp42.py"
+      - "tests/database/bp07_fixture.sql"
+      - ".github/workflows/bp07-disposable-validation.yml"
   pull_request:
     paths:
       - "db/domain-migrations/bp05/**"
@@ -54,7 +74,7 @@ permissions:
 jobs:
   bp07-disposable:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18
@@ -94,6 +114,8 @@ jobs:
         run: python tests/database/test_bp42_acceptance.py
       - name: Verify BP42 migration ledger read-only
         run: python scripts/migrate_bp42.py --expected-database saltwater_test
+      - name: Apply BP35 career event log contract for BP07
+        run: python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-BP35-DISPOSABLE-CI
       - name: Apply BP30 governance authority migrations to disposable PostgreSQL
         run: python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-DISPOSABLE-CI
       - name: Verify BP30 owner-scoped governance reader grant migration
@@ -102,6 +124,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0007_bp06_personnel_service_current_view.sql
       - name: Install BP06 controlled service transition writer
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0008_bp06_controlled_service_transition_writer.sql
+      - name: Install BP06 temporal personnel-service reader for BP07 and BP33
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql
       - name: Install BP06-owned initial rank writer against BP07 career contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_police_personnel_owner" -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
       - name: Install BP06 opening-bootstrap rank guard correction
@@ -299,6 +323,9 @@ jobs:
           SET ROLE sw_police_owner;
           \i db/domain-migrations/bp05/0011_bp05_authoritative_chief_term_ledger.sql
           \i db/domain-migrations/bp05/0012_bp05_chief_term_lifecycle_writer.sql
+          \i db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
+          \i db/domain-migrations/bp05/0015_bp05_bp07_post_definition_reader_grant.sql
+          \i db/domain-migrations/bp05/0016_bp05_initial_chief_term_writer.sql
           RESET ROLE;
           SQL
       - name: Install BP35 canonical Chief-term event interface in disposable database
@@ -318,3 +345,129 @@ jobs:
         run: |
           python -m py_compile scripts/migrate.py scripts/migrate_bp05.py runtime/temporal.py runtime/bp05_chief_term.py
           python -m unittest discover -s tests/pkg001 -p 'test_bp05_chief_term.py'
+      - name: Install BP03/BP04 HR reference grants and canonical police employer
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql
+      - name: Apply BP33 HR owner migrations through opening police employment/work-rest
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 7 --approval-reference BP33-OPENING-DISPOSABLE-CI
+      - name: Verify BP33 full migration ledger read-only
+        run: python scripts/migrate_bp33.py --through-version 7
+      - name: Verify controlled NPC post appointment, Chief term and BP33 opening baseline
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          with psycopg.connect(dsn) as c:
+              with c.cursor() as q:
+                  q.execute("UPDATE sw_runtime.state SET state=2,player_present=true,bootstrap_open=false,world_tick=0 WHERE singleton=1")
+                  q.execute("SET ROLE sw_police_owner")
+                  q.execute("INSERT INTO sw_police.organisation_component(component_id,component_code,component_name) VALUES('BP07-CIV-COMP','BP07-CIV','Civilian Services')")
+                  q.execute("""
+                    INSERT INTO sw_police.position_definition(
+                      position_id,position_code,component_id,position_title,position_type,
+                      purpose,command_scope,minimum_rank_order,maximum_rank_order,source_ref
+                    ) VALUES('BP07-CIV-POS','BP07-CIV-OPS','BP07-CIV-COMP','Civilian Operations Officer',
+                      'civilian','Support civilian operations','Civilian services',NULL,NULL,'BP07:TEST:POSITION:CIV')
+                  """)
+                  q.execute("""
+                    INSERT INTO sw_police.authorised_post(
+                      post_id,post_code,position_id,component_id,slot_no,post_status,authorised_tick,source_ref
+                    ) VALUES('BP07-CIV-POST','BP07-CIV-OPS-001','BP07-CIV-POS','BP07-CIV-COMP',1,'vacant',0,'BP07:TEST:POST:CIV')
+                  """)
+                  q.execute("INSERT INTO sw_police.organisation_component(component_id,component_code,component_name) VALUES('SWPS-DIV-EXEC','EXEC','Executive Command')")
+                  q.execute("""
+                    INSERT INTO sw_police.position_definition(
+                      position_id,position_code,component_id,position_title,position_type,
+                      purpose,command_scope,minimum_rank_order,maximum_rank_order,source_ref
+                    ) VALUES('SWPS-POS-CHIEF','CHIEF-OF-POLICE','SWPS-DIV-EXEC','Chief of Police',
+                      'sworn','Department executive leadership','Department-wide command',1,9,'BP07:TEST:POSITION:CHIEF')
+                  """)
+                  q.execute("""
+                    INSERT INTO sw_police.authorised_post(
+                      post_id,post_code,position_id,component_id,slot_no,post_status,authorised_tick,source_ref
+                    ) VALUES('SWPS-POST-CHIEF','CHIEF-OF-POLICE-001','SWPS-POS-CHIEF','SWPS-DIV-EXEC',1,'vacant',0,'BP07:TEST:POST:CHIEF')
+                  """)
+                  q.execute("RESET ROLE")
+                  q.execute("SELECT personnel_id FROM sw_police.personnel WHERE personnel_category='civilian_employee' ORDER BY personnel_id LIMIT 1")
+                  civilian=q.fetchone()[0]
+                  q.execute("SET ROLE sw_game_command")
+                  civ_args=(civilian,'BP07-CIV-POST',0,None,'npc:director','BP07:AUTH:POST:CIV',
+                    'Controlled NPC civilian appointment acceptance.','BP07:POST:SOURCE:CIV','BP07:POST:IDEMPOTENCY:CIV')
+                  q.execute("SELECT sw_police.appoint_npc_to_authorised_post(%s,%s,%s,%s,%s,%s,%s,%s,%s)",civ_args)
+                  civ_first=q.fetchone()[0]
+                  q.execute("SELECT sw_police.appoint_npc_to_authorised_post(%s,%s,%s,%s,%s,%s,%s,%s,%s)",civ_args)
+                  assert q.fetchone()[0]==civ_first
+                  q.execute("SELECT sw_police.authorised_post_occupancy_at_tick('BP07-CIV-POST',0,NULL)")
+                  assert q.fetchone()[0]=='filled'
+                  q.execute("RESET ROLE")
+                  q.execute("""
+                    SELECT p.personnel_id FROM sw_police.personnel p
+                    JOIN sw_police.career_episode ce ON ce.personnel_id=p.personnel_id AND ce.career_status='active'
+                    JOIN sw_police.career_rank_assignment ra ON ra.career_episode_id=ce.career_episode_id
+                      AND ra.effective_from_tick<=0 AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=43199)
+                    WHERE p.personnel_category='sworn_officer'
+                    ORDER BY p.personnel_id LIMIT 1
+                  """)
+                  chief=q.fetchone()[0]
+                  q.execute("SET ROLE sw_game_command")
+                  chief_args=(chief,'SWPS-POST-CHIEF',0,43199,'npc:director','BP05:INITIAL-CHIEF:APPOINTMENT',
+                    'Synthetic tick-zero Chief appointment for disposable integration acceptance.',
+                    'BP07:POST:SOURCE:CHIEF','BP07:POST:IDEMPOTENCY:CHIEF')
+                  q.execute("SELECT sw_police.appoint_npc_to_authorised_post(%s,%s,%s,%s,%s,%s,%s,%s,%s)",chief_args)
+                  appointment=q.fetchone()[0]
+                  q.execute("SELECT sw_police.appoint_npc_to_authorised_post(%s,%s,%s,%s,%s,%s,%s,%s,%s)",chief_args)
+                  assert q.fetchone()[0]==appointment
+                  q.execute("SELECT sw_police.record_initial_chief_term(%s,%s,%s,%s,%s,%s,%s)",
+                    (chief,appointment,'SWPS:BP05:CHIEF-TERM-SYSTEM','BP05:INITIAL-CHIEF:DISPOSABLE-AUTHORITY',
+                     'Synthetic disposable NPC Chief term; not production canon.',
+                     'BP05:INITIAL-CHIEF:DISPOSABLE:001','BP05:INITIAL-CHIEF:IDEMPOTENCY:001'))
+                  term=q.fetchone()[0]
+                  q.execute("RESET ROLE")
+                  q.execute("SELECT term_number,starts_at_tick,ends_at_tick_exclusive,renewal_of_term_id FROM sw_police.chief_term WHERE term_id=%s",(term,))
+                  assert q.fetchone()==(1,0,43200,None)
+                  q.execute("SET ROLE sw_game_command")
+                  q.execute("SELECT sw_hr.materialise_opening_police_employment(%s,%s,%s,%s)",
+                    (chief,'Disposable 500-person opening police employment acceptance.',
+                     'BP33:OPENING:EMPLOYMENT:DISPOSABLE:V1','BP33:OPENING:EMPLOYMENT:IDEMPOTENCY:V1'))
+                  assert q.fetchone()[0]==500
+                  q.execute("SELECT sw_hr.materialise_opening_police_employment(%s,%s,%s,%s)",
+                    (chief,'Disposable 500-person opening police employment acceptance.',
+                     'BP33:OPENING:EMPLOYMENT:DISPOSABLE:V1','BP33:OPENING:EMPLOYMENT:IDEMPOTENCY:V1'))
+                  assert q.fetchone()[0]==500
+                  q.execute("SELECT count(*),count(*) FILTER(WHERE employment_status='active') FROM sw_hr.employment WHERE employer_organisation_id='SWPS-DEP-001'")
+                  assert q.fetchone()==(500,500)
+                  q.execute("SELECT count(*) FROM sw_hr.employment_event WHERE event_type='employment_started'")
+                  assert q.fetchone()[0]==500
+                  q.execute("SELECT sw_hr.materialise_opening_police_work_rest_policy(%s,%s,%s,%s)",
+                    (chief,'Disposable Chief-approved eight-hour work/rest policy acceptance.',
+                     'BP33:OPENING:WORKREST:DISPOSABLE:V1','BP33:OPENING:WORKREST:IDEMPOTENCY:V1'))
+                  assert q.fetchone()[0]=='SWPS-POLICE-OPENING-8H'
+                  q.execute("SELECT sw_hr.materialise_opening_police_work_rest_policy(%s,%s,%s,%s)",
+                    (chief,'Disposable Chief-approved eight-hour work/rest policy acceptance.',
+                     'BP33:OPENING:WORKREST:DISPOSABLE:V1','BP33:OPENING:WORKREST:IDEMPOTENCY:V1'))
+                  assert q.fetchone()[0]=='SWPS-POLICE-OPENING-8H'
+                  q.execute("RESET ROLE")
+                  q.execute("""
+                    SELECT maximum_consecutive_work_ticks,minimum_rest_between_shifts_ticks,
+                           rolling_window_ticks,maximum_work_in_rolling_window_ticks
+                    FROM sw_hr.work_rest_policy_version
+                    WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1 AND lifecycle_state='approved'
+                  """)
+                  assert q.fetchone()==(480,660,20160,5760)
+                  q.execute("SELECT count(*) FROM sw_hr.work_rest_policy_version WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1")
+                  assert q.fetchone()[0]==1
+                  q.execute("SELECT count(*) FROM sw_police.personnel p WHERE sw_auth.is_player_person_bound(p.person_id)")
+                  assert q.fetchone()[0]==0
+                  q.execute("SELECT count(*) FROM sw_police.chief_term")
+                  assert q.fetchone()[0]==1
+                  q.execute("SELECT count(*) FROM sw_hr.employment WHERE employer_organisation_id='SWPS-DEP-001'")
+                  assert q.fetchone()[0]==500
+                  q.execute("SELECT has_table_privilege('sw_game_command','sw_police.career_post_appointment','INSERT')")
+                  assert q.fetchone()[0] is False
+                  q.execute("SELECT has_function_privilege('sw_game_readonly','sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)','EXECUTE')")
+                  assert q.fetchone()[0] is False
+              c.commit()
+          print("BP07/BP33 PASS: disposable NPC post writer, five-year Chief term, 500 employment records and approved 8-hour work/rest policy; no production Chief identity seeded")
+          PY

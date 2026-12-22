@@ -84,3 +84,10 @@ The BP05 Chief-term lifecycle interface is now installed and source-reconciled i
 Verified production state: 500 personnel, 500 career episodes, 918 career events, 418 rank assignments (398 sworn and 20 reserve), zero career post appointments, zero Chief-term records, zero Chief-term events, one vacant authorised Chief post, one canonical Chief-term event type, BP05 12 migrations, BP06 10, BP07 5, BP07 operations 1, BP30 3, BP37 4, BP42 4, and global ledger version 12. No Chief appointment, Chief term, player session, governance decision or calendar activation was created.
 
 This is a completed schema/interface integration, not completed command succession. The term writer correctly refuses to create a term without a real BP07 Chief appointment and an active BP37 calendar. BP42 production principal/session/permission records and BP30 authority records remain unprovisioned. Selection-cycle, acting-command and succession handover remain separate work.
+
+
+## 0006/0007 controlled NPC post appointments and HR reader
+
+BP07 `0006` owns the controlled NPC appointment writer and effective post-occupancy reader. It uses the actual BP07 career schema, BP06 temporal service reader, BP42 player-binding reader, BP35 event log and BP37 runtime lock contract. It never writes BP05 post-definition rows; occupancy is derived from BP07 appointment history.
+
+BP07 `0007` grants BP33 HR read-only access to career episodes and post appointments. HR receives no career mutation privileges.

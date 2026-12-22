@@ -27,3 +27,11 @@ The later source proposals for civilian hiring/weekly shifts remain preserved in
 Apply those provider migrations first, then run `scripts/migrate_bp33.py`. BP33 `0005` grants BP08 read-only access to HR projections and execute-only access to the availability reader. BP33 does not create people, employers, police personnel, career records, rosters or player bindings. The opening materialisers only create HR employment and policy facts for the existing cohort; they are controlled runtime operations and are not executed by migrations or CI.
 
 The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-privileged. The runner is read-only by default; disposable apply requires `--apply --allow-disposable`. Production requires separate explicit authorisation, exact `neondb` targeting and a measured storage-growth ceiling.
+
+
+## 0006/0007 opening police baselines
+
+- `0006` is the BP33-owned 500-person police employment materialiser. It references the BP04-owned canonical employer `SWPS-DEP-001`; it does not insert or mutate BP04 organisation data. It uses BP06's temporal service reader and BP42's player-binding reader, and excludes player-bound people in the actual candidate filter.
+- `0007` materialises the Chief-approved opening eight-hour work/rest policy through the existing BP33 policy writer.
+- Both migrations are gated on the BP05 initial Chief term, BP07 career/appointment readers, BP06 service reader, BP42 player-binding reader, BP04 employer reference, BP35 event log, and BP37 runtime lock grants.
+- The disposable integration uses a synthetic NPC Chief only. No production Chief identity or employment rows are seeded by CI.

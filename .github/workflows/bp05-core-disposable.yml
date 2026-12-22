@@ -121,7 +121,7 @@ jobs:
           RESET ROLE;
           SQL
       - name: Apply BP05 chief-term and BP32 interface migrations
-        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 15
+        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 16
       - name: Verify BP05 institutional baseline
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal hierarchy, function coverage and no staffing seed

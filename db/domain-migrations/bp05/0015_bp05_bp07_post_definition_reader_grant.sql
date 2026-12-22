@@ -11,7 +11,7 @@ BEGIN
 END
 $preflight$;
 GRANT USAGE ON SCHEMA sw_police TO sw_police_career_owner;
-GRANT SELECT ON TABLE sw_police.authorised_post,sw_police.position_definition
+GRANT SELECT ON TABLE sw_police.authorised_post,sw_police.position_definition,sw_police.rank_definition
   TO sw_police_career_owner;
 RESET ROLE;
 COMMIT;

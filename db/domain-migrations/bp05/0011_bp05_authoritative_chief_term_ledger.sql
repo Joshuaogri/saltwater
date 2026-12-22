@@ -71,7 +71,7 @@ BEGIN
   FROM sw_police.career_post_appointment a
   JOIN sw_police.career_episode c ON c.career_episode_id=a.career_episode_id
   WHERE a.career_post_appointment_id=NEW.career_post_appointment_id
-  FOR SHARE OF a,c;
+  ;
   IF v_appointment_personnel_id <> NEW.personnel_id
      OR v_episode_personnel_id <> NEW.personnel_id
      OR v_appointment_personnel_id <> v_episode_personnel_id

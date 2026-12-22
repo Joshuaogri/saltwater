@@ -5,6 +5,13 @@ on:
     branches:
       - main
       - "bp07/production-career-integration-2026-12-21"
+    paths:
+      - "db/domain-migrations/bp30/**"
+      - "db/domain-migrations/bp37/**"
+      - "scripts/migrate_bp30.py"
+      - "scripts/migrate_bp37.py"
+      - "tests/database/bp37_fixture.sql"
+      - ".github/workflows/bp37-disposable-validation.yml"
   pull_request:
     paths:
       - "db/domain-migrations/bp37/**"
@@ -154,7 +161,7 @@ jobs:
               ledger=c.execute("SELECT (SELECT count(*) FROM sw_runtime.bp37_schema_migration),(SELECT max(version) FROM sw_runtime.bp37_schema_migration)").fetchone()
               events=c.execute("SELECT count(*) FROM sw_core.simulation_event").fetchone()[0]
               state=c.execute("SELECT last_event_id FROM sw_runtime.state WHERE singleton=1").fetchone()[0]
-              assert ledger==(6,6),ledger
+              assert ledger==(7,7),ledger
               assert events==1,events
               assert state==event_id,(state,event_id)
           print("BP37 PASS: owner migrations 4/4; BP30-authorised registration/activation; immutable history; idempotent replay; world-date projection across day/month boundaries; scoped reader ACLs.")

@@ -99,3 +99,6 @@ Because the BP05 fingerprint intentionally covers shared BP06/BP07 objects and r
 - `0011` validates the Chief term against the actual BP07 career schema: the appointment identifies its career episode, and the episode supplies the personnel identity. It does not assume legacy `position_appointment_id`, `personnel_id` or `appointment_type` columns on the appointment table.
 - `0014` grants BP33 HR read-only access to Chief-term and post-definition records.
 - `0015` grants BP07's career owner read-only access to canonical post, position and rank definitions. BP07 remains the sole owner of career appointments; BP05 post/position rows are not directly mutated by BP07.
+
+
+- `0016` adds the BP05-owned tick-zero initial Chief term writer. It requires a BP07 substantive appointment to the canonical Chief post, the BP37 five-calendar-year anniversary boundary, and BP42's NPC/player-binding reader. It creates the immutable term row and source event; it does not select or invent the incumbent.
