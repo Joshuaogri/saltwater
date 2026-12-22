@@ -109,6 +109,52 @@ class BP16AccessTests(unittest.TestCase):
                         investigation_id="INV-1", channel="report", purpose="report",
                         payload=payload)
 
+
+    def test_cumulative_permitted_queries_never_return_protected_truth(self):
+        channels = {
+            "dialogue": ("read", "dialogue"),
+            "search": ("read", "search"),
+            "count": ("read", "count"),
+            "cache": ("read", "cache"),
+            "media": ("export", "media"),
+            "report": ("export", "report"),
+            "notification": ("export", "notification"),
+            "export": ("export", "export"),
+            "visualization": ("export", "visualization"),
+        }
+        audit = InMemoryGameAccessAudit()
+        grants = [
+            GameGrant(GameActorKind.PLAYER, action, "investigation:INV-CHAIN", purpose, True)
+            for action, purpose in channels.values()
+        ]
+        grants.extend(
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP19:STMT-CHAIN",
+                      f"investigation_output_source:{channel}", True)
+            for channel in channels
+        )
+        policy = GameAccessPolicy(tuple(grants), audit, "bp16-cumulative-query-chain")
+        for channel in channels:
+            with self.subTest(channel=channel):
+                safe = prepare_investigation_output(
+                    policy, actor_ref="player", investigation_id="INV-CHAIN",
+                    channel=channel, purpose=channel,
+                    payload={"summary":"Source-backed lead only",
+                             "sources":["BP19:STMT-CHAIN"]},
+                    source_refs=("BP19:STMT-CHAIN",),
+                )
+                self.assertEqual(safe["summary"], "Source-backed lead only")
+                with self.assertRaises(BP16AccessError):
+                    prepare_investigation_output(
+                        policy, actor_ref="player", investigation_id="INV-CHAIN",
+                        channel=channel, purpose=channel,
+                        payload={"summary":"Source-backed lead only",
+                                 "derived":{"bp14_truth":{"culprit":"PERSON-9"}}},
+                        source_refs=("BP19:STMT-CHAIN",),
+                    )
+        self.assertEqual(len(audit.records), len(channels) * 4)
+        self.assertTrue(all(record.allowed for record in audit.records[::4]))
+        self.assertTrue(all(not record.allowed for record in audit.records[2::4]))
+
     def test_dialogue_output_cannot_skip_explicit_source_references(self):
         policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read", "investigation:INV-1",
