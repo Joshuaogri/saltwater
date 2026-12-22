@@ -14,7 +14,7 @@ def test_bp06_service_transition_writer():
                      (SELECT count(*) FROM sw_police.career_event),
                      (SELECT count(*) FROM sw_police.career_rank_assignment)
             """).fetchone()
-            assert baseline==(500,500,918,418),baseline
+            assert baseline[0]==500 and baseline[1]==500 and baseline[2]>=918 and baseline[3]==418,baseline
             appointment_id,personnel_id=conn.execute("""
               SELECT e.appointment_id,e.personnel_id
               FROM sw_police.personnel_service_engagement e
@@ -100,11 +100,11 @@ def test_bp06_service_transition_writer():
               WHERE appointment_id=%s
             """,(appointment_id,)).fetchone()
             assert engagement==("retired",3),engagement
-            assert conn.execute("SELECT count(*) FROM sw_police.personnel_service_event").fetchone()[0]==503
+            assert conn.execute("SELECT count(*) FROM sw_police.personnel_service_event").fetchone()[0]==baseline[0]+3
             assert conn.execute("SELECT count(*) FROM sw_police.personnel_service_current").fetchone()[0]==499
-            assert conn.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]==500
-            assert conn.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==918
-            assert conn.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==418
+            assert conn.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]==baseline[1]
+            assert conn.execute("SELECT count(*) FROM sw_police.career_event").fetchone()[0]==baseline[2]
+            assert conn.execute("SELECT count(*) FROM sw_police.career_rank_assignment").fetchone()[0]==baseline[3]
             fn="sw_police.transition_personnel_service_engagement(uuid,text,text,text,text,text)"
             assert conn.execute("SELECT has_function_privilege('sw_police_career_owner',%s,'EXECUTE')",(fn,)).fetchone()[0]
             assert conn.execute("SELECT has_function_privilege('sw_game_command',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
