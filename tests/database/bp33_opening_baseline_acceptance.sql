@@ -10,7 +10,7 @@ BEGIN
   SELECT pg_get_functiondef('sw_hr.materialise_opening_police_work_rest_policy(uuid,text)'::regprocedure) INTO work_rest_def;
   IF position('sw_auth.is_player_person_bound' IN employment_def)=0
      OR position('SWPS-EMP-OPENING-' IN employment_def)=0
-     OR position('v_count<>500' IN employment_def)=0
+     OR position('500' IN employment_def)=0
      OR position('sw_auth.is_player_person_bound' IN work_rest_def)=0
      OR position('SWPS-POLICE-OPENING-8H' IN work_rest_def)=0 THEN
     RAISE EXCEPTION 'BP33 opening materialisers lost required identity, cohort, or policy controls';

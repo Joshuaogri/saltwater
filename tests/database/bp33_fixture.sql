@@ -69,6 +69,8 @@ RESET ROLE;
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 
 GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
+GRANT USAGE ON SCHEMA sw_people TO sw_police_personnel_owner;
+GRANT SELECT,REFERENCES ON sw_people.person TO sw_police_personnel_owner;
 SET ROLE sw_police_owner;
 CREATE TABLE sw_police.chief_term(term_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,term_number integer NOT NULL,starts_at_tick bigint NOT NULL,renewal_of_term_id uuid,position_appointment_id uuid);
 CREATE TABLE sw_police.chief_term_event(term_id uuid NOT NULL,event_kind text NOT NULL);
