@@ -28,7 +28,7 @@ The chain adapts legacy proposal references to the current BP06 dossier/service 
 
 ## Production Neon release — 2026-12-22
 
-**BP08 production schema/interface release: SUCCESS — migrations 0001–0004 installed (4/4).** The guarded production read-only/preflight/apply audit completed successfully in [GitHub Actions run 51170968656](https://github.com/Joshuaogri/saltwater/actions/runs/51170968656), commit `02d6dae56672266bf02467170b6f7bf620139859`. The complete owner-chain disposable acceptance passed in [run 51170968650](https://github.com/Joshuaogri/saltwater/actions/runs/51170968650). The earlier 3/3 release record is superseded by this 4/4 release.
+**BP08 production schema/interface release: SUCCESS — migrations 0001–0004 installed (4/4).** The guarded production read-only/preflight/apply audit completed successfully in [GitHub Actions run 51170985406](https://github.com/Joshuaogri/saltwater/actions/runs/51170985406), commit `432513e1c2b13b504b0eb6de688041a83307f09d`. The complete owner-chain disposable acceptance passed in [run 51171434983](https://github.com/Joshuaogri/saltwater/actions/runs/51171434983). The earlier 3/3 release record is superseded by this 4/4 release.
 
 The prerequisite production ledgers are reconciled: BP02 5/5, BP03 3/3, BP04 39/39, BP05 12/12, BP06 12/12, BP07 9/9, BP07 operations 1/1, BP33 8/8, BP35 3/3, BP37 8/8 and BP42 7/7. BP02 supplies both location resolver contracts; BP37 supplies the temporal-configuration reader; BP05/BP06 supply the HR/provider grants; BP04 0039 supplies the canonical police employer; BP33 supplies its eight HR owner migrations; BP42 supplies the session/permission checks.
 
