@@ -141,7 +141,10 @@ jobs:
           import json, os, subprocess, sys
           command=[sys.executable,"scripts/fresh_migrate.py","--preflight","--through-version","12"]
           result=subprocess.run(command,check=True,text=True,capture_output=True)
-          report,_=json.JSONDecoder().raw_decode(result.stdout)
+          json_start=result.stdout.find("{")
+          if json_start<0:
+              raise SystemExit(f"Modern preflight emitted no JSON report: {result.stdout!r}; stderr={result.stderr!r}")
+          report,_=json.JSONDecoder().raw_decode(result.stdout,json_start)
           expected=["0012_bp35_bp05_chief_term_event_interface.sql"]
           if report.get("status")!="PREFLIGHT_PASS" or report.get("pending_migrations")!=expected:
               raise SystemExit(f"Refusing unexpected BP35 migration plan: {report}")
