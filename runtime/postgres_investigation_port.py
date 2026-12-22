@@ -27,7 +27,7 @@ class PostgresBP16LocationReferenceValidator:
         if not location_ref.startswith("bp02:"):
             raise ValueError("scene location must resolve through BP02 or be explicitly off-map")
         with conn.cursor() as cur:
-            cur.execute("SELECT sw_runtime.resolve_bp02_location(%s)", (location_ref,))
+            cur.execute("SELECT sw_geo.resolve_bp02_location(%s)", (location_ref,))
             row = cur.fetchone()
         if not row or type(row[0]) is not int or row[0] <= 0:
             raise ValueError("scene location does not resolve to a canonical BP02 spatial ID")
