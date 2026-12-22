@@ -83,6 +83,14 @@ GRANT SELECT,REFERENCES ON sw_people.person TO sw_police_personnel_owner;
 SET ROLE sw_police_owner;
 CREATE TABLE sw_police.chief_term(term_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,term_number integer NOT NULL,starts_at_tick bigint NOT NULL,renewal_of_term_id uuid,position_appointment_id uuid);
 CREATE TABLE sw_police.chief_term_event(term_id uuid NOT NULL,event_kind text NOT NULL);
+CREATE TABLE sw_police.position_definition(
+  position_id text PRIMARY KEY,position_title text NOT NULL,position_type text NOT NULL,
+  component_id text NOT NULL,minimum_rank_order smallint,maximum_rank_order smallint
+);
+CREATE TABLE sw_police.authorised_post(
+  post_id text PRIMARY KEY,position_id text NOT NULL,component_id text NOT NULL,
+  post_status text NOT NULL,authorised_tick bigint NOT NULL
+);
 RESET ROLE;
 SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE REFERENCES sw_people.person(person_id),dossier_state text NOT NULL,identity_link_state text NOT NULL);
