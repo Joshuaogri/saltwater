@@ -5,7 +5,7 @@
 ## Preservation rules
 
 1. The 57 still-reproducible original baseline PASS criteria remain PASS. INV-AT-099 was reopened from its historical PASS because the BP39 checkpoint-binding SQL and its only durable handover evidence are absent from current `main`; later criterion-specific closures are recorded individually in BP43.
-2. Current row-level disposition (2026-12-22): 109 PASS, 2 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
+2. Current row-level disposition (2026-12-22): 110 PASS, 1 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
 5. Integration suites use disposable PostgreSQL where persistence/transaction behaviour is involved. No production Neon writes are part of this work.
@@ -56,9 +56,9 @@
 
 ## Current evidence status — 2026-12-22
 
-**Active gate: 28/30 PASS; 2/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 109 PASS, 2 PARTIAL and 9 NOT APPLICABLE. C24 now has reproducible report provenance evidence: every report source is explicitly typed ORIGINAL or SUMMARY, with untyped records rejected.
+**Active gate: 29/30 PASS; 1/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 110 PASS, 1 PARTIAL and 9 NOT APPLICABLE. C24 now has reproducible report provenance evidence: every report source is explicitly typed ORIGINAL or SUMMARY, with untyped records rejected.
 
-The remaining partial groups are **C09 and C18**. C09 is blocked by missing production BP08 roster tables/ledger and BP42 player-binding reader; BP03 promotion v2 and BP42 reader v5 are also not installed in production. BP16 now fails closed when required owner interfaces are absent. Task-specific asset reservations are implemented, but full-shift seeded acceptance must wait for authorized upstream owner migrations. C18 has BP14 source exclusion, protected-field/direct-label filtering and injection-resistant assignment gates; natural-language indirect-identity noninterference remains unproven. C25 passes on current-main PostgreSQL snapshot restore: open tasks, unresolved leads, restrictions, exact source-version pins, recipient acknowledgement and idempotent replay survive a fresh read. BP39 world-checkpoint manifests remain a separate owner feature, not a prerequisite for this compact BP16 handover gate. C20 passes: the full BP02 identity package resolves all 100 source IDs, and BP03 promotion plus monotonic FULL status are verified. No production Neon writes are claimed.
+The only remaining partial group is **C09**. C18 now passes: NPC Director dialogue is limited to neutral templates, with free-text and insinuation rejected. C09 is blocked by missing production BP08 roster tables/ledger and BP42 player-binding reader; BP03 promotion v2 and BP42 reader v5 are also not installed in production. BP16 now fails closed when required owner interfaces are absent. Task-specific asset reservations are implemented, but full-shift seeded acceptance must wait for authorized upstream owner migrations. C18 has BP14 source exclusion, protected-field/direct-label filtering and injection-resistant assignment gates; natural-language indirect-identity noninterference remains unproven. C25 passes on current-main PostgreSQL snapshot restore: open tasks, unresolved leads, restrictions, exact source-version pins, recipient acknowledgement and idempotent replay survive a fresh read. BP39 world-checkpoint manifests remain a separate owner feature, not a prerequisite for this compact BP16 handover gate. C20 passes: the full BP02 identity package resolves all 100 source IDs, and BP03 promotion plus monotonic FULL status are verified. No production Neon writes are claimed.
 
 ## Completion gate
 
@@ -66,7 +66,7 @@ The simplified 30-item catalogue is considered complete only when:
 - all 30 suites have executable test entry points and each represents one active acceptance requirement;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
 - all 99 current PASS dispositions and their evidence links remain reproducible;
-- all 2 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
+- the 1 remaining PARTIAL outcome remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 
 **This document defines the reduced catalogue; it does not claim that all 30 suites are already implemented or that BP16 is complete.**
