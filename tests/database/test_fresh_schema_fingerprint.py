@@ -110,7 +110,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
         self.assertEqual(catalogue["relations"][1][5], "{}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
-        self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner}")
+        self.assertEqual(catalogue["database"][0][7], "{}")
         self.assertEqual(catalogue["schemas"][1][2], "{}")
         self.assertEqual(catalogue["relations"][1][5], "{}")
         self.assertEqual(catalogue["columns"][1][11], "{}")
