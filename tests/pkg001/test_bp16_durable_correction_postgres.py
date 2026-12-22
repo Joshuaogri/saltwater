@@ -5,8 +5,9 @@ import unittest
 import psycopg
 
 from runtime.bp16_investigation import (
-    create_investigation, link_source, add_lead, record_source_supersession,
-    record_action, record_time_conflict, record_source_withdrawal, add_work_item,
+    create_investigation, link_source, add_lead, add_task, create_handover,
+    acknowledge_handover, record_source_supersession, record_action,
+    record_time_conflict, record_source_withdrawal, add_work_item,
 )
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.postgres_investigation_port import (
@@ -309,6 +310,118 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                      if item.event_id == "INV-BP16-TIME-CONFLICT:RECORDED")
         self.assertEqual(set(event.source_refs), {"BP19:TIME-A","BP19:TIME-B"})
 
+
+
+    def test_handover_survives_fresh_read_restore_and_receiver_acknowledgement(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        case_id = "SW-CASE-BP16-HANDOVER-RESTORE"
+        PostgresCasePort(connect).register_case(
+            case_id=case_id, title="BP16 durable handover",
+            creation_basis="Disposable handover restore acceptance",
+            actor_ref="player", tick=84000,
+            source_ref="acceptance:bp16:handover:case",
+            idempotency_key="bp16:handover:case:create",
+            owner_ref="npc-director:sender",
+        )
+        investigation_id = "INV-BP16-HANDOVER-RESTORE"
+        investigation = create_investigation(
+            investigation_id=investigation_id, case_id=case_id,
+            title="Handover restore", actor_ref="player", tick=84001,
+        )
+        investigation = link_source(
+            investigation, source_ref="BP19:INTERVIEW:HANDOVER",
+            source_version="BP19:OWNER-V7", actor_ref="player",
+            tick=84002, reason="Link exact interview owner version",
+            event_id="INV-BP16-HANDOVER:SOURCE",
+        )
+        investigation = add_task(
+            investigation, task_id="TASK-HANDOVER-OPEN",
+            description="Review the outstanding interview contradiction",
+            actor_ref="player", tick=84003,
+            reason="Create open work for handover",
+            required_capabilities=("interview-review",),
+            knowledge_refs=("BP19:INTERVIEW:HANDOVER",),
+        )
+        investigation = add_lead(
+            investigation, lead_id="LEAD-HANDOVER-OPEN",
+            description="Unresolved contradiction in the interview account",
+            basis="BP19 interview record requires follow-up",
+            actor_ref="player", tick=84003,
+            reason="Preserve unresolved lead for receiving investigator",
+            source_refs=("BP19:INTERVIEW:HANDOVER",),
+            source_versions={"BP19:INTERVIEW:HANDOVER":"BP19:OWNER-V7"},
+        )
+        investigation = create_handover(
+            investigation, handover_id="HANDOVER-BP16-RESTORE",
+            from_ref="npc-director:sender", to_ref="npc-director:receiver",
+            open_task_refs=("TASK-HANDOVER-OPEN",),
+            knowledge_refs=("BP19:INTERVIEW:HANDOVER",),
+            restrictions=("RESTRICTED:WITNESS-IDENTITY",),
+            unresolved_lead_refs=("LEAD-HANDOVER-OPEN",),
+            actor_ref="npc-director:sender", tick=84004,
+            reason="Transfer open investigation work with source and handling restrictions",
+        )
+        port = PostgresInvestigationPort(connect)
+        saved = port.save(
+            investigation, expected_version=0, actor_ref="npc-director:sender",
+            authority_ref="BP30:HANDOVER:TRANSFER", tick=84004,
+            reason="Persist complete investigation handover",
+            idempotency_key="bp16:handover:initial-save",
+        )
+        self.assertEqual(saved["record_version"], 1)
+
+        restored, version = port.get_versioned(investigation_id)
+        self.assertEqual(version, 1)
+        self.assertEqual(restored.tasks[0].task_id, "TASK-HANDOVER-OPEN")
+        self.assertEqual(restored.tasks[0].status, "OPEN")
+        lead = next(item for item in restored.items if item.record_id == "LEAD-HANDOVER-OPEN")
+        self.assertEqual(lead.status, "UNASSESSED")
+        handover = next(item for item in restored.items
+                        if item.record_id == "HANDOVER-BP16-RESTORE")
+        attributes = dict(handover.attributes)
+        self.assertEqual(attributes["open_task_refs"], ("TASK-HANDOVER-OPEN",))
+        self.assertEqual(attributes["unresolved_lead_refs"], ("LEAD-HANDOVER-OPEN",))
+        self.assertEqual(attributes["restrictions"], ("RESTRICTED:WITNESS-IDENTITY",))
+        self.assertEqual(dict(attributes["source_versions"]),
+                         {"BP19:INTERVIEW:HANDOVER":"BP19:OWNER-V7"})
+        self.assertEqual(handover.source_refs, ("BP19:INTERVIEW:HANDOVER",))
+
+        acknowledged = acknowledge_handover(
+            restored, handover_id="HANDOVER-BP16-RESTORE",
+            receiving_actor_ref="npc-director:receiver", tick=84005,
+            reason="Receiving investigator accepts the handover",
+            event_id="INV-BP16-HANDOVER:ACKNOWLEDGED",
+        )
+        saved_ack = port.save(
+            acknowledged, expected_version=1, actor_ref="npc-director:receiver",
+            authority_ref="BP30:HANDOVER:ACKNOWLEDGE", tick=84005,
+            reason="Persist receiver acknowledgement",
+            idempotency_key="bp16:handover:acknowledge",
+        )
+        self.assertEqual(saved_ack["record_version"], 2)
+        restored_ack, version_ack = port.get_versioned(investigation_id)
+        self.assertEqual(version_ack, 2)
+        ack_item = next(item for item in restored_ack.items
+                        if item.record_id == "HANDOVER-BP16-RESTORE")
+        ack_attributes = dict(ack_item.attributes)
+        self.assertEqual(ack_item.status, "ACKNOWLEDGED")
+        self.assertEqual(ack_attributes["acknowledged_by"], "npc-director:receiver")
+        self.assertEqual(ack_attributes["open_task_refs"], ("TASK-HANDOVER-OPEN",))
+        self.assertEqual(ack_attributes["unresolved_lead_refs"], ("LEAD-HANDOVER-OPEN",))
+        self.assertEqual(ack_attributes["restrictions"], ("RESTRICTED:WITNESS-IDENTITY",))
+        self.assertEqual(dict(ack_attributes["source_versions"]),
+                         {"BP19:INTERVIEW:HANDOVER":"BP19:OWNER-V7"})
+
+        replay = port.save(
+            acknowledged, expected_version=1, actor_ref="npc-director:receiver",
+            authority_ref="BP30:HANDOVER:ACKNOWLEDGE", tick=84005,
+            reason="Persist receiver acknowledgement",
+            idempotency_key="bp16:handover:acknowledge",
+        )
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(port.get_versioned(investigation_id)[1], 2)
 
     def test_source_correction_roundtrip_replay_and_atomic_rollback(self):
         def connect():
