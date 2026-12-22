@@ -94,10 +94,14 @@ def verify(conn,hashes):
         has_function_privilege('sw_police_owner','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
         has_table_privilege('sw_police_owner','sw_auth.session','SELECT'),
         has_table_privilege('sw_police_owner','sw_auth.principal','SELECT'),
-        has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT')
+        has_table_privilege('sw_police_owner','sw_auth.permission_grant','SELECT'),
+        to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL,
+        has_function_privilege('sw_game_command','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+        has_function_privilege('sw_game_readonly','sw_auth.is_player_person_bound(integer)','EXECUTE'),
+        has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE')
     """).fetchone()
-    expected=(4,4,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
-              True,True,True,False,False,False)
+    expected=(5,5,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+              True,True,True,False,False,False,True,True,False,False)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]
