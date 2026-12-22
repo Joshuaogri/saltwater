@@ -33,6 +33,7 @@ on:
       - "docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md"
       - "docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md"
       - "docs/implementation/BP16-COMPACT-ACCEPTANCE-SUITE.md"
+      - "docs/implementation/BP16-SIMPLIFIED-30-CRITERIA.md"
       - "tests/database/bp02_location_reader_acceptance.sql"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
       - "tests/pkg001/test_postgres_investigation_port.py"
