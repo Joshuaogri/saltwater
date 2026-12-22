@@ -318,13 +318,11 @@ def _normalise_sw_uns_domain_adapters(catalogue: dict[str, Any]) -> None:
             if row[11] != "sw_geo_owner" or row[12] != "{sw_geo_owner=X/sw_geo_owner,sw_names_owner=X/sw_geo_owner}":
                 raise FingerprintError("BP02 geography verifier owner/ACL differs from its reviewed adapter contract")
             found[geography] += 1
-            kept.append(row)
             continue
         if key == person:
             if row[11] != "sw_people_owner" or row[12] != "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}":
                 raise FingerprintError("BP03 person verifier owner/ACL differs from its reviewed adapter contract")
             found[person] += 1
-            kept.append(row)
             continue
         if key == bp01:
             if row[11] != "sw_names_owner" or row[12] != "{sw_names_owner=X/sw_names_owner}":
