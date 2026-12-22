@@ -35,12 +35,12 @@ class Connection:
 class BP16PostgresInvestigationPortTests(unittest.TestCase):
     def setUp(self):
         self.inv = create_investigation(investigation_id="INV-1", case_id="CASE-1",
-            title="Port test", actor_ref="player", authority_ref="BP30:test-authority", tick=10)
+            title="Port test", actor_ref="player", tick=10)
 
     def test_save_uses_atomic_snapshot_writer_and_expected_version(self):
         cursor = Cursor(("INV-1", 1, False))
         port = PostgresInvestigationPort(lambda: Connection(cursor))
-        result = port.save(self.inv, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=10,
+        result = port.save(self.inv, expected_version=0, actor_ref="player", tick=10,
             reason="Initial durable checkpoint", idempotency_key="bp16:inv1:v1")
         self.assertEqual(result, {"investigation_id":"INV-1","record_version":1,"replayed":False})
         query, params = cursor.calls[0]
@@ -66,10 +66,10 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         cursor = Cursor()
         port = PostgresInvestigationPort(lambda: Connection(cursor))
         with self.assertRaises(ValueError):
-            port.save(self.inv, expected_version=-1, actor_ref="player", authority_ref="BP30:test-authority", tick=10,
+            port.save(self.inv, expected_version=-1, actor_ref="player", tick=10,
                 reason="x", idempotency_key="key")
         with self.assertRaises(ValueError):
-            port.save({}, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=10,
+            port.save({}, expected_version=0, actor_ref="player", tick=10,
                 reason="x", idempotency_key="key")
         self.assertEqual(cursor.calls, [])
 
@@ -132,22 +132,22 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         validator = RecordingValidator()
         cursor = Cursor(("INV-1", 1, False))
         port = PostgresInvestigationPort(lambda: Connection(cursor), location_validator=validator)
-        port.save(scene, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+        port.save(scene, expected_version=0, actor_ref="player", tick=11,
                   reason="Save scene", idempotency_key="bp16:scene:1")
         self.assertEqual(validator.refs, ["bp02:bp02_district:SW-D01"])
         with self.assertRaises(ValueError):
             PostgresInvestigationPort(lambda: Connection(Cursor(("INV-1", 1, False)))).save(
-                scene, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+                scene, expected_version=0, actor_ref="player", tick=11,
                 reason="Reject unknown BP02 location", idempotency_key="bp16:scene:2")
 
     def test_default_port_always_uses_bp02_location_validator_for_scenes(self):
         scene = add_work_item(self.inv, record_id="SCENE-DEFAULT", kind="SCENE",
-            actor_ref="player", authority_ref="BP30:test-authority", tick=11, reason="Record scene",
+            actor_ref="player", tick=11, reason="Record scene",
             attributes={"scene_owner_ref":"team:one",
                         "location_ref":"bp02:bp02_district:SW-D01"})
         cursor = Cursor((17,))
         port = PostgresInvestigationPort(lambda: Connection(cursor))
-        port.save(scene, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+        port.save(scene, expected_version=0, actor_ref="player", tick=11,
                   reason="Save scene through default BP02 validator",
                   idempotency_key="bp16:scene:default")
         self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
@@ -156,19 +156,19 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
 
     def test_all_location_bearing_work_items_reject_unmapped_geography(self):
         contextual = add_work_item(self.inv, record_id="LOCATION-NOTE",
-            kind="CHRONOLOGY_NOTE", actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+            kind="CHRONOLOGY_NOTE", actor_ref="player", tick=11,
             reason="Record contextual location",
             attributes={"location_ref":"unmapped:invented-place"})
         cursor = Cursor(("INV-1", 1, False))
         port = PostgresInvestigationPort(lambda: Connection(cursor))
         with self.assertRaises(ValueError):
-            port.save(contextual, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+            port.save(contextual, expected_version=0, actor_ref="player", tick=11,
                       reason="Reject unresolvable location",
                       idempotency_key="bp16:location:reject")
         self.assertEqual(cursor.calls, [])
 
         offmap = add_work_item(self.inv, record_id="OFFMAP-NOTE",
-            kind="CHRONOLOGY_NOTE", actor_ref="player", authority_ref="BP30:test-authority", tick=11,
+            kind="CHRONOLOGY_NOTE", actor_ref="player", tick=11,
             reason="Record off-map context",
             attributes={"location_ref":"offmap:external:Port of departure"})
         offmap_cursor = Cursor(("INV-1", 1, False))
