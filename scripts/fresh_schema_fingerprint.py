@@ -610,7 +610,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             SELECT n.nspname,c.relname,c.relkind,c.relpersistence,
                    pg_get_userbyid(c.relowner),
                    CASE WHEN c.relkind='S' AND COALESCE(c.relacl::text,'')=''
-                        THEN format('{%s=rwU/%s}',pg_get_userbyid(c.relowner),pg_get_userbyid(c.relowner))
+                        THEN format('{%%s=rwU/%%s}',pg_get_userbyid(c.relowner),pg_get_userbyid(c.relowner))
                         ELSE COALESCE(c.relacl::text,'') END,
                    COALESCE(c.reloptions::text,''),c.relrowsecurity,
                    c.relforcerowsecurity,c.relispartition,c.relispopulated,c.relreplident,
