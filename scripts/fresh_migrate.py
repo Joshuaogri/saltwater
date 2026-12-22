@@ -161,12 +161,14 @@ def _verify_current_fingerprint(
     row: tuple,
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
+    normalize_pre_0012_domain_overlay: bool = False,
 ) -> str:
     manifest = load_manifest(migration.manifest_path)
     actual, components = fingerprint(
         conn,
         manifest,
         normalize_pre_0011_record_batch_grant=normalize_pre_0011_record_batch_grant,
+        normalize_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay,
     )
     expected = row[6]
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
@@ -199,14 +201,25 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
             for migration in migrations
         )
     )
+    allow_bp05_bp07_0012_transition = (
+        latest_version == 11
+        and any(
+            migration.version == 12
+            and migration.name == "bp35_bp05_chief_term_event_interface"
+            for migration in migrations
+        )
+    )
     _verify_current_fingerprint(
         conn,
         latest_migration,
         rows[-1],
         normalize_pre_0011_record_batch_grant=allow_bp03_0011_transition,
+        normalize_pre_0012_domain_overlay=allow_bp05_bp07_0012_transition,
     )
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
+    if allow_bp05_bp07_0012_transition:
+        print("Verified the exact reviewed BP04/BP05/BP06/BP07/BP30/BP37/BP42 domain overlay before global migration 0012.")
     pending = [migration.filename for migration in migrations if migration.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
