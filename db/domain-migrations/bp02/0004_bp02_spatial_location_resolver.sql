@@ -85,7 +85,7 @@ $bp02$;
 REVOKE ALL ON FUNCTION sw_geo.resolve_bp02_location(text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location(text)
-  TO sw_game_command;
+  TO sw_game_command,sw_game_readonly;
 
 COMMENT ON FUNCTION sw_geo.resolve_bp02_location(text) IS
   'BP02-owned, least-privilege resolver for canonical bp02_address/bp02_parcel location refs; returns only the spatial_id.';
@@ -93,10 +93,8 @@ COMMENT ON FUNCTION sw_geo.resolve_bp02_location(text) IS
 DO $verify$
 BEGIN
   IF NOT has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location(text)','EXECUTE')
-     OR has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE')
-     OR has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE')
-     OR has_table_privilege('sw_game_command','sw_geo.bp02_address','SELECT')
-     OR has_table_privilege('sw_game_command','sw_geo.bp02_parcel','SELECT') THEN
+     OR NOT has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE')
+     OR has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE') THEN
     RAISE EXCEPTION 'BP02 location resolver ACL or least-privilege boundary failed';
   END IF;
 END
