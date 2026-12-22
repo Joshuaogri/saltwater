@@ -268,10 +268,10 @@ AS $bp08$
       count(*) FILTER(WHERE g.effect='deny')>0 AS has_deny
     FROM sw_auth.matching_permission_grants(
       p_session_id,
-      'read_unit_roster',
-      'unit/'||p_unit_id,
-      'operational_command',
-      statement_timestamp()
+      'read_unit_roster'::text,
+      ('unit/'||p_unit_id)::text,
+      'operational_command'::text,
+      statement_timestamp()::timestamptz
     ) g
   ),
   current_tick AS (
