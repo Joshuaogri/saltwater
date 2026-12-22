@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/fresh_migrate.py"
       - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/migrate_bp05.py"
       - "db/schema-manifests/**"
       - ".github/workflows/fresh-schema-fingerprint-pr.yml"
       - ".github/workflows/bp05-production-neon-install.yml"
