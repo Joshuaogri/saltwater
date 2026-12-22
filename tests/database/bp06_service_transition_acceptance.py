@@ -22,7 +22,13 @@ def test_bp06_service_transition_writer():
               WHERE p.personnel_category='sworn_officer'
                 AND e.is_primary AND e.service_state='active'
                 AND e.effective_to_tick IS NULL
-              ORDER BY p.person_id
+              AND NOT EXISTS (
+                SELECT 1 FROM sw_police.career_post_appointment a
+                JOIN sw_police.authorised_post ap ON ap.post_id=a.post_id
+                WHERE a.personnel_id=p.personnel_id AND ap.position_id='SWPS-POS-CHIEF'
+                  AND a.effective_from_tick<=0 AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+              )
+              ORDER BY p.person_id DESC
               LIMIT 1
             """).fetchone()
 
