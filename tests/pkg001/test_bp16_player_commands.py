@@ -233,6 +233,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("Source withdrawal/restriction notifications", rendered)
         self.assertIn("BP19:WITHDRAWN-STATEMENT vINTERVIEW:V4 is RESTRICTED", rendered)
         self.assertIn("BP19:POLICY:RESTRICT-17", rendered)
+        self.assertIn("BP19:SOURCE-OWNER", rendered)
+        self.assertIn("AUTH:BP30:SOURCE-WITHDRAWAL", rendered)
         self.assertIn("LEAD-WITHDRAWAL | LEAD | SOURCE_REVIEW_REQUIRED", rendered)
         self.assertNotIn("Protected details from withdrawn statement", rendered)
         self.assertNotIn("Original owner-held interview account", rendered)
