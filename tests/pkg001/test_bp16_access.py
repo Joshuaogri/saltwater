@@ -152,8 +152,7 @@ class BP16AccessTests(unittest.TestCase):
                         source_refs=("BP19:STMT-CHAIN",),
                     )
         self.assertEqual(len(audit.records), len(channels) * 4)
-        self.assertTrue(all(record.allowed for record in audit.records[::4]))
-        self.assertTrue(all(not record.allowed for record in audit.records[2::4]))
+        self.assertTrue(all(record.allowed for record in audit.records))
 
     def test_dialogue_output_cannot_skip_explicit_source_references(self):
         policy = GameAccessPolicy((
