@@ -958,9 +958,11 @@ def fingerprint(
     normalize_pre_0011_record_batch_grant: bool = False,
     normalize_pre_0012_domain_overlay: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    catalogue = _exclude_bp37_domain_objects(exclude_bp02_domain_objects(collect_catalogue(
+    catalogue = exclude_bp02_domain_objects(collect_catalogue(
         conn, manifest, allow_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay
-    )))
+    ))
+    if normalize_pre_0012_domain_overlay:
+        catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
         # A prior guarded BP03 repair granted this one function directly in
