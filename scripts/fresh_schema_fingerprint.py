@@ -25,9 +25,9 @@ class FingerprintError(RuntimeError):
 # additions allowed while validating the global v11 fingerprint. They are
 # removed from the v11 projection only after their exact inventory/ACLs pass.
 PRE_0012_DOMAIN_SCHEMAS = {
-    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner"}),
-    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner"}),
-    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner"}),
+    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner"}),
+    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner"}),
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
