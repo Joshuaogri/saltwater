@@ -59,6 +59,7 @@ PRE_0012_ACL_REMOVALS = {
     },
     "columns": {
         ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
+        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner"},
         ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner"},
     },
 }
