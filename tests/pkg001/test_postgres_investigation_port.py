@@ -125,7 +125,7 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
     def test_scene_persistence_requires_validator_and_checks_bp02_reference(self):
         scene = add_work_item(self.inv, record_id="SCENE-1", kind="SCENE", actor_ref="player",
             tick=11, reason="Record scene", attributes={"scene_owner_ref":"team:one",
-            "location_ref":"bp02:bp02_address:SW-ADDR-001"})
+            "location_ref":"bp02:bp02_district:SW-D01"})
         class RecordingValidator:
             def __init__(self): self.refs = []
             def validate_in_transaction(self, conn, ref): self.refs.append(ref)
@@ -134,7 +134,7 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         port = PostgresInvestigationPort(lambda: Connection(cursor), location_validator=validator)
         port.save(scene, expected_version=0, actor_ref="player", tick=11,
                   reason="Save scene", idempotency_key="bp16:scene:1")
-        self.assertEqual(validator.refs, ["bp02:bp02_address:SW-ADDR-001"])
+        self.assertEqual(validator.refs, ["bp02:bp02_district:SW-D01"])
         with self.assertRaises(ValueError):
             PostgresInvestigationPort(lambda: Connection(Cursor(("INV-1", 1, False)))).save(
                 scene, expected_version=0, actor_ref="player", tick=11,
@@ -144,14 +144,14 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         scene = add_work_item(self.inv, record_id="SCENE-DEFAULT", kind="SCENE",
             actor_ref="player", tick=11, reason="Record scene",
             attributes={"scene_owner_ref":"team:one",
-                        "location_ref":"bp02:bp02_address:SW-ADDR-001"})
+                        "location_ref":"bp02:bp02_district:SW-D01"})
         cursor = Cursor((17,))
         port = PostgresInvestigationPort(lambda: Connection(cursor))
         port.save(scene, expected_version=0, actor_ref="player", tick=11,
                   reason="Save scene through default BP02 validator",
                   idempotency_key="bp16:scene:default")
         self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
+        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_district:SW-D01",))
         self.assertIn("save_investigation_snapshot", cursor.calls[1][0])
 
     def test_all_location_bearing_work_items_reject_unmapped_geography(self):
@@ -182,15 +182,15 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
     def test_bp02_location_validator_resolves_spatial_id_and_keeps_offmap_context_nonspatial(self):
         validator = PostgresBP16LocationReferenceValidator()
         cursor = Cursor((17,))
-        validator.validate_in_transaction(Connection(cursor), "bp02:bp02_address:SW-ADDR-001")
+        validator.validate_in_transaction(Connection(cursor), "bp02:bp02_district:SW-D01")
         self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
+        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_district:SW-D01",))
         self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
         offmap_cursor = Cursor()
         validator.validate_in_transaction(Connection(offmap_cursor), "offmap:external:Port of departure")
         self.assertEqual(offmap_cursor.calls, [])
         with self.assertRaises(ValueError):
-            validator.validate_in_transaction(Connection(Cursor((None,))), "bp02:bp02_address:UNKNOWN")
+            validator.validate_in_transaction(Connection(Cursor((None,))), "bp02:bp02_district:UNKNOWN")
 
 
 if __name__ == "__main__":
