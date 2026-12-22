@@ -13,6 +13,7 @@ on:
       - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
       - "tests/pkg001/bp05_function_coverage_supersession_acceptance.sql"
       - "tests/pkg001/bp05_structure_change_security_acceptance.sql"
+      - "tests/pkg001/bp05_chief_position_rank_policy_acceptance.sql"
   workflow_dispatch:
 
 permissions:
@@ -134,7 +135,9 @@ jobs:
           RESET ROLE;
           SQL
       - name: Apply BP05 chief-term and BP32 interface migrations
-        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 16
+        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 17
+      - name: Verify canonical Chief rank eligibility boundary
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_position_rank_policy_acceptance.sql
       - name: Verify BP05 institutional baseline
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal hierarchy, function coverage and no staffing seed
