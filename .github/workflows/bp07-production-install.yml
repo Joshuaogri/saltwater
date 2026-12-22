@@ -7,10 +7,10 @@ on:
     paths:
       - "db/domain-migrations/bp06/0011_bp06_bp32_qualification_writer_grant.sql"
       - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
-      - "db/domain-migrations/bp07/**"
-      - "db/domain-migrations/bp35/**"
-      - "db/domain-migrations/bp37/**"
-      - "db/domain-migrations/bp42/**"
+      - "db/domain-migrations/bp07/*.sql"
+      - "db/domain-migrations/bp35/*.sql"
+      - "db/domain-migrations/bp37/*.sql"
+      - "db/domain-migrations/bp42/*.sql"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/migrate_bp06.py"
       - "scripts/migrate_bp07.py"
@@ -18,7 +18,6 @@ on:
       - "scripts/migrate_bp37.py"
       - "scripts/migrate_bp42.py"
       - "scripts/verify_bp07_production.py"
-      - ".github/workflows/bp07-production-install.yml"
   workflow_dispatch:
     inputs:
       apply:
