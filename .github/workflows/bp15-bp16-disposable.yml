@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "db/domain-migrations/bp02/**"
       - "db/domain-migrations/bp15/**"
       - "db/domain-migrations/bp16/**"
       - "db/domain-migrations/bp35/**"
@@ -25,6 +26,7 @@ on:
       - "tests/pkg001/test_bp16_task_deadline_notifications.py"
       - "tests/pkg001/test_bp16_player_commands.py"
       - "tests/pkg001/test_bp16_durable_correction_postgres.py"
+      - "tests/database/bp02_location_reader_acceptance.sql"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
       - "tests/pkg001/test_postgres_investigation_port.py"
       - "tests/pkg001/test_bp16_specialist_owner_integrity.py"
@@ -70,12 +72,13 @@ jobs:
         run: |
           set -euo pipefail
           psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_police_investigation_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-          GRANT sw_core_owner,sw_police_owner,sw_police_investigation_owner,sw_game_command,sw_game_readonly TO saltwater;
+          GRANT sw_geo_owner,sw_core_owner,sw_police_owner,sw_police_investigation_owner,sw_game_command,sw_game_readonly TO saltwater;
           CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
           SET ROLE sw_core_owner;
           CREATE TABLE sw_core.event_type (
@@ -85,9 +88,35 @@ jobs:
             created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
           );
           RESET ROLE;
+          CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
+          SET ROLE sw_geo_owner;
+          CREATE TABLE sw_geo.entity (
+            spatial_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            entity_code text NOT NULL UNIQUE,
+            kind smallint NOT NULL CHECK(kind BETWEEN 1 AND 12)
+          );
+          CREATE TABLE sw_geo.bp02_parcel (
+            source_id text PRIMARY KEY,
+            spatial_id integer REFERENCES sw_geo.entity(spatial_id)
+          );
+          CREATE TABLE sw_geo.bp02_address (
+            source_id text PRIMARY KEY,
+            parcel_source_id text NOT NULL REFERENCES sw_geo.bp02_parcel(source_id),
+            spatial_id integer REFERENCES sw_geo.entity(spatial_id)
+          );
+          INSERT INTO sw_geo.entity(entity_code,kind)
+          VALUES ('SW-PARCEL-001',1),('SW-ADDR-001',2);
+          INSERT INTO sw_geo.bp02_parcel(source_id,spatial_id)
+          SELECT 'SW-PARCEL-001',spatial_id FROM sw_geo.entity WHERE entity_code='SW-PARCEL-001';
+          INSERT INTO sw_geo.bp02_address(source_id,parcel_source_id,spatial_id)
+          SELECT 'SW-ADDR-001','SW-PARCEL-001',spatial_id FROM sw_geo.entity WHERE entity_code='SW-ADDR-001';
+          RESET ROLE;
+          GRANT USAGE ON SCHEMA sw_geo TO sw_game_command,sw_game_readonly;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
           GRANT USAGE ON SCHEMA sw_police TO sw_game_command,sw_game_readonly;
           SQL
+      - name: Verify BP02 canonical location resolver and least-privilege access
+        run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/database/bp02_location_reader_acceptance.sql
       - name: Apply BP15, BP16 and BP35 owner migrations to disposable PostgreSQL
         run: python scripts/migrate_bp16.py --apply --allow-disposable --expected-database saltwater_bp16_test --approval-reference github-actions:bp15-bp16-disposable
       - name: Verify durable investigation, idempotency, chronology and permissions
