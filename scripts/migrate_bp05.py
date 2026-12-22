@@ -62,56 +62,64 @@ def unwrap_transaction(source: str) -> str:
 
 
 def schema_fingerprint(conn) -> str:
+    # Fingerprint only BP05-owned police objects. BP06/BP07/BP33/BP35/BP37
+    # may add their own relations or consumer grants inside shared schemas;
+    # those are verified by their owning migrations and must not look like
+    # drift in BP05's independent migration ledger.
+    owner = "(SELECT oid FROM pg_roles WHERE rolname='sw_police_owner')"
     queries = [
-        ("schema", """SELECT nspname,pg_get_userbyid(nspowner),COALESCE(nspacl::text,'')
+        ("schema", """SELECT nspname,pg_get_userbyid(nspowner)
                       FROM pg_namespace WHERE nspname='sw_police'"""),
-        ("relations", """SELECT c.relname,pg_get_userbyid(c.relowner),c.relkind,c.relrowsecurity,
-                                  c.relforcerowsecurity,COALESCE(c.relacl::text,''),
-                                  COALESCE(pg_get_viewdef(c.oid,true),'')
-                           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                           WHERE n.nspname='sw_police' AND c.relname<>'bp05_schema_migration'
-                             AND c.relkind IN ('r','p','v','m','S') ORDER BY c.relname"""),
-        ("columns", """SELECT c.relname,a.attnum,a.attname,pg_catalog.format_type(a.atttypid,a.atttypmod),
-                                a.attnotnull,COALESCE(pg_get_expr(d.adbin,d.adrelid),''),
-                                a.attidentity,a.attgenerated
-                         FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
-                         JOIN pg_namespace n ON n.oid=c.relnamespace
-                         LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
-                         WHERE n.nspname='sw_police' AND c.relname<>'bp05_schema_migration'
-                           AND c.relkind IN ('r','p','v','m','S')
-                           AND a.attnum>0 AND NOT a.attisdropped
-                         ORDER BY c.relname,a.attnum"""),
-        ("constraints", """SELECT c.relname,con.conname,con.contype,pg_get_constraintdef(con.oid,true)
-                             FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
-                             JOIN pg_namespace n ON n.oid=c.relnamespace
-                             WHERE n.nspname='sw_police' ORDER BY c.relname,con.conname"""),
-        ("indexes", """SELECT tablename,indexname,indexdef FROM pg_indexes
-                         WHERE schemaname='sw_police' AND tablename<>'bp05_schema_migration'
-                         ORDER BY tablename,indexname"""),
-        ("routines", """SELECT p.proname,pg_get_userbyid(p.proowner),
-                                pg_get_function_identity_arguments(p.oid),p.prokind,
-                                COALESCE(p.proacl::text,''),pg_get_functiondef(p.oid)
-                         FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-                         WHERE n.nspname='sw_police' AND p.prokind IN ('f','p')
-                         ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)"""),
-        ("triggers", """SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)
-                         FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
-                         JOIN pg_namespace n ON n.oid=c.relnamespace
-                         WHERE n.nspname='sw_police' AND NOT t.tgisinternal
-                         ORDER BY c.relname,t.tgname"""),
-        ("policies", """SELECT tablename,policyname,permissive,roles,cmd,qual,with_check
-                         FROM pg_policies WHERE schemaname='sw_police'
-                         ORDER BY tablename,policyname"""),
+        ("relations", f"""SELECT c.relname,pg_get_userbyid(c.relowner),c.relkind,c.relrowsecurity,
+                                   c.relforcerowsecurity,COALESCE(pg_get_viewdef(c.oid,true),'')
+                            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                            WHERE n.nspname='sw_police' AND c.relname<>'bp05_schema_migration'
+                              AND c.relowner={owner}
+                              AND c.relkind IN ('r','p','v','m','S') ORDER BY c.relname"""),
+        ("columns", f"""SELECT c.relname,a.attnum,a.attname,pg_catalog.format_type(a.atttypid,a.atttypmod),
+                                 a.attnotnull,COALESCE(pg_get_expr(d.adbin,d.adrelid),''),
+                                 a.attidentity,a.attgenerated
+                          FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
+                          JOIN pg_namespace n ON n.oid=c.relnamespace
+                          LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+                          WHERE n.nspname='sw_police' AND c.relname<>'bp05_schema_migration'
+                            AND c.relowner={owner}
+                            AND c.relkind IN ('r','p','v','m','S')
+                            AND a.attnum>0 AND NOT a.attisdropped
+                          ORDER BY c.relname,a.attnum"""),
+        ("constraints", f"""SELECT c.relname,con.conname,con.contype,pg_get_constraintdef(con.oid,true)
+                              FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
+                              JOIN pg_namespace n ON n.oid=c.relnamespace
+                              WHERE n.nspname='sw_police' AND c.relowner={owner}
+                              ORDER BY c.relname,con.conname"""),
+        ("indexes", f"""SELECT i.tablename,i.indexname,i.indexdef FROM pg_indexes i
+                          JOIN pg_class t ON t.relname=i.tablename
+                          JOIN pg_namespace n ON n.oid=t.relnamespace
+                          WHERE i.schemaname='sw_police' AND i.tablename<>'bp05_schema_migration'
+                            AND n.nspname='sw_police' AND t.relowner={owner}
+                          ORDER BY i.tablename,i.indexname"""),
+        ("routines", f"""SELECT p.proname,pg_get_userbyid(p.proowner),
+                                 pg_get_function_identity_arguments(p.oid),p.prokind,
+                                 COALESCE(p.proacl::text,''),pg_get_functiondef(p.oid)
+                          FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                          WHERE n.nspname='sw_police' AND p.proowner={owner}
+                            AND p.prokind IN ('f','p')
+                          ORDER BY p.proname,pg_get_function_identity_arguments(p.oid)"""),
+        ("triggers", f"""SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)
+                          FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+                          JOIN pg_namespace n ON n.oid=c.relnamespace
+                          WHERE n.nspname='sw_police' AND c.relowner={owner}
+                            AND NOT t.tgisinternal
+                          ORDER BY c.relname,t.tgname"""),
+        ("policies", f"""SELECT p.tablename,p.policyname,p.permissive,p.roles,p.cmd,p.qual,p.with_check
+                          FROM pg_policies p JOIN pg_class c ON c.relname=p.tablename
+                          JOIN pg_namespace n ON n.oid=c.relnamespace
+                          WHERE p.schemaname='sw_police' AND n.nspname='sw_police'
+                            AND c.relowner={owner}
+                          ORDER BY p.tablename,p.policyname"""),
         ("required_extension", """SELECT e.extname,e.extversion,n.nspname
-                                  FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
-                                  WHERE e.extname='pgcrypto'"""),
-        ("runtime_dependency", """SELECT c.relname,pg_get_userbyid(c.relowner),c.relacl::text,
-                                         a.attnum,a.attname,format_type(a.atttypid,a.atttypmod),COALESCE(a.attacl::text,'')
-                                  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                                  JOIN pg_attribute a ON a.attrelid=c.oid
-                                  WHERE n.nspname='sw_runtime' AND c.relname='state'
-                                    AND a.attnum>0 AND NOT a.attisdropped
-                                  ORDER BY a.attnum"""),
+                                   FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
+                                   WHERE e.extname='pgcrypto'"""),
     ]
     catalogue = []
     with conn.cursor() as cur:

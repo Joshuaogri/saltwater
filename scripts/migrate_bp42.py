@@ -108,7 +108,7 @@ def verify(conn,hashes):
         has_table_privilege('sw_hr_owner','sw_auth.principal','SELECT'),
         has_table_privilege('sw_hr_owner','sw_auth.session','SELECT')
     """).fetchone()
-    expected=(6,6,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+    expected=(7,7,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
               True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     for version,digest in hashes.items():

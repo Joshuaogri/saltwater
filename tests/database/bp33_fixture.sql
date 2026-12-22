@@ -22,8 +22,15 @@ RESET ROLE;
 CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner;
 SET ROLE sw_property_owner;
 CREATE TABLE sw_property.business(business_id text PRIMARY KEY);
-CREATE TABLE sw_property.organisation(organisation_id text PRIMARY KEY,display_name text NOT NULL,status text NOT NULL);
-INSERT INTO sw_property.organisation VALUES('SWPS-DEP-001','Saltwater Police Service','active');
+CREATE TABLE sw_property.organisation(
+  organisation_id text PRIMARY KEY,
+  display_name text NOT NULL,
+  organisation_type text NOT NULL,
+  registered_city text NOT NULL,
+  status text NOT NULL,
+  source_dataset text NOT NULL,
+  source_record jsonb NOT NULL
+);
 CREATE TABLE sw_property.establishment(
   establishment_id text PRIMARY KEY,
   business_id text NOT NULL REFERENCES sw_property.business(business_id)
