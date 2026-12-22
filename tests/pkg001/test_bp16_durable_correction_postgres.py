@@ -420,7 +420,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertEqual(dict(report["source_versions"]), versions)
         self.assertFalse(report["adjudicated_fact"])
         self.assertEqual(report["disclosure_owner"], "BP27")
-        self.assertIn("not independently corroborated", report["limitations"][0])
+        self.assertIn("not been independently corroborated", report["limitations"][0])
 
         action_event = next(event for event in restored.events
                             if event.event_id == "INV-BP16:PROVENANCE:ACTION")
