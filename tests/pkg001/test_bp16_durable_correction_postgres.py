@@ -37,23 +37,23 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         investigation_id = "INV-BP16-SCENE-LOCATION"
         investigation = create_investigation(
             investigation_id=investigation_id, case_id=case_id,
-            title="Separate scene locations", actor_ref="player", tick=83001,
+            title="Separate scene locations", actor_ref="player", authority_ref="BP30:test-authority", tick=83001,
         )
         investigation = link_source(investigation,
             source_ref="BP23:SCENE-REPORT:ALPHA", source_version="v1",
-            actor_ref="player", tick=83002, reason="Link first scene source",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83002, reason="Link first scene source",
             event_id="INV-BP16-SCENE-LOCATION:SOURCE-ALPHA")
         investigation = link_source(investigation,
             source_ref="BP23:SCENE-REPORT:BRAVO", source_version="v1",
-            actor_ref="player", tick=83003, reason="Link second scene source",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83003, reason="Link second scene source",
             event_id="INV-BP16-SCENE-LOCATION:SOURCE-BRAVO")
         investigation = link_source(investigation,
             source_ref="BP23:OFFMAP:SOURCE", source_version="v1",
-            actor_ref="player", tick=83004, reason="Link off-map source",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83004, reason="Link off-map source",
             event_id="INV-BP16-SCENE-LOCATION:SOURCE-OFFMAP")
         investigation = add_work_item(
             investigation, record_id="SCENE-BP02-DISTRICT", kind="SCENE",
-            actor_ref="player", tick=83005, reason="Record district scene",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83005, reason="Record district scene",
             attributes={"scene_owner_ref":"team:alpha",
                         "location_ref":"bp02:bp02_district:SW-D01",
                         "time_basis":"SOURCE_REPORTED"},
@@ -61,7 +61,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-BP02-ROAD", kind="SCENE",
-            actor_ref="player", tick=83006, reason="Record road scene",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83006, reason="Record road scene",
             attributes={"scene_owner_ref":"team:bravo",
                         "location_ref":"bp02:bp02_road:SWR-B1",
                         "time_basis":"SIMULATION_TICK"},
@@ -69,14 +69,14 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-OFFMAP", kind="SCENE",
-            actor_ref="player", tick=83007, reason="Record off-map scene context",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83007, reason="Record off-map scene context",
             attributes={"scene_owner_ref":"team:charlie",
                         "location_ref":"offmap:external:Port of departure",
                         "time_basis":"UNKNOWN"},
             source_refs=("BP23:OFFMAP:SOURCE",),
         )
         port = PostgresInvestigationPort(connect, PostgresBP16LocationReferenceValidator())
-        port.save(investigation, expected_version=0, actor_ref="player", tick=83008,
+        port.save(investigation, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83008,
                   reason="Persist separate canonical and off-map scenes",
                   idempotency_key="bp16:scene-location:save")
         restored, version = port.get_versioned(investigation_id)
@@ -109,13 +109,13 @@ class BP16DurableCorrectionTests(unittest.TestCase):
 
         invalid_id = "INV-BP16-UNKNOWN-SCENE"
         invalid = create_investigation(investigation_id=invalid_id, case_id=case_id,
-            title="Reject unknown BP02 scene", actor_ref="player", tick=83006)
+            title="Reject unknown BP02 scene", actor_ref="player", authority_ref="BP30:test-authority", tick=83006)
         invalid = add_work_item(invalid, record_id="SCENE-UNKNOWN", kind="SCENE",
-            actor_ref="player", tick=83007, reason="Attempt unknown BP02 location",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83007, reason="Attempt unknown BP02 location",
             attributes={"scene_owner_ref":"team:alpha",
                         "location_ref":"bp02:bp02_district:UNKNOWN"})
         with self.assertRaises(ValueError):
-            port.save(invalid, expected_version=0, actor_ref="player", tick=83008,
+            port.save(invalid, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83008,
                 reason="Unknown BP02 scene must be rejected",
                 idempotency_key="bp16:scene-location:unknown")
         self.assertIsNone(port.get_versioned(invalid_id))
@@ -125,7 +125,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         PostgresCasePort(connect).register_case(
             case_id=second_case_id, title="BP16 shared-source case",
             creation_basis="Disposable multi-case shared-source acceptance",
-            actor_ref="player", tick=83009,
+            actor_ref="player", authority_ref="BP30:test-authority", tick=83009,
             source_ref="acceptance:bp16:shared-source:case",
             idempotency_key="bp16:shared-source:case:create",
             owner_ref="npc-director:case-owner-bravo",
@@ -133,20 +133,20 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         second_investigation_id = "INV-BP16-SHARED-SOURCE"
         second = create_investigation(
             investigation_id=second_investigation_id, case_id=second_case_id,
-            title="Second case using shared source", actor_ref="player", tick=83010,
+            title="Second case using shared source", actor_ref="player", authority_ref="BP30:test-authority", tick=83010,
         )
         second = link_source(second, source_ref="BP23:SCENE-REPORT:ALPHA",
-            source_version="v1", actor_ref="player", tick=83011,
+            source_version="v1", actor_ref="player", authority_ref="BP30:test-authority", tick=83011,
             reason="Independently link shared source to second case",
             event_id="INV-BP16-SHARED-SOURCE:SOURCE-ALPHA")
         second = add_work_item(second, record_id="SCENE-SHARED-SOURCE",
-            kind="SCENE", actor_ref="player", tick=83012,
+            kind="SCENE", actor_ref="player", authority_ref="BP30:test-authority", tick=83012,
             reason="Record second case scene",
             attributes={"scene_owner_ref":"team:delta",
                         "location_ref":"bp02:bp02_neighbourhood:SW-D01-N1",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",))
-        port.save(second, expected_version=0, actor_ref="player", tick=83013,
+        port.save(second, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=83013,
             reason="Persist second case with shared source",
             idempotency_key="bp16:shared-source:save")
         second_restored, second_version = port.get_versioned(second_investigation_id)
@@ -186,7 +186,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             case_id="SW-CASE-BP16-SOURCE-WITHDRAWAL",
             title="BP16 source withdrawal audit",
             creation_basis="Preserve source withdrawal history without copying source content",
-            actor_ref="player", tick=82500,
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82500,
             source_ref="acceptance:bp16:source-withdrawal",
             idempotency_key="bp16:source-withdrawal:case:create",
             owner_ref="npc-director:case-owner",
@@ -195,11 +195,11 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation_id="INV-BP16-SOURCE-WITHDRAWAL",
             case_id="SW-CASE-BP16-SOURCE-WITHDRAWAL",
             title="Restricted source audit",
-            actor_ref="player", tick=82501,
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82501,
         )
         investigation = link_source(
             investigation, source_ref="BP19:RESTRICTED-RECORD",
-            source_version="INTERVIEW:V4", actor_ref="player", tick=82502,
+            source_version="INTERVIEW:V4", actor_ref="player", authority_ref="BP30:test-authority", tick=82502,
             reason="Link owner-held source", event_id="BP16-WITHDRAWAL-SOURCE-LINK",
         )
         investigation = record_source_withdrawal(
@@ -246,7 +246,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             case_id="SW-CASE-BP16-TIME-CONFLICT",
             title="BP16 conflicting time acceptance",
             creation_basis="Preserve contradictory source time observations",
-            actor_ref="player", tick=82000,
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82000,
             source_ref="acceptance:bp16:time-conflict:case",
             idempotency_key="bp16:time-conflict:case:create",
             owner_ref="npc-director:case-owner",
@@ -255,16 +255,16 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation_id="INV-BP16-TIME-CONFLICT",
             case_id="SW-CASE-BP16-TIME-CONFLICT",
             title="Conflicting source times",
-            actor_ref="player", tick=82001,
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82001,
         )
         investigation = link_source(
             investigation, source_ref="BP19:TIME-A", source_version="INTERVIEW-A:V1",
-            actor_ref="player", tick=82002, reason="Link first time account",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82002, reason="Link first time account",
             event_id="INV-BP16-TIME-CONFLICT:SOURCE-A",
         )
         investigation = link_source(
             investigation, source_ref="BP19:TIME-B", source_version="INTERVIEW-B:V1",
-            actor_ref="player", tick=82003, reason="Link second time account",
+            actor_ref="player", authority_ref="BP30:test-authority", tick=82003, reason="Link second time account",
             event_id="INV-BP16-TIME-CONFLICT:SOURCE-B",
         )
         investigation = record_time_conflict(
@@ -276,7 +276,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                 {"observation_id":"OBS-B","source_ref":"BP19:TIME-B",
                  "reported_time":"08:35","time_basis":"device timestamp",
                  "uncertainty":"device clock offset not verified"},
-            ), actor_ref="player", tick=82004,
+            ), actor_ref="player", authority_ref="BP30:test-authority", tick=82004,
             reason="Preserve contradictory time evidence",
             event_id="INV-BP16-TIME-CONFLICT:RECORDED",
         )
@@ -284,7 +284,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             lambda: psycopg.connect(os.environ["DATABASE_URL"])
         )
         saved = port.save(
-            investigation, expected_version=0, actor_ref="player", tick=82005,
+            investigation, expected_version=0, actor_ref="player", authority_ref="BP30:test-authority", tick=82005,
             reason="Persist conflicting source times",
             idempotency_key="bp16:time-conflict:save",
         )
