@@ -1,4 +1,5 @@
 name: BP08 roster and command owner disposable validation
+# Apply and execute the full three-migration BP08 stream against provider-owned disposable contracts.
 
 on:
   push:
