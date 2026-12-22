@@ -1,0 +1,31 @@
+name: Fresh schema migration fingerprint guard
+
+on:
+  pull_request:
+    paths:
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "tests/database/test_fresh_migrate.py"
+      - "tests/database/test_fresh_schema_fingerprint.py"
+      - ".github/workflows/fresh-schema-fingerprint-pr.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprint-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Compile migration and fingerprint code
+        run: python -m py_compile scripts/fresh_migrate.py scripts/fresh_schema_fingerprint.py
+      - name: Run migration discovery, plan and fingerprint guard tests
+        run: python -m unittest -v tests.database.test_fresh_migrate tests.database.test_fresh_schema_fingerprint
