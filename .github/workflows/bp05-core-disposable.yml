@@ -77,17 +77,48 @@ jobs:
             updated_at timestamptz NOT NULL DEFAULT now()
           );
           INSERT INTO sw_runtime.state(singleton) VALUES (1);
-          CREATE TABLE sw_runtime.temporal_configuration(config_ref text PRIMARY KEY);
+          CREATE TABLE sw_runtime.temporal_configuration(
+            configuration_id text NOT NULL,configuration_version integer NOT NULL,
+            PRIMARY KEY(configuration_id,configuration_version)
+          );
+          CREATE FUNCTION sw_runtime.world_date_at_tick(p_tick bigint) RETURNS jsonb
+          LANGUAGE sql STABLE AS $ SELECT jsonb_build_object('configuration_id','TEST','configuration_version',1,'year',1,'day',1) $;
+          CREATE FUNCTION sw_runtime.anniversary_tick(p_utc_tick bigint,p_years integer) RETURNS bigint
+          LANGUAGE sql IMMUTABLE AS $ SELECT p_utc_tick + (p_years::bigint * 365) $;
           GRANT USAGE ON SCHEMA sw_runtime TO sw_police_owner;
           GRANT REFERENCES ON TABLE sw_runtime.temporal_configuration TO sw_police_owner;
           GRANT SELECT ON TABLE sw_runtime.state TO sw_police_owner;
           GRANT UPDATE(last_event_id) ON TABLE sw_runtime.state TO sw_police_owner;
           RESET ROLE;
           SQL
-      - name: Compile and apply BP05 local migration stream
+      - name: Compile and apply BP05 foundation through migration 0010
         run: |
           python -m py_compile scripts/migrate_bp05.py
-          python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880
+          python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 10
+      - name: Add minimal BP06 and BP07 owner contracts for chief-term references
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_police_owner;
+          CREATE TABLE sw_police.personnel(
+            personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE
+          );
+          CREATE TABLE sw_police.career_episode(
+            career_episode_id uuid PRIMARY KEY,
+            personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+            post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
+            effective_from_tick bigint NOT NULL,effective_to_tick bigint
+          );
+          CREATE TABLE sw_police.career_post_appointment(
+            career_post_appointment_id uuid PRIMARY KEY,
+            career_episode_id uuid NOT NULL REFERENCES sw_police.career_episode(career_episode_id),
+            personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+            post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
+            effective_from_tick bigint NOT NULL,effective_to_tick bigint
+          );
+          RESET ROLE;
+          SQL
+      - name: Apply BP05 chief-term and BP32 interface migrations
+        run: python scripts/migrate_bp05.py --apply --expected-database saltwater_test --approval-reference BP05-core-disposable-acceptance --max-growth-bytes 5242880 --through-version 13
       - name: Verify BP05 institutional baseline
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal hierarchy, function coverage and no staffing seed
