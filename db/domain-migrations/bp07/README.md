@@ -91,3 +91,8 @@ This is a completed schema/interface integration, not completed command successi
 BP07 `0006` owns the controlled NPC appointment writer and effective post-occupancy reader. It uses the actual BP07 career schema, BP06 temporal service reader, BP42 player-binding reader, BP35 event log and BP37 runtime lock contract. It never writes BP05 post-definition rows; occupancy is derived from BP07 appointment history.
 
 BP07 `0007` grants BP33 HR read-only access to career episodes and post appointments. HR receives no career mutation privileges.
+
+
+## 0008 BP08 career-rank reader grant
+
+Migration 0008 grants BP08's sw_police_owner SELECT only on the BP07-owned career_rank_assignment history. BP08 may evaluate current rank against a post's rank band, but cannot create, alter or delete rank assignments. BP07 remains the sole owner of rank progression history.

@@ -66,6 +66,15 @@ def verify(conn,items):
     if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP07 ledger version gap")
     for v,n,h in rows:
         if v>len(items) or items[v-1][0].stem[5:]!=n or items[v-1][1]!=h: raise RuntimeError(f"BP07 checksum/identity mismatch at {v:04d}")
+    if len(rows)>=8:
+        acl=conn.execute("""
+          SELECT has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','SELECT'),
+                 has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','INSERT'),
+                 has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','UPDATE'),
+                 has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','DELETE')
+        """).fetchone()
+        if acl!=(True,False,False,False):
+            raise RuntimeError(f"BP07 BP08 career-rank reader ACL mismatch: {acl}")
     print(f"BP07 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
