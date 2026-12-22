@@ -34,8 +34,8 @@ or other gameplay data.
 
 BP02 migration 0004 exposes `sw_geo.resolve_bp02_location(text)`, a
 BP02-owned resolver for the eight canonical scene-reference types accepted by
-BP16. It returns only the stable spatial ID; `sw_game_command` receives execute
-permission without direct SELECT on BP02 address/parcel records. The BP16
+BP16. It returns only the stable spatial ID; `sw_game_command` and `sw_game_readonly` receive execute permission without
+requiring direct SELECT on BP02 address/parcel records. The BP16
 persistence adapter calls this interface, and the disposable acceptance checks
 canonical addresses, parcels, districts, neighbourhoods, roads, nodes,
 segments, access points, unknown-reference rejection and off-map context.
