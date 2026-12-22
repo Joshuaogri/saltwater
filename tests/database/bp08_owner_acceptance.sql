@@ -70,6 +70,13 @@ INSERT INTO sw_police.position_definition(
   'BP08-POS-UNIT-SUPERVISOR','UNIT_SUPERVISOR','Unit Supervisor','sworn',
   'SWPS-UNIT-PATROL',2,9
 );
+INSERT INTO sw_police.position_qualification_policy(
+  position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+) VALUES (
+  'BP08-POS-UNIT-SUPERVISOR','not_required',0,
+  'BP08:TEST:POLICY:AUTHORITY','BP08:TEST:POLICY:UNIT-SUPERVISOR',
+  'Disposable command supervisor position requires no additional qualification.'
+);
 
 INSERT INTO sw_police.authorised_post(post_id,position_id,component_id,post_status,authorised_tick)
 VALUES
