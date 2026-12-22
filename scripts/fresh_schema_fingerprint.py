@@ -77,6 +77,7 @@ def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
 
 
 BP37_DOMAIN_TABLES = frozenset({
+    "bp37_schema_migration",
     "temporal_configuration",
     "active_temporal_configuration",
     "temporal_configuration_activation",
@@ -89,6 +90,60 @@ BP37_DOMAIN_ROUTINES = {
     ("get_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
     ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
 }
+
+
+BP01_BP03_OWNER_LEDGER_TABLES = {
+    "sw_names": frozenset({"bp01_schema_migration"}),
+    "sw_people": frozenset({"bp03_schema_migration"}),
+}
+
+
+def _exclude_bp01_bp03_owner_ledgers(catalogue: dict[str, Any]) -> dict[str, Any]:
+    table_refs = {
+        (schema, table)
+        for schema, tables in BP01_BP03_OWNER_LEDGER_TABLES.items()
+        for table in tables
+    }
+    sequence_names = {
+        row[1] for row in catalogue["sequences"]
+        if (row[0], row[9]) in {f"{schema}.{table}" for schema, table in table_refs}
+    }
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if (row[0], row[1]) in table_refs
+    }
+    excluded_relations = {table for _, table in table_refs} | sequence_names | index_names
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not ((row[0], row[1]) in table_refs or (row[0] in BP01_BP03_OWNER_LEDGER_TABLES and row[1] in excluded_relations))
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"] if (row[0], row[1]) not in table_refs
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [row for row in catalogue[group] if (row[0], row[1]) not in table_refs]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not ((row[0], row[1]) in table_refs or (row[0], row[1]) in {
+            (schema, name) for schema in BP01_BP03_OWNER_LEDGER_TABLES for name in sequence_names
+        } or (row[0], row[9]) in {f"{schema}.{table}" for schema, table in table_refs})
+    ]
+    excluded_types = {
+        (schema, name)
+        for schema, table in table_refs
+        for name in (table, "_" + table)
+    }
+    catalogue["types"] = [row for row in catalogue["types"] if (row[0], row[1]) not in excluded_types]
+    catalogue["enum_labels"] = [row for row in catalogue["enum_labels"] if (row[0], row[1]) not in excluded_types]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if (row[0], row[1]) not in table_refs and (row[2], row[3]) not in table_refs
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(str(row[1]).strip('"') in {f"{schema}.{table}", f'"{schema}"."{table}"'} for schema, table in table_refs)
+    ]
+    return catalogue
 
 
 def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
@@ -962,6 +1017,7 @@ def fingerprint(
         conn, manifest, allow_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay
     ))
     if normalize_pre_0012_domain_overlay:
+        catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
