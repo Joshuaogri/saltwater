@@ -106,6 +106,14 @@ jobs:
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 9 --approval-reference DISPOSABLE-CI
       - name: Install BP02 owner migrations 0001-0002 required by global migration 0010
         run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+      - name: Create Neon-compatible database owner role in disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              conn.execute("CREATE ROLE neondb_owner NOLOGIN")
+              conn.execute("ALTER DATABASE saltwater_test OWNER TO neondb_owner")
+          PY
       - name: Apply global migrations 0010-0011 after BP02 prerequisites
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference DISPOSABLE-CI
       - name: Export disposable v11 catalogue groups for comparison
