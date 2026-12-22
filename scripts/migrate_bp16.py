@@ -21,7 +21,7 @@ BP16_DIR = ROOT / "db" / "domain-migrations" / "bp16"
 BP15_LEDGER = "sw_police.bp15_schema_migration"
 BP16_LEDGER = "sw_police.bp16_schema_migration"
 LOCK_KEY = 0x425031364D494752
-MIGRATION_RE = re.compile(r"^(?P<version>\\d{4})_(?P<name>[a-z0-9_]+)\\.sql$")
+MIGRATION_RE = re.compile(r"^(?P<version>\d{4})_(?P<name>[a-z0-9_]+)\.sql$")
 
 
 def discover(directory: Path):
@@ -42,12 +42,12 @@ def discover(directory: Path):
 
 def body(path: Path) -> str:
     source = path.read_text(encoding="utf-8")
-    start = re.match(r"\\A\\s*(?:--[^\\n]*\\n)*\\s*BEGIN\\s*;", source, re.I)
-    end = re.search(r"\\bCOMMIT\\s*;\\s*\\Z", source, re.I)
+    start = re.match(r"\A\s*(?:--[^\n]*\n)*\s*BEGIN\s*;", source, re.I)
+    end = re.search(r"\bCOMMIT\s*;\s*\Z", source, re.I)
     if not start or not end or end.start() <= start.end():
         raise RuntimeError(f"{path.name}: expected one outer BEGIN/COMMIT")
     result = source[start.end():end.start()]
-    if re.search(r"^\\s*(BEGIN|COMMIT|ROLLBACK)\\s*;", result, re.I | re.M):
+    if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;", result, re.I | re.M):
         raise RuntimeError(f"{path.name}: nested transaction control is prohibited")
     return result
 
@@ -63,27 +63,32 @@ def require_owner(conn, role: str):
         raise RuntimeError(f"migration principal is not a member of {role}; no role grant is issued")
 
 
-def verify_ledger(conn, ledger: str, items, *, allow_absent=True):
-    exists = conn.execute("SELECT to_regclass(%s) IS NOT NULL", (ledger,)).fetchone()[0]
-    if not exists:
-        schema_objects = conn.execute(
-            """SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                              WHERE n.nspname='sw_police' AND c.relkind IN ('r','p','v','m','S')
-                                AND c.relname<>%s)""",
-            (ledger.split(".")[-1],)
-        ).fetchone()[0]
-        if schema_objects and not allow_absent:
-            raise RuntimeError(f"{ledger} is absent while domain objects already exist; baseline adoption is blocked")
-        return set()
-    rows = conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {ledger} ORDER BY version").fetchall()
-    if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
-        raise RuntimeError(f"{ledger} has a version gap")
-    by_version = {item[0]: item for item in items}
-    for version, name, checksum in rows:
-        item = by_version.get(version)
-        if item is None or item[1] != name or item[3] != checksum:
-            raise RuntimeError(f"{ledger} identity/checksum mismatch at {version:04d}")
-    return {row[0] for row in rows}
+def verify_ledger(conn, ledger: str, items, owner: str, domain_objects: tuple[str, ...]):
+    conn.execute(f"SET ROLE {owner}")
+    try:
+        exists = conn.execute("SELECT to_regclass(%s) IS NOT NULL", (ledger,)).fetchone()[0]
+        if not exists:
+            existing = [name for name in domain_objects
+                        if conn.execute("SELECT to_regclass(%s) IS NOT NULL",
+                                        (f"sw_police.{name}",)).fetchone()[0]]
+            if existing:
+                raise RuntimeError(
+                    f"{ledger} is absent while owned objects already exist: {existing}; baseline adoption is blocked"
+                )
+            return set()
+        rows = conn.execute(
+            f"SELECT version,migration_name,checksum_sha256 FROM {ledger} ORDER BY version"
+        ).fetchall()
+        if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
+            raise RuntimeError(f"{ledger} has a version gap")
+        by_version = {item[0]: item for item in items}
+        for version, name, checksum in rows:
+            item = by_version.get(version)
+            if item is None or item[1] != name or item[3] != checksum:
+                raise RuntimeError(f"{ledger} identity/checksum mismatch at {version:04d}")
+        return {row[0] for row in rows}
+    finally:
+        conn.execute("RESET ROLE")
 
 
 def create_ledger(conn, ledger: str, owner: str):
@@ -163,8 +168,8 @@ def main():
                 create_ledger(conn, BP15_LEDGER, "sw_police_owner")
                 create_ledger(conn, BP16_LEDGER, "sw_police_investigation_owner")
 
-                applied15 = verify_ledger(conn, BP15_LEDGER, bp15)
-                applied16 = verify_ledger(conn, BP16_LEDGER, bp16)
+                applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
+                applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
                 for item in bp15[:2]:
                     if item[0] not in applied15:
                         apply_item(conn, item, BP15_LEDGER, "sw_police_owner")
