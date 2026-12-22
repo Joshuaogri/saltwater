@@ -9,8 +9,10 @@ BP33 owns employment episodes, employment event history, leave decisions/cancell
 3. `0003` — versioned work/rest policy registry (proposal 0132).
 4. `0004` — controlled work/rest policy writer and append-only event history (proposal 0134).
 5. `0005` — BP33-owned read-only employment/leave/attendance/work-rest contracts for BP08.
+6. `0006` — controlled, idempotent tick-zero materialiser for the existing 500 active NPC police employment episodes. It creates no people, personnel, careers, posts or ranks and requires the canonical BP05 Chief term.
+7. `0007` — Chief-approved tick-zero opening work/rest policy (eight-hour shift, eleven-hour minimum rest and 96 hours per fourteen-day rolling window). It creates no attendance history.
 
-The later source proposals for opening police employment/work-rest materialisation and civilian hiring/weekly shifts remain preserved in `source-proposals/`; they are not yet part of this executable owner chain.
+The later source proposals for civilian hiring/weekly shifts remain preserved in `source-proposals/`; they are not yet part of this executable owner chain.
 
 ## Provider-owned prerequisites
 
@@ -18,7 +20,10 @@ The later source proposals for opening police employment/work-rest materialisati
 - BP04 `0038`: BP04 business, organisation and establishment read/reference grant to `sw_hr_owner`.
 - BP35 `0002`: append-only event-log privileges to `sw_hr_owner` and `sw_police_owner`.
 - BP37 `0006`: canonical runtime state read/lock-column grants to `sw_hr_owner` and `sw_police_owner`.
+- BP05 `0014`: read-only Chief-term/event access to `sw_hr_owner`.
+- BP06 `0012`: BP06-owned personnel and effective-service reader access to `sw_hr_owner`.
+- BP42 `0006`: execute-only player-binding predicate for `sw_hr_owner` and `sw_police_owner`; no principal/session table access.
 
-Apply those provider migrations first, then run `scripts/migrate_bp33.py`. BP33 `0005` grants BP08 read-only access to HR projections and execute-only access to the availability reader. BP33 does not create people, employers, police personnel, career records, rosters or player bindings.
+Apply those provider migrations first, then run `scripts/migrate_bp33.py`. BP33 `0005` grants BP08 read-only access to HR projections and execute-only access to the availability reader. BP33 does not create people, employers, police personnel, career records, rosters or player bindings. The opening materialisers only create HR employment and policy facts for the existing cohort; they are controlled runtime operations and are not executed by migrations or CI.
 
 The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-privileged. The runner is read-only by default; disposable apply requires `--apply --allow-disposable`. Production requires separate explicit authorisation, exact `neondb` targeting and a measured storage-growth ceiling.

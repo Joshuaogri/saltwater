@@ -65,6 +65,20 @@ def prerequisites(conn,through):
     }
     if through>=5:
       checks["BP08 police owner exists"]=conn.execute("SELECT to_regrole('sw_police_owner') IS NOT NULL").fetchone()[0]
+    if through>=6:
+      checks.update({
+        "BP05 Chief term":conn.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0],
+        "BP05 Chief term events":conn.execute("SELECT to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()[0],
+        "BP05 Chief term reader grant":all(conn.execute("SELECT has_table_privilege(%s,%s,'SELECT')",(OWNER,t)).fetchone()[0] for t in ("sw_police.chief_term","sw_police.chief_term_event")),
+        "BP06 personnel":conn.execute("SELECT to_regclass('sw_police.personnel') IS NOT NULL").fetchone()[0],
+        "BP06 personnel service reader":conn.execute("SELECT to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NOT NULL").fetchone()[0],
+        "BP06 personnel reader grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel','SELECT') AND has_function_privilege(%s,'sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
+        "BP42 player-binding reader":conn.execute("SELECT to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL").fetchone()[0],
+        "BP42 BP33 consumer grant":conn.execute("SELECT has_function_privilege(%s,'sw_auth.is_player_person_bound(integer)','EXECUTE')",(OWNER,)).fetchone()[0],
+        "BP42 no direct principal access":not conn.execute("SELECT has_table_privilege(%s,'sw_auth.principal','SELECT') OR has_table_privilege(%s,'sw_auth.session','SELECT')",(OWNER,OWNER)).fetchone()[0],
+        "BP04 canonical Police Service employer":conn.execute("SELECT EXISTS(SELECT 1 FROM sw_property.organisation WHERE organisation_id='SWPS-DEP-001' AND display_name='Saltwater Police Service' AND status='active')").fetchone()[0],
+        "BP04 employer read grant":conn.execute("SELECT has_table_privilege(%s,'sw_property.organisation','SELECT')",(OWNER,)).fetchone()[0],
+      })
     missing=[k for k,v in checks.items() if not v]
     if missing: raise RuntimeError("BP33 prerequisite/owner-grant barrier: "+"; ".join(missing))
 

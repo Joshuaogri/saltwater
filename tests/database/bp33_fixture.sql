@@ -4,10 +4,13 @@ CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERI
 CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_owner,sw_police_owner,sw_game_command,sw_game_readonly TO postgres;
+GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_owner,sw_police_owner,sw_police_personnel_owner,sw_police_career_owner,sw_auth_owner,sw_game_command,sw_game_readonly TO postgres;
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
@@ -17,7 +20,8 @@ RESET ROLE;
 CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner;
 SET ROLE sw_property_owner;
 CREATE TABLE sw_property.business(business_id text PRIMARY KEY);
-CREATE TABLE sw_property.organisation(organisation_id text PRIMARY KEY);
+CREATE TABLE sw_property.organisation(organisation_id text PRIMARY KEY,display_name text NOT NULL,status text NOT NULL);
+INSERT INTO sw_property.organisation VALUES('SWPS-DEP-001','Saltwater Police Service','active');
 CREATE TABLE sw_property.establishment(
   establishment_id text PRIMARY KEY,
   business_id text NOT NULL REFERENCES sw_property.business(business_id)
@@ -63,3 +67,22 @@ VALUES(1,2,true,false,0,0);
 RESET ROLE;
 
 CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
+
+GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner;
+SET ROLE sw_police_owner;
+CREATE TABLE sw_police.chief_term(term_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,term_number integer NOT NULL,starts_at_tick bigint NOT NULL,renewal_of_term_id uuid,position_appointment_id uuid);
+CREATE TABLE sw_police.chief_term_event(term_id uuid NOT NULL,event_kind text NOT NULL);
+RESET ROLE;
+SET ROLE sw_police_personnel_owner;
+CREATE TABLE sw_police.personnel(personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE REFERENCES sw_people.person(person_id),dossier_state text NOT NULL,identity_link_state text NOT NULL);
+CREATE TABLE sw_police.personnel_service_engagement(appointment_id uuid PRIMARY KEY,personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),personnel_category text NOT NULL,service_state text NOT NULL,is_primary boolean NOT NULL,effective_from_tick bigint NOT NULL,effective_to_tick bigint);
+RESET ROLE;
+CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
+SET ROLE sw_auth_owner;
+CREATE TABLE sw_auth.principal(principal_id uuid PRIMARY KEY,principal_kind text NOT NULL,person_id integer NOT NULL);
+CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,sw_auth
+AS $function$ SELECT EXISTS(SELECT 1 FROM sw_auth.principal WHERE person_id=p_person_id AND principal_kind='player') $function$;
+REVOKE ALL ON FUNCTION sw_auth.is_player_person_bound(integer) FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_game_command;
+RESET ROLE;

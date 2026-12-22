@@ -8,6 +8,9 @@ on:
       - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
       - "db/domain-migrations/bp35/**"
       - "db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql"
+      - "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql"
+      - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
+      - "db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql"
       - "db/domain-migrations/bp33/**"
       - "scripts/migrate_bp33.py"
       - "scripts/migrate_bp35.py"
@@ -60,9 +63,14 @@ jobs:
         run: |
           python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP33-DISPOSABLE-BP35
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
       - name: Apply BP33 employment and HR owner migrations
         run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP33-DISPOSABLE-CI
       - name: Verify employment lifecycle, leave cancellation, attendance, work/rest and BP08 read contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_acceptance.sql
+      - name: Verify BP33 opening police employment and work/rest materialiser contracts
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_opening_baseline_acceptance.sql
       - name: Verify BP33 migration checksums read-only
         run: python scripts/migrate_bp33.py
