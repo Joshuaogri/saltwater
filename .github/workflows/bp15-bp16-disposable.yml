@@ -14,6 +14,7 @@ on:
       - "runtime/bp16_npc_task_result_service.py"
       - "runtime/bp16_access.py"
       - "runtime/bp16_investigation.py"
+      - "runtime/bp16_player_service.py"
       - "runtime/postgres_investigation_port.py"
       - "runtime/postgres_case_port.py"
       - "runtime/postgres_bp16_specialist_owner_port.py"
