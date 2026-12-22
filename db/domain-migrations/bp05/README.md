@@ -92,3 +92,10 @@ The BP05 extension has explicit upstream owner prerequisites, applied before BP0
 - BP42 migration 0004 exposes a verified active-session-person reader and the existing decision-scoped permission reader. BP05 receives EXECUTE only, not direct session/principal/permission catalogue access.
 
 Because the BP05 fingerprint intentionally covers shared BP06/BP07 objects and runtime-state ACLs, the runner now supports a separately approved, auditable upstream fingerprint reconciliation. The production sequence must first verify the original BP05 10/10 baseline, apply only the named owner migrations, reconcile the fingerprint with an approval reference, then apply BP05 0011–0012. The full-stack disposable workflow exercises the same dependency order.
+
+
+## Chief-term and HR/career owner interfaces
+
+- `0011` validates the Chief term against the actual BP07 career schema: the appointment identifies its career episode, and the episode supplies the personnel identity. It does not assume legacy `position_appointment_id`, `personnel_id` or `appointment_type` columns on the appointment table.
+- `0014` grants BP33 HR read-only access to Chief-term and post-definition records.
+- `0015` grants BP07's career owner read-only access to canonical post, position and rank definitions. BP07 remains the sole owner of career appointments; BP05 post/position rows are not directly mutated by BP07.

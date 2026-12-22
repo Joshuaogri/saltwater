@@ -38,3 +38,8 @@ from its own schema fingerprint, preventing cross-domain drift attribution.
 The runner is read-only by default. `--apply` is required to write, and production
 database `neondb` additionally requires `--allow-production`. No production
 migration or property import is performed by this repository recovery.
+
+
+## Canonical police employer
+
+BP04 migration `0039` owns the canonical organisation identity `SWPS-DEP-001` (Saltwater Police Service). BP33 may reference this employer when materialising police employment, but it does not insert or update BP04 organisation rows.

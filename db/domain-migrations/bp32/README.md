@@ -20,7 +20,7 @@ BP32 is the sole owner of qualification definitions, assessment outcomes, qualif
 - BP30 `0004` grants BP32 REFERENCES on governance decisions and execute-only access to the BP30 decision-authorisation reader.
 - BP37 `0005` grants BP32 read-only access to the canonical runtime tick.
 - Apply BP32 `0001–0008` with `scripts/migrate_bp32.py`.
-- Then apply BP06 `0012`, which BP06 owns: it attaches the BP32 validator to the BP06 qualification-reference table. BP32 must not create triggers on BP06-owned tables.
+- Then apply BP06 `0013`, which BP06 owns: it attaches the BP32 validator to the BP06 qualification-reference table. BP32 must not create triggers on BP06-owned tables.
 
 The BP32 owner role `sw_training_owner` must be pre-provisioned as NOLOGIN, NOINHERIT and non-privileged. Provider grants must be installed by their owning migration streams. The runner is read-only by default; disposable apply requires `--apply --allow-disposable`. Production requires separate explicit authorisation, the exact `neondb` target and a measured growth ceiling.
 
