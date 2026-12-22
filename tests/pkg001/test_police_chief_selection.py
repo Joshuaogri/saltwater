@@ -164,7 +164,7 @@ class PoliceChiefSelectionTests(unittest.TestCase):
             select_chief([broken])
 
     def test_interview_metric_values_must_be_in_range(self):
-        broken = candidate("broken", 35, rank=9)
+        broken = candidate("broken", 35, rank=8)
         object.__setattr__(broken, "interview_metrics", metrics(101))
         with self.assertRaises(ChiefSelectionError):
             select_chief([broken])
