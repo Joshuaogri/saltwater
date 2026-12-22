@@ -347,6 +347,23 @@ class BP16InvestigationTests(unittest.TestCase):
         history = dict(dup.attributes)["status_history"]
         self.assertEqual(dict(history[-1])["status"], "DUPLICATE")
 
+
+    def test_bp14_hidden_occurrence_truth_is_not_a_bp16_source(self):
+        with self.assertRaisesRegex(InvestigationError, "BP14 hidden occurrence truth"):
+            link_source(
+                self.inv, source_ref="BP14:HIDDEN:CASE-1", source_version="BP14:V1",
+                actor_ref="player", tick=11, reason="Attempt forbidden truth link",
+                event_id="I-1:BP14-LINK",
+            )
+        snapshot = investigation_snapshot(self.inv)
+        snapshot["source_refs"] = ["BP14:HIDDEN:CASE-1"]
+        with self.assertRaisesRegex(InvestigationError, "BP14 hidden occurrence truth"):
+            restore_investigation(snapshot)
+        snapshot = investigation_snapshot(self.inv)
+        snapshot["events"][0]["source_refs"] = ["BP14:HIDDEN:CASE-1"]
+        with self.assertRaisesRegex(InvestigationError, "BP14 hidden occurrence truth"):
+            restore_investigation(snapshot)
+
     def test_source_supersession_preserves_original_and_new_versions(self):
         from runtime.bp16_investigation import (
             record_source_supersession, investigation_snapshot, restore_investigation,
