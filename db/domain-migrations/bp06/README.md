@@ -202,3 +202,8 @@ BP06 migration 0010 grants BP05 only SELECT/REFERENCES on the BP06-owned personn
 ## 0014 BP08 temporal service-reader grant
 
 Migration 0014 grants the BP08 owner (sw_police_owner) SELECT on the BP06-owned personnel_service_current projection and EXECUTE on personnel_service_at_tick(uuid,bigint). It does not grant direct SELECT or DML on personnel_service_engagement, preserving BP06 ownership of primary-service history. BP08 uses these interfaces for unit readiness, substantive NPC post-holder resolution and roster eligibility. Production application remains separately gated; no personnel or service rows are changed.
+
+
+## 0015 BP08 qualification-reference reader grant
+
+Migration 0015 grants BP08 owner (sw_police_owner) SELECT only on the BP06-owned personnel_qualification_reference history. It grants no INSERT, UPDATE or DELETE. This permits BP08's roster eligibility reader to verify the current qualification evidence for a post without transferring ownership of personnel qualification history from BP06 or award authority from BP32. Production application remains separately gated; no qualification rows are created or changed.

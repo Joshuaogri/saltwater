@@ -160,6 +160,16 @@ def verify(conn, migrations):
         expected=(True,True,False,False,False)
         if acl!=expected:
             raise RuntimeError(f"BP06 BP08 service-reader ACL mismatch: {acl} != {expected}")
+    if len(conn.execute(f"SELECT version FROM {LEDGER}").fetchall()) >= 15:
+        acl=conn.execute("""
+          SELECT has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT'),
+                 has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','INSERT'),
+                 has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','UPDATE'),
+                 has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','DELETE')
+        """).fetchone()
+        expected=(True,False,False,False)
+        if acl!=expected:
+            raise RuntimeError(f"BP06 BP08 qualification-reference ACL mismatch: {acl} != {expected}")
 
 
 def main():
