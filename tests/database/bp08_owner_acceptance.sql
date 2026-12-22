@@ -7,6 +7,14 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.bp08_schema_migration)<>3 THEN
     RAISE EXCEPTION 'BP08 must install all three ordered owner migrations';
   END IF;
+  IF to_regclass('sw_police.position_qualification_policy') IS NULL
+     OR to_regclass('sw_police.position_qualification_requirement') IS NULL THEN
+    RAISE EXCEPTION 'BP08 position qualification policy and requirement tables are missing';
+  END IF;
+  IF has_table_privilege('sw_game_command','sw_police.position_qualification_requirement','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_police.position_qualification_requirement','UPDATE') THEN
+    RAISE EXCEPTION 'BP08 qualification requirements must remain read-only to game roles';
+  END IF;
   IF (SELECT count(*) FROM sw_police.unit_profile)<>31 THEN
     RAISE EXCEPTION 'BP08 opening unit catalogue is incomplete';
   END IF;
