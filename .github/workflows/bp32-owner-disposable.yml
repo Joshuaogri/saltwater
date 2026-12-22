@@ -1,5 +1,6 @@
 name: BP32 owner disposable PostgreSQL validation
-# The full 0001-0008 owner stream and BP06 validator binding are acceptance-gated here.
+# BP32 is migrated through its owner runner; BP06 0013 is exercised here in an isolated fixture.
+# This fixture does not represent or advance the authoritative BP06 migration ledger.
 
 on:
   push:
@@ -61,7 +62,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0005_bp37_bp32_runtime_tick_reader_grant.sql
       - name: Apply BP32 owner migration chain
         run: python scripts/migrate_bp32.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP32-DISPOSABLE-CI
-      - name: Install BP06-owned verified qualification gate
+      - name: Exercise BP06-owned verified qualification gate in disposable integration fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0013_bp06_bp32_verified_qualification_trigger.sql
       - name: Verify BP32 award, assessment, publication, replay and ACL contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp32_acceptance.sql
