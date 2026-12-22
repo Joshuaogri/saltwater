@@ -69,6 +69,6 @@ may execute it. The BP16 NPC-readiness adapter consumes this interface.
 Migration 0006 grants only schema USAGE and EXECUTE on `sw_auth.is_player_person_bound(integer)` to the BP08 `sw_police_owner` and BP33 `sw_hr_owner` roles. Both owners receive a boolean-only privacy-preserving predicate; neither receives direct SELECT on principal or session records. This supports BP08 controlled NPC roster assignment and BP33's opening employment/work-rest materialisers without crossing the BP42 data boundary.
 
 
-## 0006/0007 BP07/BP33/BP05 player-binding grants
+## 0006/0007 player-binding consumer grants
 
-BP42 `0006` grants the canonical player-binding reader to BP07 career and BP33 HR owners. BP42 `0007` grants the same execute-only reader to BP05's Chief-term owner. None of these owners receive direct access to BP42 identity-binding tables.
+BP42 `0006` grants the canonical boolean player-binding reader to BP05 and BP33 owners. BP42 `0007` adds the BP07 career owner. Consumers receive only schema usage and function execution; they receive no direct access to BP42 identity-binding tables.

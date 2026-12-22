@@ -15,6 +15,8 @@ GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_own
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
 CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+GRANT USAGE ON SCHEMA sw_people TO sw_police_owner;
+GRANT REFERENCES ON TABLE sw_people.person TO sw_police_owner;
 RESET ROLE;
 
 CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner;

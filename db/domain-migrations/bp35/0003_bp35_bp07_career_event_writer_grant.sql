@@ -23,14 +23,11 @@ BEGIN
 END
 $verify$;
 GRANT USAGE ON SCHEMA sw_core TO sw_police_career_owner;
-GRANT SELECT,INSERT ON TABLE sw_core.event_type TO sw_police_career_owner;
+GRANT SELECT ON TABLE sw_core.event_type TO sw_police_career_owner;
 GRANT SELECT,INSERT,REFERENCES ON TABLE sw_core.simulation_event TO sw_police_career_owner;
 DO $sequence_grants$
 DECLARE v_sequence text;
 BEGIN
-  v_sequence:=pg_get_serial_sequence('sw_core.event_type','event_type_id');
-  IF v_sequence IS NULL THEN RAISE EXCEPTION 'BP35 event_type identity sequence is missing'; END IF;
-  EXECUTE format('GRANT USAGE,SELECT ON SEQUENCE %s TO sw_police_career_owner',v_sequence);
   v_sequence:=pg_get_serial_sequence('sw_core.simulation_event','event_id');
   IF v_sequence IS NULL THEN RAISE EXCEPTION 'BP35 simulation_event identity sequence is missing'; END IF;
   EXECUTE format('GRANT USAGE,SELECT ON SEQUENCE %s TO sw_police_career_owner',v_sequence);
