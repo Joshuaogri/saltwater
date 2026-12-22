@@ -193,6 +193,49 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("uncertainty: device clock offset not yet verified", rendered)
         self.assertIn("UNRESOLVED; no winning time selected", rendered)
 
+    def test_source_withdrawal_hides_affected_lead_details_but_preserves_audit_notice(self):
+        from runtime.bp16_investigation import (
+            link_source, add_lead, record_source_withdrawal,
+        )
+        inv = create_investigation(
+            investigation_id="INV-SOURCE-WITHDRAWAL", case_id="CASE-SOURCE-WITHDRAWAL",
+            title="Source withdrawal review", actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:WITHDRAWN-STATEMENT",
+            source_version="INTERVIEW:V4", actor_ref="player", tick=1,
+            reason="Link owner-held interview", event_id="WITHDRAWAL-SOURCE-LINK")
+        inv = add_lead(inv, lead_id="LEAD-WITHDRAWAL",
+            description="Protected details from withdrawn statement",
+            basis="Original owner-held interview account", actor_ref="player",
+            tick=2, reason="Create source-backed lead",
+            source_refs=("BP19:WITHDRAWN-STATEMENT",),
+            source_versions={"BP19:WITHDRAWN-STATEMENT":"INTERVIEW:V4"})
+        inv = record_source_withdrawal(inv,
+            source_ref="BP19:WITHDRAWN-STATEMENT", source_version="INTERVIEW:V4",
+            disposition="RESTRICTED", policy_ref="BP19:POLICY:RESTRICT-17",
+            actor_ref="BP19:SOURCE-OWNER", tick=3,
+            reason="Source owner restricted further disclosure",
+            event_id="WITHDRAWAL-EVENT")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-SOURCE-WITHDRAWAL", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP16:INVESTIGATION:*", "investigation_output_source:dialogue", True),
+        ), InMemoryGameAccessAudit(), "bp16-source-withdrawal-policy")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy)
+            rendered = service.show("INV-SOURCE-WITHDRAWAL")
+        self.assertIn("Source withdrawal/restriction notifications", rendered)
+        self.assertIn("BP19:WITHDRAWN-STATEMENT vINTERVIEW:V4 is RESTRICTED", rendered)
+        self.assertIn("BP19:POLICY:RESTRICT-17", rendered)
+        self.assertIn("LEAD-WITHDRAWAL | LEAD | SOURCE_REVIEW_REQUIRED", rendered)
+        self.assertNotIn("Protected details from withdrawn statement", rendered)
+        self.assertNotIn("Original owner-held interview account", rendered)
+        self.assertIn("BP19:WITHDRAWN-STATEMENT", rendered)
+
     def test_investigation_search_does_not_reveal_inaccessible_record_existence(self):
         get_calls = []
         class Cursor:
