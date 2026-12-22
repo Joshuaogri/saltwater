@@ -871,6 +871,43 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
             event_id=f"{event_id}:LEAD:{lead_id}")
     return updated
 
+def record_person_detail_promotion(inv: Investigation, *, person_id: int,
+                                   source_ref: str, source_version: str,
+                                   promotion_id: int, authority_ref: str,
+                                   actor_ref: str, tick: int, reason: str,
+                                   event_id: str) -> Investigation:
+    """Link a BP03 monotonic FULL-detail promotion to its investigative source."""
+    if type(person_id) is not int or person_id <= 0:
+        raise InvestigationError("canonical BP03 person_id must be a positive integer")
+    if type(promotion_id) is not int or promotion_id <= 0:
+        raise InvestigationError("BP03 promotion_id must be a positive integer")
+    source = _required(source_ref, "source_ref")
+    version = _required(source_version, "source_version")
+    authority = _required(authority_ref, "authority_ref")
+    if not isinstance(actor_ref, str) or not actor_ref.startswith("npc-director:"):
+        raise InvestigationError("person detail promotion must be processed by NPC Director")
+    if source not in inv.source_refs:
+        raise InvestigationError("person detail promotion requires an already linked source")
+    source_item = next((item for item in inv.items
+        if item.record_id == f"SRC:{source}" and item.kind == "SOURCE_REFERENCE"), None)
+    if source_item is None or dict(source_item.attributes).get("source_version") != version:
+        raise InvestigationError("person detail promotion source version is not the linked owner version")
+    return add_work_item(
+        inv, record_id=f"PERSON-PROMOTION:{_required(event_id, 'event_id')}",
+        kind="PERSON_PROMOTION", actor_ref=actor_ref, tick=tick,
+        reason=reason, event_id=event_id, source_refs=(source,),
+        attributes={
+            "person_id": person_id,
+            "source_ref": source,
+            "source_version": version,
+            "promotion_id": promotion_id,
+            "detail_level": "FULL",
+            "authority_ref": authority,
+            "monotonic": True,
+        },
+    )
+
+
 def record_source_withdrawal(inv: Investigation, *, source_ref: str,
                               source_version: str, disposition: str,
                               policy_ref: str, source_owner_ref: str,
