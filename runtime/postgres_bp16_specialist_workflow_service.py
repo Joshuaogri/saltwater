@@ -200,6 +200,13 @@ class PostgresBP16SpecialistWorkflowService:
         except PermissionError as exc:
             raise SpecialistDispatchError("BP42 denied person-detail promotion") from exc
         try:
+            require_source_read(
+                self._access, actor_ref=actor_ref, source_ref=source_ref,
+                purpose="person_detail_promotion_source",
+            )
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied person-detail promotion source") from exc
+        try:
             self._authority.require_authority(
                 authority_ref=authority_ref, actor_ref=actor_ref,
                 action="person_detail_promotion", scope_ref=f"person:{person_id}",
