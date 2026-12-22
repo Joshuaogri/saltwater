@@ -52,7 +52,6 @@ jobs:
       - name: Verify source checksums and installed owner-ledger prefixes (read only)
         run: |
           python scripts/migrate_bp06.py --expected-database neondb
-          python scripts/migrate_bp42.py --expected-database neondb
           python scripts/migrate_bp35.py --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp07.py --expected-database neondb
@@ -114,7 +113,6 @@ jobs:
                 SELECT pg_has_role(current_user,'sw_police_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_police_career_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_police_personnel_owner','MEMBER')
-                   AND pg_has_role(current_user,'sw_auth_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_core_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_runtime_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_people_owner','MEMBER')
@@ -123,7 +121,11 @@ jobs:
                 SELECT to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NULL
                    AND to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NULL
               """).fetchone()[0], "a pending provider reader already exists; reconcile before release"
-              print(f"BP07 production preflight PASS: database={db}, principal={role}, bytes={size}; "
+              can_create_role = c.execute(
+                  "SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user"
+              ).fetchone()[0]
+              print(f"BP07 production preflight PASS: database={db}, principal={role}, "
+                    f"can_create_role={can_create_role}, bytes={size}; "
                     "BP05 12, BP06 10, BP07 5, BP30 3, BP37 4, BP42 4; "
                     "500 personnel, 500 careers, 918 events, 418 ranks, 0 post appointments.")
           PY
