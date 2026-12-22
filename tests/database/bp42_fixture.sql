@@ -6,7 +6,7 @@ GRANT sw_people_owner,sw_game_command,sw_game_readonly TO postgres;
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
 CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
-INSERT INTO sw_people.person(person_id) VALUES (1);
+INSERT INTO sw_people.person(person_id) VALUES (1),(2);
 RESET ROLE;
 CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 GRANT sw_police_owner TO postgres;
