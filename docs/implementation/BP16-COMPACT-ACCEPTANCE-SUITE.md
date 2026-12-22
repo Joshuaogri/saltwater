@@ -5,7 +5,7 @@
 ## Preservation rules
 
 1. The 57 still-reproducible original baseline PASS criteria remain PASS. INV-AT-099 was reopened from its historical PASS because the BP39 checkpoint-binding SQL and its only durable handover evidence are absent from current `main`; later criterion-specific closures are recorded individually in BP43.
-2. Current row-level disposition (2026-12-22): 97 PASS, 14 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
+2. Current row-level disposition (2026-12-22): 99 PASS, 12 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
 5. Integration suites use disposable PostgreSQL where persistence/transaction behaviour is involved. No production Neon writes are part of this work.
@@ -65,8 +65,8 @@ The remaining partial groups are **C09, C18, C20, C21, C23, C25, C29 and C30**. 
 The simplified 30-item catalogue is considered complete only when:
 - all 30 suites have executable test entry points and each represents one active acceptance requirement;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
-- all 97 current PASS dispositions and their evidence links remain reproducible;
-- all 14 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
+- all 99 current PASS dispositions and their evidence links remain reproducible;
+- all 12 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 
 **This document defines the reduced catalogue; it does not claim that all 30 suites are already implemented or that BP16 is complete.**
