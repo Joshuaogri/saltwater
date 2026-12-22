@@ -139,11 +139,10 @@ jobs:
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
-                   AND has_schema_privilege('sw_police_owner','sw_geo','USAGE')
-                   AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
-                   AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
-                   AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
-                   AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
+                   AND NOT has_schema_privilege('sw_police_owner','sw_geo','USAGE')
+                   AND to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NULL
+                   AND to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NULL
+                   AND NOT has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
                    AND has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
@@ -151,8 +150,6 @@ jobs:
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','DELETE')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
-                   AND NOT has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
-                   AND NOT has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
               """).fetchone()[0],"BP03/BP04/BP05/BP06/BP07/BP33/BP42 provider contracts differ from reviewed baseline"
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.personnel),
