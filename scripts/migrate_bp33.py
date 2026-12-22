@@ -110,12 +110,13 @@ def verify(conn,items):
     if len(rows)>=8:
       acl=conn.execute("""
         SELECT has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','SELECT'),
+               has_schema_privilege('sw_game_command','sw_hr','USAGE'),
                has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES'),
                has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','INSERT'),
                has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','UPDATE'),
                has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','DELETE')
       """).fetchone()
-      if acl!=(True,True,False,False,False):
+      if acl!=(True,True,True,False,False,False):
         raise RuntimeError(f"BP33 BP08 work/rest policy grant mismatch: {acl}")
 
 

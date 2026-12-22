@@ -11,9 +11,11 @@ BEGIN
 END
 $preflight$;
 GRANT REFERENCES ON TABLE sw_hr.work_rest_policy_version TO sw_police_owner;
+GRANT USAGE ON SCHEMA sw_hr TO sw_game_command;
 DO $verify$
 BEGIN
   IF NOT has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
+     OR NOT has_schema_privilege('sw_game_command','sw_hr','USAGE')
      OR has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','INSERT')
      OR has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','UPDATE')
      OR has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','DELETE') THEN

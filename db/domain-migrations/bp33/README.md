@@ -39,4 +39,4 @@ The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-pri
 
 ## 0008 — BP08 exact work/rest policy reference
 
-BP33 grants BP08 REFERENCES only on the versioned work/rest policy registry so BP08 can enforce an exact policy-version foreign key. BP08 already receives SELECT from `0005`; this migration adds no INSERT, UPDATE or DELETE privilege.
+BP33 grants BP08 REFERENCES only on the versioned work/rest policy registry so BP08 can enforce an exact policy-version foreign key. BP08 already receives SELECT from `0005`; this migration adds no INSERT, UPDATE or DELETE privilege. It also grants schema USAGE to `sw_game_command` so the approved policy writer is callable without granting table access.
