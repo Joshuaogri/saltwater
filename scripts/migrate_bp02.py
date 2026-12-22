@@ -149,11 +149,25 @@ def verify_bp02(conn, expected_database: str) -> dict:
         wanted = (expected["version"], expected["migration_name"], expected["checksum_sha256"])
         if recorded != wanted:
             raise RuntimeError(f"BP02 migration ledger mismatch: expected {wanted!r}, found {recorded!r}")
+    resolver_ready = False
+    if len(rows) >= 4:
+        resolver_state = conn.execute("""
+          SELECT to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL,
+                 has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                 has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                 has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                 has_table_privilege('sw_game_command','sw_geo.bp02_address','SELECT'),
+                 has_table_privilege('sw_game_command','sw_geo.bp02_parcel','SELECT')
+        """).fetchone()
+        if resolver_state != (True, True, False, False, False, False):
+            raise RuntimeError(f"BP02 canonical location resolver or least-privilege ACL failed: {resolver_state!r}")
+        resolver_ready = True
     pending = [item["migration_name"] for item in plan[len(rows):]]
     return {
         "status": "verified",
         "current_version": len(rows),
         "pending_migrations": pending,
+        "spatial_location_resolver_ready": resolver_ready,
         "independent_ledger": "sw_geo.bp02_schema_migration",
         "global_migration_ledger_touched": False,
         "database_write_performed": False,
