@@ -162,6 +162,9 @@ BEGIN
 END
 $fn$;
 
+ALTER FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text)
+  OWNER TO sw_people_owner;
+
 CREATE FUNCTION sw_people.is_person_detail_promoted(p_person_id integer)
 RETURNS boolean
 LANGUAGE sql
@@ -174,6 +177,8 @@ AS $fn$
     WHERE person_id=p_person_id
   )
 $fn$;
+
+ALTER FUNCTION sw_people.is_person_detail_promoted(integer) OWNER TO sw_people_owner;
 
 REVOKE ALL ON TABLE sw_people.person_detail_promotion FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.promote_person_detail(integer,text,text,text,text,text)
@@ -196,7 +201,14 @@ COMMENT ON FUNCTION sw_people.is_person_detail_promoted(integer) IS
 
 DO $verify$
 BEGIN
-  IF NOT has_function_privilege('sw_game_command',
+  IF (SELECT pg_get_userbyid(proowner) FROM pg_proc
+       WHERE oid='sw_people.promote_person_detail(integer,text,text,text,text,text)'::regprocedure)
+       <> 'sw_people_owner'
+     OR NOT has_table_privilege('sw_people_owner','sw_core.simulation_event','INSERT')
+     OR NOT has_table_privilege('sw_people_owner','sw_core.event_type','SELECT')
+     OR NOT has_table_privilege('sw_people_owner','sw_runtime.state','SELECT')
+     OR NOT has_sequence_privilege('sw_people_owner','sw_core.simulation_event_event_id_seq','USAGE')
+     OR NOT has_function_privilege('sw_game_command',
        'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
        'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
