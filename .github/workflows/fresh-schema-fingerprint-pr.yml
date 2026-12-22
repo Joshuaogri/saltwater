@@ -88,7 +88,7 @@ jobs:
               db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
               if db!="neondb": raise SystemExit(f"Refusing non-production database {db!r}")
               expected={
-                "global":("sw_core.schema_migration",11),
+                "global":("sw_core.schema_migration",12),
                 "BP01":("sw_names.bp01_schema_migration",1),
                 "BP02":("sw_geo.bp02_schema_migration",3),
                 "BP03":("sw_people.bp03_schema_migration",1),
@@ -119,75 +119,22 @@ jobs:
               if chief_post!=(1,1): raise SystemExit(f"Chief post must remain one vacant authorised post: {chief_post}")
               active,reader=c.execute("SELECT (SELECT count(*) FROM sw_runtime.active_temporal_configuration),to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL").fetchone()
               if not reader or active!=0: raise SystemExit(f"Unexpected active calendar state: active={active}, reader={reader}")
-              print(f"OWNER STATE PREFLIGHT PASS: {size/1048576:.2f} MiB; 500 personnel; 500 career episodes; 418 rank assignments; zero post appointments; empty Chief-term ledger; one vacant Chief post; all owner ledgers reconciled.")
+              event_types=c.execute("SELECT count(*) FROM sw_core.event_type WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED'").fetchone()[0]
+              event_fks=c.execute("""
+                SELECT count(*)
+                FROM pg_constraint con
+                JOIN pg_class src ON src.oid=con.conrelid
+                JOIN pg_namespace src_ns ON src_ns.oid=src.relnamespace
+                JOIN pg_class dst ON dst.oid=con.confrelid
+                JOIN pg_namespace dst_ns ON dst_ns.oid=dst.relnamespace
+                WHERE src_ns.nspname='sw_police' AND dst_ns.nspname='sw_core'
+                  AND dst.relname='simulation_event' AND con.contype='f'
+                  AND ((src.relname='chief_term' AND con.conname='chief_term_source_event_fk')
+                    OR (src.relname='chief_term_event' AND con.conname='chief_term_event_source_event_fk'))
+              """).fetchone()[0]
+              if (event_types,event_fks)!=(1,2): raise SystemExit(f"BP35 event interface mismatch: types={event_types}, foreign_keys={event_fks}")
+              print(f"OWNER STATE PREFLIGHT PASS: {size/1048576:.2f} MiB; global v12; 500 personnel; 500 career episodes; 418 rank assignments; zero post appointments; empty Chief-term ledger; one vacant Chief post; BP35 event type and both FKs verified.")
           PY
-      - name: Diagnose read-only global catalogue projection after preflight
-        if: always()
-        run: |
-          python - <<'PY'
-          import copy, json, os
-          import psycopg
-          from pathlib import Path
-          from scripts.fresh_schema_fingerprint import (
-              _exclude_bp01_bp03_owner_ledgers, _exclude_bp37_domain_objects,
-              _normalise_pre_0012_acl_overlay, collect_catalogue,
-              exclude_bp02_domain_objects, load_manifest, sha256_json,
-          )
-          manifest=load_manifest(Path("db/schema-manifests/0011.json"))
-          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              base=collect_catalogue(conn,manifest,allow_pre_0012_domain_overlay=True,
-                                     normalize_pre_0012_acl_overlay=False)
-          base=exclude_bp02_domain_objects(base)
-          base=_exclude_bp01_bp03_owner_ledgers(base)
-          base=_exclude_bp37_domain_objects(base)
-          stages=[[],["database"],["database","schemas"],["database","schemas","relations"],
-                  ["database","schemas","relations","columns"]]
-          output=[]
-          for groups in stages:
-              candidate=copy.deepcopy(base)
-              for group in groups:
-                  _normalise_pre_0012_acl_overlay(candidate,set(manifest["roles"]),only_groups={group})
-              payload={"manifest_version":manifest["manifest_version"],
-                       "manifest":manifest,"catalogue":candidate}
-              digest=sha256_json(payload)
-              output.append({"groups_normalized":groups,"sha256":digest,
-                             "matches_v11_ledger":digest=="3d186b67cd7272dd05e0bca05338f867fdce3ec58d1083682f19481caae112b0"})
-          def digest(candidate):
-              return sha256_json({"manifest_version":manifest["manifest_version"],
-                                  "manifest":manifest,"catalogue":candidate})
-          def add_entry(value,entry):
-              entries=value[1:-1].split(",") if value.startswith("{") and value.endswith("}") and value[1:-1] else []
-              if entry not in entries: entries.append(entry)
-              return "{" + ",".join(entries) + "}" if entries else ""
-          full=copy.deepcopy(base)
-          for group in ["database","schemas","relations","columns"]:
-              _normalise_pre_0012_acl_overlay(full,set(manifest["roles"]),only_groups={group})
-          scenarios={}
-          for label,restore_runtime,restore_property in [
-              ("restore_core_runtime_grants",True,False),
-              ("restore_bp04_database_grant",False,True),
-              ("restore_both",True,True),
-          ]:
-              candidate=copy.deepcopy(full)
-              if restore_runtime:
-                  row=next(r for r in candidate["relations"] if r[0:2]==["sw_core","simulation_event"])
-                  entries=row[5][1:-1].split(",") if row[5].startswith("{") and row[5][1:-1] else []
-                  for i,entry in enumerate(entries):
-                      if entry.startswith("sw_runtime_owner=") and entry.endswith("/sw_core_owner"):
-                          privileges=entry.split("=",1)[1].split("/",1)[0]
-                          entries[i]="sw_runtime_owner="+("a" if "a" not in privileges else "")+privileges+"/sw_core_owner"
-                  row[5]="{"+",".join(entries)+"}" if entries else ""
-                  row=next(r for r in candidate["relations"] if r[0:2]==["sw_core","simulation_event_event_id_seq"])
-                  row[5]=add_entry(row[5],"sw_runtime_owner=rU/sw_core_owner")
-                  row=next(r for r in candidate["columns"] if r[0:2]==["sw_core","simulation_event"] and r[3]=="event_id")
-                  row[11]=add_entry(row[11],"sw_runtime_owner=r/sw_core_owner")
-              if restore_property:
-                  row=next(r for r in candidate["database"] if r[0]=="neondb")
-                  row[7]=add_entry(row[7],"sw_property_owner=C/neondb_owner")
-              scenarios[label]={"sha256":digest(candidate),"matches_v11_ledger":digest(candidate)=="3d186b67cd7272dd05e0bca05338f867fdce3ec58d1083682f19481caae112b0"}
-          print(json.dumps({"candidate_fingerprints":output,"targeted_restorations":scenarios},sort_keys=True))
-          PY
-
   global-v11-disposable-baseline:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/bp05/reviewed-v11-v12-domain-overlay-20261222')
     runs-on: ubuntu-latest
@@ -208,8 +155,6 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:disposable-only@127.0.0.1:5432/saltwater_test
-      NEON_DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -230,51 +175,5 @@ jobs:
           PY
       - name: Apply global migrations 0005-0011 after BP02 prerequisites
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 11 --approval-reference DISPOSABLE-CI
-      - name: Export disposable v11 catalogue groups for comparison
-        run: |
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          import psycopg
-          from scripts.fresh_migrate import discover
-          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
-          root=Path.cwd()
-          migrations=discover(root/"db/migrations",root/"db/schema-manifests")
-          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
-              digest,components=fingerprint(conn,load_manifest(migrations[10].manifest_path))
-          print(json.dumps({"fingerprint":digest,"components":components},sort_keys=True))
-          PY
-
-      - name: Compare filtered v11 catalogue against read-only Neon production
-        run: |
-          python - <<'PY'
-          import json, os
-          import psycopg
-          from pathlib import Path
-          from scripts.fresh_schema_fingerprint import (
-              _exclude_bp01_bp03_owner_ledgers, _exclude_bp37_domain_objects,
-              collect_catalogue,
-              exclude_bp02_domain_objects, load_manifest,
-          )
-          manifest=load_manifest(Path("db/schema-manifests/0011.json"))
-          with psycopg.connect(os.environ["DATABASE_URL"]) as local_conn, psycopg.connect(os.environ["NEON_DATABASE_URL"]) as neon_conn:
-              local=exclude_bp02_domain_objects(collect_catalogue(local_conn,manifest))
-              production=collect_catalogue(neon_conn,manifest,allow_pre_0012_domain_overlay=True)
-              production=exclude_bp02_domain_objects(production)
-              production=_exclude_bp01_bp03_owner_ledgers(production)
-              production=_exclude_bp37_domain_objects(production)
-          ignored=set()
-          differences={}
-          for group in sorted(set(local)|set(production)):
-              if group in ignored:
-                  continue
-              left={json.dumps(row,sort_keys=True,default=str) for row in local[group]}
-              right={json.dumps(row,sort_keys=True,default=str) for row in production[group]}
-              if left != right:
-                  differences[group]={
-                      "local_count":len(left),"production_count":len(right),
-                      "only_production":sorted(right-left)[:40],
-                      "only_local":sorted(left-right)[:40],
-                  }
-          print(json.dumps({"groups_differing":sorted(differences),"differences":differences},sort_keys=True))
-          PY
+      - name: Verify disposable global v11 baseline without touching Neon
+        run: python scripts/fresh_migrate.py --allow-pending
