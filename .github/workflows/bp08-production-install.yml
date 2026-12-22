@@ -65,19 +65,7 @@ jobs:
           python scripts/migrate_bp37.py
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
-          python scripts/migrate_bp02.py --verify --expected-database neondb
-          python scripts/migrate_bp37.py
       - name: Enforce exact production baseline and owner memberships (read only)
-      - name: Install BP02 canonical location resolver for BP08
-        run: >-
-          python scripts/migrate_bp02.py --apply --allow-production
-          --expected-database neondb --through-version 4
-      - name: Install BP37 temporal configuration reader for BP08
-        run: >-
-          python scripts/migrate_bp37.py --apply --allow-production
-          --expected-database neondb
-          --approval-reference "$BP08_APPROVAL_REFERENCE"
-          --max-growth-bytes 1048576
         run: |
           python - <<'PY'
           import os, psycopg
@@ -96,16 +84,17 @@ jobs:
               ledgers={
                 "sw_people.bp03_schema_migration":3,
                 "sw_geo.bp02_schema_migration":4,
+                "sw_geo.bp02_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":3,
                 "sw_police.bp05_schema_migration":12,
                 "sw_police.bp06_schema_migration":12,
                 "sw_police.bp07_schema_migration":9,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":8,
+                "sw_runtime.bp37_schema_migration":7,
                 "sw_auth.bp42_schema_migration":7,
                 "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":4,
+                "sw_police.bp08_schema_migration":3,
               }
               for ledger,latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
@@ -189,6 +178,16 @@ jobs:
                     f"{len(roles)} owner memberships, BP03 3/3, BP04 39/39, BP33 8/8, BP08 3/3; "
                     "500 personnel/careers preserved; no appointments, Chief or player session.")
           PY
+      - name: Install BP02 canonical location resolver for BP08
+        run: >-
+          python scripts/migrate_bp02.py --apply --allow-production
+          --expected-database neondb --through-version 4
+      - name: Install BP37 temporal configuration reader for BP08
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
       - name: Apply BP04 employer reference and canonical police employer
         run: >-
           python scripts/migrate_bp04.py --apply --allow-production
@@ -217,6 +216,8 @@ jobs:
           --max-growth-bytes 4194304
       - name: Verify BP33 and BP08 prerequisites before BP08 installation
         run: |
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp37.py
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
       - name: Install all pending BP08 owner migrations in Neon
@@ -227,6 +228,8 @@ jobs:
           --max-growth-bytes 8388608
       - name: Verify migration ledgers, owner grants and unchanged production records
         run: |
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp37.py
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
