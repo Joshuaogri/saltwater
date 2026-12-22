@@ -26,7 +26,7 @@ BP07 migrations 0001–0004 are installed in Neon production. The 500 career epi
 - BP32: qualification definitions, controlled assessment evidence and award publication to BP06.
 - BP37: schema, registry and `world_date_at_tick(bigint)` reader are installed; no active temporal configuration is registered, so date conversion fails closed.
 - BP42: migrations 0001–0002, `sw_auth` principal/session/permission schema and `sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)` are installed. Production has zero policy versions, principals, sessions, principal-role assignments, permission grants or audit rows. Verified external login/session provisioning and BP42-to-player identity binding remain unavailable.
-- BP05: chief-term and selection-cycle lifecycle tables/writers for succession.
+- BP05: Chief-term tables and lifecycle writer are installed (BP05 12/12); Chief selection-cycle, acting-command and succession-handover interfaces remain outstanding. The term lifecycle requires a valid BP07 post appointment, active BP37 calendar, running player-present runtime and BP42 authenticated incumbent session for renewal.
 - BP31: professional-standards findings interface used by promotion eligibility.
 
 ## Required owner-first implementation order
@@ -47,3 +47,10 @@ BP07 migrations 0001–0004 are installed in Neon production. The 500 career epi
 - Never expose confidential promotion-panel material without BP42 session-scoped permission checks and durable audit.
 - Never infer ranks above the policy-approved initial Constable baseline, qualifications, post appointments, unit memberships, service credit or chief tenure for the 500 opening personnel.
 - Keep the BP07 PR draft until all owner packages, integration tests, runtime wiring and production verification are complete.
+
+
+## BP05 Chief-term production status — 2026-12-22
+
+BP05 Chief-term schema and lifecycle writer are installed in production (BP05 ledger 12/12). BP07 migration 0005 grants BP05 read/reference access to the authoritative career episode and post appointment tables without appointment write access. Global BP35 migration 0012 is installed with both source-event foreign keys. The fingerprint guard fix is on main.
+
+Production currently has one vacant authorised Chief post, zero career post appointments, zero Chief-term records and zero Chief-term lifecycle events. This is an intentional, truthful state: the player has not supplied a Chief appointment decision, and no synthetic appointment or term is to be inserted. A valid BP07 appointment and approved active BP37 calendar are required before a Chief term can be created. Runtime must be running/player-present; renewal additionally requires a verified BP42 session bound to the incumbent and a scoped permission. BP30 authority records and BP42 principal/session/permission records remain empty. Chief selection-cycle, acting-command and succession handover remain outstanding.
