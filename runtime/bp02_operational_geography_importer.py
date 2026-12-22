@@ -116,9 +116,9 @@ def validate_package(payload: dict, manifest: dict, compressed: bytes) -> dict:
 _IDENTITY_OWNER_RELATIONS = {
     "DISTRICT": ("bp02_district", None),
     "NEIGHBOURHOOD": ("bp02_neighbourhood", None),
-    "LANDMARK": ("bp02_feature", "LANDMARK"),
+    "LANDMARK": ("bp02_feature", "landmark"),
     "ROUTE": ("bp02_route", None),
-    "GEO_ZONE": ("bp02_feature", "GEO_ZONE"),
+    "GEO_ZONE": ("bp02_feature", "terrain_feature"),
     "ROAD": ("bp02_road", None),
 }
 
