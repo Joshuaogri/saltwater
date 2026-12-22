@@ -120,6 +120,21 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["columns"][1][11], "")
 
 
+    def test_bp02_location_record_schema_usage_is_normalized_exactly(self):
+        catalogue = {
+            "schemas": [[
+                "sw_geo", "sw_geo_owner",
+                "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner,sw_people_owner=U/sw_geo_owner,sw_police_owner=U/sw_geo_owner}",
+            ]],
+            "database": [], "relations": [], "columns": [], "types": [],
+            "routines": [], "default_privileges": [], "languages": [],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"}, only_groups={"schemas"})
+        self.assertEqual(
+            catalogue["schemas"][0][2],
+            "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner,sw_people_owner=U/sw_geo_owner}",
+        )
+
     def test_bp37_removes_only_its_added_core_event_insert_privilege(self):
         original = "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"
         self.assertEqual(
