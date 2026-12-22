@@ -129,6 +129,7 @@ CREATE TABLE sw_police.personnel_qualification_reference(
   qualification_record_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   personnel_id uuid NOT NULL,
   qualification_ref text NOT NULL,
+  qualification_version integer NOT NULL DEFAULT 1,
   verification_status text NOT NULL,
   valid_to_tick bigint,
   effective_from_tick bigint NOT NULL
