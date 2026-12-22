@@ -76,7 +76,7 @@ BEGIN
     RAISE EXCEPTION 'read-only promotion status predicate failed';
   END IF;
   IF has_function_privilege('sw_game_readonly',
-       'sw_people.promote_person_detail(integer,text,text,text,text,text)','EXECUTE')
+       'sw_people.promote_person_detail(integer,text,text,text,text,text,bigint)','EXECUTE')
      OR has_table_privilege('sw_game_readonly',
        'sw_people.person_detail_promotion','SELECT') THEN
     RAISE EXCEPTION 'read-only role has write or underlying table access';
