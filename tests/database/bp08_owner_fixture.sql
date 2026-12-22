@@ -16,6 +16,7 @@ ALTER TABLE sw_police.career_post_appointment
 CREATE UNIQUE INDEX bp08_fixture_career_appointment_id_uq
   ON sw_police.career_post_appointment(position_appointment_id);
 
+SET ROLE sw_police_owner;
 CREATE TABLE sw_police.organisation_component(
   component_id text PRIMARY KEY,
   component_type text NOT NULL,
