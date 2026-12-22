@@ -66,7 +66,7 @@ The simplified 30-item catalogue is considered complete only when:
 - all 30 suites have executable test entry points and each represents one active acceptance requirement;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
 - all 99 current PASS dispositions and their evidence links remain reproducible;
-- all 12 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
+- all 2 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 
 **This document defines the reduced catalogue; it does not claim that all 30 suites are already implemented or that BP16 is complete.**
