@@ -50,9 +50,11 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
         ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner"},
     },
     "columns": {
         ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
+        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner"},
     },
 }
 
@@ -183,6 +185,8 @@ def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: s
         removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
         if removals:
             row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+        if (row[0], row[1]) == ("sw_core", "simulation_event"):
+            row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
     for row in catalogue["columns"]:
         removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
         if removals:
