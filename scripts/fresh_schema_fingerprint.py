@@ -44,23 +44,23 @@ PRE_0012_ACL_REMOVALS = {
         "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
-        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner"},
+        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_police_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
-        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
+        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner"},
     },
     "relations": {
         ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
-        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
+        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner"},
         ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
-        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner"},
-        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner"},
-        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
-        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_police_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner"},
+        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner", "sw_police_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner"},
+        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
+        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner", "sw_police_owner=arx/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner"},
     },
     "columns": {
-        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
-        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner"},
+        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner"},
+        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner"},
         ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner"},
     },
 }
@@ -96,6 +96,7 @@ BP37_DOMAIN_ROUTINES = {
     ("activate_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_expected_world_tick bigint, p_idempotency_key text, p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
     ("get_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
     ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
+    ("anniversary_tick", "p_utc_tick bigint, p_years integer"): "{sw_runtime_owner=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
     ("anniversary_tick", "p_utc_tick bigint, p_years integer"): "{sw_runtime_owner=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
 }
 
