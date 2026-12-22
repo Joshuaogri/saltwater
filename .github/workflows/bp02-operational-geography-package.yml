@@ -1,4 +1,5 @@
 name: BP02 Operational Geography Package — PostgreSQL 18.7 Source Validation
+# BP16 scene-location acceptance depends on the complete 100-identity portable BP02 package.
 
 on:
   workflow_dispatch:
