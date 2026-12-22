@@ -193,8 +193,7 @@ BEGIN
   WHEN 'BUILDING' THEN PERFORM 1 FROM sw_property.building WHERE building_id=p_entity_ref FOR UPDATE;
   WHEN 'PREMISES' THEN PERFORM 1 FROM sw_property.premises WHERE premises_id=p_entity_ref FOR UPDATE;
   WHEN 'ORGANISATION' THEN PERFORM 1 FROM sw_property.organisation WHERE organisation_id=p_entity_ref FOR UPDATE;
-  ELSE RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type
-    USING ERRCODE='22023';
+  ELSE RAISE EXCEPTION 'unsupported SW-UNS entity type %',p_entity_type USING ERRCODE='22023';
  END CASE;
  IF NOT FOUND THEN
   RAISE EXCEPTION 'SW-UNS owner entity does not exist: type %, numeric ID %, text ID %',p_entity_type,p_entity_id,p_entity_ref
