@@ -26,7 +26,8 @@ class Cursor:
     def execute(self, query, params=None):
         self.calls.append((query,params))
         if "FROM sw_police.chief_term t" in query: self.result=self.term_rows
-        elif "FROM sw_police.career_rank_assignment ra" in query: self.result=self.candidate_rows
+        elif "FROM sw_police.career_rank_assignment ra" in query:
+            self.result=[row for row in self.candidate_rows if 6 <= row[2] <= 8] if "rd.rank_order BETWEEN 6 AND 8" in query else self.candidate_rows
         elif "record_chief_selection_cycle" in query: self.result=(params[0],)
         else: raise AssertionError(query)
     def fetchall(self): return self.result
@@ -55,19 +56,20 @@ class ChiefSelectionCycleTests(unittest.TestCase):
 
     def test_freezes_top_three_from_first_nonempty_cohort(self):
         people=[uuid4() for _ in range(4)]
-        rows=[(people[0],"SW-1",7),(people[1],"SW-2",9),(people[2],"SW-3",8),(people[3],"SW-4",9)]
+        rows=[(people[0],"SW-1",7),(people[1],"SW-2",9),(people[2],"SW-3",8),(people[3],"SW-4",6)]
         service,cursor,cycle=self.make_service(rows,{p:reading(p,34) for p in people})
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         args=next(params for query,params in cursor.calls if "record_chief_selection_cycle" in query)
         self.assertEqual((args[2],args[3]),("service_year_interview",35))
         shortlist=json.loads(args[4])
-        expected_top_two=sorted([str(people[1]),str(people[3])])
-        self.assertEqual([r["personnel_id"] for r in shortlist],expected_top_two+[str(people[2])])
+        expected = [str(people[2]), str(people[0]), str(people[3])]
+        self.assertEqual([r["personnel_id"] for r in shortlist],expected)
+        self.assertNotIn(str(people[1]),[r["personnel_id"] for r in shortlist])
 
     def test_cycle_identity_is_stable_across_same_tick_retries(self):
         person=uuid4()
         service,cursor,cycle=self.make_service(
-            [(person,"SW-RETRY",9)],{person:reading(person,34)}
+            [(person,"SW-RETRY",8)],{person:reading(person,34)}
         )
         first=service.open_for_current_outgoing_term()
         second=service.open_for_current_outgoing_term()
@@ -79,7 +81,7 @@ class ChiefSelectionCycleTests(unittest.TestCase):
     def test_below_thirty_fallback_uses_highest_ranked_single_officer(self):
         people=[uuid4(),uuid4()]
         service,cursor,cycle=self.make_service(
-            [(people[0],"SW-1",7),(people[1],"SW-2",9)],{p:reading(p,20) for p in people})
+            [(people[0],"SW-1",7),(people[1],"SW-2",8)],{p:reading(p,20) for p in people})
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         args=next(params for query,params in cursor.calls if "record_chief_selection_cycle" in query)
         self.assertEqual((args[2],args[3]),("highest_rank_below_30_years",None))
@@ -88,7 +90,7 @@ class ChiefSelectionCycleTests(unittest.TestCase):
     def test_mandatory_retirement_opens_cycle_at_exclusive_boundary(self):
         person=uuid4()
         service, cursor, cycle=self.make_service(
-            [(person,"SW-RET-1",9)],
+            [(person,"SW-RET-1",8)],
             {person:reading(person,34)},
         )
         term=cursor.term_rows[0][0]
@@ -113,5 +115,7 @@ class ChiefSelectionCycleTests(unittest.TestCase):
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         args=next(params for query,params in cursor.calls if "record_chief_selection_cycle" in query)
         self.assertEqual([r["personnel_id"] for r in json.loads(args[4])],[str(people[2])])
+        candidate_query=next(query for query,_ in cursor.calls if "FROM sw_police.career_rank_assignment ra" in query)
+        self.assertIn("rd.rank_order BETWEEN 6 AND 8",candidate_query)
 
 if __name__ == "__main__": unittest.main()
