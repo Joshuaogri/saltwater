@@ -115,7 +115,7 @@ CREATE UNIQUE INDEX unit_one_active_member_per_post
 CREATE INDEX unit_membership_unit_idx
   ON sw_police.unit_membership(unit_id,effective_from_tick DESC);
 
-CREATE FUNCTION sw_police.create_unit_membership_from_post()
+CREATE OR REPLACE FUNCTION sw_police.create_unit_membership_from_post()
 RETURNS trigger LANGUAGE plpgsql AS $bp08$
 DECLARE v_unit_id text;
 BEGIN
@@ -140,7 +140,7 @@ CREATE TRIGGER unit_membership_from_career_post
 AFTER INSERT ON sw_police.career_post_appointment
 FOR EACH ROW EXECUTE FUNCTION sw_police.create_unit_membership_from_post();
 
-CREATE TABLE sw_police.unit_status_event (
+CREATE TABLE IF NOT EXISTS sw_police.unit_status_event (
   unit_status_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
   status text NOT NULL CHECK(status IN
@@ -153,10 +153,10 @@ CREATE TABLE sw_police.unit_status_event (
   source_ref text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX unit_status_history_idx
+CREATE INDEX IF NOT EXISTS unit_status_history_idx
   ON sw_police.unit_status_event(unit_id,effective_tick DESC,unit_status_event_id DESC);
 
-CREATE TABLE sw_police.unit_deployment (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment (
   deployment_id uuid PRIMARY KEY,
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
   deployment_type text NOT NULL CHECK(deployment_type IN
@@ -182,11 +182,11 @@ CREATE TABLE sw_police.unit_deployment (
   CHECK(actual_end_tick IS NULL OR actual_end_tick>=start_tick),
   CHECK(geographic_scope='SALTWATER_CITY_STATE')
 );
-CREATE INDEX unit_deployment_active_idx
+CREATE INDEX IF NOT EXISTS unit_deployment_active_idx
   ON sw_police.unit_deployment(unit_id,start_tick DESC)
   WHERE status IN ('authorised','issued','acknowledged','mobilising','active','paused');
 
-CREATE TABLE sw_police.unit_deployment_member (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment_member (
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   membership_id uuid NOT NULL REFERENCES sw_police.unit_membership(membership_id),
   assigned_tick bigint NOT NULL CHECK(assigned_tick>=0),
@@ -197,7 +197,7 @@ CREATE TABLE sw_police.unit_deployment_member (
   CHECK(released_tick IS NULL OR released_tick>=assigned_tick)
 );
 
-CREATE TABLE sw_police.unit_deployment_event (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment_event (
   deployment_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
@@ -213,20 +213,22 @@ CREATE TABLE sw_police.unit_deployment_event (
   source_ref text NOT NULL
 );
 
-CREATE FUNCTION sw_police.reject_unit_history_mutation() RETURNS trigger
+CREATE OR REPLACE FUNCTION sw_police.reject_unit_history_mutation() RETURNS trigger
 LANGUAGE plpgsql AS $bp08$
 BEGIN
   RAISE EXCEPTION '% is append-only; record a new unit status/deployment event',TG_TABLE_NAME;
 END
 $bp08$;
+DROP TRIGGER IF EXISTS unit_status_event_immutable ON sw_police.unit_status_event;
 CREATE TRIGGER unit_status_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.unit_status_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_unit_history_mutation();
+DROP TRIGGER IF EXISTS unit_deployment_event_immutable ON sw_police.unit_deployment_event;
 CREATE TRIGGER unit_deployment_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.unit_deployment_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_unit_history_mutation();
 
-CREATE VIEW sw_police.unit_establishment AS
+CREATE OR REPLACE VIEW sw_police.unit_establishment AS
 SELECT u.unit_id,c.official_name,count(p.post_id)::integer AS authorised_posts,
        count(p.post_id) FILTER(WHERE p.post_status='vacant')::integer AS vacant_posts,
        count(p.post_id) FILTER(WHERE p.post_status='filled')::integer AS filled_posts
@@ -235,7 +237,7 @@ JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
 LEFT JOIN sw_police.authorised_post p ON p.component_id=u.unit_id
 GROUP BY u.unit_id,c.official_name;
 
-CREATE VIEW sw_police.unit_current_status AS
+CREATE OR REPLACE VIEW sw_police.unit_current_status AS
 SELECT u.unit_id,
        coalesce(s.status,'unavailable') AS operational_status,
        s.effective_tick AS status_effective_tick,
@@ -248,7 +250,7 @@ LEFT JOIN LATERAL (
   ORDER BY effective_tick DESC,unit_status_event_id DESC LIMIT 1
 ) s ON true;
 
-CREATE VIEW sw_police.unit_readiness AS
+CREATE OR REPLACE VIEW sw_police.unit_readiness AS
 SELECT u.unit_id,c.official_name,u.unit_type_code,u.functional_domain,u.dispatchable,
        u.minimum_crew_size,u.target_crew_size,u.maximum_crew_size,
        coalesce(m.active_members,0)::integer AS active_members,
@@ -295,12 +297,12 @@ ON CONFLICT (event_code) DO NOTHING;
 DROP INDEX IF EXISTS sw_police.unit_one_active_primary_membership_per_person;
 DROP INDEX IF EXISTS sw_police.unit_one_active_member_per_post;
 
-CREATE INDEX unit_membership_post_history_idx
+CREATE INDEX IF NOT EXISTS unit_membership_post_history_idx
   ON sw_police.unit_membership(post_id,effective_from_tick DESC);
-CREATE INDEX unit_membership_person_history_idx
+CREATE INDEX IF NOT EXISTS unit_membership_person_history_idx
   ON sw_police.unit_membership(personnel_id,effective_from_tick DESC);
 
-CREATE FUNCTION sw_police.guard_unit_membership_effective_interval()
+CREATE OR REPLACE FUNCTION sw_police.guard_unit_membership_effective_interval()
 RETURNS trigger LANGUAGE plpgsql AS $bp08$
 DECLARE
   v_new_end bigint;
@@ -331,6 +333,7 @@ BEGIN
 END
 $bp08$;
 
+DROP TRIGGER IF EXISTS unit_membership_effective_interval_guard ON sw_police.unit_membership;
 CREATE TRIGGER unit_membership_effective_interval_guard
 BEFORE INSERT OR UPDATE ON sw_police.unit_membership
 FOR EACH ROW EXECUTE FUNCTION sw_police.guard_unit_membership_effective_interval();
@@ -515,7 +518,7 @@ COMMENT ON FUNCTION sw_police.unit_command_roles_at_tick(bigint) IS
 -- verified substantive NPC holders without allocating personnel or inventing ranks.
 
 
-CREATE FUNCTION sw_police.unit_post_staffing_at_tick(p_tick bigint)
+CREATE OR REPLACE FUNCTION sw_police.unit_post_staffing_at_tick(p_tick bigint)
 RETURNS TABLE (
   unit_id text,
   post_id text,
@@ -574,7 +577,7 @@ $bp08$;
 
 COMMENT ON FUNCTION sw_police.unit_post_staffing_at_tick(bigint) IS
   'Read-only BP08 post-level staffing reconciliation at an effective tick. Distinguishes vacant authorised posts from posts with a verified active NPC substantive holder; does not allocate personnel, infer rank eligibility or create appointments.';
-CREATE TABLE sw_police.unit_status_event (
+CREATE TABLE IF NOT EXISTS sw_police.unit_status_event (
   unit_status_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
   status text NOT NULL CHECK(status IN
@@ -587,10 +590,10 @@ CREATE TABLE sw_police.unit_status_event (
   source_ref text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX unit_status_history_idx
+CREATE INDEX IF NOT EXISTS unit_status_history_idx
   ON sw_police.unit_status_event(unit_id,effective_tick DESC,unit_status_event_id DESC);
 
-CREATE TABLE sw_police.unit_deployment (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment (
   deployment_id uuid PRIMARY KEY,
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
   deployment_type text NOT NULL CHECK(deployment_type IN
@@ -616,11 +619,11 @@ CREATE TABLE sw_police.unit_deployment (
   CHECK(actual_end_tick IS NULL OR actual_end_tick>=start_tick),
   CHECK(geographic_scope='SALTWATER_CITY_STATE')
 );
-CREATE INDEX unit_deployment_active_idx
+CREATE INDEX IF NOT EXISTS unit_deployment_active_idx
   ON sw_police.unit_deployment(unit_id,start_tick DESC)
   WHERE status IN ('authorised','issued','acknowledged','mobilising','active','paused');
 
-CREATE TABLE sw_police.unit_deployment_member (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment_member (
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   membership_id uuid NOT NULL REFERENCES sw_police.unit_membership(membership_id),
   assigned_tick bigint NOT NULL CHECK(assigned_tick>=0),
@@ -631,7 +634,7 @@ CREATE TABLE sw_police.unit_deployment_member (
   CHECK(released_tick IS NULL OR released_tick>=assigned_tick)
 );
 
-CREATE TABLE sw_police.unit_deployment_event (
+CREATE TABLE IF NOT EXISTS sw_police.unit_deployment_event (
   deployment_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
@@ -647,20 +650,22 @@ CREATE TABLE sw_police.unit_deployment_event (
   source_ref text NOT NULL
 );
 
-CREATE FUNCTION sw_police.reject_unit_history_mutation() RETURNS trigger
+CREATE OR REPLACE FUNCTION sw_police.reject_unit_history_mutation() RETURNS trigger
 LANGUAGE plpgsql AS $bp08$
 BEGIN
   RAISE EXCEPTION '% is append-only; record a new unit status/deployment event',TG_TABLE_NAME;
 END
 $bp08$;
+DROP TRIGGER IF EXISTS unit_status_event_immutable ON sw_police.unit_status_event;
 CREATE TRIGGER unit_status_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.unit_status_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_unit_history_mutation();
+DROP TRIGGER IF EXISTS unit_deployment_event_immutable ON sw_police.unit_deployment_event;
 CREATE TRIGGER unit_deployment_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.unit_deployment_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_unit_history_mutation();
 
-CREATE VIEW sw_police.unit_establishment AS
+CREATE OR REPLACE VIEW sw_police.unit_establishment AS
 SELECT u.unit_id,c.official_name,count(p.post_id)::integer AS authorised_posts,
        count(p.post_id) FILTER(WHERE p.post_status='vacant')::integer AS vacant_posts,
        count(p.post_id) FILTER(WHERE p.post_status='filled')::integer AS filled_posts
@@ -669,7 +674,7 @@ JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
 LEFT JOIN sw_police.authorised_post p ON p.component_id=u.unit_id
 GROUP BY u.unit_id,c.official_name;
 
-CREATE VIEW sw_police.unit_current_status AS
+CREATE OR REPLACE VIEW sw_police.unit_current_status AS
 SELECT u.unit_id,
        coalesce(s.status,'unavailable') AS operational_status,
        s.effective_tick AS status_effective_tick,
@@ -682,7 +687,7 @@ LEFT JOIN LATERAL (
   ORDER BY effective_tick DESC,unit_status_event_id DESC LIMIT 1
 ) s ON true;
 
-CREATE VIEW sw_police.unit_readiness AS
+CREATE OR REPLACE VIEW sw_police.unit_readiness AS
 SELECT u.unit_id,c.official_name,u.unit_type_code,u.functional_domain,u.dispatchable,
        u.minimum_crew_size,u.target_crew_size,u.maximum_crew_size,
        coalesce(m.active_members,0)::integer AS active_members,
@@ -729,12 +734,12 @@ ON CONFLICT (event_code) DO NOTHING;
 DROP INDEX IF EXISTS sw_police.unit_one_active_primary_membership_per_person;
 DROP INDEX IF EXISTS sw_police.unit_one_active_member_per_post;
 
-CREATE INDEX unit_membership_post_history_idx
+CREATE INDEX IF NOT EXISTS unit_membership_post_history_idx
   ON sw_police.unit_membership(post_id,effective_from_tick DESC);
-CREATE INDEX unit_membership_person_history_idx
+CREATE INDEX IF NOT EXISTS unit_membership_person_history_idx
   ON sw_police.unit_membership(personnel_id,effective_from_tick DESC);
 
-CREATE FUNCTION sw_police.guard_unit_membership_effective_interval()
+CREATE OR REPLACE FUNCTION sw_police.guard_unit_membership_effective_interval()
 RETURNS trigger LANGUAGE plpgsql AS $bp08$
 DECLARE
   v_new_end bigint;
@@ -765,6 +770,7 @@ BEGIN
 END
 $bp08$;
 
+DROP TRIGGER IF EXISTS unit_membership_effective_interval_guard ON sw_police.unit_membership;
 CREATE TRIGGER unit_membership_effective_interval_guard
 BEFORE INSERT OR UPDATE ON sw_police.unit_membership
 FOR EACH ROW EXECUTE FUNCTION sw_police.guard_unit_membership_effective_interval();
@@ -949,7 +955,7 @@ COMMENT ON FUNCTION sw_police.unit_command_roles_at_tick(bigint) IS
 -- verified substantive NPC holders without allocating personnel or inventing ranks.
 
 
-CREATE FUNCTION sw_police.unit_post_staffing_at_tick(p_tick bigint)
+CREATE OR REPLACE FUNCTION sw_police.unit_post_staffing_at_tick(p_tick bigint)
 RETURNS TABLE (
   unit_id text,
   post_id text,
