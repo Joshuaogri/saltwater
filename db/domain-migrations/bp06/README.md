@@ -197,3 +197,8 @@ BP06 migration 0010 grants BP05 only SELECT/REFERENCES on the BP06-owned personn
 
 - `0012` exposes `personnel_service_at_tick(uuid,bigint)` as an owner-controlled, fail-closed reader for BP07 and BP33. It returns a row only when exactly one primary service engagement is effective at the requested tick. BP33/BP07 receive read-only personnel access and execute-only reader access.
 - `0013` attaches the BP32 verified-award validator to the BP06-owned qualification-reference table. The BP32 workflow installs this BP06-owned trigger only after BP32's validator exists.
+
+
+## 0014 BP08 temporal service-reader grant
+
+Migration 0014 grants the BP08 owner (sw_police_owner) SELECT on the BP06-owned personnel_service_current projection and EXECUTE on personnel_service_at_tick(uuid,bigint). It does not grant direct SELECT or DML on personnel_service_engagement, preserving BP06 ownership of primary-service history. BP08 uses these interfaces for unit readiness, substantive NPC post-holder resolution and roster eligibility. Production application remains separately gated; no personnel or service rows are changed.
