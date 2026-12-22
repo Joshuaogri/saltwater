@@ -26,8 +26,8 @@ Other proposals extend rather than duplicate objects, but still depend on specif
 | BP05 | 12 owner migrations installed in `db/domain-migrations/bp05/` | Organisational component, position and command ownership contracts are present in the migration chain. Validate exact signatures and grants against each BP08 call site. |
 | BP06 | 10 owner migrations installed in `db/domain-migrations/bp06/` | Personnel, service, qualification-reference foundation and relevant grants exist. |
 | BP07 | 5 owner migrations installed in `db/domain-migrations/bp07/` | Career episode, rank and post-appointment foundations exist, but production has zero post appointments; that is a data/activation blocker, not a missing SQL source file. |
-| BP32 | Six SQL files exist only in `db/domain-migrations/bp32/source-proposals/` (0145–0150); there is no numbered BP32 owner migration chain. | BP08 0247 and roster qualification readers cannot assume qualification-definition, award, assessment or policy interfaces have been installed. BP32's source proposals themselves depend on BP30 governance and BP06 qualification-reference interfaces. |
-| BP33 | Runtime modules and Python tests exist, but there is no `db/domain-migrations/bp33/` owner migration chain. `bp33-civilian-postgres.yml` is explicitly disabled and still references removed `db/proposals/0285–0291` files. | BP08 0129/0130/0133/0135/0136/0137/0263 and roster planning require BP33 employment availability, attendance, leave and work/rest policy relations. These are not established by the current owner migration tree. |
+| BP32 | Seven SQL files are archived in `db/domain-migrations/bp32/source-proposals/` (0145–0150 and 0255); there is no numbered BP32 owner migration chain. | BP08 0247 and roster qualification readers cannot assume qualification-definition, award, assessment or policy interfaces have been installed. BP32 proposals depend on BP30 governance and BP06 qualification-reference interfaces. |
+| BP33 | Ten historical SQL proposals are now archived in `db/domain-migrations/bp33/source-proposals/` (0111, 0132, 0134, 0262, 0268, 0285–0289); there is still no numbered BP33 owner migration chain. `bp33-civilian-postgres.yml` is explicitly disabled and still references removed `db/proposals/0285–0291` files. | BP08 0129/0130/0133/0135/0136/0137/0263 and roster planning require BP33 employment availability, attendance, leave and work/rest policy relations. Source is now recovered, but schema installation and upstream dependency validation remain outstanding. |
 | BP37 | 4 owner migrations installed in `db/domain-migrations/bp37/` | Temporal configuration and world-date readers exist; 0245 still needs a direct signature/permission compatibility check for `sw_runtime.get_active_temporal_configuration`. |
 | BP42 | 4 owner migrations installed in `db/domain-migrations/bp42/` | Session/permission foundations exist for protected roster readers; verify the exact `matching_permission_grants` call contract and grants. |
 | BP02 | 3 owner migrations installed | 0267 additionally needs the actual BP02 district read model and approved geography package contract. |
@@ -49,8 +49,16 @@ The presence of BP32 proposal files and BP33 runtime code is not evidence that t
 
 - Historical BP08 proposal recovery: 47/47 byte-identical.
 - Source collision inventory: identified; final consolidated SQL not yet authored.
-- BP32 upstream SQL owner chain: absent.
-- BP33 upstream SQL owner chain: absent/legacy workflow disabled.
+- BP32 historical SQL source archive: 7/7 targeted qualification proposals present; upstream SQL owner chain absent.
+- BP33 historical SQL source archive: 10/10 targeted HR proposals present; upstream SQL owner chain absent/legacy workflow disabled.
 - Ordered BP08 owner migration chain: not yet authored.
 - Disposable PostgreSQL validation against the current owner-migration layout: not yet run.
 - Neon production: unchanged by this audit.
+
+## 5. BP32/BP33 source recovery extension
+
+To make the BP08 dependencies auditable, the following historical sources were also recovered into owner-scoped source archives:
+
+- BP32: seven qualification/assessment proposals (0145–0150 and 0255). The chain must order the award-authority base (0145), qualification definitions/awards (0146), exact BP06 binding refinement (0147), award publication (0148), assessment outcome evidence (0149), assessment authority refinement (0150), and opening baseline evidence (0255) only after its exact prerequisites are proven.
+- BP33: ten HR proposals (0111, 0132, 0134, 0262, 0268, 0285–0289). BP33 0111 supplies leave/attendance/availability readers but expects the `sw_hr.employment` and `sw_people.person` foundations to pre-exist. BP33 0132/0134 establish the versioned work/rest policy registry and controlled writer; 0262/0268 are opening baseline materialisers that require the canonical Chief appointment and active career-post records; 0285–0289 extend civilian assignment, employment, requisition, evidence and weekly-shift storage. The BP33 archive README records these as source only, not a production chain.
+- Historical source verification compared Git blob hashes against parent commit `777ad61ff589f2f9b25702c05934d281531dba91`: BP08 47/47, targeted BP32 qualification 7/7, and BP33 HR 10/10 identical. The unrelated BP32 academy admission-age proposal and BP08 integration proposals were not moved into those owner archives.
