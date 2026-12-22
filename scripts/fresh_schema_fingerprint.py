@@ -40,7 +40,7 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 }]
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner", "saltwater_website_reader=c/neondb_owner"},
+        "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
