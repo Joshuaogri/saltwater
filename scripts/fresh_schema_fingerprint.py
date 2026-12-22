@@ -31,8 +31,9 @@ PRE_0012_DOMAIN_SCHEMAS = {
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
-    "sw_auth_owner", "sw_governance_owner", "sw_police_career_owner",
-    "sw_police_owner", "sw_police_personnel_owner", "sw_property_owner",
+    "sw_auth_owner", "sw_governance_owner", "sw_hr_owner",
+    "sw_police_career_owner", "sw_police_owner", "sw_police_personnel_owner",
+    "sw_property_owner", "sw_training_owner",
 })
 PRE_0012_EXTRA_MEMBERSHIPS = [{
     "granted_role": "sw_property_owner", "member": "sw_migration_executor",
