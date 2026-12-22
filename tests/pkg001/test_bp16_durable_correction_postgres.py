@@ -386,7 +386,11 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertEqual(attributes["restrictions"], ("RESTRICTED:WITNESS-IDENTITY",))
         self.assertEqual(dict(attributes["source_versions"]),
                          {"BP19:INTERVIEW:HANDOVER":"BP19:OWNER-V7"})
-        self.assertEqual(handover.source_refs, ("BP19:INTERVIEW:HANDOVER",))
+        handover_event = next(
+            event for event in restored.events
+            if event.subject_ref == "HANDOVER-BP16-RESTORE"
+        )
+        self.assertEqual(handover_event.source_refs, ("BP19:INTERVIEW:HANDOVER",))
 
         acknowledged = acknowledge_handover(
             restored, handover_id="HANDOVER-BP16-RESTORE",
