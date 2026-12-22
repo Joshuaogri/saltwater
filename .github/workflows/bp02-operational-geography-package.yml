@@ -14,6 +14,7 @@ on:
       - "db/domain-migrations/bp02/**"
       - "scripts/migrate_bp02.py"
       - "tests/pkg001/test_bp02_operational_geography_package.py"
+      - "tests/database/bp02_location_resolver_imported_data_acceptance.sql"
 
 permissions:
   contents: read
@@ -120,7 +121,7 @@ jobs:
           }, indent=2, sort_keys=True))
           PY
       - name: Apply BP02 domain schema in disposable PostgreSQL
-        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 4
       - name: Import accepted gameplay geography and measure storage
         run: |
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
@@ -143,6 +144,36 @@ jobs:
               assert conn.execute("SELECT count(*) FROM sw_geo.bp02_segment s JOIN sw_geo.bp02_node n ON n.source_id=s.from_node_source_id JOIN sw_geo.bp02_node t ON t.source_id=s.to_node_source_id JOIN sw_geo.bp02_road r ON r.source_id=s.road_source_id").fetchone()[0] == 685
               assert conn.execute("SELECT count(*) FROM sw_geo.bp02_address a JOIN sw_geo.bp02_parcel p ON p.source_id=a.parcel_source_id").fetchone()[0] == 420
               assert conn.execute("SELECT count(*) FROM sw_geo.bp02_bridge_connector WHERE operational_status='ACTIVE_IN_GAME'").fetchone()[0] == 4
+              assert conn.execute("SELECT count(*) FROM sw_geo.entity").fetchone()[0] == 102
+              assert conn.execute("SELECT count(*) FROM sw_geo.version WHERE version_no=1").fetchone()[0] == 102
+              assert conn.execute("SELECT count(*) FROM sw_names.name_reservation WHERE entity_type='GEOGRAPHY' AND status='active'").fetchone()[0] == 102
+          PY
+      - name: Verify all 100 portable source identities resolve to database-local spatial IDs
+        run: |
+          psql -h localhost -U saltwater_test -d saltwater_test -v ON_ERROR_STOP=1 -f tests/database/bp02_location_resolver_imported_data_acceptance.sql
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import psycopg
+          identity = json.loads(Path("data/geography/saltwater-geography-v1-identity-map.json").read_text())
+          type_map = {
+              "DISTRICT":"bp02_district",
+              "NEIGHBOURHOOD":"bp02_neighbourhood",
+              "LANDMARK":"bp02_landmark",
+              "ROUTE":"bp02_route",
+              "GEO_ZONE":"bp02_geo_zone",
+              "ROAD":"bp02_road",
+          }
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              resolved = set()
+              for entry in identity["entries"]:
+                  ref = "bp02:" + type_map[entry["entity_type"]] + ":" + entry["source_id"]
+                  spatial_id = conn.execute("SELECT sw_geo.resolve_bp02_location(%s)", (ref,)).fetchone()[0]
+                  assert type(spatial_id) is int and spatial_id > 0, ref
+                  resolved.add(spatial_id)
+              assert len(resolved) == 100
+              print("resolved_stable_source_entities=" + str(len(resolved)))
+              print("database_spatial_ids_are_generated_not_packaged=" + str(all(e.get("spatial_id") is None for e in identity["entries"])))
           PY
       - name: Verify idempotent repeat import has zero growth
         run: |
