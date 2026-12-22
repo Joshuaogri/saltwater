@@ -147,6 +147,52 @@ class BP16PlayerCommandTests(unittest.TestCase):
             with self.assertRaisesRegex(BP16PlayerServiceError, "explicitly labelled"):
                 service.show_report("INV-REPORT-UNTYPED", "REPORT-UNTYPED")
 
+    def test_show_preserves_conflicting_times_with_basis_and_uncertainty(self):
+        from runtime.bp16_investigation import (
+            link_source, record_time_conflict,
+        )
+        inv = create_investigation(
+            investigation_id="INV-TIME-CONFLICT", case_id="CASE-TIME-CONFLICT",
+            title="Conflicting chronology", actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:TIME-STATEMENT-A",
+            source_version="BP19:INTERVIEW-A:V1", actor_ref="player", tick=1,
+            reason="Link first time account", event_id="TIME-SOURCE-A")
+        inv = link_source(inv, source_ref="BP19:TIME-STATEMENT-B",
+            source_version="BP19:INTERVIEW-B:V1", actor_ref="player", tick=1,
+            reason="Link second time account", event_id="TIME-SOURCE-B")
+        inv = record_time_conflict(inv, conflict_id="TIME-CONFLICT-1",
+            observations=(
+                {"observation_id":"OBS-A","source_ref":"BP19:TIME-STATEMENT-A",
+                 "reported_time":"08:10","time_basis":"interviewee estimate",
+                 "uncertainty":"approximately ten minutes"},
+                {"observation_id":"OBS-B","source_ref":"BP19:TIME-STATEMENT-B",
+                 "reported_time":"08:35","time_basis":"device timestamp",
+                 "uncertainty":"device clock offset not yet verified"},
+            ), actor_ref="player", tick=2,
+            reason="Preserve contradictory reported times",
+            event_id="TIME-CONFLICT-RECORDED")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-TIME-CONFLICT", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:TIME-STATEMENT-A", "investigation_output_source:dialogue", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:BP19:TIME-STATEMENT-B", "investigation_output_source:dialogue", True),
+        ), InMemoryGameAccessAudit(), "bp16-time-conflict-display")
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy)
+            rendered = service.show("INV-TIME-CONFLICT")
+        self.assertIn("Conflicting time sources (not reconciled)", rendered)
+        self.assertIn("08:10 | basis: interviewee estimate", rendered)
+        self.assertIn("08:35 | basis: device timestamp", rendered)
+        self.assertIn("uncertainty: approximately ten minutes", rendered)
+        self.assertIn("uncertainty: device clock offset not yet verified", rendered)
+        self.assertIn("UNRESOLVED; no winning time selected", rendered)
+
     def test_investigation_search_does_not_reveal_inaccessible_record_existence(self):
         get_calls = []
         class Cursor:
