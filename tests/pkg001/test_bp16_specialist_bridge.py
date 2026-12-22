@@ -245,6 +245,74 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             )
         self.assertIsNone(reader("BP18:UNKNOWN"))
 
+    def test_source_withdrawal_service_requires_bp42_and_bp30_then_persists_audit(self):
+        from runtime.bp16_investigation import link_source
+        from runtime.postgres_bp16_specialist_workflow_service import (
+            PostgresBP16SpecialistWorkflowService,
+        )
+        investigation = link_source(
+            self.inv, source_ref="BP19:WITHDRAWAL-SOURCE",
+            source_version="INTERVIEW:V2", actor_ref="player", tick=2,
+            reason="Link source before withdrawal", event_id="WITHDRAWAL-LINK")
+        class InvestigationPort:
+            def __init__(self): self.saved = None
+            def get_versioned(self, investigation_id):
+                return investigation, investigation.version
+            def save(self, changed, **kwargs):
+                self.saved = (changed, kwargs)
+                return {"record_version": investigation.version + 1, "replayed": False}
+            def save_in_transaction(self, *args, **kwargs): raise AssertionError("not used")
+        class OwnerPort:
+            def load_registry(self, *args, **kwargs): return SpecialistRegistry(), {}
+            def save_dispatch_in_transaction(self, *args, **kwargs): raise AssertionError("not used")
+        class Authority:
+            def __init__(self): self.calls = []
+            def require_authority(self, **kwargs): self.calls.append(kwargs)
+        port, authority = InvestigationPort(), Authority()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+                "investigation:INV-BRIDGE", "source_withdrawal", True),
+        ), InMemoryGameAccessAudit(), "bp16-source-withdrawal-service")
+        workflow = PostgresBP16SpecialistWorkflowService(
+            lambda: None, port, OwnerPort(), policy, authority)
+        result = workflow.record_source_withdrawal(
+            "INV-BRIDGE", source_ref="BP19:WITHDRAWAL-SOURCE",
+            source_version="INTERVIEW:V2", disposition="WITHDRAWN",
+            policy_ref="BP19:POLICY:WITHDRAW-22",
+            source_owner_ref="BP19:SOURCE-OWNER",
+            actor_ref="npc-director:source-owner",
+            authority_ref="BP30:AUTH:SOURCE-WITHDRAWAL",
+            tick=4, reason="BP19 owner withdrew the linked source",
+            event_id="SOURCE-WITHDRAWAL-SERVICE",
+            idempotency_key="bp16:source-withdrawal:service")
+        self.assertEqual(result["disposition"], "WITHDRAWN")
+        self.assertFalse(result["replayed"])
+        self.assertEqual(len(authority.calls), 1)
+        self.assertEqual(authority.calls[0]["action"], "source_withdrawal")
+        self.assertEqual(authority.calls[0]["scope_ref"], "source:BP19:WITHDRAWAL-SOURCE")
+        self.assertEqual(authority.calls[0]["tick"], 4)
+        self.assertEqual(dict(next(
+            item for item in port.saved[0].items
+            if item.record_id == "SOURCE-WITHDRAWAL:SOURCE-WITHDRAWAL-SERVICE"
+        ).attributes)["authority_ref"], "BP30:AUTH:SOURCE-WITHDRAWAL")
+
+        denied_authority = Authority()
+        def deny(**kwargs): raise PermissionError("not authorised")
+        denied_authority.require_authority = deny
+        denied = PostgresBP16SpecialistWorkflowService(
+            lambda: None, port, OwnerPort(), policy, denied_authority)
+        with self.assertRaisesRegex(SpecialistDispatchError, "BP30 denied"):
+            denied.record_source_withdrawal(
+                "INV-BRIDGE", source_ref="BP19:WITHDRAWAL-SOURCE",
+                source_version="INTERVIEW:V2", disposition="RESTRICTED",
+                policy_ref="BP19:POLICY:RESTRICT-23",
+                source_owner_ref="BP19:SOURCE-OWNER",
+                actor_ref="npc-director:source-owner",
+                authority_ref="BP30:AUTH:DENIED", tick=5,
+                reason="Denied withdrawal attempt",
+                event_id="SOURCE-WITHDRAWAL-DENIED",
+                idempotency_key="bp16:source-withdrawal:denied")
+
     def test_bp17_bp18_bp22_bp26_owner_lifecycle_adapters_enforce_bp42_and_update_typed_records(self):
         from runtime import bp17_victims_witnesses as bp17
         from runtime import bp18_suspects_offenders as bp18
