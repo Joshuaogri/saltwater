@@ -17,5 +17,14 @@ BEGIN
       RAISE EXCEPTION 'BP02 imported identity % has no canonical spatial_id',location_ref;
     END IF;
   END LOOP;
+
+  BEGIN
+    PERFORM sw_geo.resolve_bp02_location('bp02:bp02_address:SW-ADDR-001');
+    RAISE EXCEPTION 'unapproved operational address unexpectedly resolved as canonical geography';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unapproved operational address unexpectedly resolved as canonical geography' THEN
+      RAISE;
+    END IF;
+  END;
 END
 $test$;
