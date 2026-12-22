@@ -117,9 +117,9 @@ INSERT INTO sw_hr.employment(
   effective_from_tick,effective_to_tick,recorded_tick,source_ref,actor_ref,
   evidence_class,idempotency_key
 ) VALUES
- ('BP08-EMP-ACTOR',9001,'SWPS-DEP-001','Unit Supervisor','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:ACTOR','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:ACTOR'),
- ('BP08-EMP-A',9002,'SWPS-DEP-001','Patrol Officer','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:A','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:A'),
- ('BP08-EMP-B',9003,'SWPS-DEP-001','Patrol Officer','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:B','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:B');
+ ('SWPS-EMP-OPENING-00000000-0000-0000-0000-000000000101',9001,'SWPS-DEP-001','Unit Supervisor','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:ACTOR','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:ACTOR'),
+ ('SWPS-EMP-OPENING-00000000-0000-0000-0000-000000000102',9002,'SWPS-DEP-001','Patrol Officer','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:A','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:A'),
+ ('SWPS-EMP-OPENING-00000000-0000-0000-0000-000000000103',9003,'SWPS-DEP-001','Patrol Officer','active',0,NULL,0,'BP08:TEST:EMPLOYMENT:B','BP08:TEST:HR','generated_fictional_canon','BP08:TEST:EMPLOYMENT:B');
 RESET ROLE;
 
 -- A synthetic player-bound person proves that the roster writer never absorbs a player identity.
