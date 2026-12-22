@@ -123,7 +123,9 @@ CREATE TABLE sw_police.career_rank_assignment(
   effective_to_tick bigint
 );
 RESET ROLE;
+SET ROLE sw_police_owner;
 CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_order smallint NOT NULL);
+RESET ROLE;
 SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel_qualification_reference(
   qualification_record_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
