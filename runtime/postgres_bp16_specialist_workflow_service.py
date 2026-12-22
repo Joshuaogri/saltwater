@@ -165,8 +165,9 @@ class PostgresBP16SpecialistWorkflowService:
                 actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
             )
             saved = self._investigations.save(
-                changed, expected_version=version, actor_ref=actor_ref, tick=tick,
-                reason=reason, idempotency_key=idempotency_key,
+                changed, expected_version=version, actor_ref=actor_ref,
+                authority_ref=authority_ref, tick=tick, reason=reason,
+                idempotency_key=idempotency_key,
             )
         except Exception as exc:
             if isinstance(exc, SpecialistDispatchError):
@@ -272,7 +273,8 @@ class PostgresBP16SpecialistWorkflowService:
                 )
                 saved = self._investigations.save_in_transaction(
                     conn, changed, expected_version=version, actor_ref=actor_ref,
-                    tick=tick, reason=reason, idempotency_key=idempotency_key,
+                    authority_ref=authority_ref, tick=tick, reason=reason,
+                    idempotency_key=idempotency_key,
                 )
         except SpecialistDispatchError:
             raise
@@ -308,6 +310,11 @@ class PostgresBP16SpecialistWorkflowService:
         if versioned is None:
             raise SpecialistDispatchError("investigation not found")
         investigation, investigation_version = versioned
+        request_item = next((item for item in investigation.items
+                             if item.record_id == request_id and item.kind == "SPECIALIST_REQUEST"), None)
+        request_authority_ref = dict(request_item.attributes).get("authority_ref") if request_item else None
+        if not isinstance(request_authority_ref, str) or not request_authority_ref.strip():
+            raise SpecialistDispatchError("specialist dispatch requires its stored BP30 authority basis")
         registry, owner_versions = self._owners.load_registry(
             investigation_id, access_policy=self._access, actor_ref=actor_ref,
             purpose="specialist_owner_record_read",
@@ -334,8 +341,8 @@ class PostgresBP16SpecialistWorkflowService:
             with self._connect() as conn:
                 investigation_result = self._investigations.save_in_transaction(
                     conn, changed, expected_version=investigation_version,
-                    actor_ref=actor_ref, tick=tick, reason=reason,
-                    idempotency_key=investigation_idempotency_key,
+                    actor_ref=actor_ref, authority_ref=request_authority_ref,
+                    tick=tick, reason=reason, idempotency_key=investigation_idempotency_key,
                 )
                 owner_result = self._owners.save_dispatch_in_transaction(
                     conn, investigation_id, dispatch,
@@ -536,7 +543,8 @@ class PostgresBP16SpecialistWorkflowService:
             with self._connect() as conn:
                 investigation_result = self._investigations.save_in_transaction(
                     conn, changed_investigation, expected_version=investigation_version,
-                    actor_ref=actor_ref, tick=tick, reason=reason,
+                    actor_ref=actor_ref, authority_ref=authority_ref,
+                    tick=tick, reason=reason,
                     idempotency_key=f'bp16-specialist-progress:{investigation_id}:{request_id}:{event_id}',
                 )
                 owner_result = self._owners.save_dispatch_in_transaction(
