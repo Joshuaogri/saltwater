@@ -69,7 +69,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0017_bp05_temporal_authorised_post_component_owner_reader.sql
           python scripts/migrate_bp35.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-BP35
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
