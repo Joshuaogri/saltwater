@@ -303,7 +303,8 @@ BEFORE INSERT OR UPDATE ON sw_police.unit_membership
 FOR EACH ROW EXECUTE FUNCTION sw_police.guard_unit_membership_effective_interval();
 
 CREATE OR REPLACE FUNCTION sw_police.create_unit_membership_from_post()
-RETURNS trigger LANGUAGE plpgsql AS $bp08$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth AS $bp08$
 DECLARE v_unit_id text;
 BEGIN
   SELECT c.component_id INTO v_unit_id
@@ -403,7 +404,8 @@ RETURNS TABLE (
   acting_command_scope_ref text,
   acting_command_authority_ref text
 )
-LANGUAGE plpgsql STABLE
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth
 AS $bp08$
 BEGIN
   IF p_tick IS NULL OR p_tick<0 THEN
@@ -491,7 +493,8 @@ RETURNS TABLE (
   substantive_position_appointment_id uuid,
   staffing_reconciliation_state text
 )
-LANGUAGE plpgsql STABLE
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth
 AS $bp08$
 BEGIN
   IF p_tick IS NULL OR p_tick<0 THEN
