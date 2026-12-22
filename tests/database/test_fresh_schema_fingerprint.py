@@ -6,7 +6,8 @@ from pathlib import Path
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
-    _exclude_bp01_bp03_owner_ledgers,
+    _exclude_bp01_bp03_owner_ledgers, PRE_0012_DOMAIN_SCHEMAS,
+    PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS,
 )
 
 
@@ -154,6 +155,20 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["constraints"], [])
         self.assertEqual(catalogue["indexes"], [])
         self.assertEqual(catalogue["types"], [])
+
+    def test_bp33_hr_schema_is_an_exact_reviewed_domain_overlay(self):
+        owner, acl = PRE_0012_DOMAIN_SCHEMAS["sw_hr"]
+        self.assertEqual(owner, "sw_hr_owner")
+        self.assertEqual(acl, {
+            "sw_hr_owner=UC/sw_hr_owner",
+            "sw_game_command=U/sw_hr_owner",
+            "sw_game_readonly=U/sw_hr_owner",
+            "sw_police_owner=U/sw_hr_owner",
+        })
+        self.assertEqual(
+            PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS["sw_police"],
+            {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner"},
+        )
 
     def test_v12_manifest_declares_exact_production_owner_catalogue(self):
         root = Path(__file__).resolve().parents[2]
