@@ -260,9 +260,9 @@ def main():
                 applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
                 applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
                 applied35 = verify_bp35_ledger(conn, bp35)
-                if applied15 != {1, 2, 3} or applied16 != {1, 2} or applied35 != {1}:
+                if applied15 != {1, 2, 3} or applied16 != {1, 2} or applied35 != {1, 2}:
                     raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)} BP35={sorted(applied35)}")
-                print(f"BP15 3/3, BP16 2/2 and BP35 1/1 installed on disposable database {database}; approval={args.approval_reference}")
+                print(f"BP15 3/3, BP16 2/2 and BP35 2/2 installed on disposable database {database}; approval={args.approval_reference}")
             finally:
                 conn.execute("RESET ROLE")
                 conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
@@ -270,7 +270,7 @@ def main():
             applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
             applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
             applied35 = verify_bp35_ledger(conn, bp35)
-            print(f"read-only: BP15 {len(applied15)}/3; BP16 {len(applied16)}/2; BP35 {len(applied35)}/1")
+            print(f"read-only: BP15 {len(applied15)}/3; BP16 {len(applied16)}/2; BP35 {len(applied35)}/2")
             print("BP39 checkpoint-binding functions are a separate dependency and are not claimed installed.")
 
 
