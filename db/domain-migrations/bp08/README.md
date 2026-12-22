@@ -18,8 +18,7 @@ The chain adapts legacy proposal references to the current BP06 dossier/service 
 - BP04 0038–0039: read-only organisation/employer interface and canonical police employer.
 - BP05 0014: HR read-only Chief-term interface and police-schema usage.
 - BP05: authorised-post ownership/occupancy and reporting relationships.
-- BP06 0014: read-only current-service view and effective-tick service reader for BP08.
-- BP06 0015: read-only qualification-reference history for BP08.
+- BP06 0014/0015 source files define the intended read-only current-service, temporal-reader and qualification-history interfaces. The 2026-12-22 Neon audit found the corresponding privileges visible, but BP06's authoritative migration ledger is only 12/15 and does not record those two migrations. Treat the grant provenance as unreconciled until BP06 0013–0015 are applied in order after the BP32 validator prerequisite; do not count the privilege state alone as a BP06 release.
 - BP07: career episodes, substantive post appointments, occupancy and rank history.
 - BP33 0005: read-only employment, leave, attendance and work/rest interfaces for BP08.
 - BP42 0006: execute-only player-binding predicate for BP08; no principal/session table access.
@@ -48,3 +47,14 @@ This completes BP08's production migration and owner-interface installation. It 
 ## Migration runner and validation
 
 `scripts/migrate_bp08.py` is read-only by default. Production apply requires explicit `--apply`, `--allow-production`, the expected database name, an approval reference and a database-growth ceiling. CI validates the owner chain in disposable PostgreSQL and exercises NPC assignment/release/reassignment while rejecting player-bound identities. No production cohort materialisation is performed by this migration chain.
+
+
+## BP06 provider-ledger reconciliation — 2026-12-22
+
+The production BP06 ledger currently reads 12/15, not 15/15. BP06 0013
+requires the BP32 verified-award validator, which is absent from the current
+Neon database. Although BP08's intended BP06 reader privileges are visible,
+BP06 migrations 0014 and 0015 are not recorded in the BP06 owner ledger.
+Their grant provenance remains unreconciled. BP08's own 4/4 release remains
+installed; this is an upstream provider-ledger reconciliation item, not
+permission to bypass BP06's ordered migration runner.
