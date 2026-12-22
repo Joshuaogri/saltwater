@@ -134,3 +134,16 @@ also differ from several legacy proposal assumptions (including old personnel
 service-state and player-binding fields). Do not replay these files verbatim.
 BP07 promotion remains fail-closed until those contracts are reconciled against
 BP06, BP30, BP35, BP37 and BP42 and accepted through disposable PostgreSQL.
+
+## Chief of Police candidate eligibility — authoritative BP05 policy
+
+BP05 owns the canonical Chief position and its substantive-rank eligibility band. The approved band is **rank orders 6–8 only**:
+
+- Rank 6 — Chief Superintendent: eligible for Chief of Police selection.
+- Rank 7 — Assistant Chief: eligible for Chief of Police selection.
+- Rank 8 — Deputy Chief: eligible for Chief of Police selection.
+- Rank 9 — Chief of Police: the incumbent office/rank; excluded from ordinary candidate selection and reappointment.
+
+Rank 5 and below are ineligible. Rank 9 is not a candidate pool tier. BP07 selection-cycle, eligibility-snapshot and appointment pathways must consume the BP05 canonical position band and must not duplicate or widen it. A candidate must also satisfy all other independently verified qualifications, service, conduct, governance and appointment requirements; rank eligibility alone does not confer entitlement or appointment.
+
+The canonical enforcement is BP05 migration `0017_bp05_chief_eligibility_rank_band.sql`, which sets `SWPS-POS-CHIEF.minimum_rank_order=6` and `maximum_rank_order=8`. The targeted acceptance is `tests/pkg001/bp05_chief_position_rank_policy_acceptance.sql`. No personnel are promoted, appointed or reappointed by this policy record. Chief term limits remain governed by BP05: one five-year initial term and at most one five-year renewal, subject to compulsory retirement after 35 years of police service.
