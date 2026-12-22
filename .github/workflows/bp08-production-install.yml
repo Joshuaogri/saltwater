@@ -107,13 +107,25 @@ jobs:
                                   WHERE organisation_id='SWPS-DEP-001')
               """).fetchone()[0],"pending schema/employer state differs from reviewed baseline"
               assert c.execute("""
-                SELECT has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
+                SELECT has_schema_privilege('sw_hr_owner','sw_people','USAGE')
+                   AND has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_people.person','REFERENCES')
+                   AND has_schema_privilege('sw_hr_owner','sw_property','USAGE')
                    AND has_table_privilege('sw_hr_owner','sw_property.organisation','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_property.organisation','REFERENCES')
+                   AND has_table_privilege('sw_hr_owner','sw_property.business','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_property.establishment','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_police.personnel','SELECT')
+                   AND has_function_privilege('sw_hr_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
+                   AND has_table_privilege('sw_hr_owner','sw_police.career_episode','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','SELECT')
+                   AND has_function_privilege('sw_hr_owner','sw_auth.is_player_person_bound(integer)','EXECUTE')
+                   AND NOT has_schema_privilege('sw_hr_owner','sw_police','USAGE')
                    AND NOT has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND NOT has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
-              """).fetchone()[0],"provider grants already exist; reconcile before release"
+              """).fetchone()[0],"BP03/BP04/BP06/BP07/BP42 provider contracts differ from reviewed baseline"
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.personnel),
                        (SELECT count(*) FROM sw_police.career_episode),
@@ -134,11 +146,6 @@ jobs:
                     f"{len(roles)} owner memberships, BP03 3/3, BP04 38/39; "
                     "500 personnel/careers preserved; no appointments, Chief or player session.")
           PY
-      - name: Apply BP03 owner foundation and BP33 person-reference grant
-        run: >-
-          python scripts/migrate_bp03.py --apply --allow-production
-          --expected-database neondb
-          --approval-reference "$BP08_APPROVAL_REFERENCE"
       - name: Apply BP04 employer reference and canonical police employer
         run: >-
           python scripts/migrate_bp04.py --apply --allow-production
