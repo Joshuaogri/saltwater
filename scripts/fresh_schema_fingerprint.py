@@ -242,8 +242,12 @@ def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
            for row in catalogue["sequences"]):
         raise FingerprintError("Unexpected BP35 owner-ledger sequence detected")
 
+    index_names = {row[2] for row in indexes}
     catalogue["relations"] = [row for row in catalogue["relations"] if tuple(row[:2]) != table]
-    catalogue["columns"] = [row for row in catalogue["columns"] if tuple(row[:2]) != table]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if tuple(row[:2]) != table and not (row[0] == "sw_core" and row[1] in index_names)
+    ]
     for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
         catalogue[group] = [row for row in catalogue[group] if tuple(row[:2]) != table]
     catalogue["types"] = [
