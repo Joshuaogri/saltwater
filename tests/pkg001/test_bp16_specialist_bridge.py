@@ -332,6 +332,88 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 event_id="SOURCE-WITHDRAWAL-DENIED",
                 idempotency_key="bp16:source-withdrawal:denied")
 
+    def test_relevant_person_promotion_is_bp42_bp30_gated_and_atomic_with_bp16(self):
+        from runtime.bp16_investigation import link_source
+        from runtime.postgres_bp16_specialist_workflow_service import (
+            PostgresBP16SpecialistWorkflowService,
+        )
+        investigation = link_source(
+            self.inv, source_ref="BP19:PERSON-RECORD",
+            source_version="BP19:PERSON-RECORD:owner-v3",
+            actor_ref="player", tick=2, reason="Link verified person source",
+            event_id="PERSON-PROMOTION-SOURCE")
+        class Cursor:
+            def __init__(self, connection): self.connection=connection; self.query=None
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params): self.query=query; self.connection.calls.append((query,params))
+            def fetchone(self):
+                if "is_player_person_bound" in self.query:
+                    return (self.connection.player_bound,)
+                if "promote_person_detail" in self.query:
+                    return (733,)
+                raise AssertionError(self.query)
+        class Connection:
+            def __init__(self, player_bound=False):
+                self.player_bound=player_bound; self.calls=[]
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor(self)
+        class InvestigationPort:
+            def __init__(self):
+                self.current=investigation; self.version=investigation.version
+                self.saved=None
+            def get_versioned(self, investigation_id): return self.current,self.version
+            def save_in_transaction(self, conn, changed, **kwargs):
+                self.saved=(conn,changed,kwargs)
+                self.current=changed; self.version+=1
+                return {"record_version":self.version,"replayed":False}
+        class OwnerPort:
+            def load_registry(self, *args, **kwargs): return SpecialistRegistry(),{}
+            def save_dispatch_in_transaction(self, *args, **kwargs): raise AssertionError("not used")
+        class Authority:
+            def __init__(self): self.calls=[]
+            def require_authority(self, **kwargs): self.calls.append(kwargs)
+        connection=Connection()
+        port,authority=InvestigationPort(),Authority()
+        policy=GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR,"write",
+                "investigation:INV-BRIDGE","person_detail_promotion",True),
+        ),InMemoryGameAccessAudit(),"bp16-bp03-person-promotion")
+        workflow=PostgresBP16SpecialistWorkflowService(
+            lambda: connection,port,OwnerPort(),policy,authority)
+        args=dict(
+            person_id=73,source_ref="BP19:PERSON-RECORD",
+            source_version="BP19:PERSON-RECORD:owner-v3",
+            actor_ref="npc-director:bp16",authority_ref="BP30:AUTH:PERSON-DETAIL",
+            tick=5,reason="Investigation established a relevant canonical person",
+            event_id="BP16-PERSON-PROMOTION",
+            idempotency_key="bp16:person-promotion:73",
+        )
+        result=workflow.promote_relevant_person("INV-BRIDGE",**args)
+        self.assertEqual(result["detail_level"],"FULL")
+        self.assertEqual(result["promotion_id"],733)
+        self.assertEqual(connection.calls[0][0],"SELECT sw_auth.is_player_person_bound(%s)")
+        self.assertIn("sw_people.promote_person_detail",connection.calls[1][0])
+        self.assertIs(port.saved[0],connection)
+        item=next(x for x in port.current.items
+                  if x.record_id=="PERSON-PROMOTION:BP16-PERSON-PROMOTION")
+        self.assertEqual(dict(item.attributes)["person_id"],73)
+        self.assertEqual(dict(item.attributes)["detail_level"],"FULL")
+        self.assertTrue(dict(item.attributes)["monotonic"])
+        replay=workflow.promote_relevant_person("INV-BRIDGE",**args)
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(len(connection.calls),2)
+
+        player_bound_connection=Connection(player_bound=True)
+        blocked=PostgresBP16SpecialistWorkflowService(
+            lambda: player_bound_connection,port,OwnerPort(),policy,Authority())
+        args2=dict(args,event_id="BP16-PLAYER-PROMOTION-BLOCKED",
+                   idempotency_key="bp16:player-promotion:blocked")
+        with self.assertRaisesRegex(SpecialistDispatchError,"player-bound"):
+            blocked.promote_relevant_person("INV-BRIDGE",**args2)
+        self.assertEqual(len(player_bound_connection.calls),1)
+
     def test_bp17_bp18_bp22_bp26_owner_lifecycle_adapters_enforce_bp42_and_update_typed_records(self):
         from runtime import bp17_victims_witnesses as bp17
         from runtime import bp18_suspects_offenders as bp18
