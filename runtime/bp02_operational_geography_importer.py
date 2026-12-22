@@ -60,6 +60,10 @@ def validate_package(payload: dict, manifest: dict, compressed: bytes) -> dict:
     validate_identity_map(geography, identity_map)
     if identity_map.get("dataset_id") != geography.get("dataset_id"):
         raise ValueError("BP02 identity map dataset does not match the geography source")
+    if identity_map.get("source_dataset_status") != "APPROVED_FOR_OPERATIONAL_USE":
+        raise ValueError("BP02 identity map source dataset is not approved for operational use")
+    if identity_map.get("operational_seed_approved") is not payload.get("production_seed_approved"):
+        raise ValueError("BP02 identity-map seed authority differs from the package authority")
     roots = identity_map.get("root_entities")
     if not isinstance(roots, list) or len(roots) != 2:
         raise ValueError("BP02 identity map must contain the sovereign and city root entities")
