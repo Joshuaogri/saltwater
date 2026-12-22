@@ -63,6 +63,9 @@ jobs:
           python scripts/migrate_bp03.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+      - name: Diagnose exact global ACL projection without changing Neon
+        if: always()
+        run: python scripts/diagnose_pre0012_acl_overlay.py
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
