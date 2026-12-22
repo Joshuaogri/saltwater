@@ -96,6 +96,7 @@ class PostgresChiefSelectionCycleService:
                           LIMIT 1
                         ) sn ON sn.event_kind IN ('issued','changed')
                         WHERE ra.assignment_type='substantive'
+                          AND rd.rank_order BETWEEN 6 AND 8
                           AND ra.effective_from_tick<=%s
                           AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>%s)
                           AND ce.career_status='active'
