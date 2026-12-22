@@ -49,8 +49,8 @@ class ChiefSelectionIntegrationTests(unittest.TestCase):
     def test_first_non_empty_cohort_uses_bp07_service_years(self):
         person35, person34 = uuid4(), uuid4()
         records = [
-            {"personnel_id": person35, "service_number": "SW-035", "rank_order": 3},
-            {"personnel_id": person34, "service_number": "SW-034", "rank_order": 9},
+            {"personnel_id": person35, "service_number": "SW-035", "rank_order": 6},
+            {"personnel_id": person34, "service_number": "SW-034", "rank_order": 8},
         ]
         readings = {
             person35: reading(person35, completed=34),
@@ -66,7 +66,7 @@ class ChiefSelectionIntegrationTests(unittest.TestCase):
         result = select_chief_from_verified_records(
             [
                 {"personnel_id": retired, "service_number": "SW-R", "rank_order": 9},
-                {"personnel_id": serving, "service_number": "SW-A", "rank_order": 5},
+                {"personnel_id": serving, "service_number": "SW-A", "rank_order": 6},
             ],
             {
                 retired: reading(retired, state="retired", status="unresolved"),
@@ -81,7 +81,7 @@ class ChiefSelectionIntegrationTests(unittest.TestCase):
         result = select_chief_from_verified_records(
             [
                 {"personnel_id": retired_due, "service_number": "SW-D", "rank_order": 9},
-                {"personnel_id": serving, "service_number": "SW-S", "rank_order": 4},
+                {"personnel_id": serving, "service_number": "SW-S", "rank_order": 6},
             ],
             {
                 retired_due: reading(retired_due, completed=35, due=True),
