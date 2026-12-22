@@ -6,8 +6,8 @@ Audited source state: `af414ed64c3c78a4d072ab666576ebad2066ee5e` (before this au
 
 ## Findings
 
-1. The BP08 directory contains a source-proposal archive, not an ordered migration chain. There are no numbered, owner-managed BP08 production migrations in `db/domain-migrations/bp08/`.
-2. The archive contains twelve proposals: 0026, 0048, 0070, 0122, and 0241–0248. The original integrated workflow references additional BP08 proposals that are not present in the current tree, including 0123–0142 (with gaps), 0151, 0153, 0251–0253, 0256–0259, and others. The twelve-file archive is therefore not a complete source set for all BP08 acceptance scope.
+1. The BP08 directory contains a recovered 47-file source-proposal archive, not an ordered migration chain. There are no numbered, owner-managed BP08 production migrations in `db/domain-migrations/bp08/`.
+2. The archive now contains all 47 BP08 proposal files present in historical parent commit `777ad61ff589f2f9b25702c05934d281531dba91`. This is a complete recovery of that historical source set, but not proof that every proposal is current, non-overlapping, or suitable for production. Superseded drafts and duplicate object definitions still require reconciliation.
 3. `.github/workflows/pkg001-disposable-postgres.yml` still invokes 226 files under the removed `db/proposals/` path. A tree comparison against `main` found all 226 references missing. This workflow is not a valid current disposable validation route until it is migrated to the current owner-migration layout.
 4. No production migration, Neon write, opening-cohort allocation, unit membership, post appointment, classification, or roster publication was performed by this audit.
 
