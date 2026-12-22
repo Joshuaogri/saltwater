@@ -275,8 +275,17 @@ def _exclude_bp03_person_detail_overlay(catalogue: dict[str, Any]) -> dict[str, 
     }
     if {(row[2], row[20]) for row in indexes} != expected_indexes or len(indexes) != 4:
         raise FingerprintError("BP03 person-detail index inventory mismatch")
-    if any(not row[4] or not row[6] or not row[7] or row[8] or row[9] or not row[10]
-           for row in indexes):
+    expected_index_flags = {
+        "person_detail_promotion_last_event_id_key": (True, False),
+        "person_detail_promotion_person_id_source_ref_source_version_key": (True, False),
+        "person_detail_promotion_person_tick_idx": (False, False),
+        "person_detail_promotion_pkey": (True, True),
+    }
+    actual_index_flags = {row[2]: (row[4], row[5]) for row in indexes}
+    if actual_index_flags != expected_index_flags or any(
+        not row[6] or not row[7] or row[8] or row[9] or not row[10]
+        for row in indexes
+    ):
         raise FingerprintError("BP03 person-detail index enforcement differs")
 
     triggers = [row for row in catalogue["triggers"]
