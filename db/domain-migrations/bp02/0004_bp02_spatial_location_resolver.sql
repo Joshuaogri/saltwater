@@ -85,7 +85,7 @@ GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location(text)
   TO sw_game_command,sw_game_readonly;
 
 COMMENT ON FUNCTION sw_geo.resolve_bp02_location(text) IS
-  'BP02-owned, least-privilege resolver for canonical bp02_address/bp02_parcel location refs; returns only the spatial_id.';
+  'BP02-owned, least-privilege resolver for the six approved stable SW-GEO-V1 entity types; returns only the database-local spatial_id.';
 
 DO $verify$
 BEGIN
