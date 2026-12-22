@@ -462,6 +462,7 @@ class PostgresBP16PlayerService:
         }
         visible_items = []
         source_correction_notices = []
+        time_conflicts = []
         for item in inv.items:
             attributes = dict(item.attributes)
             visible_items.append({
@@ -470,6 +471,19 @@ class PostgresBP16PlayerService:
                 "details": {key: attributes[key]
                     for key in item_fields.get(item.kind, ()) if key in attributes},
             })
+            if (item.kind == "CHRONOLOGY_NOTE"
+                    and attributes.get("record_type") == "TIME_CONFLICT"):
+                observations = attributes.get("observations")
+                if (not isinstance(observations, tuple) or len(observations) < 2
+                        or attributes.get("resolution_state") != "UNRESOLVED"
+                        or attributes.get("winner_selected") is not False):
+                    raise BP16PlayerServiceError("Investigation contains an invalid time-conflict record.")
+                time_conflicts.append({
+                    "conflict_id": item.record_id,
+                    "observations": observations,
+                    "resolution_state": "UNRESOLVED",
+                    "winner_selected": False,
+                })
             if (item.kind == "CHRONOLOGY_NOTE"
                 and attributes.get("record_type") == "SOURCE_SUPERSESSION"
                 and attributes.get("notification_required") is True):
@@ -500,6 +514,7 @@ class PostgresBP16PlayerService:
             ],
             "items": visible_items,
             "source_correction_notices": source_correction_notices,
+            "time_conflicts": time_conflicts,
             "completion": investigation_completion_state(inv),
             "event_count": len(inv.events),
         }
@@ -556,6 +571,16 @@ class PostgresBP16PlayerService:
                     f"{notice['new_source_ref']} v{notice['new_source_version']}; "
                     f"affected leads: {affected}. {decisions}."
                 )
+        if safe["time_conflicts"]:
+            lines.append("Conflicting time sources (not reconciled):")
+            for conflict in safe["time_conflicts"]:
+                lines.append(f"- {conflict['conflict_id']} | UNRESOLVED; no winning time selected")
+                for observation in conflict["observations"]:
+                    lines.append(
+                        f"  {observation['source_ref']}: {observation['reported_time']} "
+                        f"| basis: {observation['time_basis']} "
+                        f"| uncertainty: {observation['uncertainty']}"
+                    )
         lines.append(f"Work records ({len(safe['items'])}):")
         for item in safe["items"]:
             lines.append(
