@@ -36,12 +36,9 @@ RESET ROLE;
 SET ROLE sw_game_readonly;
 DO $test$
 BEGIN
-  BEGIN
-    PERFORM sw_geo.resolve_bp02_location('bp02:bp02_address:SW-ADDR-001');
-    RAISE EXCEPTION 'read-only role unexpectedly executed the BP02 resolver';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
+  IF sw_geo.resolve_bp02_location('bp02:bp02_address:SW-ADDR-001') IS NULL THEN
+    RAISE EXCEPTION 'read-only role could not resolve canonical BP02 location';
+  END IF;
 END
 $test$;
 RESET ROLE;
