@@ -88,5 +88,7 @@ jobs:
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
         run: python scripts/migrate_bp08.py --expected-database saltwater_test
+      - name: Verify BP08 production runner guard options
+        run: python scripts/migrate_bp08.py --help
       - name: Execute BP08 command, staffing, qualification, leave and work/rest readers
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_acceptance.sql
