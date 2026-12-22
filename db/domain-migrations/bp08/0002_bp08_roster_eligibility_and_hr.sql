@@ -386,6 +386,37 @@ CREATE UNIQUE INDEX position_qualification_policy_one_current
   ON sw_police.position_qualification_policy(position_id)
   WHERE effective_to_tick IS NULL;
 
+-- Position requirements are BP08-owned references to BP32 qualification codes/versions.
+-- BP06 remains the owner of verified personnel qualification evidence.
+CREATE TABLE sw_police.position_qualification_requirement (
+  requirement_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
+  qualification_ref text NOT NULL CHECK(qualification_ref ~ '^SWPS-QUAL-[A-Z0-9-]{2,80}$'),
+  qualification_version text NOT NULL CHECK(length(btrim(qualification_version)) BETWEEN 1 AND 40),
+  effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
+  effective_to_tick bigint,
+  authority_ref text NOT NULL CHECK(length(btrim(authority_ref)) BETWEEN 3 AND 200),
+  source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 3 AND 200),
+  reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 10 AND 1000),
+  created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+  UNIQUE(position_id,qualification_ref,qualification_version,effective_from_tick),
+  CHECK(effective_to_tick IS NULL OR effective_to_tick>effective_from_tick)
+);
+CREATE INDEX position_qualification_requirement_effective_idx
+  ON sw_police.position_qualification_requirement(position_id,effective_from_tick DESC);
+CREATE FUNCTION sw_police.reject_position_qualification_requirement_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN
+  RAISE EXCEPTION 'position qualification requirements are append-only; supersede with a new effective record';
+END
+$guard$;
+CREATE TRIGGER position_qualification_requirement_immutable
+BEFORE UPDATE OR DELETE ON sw_police.position_qualification_requirement
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_position_qualification_requirement_mutation();
+CREATE TRIGGER position_qualification_requirement_no_truncate
+BEFORE TRUNCATE ON sw_police.position_qualification_requirement
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_position_qualification_requirement_mutation();
+
 INSERT INTO sw_police.position_qualification_policy
 (position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason)
 VALUES
@@ -422,6 +453,16 @@ VALUES
  ('SWPS-POS-INVESTIGATOR','required',0,'BP06:POSITION-QUALIFICATION-REQUIREMENT',
   'BP08:QUAL-POLICY:INVESTIGATOR',
   'Investigator posts require the existing verified BP32 investigative-practice qualification.');
+
+INSERT INTO sw_police.position_qualification_requirement(
+  position_id,qualification_ref,qualification_version,effective_from_tick,
+  authority_ref,source_ref,reason
+) VALUES (
+  'SWPS-POS-INVESTIGATOR','SWPS-QUAL-INVESTIGATIVE-PRACTICE','1',0,
+  'BP32:QUALIFICATION-REQUIREMENT:INVESTIGATOR',
+  'BP08:QUAL-REQUIREMENT:INVESTIGATOR:V1',
+  'Investigator assignment requires the verified BP32 investigative-practice qualification at version 1.'
+);
 
 CREATE FUNCTION sw_police.reject_position_qualification_policy_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
