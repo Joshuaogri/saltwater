@@ -368,8 +368,8 @@ $bp08$;
 
 CREATE OR REPLACE FUNCTION sw_police.create_unit_membership_from_post()
 RETURNS trigger
-LANGUAGE plpgsql
-SET search_path=pg_catalog,sw_police
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth
 AS $bp08$
 DECLARE
   v_unit_id text;
@@ -802,8 +802,8 @@ $bp08$;
 
 CREATE OR REPLACE FUNCTION sw_police.create_unit_membership_from_post()
 RETURNS trigger
-LANGUAGE plpgsql
-SET search_path=pg_catalog,sw_police
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth
 AS $bp08$
 DECLARE
   v_unit_id text;
