@@ -31,27 +31,31 @@ The foundation and read models are not the full requested BP07 operational compl
 
 Read-only Neon production audit:
 
-- Installed owner ledgers: BP05 12/12, BP06 10/10, BP07 5/5, BP30 3/3, BP37 4/4, BP42 4/4; BP07 operations 1/1; global ledger 12/12.
+- Installed owner ledgers: BP05 12/12, BP06 12/12, BP07 9/9, BP30 3/3, BP35 3/3, BP37 7/7, BP42 7/7; BP07 operations 1/1; global ledger 12/12.
 - Personnel and primary service engagements: 500 each.
 - Career episodes: 500; opening career events: 500; total timeline events: 918.
 - Initial substantive Constable rank assignments: 418 (398 sworn officers + 20 reserves).
 - Career post appointments: 0; BP06 current-service projection rows: 500; BP06 service events: 500.
-- Database size at audit: 131,883,008 bytes (125.76 MiB).
+- Database size after release: 132,268,032 bytes (126.14 MiB), a measured increase of 49,152 bytes (48 KiB) from the reviewed 132,218,880-byte baseline.
 - Runtime remains unopened: state 0, player absent, bootstrap open, world tick 0.
 
 BP30 authority grants/decisions/events are all empty. BP37 calendar configuration/activation is empty. BP42 schema and permission reader are installed, but policy versions, principals, sessions, principal roles, permission grants and audit records are all empty. The BP06 controlled service-transition writer is installed. BP30 and BP42 decision/permission readers are available to the command role only.
 
 ### Source-lineage reconciliation
 
-The production BP07 ledger contains four contiguous entries and the repository now restores the corresponding executable migration files:
+The production BP07 ledger now contains nine contiguous entries, each source/checksum-verified by the guarded production runner:
 
 1. `0001_bp07_career_foundation.sql`
 2. `0002_bp07_career_read_models.sql`
 3. `0003_bp07_runtime_compatibility.sql`
 4. `0004_bp07_bp06_rank_writer_grants.sql`
 5. `0005_bp07_bp05_chief_appointment_reader_grant.sql`
+6. `0006_bp07_controlled_npc_post_appointment.sql`
+7. `0007_bp07_bp33_career_reader_grant.sql`
+8. `0008_bp07_bp08_career_rank_reader_grant.sql`
+9. `0009_bp07_bp08_career_post_trigger_grant.sql`
 
-The production read-only workflow runs `scripts/migrate_bp07.py --expected-database neondb` to verify every migration name and SHA-256 checksum against the installed ledger before accepting the baseline. The separate pinned-ledger verifier is an additional drift check, not a replacement for source checksum verification.
+The guarded production workflow runs the owner migration runners in dependency order and verifies every migration name and SHA-256 checksum against its installed ledger. The postflight verifier checks owner boundaries, function ownership, grants, unchanged career counts and the unopened runtime. The separate pinned-ledger verifier is an additional drift check, not a replacement for source checksum verification.
 
 ### Remaining operational gates
 
@@ -101,3 +105,16 @@ Migration 0008 grants BP08's sw_police_owner SELECT only on the BP07-owned caree
 ## 0009 — BP08 career-post trigger boundary
 
 BP07 grants the BP08 police owner the PostgreSQL TRIGGER privilege on the BP07-owned `career_post_appointment` table. This permits BP08 to attach its unit-membership and civilian-classification guard triggers without transferring ownership of career history or granting INSERT/UPDATE/DELETE rights. BP07 remains the owner of appointment records.
+
+
+## Production Neon release — 2026-12-22 (supersedes the earlier 5/5 baseline)
+
+**BP07 production schema/interface release: SUCCESS — 9/9 migrations installed.** GitHub Actions [run 51152618208](https://github.com/Joshuaogri/saltwater/actions/runs/51152618208), commit `b15c7bf78f8a80db06d6e1a2f688fa7b009a4802`, completed the guarded owner-ordered release and final verification.
+
+Installed owner ledgers now read BP05 12/12, BP06 12/12, BP07 9/9, BP07 operations 1/1, BP30 3/3, BP35 3/3, BP37 7/7 and BP42 7/7; the global ledger remains 12/12. BP06 supplies the temporal personnel-service reader; BP42 supplies the player-binding predicate; BP35 supplies the career event type/writer boundary; BP37 supplies the runtime lock grants. BP07 owns its NPC appointment writer and occupancy reader, grants BP33 HR read-only career access, grants BP08 read-only rank history, and grants BP08 trigger-only access to the post-appointment table.
+
+Direct Neon read-back confirmed 500 personnel, 500 service engagements, 500 career episodes, 918 career events and 418 rank assignments. Career post appointments, Chief terms, Chief-term events, auth principals and auth sessions remain **zero**. Runtime remains unopened (state 0, player absent, bootstrap open, world tick 0). No player identity is linked to an existing police personnel record; the player has not joined. No Chief, promotion, transfer, retirement or succession record was fabricated.
+
+The production database grew by 49,152 bytes (48 KiB), from 132,218,880 to 132,268,032 bytes. All four new BP07 migrations and the upstream provider migrations passed source-checksum, ownership, grant and data-preservation verification.
+
+**Scope boundary:** BP07's production schema/interface release is complete, but this does not claim that every gameplay workflow is enabled. Promotion/acting-rank, transfer, retirement and succession remain fail-closed until their actual BP30 authority decisions, BP37 active calendar, BP08 unit interfaces, BP31 findings, BP32 qualifications and verified player-session requirements are satisfied. The absence of those records is intentional.
