@@ -136,7 +136,7 @@ class PostgresBP16NPCAssignmentService:
 
     def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
                                  actor_ref, world_tick, reason, idempotency_key,
-                                 expected_version):
+                                 expected_version, authority_ref):
         reservation_refs = []
         with conn.cursor() as cur:
             for row in reservations:
