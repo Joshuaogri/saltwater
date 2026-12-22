@@ -2,7 +2,6 @@
 -- Deliberately creates no qualification definitions or awards: the approved BP32 catalogue remains unresolved.
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS sw_training;
 GRANT USAGE ON SCHEMA sw_training TO sw_game_command,sw_game_readonly;
 
 CREATE TABLE sw_training.qualification_award_authority (
