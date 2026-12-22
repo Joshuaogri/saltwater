@@ -58,6 +58,35 @@ VALUES
 ('SWPS-UNIT-RECORDS','records_management','support','Maintain authoritative police records and access workflows.','No unauthorised alteration, disclosure or deletion.',false,1,3,6,ARRAY['records_management','information_governance'],'SALTWATER_CITY_STATE','active','SWPS-ORG-V1'),
 ('SWPS-UNIT-PERF','performance_assurance','governance','Monitor performance and organisational assurance.','No access to case/personnel detail beyond authorised assurance purpose.',false,1,3,6,ARRAY['performance','assurance','inspection'],'SALTWATER_CITY_STATE','active','SWPS-ORG-V1');
 
+-- Position qualification policy is BP08-owned; BP06 owns personnel evidence.
+CREATE TABLE sw_police.position_qualification_policy (
+  policy_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
+  policy_status text NOT NULL CHECK (policy_status IN ('required','not_required')),
+  effective_from_tick bigint NOT NULL CHECK (effective_from_tick>=0),
+  effective_to_tick bigint,
+  source_ref text NOT NULL,
+  approval_ref text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+  CHECK (effective_to_tick IS NULL OR effective_to_tick>effective_from_tick)
+);
+CREATE TABLE sw_police.position_qualification_requirement (
+  requirement_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  position_id text NOT NULL REFERENCES sw_police.position_definition(position_id),
+  qualification_ref text NOT NULL,
+  qualification_version integer NOT NULL CHECK (qualification_version>0),
+  effective_from_tick bigint NOT NULL CHECK (effective_from_tick>=0),
+  effective_to_tick bigint,
+  source_ref text NOT NULL,
+  approval_ref text NOT NULL,
+  CHECK (effective_to_tick IS NULL OR effective_to_tick>effective_from_tick),
+  UNIQUE(position_id,qualification_ref,qualification_version,effective_from_tick)
+);
+REVOKE ALL ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT SELECT ON sw_police.position_qualification_policy,sw_police.position_qualification_requirement
+  TO sw_game_command,sw_game_readonly;
+
 CREATE TABLE sw_police.unit_membership (
   membership_id uuid PRIMARY KEY,
   personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
