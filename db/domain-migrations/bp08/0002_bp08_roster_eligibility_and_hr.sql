@@ -296,18 +296,26 @@ BEGIN
 END
 $writer$;
 
-CREATE FUNCTION sw_police.enforce_civilian_classification_for_post()
-RETURNS trigger LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION sw_police.enforce_civilian_classification_for_post()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
 AS $guard$
 DECLARE
   v_required text;
   v_actual text;
+  v_position_id text;
 BEGIN
+  SELECT post.position_id INTO v_position_id
+  FROM sw_police.authorised_post post
+  WHERE post.post_id=NEW.post_id;
+  IF v_position_id IS NULL THEN
+    RAISE EXCEPTION 'career appointment requires an existing authorised post for civilian classification review';
+  END IF;
   IF EXISTS(SELECT 1 FROM sw_police.position_definition
-            WHERE position_id=NEW.position_id AND position_type='civilian') THEN
+            WHERE position_id=v_position_id AND position_type='civilian') THEN
     SELECT requirement.classification_code INTO v_required
     FROM sw_police.position_civilian_classification_requirement requirement
-    WHERE requirement.position_id=NEW.position_id
+    WHERE requirement.position_id=v_position_id
       AND requirement.effective_from_tick<=NEW.effective_from_tick
       AND (requirement.effective_to_tick IS NULL
            OR requirement.effective_to_tick>=NEW.effective_from_tick);
