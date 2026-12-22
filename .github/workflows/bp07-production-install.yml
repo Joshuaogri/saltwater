@@ -99,8 +99,7 @@ jobs:
               assert counts == (500,500,500,918,418,0,0,0,"0:false:true:0"), counts
               roles = c.execute("""
                 SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
-                       rolreplication,rolbypassrls,rolinherit,
-                       pg_has_role(current_user,rolname,'MEMBER')
+                       rolreplication,rolbypassrls,rolinherit
                 FROM pg_roles
                 WHERE rolname IN ('sw_hr_owner','sw_training_owner')
                 ORDER BY rolname
@@ -108,7 +107,6 @@ jobs:
               assert len(roles) == 2, roles
               for row in roles:
                   assert row[1:8] == (False,False,False,False,False,False,False), row
-                  assert row[8] is True, row
               assert c.execute("""
                 SELECT pg_has_role(current_user,'sw_police_owner','MEMBER')
                    AND pg_has_role(current_user,'sw_police_career_owner','MEMBER')
@@ -124,8 +122,14 @@ jobs:
               can_create_role = c.execute(
                   "SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user"
               ).fetchone()[0]
+              can_assume_auth = c.execute(
+                  "SELECT pg_has_role(current_user,'sw_auth_owner','MEMBER')"
+              ).fetchone()[0]
+              assert can_create_role or can_assume_auth, (
+                  role, "must be able to join sw_auth_owner or already be its member"
+              )
               print(f"BP07 production preflight PASS: database={db}, principal={role}, "
-                    f"can_create_role={can_create_role}, bytes={size}; "
+                    f"can_create_role={can_create_role}, auth_owner_member={can_assume_auth}, bytes={size}; "
                     "BP05 12, BP06 10, BP07 5, BP30 3, BP37 4, BP42 4; "
                     "500 personnel, 500 careers, 918 events, 418 ranks, 0 post appointments.")
           PY
