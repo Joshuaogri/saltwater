@@ -235,20 +235,6 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     return "{" + ",".join(entries) + "}"
 
 
-def _canonicalize_acl_order(catalogue: dict[str, Any]) -> None:
-    fields = {
-        "database": (7,), "schemas": (2,), "relations": (5,), "columns": (11,),
-        "types": (11,), "routines": (12,), "default_privileges": (3,), "languages": (6,),
-    }
-    for group, indexes in fields.items():
-        for row in catalogue.get(group, []):
-            for index in indexes:
-                value = row[index] if index < len(row) else ""
-                if isinstance(value, str) and value.startswith("{") and value.endswith("}"):
-                    entries = _acl_entries(value, f"{group} ACL")
-                    row[index] = "{" + ",".join(sorted(entries)) + "}" if entries else ""
-
-
 def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
     for row in catalogue["database"]:
         removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
@@ -608,10 +594,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
         """, (schemas,)),
         "relations": _rows(conn, """
             SELECT n.nspname,c.relname,c.relkind,c.relpersistence,
-                   pg_get_userbyid(c.relowner),
-                   CASE WHEN c.relkind='S' AND COALESCE(c.relacl::text,'')=''
-                        THEN format('{%%s=rwU/%%s}',pg_get_userbyid(c.relowner),pg_get_userbyid(c.relowner))
-                        ELSE COALESCE(c.relacl::text,'') END,
+                   pg_get_userbyid(c.relowner),COALESCE(c.relacl::text,''),
                    COALESCE(c.reloptions::text,''),c.relrowsecurity,
                    c.relforcerowsecurity,c.relispartition,c.relispopulated,c.relreplident,
                    COALESCE(pg_get_expr(c.relpartbound,c.oid),''),
@@ -653,12 +636,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             SELECT n.nspname,t.relname,i.relname,am.amname,
                    x.indisunique,x.indisprimary,x.indisvalid,x.indisready,
                    x.indnullsnotdistinct,x.indisexclusion,x.indimmediate,x.indisclustered,
-                   x.indisreplident,x.indkey::text,x.indcollation::text,
-                   ARRAY(SELECT format('%%I.%%I',opc_ns.nspname,opc.opcname)
-                         FROM unnest(x.indclass) WITH ORDINALITY AS opclass_oid(oid,ord)
-                         JOIN pg_opclass opc ON opc.oid=opclass_oid.oid
-                         JOIN pg_namespace opc_ns ON opc_ns.oid=opc.opcnamespace
-                         ORDER BY opclass_oid.ord)::text,
+                   x.indisreplident,x.indkey::text,x.indcollation::text,x.indclass::text,
                    x.indoption::text,COALESCE(x.indexprs::text,''),COALESCE(x.indpred::text,''),
                    COALESCE(i.reloptions::text,''),pg_get_indexdef(i.oid)
             FROM pg_index x
@@ -686,11 +664,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
         "types": _rows(conn, """
             SELECT n.nspname,t.typname,t.typtype,t.typcategory,t.typisdefined,
                    t.typlen,t.typbyval,t.typnotnull,COALESCE(t.typdefaultbin::text,''),COALESCE(t.typdefault,''),
-                   CASE WHEN EXISTS (
-                       SELECT 1 FROM pg_depend d JOIN pg_extension e
-                         ON d.refclassid='pg_extension'::regclass AND d.refobjid=e.oid
-                       WHERE d.classid='pg_type'::regclass AND d.objid=t.oid AND d.deptype='e'
-                   ) THEN 'extension-owned' ELSE pg_get_userbyid(t.typowner) END,
+                   pg_get_userbyid(t.typowner),
                    COALESCE(t.typacl::text,''),
                    COALESCE(t.typcollation::regcollation::text,''),
                    COALESCE(t.typbasetype::regtype::text,''),
@@ -712,11 +686,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
                    p.prokind,p.prorettype::regtype::text,l.lanname,
                    p.provolatile,p.proisstrict,p.prosecdef,p.proleakproof,
-                   p.proconfig,CASE WHEN EXISTS (
-                       SELECT 1 FROM pg_depend d JOIN pg_extension e
-                         ON d.refclassid='pg_extension'::regclass AND d.refobjid=e.oid
-                       WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e'
-                   ) THEN 'extension-owned' ELSE pg_get_userbyid(p.proowner) END,
+                   p.proconfig,pg_get_userbyid(p.proowner),
                    COALESCE(p.proacl::text,''),
                    pg_get_functiondef(p.oid)
             FROM pg_proc p
@@ -1064,7 +1034,6 @@ def fingerprint(
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
-    _canonicalize_acl_order(catalogue)
     if normalize_pre_0011_record_batch_grant:
         # A prior guarded BP03 repair granted this one function directly in
         # production before it was represented by a migration. Normalize only
