@@ -1,0 +1,126 @@
+\set ON_ERROR_STOP on
+\ir bp33_fixture.sql
+
+-- BP05/BP06/BP07 provider-owned contracts required by BP08's real migration runner.
+ALTER TABLE sw_police.position_definition ADD COLUMN position_code text;
+ALTER TABLE sw_police.career_episode
+  ADD COLUMN career_id uuid DEFAULT gen_random_uuid(),
+  ADD COLUMN player_id integer,
+  ADD COLUMN career_status text DEFAULT 'active',
+  ADD COLUMN started_tick bigint DEFAULT 0;
+ALTER TABLE sw_police.career_post_appointment
+  ADD COLUMN position_appointment_id uuid DEFAULT gen_random_uuid(),
+  ADD COLUMN career_id uuid,
+  ADD COLUMN appointment_type text DEFAULT 'substantive',
+  ADD COLUMN effective_to_tick bigint;
+CREATE UNIQUE INDEX bp08_fixture_career_appointment_id_uq
+  ON sw_police.career_post_appointment(position_appointment_id);
+
+CREATE TABLE sw_police.organisation_component(
+  component_id text PRIMARY KEY,
+  component_type text NOT NULL,
+  official_name text NOT NULL
+);
+INSERT INTO sw_police.organisation_component(component_id,component_type,official_name) VALUES
+('SWPS-UNIT-PATROL','unit','Patrol'),
+('SWPS-UNIT-TRAFFIC','unit','Traffic'),
+('SWPS-UNIT-PORT','unit','Port Police'),
+('SWPS-UNIT-PUBLICORDER','unit','Public Order'),
+('SWPS-UNIT-CALLTAKE','unit','Call Taking'),
+('SWPS-UNIT-DISPATCH','unit','Dispatch'),
+('SWPS-UNIT-RADIO','unit','Radio'),
+('SWPS-UNIT-GENINV','unit','General Investigations'),
+('SWPS-UNIT-MAJOR','unit','Major Investigations'),
+('SWPS-UNIT-FINCRIME','unit','Financial Crime'),
+('SWPS-UNIT-CYBER','unit','Cybercrime'),
+('SWPS-UNIT-MARITIME','unit','Maritime'),
+('SWPS-UNIT-CRIMEAN','unit','Crime Analysis'),
+('SWPS-UNIT-INTELDEV','unit','Intelligence Development'),
+('SWPS-UNIT-THREAT','unit','Threat Assessment'),
+('SWPS-UNIT-TACTICAL','unit','Tactical'),
+('SWPS-UNIT-SCENES','unit','Scenes of Crime'),
+('SWPS-UNIT-SAFE','unit','Safeguarding'),
+('SWPS-UNIT-MISSING','unit','Missing Persons'),
+('SWPS-UNIT-COMPLAINTS','unit','Complaints'),
+('SWPS-UNIT-INTERNAL','unit','Internal Affairs'),
+('SWPS-UNIT-INTEGRITY','unit','Integrity'),
+('SWPS-UNIT-RECRUIT','unit','Recruitment'),
+('SWPS-UNIT-ACADEMY','unit','Academy'),
+('SWPS-UNIT-FLEET','unit','Fleet'),
+('SWPS-UNIT-IT','unit','IT'),
+('SWPS-UNIT-LOGISTICS','unit','Logistics'),
+('SWPS-UNIT-CUSTODY','unit','Custody'),
+('SWPS-UNIT-LEGAL','unit','Legal'),
+('SWPS-UNIT-RECORDS','unit','Records'),
+('SWPS-UNIT-PERF','unit','Performance');
+CREATE VIEW sw_police.current_organisation_component AS
+SELECT component_id,official_name,component_type FROM sw_police.organisation_component;
+
+CREATE TABLE sw_police.position_reporting_relationship(
+  relationship_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  subordinate_post_id text NOT NULL,
+  supervisor_post_id text NOT NULL,
+  relationship_type text NOT NULL,
+  effective_from_tick bigint NOT NULL,
+  effective_to_tick bigint
+);
+CREATE TABLE sw_police.career_rank_assignment(
+  career_rank_assignment_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  personnel_id uuid NOT NULL,
+  career_id uuid NOT NULL,
+  rank_code text NOT NULL,
+  assignment_type text NOT NULL,
+  effective_from_tick bigint NOT NULL,
+  effective_to_tick bigint
+);
+CREATE TABLE sw_police.rank_definition(rank_code text PRIMARY KEY,rank_order smallint NOT NULL);
+CREATE TABLE sw_police.personnel_qualification_reference(
+  qualification_record_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  personnel_id uuid NOT NULL,
+  qualification_ref text NOT NULL,
+  verification_status text NOT NULL,
+  valid_to_tick bigint,
+  effective_from_tick bigint NOT NULL
+);
+
+CREATE VIEW sw_police.personnel_service_current AS
+SELECT personnel_id,personnel_category,service_state,effective_from_tick,effective_to_tick
+FROM sw_police.personnel_service_engagement
+WHERE is_primary;
+CREATE FUNCTION sw_police.personnel_service_at_tick(p_personnel_id uuid,p_tick bigint)
+RETURNS TABLE(personnel_category text,service_state text)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp08_fixture$
+  SELECT e.personnel_category,e.service_state
+  FROM sw_police.personnel_service_engagement e
+  WHERE e.personnel_id=p_personnel_id
+    AND e.effective_from_tick<=p_tick
+    AND (e.effective_to_tick IS NULL OR e.effective_to_tick>=p_tick)
+  ORDER BY e.is_primary DESC,e.effective_from_tick DESC
+  LIMIT 1
+$bp08_fixture$;
+
+CREATE FUNCTION sw_police.authorised_post_component_owner_at(p_post_id text,p_tick bigint)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp08_fixture$
+  SELECT p.component_id FROM sw_police.authorised_post p
+  WHERE p.post_id=p_post_id AND p.authorised_tick<=p_tick
+$bp08_fixture$;
+CREATE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_personnel_id uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp08_fixture$
+  SELECT p.post_status FROM sw_police.authorised_post p
+  WHERE p.post_id=p_post_id AND p.authorised_tick<=p_tick
+$bp08_fixture$;
+
+GRANT SELECT ON sw_police.organisation_component,sw_police.current_organisation_component,
+  sw_police.position_reporting_relationship,sw_police.career_episode,
+  sw_police.career_post_appointment,sw_police.career_rank_assignment,
+  sw_police.rank_definition,sw_police.personnel_service_current,
+  sw_police.personnel_qualification_reference TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_police.authorised_post_component_owner_at(text,bigint),
+  sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid),
+  sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_owner;
