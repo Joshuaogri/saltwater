@@ -484,7 +484,8 @@ class PostgresBP16NPCTaskResultService:
         else:
             saved = self._port.save(
                 changed, expected_version=record_version, actor_ref=npc_ref,
-                tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+                authority_ref=authority_ref, tick=world_tick, reason=reason,
+                idempotency_key=idempotency_key,
             )
         return {
             "investigation_id": investigation_id,
