@@ -83,7 +83,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
       - name: Install BP33 employment and HR owner interfaces
-        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 7 --approval-reference BP08-DISPOSABLE-BP33
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install all ordered BP08 roster and command migrations
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts

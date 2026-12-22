@@ -1,5 +1,5 @@
 name: BP33 employment and HR owner disposable validation
-# Keep this workflow's complete 0001-0007 opening baseline acceptance on every revision.
+# Keep this workflow's complete 0001-0008 opening baseline acceptance on every revision.
 
 on:
   push:
@@ -69,7 +69,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
       - name: Apply BP33 employment and HR owner migrations
-        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 7 --approval-reference BP33-DISPOSABLE-CI
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP33-DISPOSABLE-CI
       - name: Verify employment lifecycle, leave cancellation, attendance, work/rest and BP08 read contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_acceptance.sql
       - name: Verify BP33 opening police employment and work/rest materialiser contracts

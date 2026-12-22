@@ -35,3 +35,8 @@ The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-pri
 - `0007` materialises the Chief-approved opening eight-hour work/rest policy through the existing BP33 policy writer.
 - Both migrations are gated on the BP05 initial Chief term, BP07 career/appointment readers, BP06 service reader, BP42 player-binding reader, BP04 employer reference, BP35 event log, and BP37 runtime lock grants.
 - The disposable integration uses a synthetic NPC Chief only. No production Chief identity or employment rows are seeded by CI.
+
+
+## 0008 — BP08 exact work/rest policy reference
+
+BP33 grants BP08 REFERENCES only on the versioned work/rest policy registry so BP08 can enforce an exact policy-version foreign key. BP08 already receives SELECT from `0005`; this migration adds no INSERT, UPDATE or DELETE privilege.

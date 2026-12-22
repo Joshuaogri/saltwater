@@ -107,6 +107,17 @@ def verify(conn,items):
       if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
         raise RuntimeError(f"BP33 migration checksum/identity mismatch at {version:04d}")
     print(f"BP33 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
+    if len(rows)>=8:
+      acl=conn.execute("""
+        SELECT has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','SELECT'),
+               has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES'),
+               has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','INSERT'),
+               has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','UPDATE'),
+               has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','DELETE')
+      """).fetchone()
+      if acl!=(True,True,False,False,False):
+        raise RuntimeError(f"BP33 BP08 work/rest policy grant mismatch: {acl}")
+
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
