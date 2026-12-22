@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Guarded BP15/BP16 persistence migration runner.
+"""Guarded BP15/BP16 persistence and BP35 event-interface migration runner.
 
 Read-only verification is the default. Writes are disposable-only; this runner
 cannot target Neon production. BP15 owns case identity/chronology, BP16 owns
-investigation snapshots and typed specialist owner snapshots.
+investigation and specialist snapshots, and BP35 owns the event catalogue.
 """
 from __future__ import annotations
 
@@ -116,6 +116,8 @@ def verify_bp35_ledger(conn, items):
             item = by_version.get(version)
             if item is None or item[1] != name or item[3] != checksum:
                 raise RuntimeError(f"BP35 identity/checksum mismatch at {version:04d}")
+        if not rows and event_row is not None:
+            raise RuntimeError("BP35 event type exists without a recorded owner migration; baseline adoption is blocked")
         if event_row is not None and event_row[0] != (
             "An open BP16 investigative task passed its simulation-tick deadline"
         ):
