@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "51122491313": {
+        "commit": "8be118ddeafb40b7cb10364f6960149f30839e3c",
+        "environment": "current-main disposable PostgreSQL BP15/BP16 owner integration, 218 focused tests, exhaustive NPC dialogue identity noninterference, migration checksum verification",
+        "executed_at": datetime(2026, 12, 22, 17, 25, 8, tzinfo=timezone.utc),
+    },
     "51122290999": {
         "commit": "28fd5b55c76154934365d94bb1acef2df9e13bbe",
         "environment": "current-main disposable PostgreSQL BP15/BP16 plus neutral NPC dialogue and non-disclosure acceptance",
@@ -327,6 +332,17 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
+
+    def test_npc_dialogue_indirect_identity_noninterference_has_reproducible_evidence(self):
+        row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
+                   if x[0] == "BP43-BP16-INV-077")
+        self.assertEqual(row[2], "PASS")
+        self.assertIn("test_every_npc_dialogue_template_is_identity_noninterfering", row[3])
+        self.assertIn("51122491313", row[4])
+        qa, _ = build_bp43_register()
+        result = next(x for x in qa.results() if x.test_id == "BP43-BP16-INV-077")
+        self.assertEqual(result.status, ResultStatus.PASS)
+        self.assertEqual(result.commit, RUNS["51122491313"]["commit"])
 
     def test_bp20_durable_authorised_progression_has_reproducible_evidence(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
