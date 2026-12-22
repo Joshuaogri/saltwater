@@ -6,7 +6,7 @@ import psycopg
 
 from runtime.bp16_investigation import (
     create_investigation, link_source, add_lead, record_source_supersession,
-    record_action, record_time_conflict, add_work_item,
+    record_action, record_time_conflict, record_source_withdrawal, add_work_item,
 )
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.postgres_investigation_port import (
@@ -170,6 +170,62 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         })
         self.assertEqual(owner_rows[case_id], "npc-director:case-owner-alpha")
         self.assertEqual(owner_rows[second_case_id], "npc-director:case-owner-bravo")
+
+    def test_source_withdrawal_preserves_auditable_reference_and_policy_event(self):
+        connect = lambda: psycopg.connect(os.environ["DATABASE_URL"])
+        PostgresCasePort(connect).register_case(
+            case_id="SW-CASE-BP16-SOURCE-WITHDRAWAL",
+            title="BP16 source withdrawal audit",
+            creation_basis="Preserve source withdrawal history without copying source content",
+            actor_ref="player", tick=82500,
+            source_ref="acceptance:bp16:source-withdrawal",
+            idempotency_key="bp16:source-withdrawal:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation = create_investigation(
+            investigation_id="INV-BP16-SOURCE-WITHDRAWAL",
+            case_id="SW-CASE-BP16-SOURCE-WITHDRAWAL",
+            title="Restricted source audit",
+            actor_ref="player", tick=82501,
+        )
+        investigation = link_source(
+            investigation, source_ref="BP19:RESTRICTED-RECORD",
+            source_version="INTERVIEW:V4", actor_ref="player", tick=82502,
+            reason="Link owner-held source", event_id="BP16-WITHDRAWAL-SOURCE-LINK",
+        )
+        investigation = record_source_withdrawal(
+            investigation, source_ref="BP19:RESTRICTED-RECORD",
+            source_version="INTERVIEW:V4", disposition="RESTRICTED",
+            policy_ref="BP19:POLICY:RESTRICT-17", actor_ref="BP19:SOURCE-OWNER",
+            tick=82503, reason="Owner restricted further disclosure",
+            event_id="BP16-SOURCE-WITHDRAWAL",
+        )
+        port = PostgresInvestigationPort(connect)
+        port.save(
+            investigation, expected_version=0, actor_ref="BP19:SOURCE-OWNER",
+            tick=82503, reason="Persist source withdrawal audit",
+            idempotency_key="bp16:source-withdrawal:save",
+        )
+        restored, version = port.get_versioned("INV-BP16-SOURCE-WITHDRAWAL")
+        self.assertEqual(version, 1)
+        self.assertIn("BP19:RESTRICTED-RECORD", restored.source_refs)
+        source = next(item for item in restored.items
+                      if item.record_id == "SRC:BP19:RESTRICTED-RECORD")
+        self.assertEqual(dict(source.attributes)["source_version"], "INTERVIEW:V4")
+        notice = next(item for item in restored.items
+                      if item.record_id == "SOURCE-WITHDRAWAL:BP16-SOURCE-WITHDRAWAL")
+        attributes = dict(notice.attributes)
+        self.assertEqual(attributes["disposition"], "RESTRICTED")
+        self.assertEqual(attributes["policy_ref"], "BP19:POLICY:RESTRICT-17")
+        self.assertTrue(attributes["notification_required"])
+        self.assertFalse(attributes["content_copied"])
+        event = next(item for item in restored.events
+                     if item.event_id == "BP16-SOURCE-WITHDRAWAL")
+        self.assertEqual(event.actor_ref, "BP19:SOURCE-OWNER")
+        self.assertEqual(event.tick, 82503)
+        self.assertEqual(event.reason, "Owner restricted further disclosure")
+        self.assertEqual(event.source_refs, ("BP19:RESTRICTED-RECORD",))
+
 
     def test_conflicting_time_observations_roundtrip_without_selecting_a_winner(self):
         cases = PostgresCasePort(lambda: psycopg.connect(os.environ["DATABASE_URL"]))
