@@ -62,12 +62,12 @@ jobs:
                 "BP02":("sw_geo.bp02_schema_migration",3),
                 "BP03":("sw_people.bp03_schema_migration",1),
                 "BP04":("sw_property.bp04_schema_migration",37),
-                "BP05":("sw_police.bp05_schema_migration",10),
-                "BP06":("sw_police.bp06_schema_migration",8),
-                "BP07":("sw_police.bp07_schema_migration",4),
-                "BP30":("sw_governance.bp30_schema_migration",2),
-                "BP37":("sw_runtime.bp37_schema_migration",2),
-                "BP42":("sw_auth.bp42_schema_migration",2),
+                "BP05":("sw_police.bp05_schema_migration",12),
+                "BP06":("sw_police.bp06_schema_migration",10),
+                "BP07":("sw_police.bp07_schema_migration",5),
+                "BP30":("sw_governance.bp30_schema_migration",3),
+                "BP37":("sw_runtime.bp37_schema_migration",4),
+                "BP42":("sw_auth.bp42_schema_migration",4),
               }
               for label,(table,count) in expected.items():
                   if not c.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
@@ -75,10 +75,20 @@ jobs:
                   observed=c.execute(f"SELECT count(*),max(version) FROM {table}").fetchone()
                   if observed!=(count,count):
                       raise SystemExit(f"{label} baseline mismatch: {observed}, expected {(count,count)}")
-              if c.execute("SELECT to_regclass('sw_police.bp07_operations_schema_migration') IS NOT NULL").fetchone()[0]:
-                  raise SystemExit("BP07 operations ledger already exists; review rather than replaying this install")
-              if c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL OR to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()[0]:
-                  raise SystemExit("Chief-term objects already exist; review current state before installation")
+              operations_ledger=c.execute("SELECT to_regclass('sw_police.bp07_operations_schema_migration')").fetchone()[0]
+              operations_writer=c.execute("SELECT to_regprocedure('sw_police.retire_personnel_authorized(uuid,uuid,text,text,text)')").fetchone()[0]
+              if operations_ledger is None or operations_writer is None:
+                  raise SystemExit("BP07 controlled voluntary-retirement operations are not fully installed")
+              operations_count=c.execute("SELECT count(*),max(version) FROM sw_police.bp07_operations_schema_migration").fetchone()
+              if operations_count!=(1,1):
+                  raise SystemExit(f"BP07 operations ledger mismatch: {operations_count}; expected (1,1)")
+              chief_term_tables=(c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL,to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone())
+              if chief_term_tables!=(True,True):
+                  raise SystemExit(f"Chief-term schema is not fully installed: {chief_term_tables}")
+              chief_terms=c.execute("SELECT count(*) FROM sw_police.chief_term").fetchone()[0]
+              chief_term_events=c.execute("SELECT count(*) FROM sw_police.chief_term_event").fetchone()[0]
+              if (chief_terms,chief_term_events)!=(0,0):
+                  raise SystemExit(f"Chief-term records must remain empty until a Chief is appointed: {(chief_terms,chief_term_events)}")
               personnel=c.execute("SELECT count(*) FROM sw_police.personnel").fetchone()[0]
               episodes=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
               appointments=c.execute("SELECT count(*) FROM sw_police.career_post_appointment").fetchone()[0]
@@ -90,7 +100,7 @@ jobs:
               active_calendar=c.execute("SELECT count(*) FROM sw_runtime.get_active_temporal_configuration()").fetchone()[0]
               if active_calendar!=0:
                   raise SystemExit(f"Expected no active temporal configuration before Chief-term activation; found {active_calendar}")
-              print(f"READ-ONLY PREFLIGHT PASS: database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; chief_post={chief_post}; active_calendars={active_calendar}; migration baselines match.")
+              print(f"READ-ONLY PREFLIGHT PASS: database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; chief_post={chief_post}; chief_terms={chief_terms}; chief_term_events={chief_term_events}; BP07_ops={operations_count}; active_calendars={active_calendar}; migration baselines match.")
           PY
 
       - name: Apply BP06 personnel-owner migrations 0009-0010
