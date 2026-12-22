@@ -1,0 +1,248 @@
+name: BP08 guarded production Neon installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp08-production-install.yml"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the reviewed BP08 owner chain and required provider interfaces to production Neon
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp08-neon-production-release
+  cancel-in-progress: false
+
+jobs:
+  release-bp08:
+    if: github.event_name == 'push' || inputs.apply == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BP08_APPROVAL_REFERENCE: BP08-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
+      BP08_EXPECTED_DATABASE_BYTES: "132268032"
+      BP08_MAX_TOTAL_GROWTH_BYTES: "12582912"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Select direct Neon endpoint
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          parsed=urlsplit(os.environ["DATABASE_URL"])
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\n")
+              print("Selected matching direct Neon endpoint.")
+          else:
+              print("DATABASE_URL already uses a direct Neon endpoint.")
+          PY
+      - name: Verify global, BP03 and BP04 baselines (read only)
+        run: |
+          python scripts/fresh_migrate.py --preflight --through-version 12
+          python scripts/migrate_bp03.py --expected-database neondb
+          python scripts/migrate_bp04.py --expected-database neondb --through-version 39
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+      - name: Enforce exact production baseline and owner memberships (read only)
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          expected=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,principal,size=c.execute(
+                  "SELECT current_database(),current_user,pg_database_size(current_database())"
+              ).fetchone()
+              assert (db,size)==("neondb",expected),(db,principal,size,expected)
+              roles=("sw_people_owner","sw_property_owner","sw_police_owner",
+                     "sw_police_personnel_owner","sw_police_career_owner","sw_hr_owner",
+                     "sw_core_owner","sw_runtime_owner","sw_auth_owner")
+              for role in roles:
+                  assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
+                  assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
+              ledgers={
+                "sw_people.bp03_schema_migration":1,
+                "sw_property.bp04_schema_migration":37,
+                "sw_police.bp05_schema_migration":12,
+                "sw_police.bp06_schema_migration":12,
+                "sw_police.bp07_schema_migration":9,
+                "sw_core.bp35_schema_migration":3,
+                "sw_runtime.bp37_schema_migration":7,
+                "sw_auth.bp42_schema_migration":7,
+              }
+              for ledger,latest in ledgers.items():
+                  versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
+                  assert versions==list(range(1,latest+1)),(ledger,versions)
+              assert c.execute("""
+                SELECT to_regclass('sw_hr.bp33_schema_migration') IS NULL
+                   AND to_regclass('sw_police.bp08_schema_migration') IS NULL
+                   AND to_regclass('sw_police.unit_profile') IS NULL
+                   AND to_regclass('sw_people.person_detail_promotion') IS NULL
+                   AND NOT EXISTS(SELECT 1 FROM sw_property.organisation
+                                  WHERE organisation_id='SWPS-DEP-001')
+              """).fetchone()[0],"pending schema/employer state differs from reviewed baseline"
+              assert c.execute("""
+                SELECT NOT has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
+                   AND NOT has_table_privilege('sw_hr_owner','sw_property.organisation','SELECT')
+                   AND NOT has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
+                   AND NOT has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+              """).fetchone()[0],"provider grants already exist; reconcile before release"
+              counts=c.execute("""
+                SELECT (SELECT count(*) FROM sw_police.personnel),
+                       (SELECT count(*) FROM sw_police.career_episode),
+                       (SELECT count(*) FROM sw_police.career_event),
+                       (SELECT count(*) FROM sw_police.career_rank_assignment),
+                       (SELECT count(*) FROM sw_police.career_post_appointment),
+                       (SELECT count(*) FROM sw_police.chief_term),
+                       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                       (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
+              """).fetchone()
+              assert counts==(500,500,918,418,0,0,0,False),counts
+              unit_ids=c.execute("""
+                SELECT component_id FROM sw_police.organisation_component
+                WHERE component_id LIKE 'SWPS-UNIT-%' ORDER BY component_id
+              """).fetchall()
+              assert len(unit_ids)==31,(len(unit_ids),unit_ids)
+              print(f"BP08 preflight PASS: {db}, principal={principal}, bytes={size}, "
+                    f"{len(roles)} owner memberships, BP03 1/3, BP04 37/39; "
+                    "500 personnel/careers preserved; no appointments, Chief or player session.")
+          PY
+      - name: Apply BP03 owner foundation and BP33 person-reference grant
+        run: >-
+          python scripts/migrate_bp03.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+      - name: Apply BP04 employer reference and canonical police employer
+        run: >-
+          python scripts/migrate_bp04.py --apply --allow-production
+          --expected-database neondb --through-version 39
+      - name: Apply BP05 and BP06 provider-owned BP33/BP08 grants
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          files=(
+            "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql",
+            "db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql",
+            "db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql",
+          )
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              for name in files:
+                  c.execute(Path(name).read_text(encoding="utf-8"),prepare=False)
+                  print("Applied provider-owned migration:",name)
+          PY
+      - name: Install BP33 HR owner interfaces through version 0008
+        run: >-
+          python scripts/migrate_bp33.py --apply --allow-production
+          --expected-database neondb --through-version 8
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 4194304
+      - name: Verify BP33 and BP08 prerequisites before BP08 installation
+        run: |
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp08.py --expected-database neondb
+      - name: Install BP08 owner migrations 0001 through 0003 in Neon
+        run: >-
+          python scripts/migrate_bp08.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 8388608
+      - name: Verify migration ledgers, owner grants and unchanged production records
+        run: |
+          python scripts/migrate_bp03.py --expected-database neondb
+          python scripts/migrate_bp04.py --expected-database neondb --through-version 39
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp08.py --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          baseline=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["BP08_MAX_TOTAL_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
+              assert db=="neondb" and 0<=size-baseline<=ceiling,(db,size,baseline,ceiling)
+              ledgers={
+                "sw_people.bp03_schema_migration":3,
+                "sw_property.bp04_schema_migration":39,
+                "sw_hr.bp33_schema_migration":8,
+                "sw_police.bp08_schema_migration":3,
+                "sw_police.bp05_schema_migration":12,
+                "sw_police.bp06_schema_migration":12,
+                "sw_police.bp07_schema_migration":9,
+                "sw_core.bp35_schema_migration":3,
+                "sw_runtime.bp37_schema_migration":7,
+                "sw_auth.bp42_schema_migration":7,
+              }
+              for ledger,latest in ledgers.items():
+                  versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
+                  assert versions==list(range(1,latest+1)),(ledger,versions)
+              counts=c.execute("""
+                SELECT (SELECT count(*) FROM sw_police.unit_profile),
+                       (SELECT count(*) FROM sw_police.unit_membership),
+                       (SELECT count(*) FROM sw_police.unit_deployment),
+                       (SELECT count(*) FROM sw_police.duty_roster_plan),
+                       (SELECT count(*) FROM sw_police.duty_shift_instance),
+                       (SELECT count(*) FROM sw_police.duty_roster_coverage_slot),
+                       (SELECT count(*) FROM sw_police.duty_roster_assignment),
+                       (SELECT count(*) FROM sw_police.duty_roster_plan_event),
+                       (SELECT count(*) FROM sw_police.personnel),
+                       (SELECT count(*) FROM sw_police.career_episode),
+                       (SELECT count(*) FROM sw_police.career_event),
+                       (SELECT count(*) FROM sw_police.career_rank_assignment),
+                       (SELECT count(*) FROM sw_police.career_post_appointment),
+                       (SELECT count(*) FROM sw_police.chief_term),
+                       (SELECT count(*) FROM sw_hr.employment),
+                       (SELECT count(*) FROM sw_hr.work_rest_policy_version),
+                       (SELECT count(*) FROM sw_auth.principal),
+                       (SELECT count(*) FROM sw_auth.session),
+                       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                       (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
+              """).fetchone()
+              expected=(31,0,0,0,0,0,0,0,500,500,918,418,0,0,0,0,0,0,0,False)
+              assert counts==expected,(counts,expected)
+              assert c.execute("""
+                SELECT has_schema_privilege('sw_game_command','sw_police','USAGE')
+                   AND has_schema_privilege('sw_game_readonly','sw_police','USAGE')
+                   AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
+                   AND has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
+                   AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','UPDATE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','DELETE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
+                   AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
+              """).fetchone()[0],"BP08 provider/consumer ACL boundary failed"
+              assert c.execute("""
+                SELECT count(*) FROM sw_police.personnel p
+                WHERE sw_auth.is_player_person_bound(p.person_id)
+              """).fetchone()[0]==0,"player is unexpectedly linked to police personnel"
+              assert c.execute("""
+                SELECT pg_get_userbyid(c.relowner)='sw_police_owner'
+                FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                WHERE n.nspname='sw_police' AND c.relname='unit_profile'
+              """).fetchone()[0],"BP08 unit-profile ownership mismatch"
+              print(f"BP08 production Neon PASS: BP08 3/3, BP33 8/8, BP03 3/3, BP04 39/39; "
+                    f"31 unit profiles; zero rosters/assignments/HR materialisation; "
+                    f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
+          PY
