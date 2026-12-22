@@ -43,6 +43,7 @@ PRE_0012_ACL_REMOVALS = {
         "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
+        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
     },
@@ -50,11 +51,14 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
         ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
-        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner"},
+        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner"},
+        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner"},
+        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner"},
     },
     "columns": {
         ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
-        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner"},
+        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner"},
     },
 }
 
