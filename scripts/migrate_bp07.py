@@ -66,6 +66,37 @@ def verify(conn,items):
     if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP07 ledger version gap")
     for v,n,h in rows:
         if v>len(items) or items[v-1][0].stem[5:]!=n or items[v-1][1]!=h: raise RuntimeError(f"BP07 checksum/identity mismatch at {v:04d}")
+    if len(rows)>=6:
+        appointment="sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)"
+        occupancy="sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)"
+        contract=conn.execute("""
+          SELECT to_regprocedure(%s) IS NOT NULL,
+                 to_regprocedure(%s) IS NOT NULL,
+                 (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure(%s)),
+                 (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=to_regprocedure(%s)),
+                 has_function_privilege('sw_game_command',%s,'EXECUTE'),
+                 has_function_privilege('sw_game_readonly',%s,'EXECUTE'),
+                 has_function_privilege('public',%s,'EXECUTE'),
+                 has_function_privilege('sw_game_command',%s,'EXECUTE'),
+                 has_function_privilege('sw_game_readonly',%s,'EXECUTE'),
+                 has_function_privilege('public',%s,'EXECUTE')
+        """,(appointment,occupancy,appointment,occupancy,appointment,appointment,appointment,
+             occupancy,occupancy,occupancy)).fetchone()
+        expected=(True,True,"sw_police_career_owner","sw_police_career_owner",
+                  True,False,False,True,True,False)
+        if contract!=expected:
+            raise RuntimeError(f"BP07 controlled post-writer/occupancy contract mismatch: {contract} != {expected}")
+    if len(rows)>=7:
+        hr=conn.execute("""
+          SELECT has_table_privilege('sw_hr_owner','sw_police.career_episode','SELECT'),
+                 has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','SELECT'),
+                 has_table_privilege('sw_hr_owner','sw_police.career_episode','INSERT'),
+                 has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','INSERT'),
+                 has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','UPDATE'),
+                 has_table_privilege('sw_hr_owner','sw_police.career_post_appointment','DELETE')
+        """).fetchone()
+        if hr!=(True,True,False,False,False,False):
+            raise RuntimeError(f"BP07 BP33 HR reader grant is not read-only: {hr}")
     if len(rows)>=8:
         acl=conn.execute("""
           SELECT has_table_privilege('sw_police_owner','sw_police.career_rank_assignment','SELECT'),
@@ -86,6 +117,7 @@ def main():
     ap.add_argument("--allow-production",action="store_true"); ap.add_argument("--expected-database",default="saltwater_test")
     ap.add_argument("--approval-reference",default=""); ap.add_argument("--max-growth-bytes",type=int)
     ap.add_argument("--materialise-opening-careers",action="store_true")
+    ap.add_argument("--through-version",type=int,help="apply only the contiguous BP07 migration prefix through this version")
     a=ap.parse_args()
     if a.apply and not a.approval_reference.strip(): raise SystemExit("apply requires approval reference")
     if a.apply and (a.allow_disposable==a.allow_production): raise SystemExit("choose exactly one apply environment")
@@ -97,6 +129,10 @@ def main():
     dsn=os.environ.get("DATABASE_URL")
     if not dsn: raise SystemExit("DATABASE_URL required")
     items=migrations()
+    through=a.through_version or len(items)
+    if not 1<=through<=len(items): raise SystemExit(f"--through-version must be between 1 and {len(items)}")
+    if a.through_version is not None and not a.apply: raise SystemExit("--through-version requires --apply")
+    apply_items=items[:through]
     with psycopg.connect(dsn,autocommit=True) as c:
         db=c.execute("SELECT current_database()").fetchone()[0]
         if db!=a.expected_database: raise SystemExit(f"connected to {db}, expected {a.expected_database}")
@@ -116,7 +152,7 @@ def main():
                 if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP07 ledger gap")
                 for v,n,h in rows:
                     if v>len(items) or items[v-1][0].stem[5:]!=n or items[v-1][1]!=h: raise RuntimeError(f"BP07 checksum mismatch at {v:04d}")
-                for v,(p,h) in enumerate(items,1):
+                for v,(p,h) in enumerate(apply_items,1):
                     if v in {r[0] for r in rows}: continue
                     c.execute(body(p),prepare=False)
                     c.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(v,p.stem[5:],h))
