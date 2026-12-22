@@ -5,6 +5,7 @@ from pathlib import Path
 
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
+    _strip_acl_entries,
 )
 
 
@@ -74,6 +75,35 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             path.write_text(json.dumps(value), encoding="utf-8")
             with self.assertRaisesRegex(FingerprintError, "unique and sorted"):
                 load_manifest(path)
+
+
+    def test_pre_0012_overlay_removes_only_exact_reviewed_acl_entries(self):
+        original = "{owner=UC/owner,sw_police_owner=U/sw_runtime_owner,reader=U/owner}"
+        self.assertEqual(
+            _strip_acl_entries(original, {"sw_police_owner=U/sw_runtime_owner"}, "schema sw_runtime"),
+            "{owner=UC/owner,reader=U/owner}",
+        )
+        with self.assertRaisesRegex(FingerprintError, "Expected exactly one reviewed ACL entry"):
+            _strip_acl_entries(original, {"sw_auth_owner=U/sw_people_owner"}, "schema sw_people")
+
+    def test_v12_manifest_declares_exact_production_owner_catalogue(self):
+        root = Path(__file__).resolve().parents[2]
+        manifest = load_manifest(root / "db/schema-manifests/0012.json")
+        self.assertEqual(manifest["migration_version"], 12)
+        self.assertEqual(
+            manifest["schemas"],
+            ["public", "sw_auth", "sw_core", "sw_geo", "sw_governance",
+             "sw_names", "sw_people", "sw_police", "sw_property", "sw_runtime"],
+        )
+        self.assertEqual(
+            sorted(manifest["roles"]),
+            ["sw_auth_owner", "sw_core_owner", "sw_game_command", "sw_game_readonly",
+             "sw_geo_owner", "sw_governance_owner", "sw_migration_executor",
+             "sw_names_owner", "sw_people_owner", "sw_police_career_owner",
+             "sw_police_owner", "sw_police_personnel_owner", "sw_property_owner",
+             "sw_runtime_owner", "sw_schema_verifier"],
+        )
+        self.assertEqual(manifest["extensions"], ["pg_trgm", "pgcrypto", "plpgsql"])
 
     def test_rejects_unknown_manifest_version(self):
         value = {
