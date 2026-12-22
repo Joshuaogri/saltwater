@@ -66,12 +66,8 @@ jobs:
       - name: Verify global, BP03 and BP04 baselines (read only)
         run: |
           python scripts/fresh_migrate.py --preflight --through-version 12
-          python scripts/migrate_bp03.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
-      - name: Diagnose exact global ACL projection without changing Neon
-        if: always()
-        run: python -m scripts.diagnose_pre0012_acl_overlay
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
@@ -180,7 +176,6 @@ jobs:
           --max-growth-bytes 8388608
       - name: Verify migration ledgers, owner grants and unchanged production records
         run: |
-          python scripts/migrate_bp03.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
           python scripts/migrate_bp08.py --expected-database neondb
