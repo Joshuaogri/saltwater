@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "51108222514": {
+        "commit": "3071b81dfcd8fae4674513ef301a599d70b10c13",
+        "environment": "current-main disposable PostgreSQL BP15/BP16 correction, atomic rollback, canonical scene, multi-scene and source provenance acceptance",
+        "executed_at": datetime(2026, 12, 22, 16, 21, 43, tzinfo=timezone.utc),
+    },
     "51108068652": {
         "commit": "3477c3f0f3af6cb7bcb36648e3c282232e1e9b12",
         "environment": "current-main disposable PostgreSQL BP15/BP16 source-withdrawal policy and audit acceptance",
