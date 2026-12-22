@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
       - uses: actions/checkout@v4
