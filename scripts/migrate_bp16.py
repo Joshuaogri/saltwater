@@ -173,7 +173,7 @@ def main():
                 for item in bp15[:2]:
                     if item[0] not in applied15:
                         apply_item(conn, item, BP15_LEDGER, "sw_police_owner")
-                applied15 = verify_ledger(conn, BP15_LEDGER, bp15)
+                applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
 
                 conn.execute("SET ROLE sw_police_owner")
                 conn.execute("GRANT SELECT,REFERENCES ON TABLE sw_police.case_record TO sw_police_investigation_owner")
@@ -184,15 +184,15 @@ def main():
                 conn.execute("GRANT SELECT ON TABLE sw_police.investigation_record TO sw_police_owner")
                 conn.execute("RESET ROLE")
 
-                applied15 = verify_ledger(conn, BP15_LEDGER, bp15)
+                applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
                 if 3 not in applied15:
                     apply_item(conn, bp15[2], BP15_LEDGER, "sw_police_owner")
-                applied16 = verify_ledger(conn, BP16_LEDGER, bp16)
+                applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
                 for item in bp16[1:]:
                     if item[0] not in applied16:
                         apply_item(conn, item, BP16_LEDGER, "sw_police_investigation_owner")
-                applied15 = verify_ledger(conn, BP15_LEDGER, bp15)
-                applied16 = verify_ledger(conn, BP16_LEDGER, bp16)
+                applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
+                applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
                 if applied15 != {1, 2, 3} or applied16 != {1, 2}:
                     raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)}")
                 print(f"BP15 3/3 and BP16 2/2 installed on disposable database {database}; approval={args.approval_reference}")
@@ -200,8 +200,8 @@ def main():
                 conn.execute("RESET ROLE")
                 conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
         else:
-            applied15 = verify_ledger(conn, BP15_LEDGER, bp15)
-            applied16 = verify_ledger(conn, BP16_LEDGER, bp16)
+            applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
+            applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
             print(f"read-only: BP15 {len(applied15)}/3; BP16 {len(applied16)}/2")
             print("BP39 checkpoint-binding functions are a separate dependency and are not claimed installed.")
 
