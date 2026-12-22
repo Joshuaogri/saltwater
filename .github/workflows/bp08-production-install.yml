@@ -1,5 +1,5 @@
 name: BP08 guarded production Neon installation
-# Global preflight preserves baseline police-owner ACLs and normalises exact BP33/BP35/BP37/BP42 overlays.
+# Global preflight normalises only the recorded post-0012 BP33/BP35/BP37/BP42 owner grants.
 
 on:
   push:
