@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - "db/domain-migrations/bp02/**"
+      - "runtime/bp02_operational_geography_importer.py"
+      - "runtime/geography_identity_reconciliation.py"
+      - "data/geography/saltwater-geography-v1-identity-map.json"
+      - "docs/blueprint/divisions/BP-16-INVESTIGATION.md"
+      - "docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md"
+      - "docs/implementation/BP16-COMPACT-ACCEPTANCE-SUITE.md"
+      - "docs/implementation/BP16-SIMPLIFIED-30-CRITERIA.md"
+      - "docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md"
       - "db/domain-migrations/bp15/**"
       - "db/domain-migrations/bp16/**"
       - "db/domain-migrations/bp35/**"
