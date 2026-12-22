@@ -1,41 +1,156 @@
-name: BP07 production read-only verification
+name: BP07 guarded production Neon release
 
 on:
   push:
     branches:
-      - "bp07/production-career-integration-2026-12-21"
+      - main
     paths:
+      - "db/domain-migrations/bp06/0011_bp06_bp32_qualification_writer_grant.sql"
+      - "db/domain-migrations/bp06/0012_bp06_bp33_personnel_service_reader_grant.sql"
+      - "db/domain-migrations/bp07/**"
+      - "db/domain-migrations/bp35/**"
+      - "db/domain-migrations/bp37/**"
+      - "db/domain-migrations/bp42/**"
+      - "scripts/migrate_bp06.py"
+      - "scripts/migrate_bp07.py"
+      - "scripts/migrate_bp35.py"
+      - "scripts/migrate_bp37.py"
+      - "scripts/migrate_bp42.py"
       - "scripts/verify_bp07_production.py"
-      - "scripts/migrate_bp07_operations.py"
-      - "db/domain-migrations/bp07-operations/**"
       - ".github/workflows/bp07-production-install.yml"
-      - "db/domain-migrations/bp07/README.md"
-      - "db/domain-migrations/bp07/UPSTREAM-DEPENDENCY-RECOVERY.md"
   workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the BP07 owner migration chain to production Neon
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: bp07-production-read-only-verification
+  group: bp07-neon-production-release
   cancel-in-progress: false
 
 jobs:
-  verify-bp07-production:
+  release-bp07:
+    if: github.event_name == 'push' || inputs.apply == true
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      BP07_APPROVAL_REFERENCE: BP07-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
+      BP07_EXPECTED_DATABASE_BYTES: "132218880"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install read-only verification driver
+      - name: Install PostgreSQL migration driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify BP07 source migration checksums against production ledger (read only)
-        run: python scripts/migrate_bp07.py --expected-database neondb
-      - name: Verify BP07 operations migration and BP30/BP42 reader grants (read only)
-        run: python scripts/migrate_bp07_operations.py --expected-database neondb
-      - name: Verify exact production ledgers, personnel and BP07 dependencies (read only)
+      - name: Verify source checksums and installed owner-ledger prefixes (read only)
+        run: |
+          python scripts/migrate_bp06.py --expected-database neondb
+          python scripts/migrate_bp42.py --expected-database neondb
+          python scripts/migrate_bp35.py --expected-database neondb
+          python scripts/migrate_bp37.py --expected-database neondb
+          python scripts/migrate_bp07.py --expected-database neondb
+      - name: Enforce exact Neon target, storage baseline, owner roles and untouched career records
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+
+          expected_bytes = int(os.environ["BP07_EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
+              db, size, role = c.execute(
+                  "SELECT current_database(),pg_database_size(current_database()),current_user"
+              ).fetchone()
+              assert db == "neondb", (db, "expected neondb")
+              assert size == expected_bytes, (size, expected_bytes)
+              ledgers = {
+                  "sw_police.bp05_schema_migration": 12,
+                  "sw_police.bp06_schema_migration": 10,
+                  "sw_police.bp07_schema_migration": 5,
+                  "sw_governance.bp30_schema_migration": 3,
+                  "sw_runtime.bp37_schema_migration": 4,
+                  "sw_auth.bp42_schema_migration": 4,
+              }
+              for ledger, expected in ledgers.items():
+                  rows = c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()
+                  versions = [r[0] for r in rows]
+                  assert versions == list(range(1, expected + 1)), (ledger, versions, expected)
+              assert c.execute(
+                  "SELECT to_regclass('sw_core.bp35_schema_migration') IS NULL"
+              ).fetchone()[0], "BP35 owner ledger unexpectedly exists; reconcile before release"
+              counts = c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_police.personnel),
+                  (SELECT count(*) FROM sw_police.personnel_service_engagement),
+                  (SELECT count(*) FROM sw_police.career_episode),
+                  (SELECT count(*) FROM sw_police.career_event),
+                  (SELECT count(*) FROM sw_police.career_rank_assignment),
+                  (SELECT count(*) FROM sw_police.career_post_appointment),
+                  (SELECT count(*) FROM sw_police.chief_term),
+                  (SELECT count(*) FROM sw_police.chief_term_event),
+                  (SELECT state::text||':'||player_present::text||':'||bootstrap_open::text||':'||world_tick::text
+                     FROM sw_runtime.state WHERE singleton=1)
+              """).fetchone()
+              assert counts == (500,500,500,918,418,0,0,0,"0:false:true:0"), counts
+              roles = c.execute("""
+                SELECT rolname,rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+                       rolreplication,rolbypassrls,rolinherit,
+                       pg_has_role(current_user,rolname,'MEMBER')
+                FROM pg_roles
+                WHERE rolname IN ('sw_hr_owner','sw_training_owner')
+                ORDER BY rolname
+              """).fetchall()
+              assert len(roles) == 2, roles
+              for row in roles:
+                  assert row[1:8] == (False,False,False,False,False,False,False), row
+                  assert row[8] is True, row
+              assert c.execute("""
+                SELECT pg_has_role(current_user,'sw_police_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_police_career_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_police_personnel_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_auth_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_core_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_runtime_owner','MEMBER')
+                   AND pg_has_role(current_user,'sw_people_owner','MEMBER')
+              """).fetchone()[0], "migration principal is missing a required owner membership"
+              assert c.execute("""
+                SELECT to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NULL
+                   AND to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NULL
+              """).fetchone()[0], "a pending provider reader already exists; reconcile before release"
+              print(f"BP07 production preflight PASS: database={db}, principal={role}, bytes={size}; "
+                    "BP05 12, BP06 10, BP07 5, BP30 3, BP37 4, BP42 4; "
+                    "500 personnel, 500 careers, 918 events, 418 ranks, 0 post appointments.")
+          PY
+      - name: Install BP06 temporal service reader and HR/career grants (through migration 0012)
+        run: >-
+          python scripts/migrate_bp06.py --apply --allow-production
+          --expected-database neondb --through-version 12
+          --approval-reference "$BP07_APPROVAL_REFERENCE" --max-growth-bytes 1048576
+      - name: Install BP42 player-binding predicate and consumer grants (through migration 0007)
+        run: >-
+          python scripts/migrate_bp42.py --apply --allow-production
+          --expected-database neondb --approval-reference "$BP07_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Install BP35 career event type and append-only event writer grants
+        run: >-
+          python scripts/migrate_bp35.py --apply --allow-production
+          --expected-database neondb --approval-reference "$BP07_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Install BP37 runtime lock grants for BP07
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-production
+          --expected-database neondb --approval-reference "$BP07_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Install BP07 controlled NPC post writer and owner-boundary migrations 0006-0009
+        run: >-
+          python scripts/migrate_bp07.py --apply --allow-production
+          --expected-database neondb --approval-reference "$BP07_APPROVAL_REFERENCE"
+          --max-growth-bytes 2097152
+      - name: Verify all BP07 and upstream release ledgers, checksums, owners, grants and unchanged records
         run: python scripts/verify_bp07_production.py
