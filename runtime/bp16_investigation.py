@@ -74,6 +74,13 @@ def _required(value: str, name: str) -> str:
     return value.strip()
 
 
+def _source_ref(value: str) -> str:
+    ref = _required(value, "source_ref")
+    if ref.upper().startswith("BP14:"):
+        raise InvestigationError("BP14 hidden occurrence truth is never a BP16 investigative source")
+    return ref
+
+
 def _actor(value: str) -> str:
     value = _required(value, "actor_ref")
     if value == "player" or (value.startswith("npc-director:") and value[len("npc-director:"):].strip()):
@@ -202,7 +209,7 @@ def _append(inv: Investigation, *, event_id: str, kind: str, actor_ref: str,
         raise InvestigationError("event tick must be monotonic")
     if any(e.event_id == event_id for e in inv.events):
         raise InvestigationError("event IDs must be unique")
-    refs = tuple(_required(x, "source_ref") for x in source_refs)
+    refs = tuple(_source_ref(x) for x in source_refs)
     if len(refs) != len(set(refs)):
         raise InvestigationError("source references must be unique")
     cause = None
@@ -385,7 +392,7 @@ def set_task_priority(inv: Investigation, *, task_id: str, priority: str,
 def link_source(inv: Investigation, *, source_ref: str, actor_ref: str,
                 tick: int, reason: str, event_id: str,
                 source_version: str | None = None) -> Investigation:
-    source_ref = _required(source_ref, "source_ref")
+    source_ref = _source_ref(source_ref)
     if source_ref in inv.source_refs:
         raise InvestigationError("source reference already linked")
     attrs = (("source_version", source_version),) if source_version is not None else ()
@@ -1669,7 +1676,10 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
                 "created_tick", "version", "source_refs", "tasks", "items", "events"}
     if set(snapshot) != required or snapshot["status"] not in INVESTIGATION_STATES:
         raise InvestigationError("invalid investigation snapshot shape")
-    events = tuple(InvestigationEvent(**{**e, "source_refs": tuple(e.get("source_refs", ()))}) for e in snapshot["events"])
+    events = tuple(InvestigationEvent(**{**e, "source_refs": tuple(
+        _source_ref(ref) for ref in e.get("source_refs", ())
+    )}) for e in snapshot["events"])
+    source_refs = tuple(_source_ref(ref) for ref in snapshot["source_refs"])
     tasks = tuple(InvestigationTask(**{**t, "required_capabilities": tuple(t.get("required_capabilities", ())),
         "required_authorities": tuple(t.get("required_authorities", ())), "knowledge_refs": tuple(t.get("knowledge_refs", ())),
         "dependencies": tuple(t.get("dependencies", ())),
@@ -1685,7 +1695,7 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
             _validate_scene_attributes(dict(item.attributes))
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
         snapshot["status"], snapshot["created_by"], _tick(snapshot["created_tick"]),
-        tasks, tuple(snapshot["source_refs"]), events, items, snapshot["version"])
+        tasks, source_refs, events, items, snapshot["version"])
     if not events or events[0].kind != "INVESTIGATION_OPENED":
         raise InvestigationError("snapshot lacks opening event")
     if any(events[i].tick > events[i+1].tick for i in range(len(events)-1)):
