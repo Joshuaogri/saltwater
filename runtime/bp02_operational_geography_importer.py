@@ -122,7 +122,7 @@ _IDENTITY_OWNER_RELATIONS = {
     "NEIGHBOURHOOD": ("bp02_neighbourhood", None),
     "LANDMARK": ("bp02_feature", "landmark"),
     "ROUTE": ("bp02_route", None),
-    "GEO_ZONE": ("bp02_feature", "terrain_feature"),
+    "GEO_ZONE": ("bp02_feature", ("terrain_feature", "harbour_water", "constructed_water")),
     "ROAD": ("bp02_road", None),
 }
 
@@ -183,6 +183,11 @@ def _materialize_spatial_identity(conn, identity_map: dict) -> dict[str, int]:
             found = conn.execute(
                 f"SELECT 1 FROM sw_geo.{relation} WHERE source_id=%s",
                 (entry["source_id"],),
+            ).fetchone()
+        elif isinstance(feature_type, tuple):
+            found = conn.execute(
+                f"SELECT 1 FROM sw_geo.{relation} WHERE source_id=%s AND entity_type=ANY(%s)",
+                (entry["source_id"], list(feature_type)),
             ).fetchone()
         else:
             found = conn.execute(
