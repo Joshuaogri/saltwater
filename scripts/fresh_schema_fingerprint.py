@@ -60,7 +60,7 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
         ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner"},
         ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner"},
-        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
+        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
         ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner"},
     },
     "columns": {
@@ -260,7 +260,11 @@ def _normalise_pre_0012_acl_overlay(
             removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
             if removals:
                 row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+            if (row[0], row[1]) == ("sw_core", "event_type"):
+                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.event_type")
             if (row[0], row[1]) == ("sw_core", "simulation_event"):
+                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "r", "relation sw_core.simulation_event")
+                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "x", "relation sw_core.simulation_event")
                 row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
     if "columns" in selected:
         for row in catalogue["columns"]:
