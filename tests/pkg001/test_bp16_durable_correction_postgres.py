@@ -522,6 +522,13 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         )
         self.assertEqual(supersession_event.actor_ref, "player")
         self.assertEqual(supersession_event.tick, 82004)
+        self.assertEqual(supersession_event.authority_ref, "BP30:test-authority")
+        for persisted_event in restored.events:
+            self.assertTrue(persisted_event.actor_ref)
+            self.assertGreaterEqual(persisted_event.tick, 0)
+            self.assertTrue(persisted_event.reason)
+            self.assertTrue(persisted_event.authority_ref)
+            self.assertIsInstance(persisted_event.source_refs, tuple)
         self.assertEqual(supersession_event.reason, "BP23 issued a corrected report")
         self.assertEqual(supersession_event.source_refs, (
             "BP23:REPORT:ORIGINAL", "BP23:REPORT:REVISED"
@@ -548,8 +555,17 @@ class BP16DurableCorrectionTests(unittest.TestCase):
                     (investigation_id,),
                 )
                 snapshots = cur.fetchone()[0]
+                cur.execute(
+                    """SELECT count(*) FROM sw_police.case_event
+                       WHERE investigation_id=%s
+                         AND (actor_ref IS NULL OR effective_tick IS NULL
+                              OR reason IS NULL OR investigation_source_refs IS NULL)""",
+                    (investigation_id,),
+                )
+                incomplete_chronology = cur.fetchone()[0]
         self.assertEqual(projected, len(restored.events))
         self.assertEqual(snapshots, 1)
+        self.assertEqual(incomplete_chronology, 0)
 
         # BP16 snapshot write succeeds first, then BP15 rejects the overlong
         # chronology reason. The shared transaction must roll back both sides.
