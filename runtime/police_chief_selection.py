@@ -75,10 +75,12 @@ def _mean(metrics: Mapping[str, float]) -> float:
 def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
     """Select the NPC Chief using the ordered service-year cohort rules.
 
-    The first non-empty cohort in 35, 34, 33, 32, 31, 30 is used. The three
-    highest substantive-ranked officers in that cohort are shortlisted.
+    Only serving substantive ranks 6–8 are eligible; rank 9 is the incumbent
+    rank and orders 1–5 are below the approved Chief threshold. The first
+    non-empty service-year cohort in 35, 34, 33, 32, 31, 30 is used. The three
+    highest substantive-ranked eligible officers in that cohort are shortlisted.
     Interview profiles determine the winner; substantive rank and stable identity
-    resolve ties. If all six cohorts are empty, the highest-ranked serving officer
+    resolve ties. If all six cohorts are empty, the highest-ranked eligible officer
     is selected.
     """
     if not candidates:
