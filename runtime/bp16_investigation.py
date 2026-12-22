@@ -47,8 +47,8 @@ def _validate_scene_attributes(values: Mapping[str, Any]) -> None:
     if location_ref.startswith("bp02:"):
         parts = location_ref.split(":", 2)
         if len(parts) != 3 or parts[1] not in {
-            "bp02_district", "bp02_neighbourhood", "bp02_parcel", "bp02_road",
-            "bp02_node", "bp02_segment", "bp02_address", "bp02_access_point",
+            "bp02_district", "bp02_neighbourhood", "bp02_landmark",
+            "bp02_route", "bp02_geo_zone", "bp02_road",
         } or not parts[2].strip():
             raise InvestigationError("scene BP02 location_ref is malformed or unsupported")
     elif location_ref.startswith("offmap:"):
