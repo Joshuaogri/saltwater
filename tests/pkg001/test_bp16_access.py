@@ -264,5 +264,58 @@ class BP16AccessTests(unittest.TestCase):
                 action="delete", investigation_id="INV-1", purpose="casework")
 
 
+    def test_every_npc_dialogue_template_is_identity_noninterfering(self):
+        """NPC wording is selected from fixed neutral codes, never source-derived prose."""
+        source_ref = "BP19:STMT:CANARY-IDENTITY-7F3A"
+        investigation_id = "INV-NPC-NONINTERFERENCE"
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                      f"investigation:{investigation_id}", "dialogue", True),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                      f"source:{source_ref}",
+                      "investigation_output_source:dialogue", True),
+        ), InMemoryGameAccessAudit(), "bp16-npc-identity-noninterference-v1")
+        approved_codes = (
+            "task_assigned", "awaiting_authority", "source_unavailable",
+            "task_blocked", "progress_update", "handover_received",
+            "no_verified_result",
+        )
+        identity_canaries = (
+            "CANARY-IDENTITY-7F3A", "PERSON-99173", "RESTRICTED-SUSPECT",
+            "only person with access", "the witness is the same individual",
+        )
+        rendered = []
+        for code in approved_codes:
+            with self.subTest(dialogue_code=code):
+                result = prepare_investigation_output(
+                    policy, actor_ref="npc-director:investigator-7",
+                    investigation_id=investigation_id, channel="dialogue",
+                    purpose="dialogue", payload={"dialogue_code": code},
+                    source_refs=(source_ref,),
+                )
+                self.assertEqual(set(result), {"dialogue_code", "message"})
+                self.assertEqual(result["dialogue_code"], code)
+                rendered.append(result["message"].casefold())
+                for canary in identity_canaries:
+                    self.assertNotIn(canary.casefold(), result["message"].casefold())
+        # No owner-source identity, allegation, role or selective hint can be
+        # supplied as an extra field beside an otherwise valid neutral code.
+        for injected in (
+            {"dialogue_code": "progress_update", "hint": "CANARY-IDENTITY-7F3A"},
+            {"dialogue_code": "progress_update", "context": "only person with access"},
+            {"dialogue_code": "progress_update", "source_summary": "RESTRICTED-SUSPECT"},
+        ):
+            with self.subTest(injected=injected):
+                with self.assertRaises(BP16AccessError):
+                    prepare_investigation_output(
+                        policy, actor_ref="npc-director:investigator-7",
+                        investigation_id=investigation_id, channel="dialogue",
+                        purpose="dialogue", payload=injected,
+                        source_refs=(source_ref,),
+                    )
+        self.assertEqual(len(rendered), len(approved_codes))
+        self.assertEqual(len(set(rendered)), len(approved_codes))
+
+
 if __name__ == "__main__":
     unittest.main()
