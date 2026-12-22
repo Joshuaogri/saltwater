@@ -264,6 +264,10 @@ def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: s
     extra_domain_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
     for group, indexes in acl_fields.items():
         for row in catalogue.get(group, []):
+            if group == "routines" and row[0] == "sw_runtime" and (row[1], row[2]) in BP37_DOMAIN_ROUTINES:
+                # BP37 routines are separately checked against their exact owner/ACL contract
+                # and removed from the global projection below.
+                continue
             for index in indexes:
                 acl = row[index] if index < len(row) else ""
                 if isinstance(acl, str) and any(role in acl for role in extra_domain_roles):
