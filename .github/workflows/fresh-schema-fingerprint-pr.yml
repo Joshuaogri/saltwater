@@ -1,6 +1,14 @@
 name: Fresh schema migration fingerprint guard
 
 on:
+  push:
+    branches:
+      - "bp05/reviewed-v11-v12-domain-overlay-20261222"
+    paths:
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "db/schema-manifests/**"
+      - ".github/workflows/fresh-schema-fingerprint-pr.yml"
   pull_request:
     paths:
       - "scripts/fresh_migrate.py"
@@ -29,3 +37,24 @@ jobs:
         run: python -m py_compile scripts/fresh_migrate.py scripts/fresh_schema_fingerprint.py
       - name: Run migration discovery, plan and fingerprint guard tests
         run: python -m unittest -v tests.database.test_fresh_migrate tests.database.test_fresh_schema_fingerprint
+
+  neon-read-only-preflight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/bp05/reviewed-v11-v12-domain-overlay-20261222'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Require exact production credentials
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+      - name: Run read-only Neon v12 preflight; never apply
+        run: python scripts/fresh_migrate.py --preflight --through-version 12
