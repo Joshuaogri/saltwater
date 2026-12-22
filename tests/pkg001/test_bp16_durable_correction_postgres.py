@@ -371,6 +371,8 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             reason="Investigator reviewed a source version",
             event_id="INV-BP16:PROVENANCE:ACTION",
             source_refs=("BP19:INTERVIEW:PROVENANCE",),
+            causation_event_id="INV-BP16:PROVENANCE:SOURCE-ORIGINAL",
+            correlation_id="123e4567-e89b-12d3-a456-426614174000",
         )
         investigation = record_decision(
             investigation, decision_id="DECISION-BP16-PROVENANCE",
@@ -429,6 +431,8 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         report_event = next(event for event in restored.events
                             if event.subject_ref == "REPORT-BP16-PROVENANCE")
         self.assertEqual(action_event.source_refs, ("BP19:INTERVIEW:PROVENANCE",))
+        self.assertEqual(action_event.causation_event_id, "INV-BP16:PROVENANCE:SOURCE-ORIGINAL")
+        self.assertEqual(action_event.correlation_id, "123e4567-e89b-12d3-a456-426614174000")
         self.assertEqual(decision_event.source_refs, tuple(versions))
         self.assertEqual(report_event.source_refs, tuple(versions))
         for event in restored.events:
@@ -437,6 +441,28 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             self.assertTrue(event.reason)
             self.assertTrue(event.authority_ref)
             self.assertIsInstance(event.source_refs, tuple)
+
+        replay = port.save(
+            investigation, expected_version=0, actor_ref="player",
+            authority_ref="BP30:PROVENANCE:DECISION-AND-REPORT", tick=85008,
+            reason="Persist the full source-to-decision-to-summary chain",
+            idempotency_key="bp16:provenance:chain:save",
+        )
+        self.assertTrue(replay["replayed"])
+        history = port.history(investigation_id)
+        self.assertEqual(len(history), 1)
+        history_snapshot = history[0]["event_payload"]
+        if isinstance(history_snapshot, str):
+            import json
+            history_snapshot = json.loads(history_snapshot)
+        persisted_action = next(
+            event for event in history_snapshot["events"]
+            if event["event_id"] == "INV-BP16:PROVENANCE:ACTION"
+        )
+        self.assertEqual(persisted_action["causation_event_id"],
+                         "INV-BP16:PROVENANCE:SOURCE-ORIGINAL")
+        self.assertEqual(persisted_action["correlation_id"],
+                         "123e4567-e89b-12d3-a456-426614174000")
 
         with connect() as conn:
             incomplete = conn.execute(
