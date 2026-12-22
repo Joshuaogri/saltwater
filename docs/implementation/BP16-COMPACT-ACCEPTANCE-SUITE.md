@@ -4,7 +4,7 @@
 
 ## Preservation rules
 
-1. The original 58 baseline PASS criteria remain PASS with their existing evidence references; later criterion-specific closures are recorded individually in BP43.
+1. The 57 still-reproducible original baseline PASS criteria remain PASS. INV-AT-099 was reopened from its historical PASS because the BP39 checkpoint-binding SQL and its only durable handover evidence are absent from current `main`; later criterion-specific closures are recorded individually in BP43.
 2. Current row-level disposition (2026-12-22): 96 PASS, 15 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
