@@ -7,6 +7,7 @@ on:
     paths:
       - "db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql"
       - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
+      - "db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql"
       - "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql"
       - "db/domain-migrations/bp07/0009_bp07_bp08_career_post_trigger_grant.sql"
       - "db/domain-migrations/bp06/0010_bp06_bp05_personnel_reference_grant.sql"
@@ -22,6 +23,8 @@ on:
       - "db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql"
       - "db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql"
       - "scripts/migrate_bp08.py"
+      - "scripts/migrate_bp03.py"
+      - "scripts/migrate_bp04.py"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/migrate_bp33.py"
       - "scripts/migrate_bp35.py"
@@ -66,7 +69,7 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Compile guarded BP08 and global fingerprint runners
-        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp08.py scripts/migrate_bp33.py
+        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py
       - name: Create BP05/BP06/BP07/BP33/BP35/BP37/BP42 owner-contract fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
