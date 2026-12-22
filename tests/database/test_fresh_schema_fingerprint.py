@@ -101,7 +101,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
                 ["sw_core", "simulation_event", 1, "event_id", "bigint", True, "", "", "", "", "", "{sw_police_owner=rx/sw_core_owner}", ""],
                 ["sw_runtime", "state", 1, "singleton", "smallint", True, "", "", "", "", "", "{sw_police_owner=w/sw_runtime_owner,sw_police_personnel_owner=w/sw_runtime_owner}", ""],
             ],
-            "database": [["neondb", "neondb_owner", 0, "", "", "", "", "{sw_property_owner=C/neondb_owner}"]],
+            "database": [["neondb", "neondb_owner", 0, "", "", "", "", "{sw_property_owner=C/neondb_owner,saltwater_website_reader=c/neondb_owner}"]],
             "types": [], "routines": [], "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
