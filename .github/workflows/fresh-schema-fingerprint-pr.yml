@@ -175,7 +175,7 @@ jobs:
               production=exclude_bp02_domain_objects(production)
               production=_exclude_bp01_bp03_owner_ledgers(production)
               production=_exclude_bp37_domain_objects(production)
-          ignored={"database","collations","extensions","languages","operator_classes","operator_families","operator_family_operators","operator_family_procedures","operators"}
+          ignored=set()
           differences={}
           for group in sorted(set(local)|set(production)):
               if group in ignored:
