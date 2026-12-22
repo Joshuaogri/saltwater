@@ -134,43 +134,51 @@ def verify_bp02(conn, expected_database: str) -> dict:
     actual = conn.execute("SELECT current_database()").fetchone()[0]
     if actual != expected_database:
         raise ValueError(f"Database mismatch: expected {expected_database!r}, connected to {actual!r}")
-    exists = conn.execute(
-        "SELECT to_regclass('sw_geo.bp02_schema_migration') IS NOT NULL"
-    ).fetchone()[0]
-    if not exists:
-        raise RuntimeError("BP02 migration ledger is absent")
-    rows = conn.execute(
-        "SELECT version,migration_name,rtrim(checksum_sha256) FROM sw_geo.bp02_schema_migration ORDER BY version"
-    ).fetchall()
-    plan = migration_plan()
-    if len(rows) > len(plan):
-        raise RuntimeError(f"BP02 migration ledger is ahead of source: {rows!r}")
-    for expected, recorded in zip(plan, rows):
-        wanted = (expected["version"], expected["migration_name"], expected["checksum_sha256"])
-        if recorded != wanted:
-            raise RuntimeError(f"BP02 migration ledger mismatch: expected {wanted!r}, found {recorded!r}")
-    resolver_ready = False
-    if len(rows) >= 4:
-        resolver_state = conn.execute("""
-          SELECT to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL,
-                 has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location(text)','EXECUTE'),
-                 has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE'),
-                 has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE')
-        """).fetchone()
-        if resolver_state != (True, True, True, False):
-            raise RuntimeError(f"BP02 canonical location resolver or least-privilege ACL failed: {resolver_state!r}")
-        resolver_ready = True
-    pending = [item["migration_name"] for item in plan[len(rows):]]
-    return {
-        "status": "verified",
-        "current_version": len(rows),
-        "pending_migrations": pending,
-        "spatial_location_resolver_ready": resolver_ready,
-        "independent_ledger": "sw_geo.bp02_schema_migration",
-        "global_migration_ledger_touched": False,
-        "database_write_performed": False,
-    }
-
+    conn.execute("SET ROLE sw_geo_owner")
+    try:
+        schema_owner = conn.execute(
+            "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_geo'"
+        ).fetchone()
+        if not schema_owner or schema_owner[0] != "sw_geo_owner":
+            raise RuntimeError("BP02 sw_geo schema is not owned by sw_geo_owner")
+        exists = conn.execute(
+            "SELECT to_regclass('sw_geo.bp02_schema_migration') IS NOT NULL"
+        ).fetchone()[0]
+        if not exists:
+            raise RuntimeError("BP02 migration ledger is absent")
+        rows = conn.execute(
+            "SELECT version,migration_name,rtrim(checksum_sha256) FROM sw_geo.bp02_schema_migration ORDER BY version"
+        ).fetchall()
+        plan = migration_plan()
+        if len(rows) > len(plan):
+            raise RuntimeError(f"BP02 migration ledger is ahead of source: {rows!r}")
+        for expected, recorded in zip(plan, rows):
+            wanted = (expected["version"], expected["migration_name"], expected["checksum_sha256"])
+            if recorded != wanted:
+                raise RuntimeError(f"BP02 migration ledger mismatch: expected {wanted!r}, found {recorded!r}")
+        resolver_ready = False
+        if len(rows) >= 4:
+            resolver_state = conn.execute("""
+              SELECT to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL,
+                     has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                     has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                     has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE')
+            """).fetchone()
+            if resolver_state != (True, True, True, False):
+                raise RuntimeError(f"BP02 canonical location resolver or least-privilege ACL failed: {resolver_state!r}")
+            resolver_ready = True
+        pending = [item["migration_name"] for item in plan[len(rows):]]
+        return {
+            "status": "verified",
+            "current_version": len(rows),
+            "pending_migrations": pending,
+            "spatial_location_resolver_ready": resolver_ready,
+            "independent_ledger": "sw_geo.bp02_schema_migration",
+            "global_migration_ledger_touched": False,
+            "database_write_performed": False,
+        }
+    finally:
+        conn.execute("RESET ROLE")
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
