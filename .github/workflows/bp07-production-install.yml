@@ -64,7 +64,7 @@ jobs:
               netloc=parsed.netloc.replace(parsed.hostname,host,1)
               direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
               with open(os.environ["GITHUB_ENV"],"a") as f:
-                  f.write("DATABASE_URL="+direct+"\\n")
+                  f.write("DATABASE_URL="+direct+"\n")
               print("Selected the matching direct Neon endpoint; credentials and database unchanged.")
           else:
               print("DATABASE_URL already targets a direct Neon endpoint.")
