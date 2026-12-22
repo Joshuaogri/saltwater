@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
-    _strip_acl_entries, _normalise_pre_0012_acl_overlay,
+    _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
 )
 
 
@@ -112,6 +112,16 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["schemas"][1][2], "{}")
         self.assertEqual(catalogue["relations"][1][5], "{}")
         self.assertEqual(catalogue["columns"][1][11], "{}")
+
+
+    def test_bp37_removes_only_its_added_core_event_insert_privilege(self):
+        original = "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"
+        self.assertEqual(
+            _strip_acl_privilege(original, "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event"),
+            "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}",
+        )
+        with self.assertRaisesRegex(FingerprintError, "Expected exactly one a privilege"):
+            _strip_acl_privilege("{sw_runtime_owner=x/sw_core_owner}", "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
 
     def test_v12_manifest_declares_exact_production_owner_catalogue(self):
         root = Path(__file__).resolve().parents[2]
