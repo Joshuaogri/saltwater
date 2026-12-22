@@ -530,6 +530,7 @@ BEGIN
     FROM sw_police.personnel_qualification_reference qualification
     WHERE qualification.personnel_id=NEW.personnel_id
       AND qualification.qualification_ref=v_requirement.qualification_ref
+      AND qualification.qualification_version=v_requirement.qualification_version
       AND qualification.effective_from_tick<=NEW.effective_from_tick
     ORDER BY qualification.effective_from_tick DESC,qualification.qualification_record_id DESC
     LIMIT 1;
@@ -659,6 +660,7 @@ BEGIN
         FROM sw_police.personnel_qualification_reference outcome
         WHERE outcome.personnel_id=r.personnel_id
           AND outcome.qualification_ref=requirement.qualification_ref
+          AND outcome.qualification_version=requirement.qualification_version
           AND outcome.effective_from_tick<=p_tick
         ORDER BY outcome.effective_from_tick DESC,outcome.qualification_record_id DESC
         LIMIT 1
