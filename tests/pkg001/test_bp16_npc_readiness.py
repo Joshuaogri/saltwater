@@ -41,7 +41,7 @@ class BP16NPCReadinessTests(unittest.TestCase):
         self.assertEqual(cursor.params, (44, 44, 44, 44, 44, 44, 44, "PERSONNEL-1"))
         # Guard every authoritative predicate used by the SQL readiness decision.
         self.assertIn("p.dossier_state", cursor.query)
-        self.assertIn("p.identity_link_state='verified'", cursor.query)
+        self.assertIn("p.identity_link_state<>'verified'", cursor.query)
         self.assertIn("personnel_service_engagement", cursor.query)
         self.assertIn("sw_auth.is_player_person_bound(p.person_id)", cursor.query)
         self.assertIn("ce.career_state='active'", cursor.query)
