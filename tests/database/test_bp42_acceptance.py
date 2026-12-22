@@ -17,6 +17,9 @@ def main() -> None:
     earlier=now-timedelta(minutes=1)
     with psycopg.connect(dsn) as c:
         with c.transaction():
+            c.execute("SET ROLE sw_people_owner")
+            c.execute("INSERT INTO sw_people.person(person_id) VALUES (9001) ON CONFLICT DO NOTHING")
+            c.execute("RESET ROLE")
             c.execute("SET ROLE sw_auth_owner")
             c.execute("""
               INSERT INTO sw_auth.policy_version(policy_version,description,active)
@@ -24,7 +27,7 @@ def main() -> None:
             """)
             c.execute("""
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
-              VALUES (%s,'saltwater-test','player-1','player','active',1)
+              VALUES (%s,'saltwater-test','player-1','player','active',9001)
             """,(principal,))
             c.execute("""
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
@@ -35,8 +38,8 @@ def main() -> None:
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
               ) VALUES
-                (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1'),
-                (%s,%s,%s,'active',%s,%s,1,'standard','BP42-TEST-V1'),
+                (%s,%s,%s,'active',%s,%s,9001,'strong','BP42-TEST-V1'),
+                (%s,%s,%s,'active',%s,%s,9001,'standard','BP42-TEST-V1'),
                 (%s,%s,%s,'active',%s,%s,2,'strong','BP42-TEST-V1')
             """,(session,principal,bytes.fromhex("11"*32),earlier,now+timedelta(hours=1),
                  expired_session,principal,bytes.fromhex("22"*32),now-timedelta(hours=2),now-timedelta(hours=1),
@@ -68,7 +71,7 @@ def main() -> None:
             """,(earlier,))
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_game_command")
-            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(9001)").fetchone()[0] is True
             assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             matches=c.execute("""
               SELECT effect,principal_id,principal_kind,role_code
@@ -109,7 +112,7 @@ def main() -> None:
             c.execute("SET ROLE sw_police_owner")
             assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
             assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
-            assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0]==1
+            assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0]==9001
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(expired_session,)).fetchone()[0] is None
             try:
                 with c.transaction():
