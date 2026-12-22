@@ -49,6 +49,22 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL migration driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Identify the configured Neon migration principal (read only)
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              row=c.execute("""
+                SELECT current_database(),current_user,rolcreaterole,
+                       pg_has_role(current_user,'sw_police_personnel_owner','MEMBER'),
+                       pg_has_role(current_user,'sw_police_career_owner','MEMBER'),
+                       pg_has_role(current_user,'sw_core_owner','MEMBER'),
+                       pg_has_role(current_user,'sw_runtime_owner','MEMBER'),
+                       pg_has_role(current_user,'sw_auth_owner','MEMBER')
+                FROM pg_roles WHERE rolname=current_user
+              """).fetchone()
+              print("Neon migration principal capability:",row)
+          PY
       - name: Verify source checksums and installed owner-ledger prefixes (read only)
         run: |
           python scripts/migrate_bp06.py --expected-database neondb
