@@ -19,6 +19,7 @@ on:
       - "tests/database/bp37_temporal_configuration_fixture.sql"
       - "db/domain-migrations/bp42/**"
       - "scripts/migrate_bp07.py"
+      - "scripts/migrate_bp06.py"
       - "scripts/migrate_bp33.py"
       - "scripts/migrate_bp35.py"
       - "scripts/migrate_bp37.py"
@@ -109,7 +110,7 @@ jobs:
       - name: Create BP05/BP06 contract fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp07_fixture.sql
       - name: Apply BP07 migrations to disposable PostgreSQL, including BP05 appointment reader grant
-        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --materialise-opening-careers
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-DISPOSABLE-CI --through-version 5 --materialise-opening-careers
       - name: Apply BP42 actor/session and BP05/BP07 reader migrations to disposable PostgreSQL
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP42-DISPOSABLE-CI
       - name: Verify BP42 verified-session permission matching and isolation
@@ -319,6 +320,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public"
       - name: Apply BP37 temporal configuration and BP05 runtime-reference grants
         run: python scripts/migrate_bp37.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP37-BP05-DISPOSABLE-CI
+      - name: Apply BP07 controlled NPC post writer and BP08/HR owner grants
+        run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP07-POST-INTEGRATION-DISPOSABLE-CI --through-version 9
       - name: Seed deterministic 360-day temporal configuration for Chief-term acceptance
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp37_temporal_configuration_fixture.sql
       - name: Apply BP05 authoritative Chief-term ledger and lifecycle writer
