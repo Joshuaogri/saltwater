@@ -318,10 +318,10 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
         if conn.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0]:
             raise RuntimeError("BP05 10-migration baseline unexpectedly contains Chief-term objects")
     elif latest_version == 12 and seen == set(range(1, 13)):
-        # Resolve relation identities through catalogue joins rather than
-        # schema-qualified regclass casts. BP05's restricted owner intentionally
-        # does not receive USAGE on sw_core until the BP35 event-interface
-        # migration; the read-only checkpoint must therefore not require it.
+        # BP05 v12 exists both before and after the separately-owned BP35
+        # event-FK checkpoint. Accept exactly zero or both expected FKs here;
+        # reject a partial checkpoint. Catalogue joins avoid requiring USAGE on
+        # sw_core before BP35 intentionally grants that narrow interface.
         if not conn.execute("""
             SELECT
               EXISTS (
@@ -334,28 +334,24 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
                 JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='chief_term_event'
               )
-              AND EXISTS (
-                SELECT 1 FROM pg_constraint con
+              AND (
+                SELECT count(*)
+                FROM pg_constraint con
                 JOIN pg_class src ON src.oid=con.conrelid
                 JOIN pg_namespace src_ns ON src_ns.oid=src.relnamespace
                 JOIN pg_class dst ON dst.oid=con.confrelid
                 JOIN pg_namespace dst_ns ON dst_ns.oid=dst.relnamespace
-                WHERE src_ns.nspname='sw_police' AND src.relname='chief_term'
-                  AND con.conname='chief_term_source_event_fk'
+                WHERE src_ns.nspname='sw_police'
                   AND dst_ns.nspname='sw_core' AND dst.relname='simulation_event'
-              )
-              AND EXISTS (
-                SELECT 1 FROM pg_constraint con
-                JOIN pg_class src ON src.oid=con.conrelid
-                JOIN pg_namespace src_ns ON src_ns.oid=src.relnamespace
-                JOIN pg_class dst ON dst.oid=con.confrelid
-                JOIN pg_namespace dst_ns ON dst_ns.oid=dst.relnamespace
-                WHERE src_ns.nspname='sw_police' AND src.relname='chief_term_event'
-                  AND con.conname='chief_term_event_source_event_fk'
-                  AND dst_ns.nspname='sw_core' AND dst.relname='simulation_event'
-              )
+                  AND (
+                    (src.relname='chief_term' AND con.conname='chief_term_source_event_fk')
+                    OR
+                    (src.relname='chief_term_event' AND con.conname='chief_term_event_source_event_fk')
+                  )
+                  AND con.contype='f'
+              ) IN (0,2)
         """).fetchone()[0]:
-            raise RuntimeError("BP05 12-migration baseline is missing the BP35 event FK checkpoint")
+            raise RuntimeError("BP05 v12 baseline has missing term tables or a partial BP35 event-FK checkpoint")
     else:
         raise RuntimeError(f"Unexpected BP05 reconciliation state at version {latest_version}: {sorted(seen)}")
     actual = schema_fingerprint(conn)
