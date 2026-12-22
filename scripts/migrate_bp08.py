@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""BP08 owner migration runner: checksum-verified, read-only by default; disposable apply only."""
+from __future__ import annotations
+import argparse,hashlib,os,re
+from pathlib import Path
+import psycopg
+ROOT=Path(__file__).resolve().parents[1]
+MIGRATION_DIR=ROOT/"db"/"domain-migrations"/"bp08"
+LEDGER="sw_police.bp08_schema_migration"
+OWNER="sw_police_owner"
+LOCK_KEY=0x425030385343484D
+
+def migration_files():
+    files=sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    versions=[int(p.name[:4]) for p in files]
+    if not files or versions!=list(range(1,len(files)+1)):
+        raise RuntimeError(f"BP08 migrations must be contiguous from 0001; found {versions}")
+    return [(p,hashlib.sha256(p.read_bytes()).hexdigest()) for p in files]
+
+def body(path:Path)->str:
+    source=path.read_text(encoding="utf-8")
+    start=re.match(r"\A\s*(?:--[^\n]*\n)*\s*BEGIN\s*;",source,re.I)
+    end=re.search(r"\bCOMMIT\s*;\s*\Z",source,re.I)
+    if not start or not end or end.start()<=start.end():
+        raise RuntimeError(f"{path.name}: expected one outer BEGIN/COMMIT")
+    payload=source[start.end():end.start()]
+    if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;",payload,re.I|re.M):
+        raise RuntimeError(f"{path.name}: nested transaction control is prohibited")
+    return payload
+
+def ensure_owner(conn):
+    role=conn.execute("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname=%s",(OWNER,)).fetchone()
+    if role is None or any(role):
+        raise RuntimeError("sw_police_owner must be pre-provisioned as NOLOGIN, NOINHERIT and non-privileged")
+    if not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(OWNER,)).fetchone()[0]:
+        raise RuntimeError("migration principal must be a member of sw_police_owner")
+    schema=conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'").fetchone()
+    if schema is None or schema[0]!=OWNER:
+        raise RuntimeError("BP08 requires the existing sw_police schema to remain owned by sw_police_owner")
+
+def prerequisites(conn):
+    checks={
+      "BP05 authorised posts":conn.execute("SELECT to_regclass('sw_police.authorised_post') IS NOT NULL").fetchone()[0],
+      "BP05 organisation components":conn.execute("SELECT to_regclass('sw_police.organisation_component') IS NOT NULL AND to_regclass('sw_police.current_organisation_component') IS NOT NULL").fetchone()[0],
+      "BP05 post-owner reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_component_owner_at(text,bigint)') IS NOT NULL").fetchone()[0],
+      "BP07 occupancy reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)') IS NOT NULL").fetchone()[0],
+      "BP05 reporting relationships":conn.execute("SELECT to_regclass('sw_police.position_reporting_relationship') IS NOT NULL").fetchone()[0],
+      "BP06 personnel and service":conn.execute("SELECT to_regclass('sw_police.personnel') IS NOT NULL AND to_regclass('sw_police.personnel_service_current') IS NOT NULL AND to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NOT NULL").fetchone()[0],
+      "BP06 qualification history":conn.execute("SELECT to_regclass('sw_police.personnel_qualification_reference') IS NOT NULL").fetchone()[0],
+      "BP07 career/post/rank history":conn.execute("SELECT to_regclass('sw_police.career_episode') IS NOT NULL AND to_regclass('sw_police.career_post_appointment') IS NOT NULL AND to_regclass('sw_police.career_rank_assignment') IS NOT NULL AND to_regclass('sw_police.rank_definition') IS NOT NULL").fetchone()[0],
+      "BP33 employment/leave/attendance/work-rest":conn.execute("SELECT to_regclass('sw_hr.employment') IS NOT NULL AND to_regclass('sw_hr.leave_decision') IS NOT NULL AND to_regclass('sw_hr.leave_cancellation_event') IS NOT NULL AND to_regclass('sw_hr.actual_attendance_reference') IS NOT NULL AND to_regclass('sw_hr.work_rest_policy_version') IS NOT NULL").fetchone()[0],
+      "BP33 availability and leave readers":conn.execute("SELECT to_regprocedure('sw_hr.employment_availability_at_tick(bigint)') IS NOT NULL AND to_regprocedure('sw_hr.approved_leave_at_tick(bigint)') IS NOT NULL").fetchone()[0],
+      "BP35 simulation event ledger":conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL").fetchone()[0],
+      "BP37 runtime state":conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0],
+      "BP42 player-binding predicate":conn.execute("SELECT to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL").fetchone()[0],
+      "BP06 BP08 service reader grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel_service_current','SELECT') AND has_function_privilege(%s,'sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
+      "BP06 BP08 qualification reader grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel_qualification_reference','SELECT')",(OWNER,)).fetchone()[0],
+      "BP07 career readers":conn.execute("SELECT has_table_privilege(%s,'sw_police.career_episode','SELECT') AND has_table_privilege(%s,'sw_police.career_post_appointment','SELECT') AND has_table_privilege(%s,'sw_police.career_rank_assignment','SELECT')",(OWNER,OWNER,OWNER)).fetchone()[0],
+      "BP33 HR read-only grant":conn.execute("SELECT has_table_privilege(%s,'sw_hr.employment','SELECT') AND has_table_privilege(%s,'sw_hr.leave_decision','SELECT') AND has_table_privilege(%s,'sw_hr.leave_cancellation_event','SELECT') AND has_table_privilege(%s,'sw_hr.actual_attendance_reference','SELECT') AND has_table_privilege(%s,'sw_hr.work_rest_policy_version','SELECT')",(OWNER,OWNER,OWNER,OWNER,OWNER)).fetchone()[0],
+      "BP33 reader grants":conn.execute("SELECT has_function_privilege(%s,'sw_hr.employment_availability_at_tick(bigint)','EXECUTE') AND has_function_privilege(%s,'sw_hr.approved_leave_at_tick(bigint)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
+      "BP42 execute-only reader grant":conn.execute("SELECT has_function_privilege(%s,'sw_auth.is_player_person_bound(integer)','EXECUTE')",(OWNER,)).fetchone()[0],
+      "BP42 principal/session isolation":not conn.execute("SELECT has_table_privilege(%s,'sw_auth.principal','SELECT') OR has_table_privilege(%s,'sw_auth.session','SELECT')",(OWNER,OWNER)).fetchone()[0],
+      "BP33 no HR writes":not conn.execute("SELECT has_table_privilege(%s,'sw_hr.employment','INSERT') OR has_table_privilege(%s,'sw_hr.employment','UPDATE') OR has_table_privilege(%s,'sw_hr.employment','DELETE')",(OWNER,OWNER,OWNER)).fetchone()[0],
+      "BP06 no qualification writes":not conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel_qualification_reference','INSERT') OR has_table_privilege(%s,'sw_police.personnel_qualification_reference','UPDATE') OR has_table_privilege(%s,'sw_police.personnel_qualification_reference','DELETE')",(OWNER,OWNER,OWNER)).fetchone()[0],
+    }
+    missing=[name for name,ok in checks.items() if not ok]
+    if missing: raise RuntimeError("BP08 upstream contract barrier: "+"; ".join(missing))
+
+def verify(conn,items):
+    if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(LEDGER,)).fetchone()[0]:
+        print(f"BP08 ledger absent; {len(items)} migration(s) pending; read_only=true"); return
+    rows=conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version").fetchall()
+    if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP08 migration ledger contains a version gap")
+    for version,name,digest in rows:
+        if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
+            raise RuntimeError(f"BP08 migration checksum/identity mismatch at {version:04d}")
+    if len(rows)==len(items):
+        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement"]
+        missing=[o for o in objects if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(o,)).fetchone()[0]]
+        funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)"]
+        missing += [f for f in funcs if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL",(f,)).fetchone()[0]]
+        if missing: raise RuntimeError("BP08 installed objects missing: "+"; ".join(missing))
+        acl=conn.execute("""SELECT
+          has_function_privilege('sw_game_command','sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)','EXECUTE'),
+          has_function_privilege('sw_game_command','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
+          has_function_privilege('sw_game_command','sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)','EXECUTE')""").fetchone()
+        if acl!=(True,True,True,False,False,False): raise RuntimeError(f"BP08 controlled-writer ACL mismatch: {acl}")
+    print(f"BP08 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply",action="store_true")
+    parser.add_argument("--allow-disposable",action="store_true")
+    parser.add_argument("--expected-database",default="saltwater_bp08_test")
+    parser.add_argument("--approval-reference",default="")
+    args=parser.parse_args()
+    if args.apply and (not args.allow_disposable or not args.approval_reference.strip()):
+        raise SystemExit("--apply requires --allow-disposable and an approval reference; BP08 production apply is intentionally unsupported")
+    if not args.apply and args.allow_disposable: raise SystemExit("--allow-disposable is only valid with --apply")
+    dsn=os.environ.get("DATABASE_URL")
+    if not dsn: raise SystemExit("DATABASE_URL is required")
+    items=migration_files()
+    with psycopg.connect(dsn,autocommit=True) as conn:
+        database=conn.execute("SELECT current_database()").fetchone()[0]
+        if database!=args.expected_database: raise SystemExit(f"connected to {database!r}, expected {args.expected_database!r}")
+        if not args.apply:
+            conn.execute("SET default_transaction_read_only=on")
+            ensure_owner(conn); conn.execute("SET ROLE "+OWNER); prerequisites(conn); verify(conn,items); conn.execute("RESET ROLE"); return
+        if database not in ("postgres","saltwater_test","saltwater_bp08_test","neondb_disposable"):
+            raise SystemExit(f"refusing disposable apply to {database!r}")
+        ensure_owner(conn); conn.execute("SET ROLE "+OWNER); prerequisites(conn)
+        conn.execute("SELECT pg_advisory_lock(%s)",(LOCK_KEY,))
+        try:
+            with conn.transaction():
+                if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(LEDGER,)).fetchone()[0]:
+                    conn.execute(f"""CREATE TABLE {LEDGER}(
+                      version integer PRIMARY KEY CHECK(version>0),migration_name text NOT NULL UNIQUE,
+                      checksum_sha256 char(64) NOT NULL CHECK(checksum_sha256 ~ '^[0-9a-f]{{64}}$'),
+                      applied_at timestamptz NOT NULL DEFAULT transaction_timestamp())""")
+                rows=conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version").fetchall()
+                if [r[0] for r in rows]!=list(range(1,len(rows)+1)): raise RuntimeError("BP08 migration ledger contains a version gap")
+                for version,name,digest in rows:
+                    if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
+                        raise RuntimeError(f"BP08 migration checksum mismatch at {version:04d}")
+                applied={r[0] for r in rows}
+                for version,(path,digest) in enumerate(items,1):
+                    if version in applied: continue
+                    conn.execute(body(path),prepare=False)
+                    conn.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(version,path.stem[5:],digest))
+                verify(conn,items)
+            print(f"BP08 disposable migrations applied and verified; approval={args.approval_reference}")
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(%s)",(LOCK_KEY,)); conn.execute("RESET ROLE")
+if __name__=="__main__": main()
