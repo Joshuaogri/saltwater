@@ -110,7 +110,7 @@ def main() -> None:
                 raise AssertionError("read-only role can execute confidential permission reader")
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_police_owner")
-            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(9001)").fetchone()[0] is True
             assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0]==9001
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(expired_session,)).fetchone()[0] is None
@@ -123,7 +123,7 @@ def main() -> None:
                 raise AssertionError("BP05 owner can directly read BP42 session table")
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_hr_owner")
-            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(9001)").fetchone()[0] is True
             assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             try:
                 with c.transaction():
@@ -145,7 +145,7 @@ def main() -> None:
             c.execute("UPDATE sw_auth.session SET status='revoked',revoked_at=%s WHERE session_id=%s",(now,session))
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_game_command")
-            assert c.execute("SELECT sw_auth.is_player_person_bound(1)").fetchone()[0] is True
+            assert c.execute("SELECT sw_auth.is_player_person_bound(9001)").fetchone()[0] is True
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_police_owner")
             assert c.execute("SELECT sw_auth.active_session_person(%s)",(session,)).fetchone()[0] is None
