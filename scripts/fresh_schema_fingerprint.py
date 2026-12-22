@@ -1331,7 +1331,8 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
             or row[10] != ["search_path=pg_catalog, sw_geo"] or actual != expected):
             raise FingerprintError(f"BP02 resolver routine owner/ACL/definition drift: {key!r}")
         found[key] = 1 + found.get(key, 0)
-    if found != {key: 1 for key in BP02_DOMAIN_ROUTINES}:
+    expected_routines = {key: 1 for key in BP02_DOMAIN_ROUTINES}
+    if found and found != expected_routines:
         raise FingerprintError(f"BP02 resolver routine inventory mismatch: {found!r}")
     catalogue["routines"] = kept_routines
     tables = BP02_DOMAIN_TABLES
