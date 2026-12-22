@@ -25,9 +25,9 @@ class FingerprintError(RuntimeError):
 # additions allowed while validating the global v11 fingerprint. They are
 # removed from the v11 projection only after their exact inventory/ACLs pass.
 PRE_0012_DOMAIN_SCHEMAS = {
-    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner"}),
-    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner"}),
-    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner"}),
+    "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner"}),
+    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner"}),
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
@@ -43,6 +43,7 @@ PRE_0012_ACL_REMOVALS = {
         "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
+        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
     },
@@ -50,11 +51,16 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
         ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner"},
-        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner"},
+        ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner"},
+        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner"},
+        ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
+        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner"},
     },
     "columns": {
         ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner"},
-        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner"},
+        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner"},
+        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner"},
     },
 }
 
@@ -88,7 +94,8 @@ BP37_DOMAIN_ROUTINES = {
     ("register_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_payload jsonb, p_actor_ref text, p_approval_ref text, p_source_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
     ("activate_temporal_configuration", "p_configuration_id text, p_configuration_version integer, p_expected_world_tick bigint, p_idempotency_key text, p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner}",
     ("get_active_temporal_configuration", ""): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
-    ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner}",
+    ("world_date_at_tick", "p_tick bigint"): "{sw_runtime_owner=X/sw_runtime_owner,sw_game_command=X/sw_runtime_owner,sw_game_readonly=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
+    ("anniversary_tick", "p_utc_tick bigint, p_years integer"): "{sw_runtime_owner=X/sw_runtime_owner,sw_police_owner=X/sw_runtime_owner}",
 }
 
 
@@ -228,26 +235,35 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     return "{" + ",".join(entries) + "}"
 
 
-def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
-    for row in catalogue["database"]:
-        removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
-        if removals:
-            row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
-    for row in catalogue["schemas"]:
-        removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
-        if removals:
-            row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
-    for row in catalogue["relations"]:
-        removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
-        if removals:
-            row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
-        if (row[0], row[1]) == ("sw_core", "simulation_event"):
-            row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
-    for row in catalogue["columns"]:
-        removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
-        if removals:
-            row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
+def _normalise_pre_0012_acl_overlay(
+    catalogue: dict[str, Any], baseline_roles: set[str], *, only_groups: set[str] | None = None
+) -> None:
+    selected = only_groups or {"database", "schemas", "relations", "columns", "types", "routines", "default_privileges", "languages"}
+    if "database" in selected:
+        for row in catalogue["database"]:
+            removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
+            if removals:
+                row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
+    if "schemas" in selected:
+        for row in catalogue["schemas"]:
+            removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
+            if removals:
+                row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
+    if "relations" in selected:
+        for row in catalogue["relations"]:
+            removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
+            if removals:
+                row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+            if (row[0], row[1]) == ("sw_core", "simulation_event"):
+                row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+    if "columns" in selected:
+        for row in catalogue["columns"]:
+            removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
+            if removals:
+                row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
 
+    if only_groups is not None:
+        return
     # Any unlisted grant to a domain role on a v11-owned object remains visible
     # and therefore fails this gate instead of being silently normalised.
     acl_fields = {
@@ -257,6 +273,10 @@ def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: s
     extra_domain_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
     for group, indexes in acl_fields.items():
         for row in catalogue.get(group, []):
+            if group == "routines" and row[0] == "sw_runtime" and (row[1], row[2]) in BP37_DOMAIN_ROUTINES:
+                # BP37 routines are separately checked against their exact owner/ACL contract
+                # and removed from the global projection below.
+                continue
             for index in indexes:
                 acl = row[index] if index < len(row) else ""
                 if isinstance(acl, str) and any(role in acl for role in extra_domain_roles):
@@ -445,7 +465,10 @@ def _rows(conn, sql: str, params: tuple = ()) -> list[list[Any]]:
         return [list(row) for row in cur.fetchall()]
 
 
-def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False) -> dict[str, Any]:
+def collect_catalogue(
+    conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False,
+    normalize_pre_0012_acl_overlay: bool = True,
+) -> dict[str, Any]:
     schemas = manifest["schemas"]
     roles = sorted(manifest["roles"])
 
@@ -653,7 +676,8 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
         "types": _rows(conn, """
             SELECT n.nspname,t.typname,t.typtype,t.typcategory,t.typisdefined,
                    t.typlen,t.typbyval,t.typnotnull,COALESCE(t.typdefaultbin::text,''),COALESCE(t.typdefault,''),
-                   pg_get_userbyid(t.typowner),COALESCE(t.typacl::text,''),
+                   pg_get_userbyid(t.typowner),
+                   COALESCE(t.typacl::text,''),
                    COALESCE(t.typcollation::regcollation::text,''),
                    COALESCE(t.typbasetype::regtype::text,''),
                    COALESCE(t.typelem::regtype::text,''),
@@ -674,7 +698,8 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),
                    p.prokind,p.prorettype::regtype::text,l.lanname,
                    p.provolatile,p.proisstrict,p.prosecdef,p.proleakproof,
-                   p.proconfig,pg_get_userbyid(p.proowner),COALESCE(p.proacl::text,''),
+                   p.proconfig,pg_get_userbyid(p.proowner),
+                   COALESCE(p.proacl::text,''),
                    pg_get_functiondef(p.oid)
             FROM pg_proc p
             JOIN pg_namespace n ON n.oid=p.pronamespace
@@ -912,7 +937,8 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             row for row in catalogue["routines"]
             if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
         ]
-        _normalise_pre_0012_acl_overlay(catalogue, set(roles))
+        if normalize_pre_0012_acl_overlay:
+            _normalise_pre_0012_acl_overlay(catalogue, set(roles))
         _normalise_sw_uns_domain_adapters(catalogue)
     return catalogue
 
