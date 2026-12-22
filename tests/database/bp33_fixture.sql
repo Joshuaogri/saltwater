@@ -99,6 +99,17 @@ RESET ROLE;
 CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
 SET ROLE sw_auth_owner;
 CREATE TABLE sw_auth.principal(principal_id uuid PRIMARY KEY,principal_kind text NOT NULL,person_id integer NOT NULL);
+CREATE TABLE sw_auth.session(
+  session_id uuid PRIMARY KEY,
+  principal_id uuid NOT NULL REFERENCES sw_auth.principal(principal_id),
+  credential_digest bytea NOT NULL UNIQUE,
+  status text NOT NULL,
+  issued_at timestamptz NOT NULL,
+  expires_at timestamptz NOT NULL,
+  active_person_id integer,
+  authentication_strength text NOT NULL,
+  policy_version text NOT NULL
+);
 CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,sw_auth
 AS $function$ SELECT EXISTS(SELECT 1 FROM sw_auth.principal WHERE person_id=p_person_id AND principal_kind='player') $function$;

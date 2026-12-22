@@ -2,6 +2,7 @@
 -- Eight-hour shift, eleven-hour minimum inter-shift rest, and 48-hour weekly
 -- average expressed as 96 hours in a fourteen-day rolling window.
 BEGIN;
+SET LOCAL ROLE sw_hr_owner;
 
 CREATE FUNCTION sw_hr.materialise_opening_police_work_rest_policy(
   p_chief_personnel_id uuid,p_reason text
@@ -30,15 +31,22 @@ BEGIN
   SELECT p.person_id,t.term_id INTO STRICT v_person_id,v_term_id
   FROM sw_police.chief_term t
   JOIN sw_police.personnel p ON p.personnel_id=t.personnel_id
+  JOIN sw_police.career_post_appointment a
+    ON a.position_appointment_id=t.position_appointment_id
+   AND a.personnel_id=t.personnel_id
+   AND a.appointment_type='substantive'
+   AND a.effective_from_tick<=0
+   AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+  JOIN sw_police.career_episode ce
+    ON ce.career_id=a.career_id AND ce.personnel_id=a.personnel_id
+   AND ce.player_id IS NULL AND ce.career_status='active'
   WHERE t.personnel_id=p_chief_personnel_id
     AND t.term_number=1 AND t.starts_at_tick=0
     AND t.renewal_of_term_id IS NULL
-    AND p.dossier_state='serving'
-    AND p.identity_link_state='verified'
-    AND NOT sw_auth.is_player_person_bound(p.person_id)
     AND NOT EXISTS(SELECT 1 FROM sw_police.chief_term_event e
       WHERE e.term_id=t.term_id
-        AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'));
+        AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'))
+    AND NOT sw_auth.is_player_person_bound(p.person_id);
 
   v_policy_id:=sw_hr.record_work_rest_policy_version(
     'SWPS-POLICE-OPENING-8H',

@@ -1,6 +1,7 @@
 -- BP33 opening employment baseline for the canonical Saltwater Police Service.
 -- Reuses the existing 500 BP03/BP06 personnel identities; creates no people or ranks.
 BEGIN;
+SET LOCAL ROLE sw_hr_owner;
 
 CREATE FUNCTION sw_hr.materialise_opening_police_employment(
   p_chief_personnel_id uuid,p_reason text,p_source_ref text,p_idempotency_key text
@@ -37,18 +38,26 @@ BEGIN
 
   SELECT t.term_id INTO STRICT v_term_id
   FROM sw_police.chief_term t
-  JOIN sw_police.personnel chief ON chief.personnel_id=t.personnel_id
+  JOIN sw_police.career_post_appointment a
+    ON a.position_appointment_id=t.position_appointment_id
+   AND a.personnel_id=t.personnel_id
+   AND a.appointment_type='substantive'
+   AND a.effective_from_tick<=0
+   AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+  JOIN sw_police.career_episode ce
+    ON ce.career_id=a.career_id
+   AND ce.personnel_id=a.personnel_id
+   AND ce.player_id IS NULL
+   AND ce.career_status='active'
   WHERE t.personnel_id=p_chief_personnel_id
     AND t.term_number=1 AND t.starts_at_tick=0
     AND t.renewal_of_term_id IS NULL
-    AND chief.dossier_state='serving'
-    AND chief.identity_link_state='verified'
-    AND NOT sw_auth.is_player_person_bound(chief.person_id)
     AND NOT EXISTS(SELECT 1 FROM sw_police.chief_term_event e
       WHERE e.term_id=t.term_id
         AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'));
 
-  IF NOT EXISTS(
+  -- BP04 owns and provisions SWPS-DEP-001; BP33 only validates and references it.
+    IF NOT EXISTS(
     SELECT 1 FROM sw_property.organisation o
     WHERE o.organisation_id='SWPS-DEP-001'
       AND o.display_name='Saltwater Police Service'
@@ -59,21 +68,34 @@ BEGIN
 
   FOR v_row IN
     SELECT p.personnel_id,p.person_id,service.personnel_category,
-      CASE service.personnel_category
-        WHEN 'sworn_officer' THEN 'Police Constable (Opening Cohort)'
-        WHEN 'reserve' THEN 'Police Reserve (Opening Cohort)'
-        WHEN 'civilian_employee' THEN 'Police Staff (Opening Cohort)'
-        WHEN 'technical_professional' THEN 'Police Technical Staff (Opening Cohort)'
-        WHEN 'administrative_staff' THEN 'Police Administrative Staff (Opening Cohort)'
-        WHEN 'records_staff' THEN 'Police Records Staff (Opening Cohort)'
-        ELSE 'Police Staff (Opening Cohort)'
-      END AS role_title
+           COALESCE(position.position_title,
+             CASE service.personnel_category
+               WHEN 'sworn_officer' THEN 'Police Constable (Unposted Opening Cohort)'
+               WHEN 'reserve' THEN 'Police Reserve'
+               ELSE 'Police Staff (Opening Cohort)'
+             END) AS role_title
     FROM sw_police.personnel p
     JOIN LATERAL sw_police.personnel_service_at_tick(p.personnel_id,0::bigint) service
       ON service.service_state='active'
-    WHERE p.dossier_state='serving'
-      AND p.identity_link_state='verified'
-      AND NOT sw_auth.is_player_person_bound(p.person_id)
+    JOIN sw_police.career_episode ce
+      ON ce.personnel_id=p.personnel_id
+     AND ce.player_id IS NULL
+     AND ce.career_status='active'
+     AND ce.started_tick<=0
+    LEFT JOIN LATERAL (
+      SELECT position.position_title
+      FROM sw_police.career_post_appointment a
+      JOIN sw_police.authorised_post post ON post.post_id=a.post_id
+      JOIN sw_police.position_definition position ON position.position_id=post.position_id
+      WHERE a.personnel_id=p.personnel_id
+        AND a.career_id=ce.career_id
+        AND a.appointment_type='substantive'
+        AND a.effective_from_tick<=0
+        AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+      ORDER BY a.effective_from_tick DESC,a.position_appointment_id
+      LIMIT 1
+    ) position ON true
+    WHERE NOT sw_auth.is_player_person_bound(p.person_id)
     ORDER BY p.personnel_id
   LOOP
     v_employment_id:='SWPS-EMP-OPENING-'||v_row.personnel_id::text;
