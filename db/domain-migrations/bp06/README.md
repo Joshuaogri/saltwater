@@ -199,6 +199,10 @@ BP06 migration 0010 grants BP05 only SELECT/REFERENCES on the BP06-owned personn
 - `0013` attaches the BP32 verified-award validator to the BP06-owned qualification-reference table. The BP32 workflow installs this BP06-owned trigger only after BP32's validator exists.
 
 
+## BP32 disposable integration boundary
+
+The BP32 disposable workflow creates a deliberately minimal upstream owner-contract fixture. It executes BP06 migration `0013` against that isolated fixture to prove that the BP32 validator and owner grant permit the BP06-owned trigger to install and that the BP32 acceptance tests exercise the resulting gate. This is an integration test only: the fixture does not construct the authoritative BP06 migration ledger and the direct `psql` execution must never be treated as a BP06 migration application or production-ledger entry. The authoritative BP06 migration stream remains `scripts/migrate_bp06.py`, which verifies the ordered checksum ledger and refuses to skip missing migrations. Production BP06 `0013` remains blocked until BP32's validator and owner grant are installed, after which BP06 must be advanced through its guarded owner migration workflow.
+
 ## 0014 BP08 temporal service-reader grant
 
 Migration 0014 grants the BP08 owner (sw_police_owner) SELECT on the BP06-owned personnel_service_current projection and EXECUTE on personnel_service_at_tick(uuid,bigint). It does not grant direct SELECT or DML on personnel_service_engagement, preserving BP06 ownership of primary-service history. BP08 uses these interfaces for unit readiness, substantive NPC post-holder resolution and roster eligibility. Production application remains separately gated; no personnel or service rows are changed.
