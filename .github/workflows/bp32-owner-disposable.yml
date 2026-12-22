@@ -1,4 +1,5 @@
 name: BP32 owner disposable PostgreSQL validation
+# The full 0001-0008 owner stream and BP06 validator binding are acceptance-gated here.
 
 on:
   push:
