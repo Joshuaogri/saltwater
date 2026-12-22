@@ -5,7 +5,7 @@
 ## Preservation rules
 
 1. The original 58 baseline PASS criteria remain PASS with their existing evidence references; later criterion-specific closures are recorded individually in BP43.
-2. Historical disposition after scope reduction: 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED. The active gate contains 30 requirements; a grouped requirement passes only when its simplified behaviour has evidence.
+2. Current row-level disposition (2026-12-22): 96 PASS, 15 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED across the 120 historical IDs. The active gate contains 30 requirements; a grouped requirement passes only when every mapped criterion has current evidence.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
 5. Integration suites use disposable PostgreSQL where persistence/transaction behaviour is involved. No production Neon writes are part of this work.
@@ -54,13 +54,19 @@
 - **Adversarial/scale suite:** use a small number of parameterised boundary tests for hidden-truth extraction, prompt-injection inputs, concurrent writes, large registers and the 10,000-person cap. Do not create a separate test file for each input variant.
 - **Evidence reconciliation:** continue to retain all 120 criterion records in BP43. Each suite run records the exact criteria it exercised; criteria not exercised remain non-passing.
 
+## Current evidence status — 2026-12-22
+
+**Active gate: 21/30 PASS; 9/30 PARTIAL.** The multi-case/shared-source/multi-scene group C28 is now evidenced by disposable PostgreSQL run [51103489411](https://github.com/Joshuaogri/saltwater/actions/runs/51103489411). The 120-ID row-level disposition is 96 PASS, 15 PARTIAL and 9 NOT APPLICABLE.
+
+The remaining partial groups are **C09, C18, C20, C21, C23, C24, C25, C29 and C30**. C25 is explicitly open again because the current `main` branch does not contain the BP39 checkpoint-manifest and BP16 checkpoint-binding database contracts; historical checkpoint runs do not prove current-main handover restore. C20 remains partial because BP03 person promotion/downgrade is not integrated; C21 remains partial because authority basis is not persisted for every material action. No production Neon writes are claimed.
+
 ## Completion gate
 
 The simplified 30-item catalogue is considered complete only when:
 - all 30 suites have executable test entry points and each represents one active acceptance requirement;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
-- all 78 evidenced PASS dispositions and their evidence links are unchanged;
-- all PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
+- all 96 current PASS dispositions and their evidence links remain reproducible;
+- all 15 PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 
 **This document defines the reduced catalogue; it does not claim that all 30 suites are already implemented or that BP16 is complete.**
