@@ -4,6 +4,20 @@
 -- BP02/BP37 provider-owner fixtures for the extended BP08 migration chain.
 CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 GRANT sw_geo_owner TO postgres;
+CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
+SET ROLE sw_geo_owner;
+CREATE FUNCTION sw_geo.resolve_bp02_location_record(p_location_ref text)
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_geo
+AS $bp02_fixture$
+  SELECT jsonb_build_object('location_ref',p_location_ref,'source_dataset','BP08-DISPOSABLE-FIXTURE')
+  WHERE p_location_ref IS NOT NULL AND length(btrim(p_location_ref)) BETWEEN 1 AND 160
+$bp02_fixture$;
+REVOKE ALL ON FUNCTION sw_geo.resolve_bp02_location_record(text) FROM PUBLIC;
+GRANT USAGE ON SCHEMA sw_geo TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location_record(text) TO sw_police_owner;
+RESET ROLE;
 SET ROLE sw_runtime_owner;
 CREATE FUNCTION sw_runtime.get_active_temporal_configuration()
 RETURNS TABLE(
