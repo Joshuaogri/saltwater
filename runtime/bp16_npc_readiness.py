@@ -51,6 +51,35 @@ class PostgresBP16NPCReadinessReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
+                        SELECT
+                          EXISTS (
+                            SELECT 1 FROM pg_proc p
+                            JOIN pg_namespace n ON n.oid=p.pronamespace
+                            WHERE n.nspname='sw_police'
+                              AND p.proname='roster_slot_eligibility_at_tick'
+                          ),
+                          EXISTS (
+                            SELECT 1 FROM pg_proc p
+                            JOIN pg_namespace n ON n.oid=p.pronamespace
+                            WHERE n.nspname='sw_auth'
+                              AND p.proname='is_player_person_bound'
+                          )
+                        """,
+                        (),
+                    )
+                    interfaces = cur.fetchone()
+                    if not interfaces or not all(bool(value) for value in interfaces):
+                        missing = []
+                        if not interfaces or not bool(interfaces[0]):
+                            missing.append("BP08 roster eligibility reader")
+                        if not interfaces or len(interfaces) < 2 or not bool(interfaces[1]):
+                            missing.append("BP42 player-person binding reader")
+                        raise BP16NPCReadinessError(
+                            "NPC task assignment is fail-closed; missing owner interfaces: "
+                            + ", ".join(missing)
+                        )
+                    cur.execute(
+                        """
                         SELECT CASE
                                  WHEN p.dossier_state<>'serving' THEN p.dossier_state
                                  WHEN p.identity_link_state<>'verified' THEN p.identity_link_state
