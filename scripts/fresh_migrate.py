@@ -457,6 +457,21 @@ def preflight(conn, migrations: list[Migration], through_version: int, target: d
     return report
 
 
+def _set_migration_context(
+    cur, *, approval_reference: str, database_bytes_before: int,
+    target_project_id: str, target_branch_id: str,
+) -> None:
+    """Expose the reviewed apply context to SQL migrations within this transaction."""
+    settings = (
+        ("sw_migration.approval_reference", approval_reference),
+        ("sw_migration.database_bytes_before", str(database_bytes_before)),
+        ("sw_migration.target_project_id", target_project_id),
+        ("sw_migration.target_branch_id", target_branch_id),
+    )
+    for name, value in settings:
+        cur.execute("SELECT set_config(%s,%s,true)", (name, value))
+
+
 def apply(
     conn,
     migrations: list[Migration],
@@ -541,6 +556,13 @@ def apply(
 
             with conn.transaction():
                 with conn.cursor() as cur:
+                    _set_migration_context(
+                        cur,
+                        approval_reference=approval_reference,
+                        database_bytes_before=before_bytes,
+                        target_project_id="DISPOSABLE_POSTGRES" if disposable else target["project_id"],
+                        target_branch_id="DISPOSABLE_POSTGRES" if disposable else target["branch_id"],
+                    )
                     if migration.version > 1 and not re.search(
                         r"\bSET\s+LOCAL\s+ROLE\s+sw_migration_executor\b",
                         sql, re.IGNORECASE,
