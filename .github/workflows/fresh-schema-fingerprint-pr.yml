@@ -75,6 +75,30 @@ jobs:
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
       - name: Run read-only Neon v12 preflight; never apply
         run: python scripts/fresh_migrate.py --preflight --through-version 12
+      - name: Diagnose read-only global catalogue projection after preflight
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          import psycopg
+          from pathlib import Path
+          from scripts.fresh_schema_fingerprint import (
+              _exclude_bp37_domain_objects, _normalise_pre_0012_acl_overlay,
+              _normalise_sw_uns_domain_adapters, collect_catalogue,
+              exclude_bp02_domain_objects, load_manifest,
+          )
+          manifest=load_manifest(Path("db/schema-manifests/0011.json"))
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              catalogue=collect_catalogue(conn,manifest,allow_pre_0012_domain_overlay=True)
+              raw_runtime=[(r[0],r[1],r[2]) for r in catalogue["relations"] if r[0]=="sw_runtime"]
+              catalogue=exclude_bp02_domain_objects(catalogue)
+              catalogue=_exclude_bp37_domain_objects(catalogue)
+              _normalise_pre_0012_acl_overlay(catalogue,set(manifest["roles"]))
+              _normalise_sw_uns_domain_adapters(catalogue)
+              print(json.dumps({"raw_sw_runtime_relations":raw_runtime,
+                  "filtered_relations":[(r[0],r[1],r[2]) for r in catalogue["relations"]],
+                  "group_counts":{k:len(v) for k,v in catalogue.items()}},sort_keys=True))
+          PY
 
   global-v11-disposable-baseline:
     runs-on: ubuntu-latest
