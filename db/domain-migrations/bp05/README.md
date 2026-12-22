@@ -67,6 +67,12 @@ the trusted \`pgcrypto\` extension in \`public\` if it is absent, before assumin
 | 0008 | migration 0066 |
 | 0009 | migration 0068 |
 | 0010 | migration 0069 |
+| 0011 | authoritative Chief-term ledger |
+| 0012 | Chief-term lifecycle writer |
+| 0013 | BP32 training-schema visibility |
+| 0014 | BP33 Chief-term reader grant |
+| 0015 | BP07 post-definition reader grant |
+| 0016 | tick-zero initial Chief-term writer |
 | 0017 | approved Chief substantive-rank eligibility (orders 6–8) |
 
 ## Runner and safety
