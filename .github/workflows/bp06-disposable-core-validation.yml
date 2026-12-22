@@ -57,6 +57,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_training_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
@@ -115,7 +116,7 @@ jobs:
             attributes jsonb NOT NULL DEFAULT '{}'::jsonb
           );
           RESET ROLE;
-          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_game_command,sw_game_readonly TO postgres;
+          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_game_command,sw_game_readonly,sw_training_owner TO postgres;
           SQL
       - name: Compile runner and execute role-membership fail-closed regression tests
         run: |
@@ -195,13 +196,13 @@ jobs:
       - name: Install BP07 career foundation on the 500-person disposable cohort
         run: python scripts/migrate_bp07.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP06-BP07-DISPOSABLE --materialise-opening-careers
       - name: Apply BP06 rank, service-transition and qualification migrations
-        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP06-DISPOSABLE-CI --through-version 11
       - name: Verify BP06 qualification-reference schema and writer
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           BEGIN
-            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 10
+            IF (SELECT count(*) FROM sw_police.bp06_schema_migration) <> 11
                OR to_regclass('sw_police.personnel_qualification_reference') IS NULL
                OR to_regprocedure('sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)') IS NULL THEN
               RAISE EXCEPTION 'BP06 qualification-reference migration is incomplete';

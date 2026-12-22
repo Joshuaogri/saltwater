@@ -58,7 +58,9 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-          GRANT sw_runtime_owner TO saltwater_test;
+          CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_training_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_runtime_owner,sw_police_owner,sw_training_owner TO saltwater_test;
           CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
@@ -75,6 +77,11 @@ jobs:
             updated_at timestamptz NOT NULL DEFAULT now()
           );
           INSERT INTO sw_runtime.state(singleton) VALUES (1);
+          CREATE TABLE sw_runtime.temporal_configuration(config_ref text PRIMARY KEY);
+          GRANT USAGE ON SCHEMA sw_runtime TO sw_police_owner;
+          GRANT REFERENCES ON TABLE sw_runtime.temporal_configuration TO sw_police_owner;
+          GRANT SELECT ON TABLE sw_runtime.state TO sw_police_owner;
+          GRANT UPDATE(last_event_id) ON TABLE sw_runtime.state TO sw_police_owner;
           RESET ROLE;
           SQL
       - name: Compile and apply BP05 local migration stream

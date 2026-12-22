@@ -56,9 +56,7 @@ def ensure_owner(conn, create_schema: bool):
     if schema is None:
         if not create_schema:
             return False
-        conn.execute("SET ROLE " + OWNER)
         conn.execute("CREATE SCHEMA sw_training AUTHORIZATION sw_training_owner")
-        conn.execute("RESET ROLE")
     elif schema[0] != OWNER:
         raise RuntimeError(f"sw_training schema owner mismatch: {schema[0]}")
     return True
