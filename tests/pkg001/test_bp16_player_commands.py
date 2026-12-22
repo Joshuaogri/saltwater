@@ -212,7 +212,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
         inv = record_source_withdrawal(inv,
             source_ref="BP19:WITHDRAWN-STATEMENT", source_version="INTERVIEW:V4",
             disposition="RESTRICTED", policy_ref="BP19:POLICY:RESTRICT-17",
-            actor_ref="BP19:SOURCE-OWNER", tick=3,
+            source_owner_ref="BP19:SOURCE-OWNER",
+            authority_ref="AUTH:BP30:SOURCE-WITHDRAWAL",
+            actor_ref="npc-director:bp19-source-owner", tick=3,
             reason="Source owner restricted further disclosure",
             event_id="WITHDRAWAL-EVENT")
         class FakePort:
