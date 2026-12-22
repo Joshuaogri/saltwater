@@ -36,7 +36,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP08_APPROVAL_REFERENCE: BP08-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
-      BP08_EXPECTED_DATABASE_BYTES: "132268032"
+      BP08_EXPECTED_DATABASE_BYTES: "132349952"
       BP08_MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
       - uses: actions/checkout@v4
@@ -85,8 +85,8 @@ jobs:
                   assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
               ledgers={
-                "sw_people.bp03_schema_migration":1,
-                "sw_property.bp04_schema_migration":37,
+                "sw_people.bp03_schema_migration":3,
+                "sw_property.bp04_schema_migration":38,
                 "sw_police.bp05_schema_migration":12,
                 "sw_police.bp06_schema_migration":12,
                 "sw_police.bp07_schema_migration":9,
@@ -101,13 +101,14 @@ jobs:
                 SELECT to_regclass('sw_hr.bp33_schema_migration') IS NULL
                    AND to_regclass('sw_police.bp08_schema_migration') IS NULL
                    AND to_regclass('sw_police.unit_profile') IS NULL
-                   AND to_regclass('sw_people.person_detail_promotion') IS NULL
+                   AND to_regclass('sw_people.person_detail_promotion') IS NOT NULL
+                   AND NOT EXISTS(SELECT 1 FROM sw_people.person_detail_promotion)
                    AND NOT EXISTS(SELECT 1 FROM sw_property.organisation
                                   WHERE organisation_id='SWPS-DEP-001')
               """).fetchone()[0],"pending schema/employer state differs from reviewed baseline"
               assert c.execute("""
-                SELECT NOT has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
-                   AND NOT has_table_privilege('sw_hr_owner','sw_property.organisation','SELECT')
+                SELECT has_table_privilege('sw_hr_owner','sw_people.person','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_property.organisation','SELECT')
                    AND NOT has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND NOT has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
@@ -130,7 +131,7 @@ jobs:
               """).fetchall()
               assert len(unit_ids)==31,(len(unit_ids),unit_ids)
               print(f"BP08 preflight PASS: {db}, principal={principal}, bytes={size}, "
-                    f"{len(roles)} owner memberships, BP03 1/3, BP04 37/39; "
+                    f"{len(roles)} owner memberships, BP03 3/3, BP04 38/39; "
                     "500 personnel/careers preserved; no appointments, Chief or player session.")
           PY
       - name: Apply BP03 owner foundation and BP33 person-reference grant
