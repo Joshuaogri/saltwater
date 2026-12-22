@@ -873,12 +873,15 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
 
 def record_source_withdrawal(inv: Investigation, *, source_ref: str,
                               source_version: str, disposition: str,
-                              policy_ref: str, actor_ref: str, tick: int,
+                              policy_ref: str, source_owner_ref: str,
+                              authority_ref: str, actor_ref: str, tick: int,
                               reason: str, event_id: str) -> Investigation:
     """Append a BP16 audit notice when an owner withdraws or restricts a linked source."""
     source = _required(source_ref, "source_ref")
     version = _required(source_version, "source_version")
     policy = _required(policy_ref, "policy_ref")
+    source_owner = _required(source_owner_ref, "source_owner_ref")
+    authority = _required(authority_ref, "authority_ref")
     if disposition not in {"WITHDRAWN", "RESTRICTED"}:
         raise InvestigationError("source disposition must be WITHDRAWN or RESTRICTED")
     if source not in inv.source_refs:
@@ -897,6 +900,8 @@ def record_source_withdrawal(inv: Investigation, *, source_ref: str,
             "source_version": version,
             "disposition": disposition,
             "policy_ref": policy,
+            "source_owner_ref": source_owner,
+            "authority_ref": authority,
             "withdrawal_reason": _required(reason, "reason"),
             "notification_required": True,
             "content_copied": False,
