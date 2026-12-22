@@ -7,6 +7,7 @@ from pathlib import Path
 import psycopg
 from scripts.fresh_schema_fingerprint import (
     _exclude_bp01_bp03_owner_ledgers,
+    _exclude_bp35_owner_ledger,
     _exclude_bp37_domain_objects,
     _normalise_pre_0012_acl_overlay,
     collect_catalogue,
@@ -24,6 +25,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
     )
 base=exclude_bp02_domain_objects(base)
 base=_exclude_bp01_bp03_owner_ledgers(base)
+base=_exclude_bp35_owner_ledger(base)
 base=_exclude_bp37_domain_objects(base)
 full=copy.deepcopy(base)
 _normalise_pre_0012_acl_overlay(full,set(manifest["roles"]))
