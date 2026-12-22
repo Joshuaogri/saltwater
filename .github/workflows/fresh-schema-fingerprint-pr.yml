@@ -10,6 +10,7 @@ on:
       - "scripts/fresh_schema_fingerprint.py"
       - "db/schema-manifests/**"
       - ".github/workflows/fresh-schema-fingerprint-pr.yml"
+      - ".github/workflows/bp05-production-neon-install.yml"
   pull_request:
     paths:
       - "scripts/fresh_migrate.py"
@@ -20,6 +21,7 @@ on:
       - "tests/database/test_fresh_schema_fingerprint.py"
       - "tests/database/test_bp01_baseline_function_definition.py"
       - ".github/workflows/fresh-schema-fingerprint-pr.yml"
+      - ".github/workflows/bp05-production-neon-install.yml"
 
 permissions:
   contents: read
