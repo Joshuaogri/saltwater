@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/bp08-production-install.yml"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/migrate_bp08.py"
+      - "scripts/migrate_bp33.py"
+      - "db/domain-migrations/bp08/*.sql"
   workflow_dispatch:
     inputs:
       apply:
