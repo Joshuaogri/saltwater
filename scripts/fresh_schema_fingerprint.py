@@ -39,6 +39,9 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
 PRE_0012_ACL_REMOVALS = {
+    "database": {
+        "neondb": {"sw_property_owner=C/neondb_owner"},
+    },
     "schemas": {
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner"},
@@ -70,6 +73,10 @@ def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
 
 
 def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
+    for row in catalogue["database"]:
+        removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
+        if removals:
+            row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
     for row in catalogue["schemas"]:
         removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
         if removals:
