@@ -46,56 +46,88 @@ jobs:
         run: python scripts/fresh_migrate.py --preflight --through-version 12
 
       - name: Read-only production target and migration baseline preflight
+        id: baseline
         run: |
           python - <<'PY'
           import os, psycopg
-          dsn=os.environ["DATABASE_URL"]
-          with psycopg.connect(dsn,autocommit=True) as c:
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
               c.execute("SET default_transaction_read_only=on")
               db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
               if db!="neondb":
                   raise SystemExit(f"Refusing non-production database {db!r}")
-              # Reconcile every production owner ledger, not only the BP05/BP07
-              # dependency subset. The global ledger is owned by sw_core.
-              expected={
-                "global":("sw_core.schema_migration",11),
-                "BP01":("sw_names.bp01_schema_migration",1),
-                "BP02":("sw_geo.bp02_schema_migration",3),
-                "BP03":("sw_people.bp03_schema_migration",1),
-                "BP04":("sw_property.bp04_schema_migration",37),
-                "BP05":("sw_police.bp05_schema_migration",10),
-                "BP06":("sw_police.bp06_schema_migration",8),
-                "BP07":("sw_police.bp07_schema_migration",4),
-                "BP30":("sw_governance.bp30_schema_migration",2),
-                "BP37":("sw_runtime.bp37_schema_migration",2),
-                "BP42":("sw_auth.bp42_schema_migration",2),
+              tables={
+                "BP01":"sw_names.bp01_schema_migration",
+                "BP02":"sw_geo.bp02_schema_migration",
+                "BP03":"sw_people.bp03_schema_migration",
+                "BP04":"sw_property.bp04_schema_migration",
+                "BP05":"sw_police.bp05_schema_migration",
+                "BP06":"sw_police.bp06_schema_migration",
+                "BP07":"sw_police.bp07_schema_migration",
+                "BP30":"sw_governance.bp30_schema_migration",
+                "BP37":"sw_runtime.bp37_schema_migration",
+                "BP42":"sw_auth.bp42_schema_migration",
               }
-              for label,(table,count) in expected.items():
+              observed={}
+              for label,table in tables.items():
                   if not c.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
-                      raise SystemExit(f"{label} migration ledger is absent: {table}")
-                  observed=c.execute(f"SELECT count(*),max(version) FROM {table}").fetchone()
-                  if observed!=(count,count):
-                      raise SystemExit(f"{label} baseline mismatch: {observed}, expected {(count,count)}")
-              if c.execute("SELECT to_regclass('sw_police.bp07_operations_schema_migration') IS NOT NULL").fetchone()[0]:
-                  raise SystemExit("BP07 operations ledger already exists; review rather than replaying this install")
-              if c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL OR to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()[0]:
-                  raise SystemExit("Chief-term objects already exist; review current state before installation")
+                      observed[label]=None
+                  else:
+                      observed[label]=c.execute(f"SELECT count(*),max(version) FROM {table}").fetchone()
+              global_state=c.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone()
+              ops_table="sw_police.bp07_operations_schema_migration"
+              ops_exists=c.execute("SELECT to_regclass(%s) IS NOT NULL",(ops_table,)).fetchone()[0]
+              ops_state=c.execute(f"SELECT count(*),max(version) FROM {ops_table}").fetchone() if ops_exists else None
+              chief_table=c.execute("SELECT to_regclass('sw_police.chief_term') IS NOT NULL").fetchone()[0]
+              chief_event_table=c.execute("SELECT to_regclass('sw_police.chief_term_event') IS NOT NULL").fetchone()[0]
+              if chief_table != chief_event_table:
+                  raise SystemExit("Only one BP05 Chief-term table exists; refusing partial schema state")
+              chief_rows=event_rows=0
+              if chief_table:
+                  chief_rows=c.execute("SELECT count(*) FROM sw_police.chief_term").fetchone()[0]
+                  event_rows=c.execute("SELECT count(*) FROM sw_police.chief_term_event").fetchone()[0]
               personnel=c.execute("SELECT count(*) FROM sw_police.personnel").fetchone()[0]
               episodes=c.execute("SELECT count(*) FROM sw_police.career_episode").fetchone()[0]
               appointments=c.execute("SELECT count(*) FROM sw_police.career_post_appointment").fetchone()[0]
               chief_post=c.execute("SELECT count(*) FILTER (WHERE post_status='vacant'),count(*) FROM sw_police.authorised_post WHERE position_id='SWPS-POS-CHIEF'").fetchone()
-              if (personnel,episodes,appointments)!=(500,500,0):
-                  raise SystemExit(f"Unexpected police cohort state: personnel={personnel}, careers={episodes}, appointments={appointments}")
-              if chief_post!=(1,1):
-                  raise SystemExit(f"Chief post must remain exactly one vacant authorised post before installation: {chief_post}")
               active_calendar,active_calendar_reader=c.execute(
                   "SELECT (SELECT count(*) FROM sw_runtime.active_temporal_configuration), to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL"
               ).fetchone()
               if not active_calendar_reader:
                   raise SystemExit("BP37 active-calendar reader function is missing")
-              if active_calendar!=0:
-                  raise SystemExit(f"Expected no active temporal configuration before Chief-term activation; found {active_calendar}")
-              print(f"READ-ONLY PREFLIGHT PASS: database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; chief_post={chief_post}; active_calendars={active_calendar}; migration baselines match.")
+              if (personnel,episodes,appointments)!=(500,500,0):
+                  raise SystemExit(f"Unexpected police cohort state: personnel={personnel}, careers={episodes}, appointments={appointments}")
+              if chief_post!=(1,1) or active_calendar!=0 or chief_rows!=0 or event_rows!=0:
+                  raise SystemExit(f"Unexpected pre-install operational state: chief_post={chief_post}, active_calendars={active_calendar}, chief_terms={chief_rows}, chief_events={event_rows}")
+              event_type_count=c.execute("SELECT count(*) FROM sw_core.event_type WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED'").fetchone()[0]
+              fk_count=0
+              if chief_table:
+                  fk_count=c.execute("""
+                    SELECT count(*) FROM pg_constraint
+                    WHERE contype='f'
+                      AND conrelid IN ('sw_police.chief_term'::regclass,'sw_police.chief_term_event'::regclass)
+                      AND confrelid='sw_core.simulation_event'::regclass
+                  """).fetchone()[0]
+              initial={
+                "BP01":(1,1),"BP02":(3,3),"BP03":(1,1),"BP04":(37,37),
+                "BP05":(10,10),"BP06":(8,8),"BP07":(4,4),"BP30":(2,2),
+                "BP37":(2,2),"BP42":(2,2),
+              }
+              resumed={
+                "BP01":(1,1),"BP02":(3,3),"BP03":(1,1),"BP04":(37,37),
+                "BP05":(12,12),"BP06":(10,10),"BP07":(5,5),"BP30":(3,3),
+                "BP37":(4,4),"BP42":(4,4),
+              }
+              if global_state==(11,11) and observed==initial and not ops_exists and not chief_table and event_type_count==0 and fk_count==0:
+                  mode="initial"
+              elif global_state==(11,11) and observed==resumed and ops_state==(1,1) and chief_table and event_type_count==0 and fk_count==0:
+                  mode="resume"
+              elif global_state==(12,12) and observed==resumed and ops_state==(1,1) and chief_table and event_type_count==1 and fk_count==2:
+                  mode="complete"
+              else:
+                  raise SystemExit(f"Unrecognised BP05/BP07 production state; global={global_state}, owners={observed}, operations={ops_state}, chief_tables={chief_table}, event_type={event_type_count}, source_fks={fk_count}")
+              print(f"READ-ONLY PREFLIGHT PASS: mode={mode}; database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; Chief terms={chief_rows}; Chief events={event_rows}; vacant Chief posts={chief_post[0]}; active calendars={active_calendar}.")
+              with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write(f"install_mode={mode}\n")
           PY
 
       - name: Apply BP06 personnel-owner migrations 0009-0010
