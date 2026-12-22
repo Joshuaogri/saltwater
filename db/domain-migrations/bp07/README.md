@@ -122,3 +122,15 @@ The production database grew by 49,152 bytes (48 KiB), from 132,218,880 to 132,2
 A later documentation-only push briefly triggered the old broad production path filter; [run 51153580807](https://github.com/Joshuaogri/saltwater/actions/runs/51153580807) correctly stopped at its exact-baseline preflight because the 9/9 release was already installed and made no writes. Production triggers are now restricted to migration SQL and runner changes, not README updates.
 
 **Scope boundary:** BP07's production schema/interface release is complete, but this does not claim that every gameplay workflow is enabled. Promotion/acting-rank, transfer, retirement and succession remain fail-closed until their actual BP30 authority decisions, BP37 active calendar, BP08 unit interfaces, BP31 findings, BP32 qualifications and verified player-session requirements are satisfied. The absence of those records is intentional.
+
+
+## Rank progression and promotion implementation boundary — 2026-12-22
+
+The immutable rank-transition, confidential promotion-panel, manual promotion
+decision, promotion-review and enforced Board-governance designs remain under
+`source-proposals/` (0090, 0237, 0238, 0270 and 0272). They are not part of
+the installed 0001–0009 BP07 owner stream. The current production contracts
+also differ from several legacy proposal assumptions (including old personnel
+service-state and player-binding fields). Do not replay these files verbatim.
+BP07 promotion remains fail-closed until those contracts are reconciled against
+BP06, BP30, BP35, BP37 and BP42 and accepted through disposable PostgreSQL.
