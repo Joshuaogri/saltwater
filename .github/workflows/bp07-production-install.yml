@@ -39,7 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP07_APPROVAL_REFERENCE: BP07-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
       BP07_EXPECTED_DATABASE_BYTES: "132218880"
     steps:
@@ -49,6 +50,27 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL migration driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Select direct Neon endpoint for the migration session
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          raw=os.environ["DATABASE_URL"]
+          parsed=urlsplit(raw)
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\\n")
+              print("Selected the matching direct Neon endpoint; credentials and database unchanged.")
+          else:
+              print("DATABASE_URL already targets a direct Neon endpoint.")
+          PY
+      - name: Verify global Neon target and migration baseline (read only)
+        run: python scripts/fresh_migrate.py --preflight --through-version 12
       - name: Identify the configured Neon migration principal (read only)
         run: |
           python - <<'PY'
@@ -68,6 +90,7 @@ jobs:
       - name: Verify source checksums and installed owner-ledger prefixes (read only)
         run: |
           python scripts/migrate_bp06.py --expected-database neondb
+          python scripts/migrate_bp42.py --expected-database neondb
           python scripts/migrate_bp35.py --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp07.py --expected-database neondb
