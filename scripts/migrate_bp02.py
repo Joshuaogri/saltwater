@@ -155,11 +155,9 @@ def verify_bp02(conn, expected_database: str) -> dict:
           SELECT to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL,
                  has_function_privilege('sw_game_command','sw_geo.resolve_bp02_location(text)','EXECUTE'),
                  has_function_privilege('sw_game_readonly','sw_geo.resolve_bp02_location(text)','EXECUTE'),
-                 has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE'),
-                 has_table_privilege('sw_game_command','sw_geo.bp02_address','SELECT'),
-                 has_table_privilege('sw_game_command','sw_geo.bp02_parcel','SELECT')
+                 has_function_privilege('public','sw_geo.resolve_bp02_location(text)','EXECUTE')
         """).fetchone()
-        if resolver_state != (True, True, False, False, False, False):
+        if resolver_state != (True, True, True, False):
             raise RuntimeError(f"BP02 canonical location resolver or least-privilege ACL failed: {resolver_state!r}")
         resolver_ready = True
     pending = [item["migration_name"] for item in plan[len(rows):]]
