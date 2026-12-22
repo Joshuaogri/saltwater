@@ -293,7 +293,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
         self.assertEqual(summary.passed, 104)
-        self.assertEqual(summary.partial, 8)
+        self.assertEqual(summary.partial, 7)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -362,7 +362,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 8)
+        self.assertEqual(len(partial), 7)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
