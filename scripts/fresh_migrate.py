@@ -511,7 +511,11 @@ def apply(
 
                 # The catalogue is read on this same transaction so it sees
                 # uncommitted DDL. No second connection or branch is required.
-                digest, _components = fingerprint(conn, manifest)
+                digest, _components = fingerprint(
+                    conn,
+                    manifest,
+                    normalize_pre_0012_domain_overlay=migration.version >= 12,
+                )
 
                 with conn.cursor() as cur:
                     cur.execute("SET LOCAL ROLE sw_migration_executor")
