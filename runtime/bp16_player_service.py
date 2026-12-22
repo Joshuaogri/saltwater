@@ -491,6 +491,12 @@ class PostgresBP16PlayerService:
                 "authority_ref": authority_ref,
                 "reason": attributes.get("withdrawal_reason"),
             })
+        event_sources_by_subject = {}
+        for event in inv.events:
+            if event.subject_ref:
+                event_sources_by_subject.setdefault(event.subject_ref, set()).update(
+                    event.source_refs
+                )
         visible_items = []
         source_correction_notices = []
         time_conflicts = []
@@ -501,6 +507,7 @@ class PostgresBP16PlayerService:
                 lead_source_refs = set(dict(lead_source_versions))
             except (TypeError, ValueError):
                 lead_source_refs = set()
+            lead_source_refs.update(event_sources_by_subject.get(item.record_id, set()))
             affected_withdrawals = tuple(sorted(lead_source_refs & withdrawn_source_refs))
             if item.kind == "LEAD" and affected_withdrawals:
                 visible_status = "SOURCE_REVIEW_REQUIRED"
