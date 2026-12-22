@@ -207,3 +207,29 @@ Migration 0014 grants the BP08 owner (sw_police_owner) SELECT on the BP06-owned 
 ## 0015 BP08 qualification-reference reader grant
 
 Migration 0015 grants BP08 owner (sw_police_owner) SELECT only on the BP06-owned personnel_qualification_reference history. It grants no INSERT, UPDATE or DELETE. This permits BP08's roster eligibility reader to verify the current qualification evidence for a post without transferring ownership of personnel qualification history from BP06 or award authority from BP32. Production application remains separately gated; no qualification rows are created or changed.
+
+
+## Production reconciliation — 2026-12-22
+
+The current Neon owner ledger contains migrations **0001–0012 (12/15)**. The
+three later numbered files are present on `main`, but are not recorded as
+applied in the BP06 ledger:
+
+- `0013` attaches the BP32 verified-award validator to the BP06-owned
+  qualification-reference table. It is correctly blocked until the BP32
+  validator and its BP32-to-BP06 owner grant exist. The current production
+  read-only check found no `sw_training.require_authorised_bp32_award_for_bp06()`
+  function, so this migration must not be bypassed.
+- `0014` grants BP08 read-only access to the current-service projection and
+  effective-tick service reader.
+- `0015` grants BP08 read-only access to qualification-reference history.
+
+Neon currently shows the corresponding BP08 SELECT/EXECUTE privileges, but
+the BP06 ledger does not contain 0014 or 0015. The privilege state therefore
+must not be reported as a BP06-owned migration release until the exact
+migration checksums and ordered owner-ledger entries are reconciled. The
+migration runner correctly refuses to skip 0013 and apply later versions.
+
+The disposable BP06 workflow deliberately stops at version 0012 while the
+BP32 validator prerequisite is absent. No production write was made during
+this reconciliation.
