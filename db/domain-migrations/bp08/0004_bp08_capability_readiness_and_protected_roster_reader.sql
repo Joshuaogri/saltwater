@@ -172,7 +172,7 @@ membership_summary AS (
     WHERE cra.personnel_id=um.personnel_id
       AND cra.effective_from_tick<=runtime.world_tick
       AND (cra.effective_to_tick IS NULL OR cra.effective_to_tick>=runtime.world_tick)
-    ORDER BY cra.effective_from_tick DESC,cra.rank_assignment_id DESC
+    ORDER BY cra.effective_from_tick DESC,cra.career_rank_assignment_id DESC
     LIMIT 1
   ) current_rank ON true
   LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=current_rank.rank_code
