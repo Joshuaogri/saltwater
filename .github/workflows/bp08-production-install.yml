@@ -1,5 +1,5 @@
 name: BP08 guarded production Neon installation
-# BP03 detail objects are checksum-verified and excluded from the global v12 projection.
+# BP03 detail objects are checksum-verified with exact table, view, sequence and index flags in the global v12 projection.
 # Global preflight includes the BP35 ledger exclusion and exact migration-0012 sequence ACL.
 
 on:
