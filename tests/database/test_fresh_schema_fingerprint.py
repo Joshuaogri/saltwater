@@ -91,13 +91,13 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
     def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
             "schemas": [
-                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner}"],
+                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner}"],
                 ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner}"],
             ],
             "relations": [
-                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner}"],
-                ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
-                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner}"],
+                ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner}"],
                 ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner}"],
             ],
             "columns": [
