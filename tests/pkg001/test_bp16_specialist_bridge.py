@@ -255,12 +255,19 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             source_version="INTERVIEW:V2", actor_ref="player", tick=2,
             reason="Link source before withdrawal", event_id="WITHDRAWAL-LINK")
         class InvestigationPort:
-            def __init__(self): self.saved = None
+            def __init__(self):
+                self.saved = None
+                self.current = investigation
+                self.version = investigation.version
+                self.save_count = 0
             def get_versioned(self, investigation_id):
-                return investigation, investigation.version
+                return self.current, self.version
             def save(self, changed, **kwargs):
                 self.saved = (changed, kwargs)
-                return {"record_version": investigation.version + 1, "replayed": False}
+                self.current = changed
+                self.version += 1
+                self.save_count += 1
+                return {"record_version": self.version, "replayed": False}
             def save_in_transaction(self, *args, **kwargs): raise AssertionError("not used")
         class OwnerPort:
             def load_registry(self, *args, **kwargs): return SpecialistRegistry(), {}
@@ -295,6 +302,18 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             item for item in port.saved[0].items
             if item.record_id == "SOURCE-WITHDRAWAL:SOURCE-WITHDRAWAL-SERVICE"
         ).attributes)["authority_ref"], "BP30:AUTH:SOURCE-WITHDRAWAL")
+        replay = workflow.record_source_withdrawal(
+            "INV-BRIDGE", source_ref="BP19:WITHDRAWAL-SOURCE",
+            source_version="INTERVIEW:V2", disposition="WITHDRAWN",
+            policy_ref="BP19:POLICY:WITHDRAW-22",
+            source_owner_ref="BP19:SOURCE-OWNER",
+            actor_ref="npc-director:source-owner",
+            authority_ref="BP30:AUTH:SOURCE-WITHDRAWAL",
+            tick=4, reason="BP19 owner withdrew the linked source",
+            event_id="SOURCE-WITHDRAWAL-SERVICE",
+            idempotency_key="bp16:source-withdrawal:service")
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(port.save_count, 1)
 
         denied_authority = Authority()
         def deny(**kwargs): raise PermissionError("not authorised")
