@@ -9,15 +9,19 @@ from runtime.bp16_npc_readiness import (
 
 
 class Cursor:
-    def __init__(self, row):
+    def __init__(self, row, interfaces=(True, True)):
         self.row = row
+        self.interfaces = interfaces
         self.query = None
         self.params = None
     def __enter__(self): return self
     def __exit__(self, *args): return False
     def execute(self, query, params):
         self.query, self.params = query, params
-    def fetchone(self): return self.row
+    def fetchone(self):
+        if self.query and "pg_proc" in self.query:
+            return self.interfaces
+        return self.row
 
 
 class Connection:
@@ -28,8 +32,8 @@ class Connection:
 
 
 class BP16NPCReadinessTests(unittest.TestCase):
-    def reader(self, row):
-        cursor = Cursor(row)
+    def reader(self, row, interfaces=(True, True)):
+        cursor = Cursor(row, interfaces=interfaces)
         return PostgresBP16NPCReadinessReader(lambda: Connection(cursor)), cursor
 
     def test_requires_active_bp06_npc_and_verified_bp08_assigned_roster(self):
@@ -54,6 +58,16 @@ class BP16NPCReadinessTests(unittest.TestCase):
         self.assertIn("a.effective_from_tick<=%s", cursor.query)
         self.assertIn("a.effective_to_tick>%s", cursor.query)
         self.assertIn("e.eligibility_state='eligible_for_controlled_assignment_only'", cursor.query)
+
+
+    def test_missing_bp08_or_bp42_owner_interfaces_fail_closed_before_assignment(self):
+        reader, cursor = self.reader(("active", True, False, True), interfaces=(False, False))
+        with self.assertRaisesRegex(
+            BP16NPCReadinessError,
+            "missing owner interfaces: BP08 roster eligibility reader, BP42 player-person binding reader",
+        ):
+            reader.read("PERSONNEL-1", world_tick=44)
+        self.assertIn("pg_proc", cursor.query)
 
     def test_rejects_inactive_or_unverified_personnel_and_roster(self):
         for row in (
