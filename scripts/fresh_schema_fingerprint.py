@@ -69,7 +69,7 @@ def _strip_acl_entries(value: str, removals: set[str], context: str) -> str:
     return "{" + ",".join(entries) + "}"
 
 
-def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any]) -> None:
+def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
     for row in catalogue["schemas"]:
         removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
         if removals:
@@ -89,11 +89,12 @@ def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any]) -> None:
         "database": (7,), "schemas": (2,), "relations": (5,), "columns": (11,),
         "types": (11,), "routines": (12,), "default_privileges": (3,), "languages": (6,),
     }
+    extra_domain_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
     for group, indexes in acl_fields.items():
         for row in catalogue.get(group, []):
             for index in indexes:
                 acl = row[index] if index < len(row) else ""
-                if isinstance(acl, str) and any(role in acl for role in PRE_0012_DOMAIN_ROLES):
+                if isinstance(acl, str) and any(role in acl for role in extra_domain_roles):
                     raise FingerprintError(f"Unreviewed pre-0012 domain-role ACL remains in {group}: {row[:3]!r}")
 
 
@@ -112,8 +113,9 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
             raise FingerprintError(f"Pre-0012 schema owner/ACL drift for {name}")
 
     extra_roles = [row for row in actual_roles if row[0] not in baseline_roles]
-    if {row[0] for row in extra_roles} != PRE_0012_DOMAIN_ROLES:
-        raise FingerprintError("Pre-0012 role overlay differs from the reviewed six-role allowlist")
+    expected_extra_roles = PRE_0012_DOMAIN_ROLES - baseline_roles
+    if {row[0] for row in extra_roles} != expected_extra_roles:
+        raise FingerprintError("Pre-0012 role overlay differs from the reviewed domain-role allowlist")
     for row in extra_roles:
         if tuple(row[1:]) != (False, False, False, False, False, False, False):
             raise FingerprintError(f"Pre-0012 domain role has unexpected attributes: {row[0]}")
@@ -664,7 +666,7 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             row for row in catalogue["routines"]
             if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
         ]
-        _normalise_pre_0012_acl_overlay(catalogue)
+        _normalise_pre_0012_acl_overlay(catalogue, set(roles))
     return catalogue
 
 
