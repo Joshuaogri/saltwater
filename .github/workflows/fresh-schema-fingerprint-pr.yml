@@ -75,3 +75,46 @@ jobs:
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
       - name: Run read-only Neon v12 preflight; never apply
         run: python scripts/fresh_migrate.py --preflight --through-version 12
+
+  global-v11-disposable-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-only@127.0.0.1:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply global migrations 0001-0011 to clean disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 11
+      - name: Export disposable v11 catalogue groups for comparison
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import psycopg
+          from scripts.fresh_migrate import discover
+          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
+          root=Path.cwd()
+          migrations=discover(root/"db/migrations",root/"db/schema-manifests")
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              digest,components=fingerprint(conn,load_manifest(migrations[10].manifest_path))
+          print(json.dumps({"fingerprint":digest,"components":components},sort_keys=True))
+          PY
