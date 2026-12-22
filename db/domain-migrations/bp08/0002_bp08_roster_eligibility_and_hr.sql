@@ -459,50 +459,58 @@ BEFORE TRUNCATE ON sw_police.position_qualification_policy
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_position_qualification_policy_mutation();
 
 CREATE OR REPLACE FUNCTION sw_police.enforce_personnel_qualification_for_post()
-RETURNS trigger LANGUAGE plpgsql AS $bp06$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_auth AS $bp06$
 DECLARE
   v_policy sw_police.position_qualification_policy%ROWTYPE;
   v_requirement sw_police.position_qualification_requirement%ROWTYPE;
   v_qualification sw_police.personnel_qualification_reference%ROWTYPE;
+  v_position_id text;
 BEGIN
+  SELECT post.position_id INTO v_position_id
+  FROM sw_police.authorised_post post
+  WHERE post.post_id=NEW.post_id;
+  IF v_position_id IS NULL THEN
+    RAISE EXCEPTION 'career appointment requires an existing authorised post for qualification review';
+  END IF;
   SELECT * INTO v_policy
   FROM sw_police.position_qualification_policy
-  WHERE position_id=NEW.position_id
+  WHERE position_id=v_position_id
     AND effective_from_tick<=NEW.effective_from_tick
     AND (effective_to_tick IS NULL OR effective_to_tick>=NEW.effective_from_tick)
   ORDER BY effective_from_tick DESC,policy_id DESC
   LIMIT 1;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'qualification policy is not configured for position %',NEW.position_id;
+    RAISE EXCEPTION 'qualification policy is not configured for position %',v_position_id;
   END IF;
 
   IF v_policy.policy_status='not_required' THEN
     IF EXISTS (
       SELECT 1 FROM sw_police.position_qualification_requirement requirement
-      WHERE requirement.position_id=NEW.position_id
+      WHERE requirement.position_id=v_position_id
         AND requirement.effective_from_tick<=NEW.effective_from_tick
         AND (requirement.effective_to_tick IS NULL
              OR requirement.effective_to_tick>=NEW.effective_from_tick)
     ) THEN
-      RAISE EXCEPTION 'not_required qualification policy conflicts with active qualification requirements for position %',NEW.position_id;
+      RAISE EXCEPTION 'not_required qualification policy conflicts with active qualification requirements for position %',v_position_id;
     END IF;
     RETURN NEW;
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.position_qualification_requirement requirement
-    WHERE requirement.position_id=NEW.position_id
+    WHERE requirement.position_id=v_position_id
       AND requirement.effective_from_tick<=NEW.effective_from_tick
       AND (requirement.effective_to_tick IS NULL
            OR requirement.effective_to_tick>=NEW.effective_from_tick)
   ) THEN
-    RAISE EXCEPTION 'required qualification policy has no effective requirements for position %',NEW.position_id;
+    RAISE EXCEPTION 'required qualification policy has no effective requirements for position %',v_position_id;
   END IF;
 
   FOR v_requirement IN
     SELECT requirement.* FROM sw_police.position_qualification_requirement requirement
-    WHERE requirement.position_id=NEW.position_id
+    WHERE requirement.position_id=v_position_id
       AND requirement.effective_from_tick<=NEW.effective_from_tick
       AND (requirement.effective_to_tick IS NULL
            OR requirement.effective_to_tick>=NEW.effective_from_tick)
@@ -521,7 +529,7 @@ BEGIN
        OR (v_qualification.valid_to_tick IS NOT NULL
            AND v_qualification.valid_to_tick<NEW.effective_from_tick) THEN
       RAISE EXCEPTION 'personnel lacks a current verified qualification % required for position %',
-        v_requirement.qualification_ref,NEW.position_id;
+        v_requirement.qualification_ref,v_position_id;
     END IF;
   END LOOP;
   RETURN NEW;
