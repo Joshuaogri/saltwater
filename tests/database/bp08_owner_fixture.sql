@@ -1,6 +1,27 @@
 \set ON_ERROR_STOP on
 \ir bp33_fixture.sql
 
+-- BP02/BP37 provider-owner fixtures for the extended BP08 migration chain.
+CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT sw_geo_owner TO postgres;
+SET ROLE sw_runtime_owner;
+CREATE FUNCTION sw_runtime.get_active_temporal_configuration()
+RETURNS TABLE(
+  config_ref text,
+  version integer,
+  lifecycle_state text,
+  configuration jsonb,
+  approved_at timestamptz,
+  approved_by text
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime
+AS $bp37_fixture$
+  SELECT NULL::text,NULL::integer,NULL::text,NULL::jsonb,NULL::timestamptz,NULL::text
+  WHERE false
+$bp37_fixture$;
+RESET ROLE;
+
 -- BP42 decision-scoped permission matcher contract stub for BP08 tests.
 -- It returns no grants by default; the BP42 suite tests the authoritative grant semantics.
 SET ROLE sw_auth_owner;
