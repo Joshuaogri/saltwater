@@ -153,6 +153,15 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertEqual(second_version, 1)
         self.assertEqual(second_restored.case_id, second_case_id)
         self.assertEqual(second_restored.source_refs, ("BP23:SCENE-REPORT:ALPHA",))
+        second_scenes = [item for item in second_restored.items if item.kind == "SCENE"]
+        self.assertEqual(len(second_scenes), 1)
+        second_scene = dict(second_scenes[0].attributes)
+        self.assertEqual(second_scene["scene_owner_ref"], "team:delta")
+        self.assertEqual(second_scene["location_ref"], "bp02:bp02_neighbourhood:SW-D01-N1")
+        self.assertEqual(second_scene["time_basis"], "SOURCE_REPORTED")
+        second_scene_event = next(event for event in second_restored.events
+                                  if event.subject_ref == "SCENE-SHARED-SOURCE")
+        self.assertEqual(second_scene_event.source_refs, ("BP23:SCENE-REPORT:ALPHA",))
         with psycopg.connect(os.environ["DATABASE_URL"]) as inspect_conn:
             with inspect_conn.cursor() as cur:
                 cur.execute(
