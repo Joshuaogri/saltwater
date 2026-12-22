@@ -43,8 +43,6 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:disposable-only@127.0.0.1:5432/saltwater_test
-      NEON_DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -122,6 +120,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:disposable-only@127.0.0.1:5432/saltwater_test
+      NEON_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
