@@ -5,7 +5,7 @@ import unittest
 import psycopg
 
 from runtime.bp16_investigation import (
-    create_investigation, link_source, add_lead, add_task, create_handover,
+    InvestigationError, create_investigation, link_source, add_lead, add_task, create_handover,
     acknowledge_handover, record_source_supersession, record_action,
     record_decision, create_investigation_report, link_source_representation,
     record_time_conflict, record_source_withdrawal, add_work_item,
@@ -365,6 +365,22 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             actor_ref="player", tick=85005, reason="Label derived owner summary",
             event_id="INV-BP16:PROVENANCE:REP-SUMMARY",
         )
+        with self.assertRaises(InvestigationError):
+            record_action(
+                investigation, action="Reject unknown causal parent",
+                actor_ref="player", tick=85006,
+                reason="Causation must be in this investigation",
+                event_id="INV-BP16:PROVENANCE:BAD-CAUSE",
+                causation_event_id="INV-BP16:PROVENANCE:DOES-NOT-EXIST",
+            )
+        with self.assertRaises(InvestigationError):
+            record_action(
+                investigation, action="Reject malformed correlation",
+                actor_ref="player", tick=85006,
+                reason="Correlation must be a UUID",
+                event_id="INV-BP16:PROVENANCE:BAD-CORRELATION",
+                correlation_id="not-a-uuid",
+            )
         investigation = record_action(
             investigation, action="Review original interview source",
             actor_ref="player", tick=85006,
