@@ -78,20 +78,19 @@ The BP19 owner record is durable and versioned; the player-facing display shows 
 
 ## Current evidence position
 
-- 99 historical criteria have verified PASS evidence.
-- 12 remain PARTIAL against the simplified scope and must not be described as complete.
-- The active 30-criterion catalogue now stands at 22 PASS and 8 PARTIAL; BP16 is not release-complete.
-- Newly closed active groups include decision source-version pinning (S08), BP19 interview version display (S12), BP24 forensic owner provenance (S14), pause-safe scheduling (S19), restricted-source/reviewer access (S22), and task retry idempotency (S25), and explicit original-versus-derived report provenance (S24). NPC assignment rejects deceased, separated and unavailable personnel; task-specific resource readiness remains open.
-- BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
-- 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
+- **109** historical criteria have verified PASS evidence.
+- **2** remain PARTIAL against the simplified scope and must not be described as complete.
+- The active 30-criterion catalogue stands at **28 PASS and 2 PARTIAL**; BP16 is not release-complete.
+- Newly closed groups include canonical BP02 geography and off-map handling (S20), BP03 person promotion and monotonic FULL status (S20), action/source chronology and corrections (S21), common BP42 output access and search non-disclosure (S23), durable handover restore (S25), conflicting/withdrawn-source handling and cumulative-query safeguards (S29), and source-to-decision/report provenance plus causal event replay (S30).
+- BP43 reconciliation tests include current-main evidence for all 109 PASS dispositions; 9 historical IDs remain NOT APPLICABLE under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
-- BP16-S27 (simulation-tick task deadlines) is now verified PASS with player-facing pause-safe status.
-- BP16-S13 (BP20 authority and coverage limits) is now verified PASS with durable PostgreSQL, BP30 authority and BP42 read evidence.
-- BP16 is not release-complete until the 30 active requirements are accepted. The next implementation work should address the PARTIAL requirements through NPC Director defaults and existing owner interfaces, not new player-facing subsystems.
+- BP16-S27 (simulation-tick task deadlines) remains verified PASS with player-facing pause-safe status.
+- BP16-S13 (BP20 authority and coverage limits) remains verified PASS with durable PostgreSQL, BP30 authority and BP42 read evidence.
+- The only remaining partial groups are C09 and C18. C09 awaits BP08 roster owner schema/reader plus production BP42 player-binding v5 and BP03 person-promotion v2 migrations; the runtime fails closed until installed. C18 awaits a complete natural-language noninterference guarantee against indirect identity insinuation.
 
 
 ## Current evidence status — 2026-12-22
 
-**21/30 integrated requirements PASS; 9/30 remain PARTIAL.** The 120-ID crosswalk currently records 99 PASS, 12 PARTIAL and 9 NOT APPLICABLE. BP16-C28 is now supported by current-main disposable PostgreSQL evidence [51108222514](https://github.com/Joshuaogri/saltwater/actions/runs/51108222514). BP16-C25 remains open because BP39 checkpoint persistence is not installed on current `main`; C20 still needs actual BP02 identity materialisation/all-100 resolver proof and BP03 person-promotion integration; C21 still needs an authority basis on every material action.
+**28/30 integrated requirements PASS; 2/30 remain PARTIAL.** The 120-ID crosswalk currently records **109 PASS, 2 PARTIAL and 9 NOT APPLICABLE**. BP16-C20 passes with all-100 BP02 identity resolution and BP03 promotion integration; C21 and C30 pass with durable authority/source chronology and source-to-report provenance; C23, C25 and C29 pass with common access gating, handover restore and causal event replay. The only remaining partial groups are C09 (production BP08/BP42/BP03 owner migrations and seeded full-shift acceptance) and C18 (indirect natural-language identity noninterference). BP39 checkpoint persistence is a separate owner feature and not a compact BP16 blocker.
 
 Remaining partial groups: C09, C18, C20, C21, C23, C25, C29 and C30. C24 is now PASS: every report source version is explicitly typed ORIGINAL or SUMMARY, summaries identify their original source, and untyped source versions fail closed. INV-AT-109 is also PASS with durable conflicting-time observations, separate time bases and uncertainty, and no selected winning time. INV-AT-111 is PASS with BP42/BP30-authorised source withdrawal, retained historical references and suppressed dependent lead details. Disposable PostgreSQL run [51105700451](https://github.com/Joshuaogri/saltwater/actions/runs/51105700451) passed the report acceptance tests. No production Neon writes are claimed.
