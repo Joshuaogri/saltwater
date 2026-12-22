@@ -68,7 +68,8 @@ BEGIN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_feature x
       JOIN sw_geo.entity e ON e.entity_code=x.source_id
-      WHERE x.source_id=parts[3] AND x.entity_type='terrain_feature';
+      WHERE x.source_id=parts[3]
+        AND x.entity_type IN ('terrain_feature','harbour_water','constructed_water');
     WHEN 'bp02_road' THEN
       SELECT e.spatial_id INTO resolved_spatial_id
       FROM sw_geo.bp02_road x
