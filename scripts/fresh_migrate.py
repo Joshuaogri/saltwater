@@ -202,7 +202,7 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
         )
     )
     allow_bp05_bp07_0012_transition = (
-        latest_version == 11
+        latest_version >= 11
         and any(
             migration.version == 12
             and migration.name == "bp35_bp05_chief_term_event_interface"
@@ -219,7 +219,7 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
     if allow_bp05_bp07_0012_transition:
-        print("Verified the exact reviewed BP04/BP05/BP06/BP07/BP30/BP37/BP42 domain overlay before global migration 0012.")
+        print("Verified the exact reviewed BP04/BP05/BP06/BP07/BP30/BP37/BP42 domain overlay under the global core-owned fingerprint projection.")
     pending = [migration.filename for migration in migrations if migration.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
