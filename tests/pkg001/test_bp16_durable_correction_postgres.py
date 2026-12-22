@@ -52,16 +52,16 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             actor_ref="player", tick=83004, reason="Link off-map source",
             event_id="INV-BP16-SCENE-LOCATION:SOURCE-OFFMAP")
         investigation = add_work_item(
-            investigation, record_id="SCENE-BP02-ADDRESS", kind="SCENE",
-            actor_ref="player", tick=83005, reason="Record address scene",
+            investigation, record_id="SCENE-BP02-DISTRICT", kind="SCENE",
+            actor_ref="player", tick=83005, reason="Record district scene",
             attributes={"scene_owner_ref":"team:alpha",
                         "location_ref":"bp02:bp02_district:SW-D01",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",),
         )
         investigation = add_work_item(
-            investigation, record_id="SCENE-BP02-PARCEL", kind="SCENE",
-            actor_ref="player", tick=83006, reason="Record parcel scene",
+            investigation, record_id="SCENE-BP02-ROAD", kind="SCENE",
+            actor_ref="player", tick=83006, reason="Record road scene",
             attributes={"scene_owner_ref":"team:bravo",
                         "location_ref":"bp02:bp02_road:SWR-B1",
                         "time_basis":"SIMULATION_TICK"},
@@ -87,24 +87,24 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         scenes = {item.record_id: dict(item.attributes) for item in restored.items
                   if item.kind == "SCENE"}
         self.assertEqual(len(scenes), 3)
-        self.assertEqual(scenes["SCENE-BP02-ADDRESS"]["scene_owner_ref"], "team:alpha")
-        self.assertEqual(scenes["SCENE-BP02-PARCEL"]["scene_owner_ref"], "team:bravo")
+        self.assertEqual(scenes["SCENE-BP02-DISTRICT"]["scene_owner_ref"], "team:alpha")
+        self.assertEqual(scenes["SCENE-BP02-ROAD"]["scene_owner_ref"], "team:bravo")
         self.assertEqual(scenes["SCENE-OFFMAP"]["scene_owner_ref"], "team:charlie")
         self.assertEqual(scenes["SCENE-OFFMAP"]["location_ref"],
                          "offmap:external:Port of departure")
-        self.assertEqual(scenes["SCENE-BP02-ADDRESS"]["time_basis"], "SOURCE_REPORTED")
-        self.assertEqual(scenes["SCENE-BP02-PARCEL"]["time_basis"], "SIMULATION_TICK")
+        self.assertEqual(scenes["SCENE-BP02-DISTRICT"]["time_basis"], "SOURCE_REPORTED")
+        self.assertEqual(scenes["SCENE-BP02-ROAD"]["time_basis"], "SIMULATION_TICK")
         self.assertEqual(scenes["SCENE-OFFMAP"]["time_basis"], "UNKNOWN")
         scene_events = {event.subject_ref: event for event in restored.events
                         if event.subject_ref in scenes}
-        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].source_refs,
+        self.assertEqual(scene_events["SCENE-BP02-DISTRICT"].source_refs,
                          ("BP23:SCENE-REPORT:ALPHA",))
-        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].source_refs,
+        self.assertEqual(scene_events["SCENE-BP02-ROAD"].source_refs,
                          ("BP23:SCENE-REPORT:BRAVO",))
         self.assertEqual(scene_events["SCENE-OFFMAP"].source_refs,
                          ("BP23:OFFMAP:SOURCE",))
-        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].tick, 83005)
-        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].tick, 83006)
+        self.assertEqual(scene_events["SCENE-BP02-DISTRICT"].tick, 83005)
+        self.assertEqual(scene_events["SCENE-BP02-ROAD"].tick, 83006)
         self.assertEqual(scene_events["SCENE-OFFMAP"].tick, 83007)
 
         invalid_id = "INV-BP16-UNKNOWN-SCENE"
@@ -143,7 +143,7 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             kind="SCENE", actor_ref="player", tick=83012,
             reason="Record second case scene",
             attributes={"scene_owner_ref":"team:delta",
-                        "location_ref":"bp02:bp02_district:SW-D01",
+                        "location_ref":"bp02:bp02_neighbourhood:SW-D01-N1",
                         "time_basis":"SOURCE_REPORTED"},
             source_refs=("BP23:SCENE-REPORT:ALPHA",))
         port.save(second, expected_version=0, actor_ref="player", tick=83013,
