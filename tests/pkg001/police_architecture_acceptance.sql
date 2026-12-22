@@ -29,10 +29,10 @@ BEGIN
     SELECT 1 FROM sw_police.position_definition
     WHERE position_code='CHIEF_OF_POLICE'
       AND position_type='sworn'
-      AND minimum_rank_order=1
-      AND maximum_rank_order=9
+      AND minimum_rank_order=6
+      AND maximum_rank_order=8
   ) THEN
-    RAISE EXCEPTION 'Chief position must accept every substantive sworn rank without forcing rank promotion';
+    RAISE EXCEPTION 'Chief position must accept only the approved substantive ranks 6 through 8';
   END IF;
   SELECT count(*) INTO v_posts FROM sw_police.authorised_post;
   IF v_posts<>524 THEN RAISE EXCEPTION 'expected 524 authorised establishment posts including 24 Academy additions, found %',v_posts; END IF;
