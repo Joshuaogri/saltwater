@@ -45,7 +45,6 @@ def prerequisites(conn):
       "BP05 post-owner reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_component_owner_at(text,bigint)') IS NOT NULL").fetchone()[0],
       "BP07 occupancy reader":conn.execute("SELECT to_regprocedure('sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)') IS NOT NULL").fetchone()[0],
       "BP05 reporting relationships":conn.execute("SELECT to_regclass('sw_police.position_reporting_relationship') IS NOT NULL").fetchone()[0],
-      "BP08 game schema access":conn.execute("SELECT has_schema_privilege('sw_game_command','sw_police','USAGE') AND has_schema_privilege('sw_game_readonly','sw_police','USAGE')").fetchone()[0],
       "BP06 personnel and service":conn.execute("SELECT to_regclass('sw_police.personnel') IS NOT NULL AND to_regclass('sw_police.personnel_service_current') IS NOT NULL AND to_regprocedure('sw_police.personnel_service_at_tick(uuid,bigint)') IS NOT NULL").fetchone()[0],
       "BP06 personnel read-only grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel','SELECT') AND NOT has_table_privilege(%s,'sw_police.personnel','INSERT') AND NOT has_table_privilege(%s,'sw_police.personnel','UPDATE') AND NOT has_table_privilege(%s,'sw_police.personnel','DELETE')",(OWNER,OWNER,OWNER,OWNER)).fetchone()[0],
       "BP06 qualification history":conn.execute("SELECT to_regclass('sw_police.personnel_qualification_reference') IS NOT NULL").fetchone()[0],
@@ -84,6 +83,8 @@ def verify(conn,items):
         funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)"]
         missing += [f for f in funcs if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL",(f,)).fetchone()[0]]
         if missing: raise RuntimeError("BP08 installed objects missing: "+"; ".join(missing))
+        if not conn.execute("SELECT has_schema_privilege('sw_game_command','sw_police','USAGE') AND has_schema_privilege('sw_game_readonly','sw_police','USAGE')").fetchone()[0]:
+            raise RuntimeError("BP08 game roles lack USAGE on the police schema")
         acl=conn.execute("""SELECT
           has_function_privilege('sw_game_command','sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)','EXECUTE'),
           has_function_privilege('sw_game_command','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
