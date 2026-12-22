@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import json
 from typing import Any, Callable, Mapping
+from uuid import UUID
 
 ACTORS = ("player", "npc-director:")
 INVESTIGATION_STATES = frozenset({"OPEN", "ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"})
@@ -130,6 +131,8 @@ class InvestigationEvent:
     subject_ref: str | None = None
     source_refs: tuple[str, ...] = ()
     authority_ref: str | None = None
+    causation_event_id: str | None = None
+    correlation_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,7 +193,9 @@ class InvestigationPortfolio:
 
 def _append(inv: Investigation, *, event_id: str, kind: str, actor_ref: str,
             tick: int, reason: str, subject_ref: str | None = None,
-            source_refs: tuple[str, ...] = ()) -> tuple[InvestigationEvent, ...]:
+            source_refs: tuple[str, ...] = (),
+            causation_event_id: str | None = None,
+            correlation_id: str | None = None) -> tuple[InvestigationEvent, ...]:
     event_id = _required(event_id, "event_id")
     _tick(tick, inv.created_tick)
     if inv.events and tick < inv.events[-1].tick:
@@ -200,8 +205,22 @@ def _append(inv: Investigation, *, event_id: str, kind: str, actor_ref: str,
     refs = tuple(_required(x, "source_ref") for x in source_refs)
     if len(refs) != len(set(refs)):
         raise InvestigationError("source references must be unique")
-    event = InvestigationEvent(event_id, _required(kind, "kind"), _actor(actor_ref),
-                               tick, _required(reason, "reason"), subject_ref, refs)
+    cause = None
+    if causation_event_id is not None:
+        cause = _required(causation_event_id, "causation_event_id")
+        prior = next((item for item in inv.events if item.event_id == cause), None)
+        if prior is None or prior.tick > tick:
+            raise InvestigationError("causation must reference an earlier event in this investigation")
+    correlation = None
+    if correlation_id is not None:
+        try:
+            correlation = str(UUID(_required(correlation_id, "correlation_id")))
+        except (ValueError, AttributeError) as exc:
+            raise InvestigationError("correlation_id must be a UUID") from exc
+    event = InvestigationEvent(
+        event_id, _required(kind, "kind"), _actor(actor_ref), tick,
+        _required(reason, "reason"), subject_ref, refs, None, cause, correlation,
+    )
     return inv.events + (event,)
 
 
@@ -380,11 +399,14 @@ def link_source(inv: Investigation, *, source_ref: str, actor_ref: str,
 
 def record_action(inv: Investigation, *, action: str, actor_ref: str,
                   tick: int, reason: str, event_id: str,
-                  source_refs: tuple[str, ...] = ()) -> Investigation:
+                  source_refs: tuple[str, ...] = (),
+                  causation_event_id: str | None = None,
+                  correlation_id: str | None = None) -> Investigation:
     action = _required(action, "action")
     events = _append(inv, event_id=event_id, kind="INVESTIGATIVE_ACTION",
         actor_ref=actor_ref, tick=tick, reason=f"{_required(reason, 'reason')}: {action}",
-        source_refs=source_refs)
+        source_refs=source_refs, causation_event_id=causation_event_id,
+        correlation_id=correlation_id)
     return replace(inv, events=events, version=inv.version + 1)
 
 
@@ -1632,7 +1654,9 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "attributes": dict(x.attributes)} for x in inv.items],
         "events": [{"event_id": e.event_id, "kind": e.kind, "actor_ref": e.actor_ref,
             "tick": e.tick, "reason": e.reason, "subject_ref": e.subject_ref,
-            "source_refs": list(e.source_refs), "authority_ref": e.authority_ref}
+            "source_refs": list(e.source_refs), "authority_ref": e.authority_ref,
+            "causation_event_id": e.causation_event_id,
+            "correlation_id": e.correlation_id}
             for e in inv.events],
     }
 
