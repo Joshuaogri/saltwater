@@ -11,6 +11,7 @@ on:
       - "data/property/saltwater-property-world-v1-summary.json"
       - "runtime/bp02_operational_geography_package.py"
       - "runtime/bp02_operational_geography_importer.py"
+      - "runtime/geography_identity_reconciliation.py"
       - "db/domain-migrations/bp02/**"
       - "scripts/migrate_bp02.py"
       - "tests/pkg001/test_bp02_operational_geography_package.py"
