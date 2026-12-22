@@ -43,19 +43,25 @@ class BP16DurableCorrectionTests(unittest.TestCase):
             investigation, record_id="SCENE-BP02-ADDRESS", kind="SCENE",
             actor_ref="player", tick=83002, reason="Record address scene",
             attributes={"scene_owner_ref":"team:alpha",
-                        "location_ref":"bp02:bp02_address:SW-ADDR-001"},
+                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "time_basis":"SOURCE_REPORTED"},
+            source_refs=("BP23:SCENE-REPORT:ALPHA",),
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-BP02-PARCEL", kind="SCENE",
             actor_ref="player", tick=83003, reason="Record parcel scene",
             attributes={"scene_owner_ref":"team:bravo",
-                        "location_ref":"bp02:bp02_parcel:SW-PARCEL-001"},
+                        "location_ref":"bp02:bp02_parcel:SW-PARCEL-001",
+                        "time_basis":"SIMULATION_TICK"},
+            source_refs=("BP23:SCENE-REPORT:BRAVO",),
         )
         investigation = add_work_item(
             investigation, record_id="SCENE-OFFMAP", kind="SCENE",
             actor_ref="player", tick=83004, reason="Record off-map scene context",
             attributes={"scene_owner_ref":"team:charlie",
-                        "location_ref":"offmap:external:Port of departure"},
+                        "location_ref":"offmap:external:Port of departure",
+                        "time_basis":"UNKNOWN"},
+            source_refs=("BP23:OFFMAP:SOURCE",),
         )
         port = PostgresInvestigationPort(connect, PostgresBP16LocationReferenceValidator())
         port.save(investigation, expected_version=0, actor_ref="player", tick=83005,
@@ -71,6 +77,20 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertEqual(scenes["SCENE-OFFMAP"]["scene_owner_ref"], "team:charlie")
         self.assertEqual(scenes["SCENE-OFFMAP"]["location_ref"],
                          "offmap:external:Port of departure")
+        self.assertEqual(scenes["SCENE-BP02-ADDRESS"]["time_basis"], "SOURCE_REPORTED")
+        self.assertEqual(scenes["SCENE-BP02-PARCEL"]["time_basis"], "SIMULATION_TICK")
+        self.assertEqual(scenes["SCENE-OFFMAP"]["time_basis"], "UNKNOWN")
+        scene_events = {event.subject_ref: event for event in restored.events
+                        if event.subject_ref in scenes}
+        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].source_refs,
+                         ("BP23:SCENE-REPORT:ALPHA",))
+        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].source_refs,
+                         ("BP23:SCENE-REPORT:BRAVO",))
+        self.assertEqual(scene_events["SCENE-OFFMAP"].source_refs,
+                         ("BP23:OFFMAP:SOURCE",))
+        self.assertEqual(scene_events["SCENE-BP02-ADDRESS"].tick, 83002)
+        self.assertEqual(scene_events["SCENE-BP02-PARCEL"].tick, 83003)
+        self.assertEqual(scene_events["SCENE-OFFMAP"].tick, 83004)
 
         invalid_id = "INV-BP16-UNKNOWN-SCENE"
         invalid = create_investigation(investigation_id=invalid_id, case_id=case_id,
