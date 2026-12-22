@@ -96,15 +96,15 @@ def verify(conn,items):
           has_function_privilege('sw_game_readonly','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
           has_function_privilege('sw_game_readonly','sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)','EXECUTE')""").fetchone()
         if acl!=(True,True,True,False,False,False): raise RuntimeError(f"BP08 controlled-writer ACL mismatch: {acl}")
-         roster_acl=conn.execute("""
-           SELECT has_function_privilege('sw_game_command','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
-                  has_function_privilege('sw_game_readonly','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
-                  has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','SELECT'),
-                  has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','SELECT'),
-                  has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','INSERT'),
-                  has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','UPDATE')
-         """).fetchone()
-         if roster_acl!=(True,False,True,True,False,False): raise RuntimeError(f"BP08 qualification/roster ACL mismatch: {roster_acl}")
+        roster_acl=conn.execute("""
+          SELECT has_function_privilege('sw_game_command','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
+                 has_function_privilege('sw_game_readonly','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
+                 has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','SELECT'),
+                 has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','SELECT'),
+                 has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','INSERT'),
+                 has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','UPDATE')
+        """).fetchone()
+        if roster_acl!=(True,False,True,True,False,False): raise RuntimeError(f"BP08 qualification/roster ACL mismatch: {roster_acl}")
         schema_acl=conn.execute("""
           SELECT has_schema_privilege('sw_game_command','sw_police','USAGE'),
                  has_schema_privilege('sw_game_readonly','sw_police','USAGE')
