@@ -1161,6 +1161,7 @@ def fingerprint(
     ))
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
+        catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
