@@ -101,7 +101,7 @@ jobs:
           PY
 
   global-v11-disposable-baseline:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/bp05/reviewed-v11-v12-domain-overlay-20261222'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/bp05/reviewed-v11-v12-domain-overlay-20261222')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
