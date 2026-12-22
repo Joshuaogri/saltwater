@@ -80,24 +80,34 @@ jobs:
         if: always()
         run: |
           python - <<'PY'
-          import json, os
+          import copy, json, os
           import psycopg
           from pathlib import Path
           from scripts.fresh_schema_fingerprint import (
               _exclude_bp01_bp03_owner_ledgers, _exclude_bp37_domain_objects,
-              collect_catalogue,
-              exclude_bp02_domain_objects, load_manifest,
+              _normalise_pre_0012_acl_overlay, collect_catalogue,
+              exclude_bp02_domain_objects, load_manifest, sha256_json,
           )
           manifest=load_manifest(Path("db/schema-manifests/0011.json"))
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              catalogue=collect_catalogue(conn,manifest,allow_pre_0012_domain_overlay=True)
-              raw_runtime=[(r[0],r[1],r[2]) for r in catalogue["relations"] if r[0]=="sw_runtime"]
-              catalogue=exclude_bp02_domain_objects(catalogue)
-              catalogue=_exclude_bp01_bp03_owner_ledgers(catalogue)
-              catalogue=_exclude_bp37_domain_objects(catalogue)
-              print(json.dumps({"raw_sw_runtime_relations":raw_runtime,
-                  "filtered_relations":[(r[0],r[1],r[2]) for r in catalogue["relations"]],
-                  "group_counts":{k:len(v) for k,v in catalogue.items()}},sort_keys=True))
+              base=collect_catalogue(conn,manifest,allow_pre_0012_domain_overlay=True,
+                                     normalize_pre_0012_acl_overlay=False)
+          base=exclude_bp02_domain_objects(base)
+          base=_exclude_bp01_bp03_owner_ledgers(base)
+          base=_exclude_bp37_domain_objects(base)
+          stages=[[],["database"],["database","schemas"],["database","schemas","relations"],
+                  ["database","schemas","relations","columns"]]
+          output=[]
+          for groups in stages:
+              candidate=copy.deepcopy(base)
+              for group in groups:
+                  _normalise_pre_0012_acl_overlay(candidate,set(manifest["roles"]),only_groups={group})
+              payload={"manifest_version":manifest["manifest_version"],
+                       "manifest":manifest,"catalogue":candidate}
+              digest=sha256_json(payload)
+              output.append({"groups_normalized":groups,"sha256":digest,
+                             "matches_v11_ledger":digest=="3d186b67cd7272dd05e0bca05338f867fdce3ec58d1083682f19481caae112b0"})
+          print(json.dumps({"candidate_fingerprints":output},sort_keys=True))
           PY
 
   global-v11-disposable-baseline:
