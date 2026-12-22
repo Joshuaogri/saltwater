@@ -51,18 +51,20 @@ class PostgresBP16NPCReadinessReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT p.service_status,
+                        SELECT CASE
+                                 WHEN p.dossier_state<>'serving' THEN p.dossier_state
+                                 WHEN p.identity_link_state<>'verified' THEN p.identity_link_state
+                                 ELSE COALESCE(current_service.service_state,
+                                               'no_current_primary_engagement')
+                               END AS personnel_state,
                                EXISTS (
                                  SELECT 1 FROM sw_police.career_episode ce
                                  WHERE ce.personnel_id=p.personnel_id
-                                   AND ce.player_id IS NULL
-                                   AND ce.career_status='active'
-                                   AND ce.started_tick<=%s
+                                   AND ce.career_state='active'
+                                   AND ce.effective_from_tick<=%s
+                                   AND (ce.effective_to_tick IS NULL OR ce.effective_to_tick>%s)
                                ) AS npc_career_active,
-                               EXISTS (
-                                 SELECT 1 FROM sw_player.identity_binding b
-                                 WHERE b.person_id=p.person_id
-                               ) AS player_bound,
+                               sw_auth.is_player_person_bound(p.person_id) AS player_bound,
                                EXISTS (
                                  SELECT 1
                                  FROM sw_police.duty_roster_assignment a
@@ -73,13 +75,26 @@ class PostgresBP16NPCReadinessReader:
                                  WHERE a.personnel_id=p.personnel_id
                                    AND a.assignment_state='assigned'
                                    AND a.effective_from_tick<=%s
-                                   AND a.effective_to_tick>%s
+                                   AND (a.effective_to_tick IS NULL OR a.effective_to_tick>%s)
                                    AND e.eligibility_state='eligible_for_controlled_assignment_only'
                                ) AS roster_ready
                         FROM sw_police.personnel p
+                        LEFT JOIN LATERAL (
+                          SELECT engagement.service_state
+                          FROM sw_police.personnel_service_engagement engagement
+                          WHERE engagement.personnel_id=p.personnel_id
+                            AND engagement.is_primary
+                            AND engagement.effective_from_tick<=%s
+                            AND (engagement.effective_to_tick IS NULL
+                                 OR engagement.effective_to_tick>%s)
+                          ORDER BY engagement.effective_from_tick DESC,
+                                   engagement.appointment_id DESC
+                          LIMIT 1
+                        ) current_service ON true
                         WHERE p.personnel_id=%s
                         """,
-                        (world_tick, world_tick, world_tick, world_tick, personnel_id),
+                        (world_tick, world_tick, world_tick, world_tick, world_tick,
+                         world_tick, world_tick, personnel_id),
                     )
                     row = cur.fetchone()
             if row is None:
