@@ -9,6 +9,7 @@ SESSION="20000000-0000-0000-0000-000000000010"
 PRINCIPAL="10000000-0000-0000-0000-000000000010"
 PERSON_OK=2
 PERSON_BAD=3
+PLAYER_PERSON_ID=9001
 DECISION="DEC-BP07-RETIRE-TEST-2"
 SOURCE="BP07-TEST:RETIRE:PERSONNEL-2"
 REASON="Voluntary retirement approved in disposable integration test"
@@ -21,6 +22,9 @@ def main() -> None:
     expires=now+timedelta(hours=1)
     with psycopg.connect(dsn) as c:
         with c.transaction():
+            c.execute("SET ROLE sw_people_owner")
+            c.execute("INSERT INTO sw_people.person(person_id) VALUES (%s) ON CONFLICT DO NOTHING",(PLAYER_PERSON_ID,))
+            c.execute("RESET ROLE")
             # The two owner grants are applied only in this disposable database.
             c.execute("SET ROLE sw_auth_owner")
             c.execute("GRANT USAGE ON SCHEMA sw_auth TO sw_police_career_owner")
@@ -42,13 +46,13 @@ def main() -> None:
             # Reuse the sole active policy version created by BP42 acceptance.
             c.execute("""
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
-              VALUES (%s,'saltwater-test','bp07-retirement-player','player','active',1)
+              VALUES (%s,'saltwater-test','bp07-retirement-player','player','active',9001)
             """,(PRINCIPAL,))
             c.execute("""
               INSERT INTO sw_auth.session(
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
-              ) VALUES (%s,%s,%s,'active',%s,%s,1,'strong','BP42-TEST-V1')
+              ) VALUES (%s,%s,%s,'active',%s,%s,9001,'strong','BP42-TEST-V1')
             """,(SESSION,PRINCIPAL,# Unique disposable digest: distinct from BP42's shared acceptance fixture.
                 bytes.fromhex("55"*32),issued,expires))
             c.execute("""
