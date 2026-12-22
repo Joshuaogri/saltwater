@@ -1,17 +1,13 @@
 {
   "manifest_version": 1,
   "migration_version": 12,
-  "purpose": "BP35 Chief-term canonical event interface and source-event FK checkpoint",
+  "purpose": "BP35 Chief-term event interface: global catalogue retains only core-owned schemas and the explicitly integrated sw_police_owner role",
   "schemas": [
     "public",
-    "sw_auth",
     "sw_core",
     "sw_geo",
-    "sw_governance",
     "sw_names",
     "sw_people",
-    "sw_police",
-    "sw_property",
     "sw_runtime"
   ],
   "roles": {
@@ -96,52 +92,7 @@
       "replication": false,
       "bypassrls": false
     },
-    "sw_auth_owner": {
-      "login": false,
-      "superuser": false,
-      "createdb": false,
-      "createrole": false,
-      "inherit": false,
-      "replication": false,
-      "bypassrls": false
-    },
-    "sw_governance_owner": {
-      "login": false,
-      "superuser": false,
-      "createdb": false,
-      "createrole": false,
-      "inherit": false,
-      "replication": false,
-      "bypassrls": false
-    },
-    "sw_police_career_owner": {
-      "login": false,
-      "superuser": false,
-      "createdb": false,
-      "createrole": false,
-      "inherit": false,
-      "replication": false,
-      "bypassrls": false
-    },
     "sw_police_owner": {
-      "login": false,
-      "superuser": false,
-      "createdb": false,
-      "createrole": false,
-      "inherit": false,
-      "replication": false,
-      "bypassrls": false
-    },
-    "sw_police_personnel_owner": {
-      "login": false,
-      "superuser": false,
-      "createdb": false,
-      "createrole": false,
-      "inherit": false,
-      "replication": false,
-      "bypassrls": false
-    },
-    "sw_property_owner": {
       "login": false,
       "superuser": false,
       "createdb": false,
@@ -214,18 +165,10 @@
       "admin_option": true,
       "inherit_option": false,
       "set_option": false
-    },
-    {
-      "granted_role": "sw_property_owner",
-      "member": "sw_migration_executor",
-      "admin_option": false,
-      "inherit_option": false,
-      "set_option": true
     }
   ],
   "extensions": [
     "pg_trgm",
-    "pgcrypto",
     "plpgsql"
   ],
   "pg_catalog_collations": [
