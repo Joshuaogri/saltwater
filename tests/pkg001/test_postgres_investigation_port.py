@@ -140,6 +140,20 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
                 scene, expected_version=0, actor_ref="player", tick=11,
                 reason="Reject unvalidated scene", idempotency_key="bp16:scene:2")
 
+    def test_default_port_always_uses_bp02_location_validator_for_scenes(self):
+        scene = add_work_item(self.inv, record_id="SCENE-DEFAULT", kind="SCENE",
+            actor_ref="player", tick=11, reason="Record scene",
+            attributes={"scene_owner_ref":"team:one",
+                        "location_ref":"bp02:bp02_address:SW-ADDR-001"})
+        cursor = Cursor((17,))
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        port.save(scene, expected_version=0, actor_ref="player", tick=11,
+                  reason="Save scene through default BP02 validator",
+                  idempotency_key="bp16:scene:default")
+        self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
+        self.assertIn("save_investigation_snapshot", cursor.calls[1][0])
+
     def test_bp02_location_validator_resolves_spatial_id_and_keeps_offmap_context_nonspatial(self):
         validator = PostgresBP16LocationReferenceValidator()
         cursor = Cursor((17,))
