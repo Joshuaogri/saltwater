@@ -116,7 +116,7 @@ jobs:
                   raise SystemExit(f"Unexpected police cohort state: personnel={personnel}, careers={episodes}, appointments={appointments}")
               if chief_post!=(1,1):
                   raise SystemExit(f"Chief post must remain exactly one vacant authorised post before installation: {chief_post}")
-              active_calendar=c.execute("SELECT count(*) FROM sw_runtime.get_active_temporal_configuration()").fetchone()[0]
+              active_calendar=c.execute("SELECT count(*) FROM sw_runtime.active_temporal_configuration").fetchone()[0]
               if active_calendar!=0:
                   raise SystemExit(f"Expected no active temporal configuration before Chief-term activation; found {active_calendar}")
               print(f"READ-ONLY PREFLIGHT PASS: database={db}; size={size} bytes ({size/1048576:.2f} MiB); personnel={personnel}; careers={episodes}; appointments={appointments}; chief_post={chief_post}; chief_terms={chief_terms}; chief_term_events={chief_term_events}; BP07_ops={operations_count}; active_calendars={active_calendar}; migration baselines match.")
@@ -186,7 +186,7 @@ jobs:
                   (SELECT count(*) FROM sw_police.chief_term_event),
                   (SELECT count(*) FROM sw_police.authorised_post WHERE position_id='SWPS-POS-CHIEF' AND post_status='vacant'),
                   (SELECT count(*) FROM sw_core.event_type WHERE event_code='CHIEF_TERM_LIFECYCLE_RECORDED'),
-                  (SELECT count(*) FROM sw_core.database_operation WHERE approval_reference='BP35-BP05-NEON-INSTALL-2026-12-21')
+                  (SELECT count(*) FROM sw_core.database_operation o JOIN sw_core.schema_migration m ON m.version=12 AND o.artifact_sha256=m.checksum_sha256 WHERE o.operation_kind='migration' AND o.approval_reference LIKE 'APPROVED:%' AND o.outcome='succeeded' AND o.target_project_id='misty-breeze-20463094' AND o.target_branch_id='br-still-cloud-bdvaw8u4')
               """).fetchone()
               expected=(500,500,0,0,0,1,1,1)
               if values!=expected:
