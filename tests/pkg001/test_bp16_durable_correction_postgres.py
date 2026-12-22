@@ -1,0 +1,170 @@
+"""Disposable PostgreSQL round-trip for BP16 corrections and atomic chronology."""
+import os
+import unittest
+
+import psycopg
+
+from runtime.bp16_investigation import (
+    create_investigation, link_source, add_lead, record_source_supersession,
+    record_action,
+)
+from runtime.postgres_case_port import PostgresCasePort
+from runtime.postgres_investigation_port import (
+    PostgresInvestigationPort, PostgresInvestigationPortError,
+)
+
+
+@unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
+class BP16DurableCorrectionTests(unittest.TestCase):
+    def test_source_correction_roundtrip_replay_and_atomic_rollback(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        cases = PostgresCasePort(connect)
+        cases.register_case(
+            case_id="SW-CASE-BP16-CORRECTION",
+            title="BP16 durable correction acceptance",
+            creation_basis="Disposable source correction and atomicity acceptance",
+            actor_ref="player",
+            tick=82000,
+            source_ref="acceptance:bp16:correction:case",
+            idempotency_key="bp16:correction:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+
+        investigation_id = "INV-BP16-CORRECTION"
+        investigation = create_investigation(
+            investigation_id=investigation_id,
+            case_id="SW-CASE-BP16-CORRECTION",
+            title="Source correction round-trip",
+            actor_ref="player",
+            tick=82001,
+        )
+        investigation = link_source(
+            investigation,
+            source_ref="BP23:REPORT:ORIGINAL",
+            source_version="v1",
+            actor_ref="player",
+            tick=82002,
+            reason="Link original report version",
+            event_id="INV-BP16-CORRECTION:SOURCE-ORIGINAL",
+        )
+        investigation = add_lead(
+            investigation,
+            lead_id="LEAD-BP16-CORRECTION",
+            description="Unverified account requiring correction review",
+            basis="Original BP23 report",
+            actor_ref="player",
+            tick=82003,
+            reason="Record lead from original report",
+            source_refs=("BP23:REPORT:ORIGINAL",),
+            source_versions={"BP23:REPORT:ORIGINAL": "v1"},
+        )
+        investigation = record_source_supersession(
+            investigation,
+            old_source_ref="BP23:REPORT:ORIGINAL",
+            new_source_ref="BP23:REPORT:REVISED",
+            old_version="v1",
+            new_version="v2",
+            actor_ref="player",
+            tick=82004,
+            reason="BP23 issued a corrected report",
+            event_id="INV-BP16-CORRECTION:SUPERSESSION",
+        )
+
+        port = PostgresInvestigationPort(connect)
+        result = port.save(
+            investigation,
+            expected_version=0,
+            actor_ref="player",
+            tick=82005,
+            reason="Persist original and corrected source history",
+            idempotency_key="bp16:correction:save",
+        )
+        self.assertEqual(result["record_version"], 1)
+        self.assertFalse(result["replayed"])
+
+        restored, version = port.get_versioned(investigation_id)
+        self.assertEqual(version, 1)
+        self.assertEqual(
+            restored.source_refs,
+            ("BP23:REPORT:ORIGINAL", "BP23:REPORT:REVISED"),
+        )
+        lead = next(item for item in restored.items if item.record_id == "LEAD-BP16-CORRECTION")
+        attributes = dict(lead.attributes)
+        self.assertEqual(
+            attributes["source_corrections"],
+            (("BP23:REPORT:ORIGINAL", "v1", "BP23:REPORT:REVISED",
+              "v2", "INV-BP16-CORRECTION:SUPERSESSION"),),
+        )
+        correction = next(
+            item for item in restored.items
+            if item.record_id == "SOURCE-SUPERSESSION:INV-BP16-CORRECTION:SUPERSESSION"
+        )
+        correction_attributes = dict(correction.attributes)
+        self.assertTrue(correction_attributes["prior_decisions_unchanged"])
+        self.assertEqual(correction_attributes["old_source_version"], "v1")
+        self.assertEqual(correction_attributes["new_source_version"], "v2")
+
+        replay = port.save(
+            investigation,
+            expected_version=0,
+            actor_ref="player",
+            tick=82005,
+            reason="Persist original and corrected source history",
+            idempotency_key="bp16:correction:save",
+        )
+        self.assertTrue(replay["replayed"])
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.case_event WHERE investigation_id=%s",
+                    (investigation_id,),
+                )
+                projected = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.investigation_event WHERE investigation_id=%s",
+                    (investigation_id,),
+                )
+                snapshots = cur.fetchone()[0]
+        self.assertEqual(projected, len(restored.events))
+        self.assertEqual(snapshots, 1)
+
+        # BP16 snapshot write succeeds first, then BP15 rejects the overlong
+        # chronology reason. The shared transaction must roll back both sides.
+        invalid = record_action(
+            restored,
+            action="atomic rollback probe",
+            actor_ref="player",
+            tick=82006,
+            reason="R" * 600,
+            event_id="INV-BP16-CORRECTION:ROLLBACK-PROBE",
+        )
+        with self.assertRaises(PostgresInvestigationPortError):
+            port.save(
+                invalid,
+                expected_version=1,
+                actor_ref="player",
+                tick=82006,
+                reason="This update must roll back with its chronology projection",
+                idempotency_key="bp16:correction:rollback-probe",
+            )
+        after_failure, after_version = port.get_versioned(investigation_id)
+        self.assertEqual(after_version, 1)
+        self.assertEqual(after_failure, restored)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.case_event WHERE investigation_id=%s",
+                    (investigation_id,),
+                )
+                self.assertEqual(cur.fetchone()[0], projected)
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.investigation_event WHERE investigation_id=%s",
+                    (investigation_id,),
+                )
+                self.assertEqual(cur.fetchone()[0], snapshots)
+
+
+if __name__ == "__main__":
+    unittest.main()
