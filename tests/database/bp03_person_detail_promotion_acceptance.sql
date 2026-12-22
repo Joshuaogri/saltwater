@@ -30,18 +30,18 @@ DECLARE first_promotion bigint; replay_promotion bigint; second_source bigint;
 BEGIN
   first_promotion := sw_people.promote_person_detail(
     1,'BP19:PERSON:1','BP19:OWNER-V1','npc-director:bp16',
-    'BP30:AUTH:PERSON-DETAIL-1','Investigation identified a relevant person'
+    'BP30:AUTH:PERSON-DETAIL-1','Investigation identified a relevant person',700
   );
   replay_promotion := sw_people.promote_person_detail(
     1,'BP19:PERSON:1','BP19:OWNER-V1','npc-director:bp16',
-    'BP30:AUTH:PERSON-DETAIL-1','Investigation identified a relevant person'
+    'BP30:AUTH:PERSON-DETAIL-1','Investigation identified a relevant person',700
   );
   IF first_promotion<>replay_promotion THEN
     RAISE EXCEPTION 'BP03 person promotion replay created a duplicate';
   END IF;
   second_source := sw_people.promote_person_detail(
     1,'BP21:PERSON:1','BP21:OWNER-V2','npc-director:bp16',
-    'BP30:AUTH:PERSON-DETAIL-2','Second owner source confirmed the same person'
+    'BP30:AUTH:PERSON-DETAIL-2','Second owner source confirmed the same person',700
   );
   IF second_source=first_promotion THEN
     RAISE EXCEPTION 'distinct source evidence did not create its own audit record';
@@ -59,7 +59,7 @@ BEGIN
   BEGIN
     PERFORM sw_people.promote_person_detail(
       1,'BP19:PERSON:1','BP19:OWNER-V1','player',
-      'BP30:AUTH:PLAYER','Player cannot impersonate NPC Director'
+      'BP30:AUTH:PLAYER','Player cannot impersonate NPC Director',700
     );
     RAISE EXCEPTION 'player actor unexpectedly promoted person detail';
   EXCEPTION WHEN OTHERS THEN
