@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from runtime.bp16_access import require_investigation_access, require_source_read
-from runtime.bp16_investigation import add_work_item
+from runtime.bp16_investigation import add_work_item, record_source_withdrawal
 from runtime.bp16_specialist_bridge import (
     progress_bp17_participant,
     progress_bp18_suspect_role,
@@ -98,6 +98,59 @@ class PostgresBP16SpecialistWorkflowService:
         self._owners = owner_port
         self._access = access_policy
         self._authority = authority_resolver
+
+    def record_source_withdrawal(
+        self, investigation_id: str, *, source_ref: str, source_version: str,
+        disposition: str, policy_ref: str, source_owner_ref: str,
+        actor_ref: str, authority_ref: str, tick: int, reason: str,
+        event_id: str, idempotency_key: str,
+    ) -> dict:
+        """Apply an owner withdrawal only through BP42 and durable BP30 authority."""
+        if not isinstance(actor_ref, str) or not actor_ref.startswith("npc-director:"):
+            raise SpecialistDispatchError("source withdrawal must be processed by NPC Director")
+        try:
+            require_investigation_access(
+                self._access, actor_ref=actor_ref, action="write",
+                investigation_id=investigation_id, purpose="source_withdrawal",
+            )
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied source-withdrawal processing") from exc
+        try:
+            self._authority.require_authority(
+                authority_ref=authority_ref, actor_ref=actor_ref,
+                action="source_withdrawal", scope_ref=f"source:{source_ref}",
+                tick=tick, scope_kind="source",
+            )
+        except (PermissionError, ValueError) as exc:
+            raise SpecialistDispatchError("BP30 denied source-withdrawal authority") from exc
+        versioned = self._investigations.get_versioned(investigation_id)
+        if versioned is None:
+            raise SpecialistDispatchError("investigation not found")
+        investigation, version = versioned
+        try:
+            changed = record_source_withdrawal(
+                investigation, source_ref=source_ref, source_version=source_version,
+                disposition=disposition, policy_ref=policy_ref,
+                source_owner_ref=source_owner_ref, authority_ref=authority_ref,
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+            )
+            saved = self._investigations.save(
+                changed, expected_version=version, actor_ref=actor_ref, tick=tick,
+                reason=reason, idempotency_key=idempotency_key,
+            )
+        except Exception as exc:
+            if isinstance(exc, SpecialistDispatchError):
+                raise
+            raise SpecialistDispatchError(
+                "BP16 source-withdrawal record failed; no partial update was committed"
+            ) from exc
+        return {
+            "investigation_id": investigation_id,
+            "source_ref": source_ref,
+            "disposition": disposition,
+            "record_version": saved["record_version"],
+            "replayed": saved["replayed"],
+        }
 
     def dispatch(
         self, investigation_id: str, request_id: str, payload: Mapping[str, Any], *,
