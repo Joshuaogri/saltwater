@@ -27,7 +27,7 @@ COMMENT ON FUNCTION sw_auth.is_player_person_bound(integer) IS
 
 DO $verify$
 BEGIN
-  IF NOT to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL
+  IF to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NULL
      OR NOT has_function_privilege('sw_game_command','sw_auth.is_player_person_bound(integer)','EXECUTE')
      OR has_function_privilege('sw_game_readonly','sw_auth.is_player_person_bound(integer)','EXECUTE')
      OR has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE')
