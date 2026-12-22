@@ -235,26 +235,35 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     return "{" + ",".join(entries) + "}"
 
 
-def _normalise_pre_0012_acl_overlay(catalogue: dict[str, Any], baseline_roles: set[str]) -> None:
-    for row in catalogue["database"]:
-        removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
-        if removals:
-            row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
-    for row in catalogue["schemas"]:
-        removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
-        if removals:
-            row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
-    for row in catalogue["relations"]:
-        removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
-        if removals:
-            row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
-        if (row[0], row[1]) == ("sw_core", "simulation_event"):
-            row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
-    for row in catalogue["columns"]:
-        removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
-        if removals:
-            row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
+def _normalise_pre_0012_acl_overlay(
+    catalogue: dict[str, Any], baseline_roles: set[str], *, only_groups: set[str] | None = None
+) -> None:
+    selected = only_groups or {"database", "schemas", "relations", "columns", "types", "routines", "default_privileges", "languages"}
+    if "database" in selected:
+        for row in catalogue["database"]:
+            removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
+            if removals:
+                row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
+    if "schemas" in selected:
+        for row in catalogue["schemas"]:
+            removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
+            if removals:
+                row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
+    if "relations" in selected:
+        for row in catalogue["relations"]:
+            removals = PRE_0012_ACL_REMOVALS["relations"].get((row[0], row[1]))
+            if removals:
+                row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
+            if (row[0], row[1]) == ("sw_core", "simulation_event"):
+                row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+    if "columns" in selected:
+        for row in catalogue["columns"]:
+            removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
+            if removals:
+                row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
 
+    if only_groups is not None:
+        return
     # Any unlisted grant to a domain role on a v11-owned object remains visible
     # and therefore fails this gate instead of being silently normalised.
     acl_fields = {
@@ -456,7 +465,10 @@ def _rows(conn, sql: str, params: tuple = ()) -> list[list[Any]]:
         return [list(row) for row in cur.fetchall()]
 
 
-def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False) -> dict[str, Any]:
+def collect_catalogue(
+    conn, manifest: dict[str, Any], *, allow_pre_0012_domain_overlay: bool = False,
+    normalize_pre_0012_acl_overlay: bool = True,
+) -> dict[str, Any]:
     schemas = manifest["schemas"]
     roles = sorted(manifest["roles"])
 
@@ -925,7 +937,8 @@ def collect_catalogue(conn, manifest: dict[str, Any], *, allow_pre_0012_domain_o
             row for row in catalogue["routines"]
             if (row[0], row[1], row[2]) not in pgcrypto_routine_keys
         ]
-        _normalise_pre_0012_acl_overlay(catalogue, set(roles))
+        if normalize_pre_0012_acl_overlay:
+            _normalise_pre_0012_acl_overlay(catalogue, set(roles))
         _normalise_sw_uns_domain_adapters(catalogue)
     return catalogue
 
