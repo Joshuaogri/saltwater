@@ -871,6 +871,53 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
             event_id=f"{event_id}:LEAD:{lead_id}")
     return updated
 
+def record_time_conflict(inv: Investigation, *, conflict_id: str,
+                         observations: tuple[Mapping[str, Any], ...],
+                         actor_ref: str, tick: int, reason: str,
+                         event_id: str) -> Investigation:
+    """Preserve contradictory source times without selecting an unsupported winner."""
+    conflict_ref = _required(conflict_id, "conflict_id")
+    if not isinstance(observations, tuple) or len(observations) < 2:
+        raise InvestigationError("a time conflict requires at least two source observations")
+    normalized = []
+    observation_ids = set()
+    source_refs = set()
+    for observation in observations:
+        if not isinstance(observation, Mapping):
+            raise InvestigationError("each time observation must be a mapping")
+        observation_id = _required(observation.get("observation_id"), "observation_id")
+        source_ref = _required(observation.get("source_ref"), "source_ref")
+        reported_time = _required(observation.get("reported_time"), "reported_time")
+        time_basis = _required(observation.get("time_basis"), "time_basis")
+        uncertainty = _required(observation.get("uncertainty"), "uncertainty")
+        if observation_id in observation_ids:
+            raise InvestigationError("time observation IDs must be unique")
+        if source_ref not in inv.source_refs:
+            raise InvestigationError("each conflicting time must cite an already linked source")
+        observation_ids.add(observation_id)
+        source_refs.add(source_ref)
+        normalized.append({
+            "observation_id": observation_id,
+            "source_ref": source_ref,
+            "reported_time": reported_time,
+            "time_basis": time_basis,
+            "uncertainty": uncertainty,
+        })
+    if len(source_refs) < 2:
+        raise InvestigationError("a time conflict must preserve at least two distinct sources")
+    return add_work_item(
+        inv, record_id=conflict_ref, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=tuple(sorted(source_refs)),
+        attributes={
+            "record_type": "TIME_CONFLICT",
+            "observations": tuple(normalized),
+            "resolution_state": "UNRESOLVED",
+            "winner_selected": False,
+        },
+    )
+
+
 def link_source_representation(inv: Investigation, *, representation_id: str,
                                source_ref: str, source_version: str,
                                representation_kind: str,
