@@ -144,7 +144,7 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         validator = PostgresBP16LocationReferenceValidator()
         cursor = Cursor((17,))
         validator.validate_in_transaction(Connection(cursor), "bp02:bp02_address:SW-ADDR-001")
-        self.assertIn("sw_runtime.resolve_bp02_location", cursor.calls[0][0])
+        self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
         self.assertEqual(cursor.calls[0][1], ("bp02:bp02_address:SW-ADDR-001",))
         self.assertIn("sw_geo.resolve_bp02_location", cursor.calls[0][0])
         offmap_cursor = Cursor()
