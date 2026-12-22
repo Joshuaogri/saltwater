@@ -7,6 +7,7 @@ import psycopg
 from runtime.bp16_investigation import (
     create_investigation, link_source, add_lead, add_task, create_handover,
     acknowledge_handover, record_source_supersession, record_action,
+    record_decision, create_investigation_report, link_source_representation,
     record_time_conflict, record_source_withdrawal, add_work_item,
 )
 from runtime.postgres_case_port import PostgresCasePort
@@ -311,6 +312,141 @@ class BP16DurableCorrectionTests(unittest.TestCase):
         self.assertEqual(set(event.source_refs), {"BP19:TIME-A","BP19:TIME-B"})
 
 
+
+
+    def test_source_action_decision_and_summary_provenance_roundtrip(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        case_id = "SW-CASE-BP16-PROVENANCE-CHAIN"
+        PostgresCasePort(connect).register_case(
+            case_id=case_id, title="BP16 provenance chain",
+            creation_basis="Disposable source-to-decision-to-summary audit acceptance",
+            actor_ref="player", tick=85000,
+            source_ref="acceptance:bp16:provenance:case",
+            idempotency_key="bp16:provenance:case:create",
+            owner_ref="npc-director:provenance-owner",
+        )
+        investigation_id = "INV-BP16-PROVENANCE-CHAIN"
+        investigation = create_investigation(
+            investigation_id=investigation_id, case_id=case_id,
+            title="Source to decision provenance", actor_ref="player", tick=85001,
+        )
+        versions = {
+            "BP19:INTERVIEW:PROVENANCE": "BP19:OWNER-V3",
+            "BP19:SUMMARY:PROVENANCE": "BP19:SUMMARY-V2",
+        }
+        investigation = link_source(
+            investigation, source_ref="BP19:INTERVIEW:PROVENANCE",
+            source_version=versions["BP19:INTERVIEW:PROVENANCE"],
+            actor_ref="player", tick=85002, reason="Link original interview source",
+            event_id="INV-BP16:PROVENANCE:SOURCE-ORIGINAL",
+        )
+        investigation = link_source(
+            investigation, source_ref="BP19:SUMMARY:PROVENANCE",
+            source_version=versions["BP19:SUMMARY:PROVENANCE"],
+            actor_ref="player", tick=85003, reason="Link derived interview summary",
+            event_id="INV-BP16:PROVENANCE:SOURCE-SUMMARY",
+        )
+        investigation = link_source_representation(
+            investigation, representation_id="PROVENANCE-ORIGINAL",
+            source_ref="BP19:INTERVIEW:PROVENANCE",
+            source_version=versions["BP19:INTERVIEW:PROVENANCE"],
+            representation_kind="ORIGINAL", derived_from_ref=None,
+            actor_ref="player", tick=85004, reason="Label owner-held original",
+            event_id="INV-BP16:PROVENANCE:REP-ORIGINAL",
+        )
+        investigation = link_source_representation(
+            investigation, representation_id="PROVENANCE-SUMMARY",
+            source_ref="BP19:SUMMARY:PROVENANCE",
+            source_version=versions["BP19:SUMMARY:PROVENANCE"],
+            representation_kind="SUMMARY",
+            derived_from_ref="BP19:INTERVIEW:PROVENANCE",
+            actor_ref="player", tick=85005, reason="Label derived owner summary",
+            event_id="INV-BP16:PROVENANCE:REP-SUMMARY",
+        )
+        investigation = record_action(
+            investigation, action="Review original interview source",
+            actor_ref="player", tick=85006,
+            reason="Investigator reviewed a source version",
+            event_id="INV-BP16:PROVENANCE:ACTION",
+            source_refs=("BP19:INTERVIEW:PROVENANCE",),
+        )
+        investigation = record_decision(
+            investigation, decision_id="DECISION-BP16-PROVENANCE",
+            question="Is the account sufficiently corroborated?",
+            rationale="The original and derived account agree on the relevant point.",
+            decision="Retain as an investigative lead; do not treat as established fact.",
+            actor_ref="player", tick=85007,
+            reason="Record a sourced investigative decision",
+            source_refs=tuple(versions), source_versions=versions,
+            source_version_reader=lambda source_ref: versions.get(source_ref),
+            alternatives_considered=("Close the lead", "Seek independent corroboration"),
+            uncertainty="The underlying account remains unverified.",
+            authority_ref="PLAYER-DIRECTION:PROVENANCE",
+        )
+        investigation = create_investigation_report(
+            investigation, report_id="REPORT-BP16-PROVENANCE",
+            as_of_tick=85007, author_ref="player",
+            scope="Internal investigative assessment",
+            summary="The linked accounts are consistent on one point; the underlying account remains unverified.",
+            source_versions=versions,
+            limitations=("The original interview has not been independently corroborated.",),
+            classification="INTERNAL", actor_ref="player", tick=85008,
+            reason="Create a source-versioned derived assessment",
+        )
+        port = PostgresInvestigationPort(connect)
+        port.save(
+            investigation, expected_version=0, actor_ref="player",
+            authority_ref="BP30:PROVENANCE:DECISION-AND-REPORT", tick=85008,
+            reason="Persist the full source-to-decision-to-summary chain",
+            idempotency_key="bp16:provenance:chain:save",
+        )
+        restored, version = port.get_versioned(investigation_id)
+        self.assertEqual(version, 1)
+        self.assertEqual(set(restored.source_refs), set(versions))
+        items = {item.record_id: item for item in restored.items}
+        original = dict(items["PROVENANCE-ORIGINAL"].attributes)
+        summary = dict(items["PROVENANCE-SUMMARY"].attributes)
+        decision = dict(items["DECISION-BP16-PROVENANCE"].attributes)
+        report = dict(items["REPORT-BP16-PROVENANCE"].attributes)
+        self.assertEqual(original["representation_kind"], "ORIGINAL")
+        self.assertIsNone(original["derived_from_ref"])
+        self.assertEqual(summary["representation_kind"], "SUMMARY")
+        self.assertEqual(summary["derived_from_ref"], "BP19:INTERVIEW:PROVENANCE")
+        self.assertEqual(dict(decision["source_versions"]), versions)
+        self.assertEqual(decision["authority_ref"], "PLAYER-DIRECTION:PROVENANCE")
+        self.assertEqual(report["record_type"], "INTERNAL_ASSESSMENT_DRAFT")
+        self.assertEqual(dict(report["source_versions"]), versions)
+        self.assertFalse(report["adjudicated_fact"])
+        self.assertEqual(report["disclosure_owner"], "BP27")
+        self.assertIn("not independently corroborated", report["limitations"][0])
+
+        action_event = next(event for event in restored.events
+                            if event.event_id == "INV-BP16:PROVENANCE:ACTION")
+        decision_event = next(event for event in restored.events
+                              if event.subject_ref == "DECISION-BP16-PROVENANCE")
+        report_event = next(event for event in restored.events
+                            if event.subject_ref == "REPORT-BP16-PROVENANCE")
+        self.assertEqual(action_event.source_refs, ("BP19:INTERVIEW:PROVENANCE",))
+        self.assertEqual(decision_event.source_refs, tuple(versions))
+        self.assertEqual(report_event.source_refs, tuple(versions))
+        for event in restored.events:
+            self.assertTrue(event.actor_ref)
+            self.assertGreaterEqual(event.tick, 0)
+            self.assertTrue(event.reason)
+            self.assertTrue(event.authority_ref)
+            self.assertIsInstance(event.source_refs, tuple)
+
+        with connect() as conn:
+            incomplete = conn.execute(
+                """SELECT count(*) FROM sw_police.case_event
+                   WHERE investigation_id=%s
+                     AND (actor_ref IS NULL OR effective_tick IS NULL
+                          OR reason IS NULL OR investigation_source_refs IS NULL)""",
+                (investigation_id,),
+            ).fetchone()[0]
+            self.assertEqual(incomplete, 0)
 
     def test_handover_survives_fresh_read_restore_and_receiver_acknowledgement(self):
         def connect():
