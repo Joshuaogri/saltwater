@@ -77,7 +77,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
         run: |
-          python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 5
+          # BP02 location-record interface is provided by the exact owner fixture; BP02 migrations are tested against their global geography foundation separately.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql
