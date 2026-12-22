@@ -54,6 +54,8 @@ def prerequisites(conn):
       "BP33 availability and leave readers":conn.execute("SELECT to_regprocedure('sw_hr.employment_availability_at_tick(bigint)') IS NOT NULL AND to_regprocedure('sw_hr.approved_leave_at_tick(bigint)') IS NOT NULL").fetchone()[0],
       "BP35 simulation event ledger":conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL").fetchone()[0],
       "BP37 runtime state":conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0],
+       "BP02 accepted geography resolver":conn.execute("SELECT to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL AND has_schema_privilege(%s,'sw_geo','USAGE') AND has_function_privilege(%s,'sw_geo.resolve_bp02_location(text)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
+       "BP37 temporal configuration reader":conn.execute("SELECT to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL AND has_function_privilege(%s,'sw_runtime.get_active_temporal_configuration()','EXECUTE')",(OWNER,)).fetchone()[0],
       "BP42 player-binding predicate":conn.execute("SELECT to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NOT NULL").fetchone()[0],
       "BP06 BP08 service reader grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel_service_current','SELECT') AND has_function_privilege(%s,'sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
       "BP06 BP08 qualification reader grant":conn.execute("SELECT has_table_privilege(%s,'sw_police.personnel_qualification_reference','SELECT')",(OWNER,)).fetchone()[0],
@@ -79,9 +81,9 @@ def verify(conn,items):
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP08 migration checksum/identity mismatch at {version:04d}")
     if len(rows)==len(items):
-        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement"]
+        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement","sw_police.unit_capability_qualification_requirement","sw_police.unit_capability_qualification_readiness"]
         missing=[o for o in objects if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(o,)).fetchone()[0]]
-        funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)"]
+        funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)","sw_police.guard_unit_capability_qualification_requirement()","sw_police.reject_unit_capability_requirement_mutation()","sw_police.unit_roster_at_tick(uuid,text,bigint)"]
         missing += [f for f in funcs if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL",(f,)).fetchone()[0]]
         if missing: raise RuntimeError("BP08 installed objects missing: "+"; ".join(missing))
         if not conn.execute("SELECT has_schema_privilege('sw_game_command','sw_police','USAGE') AND has_schema_privilege('sw_game_readonly','sw_police','USAGE')").fetchone()[0]:
@@ -94,6 +96,15 @@ def verify(conn,items):
           has_function_privilege('sw_game_readonly','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
           has_function_privilege('sw_game_readonly','sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)','EXECUTE')""").fetchone()
         if acl!=(True,True,True,False,False,False): raise RuntimeError(f"BP08 controlled-writer ACL mismatch: {acl}")
+         roster_acl=conn.execute("""
+           SELECT has_function_privilege('sw_game_command','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
+                  has_function_privilege('sw_game_readonly','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
+                  has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','SELECT'),
+                  has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','SELECT'),
+                  has_table_privilege('sw_game_command','sw_police.unit_capability_qualification_requirement','INSERT'),
+                  has_table_privilege('sw_game_readonly','sw_police.unit_capability_qualification_requirement','UPDATE')
+         """).fetchone()
+         if roster_acl!=(True,False,True,True,False,False): raise RuntimeError(f"BP08 qualification/roster ACL mismatch: {roster_acl}")
         schema_acl=conn.execute("""
           SELECT has_schema_privilege('sw_game_command','sw_police','USAGE'),
                  has_schema_privilege('sw_game_readonly','sw_police','USAGE')
