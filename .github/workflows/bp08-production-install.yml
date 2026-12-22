@@ -61,9 +61,23 @@ jobs:
       - name: Verify global, BP03 and BP04 baselines (read only)
         run: |
           python scripts/fresh_migrate.py --preflight --through-version 12
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp37.py
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp37.py
       - name: Enforce exact production baseline and owner memberships (read only)
+      - name: Install BP02 canonical location resolver for BP08
+        run: >-
+          python scripts/migrate_bp02.py --apply --allow-production
+          --expected-database neondb --through-version 4
+      - name: Install BP37 temporal configuration reader for BP08
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
         run: |
           python - <<'PY'
           import os, psycopg
@@ -73,7 +87,7 @@ jobs:
                   "SELECT current_database(),current_user,pg_database_size(current_database())"
               ).fetchone()
               assert (db,size)==("neondb",expected),(db,principal,size,expected)
-              roles=("sw_people_owner","sw_property_owner","sw_police_owner",
+              roles=("sw_people_owner","sw_property_owner","sw_geo_owner","sw_police_owner",
                      "sw_police_personnel_owner","sw_police_career_owner","sw_hr_owner",
                      "sw_core_owner","sw_runtime_owner","sw_auth_owner")
               for role in roles:
@@ -81,15 +95,17 @@ jobs:
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
               ledgers={
                 "sw_people.bp03_schema_migration":3,
+                "sw_geo.bp02_schema_migration":4,
                 "sw_property.bp04_schema_migration":39,
+                "sw_geo.bp02_schema_migration":3,
                 "sw_police.bp05_schema_migration":12,
                 "sw_police.bp06_schema_migration":12,
                 "sw_police.bp07_schema_migration":9,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":7,
+                "sw_runtime.bp37_schema_migration":8,
                 "sw_auth.bp42_schema_migration":7,
                 "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":3,
+                "sw_police.bp08_schema_migration":4,
               }
               for ledger,latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
@@ -130,6 +146,8 @@ jobs:
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
                    AND has_function_privilege('sw_police_owner','sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+                   AND has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
+                   AND has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
                    AND has_table_privilege('sw_police_owner','sw_hr.employment','SELECT')
                    AND has_table_privilege('sw_police_owner','sw_hr.work_rest_policy_version','REFERENCES')
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
@@ -137,6 +155,8 @@ jobs:
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','DELETE')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
+                   AND NOT has_function_privilege('sw_police_owner','sw_geo.resolve_bp02_location(text)','EXECUTE')
+                   AND NOT has_function_privilege('sw_police_owner','sw_runtime.get_active_temporal_configuration()','EXECUTE')
               """).fetchone()[0],"BP03/BP04/BP05/BP06/BP07/BP33/BP42 provider contracts differ from reviewed baseline"
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.personnel),
@@ -221,12 +241,12 @@ jobs:
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":3,
+                "sw_police.bp08_schema_migration":4,
                 "sw_police.bp05_schema_migration":12,
                 "sw_police.bp06_schema_migration":12,
                 "sw_police.bp07_schema_migration":9,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":7,
+                "sw_runtime.bp37_schema_migration":8,
                 "sw_auth.bp42_schema_migration":7,
               }
               for ledger,latest in ledgers.items():
@@ -274,12 +294,19 @@ jobs:
                 SELECT count(*) FROM sw_police.personnel p
                 WHERE sw_auth.is_player_person_bound(p.person_id)
               """).fetchone()[0]==0,"player is unexpectedly linked to police personnel"
+              assert c.execute("SELECT count(*) FROM sw_police.unit_capability_qualification_requirement").fetchone()[0]==0,"BP08 qualification policy unexpectedly seeded"
+              assert c.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police' AND table_name='unit_readiness'").fetchone()[0]==20,"BP08 readiness reader column contract differs"
+              roster_acl=c.execute("""
+                SELECT has_function_privilege('sw_game_command','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE'),
+                       has_function_privilege('sw_game_readonly','sw_police.unit_roster_at_tick(uuid,text,bigint)','EXECUTE')
+              """).fetchone()
+              assert roster_acl==(True,False),roster_acl
               assert c.execute("""
                 SELECT pg_get_userbyid(c.relowner)='sw_police_owner'
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 3/3, BP33 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 4/4, BP02 4/4, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
