@@ -51,3 +51,14 @@ the test database. Those fixtures are not copied to production.
 
 
 BP42 migration 0004 exposes active session character identity through a SECURITY DEFINER reader and grants BP05 EXECUTE only. BP05 receives no direct session, principal or permission-catalogue SELECT.
+
+
+## 0005 player-person binding reader
+
+Migration 0005 adds `sw_auth.is_player_person_bound(integer)`, a narrow
+BP42-owned predicate for trusted game-command code. It returns only a boolean
+indicating whether a person is bound to a `player` principal. The binding is
+persistent across session expiry or logout, so the NPC Director cannot assign
+a former/offline player character as an NPC. The function does not expose
+principal, session, credential or permission rows; only `sw_game_command`
+may execute it. The BP16 NPC-readiness adapter consumes this interface.
