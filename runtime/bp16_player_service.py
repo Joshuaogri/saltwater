@@ -550,7 +550,7 @@ class PostgresBP16PlayerService:
             "investigation_id": inv.investigation_id, "case_id": inv.case_id,
             "title": inv.title, "status": inv.status, "version": inv.version,
             "tasks": [
-                {"task_id": task.task_id, "description": task.description,
+                {"task_id": task.task_id,
                  "status": ("SOURCE_REVIEW_REQUIRED" if
                      set(task.knowledge_refs) & withdrawn_source_refs else task.status),
                  "owner_ref": task.owner_ref,
