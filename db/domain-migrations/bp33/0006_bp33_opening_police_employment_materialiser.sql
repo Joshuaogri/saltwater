@@ -95,7 +95,9 @@ BEGIN
       ORDER BY a.effective_from_tick DESC,a.position_appointment_id
       LIMIT 1
     ) position ON true
-    WHERE NOT sw_auth.is_player_person_bound(p.person_id)
+    WHERE p.dossier_state='serving'
+      AND p.identity_link_state='verified'
+      AND NOT sw_auth.is_player_person_bound(p.person_id)
     ORDER BY p.personnel_id
   LOOP
     v_employment_id:='SWPS-EMP-OPENING-'||v_row.personnel_id::text;

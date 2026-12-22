@@ -48,6 +48,16 @@ BEGIN
         AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'))
     AND NOT sw_auth.is_player_person_bound(p.person_id);
 
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_hr.employment e
+    WHERE e.person_id=v_person_id
+      AND e.employer_organisation_id='SWPS-DEP-001'
+      AND e.employment_status='active'
+      AND e.effective_from_tick=0
+  ) THEN
+    RAISE EXCEPTION 'Chief must have the active opening police employment record before approving work/rest policy';
+  END IF;
+
   v_policy_id:=sw_hr.record_work_rest_policy_version(
     'SWPS-POLICE-OPENING-8H',
     1,
