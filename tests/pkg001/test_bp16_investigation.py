@@ -1515,7 +1515,7 @@ class BP16InvestigationTests(unittest.TestCase):
         scene_a = add_work_item(self.inv, record_id="SCENE-A", kind="SCENE",
             actor_ref="player", tick=2, reason="Record first scene",
             attributes={"scene_owner_ref":"team:alpha",
-                        "location_ref":"bp02:bp02_address:SW-ADDR-001",
+                        "location_ref":"bp02:bp02_district:SW-D01",
                         "time_basis":"SIMULATION_TICK"})
         scene_b = add_work_item(scene_a, record_id="SCENE-B", kind="SCENE",
             actor_ref="player", tick=3, reason="Record external scene",
@@ -1527,7 +1527,7 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(len(scenes), 2)
         self.assertEqual(dict(scenes[0].attributes)["scene_owner_ref"], "team:alpha")
         self.assertEqual(dict(scenes[1].attributes)["scene_owner_ref"], "team:bravo")
-        self.assertEqual(dict(scenes[0].attributes)["location_ref"], "bp02:bp02_address:SW-ADDR-001")
+        self.assertEqual(dict(scenes[0].attributes)["location_ref"], "bp02:bp02_district:SW-D01")
         self.assertEqual(dict(scenes[1].attributes)["location_ref"], "offmap:external:Port of departure")
         with self.assertRaises(InvestigationError):
             add_work_item(self.inv, record_id="SCENE-BAD", kind="SCENE",
