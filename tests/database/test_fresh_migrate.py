@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.fresh_migrate import (
-    Migration, _plan, discover, unwrap_transaction, validate_ledger_rows,
+    Migration, _plan, _set_migration_context, discover, unwrap_transaction, validate_ledger_rows,
 )
 from scripts.fresh_schema_fingerprint import load_manifest
 
@@ -75,6 +75,34 @@ class FreshMigrationRunnerTests(unittest.TestCase):
             bad = (1, "database_bootstrap", "a" * 64, "f" * 64, "c" * 40, 100, "d" * 64)
             with self.assertRaisesRegex(RuntimeError, "manifest checksum drift"):
                 validate_ledger_rows([bad], [migration])
+
+
+    def test_apply_context_is_set_transaction_locally_for_sql_migrations(self):
+        class Cursor:
+            def __init__(self):
+                self.calls=[]
+            def execute(self, sql, params):
+                self.calls.append((sql, params))
+        cursor=Cursor()
+        _set_migration_context(
+            cursor,
+            approval_reference="APPROVED:" + "a" * 64,
+            database_bytes_before=132218880,
+            target_project_id="misty-breeze-20463094",
+            target_branch_id="br-still-cloud-bdvaw8u4",
+        )
+        self.assertEqual(len(cursor.calls),4)
+        self.assertTrue(all(sql=="SELECT set_config(%s,%s,true)" for sql,_ in cursor.calls))
+        self.assertEqual([params[0] for _,params in cursor.calls], [
+            "sw_migration.approval_reference",
+            "sw_migration.database_bytes_before",
+            "sw_migration.target_project_id",
+            "sw_migration.target_branch_id",
+        ])
+        self.assertEqual(cursor.calls[0][1][1], "APPROVED:" + "a" * 64)
+        self.assertEqual(cursor.calls[1][1][1], "132218880")
+        self.assertEqual(cursor.calls[2][1][1], "misty-breeze-20463094")
+        self.assertEqual(cursor.calls[3][1][1], "br-still-cloud-bdvaw8u4")
 
     def test_preflight_plan_is_bound_to_target_and_artifact(self):
         with tempfile.TemporaryDirectory() as tmp:
