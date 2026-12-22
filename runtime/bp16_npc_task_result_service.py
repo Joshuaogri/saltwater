@@ -96,7 +96,7 @@ class PostgresBP16NPCTaskResultService:
 
     def _change_reservations_and_save(self, conn, changed, rows, *,
                                       actor_ref, world_tick, reason, idempotency_key,
-                                      expected_version):
+                                      expected_version, authority_ref):
         with conn.cursor() as cur:
             for row in rows:
                 cur.execute(
@@ -113,7 +113,8 @@ class PostgresBP16NPCTaskResultService:
                     )
         return self._port.save_in_transaction(
             conn, changed, expected_version=expected_version, actor_ref=actor_ref,
-            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+            authority_ref=authority_ref, tick=world_tick, reason=reason,
+            idempotency_key=idempotency_key,
         )
     """Validate current NPC identity/readiness and durably append its task result."""
 
@@ -333,12 +334,14 @@ class PostgresBP16NPCTaskResultService:
                 )
                 saved = self._port.save_in_transaction(
                     conn, changed, expected_version=record_version, actor_ref=npc_ref,
-                    tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+                    authority_ref=authority_ref, tick=world_tick, reason=reason,
+                    idempotency_key=idempotency_key,
                 )
         else:
             saved = self._port.save(
                 changed, expected_version=record_version, actor_ref=npc_ref,
-                tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+                authority_ref=authority_ref, tick=world_tick, reason=reason,
+                idempotency_key=idempotency_key,
             )
         return {
             "investigation_id": investigation_id, "task_id": task_id,
@@ -476,7 +479,7 @@ class PostgresBP16NPCTaskResultService:
                 saved = self._change_reservations_and_save(
                     conn, changed, rows, actor_ref=npc_ref, world_tick=world_tick,
                     reason=reason, idempotency_key=idempotency_key,
-                    expected_version=record_version,
+                    expected_version=record_version, authority_ref=authority_ref,
                 )
         else:
             saved = self._port.save(
