@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "51118069279": {
+        "commit": "e1c107344fdb0e0575f44ae2d915c7afb174edda",
+        "environment": "current-main disposable PostgreSQL BP15/BP16/BP03/BP42 event lineage, causation, correlation and replay acceptance",
+        "executed_at": datetime(2026, 12, 22, 17, 5, 23, tzinfo=timezone.utc),
+    },
     "51117270609": {
         "commit": "042b71c107ed208153a0c0dd630138ca90c4d852",
         "environment": "current-main disposable PostgreSQL BP15/BP16/BP03/BP42 integration with source-correction, event provenance and report-chain acceptance",
@@ -287,7 +292,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 103)
+        self.assertEqual(summary.passed, 104)
         self.assertEqual(summary.partial, 8)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
@@ -298,7 +303,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 103)
+        self.assertEqual(len(passed), 104)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
