@@ -312,6 +312,31 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("CASE-2", result)
         self.assertEqual(len(result.splitlines()), 2)
 
+
+    def test_register_search_does_not_reveal_inaccessible_record_existence(self):
+        class Cursor:
+            def __init__(self, rows): self.rows=rows
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, *args): self.query=query
+            def fetchall(self): return self.rows
+        class Connection:
+            def __init__(self, rows): self.rows=rows
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor(self.rows)
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit(), "bp16-register-deny-all")
+        results=[]
+        for rows in ([], [("SECRET-INV-99",)]):
+            service = PostgresBP16PlayerService(
+                lambda rows=rows: Connection(rows), Mock(), "P-1",
+                access_policy=denied,
+            )
+            results.append(service.list_investigations())
+        self.assertEqual(results[0], "No accessible investigations are recorded.")
+        self.assertEqual(results[1], results[0])
+        self.assertNotIn("SECRET-INV-99", results[1])
+
     def test_player_mutations_are_blocked_when_simulation_is_paused_or_player_absent(self):
         from runtime.bp16_player_service import BP16PlayerServiceError
         kernel = Mock()
