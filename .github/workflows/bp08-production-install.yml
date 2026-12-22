@@ -63,8 +63,6 @@ jobs:
               print("DATABASE_URL already uses a direct Neon endpoint.")
           PY
       - name: Diagnose exact global routine projection (read only)
-        env:
-          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
         run: |
           python - <<'PY'
           import hashlib, os
