@@ -93,29 +93,62 @@ def verify(conn,items):
           has_function_privilege('sw_game_readonly','sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)','EXECUTE'),
           has_function_privilege('sw_game_readonly','sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)','EXECUTE')""").fetchone()
         if acl!=(True,True,True,False,False,False): raise RuntimeError(f"BP08 controlled-writer ACL mismatch: {acl}")
+        schema_acl=conn.execute("""
+          SELECT has_schema_privilege('sw_game_command','sw_police','USAGE'),
+                 has_schema_privilege('sw_game_readonly','sw_police','USAGE')
+        """).fetchone()
+        if schema_acl!=(True,True): raise RuntimeError(f"BP08 game schema ACL mismatch: {schema_acl}")
+        unit_count=conn.execute("SELECT count(*) FROM sw_police.unit_profile").fetchone()[0]
+        if unit_count!=31: raise RuntimeError(f"BP08 unit catalogue expected 31 profiles, found {unit_count}")
+        operational_counts=conn.execute("""
+          SELECT (SELECT count(*) FROM sw_police.unit_membership),
+                 (SELECT count(*) FROM sw_police.unit_deployment),
+                 (SELECT count(*) FROM sw_police.duty_roster_plan),
+                 (SELECT count(*) FROM sw_police.duty_shift_instance),
+                 (SELECT count(*) FROM sw_police.duty_roster_coverage_slot),
+                 (SELECT count(*) FROM sw_police.duty_roster_assignment),
+                 (SELECT count(*) FROM sw_police.duty_roster_plan_event)
+        """).fetchone()
+        if operational_counts!=(0,0,0,0,0,0,0):
+            raise RuntimeError(f"BP08 migration release unexpectedly materialised staffing or rosters: {operational_counts}")
+        owner=conn.execute("""
+          SELECT pg_get_userbyid(c.relowner)
+          FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname='sw_police' AND c.relname='unit_profile'
+        """).fetchone()[0]
+        if owner!=OWNER: raise RuntimeError(f"BP08 unit catalogue owner mismatch: {owner}")
     print(f"BP08 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply",action="store_true")
     parser.add_argument("--allow-disposable",action="store_true")
+    parser.add_argument("--allow-production",action="store_true")
     parser.add_argument("--expected-database",default="saltwater_bp08_test")
     parser.add_argument("--approval-reference",default="")
+    parser.add_argument("--max-growth-bytes",type=int)
     args=parser.parse_args()
-    if args.apply and (not args.allow_disposable or not args.approval_reference.strip()):
-        raise SystemExit("--apply requires --allow-disposable and an approval reference; BP08 production apply is intentionally unsupported")
-    if not args.apply and args.allow_disposable: raise SystemExit("--allow-disposable is only valid with --apply")
+    if args.apply and (args.allow_disposable==args.allow_production or not args.approval_reference.strip()):
+        raise SystemExit("--apply requires exactly one target guard and an approval reference")
+    if args.allow_production and (not args.apply or args.expected_database!="neondb" or args.max_growth_bytes is None or args.max_growth_bytes<0):
+        raise SystemExit("production apply requires --apply, --expected-database neondb and a non-negative --max-growth-bytes ceiling")
+    if args.allow_disposable and args.max_growth_bytes is not None:
+        raise SystemExit("--max-growth-bytes is reserved for production apply")
+    if not args.apply and (args.allow_disposable or args.allow_production or args.max_growth_bytes is not None):
+        raise SystemExit("apply guards and growth ceiling require --apply")
     dsn=os.environ.get("DATABASE_URL")
     if not dsn: raise SystemExit("DATABASE_URL is required")
     items=migration_files()
     with psycopg.connect(dsn,autocommit=True) as conn:
         database=conn.execute("SELECT current_database()").fetchone()[0]
         if database!=args.expected_database: raise SystemExit(f"connected to {database!r}, expected {args.expected_database!r}")
+        if args.allow_production and database!="neondb": raise SystemExit("--allow-production is valid only for production neondb")
+        if args.allow_disposable and database not in ("postgres","saltwater_test","saltwater_bp08_test","neondb_disposable"):
+            raise SystemExit(f"refusing disposable apply to {database!r}")
         if not args.apply:
             conn.execute("SET default_transaction_read_only=on")
             ensure_owner(conn); conn.execute("SET ROLE "+OWNER); prerequisites(conn); verify(conn,items); conn.execute("RESET ROLE"); return
-        if database not in ("postgres","saltwater_test","saltwater_bp08_test","neondb_disposable"):
-            raise SystemExit(f"refusing disposable apply to {database!r}")
+        before=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
         ensure_owner(conn); conn.execute("SET ROLE "+OWNER); prerequisites(conn)
         conn.execute("SELECT pg_advisory_lock(%s)",(LOCK_KEY,))
         try:
@@ -136,7 +169,11 @@ def main():
                     conn.execute(body(path),prepare=False)
                     conn.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(version,path.stem[5:],digest))
                 verify(conn,items)
-            print(f"BP08 disposable migrations applied and verified; approval={args.approval_reference}")
+                after=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                growth=max(0,after-before)
+                if args.max_growth_bytes is not None and growth>args.max_growth_bytes:
+                    raise RuntimeError(f"BP08 database growth {growth} exceeds ceiling {args.max_growth_bytes}; transaction rolled back")
+            print(f"BP08 migrations applied and verified; database_bytes_before={before}; after={after}; growth={growth}; approval={args.approval_reference}")
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)",(LOCK_KEY,)); conn.execute("RESET ROLE")
 if __name__=="__main__": main()
