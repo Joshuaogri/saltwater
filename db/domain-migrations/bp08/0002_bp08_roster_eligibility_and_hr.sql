@@ -208,6 +208,8 @@ DECLARE
   v_event_type smallint;
   v_event_id bigint;
   v_assignment_id uuid;
+  v_service_state text;
+  v_personnel_category text;
 BEGIN
   IF p_personnel_id IS NULL
      OR p_classification_code IS NULL
@@ -242,22 +244,25 @@ BEGIN
   END IF;
 
   SELECT * INTO v_personnel FROM sw_police.personnel
-  WHERE personnel_id=p_personnel_id FOR UPDATE;
-  IF NOT FOUND OR v_personnel.dossier_state<>'serving' OR v_personnel.identity_link_state<>'verified'
-     OR v_personnel.service_standing<>'established'
-     OR v_personnel.personnel_category<>'civilian_employee' THEN
-    RAISE EXCEPTION 'civilian classification requires active established BP06 civilian employee';
+  WHERE personnel_id=p_personnel_id;
+  IF NOT FOUND OR v_personnel.dossier_state<>'serving' OR v_personnel.identity_link_state<>'verified' THEN
+    RAISE EXCEPTION 'civilian classification requires an active verified BP06 personnel dossier';
+  END IF;
+  SELECT service.service_state,service.personnel_category
+    INTO v_service_state,v_personnel_category
+  FROM sw_police.personnel_service_at_tick(p_personnel_id,p_effective_from_tick) service;
+  IF NOT FOUND OR v_service_state<>'active' OR v_personnel_category<>'civilian_employee' THEN
+    RAISE EXCEPTION 'civilian classification requires active BP06 civilian service';
   END IF;
   IF sw_auth.is_player_person_bound(v_personnel.person_id) THEN
     RAISE EXCEPTION 'player-bound identity cannot use NPC civilian classification pathway';
   END IF;
   SELECT * INTO v_career FROM sw_police.career_episode
-  WHERE personnel_id=p_personnel_id AND player_id IS NULL AND career_status='active'
-  FOR SHARE;
+  WHERE personnel_id=p_personnel_id AND player_id IS NULL AND career_status='active';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'civilian classification requires one active non-player career episode';
   END IF;
-  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
   IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
     RAISE EXCEPTION 'civilian classification requires a running, player-present simulation';
   END IF;
