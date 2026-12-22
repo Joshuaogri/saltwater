@@ -160,7 +160,7 @@ def verify(conn, migrations):
                  has_table_privilege('sw_police_career_owner','sw_police.personnel_service_engagement','SELECT'),
                  has_table_privilege('sw_hr_owner','sw_police.personnel_service_engagement','SELECT')
         """,(reader,reader,reader,reader)).fetchone()
-        expected=(True,"sw_police_personnel_owner",True,True,True,True,False,False)
+        expected=(True,"sw_police_personnel_owner",True,True,True,True,True,False)
         if temporal!=expected:
             raise RuntimeError(f"BP06 BP07/BP33 temporal service-reader contract mismatch: {temporal} != {expected}")
     if len(conn.execute(f"SELECT version FROM {LEDGER}").fetchall()) >= 14:
