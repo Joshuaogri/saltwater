@@ -871,6 +871,39 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
             event_id=f"{event_id}:LEAD:{lead_id}")
     return updated
 
+def record_source_withdrawal(inv: Investigation, *, source_ref: str,
+                              source_version: str, disposition: str,
+                              policy_ref: str, actor_ref: str, tick: int,
+                              reason: str, event_id: str) -> Investigation:
+    """Append a BP16 audit notice when an owner withdraws or restricts a linked source."""
+    source = _required(source_ref, "source_ref")
+    version = _required(source_version, "source_version")
+    policy = _required(policy_ref, "policy_ref")
+    if disposition not in {"WITHDRAWN", "RESTRICTED"}:
+        raise InvestigationError("source disposition must be WITHDRAWN or RESTRICTED")
+    if source not in inv.source_refs:
+        raise InvestigationError("withdrawn or restricted source must remain linked to the investigation")
+    original = next((item for item in inv.items
+        if item.record_id == f"SRC:{source}" and item.kind == "SOURCE_REFERENCE"), None)
+    if original is None or dict(original.attributes).get("source_version") != version:
+        raise InvestigationError("source withdrawal must identify the exact immutable linked version")
+    return add_work_item(
+        inv, record_id=f"SOURCE-WITHDRAWAL:{_required(event_id, 'event_id')}",
+        kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick,
+        reason=reason, event_id=event_id, source_refs=(source,),
+        attributes={
+            "record_type": "SOURCE_WITHDRAWAL",
+            "source_ref": source,
+            "source_version": version,
+            "disposition": disposition,
+            "policy_ref": policy,
+            "withdrawal_reason": _required(reason, "reason"),
+            "notification_required": True,
+            "content_copied": False,
+        },
+    )
+
+
 def record_time_conflict(inv: Investigation, *, conflict_id: str,
                          observations: tuple[Mapping[str, Any], ...],
                          actor_ref: str, tick: int, reason: str,
