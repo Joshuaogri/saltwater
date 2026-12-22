@@ -11,6 +11,7 @@ on:
       - "db/domain-migrations/bp35/**"
       - "db/domain-migrations/bp37/**"
       - "db/domain-migrations/bp42/**"
+      - "scripts/fresh_schema_fingerprint.py"
       - "scripts/migrate_bp06.py"
       - "scripts/migrate_bp07.py"
       - "scripts/migrate_bp35.py"
