@@ -127,6 +127,34 @@ class PostgresBP16SpecialistWorkflowService:
         if versioned is None:
             raise SpecialistDispatchError("investigation not found")
         investigation, version = versioned
+        prior_event = next(
+            (event for event in investigation.events if event.event_id == event_id), None
+        )
+        if prior_event is not None:
+            prior_notice = next(
+                (item for item in investigation.items
+                 if item.record_id == f"SOURCE-WITHDRAWAL:{event_id}"), None
+            )
+            prior_attributes = dict(prior_notice.attributes) if prior_notice else {}
+            expected = {
+                "source_ref": source_ref, "source_version": source_version,
+                "disposition": disposition, "policy_ref": policy_ref,
+                "source_owner_ref": source_owner_ref, "authority_ref": authority_ref,
+            }
+            if (
+                prior_notice is not None
+                and all(prior_attributes.get(key) == value for key, value in expected.items())
+                and prior_event.actor_ref == actor_ref
+                and prior_event.tick == tick
+                and prior_event.reason == reason
+                and prior_event.source_refs == (source_ref,)
+            ):
+                return {
+                    "investigation_id": investigation_id, "source_ref": source_ref,
+                    "disposition": disposition, "record_version": version,
+                    "replayed": True,
+                }
+            raise SpecialistDispatchError("source-withdrawal event ID was reused with different content")
         try:
             changed = record_source_withdrawal(
                 investigation, source_ref=source_ref, source_version=source_version,
