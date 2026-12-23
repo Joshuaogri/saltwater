@@ -1,0 +1,192 @@
+name: BP05-BP30-BP32-BP06 guarded production integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the explicitly approved BP05 0013, BP30 0004, BP32 0001-0008 and BP06 0013-0015 sequence to production Neon
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp05-bp30-bp32-bp06-production
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      APPROVAL_REFERENCE: BP05-BP30-BP32-BP06-NEON-RELEASE-2026-12-23-USER-AUTHORIZED
+      BP05_RECONCILIATION_REFERENCE: BP05-BP32-FINGERPRINT-RECONCILIATION-2026-12-23-USER-AUTHORIZED
+      EXPECTED_DATABASE_BYTES: "134488064"
+      MAX_TOTAL_GROWTH_BYTES: "12582912"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Select direct Neon endpoint
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          parsed=urlsplit(os.environ["DATABASE_URL"])
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\n")
+              print("Selected matching direct Neon endpoint.")
+          else:
+              print("DATABASE_URL already uses a direct Neon endpoint.")
+          PY
+      - name: Enforce exact reviewed production baseline (read only)
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          expected=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,principal,size=c.execute(
+                  "SELECT current_database(),current_user,pg_database_size(current_database())"
+              ).fetchone()
+              assert db=="neondb" and size==expected,(db,principal,size,expected)
+              roles=("sw_police_owner","sw_police_personnel_owner","sw_people_owner",
+                     "sw_runtime_owner","sw_core_owner","sw_governance_owner","sw_training_owner")
+              for role in roles:
+                  assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
+                  assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
+                  profile=c.execute("""
+                    SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+                           rolreplication,rolbypassrls,rolinherit
+                    FROM pg_roles WHERE rolname=%s
+                  """,(role,)).fetchone()
+                  assert profile==(False,False,False,False,False,False,False),(role,profile)
+              ledgers={
+                "sw_police.bp05_schema_migration":12,
+                "sw_governance.bp30_schema_migration":3,
+                "sw_police.bp06_schema_migration":12,
+              }
+              for ledger,latest in ledgers.items():
+                  versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
+                  assert versions==list(range(1,latest+1)),(ledger,versions)
+              assert c.execute("SELECT to_regclass('sw_training.bp32_schema_migration') IS NULL").fetchone()[0]
+              assert c.execute("""
+                SELECT NOT has_schema_privilege('sw_training_owner','sw_police','USAGE')
+                   AND NOT has_schema_privilege('sw_training_owner','sw_governance','USAGE')
+                   AND NOT has_table_privilege('sw_training_owner','sw_governance.governance_decision','REFERENCES')
+                   AND NOT has_function_privilege('sw_training_owner',
+                     'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')
+                   AND has_schema_privilege('sw_training_owner','sw_runtime','USAGE')
+                   AND has_table_privilege('sw_training_owner','sw_runtime.state','SELECT')
+              """).fetchone()[0],"provider grant baseline differs from the reviewed state"
+              assert c.execute("""
+                SELECT has_schema_privilege('sw_police_personnel_owner','sw_police','USAGE')
+                   AND has_schema_privilege('sw_police_personnel_owner','sw_police','CREATE')
+                   AND has_schema_privilege('sw_police_personnel_owner','sw_people','USAGE')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_people.person','SELECT')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_people.person','REFERENCES')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_people.population_state','SELECT')
+                   AND has_schema_privilege('sw_police_personnel_owner','sw_runtime','USAGE')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_runtime.state','SELECT')
+                   AND has_column_privilege('sw_police_personnel_owner','sw_runtime.state','singleton','UPDATE')
+                   AND has_schema_privilege('sw_police_personnel_owner','sw_core','USAGE')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_core.event_type','SELECT,INSERT')
+                   AND has_table_privilege('sw_police_personnel_owner','sw_core.simulation_event','INSERT')
+                   AND has_column_privilege('sw_police_personnel_owner','sw_core.simulation_event','event_id','SELECT')
+                   AND has_column_privilege('sw_police_personnel_owner','sw_core.simulation_event','event_id','REFERENCES')
+                   AND has_sequence_privilege('sw_police_personnel_owner','sw_core.event_type_event_type_id_seq','USAGE,SELECT')
+                   AND has_sequence_privilege('sw_police_personnel_owner','sw_core.simulation_event_event_id_seq','USAGE,SELECT')
+              """).fetchone()[0],"BP06 role provisioning would not be a no-op; refusing unreviewed ACL changes"
+              assert c.execute("""
+                SELECT has_schema_privilege('sw_police_owner','sw_runtime','USAGE')
+                   AND has_table_privilege('sw_police_owner','sw_runtime.state','SELECT')
+                   AND has_column_privilege('sw_police_owner','sw_runtime.state','singleton','UPDATE')
+                   AND has_column_privilege('sw_police_owner','sw_runtime.state','last_event_id','UPDATE')
+                   AND NOT has_table_privilege('sw_police_owner','sw_runtime.state','UPDATE')
+              """).fetchone()[0],"BP05 runtime prerequisites differ from the reviewed ACL state"
+              assert c.execute("""
+                SELECT EXISTS(SELECT 1 FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
+                              WHERE e.extname='pgcrypto' AND n.nspname='public')
+              """).fetchone()[0],"BP05 pgcrypto prerequisite is absent or in the wrong schema"
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write(f"START_DATABASE_BYTES={size}\n")
+              print(f"Read-only preflight PASS: {db}, principal={principal}, bytes={size}; exact ledgers, owner roles and provider ACL baseline.")
+          PY
+      - name: Reconcile BP05 upstream fingerprint only if stale
+        run: >-
+          python scripts/migrate_bp05.py --apply --allow-production
+          --expected-database neondb --refresh-fingerprint
+          --approval-reference "$BP05_RECONCILIATION_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Apply BP05-owned migration 0013 only
+        run: >-
+          python scripts/migrate_bp05.py --apply --allow-production
+          --expected-database neondb --through-version 13
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Apply BP30-owned migration 0004 only
+        run: >-
+          python scripts/migrate_bp30.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Apply BP32 owner migrations 0001-0008
+        run: >-
+          python scripts/migrate_bp32.py --apply --allow-production
+          --expected-database neondb
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 4194304
+      - name: Apply BP06-owned migrations 0013-0015 only
+        run: >-
+          python scripts/migrate_bp06.py --apply --allow-production
+          --expected-database neondb --through-version 15
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 4194304
+      - name: Verify all four owner ledgers and total storage ceiling
+        run: |
+          python scripts/migrate_bp05.py --expected-database neondb
+          python scripts/migrate_bp30.py --expected-database neondb
+          python scripts/migrate_bp32.py --expected-database neondb
+          python scripts/migrate_bp06.py --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          start=int(os.environ["START_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_TOTAL_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
+              assert db=="neondb" and max(0,size-start)<=ceiling,(db,size,start,ceiling)
+              expected={
+                "sw_police.bp05_schema_migration":13,
+                "sw_governance.bp30_schema_migration":4,
+                "sw_training.bp32_schema_migration":8,
+                "sw_police.bp06_schema_migration":15,
+              }
+              for ledger,latest in expected.items():
+                  versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
+                  assert versions==list(range(1,latest+1)),(ledger,versions)
+              assert c.execute("""
+                SELECT has_schema_privilege('sw_training_owner','sw_police','USAGE')
+                   AND has_schema_privilege('sw_training_owner','sw_governance','USAGE')
+                   AND has_table_privilege('sw_training_owner','sw_governance.governance_decision','REFERENCES')
+                   AND has_function_privilege('sw_training_owner',
+                     'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')
+                   AND has_schema_privilege('sw_police_owner','sw_police','USAGE')
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_service_current','SELECT')
+                   AND has_function_privilege('sw_police_owner',
+                     'sw_police.personnel_service_at_tick(uuid,bigint)','EXECUTE')
+                   AND has_table_privilege('sw_police_owner','sw_police.personnel_qualification_reference','SELECT')
+              """).fetchone()[0],"final BP32/BP06 consumer grants failed verification"
+              print(f"Production integration PASS: {expected}; bytes={size}; growth={max(0,size-start)}.")
+          PY
