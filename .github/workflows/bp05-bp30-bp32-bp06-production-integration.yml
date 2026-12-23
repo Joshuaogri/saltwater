@@ -83,6 +83,11 @@ jobs:
                   assert versions==list(range(1,latest+1)),(ledger,versions)
               assert c.execute("SELECT to_regclass('sw_training.bp32_schema_migration') IS NULL").fetchone()[0]
               assert c.execute("""
+                SELECT (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_governance')='sw_governance_owner'
+                   AND has_schema_privilege('sw_game_command','sw_governance','USAGE')
+                   AND has_schema_privilege('sw_game_command','sw_police','USAGE')
+              """).fetchone()[0],"BP30/BP06 owner setup would change an unreviewed command-reader ACL or schema owner"
+              assert c.execute("""
                 SELECT NOT has_schema_privilege('sw_training_owner','sw_police','USAGE')
                    AND NOT has_schema_privilege('sw_training_owner','sw_governance','USAGE')
                    AND NOT has_table_privilege('sw_training_owner','sw_governance.governance_decision','REFERENCES')
