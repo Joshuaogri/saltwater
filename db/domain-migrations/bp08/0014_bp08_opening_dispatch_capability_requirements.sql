@@ -293,28 +293,26 @@ BEGIN
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type
   WHERE event_code='UNIT_STATUS_CHANGED';
-  v_event_id:=nextval('sw_core.simulation_event_event_id_seq');
   INSERT INTO sw_core.simulation_event(
-    event_id,event_type_id,occurred_at,world_tick,idempotency_key,
+    event_type_id,occurred_at,world_tick,idempotency_key,
     subject_kind,source_ref,attributes
   ) VALUES (
-    v_event_id,v_event_type,clock_timestamp(),v_runtime.world_tick,p_idempotency_key,
+    v_event_type,clock_timestamp(),v_runtime.world_tick,p_idempotency_key,
     'unit',p_source_ref,
     jsonb_build_object(
       'unit_id',p_unit_id,'status',p_status,'actor_ref',p_actor_ref,
       'authority_ref',p_authority_ref,'reason',p_reason,
       'effective_tick',p_effective_tick,'source_ref',p_source_ref
     )
-  );
+  ) RETURNING event_id INTO v_event_id;
 
-  v_status_event_id:=nextval('sw_police.unit_status_event_unit_status_event_id_seq');
   INSERT INTO sw_police.unit_status_event(
-    unit_status_event_id,unit_id,status,effective_tick,source_event_id,
+    unit_id,status,effective_tick,source_event_id,
     actor_ref,reason,location_ref,source_ref
   ) VALUES (
-    v_status_event_id,p_unit_id,p_status,p_effective_tick,v_event_id,
+    p_unit_id,p_status,p_effective_tick,v_event_id,
     p_actor_ref,p_reason,NULL,p_source_ref
-  );
+  ) RETURNING unit_status_event_id INTO v_status_event_id;
   RETURN v_status_event_id;
 END;
 $function$;
