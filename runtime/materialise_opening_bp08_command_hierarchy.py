@@ -96,7 +96,6 @@ def main() -> None:
                   AND position.position_code IN (
                     'SWPS-POS-CHIEF','SWPS-POS-DEPUTYCHIEF','SWPS-POS-ASSISTANTCHIEF'
                   )
-                  AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
                 ORDER BY position.position_code,post.post_id
             """)
             exec_rows = cur.fetchall()
@@ -134,7 +133,6 @@ def main() -> None:
                     JOIN sw_police.position_definition position USING(position_id)
                     WHERE post.component_id=%s
                       AND position.position_code='UNIT_SUPERVISOR'
-                      AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
                     ORDER BY post.post_id
                     LIMIT 1
                 """, (unit_id,))
