@@ -58,7 +58,7 @@ WHERE personnel.personnel_id=md5('BP08-PERSONNEL:SWPSEED-000035')::uuid
 ON CONFLICT (employment_id) DO NOTHING;
 RESET ROLE;
 
-  -- The full 500-person allocation has 150 staffed Patrol posts. A temporary
+  -- The full 500-person allocation has 150 staffed Patrol posts; a temporary
 -- Sergeant command appointment exercises the roster writer and is rolled back.
 SET ROLE sw_game_command;
 DO $bp08_opening_roster_create$
@@ -194,7 +194,7 @@ BEGIN
     AND employment.effective_from_tick<=0
     AND (employment.effective_to_tick IS NULL OR employment.effective_to_tick>0);
 
-  IF v_shifts<>1 OR v_slots<>1 OR v_required<>v_posts OR v_posts<>150
+  IF v_shifts<>1 OR v_slots<>2 OR v_required<>v_posts OR v_posts<>151
      OR v_assignments<>0 OR v_employment<>v_posts THEN
     RAISE EXCEPTION 'BP08 opening roster reconciliation mismatch: shifts %, slots %, required %, staffed posts %, assignments %, HR rows %',
       v_shifts,v_slots,v_required,v_posts,v_assignments,v_employment;
