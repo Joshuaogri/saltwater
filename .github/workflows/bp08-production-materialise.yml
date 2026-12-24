@@ -89,7 +89,7 @@ jobs:
                 "sw_police.bp05_schema_migration":19,
                 "sw_police.bp06_schema_migration":16,
                 "sw_police.bp07_schema_migration":10,
-                "sw_police.bp08_schema_migration":11,
+                "sw_police.bp08_schema_migration":12,
                 "sw_hr.bp33_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":8,
