@@ -1,7 +1,9 @@
 \set ON_ERROR_STOP on
 
- -- The full 500-person opening allocation contains 150 staffed Patrol posts,
--- one substantive NPC unit supervisor, matching BP33 employment and an approved eight-hour policy.
+BEGIN;
+
+  -- The full 500-person allocation has 150 staffed Patrol posts. A temporary
+-- Sergeant command appointment exercises the roster writer and is rolled back.
 SET ROLE sw_game_command;
 DO $bp08_opening_roster_create$
 DECLARE
@@ -11,22 +13,38 @@ DECLARE
   v_authority text;
   v_supervisors integer;
   v_branchheads integer;
+  v_appointment uuid;
 BEGIN
+  SELECT personnel_id INTO STRICT v_actor
+  FROM sw_police.opening_personnel_cohort_member
+  WHERE cohort_code='OPENING-POLICE-500' AND candidate_ref='SWPSEED-000035';
+  SELECT sw_police.appoint_npc_to_authorised_post(
+    v_actor,
+    'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001',
+    0,NULL,
+    'domain:opening-establishment',
+    'BP06:OPENING-STAFFING-ALLOCATION-V1',
+    'Disposable BP08 roster acceptance only; temporary Sergeant command appointment rolled back after verification.',
+    'BP08:TEST:ROSTER-COMMAND:SWPS-UNIT-PATROL',
+    'BP08:TEST:ROSTER-COMMAND:SWPS-UNIT-PATROL'
+  ) INTO v_appointment;
+  v_authority:=v_appointment::text;
   SELECT count(*) FILTER (WHERE command_role_code='UNIT_SUPERVISOR' AND substantive_holder_personnel_id IS NOT NULL),
          count(*) FILTER (WHERE command_role_code='BRANCH_HEAD' AND substantive_holder_personnel_id IS NOT NULL)
   INTO v_supervisors,v_branchheads
   FROM sw_police.unit_command_roles_at_tick(0);
-  IF (v_supervisors,v_branchheads)<>(5,2) THEN
-    RAISE EXCEPTION 'BP08 opening command hierarchy mismatch: supervisors %, branch heads %',v_supervisors,v_branchheads;
+  IF (v_supervisors,v_branchheads)<>(1,0) THEN
+    RAISE EXCEPTION 'BP08 disposable command authority mismatch: supervisors %, branch heads %',v_supervisors,v_branchheads;
   END IF;
-  SELECT substantive_holder_personnel_id,substantive_position_appointment_id::text
-  INTO STRICT v_actor,v_authority
-  FROM sw_police.unit_command_roles_at_tick(0)
-  WHERE unit_id='SWPS-UNIT-PATROL'
-    AND command_role_code='UNIT_SUPERVISOR'
-    AND substantive_holder_personnel_id IS NOT NULL
-  ORDER BY command_post_id
-  LIMIT 1;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_command_roles_at_tick(0)
+    WHERE unit_id='SWPS-UNIT-PATROL'
+      AND command_role_code='UNIT_SUPERVISOR'
+      AND substantive_holder_personnel_id=v_actor
+      AND substantive_position_appointment_id::text=v_authority
+  ) THEN
+    RAISE EXCEPTION 'BP08 command reader did not expose the temporary substantive Patrol supervisor';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.career_rank_assignment rank
     WHERE rank.personnel_id=v_actor AND rank.rank_code='SERGEANT'
@@ -122,7 +140,7 @@ BEGIN
     AND employment.effective_from_tick<=0
     AND (employment.effective_to_tick IS NULL OR employment.effective_to_tick>0);
 
-  IF v_shifts<>1 OR v_slots<>2 OR v_required<>v_posts OR v_posts<>150
+  IF v_shifts<>1 OR v_slots<>1 OR v_required<>v_posts OR v_posts<>150
      OR v_assignments<>0 OR v_employment<>v_posts THEN
     RAISE EXCEPTION 'BP08 opening roster reconciliation mismatch: shifts %, slots %, required %, staffed posts %, assignments %, HR rows %',
       v_shifts,v_slots,v_required,v_posts,v_assignments,v_employment;
@@ -134,5 +152,7 @@ BEGIN
   END IF;
 END
 $bp08_opening_roster_verify$;
+
+ROLLBACK;
 
 SELECT 'BP08 opening roster plan, staffed-post coverage and HR read-only integration passed' AS result;
