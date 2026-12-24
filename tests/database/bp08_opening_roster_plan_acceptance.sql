@@ -44,6 +44,13 @@ BEGIN
     RAISE EXCEPTION 'BP08 command reader did not expose the temporary substantive Patrol supervisor';
   END IF;
   -- The controlled BP07 appointment writer has already enforced the supervisor post's rank band.
+  PERFORM sw_hr.record_work_rest_policy_version(
+    'SWPS-BP08-TEST',1,'approved',0,NULL,
+    480,660,20160,5760,10035,
+    'BP05:CHIEF:TEST:WORKREST','BP05:CHIEF:TEST:WORKREST:APPROVED',
+    'BP08 disposable full-shift NPC roster acceptance policy',
+    'BP33:BP08:TEST:WORKREST:V1','BP33:BP08:TEST:WORKREST:IDEMPOTENCY'
+  );
 
   v_plan:=sw_police.create_bp08_opening_roster_plan(
     'SWPS-UNIT-PATROL',v_actor,v_authority,
