@@ -34,6 +34,30 @@ AS $bp37_fixture$
   SELECT NULL::text,NULL::integer,NULL::text,NULL::jsonb,NULL::timestamptz,NULL::text
   WHERE false
 $bp37_fixture$;
+CREATE FUNCTION sw_runtime.world_date_at_tick(p_tick bigint)
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime
+AS $bp37_world_date_fixture$
+  SELECT jsonb_build_object(
+    'configuration_id','bp08-disposable-temporal',
+    'configuration_version',1,
+    'year',1,'month',1,'day',1,'tick_of_day',0
+  )
+  WHERE p_tick>=0
+$bp37_world_date_fixture$;
+CREATE FUNCTION sw_runtime.anniversary_tick(p_utc_tick bigint,p_years integer)
+RETURNS bigint
+LANGUAGE sql IMMUTABLE SECURITY DEFINER
+SET search_path=pg_catalog
+AS $bp37_anniversary_fixture$
+  SELECT p_utc_tick + p_years::bigint * 518400
+  WHERE p_utc_tick>=0 AND p_years>=0
+$bp37_anniversary_fixture$;
+REVOKE ALL ON FUNCTION sw_runtime.world_date_at_tick(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.anniversary_tick(bigint,integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_runtime.world_date_at_tick(bigint) TO sw_police_owner;
+GRANT EXECUTE ON FUNCTION sw_runtime.anniversary_tick(bigint,integer) TO sw_police_owner;
 RESET ROLE;
 
 -- BP42 decision-scoped permission matcher contract stub for BP08 tests.
