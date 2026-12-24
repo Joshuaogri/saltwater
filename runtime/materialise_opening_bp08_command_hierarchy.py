@@ -159,7 +159,7 @@ def main() -> None:
                     personnel_id, post_id, effective_to_tick, ACTOR_REF, decision_ref,
                     reason, source_ref, idempotency_key,
                 ))
-                appointment_ids[candidate_ref] = str(cur.fetchone()[0])
+                appointment_ids[candidate_ref] = cur.fetchone()[0]
 
             chief_appointment_id = appointment_ids["SWPSEED-000001"]
             cur.execute("""
@@ -173,7 +173,7 @@ def main() -> None:
                 "BP05:OPENING:CHIEF-TERM:MAYA-PRIYA-BENNETT",
                 "BP05:OPENING:CHIEF-TERM:MAYA-PRIYA-BENNETT",
             ))
-            chief_term_id = str(cur.fetchone()[0])
+            chief_term_id = cur.fetchone()[0]
 
             supervisor_refs = [r["candidate_ref"] for r in progression_pool[4:18]]
             if len(supervisor_refs) != 14:
@@ -260,7 +260,7 @@ def main() -> None:
         "assistant_chiefs": ["Joseph Arielle Wright", "Adrian Rafi Boateng"],
         "chief_term_years": 5,
         "chief_term_end_tick_exclusive": term_end_exclusive,
-        "chief_term_id": chief_term_id,
+        "chief_term_id": str(chief_term_id),
         "primary_unit_memberships": 384,
         "world_tick": 0,
         "production_write": False,
