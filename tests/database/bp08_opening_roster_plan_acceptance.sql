@@ -18,22 +18,24 @@ SELECT
   'NPC-DIRECTOR:BP33:OPENING-EMPLOYMENT',
   'generated_fictional_canon',
   'BP08:TEST:HR:OPENING:'||personnel.personnel_id::text
-FROM sw_police.unit_membership membership
+FROM sw_police.personnel personnel
+JOIN LATERAL sw_police.personnel_service_at_tick(personnel.personnel_id,0::bigint) service
+  ON service.service_state='active'
+JOIN sw_police.career_episode career
+  ON career.personnel_id=personnel.personnel_id
+ AND career.player_id IS NULL
+ AND career.career_status='active'
+ AND career.started_tick<=0
 JOIN sw_police.career_post_appointment appointment
-  ON appointment.position_appointment_id=membership.position_appointment_id
- AND appointment.personnel_id=membership.personnel_id
-JOIN sw_police.personnel personnel
-  ON personnel.personnel_id=membership.personnel_id
+  ON appointment.personnel_id=personnel.personnel_id
+ AND appointment.career_id=career.career_id
+ AND appointment.appointment_type='substantive'
+ AND appointment.effective_from_tick<=0
+ AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
 JOIN sw_police.authorised_post post ON post.post_id=appointment.post_id
 JOIN sw_police.position_definition position ON position.position_id=post.position_id
-WHERE membership.unit_id='SWPS-UNIT-PATROL'
-  AND membership.membership_type='primary'
-  AND membership.effective_from_tick<=0
-  AND (membership.planned_end_tick IS NULL OR membership.planned_end_tick>=0)
-  AND (membership.actual_end_tick IS NULL OR membership.actual_end_tick>0)
-  AND appointment.appointment_type='substantive'
-  AND appointment.effective_from_tick<=0
-  AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
+WHERE post.component_id='SWPS-UNIT-PATROL'
+  AND position.position_id='SWPS-POS-PATROL'
   AND personnel.dossier_state='serving'
   AND personnel.identity_link_state='verified'
   AND NOT sw_auth.is_player_person_bound(personnel.person_id)
