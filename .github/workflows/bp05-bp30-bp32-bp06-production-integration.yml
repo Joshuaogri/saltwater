@@ -89,7 +89,7 @@ jobs:
                   """,(role,)).fetchone()
                   assert profile==(False,False,False,False,False,False,False),(role,profile)
               ledgers={
-                "sw_police.bp05_schema_migration":18,
+                "sw_police.bp05_schema_migration":17,
                 "sw_governance.bp30_schema_migration":4,
                 "sw_police.bp06_schema_migration":15,
               }
@@ -188,7 +188,7 @@ jobs:
               db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
               assert db=="neondb" and max(0,size-start)<=ceiling,(db,size,start,ceiling)
               expected={
-                "sw_police.bp05_schema_migration":17,
+                "sw_police.bp05_schema_migration":18,
                 "sw_governance.bp30_schema_migration":4,
                 "sw_training.bp32_schema_migration":8,
                 "sw_police.bp06_schema_migration":15,
