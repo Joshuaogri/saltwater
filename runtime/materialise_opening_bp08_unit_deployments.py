@@ -214,7 +214,7 @@ def main() -> None:
                 cur.execute("""
                     SELECT deployment_id,status,assigned_members,event_id
                     FROM sw_police.propose_unit_deployment_order(
-                      %s,%s,%s,%s,NULL,%s,3,%s,%s,%s,%s,0,480,%s,%s
+                      %s,%s,%s,%s,NULL,%s,3::smallint,%s,%s,%s,%s,0::bigint,480::bigint,%s,%s
                     )
                 """, (
                     deployment_id, unit_id, deployment_type, task_ref, objective,
