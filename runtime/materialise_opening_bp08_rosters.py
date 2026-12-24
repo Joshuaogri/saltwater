@@ -160,10 +160,9 @@ def main() -> None:
                         if len(candidates) != needed:
                             cur.execute("""
                                 SELECT slot.slot_ref,shift.unit_id,slot.position_id,
-                                       position.position_code,slot.duty_function_code,slot.required_count
+                                       slot.duty_function_code,slot.required_count
                                 FROM sw_police.duty_roster_coverage_slot slot
                                 JOIN sw_police.duty_shift_instance shift USING(shift_instance_id)
-                                JOIN sw_police.position_definition position ON position.position_id=slot.position_id
                                 WHERE slot.coverage_slot_id=%s
                             """, (slot_id,))
                             slot_detail = cur.fetchone()
