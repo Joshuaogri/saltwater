@@ -1,5 +1,5 @@
 name: BP08 roster and command owner disposable validation
-# Apply and execute the full four-migration BP08 stream against provider-owned disposable contracts.
+# Apply and execute the BP08 owner chain, including the full 500-person opening staffing allocation, against disposable contracts.
 
 on:
   push:
@@ -36,6 +36,14 @@ on:
       - "tests/database/bp08_deployment_writer_contract_acceptance.sql"
       - "tests/database/bp08_opening_roster_plan_acceptance.sql"
       - "tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql"
+      - "tests/database/bp08_full_establishment_positions_fixture.sql"
+      - "tests/database/bp08_full_establishment_posts_001.sql"
+      - "tests/database/bp08_full_establishment_posts_002.sql"
+      - "tests/database/bp08_full_establishment_provider_fixture.sql"
+      - "tests/database/bp08_full_establishment_personnel_fixture.sql"
+      - "tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql"
+      - "runtime/assign_opening_police_staffing_allocation.py"
+      - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
       - "tests/database/bp33_fixture.sql"
       - ".github/workflows/bp08-owner-disposable.yml"
   workflow_dispatch:
@@ -50,7 +58,7 @@ concurrency:
 jobs:
   bp08-disposable:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18
@@ -102,6 +110,22 @@ jobs:
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
         run: python scripts/migrate_bp08.py --expected-database saltwater_test
+      - name: Verify empty immutable BP08 opening allocation ledger contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql
+      - name: Install full BP08 opening-establishment provider contracts and canonical posts
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_provider_fixture.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_positions_fixture.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_personnel_fixture.sql
+      - name: Run controlled 500-person opening police staffing allocation
+        env:
+          SALTWATER_ENV: saltwater_test
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Verify full 500-person BP08 opening allocation acceptance
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql
       - name: Verify BP08 production runner guard options
         run: python scripts/migrate_bp08.py --help
       - name: Execute BP08 command, staffing, qualification, leave and work/rest readers
@@ -110,5 +134,4 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_deployment_writer_contract_acceptance.sql
       - name: Verify BP08 opening roster plan, staffed-post coverage and HR read-only integration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_roster_plan_acceptance.sql
-      - name: Verify BP08 immutable opening personnel allocation ledger
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql
+
