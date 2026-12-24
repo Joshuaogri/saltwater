@@ -72,13 +72,16 @@ def main() -> None:
 
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
+            production = os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() == "true"
+            expected_database = "neondb" if production else "saltwater_test"
             cur.execute("SELECT current_database()")
-            if cur.fetchone()[0] != "saltwater_test":
-                raise SystemExit("Refusing rank materialisation outside disposable saltwater_test")
+            if cur.fetchone()[0] != expected_database:
+                raise SystemExit(f"Refusing rank materialisation outside {expected_database}")
             cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1")
             state = cur.fetchone()
-            if state != (2, True, False, 0):
-                raise SystemExit(f"Opening rank materialisation requires the disposable tick-zero game fixture, got {state}")
+            expected_state = (0, False, False, 0) if production else (2, True, False, 0)
+            if state != expected_state:
+                raise SystemExit(f"Opening rank materialisation runtime baseline mismatch: {state} != {expected_state}")
 
             # Reuse the approved BP30 opening baseline and BP32 qualification foundations.
             ensure_opening_qualification_foundations(cur)
@@ -102,6 +105,26 @@ def main() -> None:
                 raise SystemExit(f"Expected 418 sworn/reserve NPCs, found {len(sworn)}")
             if not selected_set.issubset({ref for ref, _, category in sworn if category == "sworn_officer"}):
                 raise SystemExit("A selected command progression candidate is not a sworn NPC")
+
+            if production:
+                cur.execute("""
+                    SELECT count(*),count(DISTINCT rank.personnel_id),
+                           count(*) FILTER (WHERE rank.rank_code='CONSTABLE'),
+                           count(*) FILTER (WHERE rank.idempotency_key LIKE 'BP06:OPENING-CONSTABLE:%')
+                    FROM sw_police.career_rank_assignment rank
+                    JOIN sw_police.opening_personnel_cohort_member member USING(personnel_id)
+                    WHERE member.cohort_code='OPENING-POLICE-500'
+                      AND member.personnel_category IN ('sworn_officer','reserve')
+                      AND rank.assignment_type='substantive'
+                      AND rank.effective_from_tick=0
+                      AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
+                """)
+                existing_opening_ranks = cur.fetchone()
+                if existing_opening_ranks != (418,418,418,418):
+                    raise SystemExit(
+                        "Production opening rank baseline must contain exactly 418 unique tick-zero Constable rows "
+                        f"with BP06 opening idempotency provenance; found {existing_opening_ranks}"
+                    )
 
             # Fail before any rank writes if a cohort member lacks the exact
             # current service engagement required by BP06's controlled writer.
@@ -182,7 +205,7 @@ def main() -> None:
 
             # The 400 other sworn/reserve NPCs receive their initial substantive Constable rank.
             for candidate_ref, personnel_id, _category in sworn:
-                if candidate_ref in selected_set:
+                if candidate_ref in selected_set or production:
                     continue
                 source_ref = "BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1"
                 idempotency_key = f"BP06:OPENING-CONSTABLE:{candidate_ref}"
@@ -261,7 +284,7 @@ def main() -> None:
         "rank_progression_events": 40,
         "progression_candidates": selected,
         "world_tick": 0,
-        "production_write": False,
+        "production_write": production,
     }, sort_keys=True))
 
 
