@@ -687,7 +687,7 @@ def main() -> None:
                 SELECT rank.rank_code,count(*)
                 FROM sw_police.opening_personnel_allocation allocation
                 JOIN sw_police.career_rank_assignment rank USING(personnel_id)
-                WHERE allocation.personnel_category='sworn_officer'
+                WHERE allocation.personnel_category IN ('sworn_officer','reserve')
                   AND rank.assignment_type='substantive'
                   AND rank.effective_from_tick<=0
                   AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
@@ -718,11 +718,11 @@ def main() -> None:
                   AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
                 """
             )
-            sworn_ranked,distinct_sworn_ranked=cur.fetchone()
-            if (sworn_ranked,distinct_sworn_ranked)!=(418,418):
+            ranked_service_members,distinct_ranked_service_members=cur.fetchone()
+            if (ranked_service_members,distinct_ranked_service_members)!=(418,418):
                 raise SystemExit(
-                    "Expected exactly 418 unique current substantive sworn-service ranks, "
-                    f"found {sworn_ranked}/{distinct_sworn_ranked}"
+                    "Expected exactly 418 unique current substantive sworn/reserve-service ranks, "
+                    f"found {ranked_service_members}/{distinct_ranked_service_members}"
                 )
 
             cur.execute(
