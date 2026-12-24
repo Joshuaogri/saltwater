@@ -39,7 +39,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      BP08_APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+      BP08_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
       BP08_EXPECTED_DATABASE_BYTES: "134897664"
       BP08_MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
