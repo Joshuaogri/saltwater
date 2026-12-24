@@ -18,6 +18,10 @@ on:
         required: true
         default: false
         type: boolean
+      approval_reference:
+        description: Explicit approval reference for this exact BP08 production release
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -29,14 +33,14 @@ concurrency:
 jobs:
   release-bp08:
     # Production writes require an explicit workflow_dispatch approval; pushes are never apply events.
-    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true && inputs.approval_reference != ''
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      BP08_APPROVAL_REFERENCE: BP08-NEON-RELEASE-2026-12-22-USER-AUTHORIZED
-      BP08_EXPECTED_DATABASE_BYTES: "134356992"
+      BP08_APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+      BP08_EXPECTED_DATABASE_BYTES: "134897664"
       BP08_MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
       - uses: actions/checkout@v4
@@ -91,14 +95,14 @@ jobs:
                 "sw_people.bp03_schema_migration":(3,),
                 "sw_geo.bp02_schema_migration":(3,5),
                 "sw_property.bp04_schema_migration":(39,),
-                "sw_police.bp05_schema_migration":(12,),
-                "sw_police.bp06_schema_migration":(12,),
+                "sw_police.bp05_schema_migration":(18,),
+                "sw_police.bp06_schema_migration":(15,),
                 "sw_police.bp07_schema_migration":(9,),
                 "sw_core.bp35_schema_migration":(3,),
                 "sw_runtime.bp37_schema_migration":(7,8),
                 "sw_auth.bp42_schema_migration":(7,),
                 "sw_hr.bp33_schema_migration":(8,),
-                "sw_police.bp08_schema_migration":(3,4),
+                "sw_police.bp08_schema_migration":(4,),
               }
               for ledger,allowed_latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
@@ -159,6 +163,10 @@ jobs:
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','INSERT')
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','UPDATE')
                    AND NOT has_table_privilege('sw_police_owner','sw_hr.employment','DELETE')
+                   AND has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','SELECT')
+                   AND NOT has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','INSERT')
+                   AND NOT has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','UPDATE')
+                   AND NOT has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','DELETE')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
               """).fetchone()[0],"BP03/BP04/BP05/BP06/BP07/BP33/BP42 provider contracts differ from reviewed baseline"
@@ -261,9 +269,9 @@ jobs:
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":5,
                 "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":4,
-                "sw_police.bp05_schema_migration":12,
-                "sw_police.bp06_schema_migration":12,
+                "sw_police.bp08_schema_migration":7,
+                "sw_police.bp05_schema_migration":18,
+                "sw_police.bp06_schema_migration":15,
                 "sw_police.bp07_schema_migration":9,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":8,
@@ -281,6 +289,7 @@ jobs:
                        (SELECT count(*) FROM sw_police.duty_roster_coverage_slot),
                        (SELECT count(*) FROM sw_police.duty_roster_assignment),
                        (SELECT count(*) FROM sw_police.duty_roster_plan_event),
+                       (SELECT count(*) FROM sw_police.opening_personnel_allocation),
                        (SELECT count(*) FROM sw_police.personnel),
                        (SELECT count(*) FROM sw_police.career_episode),
                        (SELECT count(*) FROM sw_police.career_event),
@@ -294,7 +303,7 @@ jobs:
                        (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
                        (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
               """).fetchone()
-              expected=(31,0,0,0,0,0,0,0,500,500,918,418,0,0,0,0,0,0,0,False)
+              expected=(31,0,0,0,0,0,0,0,0,500,500,918,418,0,0,0,0,0,0,0,False)
               assert counts==expected,(counts,expected)
               assert c.execute("""
                 SELECT has_schema_privilege('sw_game_command','sw_police','USAGE')
@@ -326,7 +335,7 @@ jobs:
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 4/4, BP02 5/5, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 7/7, BP02 5/5, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
