@@ -623,7 +623,7 @@ BEGIN
     AND appointment.personnel_id=p_personnel_id
     AND appointment.appointment_type='substantive'
     AND appointment.effective_from_tick=0;
-  IF v_appointment.position_code<>'CHIEF'
+  IF v_appointment.position_code<>'SWPS-POS-CHIEF'
      OR v_appointment.effective_to_tick IS DISTINCT FROM v_end_tick-1 THEN
     RAISE EXCEPTION 'BP08 Chief appointment must cover the exact five-calendar-year opening term';
   END IF;
