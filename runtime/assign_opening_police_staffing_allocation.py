@@ -485,7 +485,7 @@ def main() -> None:
                     cur.execute(
                         """
                         SELECT sw_police.appoint_npc_to_authorised_post(
-                          %s,%s,'substantive',0,%s,%s,%s,%s,%s
+                          %s,%s,0,NULL,%s,%s,%s,%s,%s
                         )
                         """,
                         (
