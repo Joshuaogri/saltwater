@@ -147,7 +147,7 @@ BEGIN
   END IF;
   IF v_count=1 OR v_status='filled' THEN RETURN 'filled'; END IF;
   RETURN 'vacant';
-END
+END;
 $function$;
 
 ALTER FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) OWNER TO sw_police_owner;
@@ -251,7 +251,7 @@ BEGIN
   ) RETURNING bp06_record_id INTO v_record_id;
 
   RETURN v_record_id;
-END
+END;
 $function$;
 
 ALTER FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text) OWNER TO sw_police_personnel_owner;
@@ -426,7 +426,7 @@ BEGIN
     v_episode.career_id,p_personnel_id,v_event_id,v_episode.career_stage,v_episode.career_status
   );
   RETURN v_appointment_id;
-END
+END;
 $function$;
 
 ALTER FUNCTION sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text) OWNER TO sw_police_career_owner;
@@ -476,7 +476,7 @@ BEGIN
   AND qualification_version=p_qualification_version AND source_ref=p_source_ref AND authority_ref=p_authority_ref)
  THEN RAISE EXCEPTION 'qualification definition replay conflicts'; END IF;
  RETURN p_qualification_ref;
-END
+END;
 $f$;
 CREATE OR REPLACE FUNCTION sw_training.record_opening_baseline_qualification_evidence(
  p_evidence_ref text,p_personnel_id uuid,p_qualification_ref text,p_qualification_version text,
@@ -495,7 +495,7 @@ BEGIN
   WHERE evidence_ref=p_evidence_ref AND personnel_id=p_personnel_id AND source_ref=p_source_ref
   AND idempotency_key=p_idempotency_key) THEN RAISE EXCEPTION 'baseline evidence replay conflicts'; END IF;
  RETURN p_evidence_ref;
-END
+END;
 $f$;
 CREATE OR REPLACE FUNCTION sw_training.record_qualification_award(
  p_award_ref text,p_personnel_id uuid,p_qualification_ref text,p_qualification_version text,
@@ -519,7 +519,7 @@ BEGIN
   WHERE award_ref=p_award_ref AND personnel_id=p_personnel_id AND source_ref=p_source_ref
   AND idempotency_key=p_idempotency_key) THEN RAISE EXCEPTION 'qualification award replay conflicts'; END IF;
  RETURN p_award_ref;
-END
+END;
 $f$;
 CREATE OR REPLACE FUNCTION sw_training.publish_qualification_award_to_bp06(
  p_award_ref text,p_reason text,p_source_ref text
@@ -535,7 +535,7 @@ BEGIN
   v_award.authority_ref,p_reason,p_source_ref,v_award.idempotency_key
  ) INTO v_record;
  RETURN v_record;
-END
+END;
 $f$;
 RESET ROLE;
 
