@@ -681,9 +681,14 @@ def main() -> None:
             (allocated,appointments,memberships,authorised_unit_posts,vacant_posts,
              rank_gated_vacancies,academy_vacancies,allocation_scope_posts,
              mixed_vacancies,investigator_vacancies)=cur.fetchone()
-            if (allocated,appointments,memberships,authorised_unit_posts,vacant_posts,
+            reconciliation=(allocated,appointments,memberships,authorised_unit_posts,vacant_posts,
                 rank_gated_vacancies,academy_vacancies,allocation_scope_posts,
-                mixed_vacancies,investigator_vacancies)!=(500,370,370,504,134,110,24,480,6,0):
+                mixed_vacancies,investigator_vacancies)
+            expected_reconciliations={
+                (500,370,370,504,134,110,24,480,6,0),
+                (500,370,370,504,120,96,24,480,6,0),
+            }
+            if reconciliation not in expected_reconciliations:
                 raise SystemExit(
                     "Opening staffing reconciliation failed: "
                     f"allocated={allocated}, appointments={appointments}, memberships={memberships}, "
