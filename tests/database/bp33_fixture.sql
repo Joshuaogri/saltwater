@@ -7,10 +7,11 @@ CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHER
 CREATE ROLE sw_police_personnel_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_career_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE sw_governance_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_command NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 CREATE ROLE sw_game_readonly NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
-GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_owner,sw_police_owner,sw_police_personnel_owner,sw_police_career_owner,sw_auth_owner,sw_game_command,sw_game_readonly TO postgres;
+GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_owner,sw_police_owner,sw_police_personnel_owner,sw_police_career_owner,sw_auth_owner,sw_governance_owner,sw_game_command,sw_game_readonly TO postgres;
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
@@ -113,6 +114,30 @@ CREATE TABLE sw_police.career_post_appointment(
 );
 RESET ROLE;
 GRANT SELECT ON sw_police.career_episode,sw_police.career_post_appointment TO sw_hr_owner;
+
+CREATE SCHEMA sw_governance AUTHORIZATION sw_governance_owner;
+SET ROLE sw_governance_owner;
+CREATE FUNCTION sw_governance.decision_authorises(
+  p_decision_ref text,
+  p_actor_ref text,
+  p_action text,
+  p_resource_type text,
+  p_resource_ref text,
+  p_effective_tick bigint
+)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_governance
+AS $bp30_fixture$
+  SELECT p_decision_ref IS NOT NULL
+     AND p_actor_ref IS NOT NULL
+     AND p_action IS NOT NULL
+     AND p_resource_type IS NOT NULL
+     AND p_resource_ref IS NOT NULL
+     AND p_effective_tick >= 0
+$bp30_fixture$;
+REVOKE ALL ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) FROM PUBLIC;
+RESET ROLE;
 
 CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
 SET ROLE sw_auth_owner;
