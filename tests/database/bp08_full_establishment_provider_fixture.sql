@@ -339,8 +339,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_bp06_record_
 CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_idempotency_uq
   ON sw_police.personnel_qualification_reference(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
-DROP FUNCTION IF EXISTS sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid);
-CREATE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_exclude_appointment_id uuid DEFAULT NULL::uuid)
+CREATE OR REPLACE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_personnel_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog','sw_police'
@@ -354,7 +353,7 @@ BEGIN
   IF v_status IN ('frozen','abolished') THEN RETURN v_status; END IF;
   SELECT count(*) INTO v_count FROM sw_police.career_post_appointment a
   WHERE a.post_id=p_post_id
-    AND a.position_appointment_id IS DISTINCT FROM p_exclude_appointment_id
+    AND a.position_appointment_id IS DISTINCT FROM p_personnel_id
     AND a.effective_from_tick<=p_tick
     AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=p_tick);
   IF v_count>1 THEN RAISE EXCEPTION 'multiple BP07 appointments occupy post % at tick %',p_post_id,p_tick; END IF;
