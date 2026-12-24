@@ -37,6 +37,22 @@ WHERE membership.unit_id='SWPS-UNIT-PATROL'
   AND personnel.dossier_state='serving'
   AND personnel.identity_link_state='verified'
   AND NOT sw_auth.is_player_person_bound(personnel.person_id)
+UNION ALL
+SELECT
+  'SWPS-EMP-OPENING-'||personnel.personnel_id::text,
+  personnel.person_id,
+  'SWPS-DEP-001',
+  position.position_title,
+  'active',0,0,
+  'BP08:TEST:HR:OPENING:'||personnel.personnel_id::text,
+  'NPC-DIRECTOR:BP33:OPENING-EMPLOYMENT',
+  'generated_fictional_canon',
+  'BP08:TEST:HR:OPENING:'||personnel.personnel_id::text
+FROM sw_police.personnel personnel
+JOIN sw_police.authorised_post post
+  ON post.post_id='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001'
+JOIN sw_police.position_definition position ON position.position_id=post.position_id
+WHERE personnel.personnel_id=md5('BP08-PERSONNEL:SWPSEED-000035')::uuid
 ON CONFLICT (employment_id) DO NOTHING;
 RESET ROLE;
 
