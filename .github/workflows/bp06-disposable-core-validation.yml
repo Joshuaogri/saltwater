@@ -123,10 +123,10 @@ jobs:
           );
           RESET ROLE;
           SET ROLE sw_auth_owner;
-          CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $;
+          CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer) RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT false $fn$;
           RESET ROLE;
           SET ROLE sw_governance_owner;
-          CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+          CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$;
           RESET ROLE;
           GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_auth_owner,sw_governance_owner,sw_game_command,sw_game_readonly,sw_training_owner,sw_hr_owner,sw_police_career_owner TO postgres;
           SQL
