@@ -261,6 +261,8 @@ ALTER FUNCTION sw_police.record_unit_resource_readiness(text,text,text,text,text
 REVOKE ALL ON sw_police.unit_resource_readiness FROM PUBLIC;
 REVOKE INSERT,UPDATE,DELETE ON sw_police.unit_resource_readiness FROM sw_game_command;
 GRANT SELECT ON sw_police.unit_resource_readiness TO sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)
   TO sw_game_command;
 
