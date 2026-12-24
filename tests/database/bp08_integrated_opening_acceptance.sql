@@ -11,6 +11,8 @@ DECLARE
   v_base_appointments integer;
   v_command_appointments integer;
   v_unit_supervisors integer;
+  v_supervised_units integer;
+  v_chief_oversight_units integer;
   v_memberships integer;
   v_reserves_unposted integer;
   v_progression_unposted integer;
@@ -122,12 +124,28 @@ BEGIN
     RAISE EXCEPTION 'BP08 must have 384 unique primary unit memberships; found %',v_memberships;
   END IF;
 
-  SELECT count(*) INTO v_unit_supervisors
+  SELECT count(*),count(DISTINCT unit_id)
+  INTO v_unit_supervisors,v_supervised_units
   FROM sw_police.unit_command_roles_at_tick(0)
   WHERE command_role_code='UNIT_SUPERVISOR'
-    AND substantive_holder_personnel_id IS NOT NULL;
-  IF v_unit_supervisors<>14 THEN
-    RAISE EXCEPTION 'BP08 must have one substantive NPC supervisor for each of 14 staffed units; found %',v_unit_supervisors;
+    AND substantive_holder_personnel_id IS NOT NULL
+    AND unit_id IN (
+      SELECT DISTINCT unit_id FROM sw_police.opening_personnel_allocation
+      WHERE cohort_code='OPENING-POLICE-500' AND allocation_role='unit_post'
+    );
+  SELECT count(DISTINCT allocation.unit_id) INTO v_chief_oversight_units
+  FROM sw_police.opening_personnel_allocation allocation
+  WHERE allocation.cohort_code='OPENING-POLICE-500'
+    AND allocation.allocation_role='unit_post'
+    AND NOT EXISTS(
+      SELECT 1 FROM sw_police.unit_command_roles_at_tick(0) role
+      WHERE role.unit_id=allocation.unit_id
+        AND role.command_role_code='UNIT_SUPERVISOR'
+        AND role.substantive_holder_personnel_id IS NOT NULL
+    );
+  IF (v_unit_supervisors,v_supervised_units,v_chief_oversight_units)<>(14,11,3) THEN
+    RAISE EXCEPTION 'BP08 command hierarchy mismatch: supervisor appointments %, supervised units %, Chief-overseen support units %',
+      v_unit_supervisors,v_supervised_units,v_chief_oversight_units;
   END IF;
 
   SELECT count(*) INTO v_reserves_unposted
