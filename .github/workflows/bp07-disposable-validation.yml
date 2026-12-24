@@ -332,6 +332,7 @@ jobs:
           \i db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql
           \i db/domain-migrations/bp05/0015_bp05_bp07_post_definition_reader_grant.sql
           \i db/domain-migrations/bp05/0016_bp05_initial_chief_term_writer.sql
+          \i db/domain-migrations/bp05/0018_bp05_readonly_chief_appointment_validation.sql
           RESET ROLE;
           SQL
       - name: Install BP35 canonical Chief-term event interface in disposable database
