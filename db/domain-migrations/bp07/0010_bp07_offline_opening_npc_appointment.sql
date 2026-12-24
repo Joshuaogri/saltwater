@@ -1,5 +1,5 @@
 -- Allow controlled NPC post appointments in offline tick-zero opening state.
-BEGIN;
+
 SET LOCAL ROLE sw_police_career_owner;
 DO $preflight$
 BEGIN
@@ -228,4 +228,3 @@ REVOKE ALL ON FUNCTION sw_police.appoint_npc_to_authorised_post(uuid,text,bigint
 GRANT EXECUTE ON FUNCTION sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text)
   TO sw_game_command;
 RESET ROLE;
-COMMIT;
