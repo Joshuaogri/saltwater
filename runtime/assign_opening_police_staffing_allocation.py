@@ -569,16 +569,58 @@ def main() -> None:
                   (SELECT count(*) FROM sw_police.authorised_post post
                    JOIN sw_police.organisation_component component
                      ON component.component_id=post.component_id
+                    AND component.component_type='unit') AS authorised_unit_posts,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
                     AND component.component_type='unit'
-                   WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS vacant_posts
+                   WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS vacant_posts,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
+                    AND component.component_type='unit'
+                   JOIN sw_police.position_definition position USING(position_id)
+                   WHERE position.minimum_rank_order>1
+                     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS rank_gated_vacancies,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
+                    AND component.component_type='unit'
+                   WHERE post.position_id LIKE 'SWPS-POS-ACADEMY-%'
+                     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS academy_vacancies,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
+                    AND component.component_type='unit'
+                   WHERE post.position_id NOT LIKE 'SWPS-POS-ACADEMY-%') AS allocation_scope_posts,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
+                    AND component.component_type='unit'
+                   JOIN sw_police.position_definition position USING(position_id)
+                   WHERE position.position_type='mixed'
+                     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS mixed_vacancies,
+                  (SELECT count(*) FROM sw_police.authorised_post post
+                   JOIN sw_police.organisation_component component
+                     ON component.component_id=post.component_id
+                    AND component.component_type='unit'
+                   WHERE post.position_id='SWPS-POS-INVESTIGATOR'
+                     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant') AS investigator_vacancies
                 """
             )
-            allocated,appointments,memberships,vacant_posts=cur.fetchone()
-            if (allocated,appointments,memberships,vacant_posts)!=(500,370,370,110):
+            (allocated,appointments,memberships,authorised_unit_posts,vacant_posts,
+             rank_gated_vacancies,academy_vacancies,allocation_scope_posts,
+             mixed_vacancies,investigator_vacancies)=cur.fetchone()
+            if (allocated,appointments,memberships,authorised_unit_posts,vacant_posts,
+                rank_gated_vacancies,academy_vacancies,allocation_scope_posts,
+                mixed_vacancies,investigator_vacancies)!=(500,370,370,504,134,110,24,480,6,0):
                 raise SystemExit(
                     "Opening staffing reconciliation failed: "
-                    f"allocated={allocated}, appointments={appointments}, "
-                    f"memberships={memberships}, vacant_posts={vacant_posts}"
+                    f"allocated={allocated}, appointments={appointments}, memberships={memberships}, "
+                    f"authorised_unit_posts={authorised_unit_posts}, vacant_posts={vacant_posts}, "
+                    f"rank_gated_vacancies={rank_gated_vacancies}, academy_vacancies={academy_vacancies}, "
+                    f"allocation_scope_posts={allocation_scope_posts}, mixed_vacancies={mixed_vacancies}, "
+                    f"investigator_vacancies={investigator_vacancies}"
                 )
 
             cur.execute(
@@ -659,9 +701,12 @@ def main() -> None:
                 "civilian_classifications":civilian_classified,
                 "reserve_unposted":20,
                 "progression_pool_unposted":110,
-                "authorised_unit_posts":480,
+                "authorised_unit_posts":authorised_unit_posts,
+                "opening_allocation_scope_posts":allocation_scope_posts,
                 "filled_unit_posts":appointments,
                 "vacant_unit_posts":vacant_posts,
+                "rank_gated_vacant_unit_posts":rank_gated_vacancies,
+                "separate_academy_vacant_unit_posts":academy_vacancies,
                 "primary_unit_memberships":memberships,
                 "production_import_authorized":False,
             },sort_keys=True))
