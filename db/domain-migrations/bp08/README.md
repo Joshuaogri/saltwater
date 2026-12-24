@@ -30,7 +30,7 @@ The chain adapts legacy proposal references to the current BP06 dossier/service 
 
 ## Production Neon status — 2026-12-24
 
-**Production BP08 ledger remains 4/4.** The newly added BP08 migrations 0005 and 0006 are on \`main\` and have passed disposable owner acceptance, but have **not** been applied to production Neon. The latest disposable workflow is [run 51604461582](https://github.com/Joshuaogri/saltwater/actions/runs/51604461582), commit \`9be8becb3d3c93d28b0f64aaca2638b0615bb667\`; all steps passed, including deployment-writer contract checks and positive opening-roster plan/coverage creation with replay idempotency.
+**Production BP08 ledger remains 4/4.** BP08 migrations 0005–0007 are on `main` and have passed the full-scale disposable acceptance, but have **not** been applied to production Neon. The clean full-scale run is [run 51612012003](https://github.com/Joshuaogri/saltwater/actions/runs/51612012003), commit `1a836dd2257951241502201f67357709c1115cbc`; every job step passed. It built the 500-person opening cohort, applied 370 controlled post appointments and primary unit memberships, reconciled the 110-person progression pool and 20 reserves, verified all 288 sworn opening qualification awards, and passed the BP08 command/staffing/qualification/leave/work-rest readers, deployment-writer safe-rejection checks, opening roster/coverage initialiser and BP33 HR read-only integration. All of that ran in disposable PostgreSQL only.
 
 Current production owner ledgers: BP05 18/18, BP06 15/15, BP07 9/9, BP08 4/4, BP30 4/4, BP32 8/8, BP33 8/8, BP35 3/3, BP37 8/8 and BP42 7/7.
 
@@ -44,7 +44,7 @@ Production read-back after BP05 0018:
 - BP33 HR employment and work/rest policy versions: zero.
 - No production operational staffing records were created by the BP05 0018 migration or the new BP08 disposable migrations.
 
-The BP08 disposable owner fixture currently exercises a small controlled NPC cohort, not the full 500-person opening establishment. Therefore the 0005–0007 disposable pass proves the new writer contracts, roster initialiser and allocation-ledger schema against their fixture; it does **not** yet prove the full 500-person staffing allocation, rank progression, Chief appointment, 31-unit deployment population, or 500-person HR materialisation. BP08 is not complete.
+The full-scale disposable acceptance now proves the 500-person opening staffing allocation and HR/roster integration against a fresh PostgreSQL database. It does **not** constitute a production materialisation. BP08 still requires production installation of migrations 0005–0007, followed by separately authorised production population of command appointments, rank progression, Chief appointment/term, unit deployments, rosters and HR records. The test validates the deployment writer and its rejection paths; it does not populate the 31-unit deployment plan or appoint the Chief. BP08 is not complete.
 
 ## Migration runner and validation
 
