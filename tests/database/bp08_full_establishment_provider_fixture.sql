@@ -339,7 +339,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_bp06_record_
 CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_idempotency_uq
   ON sw_police.personnel_qualification_reference(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
-CREATE OR REPLACE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_exclude_appointment_id uuid DEFAULT NULL::uuid)
+DROP FUNCTION IF EXISTS sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid);
+CREATE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text,p_tick bigint,p_exclude_appointment_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog','sw_police'
