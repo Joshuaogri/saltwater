@@ -29,6 +29,14 @@ on:
       - "tests/database/test_bp42_acceptance.py"
       - "tests/database/bp06_service_transition_acceptance.py"
       - "tests/database/test_bp07_retirement_acceptance.py"
+      - "runtime/opening_police_staffing_mapping.py"
+      - "runtime/assign_opening_police_initial_constable_ranks.py"
+      - "runtime/assign_opening_police_staffing_allocation.py"
+      - "runtime/provision_opening_police_personnel_cohort.py"
+      - "data/people/saltwater-opening-police-person-category-allocation-v1.json"
+      - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
+      - "tests/pkg001/test_opening_police_staffing_allocation.py"
+      - "tests/pkg001/test_bp06_opening_personnel_cohort_manifest.py"
       - ".github/workflows/bp07-disposable-validation.yml"
   pull_request:
     paths:
