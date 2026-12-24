@@ -64,10 +64,14 @@ jobs:
           CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_runtime_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_governance_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
           CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
           CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
           CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
+          CREATE SCHEMA sw_governance AUTHORIZATION sw_governance_owner;
           SET ROLE sw_police_owner;
           CREATE TABLE sw_police.rank_definition(
             rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order smallint NOT NULL
@@ -118,7 +122,13 @@ jobs:
             attributes jsonb NOT NULL DEFAULT '{}'::jsonb
           );
           RESET ROLE;
-          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_game_command,sw_game_readonly,sw_training_owner,sw_hr_owner,sw_police_career_owner TO postgres;
+          SET ROLE sw_auth_owner;
+          CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $;
+          RESET ROLE;
+          SET ROLE sw_governance_owner;
+          CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+          RESET ROLE;
+          GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,sw_auth_owner,sw_governance_owner,sw_game_command,sw_game_readonly,sw_training_owner,sw_hr_owner,sw_police_career_owner TO postgres;
           SQL
       - name: Compile runner and execute role-membership fail-closed regression tests
         run: |
