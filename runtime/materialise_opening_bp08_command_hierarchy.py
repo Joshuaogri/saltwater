@@ -125,20 +125,46 @@ def main() -> None:
             if len(unit_ids) != 14:
                 raise SystemExit(f"Expected 14 staffed opening units, found {len(unit_ids)}")
 
+            supervisor_refs = [r["candidate_ref"] for r in progression_pool[4:18]]
+            if len(supervisor_refs) != 14:
+                raise SystemExit("Opening unit supervisor progression cohort must contain 14 NPCs")
             supervisor_posts: dict[str, str] = {}
-            for unit_id in unit_ids:
+            for unit_id, candidate_ref in zip(unit_ids, supervisor_refs, strict=True):
+                supervisor_personnel_id = cohort[candidate_ref]
+                supervisor_source_ref = f"BP07:OPENING:UNIT-SUPERVISOR:{unit_id}:{candidate_ref}"
                 cur.execute("""
                     SELECT post.post_id
                     FROM sw_police.authorised_post post
                     JOIN sw_police.position_definition position USING(position_id)
                     WHERE post.component_id=%s
                       AND position.position_code='UNIT_SUPERVISOR'
-                    ORDER BY post.post_id
+                      AND (
+                        sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
+                        OR EXISTS(
+                          SELECT 1 FROM sw_police.career_post_appointment existing
+                          WHERE existing.post_id=post.post_id
+                            AND existing.personnel_id=%s
+                            AND existing.source_ref=%s
+                            AND existing.appointment_type='substantive'
+                            AND existing.effective_from_tick<=0
+                            AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick>=0)
+                        )
+                      )
+                    ORDER BY CASE WHEN EXISTS(
+                      SELECT 1 FROM sw_police.career_post_appointment existing
+                      WHERE existing.post_id=post.post_id
+                        AND existing.personnel_id=%s
+                        AND existing.source_ref=%s
+                        AND existing.appointment_type='substantive'
+                        AND existing.effective_from_tick<=0
+                        AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick>=0)
+                    ) THEN 0 ELSE 1 END,post.post_id
                     LIMIT 1
-                """, (unit_id,))
+                """, (unit_id, supervisor_personnel_id, supervisor_source_ref,
+                      supervisor_personnel_id, supervisor_source_ref))
                 row = cur.fetchone()
                 if not row:
-                    raise SystemExit(f"No vacant Unit Supervisor post exists for staffed unit {unit_id}")
+                    raise SystemExit(f"No vacant or already-assigned Unit Supervisor post exists for {unit_id}")
                 supervisor_posts[unit_id] = row[0]
 
             cur.execute("SET ROLE sw_game_command")
@@ -177,9 +203,6 @@ def main() -> None:
             ))
             chief_term_id = cur.fetchone()[0]
 
-            supervisor_refs = [r["candidate_ref"] for r in progression_pool[4:18]]
-            if len(supervisor_refs) != 14:
-                raise SystemExit("Opening unit supervisor progression cohort must contain 14 NPCs")
             for unit_id, candidate_ref in zip(unit_ids, supervisor_refs, strict=True):
                 personnel_id = cohort[candidate_ref]
                 decision_ref = ranks[candidate_ref][1]
