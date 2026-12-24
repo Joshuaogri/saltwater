@@ -181,7 +181,6 @@ def main() -> None:
                       AND effective_from_tick<=0
                       AND (planned_end_tick IS NULL OR planned_end_tick>=0)
                       AND (actual_end_tick IS NULL OR actual_end_tick>0)
-                      AND sw_police.authorised_post_component_owner_at(post_id,0)=unit_id
                     ORDER BY membership_id
                 """
                 cur.execute(memberships_sql, (unit_id,))
