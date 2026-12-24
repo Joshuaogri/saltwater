@@ -128,8 +128,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
-      - name: Install BP33 employment and HR owner interfaces
-        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 10 --approval-reference BP08-DISPOSABLE-BP33
+      - name: Install BP33 core employment and work/rest owner interfaces
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install all ordered BP08 roster and command migrations
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
@@ -143,6 +143,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_personnel_fixture.sql
+      - name: Install BP33 canonical cohort-scoped employment and offline work/rest writers
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 10 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install offline tick-zero Chief and NPC appointment writers
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql
