@@ -77,6 +77,13 @@ AS $fn$
 $fn$;
 RESET ROLE;
 
+GRANT USAGE ON SCHEMA sw_governance,sw_police TO sw_training_owner;
+GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
+  TO sw_training_owner;
+CREATE OR REPLACE FUNCTION sw_police.record_personnel_qualification_reference(
+  uuid,text,text,text,text,bigint,bigint,text,text,text,text,text
+) RETURNS bigint LANGUAGE sql AS $stub$ SELECT NULL::bigint $stub$;
+
 SET ROLE sw_training_owner;
 CREATE TABLE IF NOT EXISTS sw_training.qualification_definition (
   qualification_ref text NOT NULL,
