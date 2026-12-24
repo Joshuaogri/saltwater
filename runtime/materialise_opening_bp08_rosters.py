@@ -85,6 +85,14 @@ def main() -> None:
             command_rows = [(unit_id,commanders[unit_id][0],commanders[unit_id][1]) for unit_id in unit_ids]
 
             cur.execute("SET ROLE sw_game_command")
+            cur.execute("""
+                SELECT DISTINCT personnel_id
+                FROM sw_police.duty_roster_assignment
+                WHERE assignment_state='assigned'
+                  AND effective_from_tick<480
+                  AND effective_to_tick>0
+            """)
+            assigned_personnel = {row[0] for row in cur.fetchall()}
             total_required = 0
             total_assigned = 0
             published = 0
@@ -128,35 +136,42 @@ def main() -> None:
                 slots = cur.fetchall()
                 if not slots:
                     raise SystemExit(f"Opening roster {unit_id} has no coverage slots")
+                shift_id, start_tick, end_tick = slots[0][:3]
+                if any(row[0] != shift_id or row[1] != start_tick or row[2] != end_tick for row in slots):
+                    raise SystemExit(f"Opening roster {unit_id} must have one consistent opening shift")
+
+                slot_ids = [row[3] for row in slots]
+                cur.execute("""
+                    SELECT coverage_slot_id,count(*)::integer
+                    FROM sw_police.duty_roster_assignment
+                    WHERE coverage_slot_id=ANY(%s)
+                      AND assignment_state='assigned'
+                      AND effective_from_tick<=%s AND effective_to_tick>=%s
+                    GROUP BY coverage_slot_id
+                """, (slot_ids,start_tick,end_tick))
+                already_assigned_by_slot = dict(cur.fetchall())
+
+                cur.execute("""
+                    SELECT coverage_slot_id,personnel_id
+                    FROM sw_police.roster_slot_eligibility_at_tick(0)
+                    WHERE shift_instance_id=%s
+                      AND eligibility_state='eligible_for_controlled_assignment_only'
+                    ORDER BY coverage_slot_id,personnel_id
+                """, (shift_id,))
+                eligible_by_slot = {}
+                for eligible_slot_id,eligible_personnel_id in cur.fetchall():
+                    eligible_by_slot.setdefault(eligible_slot_id,[]).append(eligible_personnel_id)
 
                 for shift_id, start_tick, end_tick, slot_id, required_count in slots:
-                    cur.execute("""
-                        SELECT count(*) FROM sw_police.duty_roster_assignment
-                        WHERE coverage_slot_id=%s AND assignment_state='assigned'
-                          AND effective_from_tick<=%s AND effective_to_tick>=%s
-                    """, (slot_id, start_tick, end_tick))
-                    already_assigned = cur.fetchone()[0]
+                    already_assigned = already_assigned_by_slot.get(slot_id,0)
                     if already_assigned > required_count:
                         raise SystemExit(f"Roster slot {slot_id} is overfilled: {already_assigned}/{required_count}")
                     needed = required_count - already_assigned
                     if needed:
-                        cur.execute("""
-                            SELECT eligible.personnel_id
-                            FROM sw_police.roster_slot_eligibility_at_tick(0) eligible
-                            WHERE eligible.shift_instance_id=%s
-                              AND eligible.coverage_slot_id=%s
-                              AND eligible.eligibility_state='eligible_for_controlled_assignment_only'
-                              AND NOT EXISTS(
-                                SELECT 1 FROM sw_police.duty_roster_assignment assigned
-                                WHERE assigned.personnel_id=eligible.personnel_id
-                                  AND assigned.assignment_state='assigned'
-                                  AND assigned.effective_from_tick<%s
-                                  AND assigned.effective_to_tick>%s
-                              )
-                            ORDER BY eligible.personnel_id
-                            LIMIT %s
-                        """, (shift_id, slot_id, end_tick, start_tick, needed))
-                        candidates = [row[0] for row in cur.fetchall()]
+                        candidates = [
+                            personnel_id for personnel_id in eligible_by_slot.get(slot_id,[])
+                            if personnel_id not in assigned_personnel
+                        ][:needed]
                         if len(candidates) != needed:
                             cur.execute("""
                                 SELECT slot.slot_ref,shift.unit_id,slot.position_id,
@@ -268,6 +283,8 @@ def main() -> None:
                                 assignment_key, assignment_key,
                             ))
                             cur.fetchone()
+                            assigned_personnel.add(personnel_id)
+                            already_assigned_by_slot[slot_id] = already_assigned_by_slot.get(slot_id,0)+1
                     total_required += required_count
 
                 cur.execute("""
