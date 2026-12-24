@@ -1,5 +1,4 @@
 -- BP33: preserve the canonical cohort-scoped HR writers while allowing offline tick-zero NPC materialisation.
-BEGIN;
 
 GRANT SELECT ON sw_police.opening_personnel_cohort_member TO sw_hr_owner;
 
@@ -259,5 +258,3 @@ $function$
 ALTER FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text) OWNER TO sw_hr_owner;
 REVOKE ALL ON FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text) TO sw_game_command;
-
-COMMIT;
