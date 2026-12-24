@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
--- The owner fixture contains three staffed Patrol posts, one substantive NPC
--- supervisor, three BP33 employment rows and one approved eight-hour policy.
+ -- The full 500-person opening allocation contains 150 staffed Patrol posts,
+-- one substantive NPC unit supervisor, matching BP33 employment and an approved eight-hour policy.
 SET ROLE sw_game_command;
 DO $bp08_opening_roster_create$
 DECLARE
@@ -9,7 +9,16 @@ DECLARE
   v_replay uuid;
   v_actor uuid;
   v_authority text;
+  v_supervisors integer;
+  v_branchheads integer;
 BEGIN
+  SELECT count(*) FILTER (WHERE command_role_code='UNIT_SUPERVISOR' AND substantive_holder_personnel_id IS NOT NULL),
+         count(*) FILTER (WHERE command_role_code='BRANCH_HEAD' AND substantive_holder_personnel_id IS NOT NULL)
+  INTO v_supervisors,v_branchheads
+  FROM sw_police.unit_command_roles_at_tick(0);
+  IF (v_supervisors,v_branchheads)<>(5,2) THEN
+    RAISE EXCEPTION 'BP08 opening command hierarchy mismatch: supervisors %, branch heads %',v_supervisors,v_branchheads;
+  END IF;
   SELECT substantive_holder_personnel_id,substantive_position_appointment_id::text
   INTO STRICT v_actor,v_authority
   FROM sw_police.unit_command_roles_at_tick(0)
@@ -18,6 +27,15 @@ BEGIN
     AND substantive_holder_personnel_id IS NOT NULL
   ORDER BY command_post_id
   LIMIT 1;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.career_rank_assignment rank
+    WHERE rank.personnel_id=v_actor AND rank.rank_code='SERGEANT'
+      AND rank.assignment_type='substantive'
+      AND rank.effective_from_tick<=0
+      AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
+  ) THEN
+    RAISE EXCEPTION 'Patrol unit supervisor must hold the substantive Sergeant rank';
+  END IF;
   v_plan:=sw_police.create_bp08_opening_roster_plan(
     'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
