@@ -83,11 +83,17 @@ jobs:
                   raise SystemExit(f"Opening world must remain offline at tick zero; runtime={(state,player,bootstrap,tick)}")
 
               ledgers={
+                "sw_people.bp03_schema_migration":3,
+                "sw_geo.bp02_schema_migration":5,
+                "sw_property.bp04_schema_migration":39,
                 "sw_police.bp05_schema_migration":19,
                 "sw_police.bp06_schema_migration":16,
                 "sw_police.bp07_schema_migration":10,
                 "sw_police.bp08_schema_migration":10,
                 "sw_hr.bp33_schema_migration":10,
+                "sw_core.bp35_schema_migration":3,
+                "sw_runtime.bp37_schema_migration":8,
+                "sw_auth.bp42_schema_migration":7,
               }
               for ledger,version in ledgers.items():
                   rows=c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()
