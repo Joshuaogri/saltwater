@@ -202,6 +202,35 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
         "SWPS-POS-INVESTIGATOR": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
     }
     for position_id, qualification_ref in mixed_positions.items():
+        if position_id == "SWPS-POS-INVESTIGATOR":
+            cur.execute(
+                """
+                SELECT count(*) FROM sw_police.position_qualification_policy
+                WHERE position_id=%s AND policy_status='required'
+                  AND effective_from_tick=0 AND effective_to_tick IS NULL
+                  AND authority_ref='BP06:POSITION-QUALIFICATION-REQUIREMENT'
+                  AND source_ref='BP08:QUAL-POLICY:INVESTIGATOR'
+                  AND reason='Investigator posts require the existing verified BP32 investigative-practice qualification.'
+                """,
+                (position_id,),
+            )
+            policy_count = cur.fetchone()[0]
+            cur.execute(
+                """
+                SELECT count(*) FROM sw_police.position_qualification_requirement
+                WHERE position_id=%s AND qualification_ref=%s AND qualification_version='1'
+                  AND effective_from_tick=0 AND effective_to_tick IS NULL
+                  AND authority_ref='BP32:QUALIFICATION-REQUIREMENT:INVESTIGATOR'
+                  AND source_ref='BP08:QUAL-REQUIREMENT:INVESTIGATOR:V1'
+                  AND reason='Investigator assignment requires the verified BP32 investigative-practice qualification at version 1.'
+                """,
+                (position_id, qualification_ref),
+            )
+            requirement_count = cur.fetchone()[0]
+            if (policy_count, requirement_count) != (1, 1):
+                raise SystemExit("Canonical BP08 investigator qualification policy/requirement is missing or conflicting")
+            continue
+
         decision_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
         policy_source = f"BP08:OPENING-QUALIFICATION-POLICY:{position_id}"
         policy_reason = "Player-approved tick-zero opening foundation qualification required for this post."
