@@ -15,9 +15,7 @@ DECLARE
   v_branchheads integer;
   v_appointment uuid;
 BEGIN
-  SELECT personnel_id INTO STRICT v_actor
-  FROM sw_police.opening_personnel_cohort_member
-  WHERE cohort_code='OPENING-POLICE-500' AND candidate_ref='SWPSEED-000035';
+  v_actor:=md5('BP08-PERSONNEL:SWPSEED-000035')::uuid;
   SELECT sw_police.appoint_npc_to_authorised_post(
     v_actor,
     'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001',
