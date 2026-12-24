@@ -1,5 +1,5 @@
 -- Allow the initial NPC Chief term to be recorded in offline tick-zero opening state.
-BEGIN;
+
 SET LOCAL ROLE sw_police_owner;
 CREATE OR REPLACE FUNCTION sw_police.record_initial_chief_term(
   p_personnel_id uuid,p_career_post_appointment_id uuid,p_actor_ref text,
@@ -136,4 +136,3 @@ REVOKE ALL ON FUNCTION sw_police.record_initial_chief_term(uuid,uuid,text,text,t
 GRANT EXECUTE ON FUNCTION sw_police.record_initial_chief_term(uuid,uuid,text,text,text,text,text)
   TO sw_game_command;
 RESET ROLE;
-COMMIT;
