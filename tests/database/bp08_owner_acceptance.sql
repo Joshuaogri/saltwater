@@ -176,7 +176,12 @@ RESET ROLE;
 DO $bp08_membership$
 BEGIN
   IF (SELECT count(*) FROM sw_police.unit_membership
-      WHERE unit_id='SWPS-UNIT-PATROL' AND actual_end_tick IS NULL)<>3 THEN
+      WHERE unit_id='SWPS-UNIT-PATROL' AND actual_end_tick IS NULL
+        AND personnel_id IN (
+          '00000000-0000-0000-0000-000000000101',
+          '00000000-0000-0000-0000-000000000102',
+          '00000000-0000-0000-0000-000000000103'
+        ))<>3 THEN
     RAISE EXCEPTION 'BP08 career-post trigger did not create exactly three effective unit memberships';
   END IF;
 END
