@@ -169,6 +169,7 @@ jobs:
                    AND NOT has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','INSERT')
                    AND NOT has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','UPDATE')
                    AND NOT has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','DELETE')
+                   AND NOT has_table_privilege('sw_game_readonly','sw_police.unit_resource_readiness','SELECT')
                    AND has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','SELECT')
                    AND NOT has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','INSERT')
                    AND NOT has_table_privilege('sw_game_command','sw_police.opening_personnel_allocation','UPDATE')
