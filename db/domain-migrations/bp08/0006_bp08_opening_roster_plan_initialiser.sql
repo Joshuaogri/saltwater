@@ -30,7 +30,10 @@ BEGIN
 
   SELECT world_tick INTO STRICT v_tick
   FROM sw_runtime.state
-  WHERE singleton=1 AND state=2 AND player_present
+  WHERE singleton=1 AND (
+    (state=2 AND player_present AND NOT bootstrap_open)
+    OR (state=0 AND NOT player_present AND NOT bootstrap_open AND world_tick=0)
+  )
   FOR UPDATE;
   IF v_tick<>0 THEN
     RAISE EXCEPTION 'opening roster plans can only be created at tick zero';
