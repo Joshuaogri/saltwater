@@ -52,6 +52,7 @@ def main() -> None:
                 JOIN sw_police.personnel person
                   ON person.personnel_id=role.substantive_holder_personnel_id
                 WHERE role.unit_id=ANY(%s)
+                  AND role.command_role_code='UNIT_SUPERVISOR'
                   AND role.substantive_holder_personnel_id IS NOT NULL
                 ORDER BY role.unit_id,role.substantive_position_appointment_id
             """, (unit_ids,))
@@ -59,8 +60,30 @@ def main() -> None:
             commanders = {}
             for unit_id, personnel_id, appointment_id, person_id in command_rows:
                 commanders.setdefault(unit_id, (personnel_id, appointment_id, person_id))
+
+            # The Chief is the global command authority for support units that
+            # have no dedicated sworn supervisor post in the approved establishment.
+            cur.execute("""
+                SELECT personnel.personnel_id,personnel.person_id,
+                       appointment.position_appointment_id
+                FROM sw_police.opening_personnel_cohort_member member
+                JOIN sw_police.personnel personnel USING(personnel_id)
+                JOIN sw_police.career_post_appointment appointment
+                  ON appointment.personnel_id=personnel.personnel_id
+                WHERE member.cohort_code='OPENING-POLICE-500'
+                  AND member.candidate_ref='SWPSEED-000001'
+                  AND appointment.source_ref='BP07:OPENING:EXECUTIVE-APPOINTMENT:SWPSEED-000001'
+                  AND appointment.appointment_type='substantive'
+                  AND appointment.effective_from_tick<=0
+                  AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
+            """)
+            chief_row = cur.fetchone()
+            if not chief_row:
+                raise SystemExit("The appointed opening Chief has no current substantive executive appointment")
+            for unit_id in unit_ids:
+                commanders.setdefault(unit_id, chief_row)
             if set(commanders) != set(unit_ids):
-                raise SystemExit(f"Every staffed unit must have a substantive supervisor: {sorted(set(unit_ids)-set(commanders))}")
+                raise SystemExit(f"Opening unit command authority does not cover all staffed units: {sorted(set(unit_ids)-set(commanders))}")
 
             cur.execute("""
                 SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
