@@ -32,7 +32,7 @@ CREATE FUNCTION sw_police.propose_unit_deployment_order(
   p_start_tick bigint,p_planned_end_tick bigint,p_source_ref text,p_idempotency_key text
 ) RETURNS TABLE(deployment_id uuid,status text,assigned_members integer,event_id bigint)
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_geo,sw_runtime,sw_core
+SET search_path=pg_catalog,sw_police,sw_geo,sw_runtime,sw_core,sw_auth
 AS $bp08_deployment$
 DECLARE
   v_runtime sw_runtime.state%ROWTYPE;
@@ -48,6 +48,7 @@ BEGIN
      OR p_deployment_type NOT IN ('shift','planned_operation','public_event',
        'specialist_assistance','reinforcement','training_exercise')
      OR length(btrim(coalesce(p_objective,''))) NOT BETWEEN 3 AND 1000
+     OR (p_task_ref IS NOT NULL AND length(btrim(p_task_ref)) NOT BETWEEN 1 AND 200)
      OR p_priority IS NULL OR p_priority NOT BETWEEN 1 AND 5
      OR p_membership_ids IS NULL OR cardinality(p_membership_ids)=0
      OR cardinality(p_membership_ids)<>(SELECT count(DISTINCT x) FROM unnest(p_membership_ids) x)
@@ -130,8 +131,10 @@ BEGIN
     RAISE EXCEPTION 'dispatchable unit is not fully ready for personnel, supervision, resources and qualifications';
   END IF;
 
-  SELECT count(*)::integer INTO v_count
+  SELECT count(DISTINCT m.personnel_id)::integer INTO v_count
   FROM sw_police.unit_membership m
+  JOIN sw_police.personnel crew ON crew.personnel_id=m.personnel_id
+    AND NOT sw_auth.is_player_person_bound(crew.person_id)
   JOIN sw_police.career_episode ce
     ON ce.personnel_id=m.personnel_id AND ce.player_id IS NULL
    AND ce.career_status='active'
