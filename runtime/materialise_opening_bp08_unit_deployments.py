@@ -205,7 +205,7 @@ def main() -> None:
                 SELECT count(*),count(DISTINCT unit_id)
                 FROM sw_police.unit_resource_readiness
                 WHERE resource_package_ref=%s
-                  AND source_ref LIKE 'BP08:OPENING:RESOURCE-READINESS:%'
+                  AND source_ref LIKE 'BP08:OPENING:RESOURCE-READINESS:%%'
                   AND effective_from_tick=0
                   AND readiness_state='verified_ready'
             """, (PACKAGE_REF,))
