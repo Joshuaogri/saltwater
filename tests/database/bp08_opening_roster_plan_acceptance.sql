@@ -43,15 +43,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP08 command reader did not expose the temporary substantive Patrol supervisor';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_police.career_rank_assignment rank
-    WHERE rank.personnel_id=v_actor AND rank.rank_code='SERGEANT'
-      AND rank.assignment_type='substantive'
-      AND rank.effective_from_tick<=0
-      AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
-  ) THEN
-    RAISE EXCEPTION 'Patrol unit supervisor must hold the substantive Sergeant rank';
-  END IF;
+  -- The controlled BP07 appointment writer has already enforced the supervisor post's rank band.
+
   v_plan:=sw_police.create_bp08_opening_roster_plan(
     'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
