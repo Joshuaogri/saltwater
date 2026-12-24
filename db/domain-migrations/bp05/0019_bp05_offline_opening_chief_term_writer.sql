@@ -9,7 +9,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_runtime,sw_core,sw_auth
 AS $bp05_initial_chief$
 DECLARE
-  v_tick bigint; v_state integer; v_player_present boolean;
+  v_tick bigint; v_state integer; v_player_present boolean; v_bootstrap boolean;
   v_person_id integer; v_calendar jsonb; v_config_id text; v_config_version integer;
   v_end_tick bigint; v_post_id text; v_event_type smallint; v_event_id bigint;
   v_term_id uuid; v_existing record; v_appointment record;
@@ -23,9 +23,10 @@ BEGIN
     RAISE EXCEPTION 'initial Chief term requires a valid NPC, BP07 appointment, authority and provenance';
   END IF;
 
-  SELECT world_tick,state,player_present INTO STRICT v_tick,v_state,v_player_present
+  SELECT world_tick,state,player_present,bootstrap_open INTO STRICT v_tick,v_state,v_player_present,v_bootstrap
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF v_tick<>0 OR NOT ((v_state=2 AND v_player_present) OR (v_state=0 AND NOT v_player_present)) THEN
+  IF v_tick<>0 OR NOT ((v_state=2 AND v_player_present AND NOT v_bootstrap)
+       OR (v_state=0 AND NOT v_player_present AND NOT v_bootstrap)) THEN
     RAISE EXCEPTION 'initial Chief term can only be recorded at tick zero in the running or offline opening world';
   END IF;
 
