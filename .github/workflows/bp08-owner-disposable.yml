@@ -128,8 +128,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0010_bp07_offline_opening_npc_appointment.sql
       - name: Install BP33 employment and HR owner interfaces
         run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 9 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install all ordered BP08 roster and command migrations
@@ -145,6 +143,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_personnel_fixture.sql
+      - name: Install offline tick-zero Chief and NPC appointment writers
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0010_bp07_offline_opening_npc_appointment.sql
       - name: Install BP06 opening rank writers in disposable owner fixture
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
