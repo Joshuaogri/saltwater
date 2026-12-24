@@ -552,6 +552,6 @@ GRANT SELECT ON sw_police.personnel,sw_police.career_episode,sw_police.career_ra
  sw_police.rank_definition,sw_police.authorised_post,sw_police.position_definition,sw_police.unit_profile
  TO sw_police_career_owner;
 GRANT SELECT ON sw_core.event_type TO sw_police_career_owner,sw_police_personnel_owner;
-GRANT INSERT ON sw_core.simulation_event TO sw_police_career_owner,sw_police_personnel_owner;
+GRANT SELECT,INSERT,UPDATE ON sw_core.simulation_event TO sw_police_career_owner,sw_police_personnel_owner,sw_police_owner;
 GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_career_owner,sw_police_personnel_owner;
 GRANT SELECT,INSERT ON sw_police.personnel_qualification_reference TO sw_police_personnel_owner;
