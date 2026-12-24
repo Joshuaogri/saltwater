@@ -1,6 +1,6 @@
 -- BP08 controlled roster assignment and plan lifecycle in the offline tick-zero opening world.
 -- No runtime state, player presence or world tick is changed.
-BEGIN;
+
 CREATE OR REPLACE FUNCTION sw_police.assign_npc_to_roster_slot(
   p_shift_instance_id uuid,
   p_coverage_slot_id uuid,
@@ -411,4 +411,3 @@ COMMENT ON FUNCTION sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text
   'Controlled BP08 NPC roster assignment. Requires an effective NPC unit command authority, active NPC career, consolidated full-shift BP08/BP33 eligibility, no overlapping assignment and available slot capacity. Supports the offline tick-zero opening baseline and is event-audited; never assigns a player identity.';
 COMMENT ON FUNCTION sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text) IS
   'Controlled BP08 roster plan lifecycle: submit draft, authorise against exact approved BP33 work/rest policy, then publish only when all slots are fully assigned and every assigned NPC still passes consolidated eligibility. Supports the offline tick-zero opening baseline and complete audit provenance.';
-COMMIT;
