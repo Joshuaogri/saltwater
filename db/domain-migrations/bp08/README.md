@@ -10,6 +10,7 @@ The historical SQL proposals remain preserved under source-proposals. The execut
 4. 0004 — capability-qualification requirement ledger and immutable readiness guard; extends unit readiness with qualification coverage and adds the BP42 permission-checked, session-scoped roster reader.
 5. 0005 — controlled non-incident deployment proposal and lifecycle writers. It enforces substantive unit command authority, active NPC crew membership, minimum crew, BP06 verified qualification evidence, unit readiness, idempotency and append-only deployment events. Beat, call-response, incident, case-support and emergency-redeployment orders remain blocked pending their separate owner interfaces.
 6. 0006 — idempotent tick-zero opening roster-plan initialiser. It derives an eight-hour shift and coverage slots only from staffed substantive NPC posts, active BP06 service, and BP33 employment/work-rest facts. It creates no personnel, appointments, qualifications or HR records.
+7. 0007 — immutable one-row-per-person opening police allocation ledger for the 500-person cohort. It records the unit-post, reserve and progression-pool disposition without creating or changing personnel, posts, appointments or qualifications.
 
 The chain adapts legacy proposal references to the current BP06 dossier/service model and BP42 boolean player-binding reader. It does not use the obsolete `sw_player.identity_binding` table or `personnel.service_status` field. BP06 and BP33 remain owners of their source facts.
 
@@ -43,7 +44,7 @@ Production read-back after BP05 0018:
 - BP33 HR employment and work/rest policy versions: zero.
 - No production operational staffing records were created by the BP05 0018 migration or the new BP08 disposable migrations.
 
-The BP08 disposable owner fixture currently exercises a small controlled NPC cohort, not the full 500-person opening establishment. Therefore the 0005/0006 disposable pass proves the new writer contracts and roster initialiser against their fixture; it does **not** yet prove the full 500-person staffing allocation, rank progression, Chief appointment, 31-unit deployment population, or 500-person HR materialisation. BP08 is not complete.
+The BP08 disposable owner fixture currently exercises a small controlled NPC cohort, not the full 500-person opening establishment. Therefore the 0005–0007 disposable pass proves the new writer contracts, roster initialiser and allocation-ledger schema against their fixture; it does **not** yet prove the full 500-person staffing allocation, rank progression, Chief appointment, 31-unit deployment population, or 500-person HR materialisation. BP08 is not complete.
 
 ## Migration runner and validation
 
