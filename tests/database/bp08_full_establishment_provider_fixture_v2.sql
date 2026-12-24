@@ -121,7 +121,8 @@ BEGIN
 END
 $bp08_event_types$;
 
-CREATE OR REPLACE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text, p_tick bigint, p_personnel_id uuid DEFAULT NULL::uuid)
+DROP FUNCTION IF EXISTS sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid);
+CREATE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text, p_tick bigint, p_exclude_appointment_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -138,7 +139,7 @@ BEGIN
   SELECT count(*) INTO v_count
   FROM sw_police.career_post_appointment a
   WHERE a.post_id=p_post_id
-    AND a.career_post_appointment_id IS DISTINCT FROM p_personnel_id
+    AND a.career_post_appointment_id IS DISTINCT FROM p_exclude_appointment_id
     AND a.effective_from_tick<=p_tick
     AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=p_tick);
   IF v_count>1 THEN
@@ -147,7 +148,7 @@ BEGIN
   IF v_count=1 OR v_status='filled' THEN RETURN 'filled'; END IF;
   RETURN 'vacant';
 END
-$function$
+$function$;
 
 ALTER FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) OWNER TO sw_police_owner;
 CREATE OR REPLACE FUNCTION sw_police.record_personnel_qualification_reference(p_personnel_id uuid, p_qualification_ref text, p_qualification_version text, p_issuer_ref text, p_verification_status text, p_effective_from_tick bigint, p_valid_to_tick bigint, p_actor_ref text, p_authority_ref text, p_reason text, p_source_ref text, p_idempotency_key text)
@@ -251,7 +252,7 @@ BEGIN
 
   RETURN v_record_id;
 END
-$function$
+$function$;
 
 ALTER FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text) OWNER TO sw_police_personnel_owner;
 CREATE OR REPLACE FUNCTION sw_police.appoint_npc_to_authorised_post(p_personnel_id uuid, p_post_id text, p_effective_from_tick bigint, p_effective_to_tick bigint, p_actor_ref text, p_authority_ref text, p_reason text, p_source_ref text, p_idempotency_key text)
@@ -296,7 +297,7 @@ BEGIN
   FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_event.source_ref IS DISTINCT FROM p_source_ref
-       OR v_event.attributes->>'personnel_id' IS DISTINCT FROM p_personnel_id::text
+       OR v_event.attributes->>'personnel_id' IS DISTINCT FROM p_exclude_appointment_id::text
        OR v_event.attributes->>'post_id' IS DISTINCT FROM p_post_id
        OR v_event.attributes->>'effective_from_tick' IS DISTINCT FROM p_effective_from_tick::text
        OR v_event.attributes->>'effective_to_tick' IS DISTINCT FROM p_effective_to_tick::text
@@ -426,7 +427,7 @@ BEGIN
   );
   RETURN v_appointment_id;
 END
-$function$
+$function$;
 
 ALTER FUNCTION sw_police.appoint_npc_to_authorised_post(uuid,text,bigint,bigint,text,text,text,text,text) OWNER TO sw_police_career_owner;
 
