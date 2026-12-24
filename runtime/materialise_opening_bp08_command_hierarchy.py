@@ -80,7 +80,7 @@ def main() -> None:
                     raise SystemExit(f"Rank progression mismatch for {ref}: expected {expected_rank}, got {row}")
                 ranks[ref] = (row[0], row[1])
 
-            cur.execute("SELECT sw_runtime.anniversary_tick(0,5)")
+            cur.execute("SELECT sw_runtime.anniversary_tick(0::bigint,5)")
             term_end_exclusive = cur.fetchone()[0]
             if not isinstance(term_end_exclusive, int) or term_end_exclusive <= 0:
                 raise SystemExit("Five-calendar-year Chief term boundary could not be resolved")
