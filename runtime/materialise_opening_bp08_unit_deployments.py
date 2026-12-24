@@ -87,7 +87,7 @@ def main() -> None:
 
             cur.execute("""
                 SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
-                FROM sw_police.unit_profile
+                FROM sw_police.unit_readiness
                 WHERE unit_id=ANY(%s) AND lifecycle_state='active'
                 ORDER BY unit_id
             """, (unit_ids,))
