@@ -1,4 +1,7 @@
 -- Production-derived canonical BP05 unit positions for BP08 full-scale disposable acceptance.
+INSERT INTO sw_police.organisation_component(component_id,component_type,official_name)
+VALUES('SWPS-DIV-INV','division','Investigations Division')
+ON CONFLICT(component_id) DO NOTHING;
 INSERT INTO sw_police.position_definition(
   position_id,position_title,position_type,component_id,
   minimum_rank_order,maximum_rank_order,position_code
