@@ -1,7 +1,6 @@
 -- BP08 controlled non-incident deployment orders against the installed BP02/BP06/BP07 contracts.
 -- Beat, incident, case-support and emergency redeployment remain closed until their
 -- respective geography/incident owner interfaces are installed.
-BEGIN;
 
 ALTER TABLE sw_police.unit_deployment
   ADD COLUMN bp08_request_fingerprint text;
@@ -417,5 +416,3 @@ GRANT EXECUTE ON FUNCTION sw_police.propose_unit_deployment_order(
 COMMENT ON FUNCTION sw_police.propose_unit_deployment_order(
   uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text
 ) IS 'Controlled BP08 non-incident deployment proposal. Requires substantive BP05 command authority, active NPC primary unit memberships, minimum crew, verified BP06 qualification evidence, canonical BP02 locations and current unit readiness. Incident, case-support, emergency and beat orders remain with their owner integrations.';
-
-COMMIT;
