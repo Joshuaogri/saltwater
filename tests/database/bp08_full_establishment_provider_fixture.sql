@@ -81,7 +81,9 @@ GRANT USAGE ON SCHEMA sw_governance,sw_police TO sw_training_owner;
 GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
   TO sw_training_owner;
 CREATE OR REPLACE FUNCTION sw_police.record_personnel_qualification_reference(
-  uuid,text,text,text,text,bigint,bigint,text,text,text,text,text
+  p_personnel_id uuid,p_qualification_ref text,p_qualification_version text,p_issuer_ref text,
+  p_verification_status text,p_effective_from_tick bigint,p_valid_to_tick bigint,p_actor_ref text,
+  p_authority_ref text,p_reason text,p_source_ref text,p_idempotency_key text
 ) RETURNS bigint LANGUAGE sql AS $stub$ SELECT NULL::bigint $stub$;
 
 SET ROLE sw_training_owner;
