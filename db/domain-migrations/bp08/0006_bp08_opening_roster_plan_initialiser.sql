@@ -48,12 +48,13 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1
-    FROM sw_police.unit_command_roles_at_tick(0) command_role
-    WHERE command_role.unit_id=p_unit_id
-      AND command_role.substantive_holder_personnel_id=p_actor_personnel_id
-      AND command_role.substantive_position_appointment_id::text=p_authority_ref
+    FROM sw_police.personnel actor
+    WHERE actor.personnel_id=p_actor_personnel_id
+      AND sw_police.bp08_command_authority_matches_unit(
+        p_unit_id,'officer-person:'||actor.person_id::text,p_authority_ref,0
+      )
   ) THEN
-    RAISE EXCEPTION 'opening roster actor must hold the unit substantive command appointment';
+    RAISE EXCEPTION 'opening roster actor must hold effective unit or executive command authority';
   END IF;
 
   IF EXISTS (
