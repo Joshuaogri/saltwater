@@ -712,7 +712,7 @@ def main() -> None:
                 SELECT count(*),count(DISTINCT allocation.personnel_id)
                 FROM sw_police.opening_personnel_allocation allocation
                 JOIN sw_police.career_rank_assignment rank USING(personnel_id)
-                WHERE allocation.personnel_category='sworn_officer'
+                WHERE allocation.personnel_category IN ('sworn_officer','reserve')
                   AND rank.assignment_type='substantive'
                   AND rank.effective_from_tick<=0
                   AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
