@@ -372,7 +372,7 @@ BEGIN
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code=v_event_code;
 
-  INSERT INTO sw_core.simulation_event(
+  INSERT INTO sw_core.simulation_event AS inserted_event(
     event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
   ) VALUES (
     v_event_type,clock_timestamp(),v_runtime.world_tick,'police_unit',p_source_ref,
