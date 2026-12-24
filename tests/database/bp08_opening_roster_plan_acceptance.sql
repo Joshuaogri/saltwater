@@ -2,6 +2,44 @@
 
 BEGIN;
 
+SET ROLE sw_hr_owner;
+INSERT INTO sw_hr.employment(
+  employment_id,person_id,employer_organisation_id,role_title,
+  employment_status,effective_from_tick,recorded_tick,source_ref,
+  actor_ref,evidence_class,idempotency_key
+)
+SELECT
+  'SWPS-EMP-OPENING-'||personnel.personnel_id::text,
+  personnel.person_id,
+  'SWPS-DEP-001',
+  position.position_title,
+  'active',0,0,
+  'BP08:TEST:HR:OPENING:'||personnel.personnel_id::text,
+  'NPC-DIRECTOR:BP33:OPENING-EMPLOYMENT',
+  'generated_fictional_canon',
+  'BP08:TEST:HR:OPENING:'||personnel.personnel_id::text
+FROM sw_police.unit_membership membership
+JOIN sw_police.career_post_appointment appointment
+  ON appointment.position_appointment_id=membership.position_appointment_id
+ AND appointment.personnel_id=membership.personnel_id
+JOIN sw_police.personnel personnel
+  ON personnel.personnel_id=membership.personnel_id
+JOIN sw_police.authorised_post post ON post.post_id=appointment.post_id
+JOIN sw_police.position_definition position ON position.position_id=post.position_id
+WHERE membership.unit_id='SWPS-UNIT-PATROL'
+  AND membership.membership_type='primary'
+  AND membership.effective_from_tick<=0
+  AND (membership.planned_end_tick IS NULL OR membership.planned_end_tick>=0)
+  AND (membership.actual_end_tick IS NULL OR membership.actual_end_tick>0)
+  AND appointment.appointment_type='substantive'
+  AND appointment.effective_from_tick<=0
+  AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
+  AND personnel.dossier_state='serving'
+  AND personnel.identity_link_state='verified'
+  AND NOT sw_auth.is_player_person_bound(personnel.person_id)
+ON CONFLICT (employment_id) DO NOTHING;
+RESET ROLE;
+
   -- The full 500-person allocation has 150 staffed Patrol posts. A temporary
 -- Sergeant command appointment exercises the roster writer and is rolled back.
 SET ROLE sw_game_command;
