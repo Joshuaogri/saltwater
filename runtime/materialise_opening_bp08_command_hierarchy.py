@@ -94,7 +94,7 @@ def main() -> None:
                 JOIN sw_police.position_definition position USING(position_id)
                 WHERE post.component_id='SWPS-DIV-EXEC'
                   AND position.position_code IN (
-                    'SWPS-POS-CHIEF','SWPS-POS-DEPUTYCHIEF','SWPS-POS-ASSISTANTCHIEF'
+                    'CHIEF_OF_POLICE','DEPUTY_CHIEF','ASSISTANT_CHIEF'
                   )
                 ORDER BY position.position_code,post.post_id
             """)
@@ -102,14 +102,14 @@ def main() -> None:
             exec_posts: dict[str, list[str]] = {}
             for post_id, code in exec_rows:
                 exec_posts.setdefault(code, []).append(post_id)
-            if len(exec_posts.get("SWPS-POS-CHIEF", [])) != 1 or len(exec_posts.get("SWPS-POS-DEPUTYCHIEF", [])) != 1 or len(exec_posts.get("SWPS-POS-ASSISTANTCHIEF", [])) != 2:
+            if len(exec_posts.get("CHIEF_OF_POLICE", [])) != 1 or len(exec_posts.get("DEPUTY_CHIEF", [])) != 1 or len(exec_posts.get("ASSISTANT_CHIEF", [])) != 2:
                 raise SystemExit(f"Executive post set is incomplete or duplicated: {exec_posts}")
 
             executive_assignments = [
-                ("SWPSEED-000001", exec_posts["SWPS-POS-CHIEF"][0], term_end_exclusive - 1),
-                ("SWPSEED-000003", exec_posts["SWPS-POS-DEPUTYCHIEF"][0], None),
-                ("SWPSEED-000009", exec_posts["SWPS-POS-ASSISTANTCHIEF"][0], None),
-                ("SWPSEED-000022", exec_posts["SWPS-POS-ASSISTANTCHIEF"][1], None),
+                ("SWPSEED-000001", exec_posts["CHIEF_OF_POLICE"][0], term_end_exclusive - 1),
+                ("SWPSEED-000003", exec_posts["DEPUTY_CHIEF"][0], None),
+                ("SWPSEED-000009", exec_posts["ASSISTANT_CHIEF"][0], None),
+                ("SWPSEED-000022", exec_posts["ASSISTANT_CHIEF"][1], None),
             ]
 
             # Resolve one substantive Unit Supervisor post for every unit in the 370-post opening allocation.
