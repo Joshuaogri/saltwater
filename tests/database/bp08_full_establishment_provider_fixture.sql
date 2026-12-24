@@ -314,6 +314,7 @@ CREATE TABLE IF NOT EXISTS sw_police.career_event (
   resulting_status text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE sw_police.career_event OWNER TO sw_police_career_owner;
 
 ALTER TABLE sw_police.personnel_qualification_reference
   DROP CONSTRAINT IF EXISTS personnel_qualification_reference_pkey;
