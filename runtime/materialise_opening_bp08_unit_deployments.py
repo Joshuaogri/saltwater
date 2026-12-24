@@ -169,15 +169,11 @@ def main() -> None:
                 ))
                 cur.fetchone()
 
-            cur.execute("""
-                SELECT readiness.unit_id,readiness.dispatchable,
-                       readiness.minimum_crew_size,profile.capability_codes
-                FROM sw_police.unit_readiness readiness
-                JOIN sw_police.unit_profile profile USING(unit_id)
-                WHERE readiness.unit_id=ANY(%s)
-                ORDER BY readiness.unit_id
-            """, (unit_ids,))
-            for unit_id, dispatchable, minimum_crew, capabilities in cur.fetchall():
+            # The canonical unit profile is owned by the police domain owner.
+            # Its read-only attributes were captured before SET ROLE sw_game_command;
+            # do not broaden command-role table privileges just to re-read them here.
+            for unit_id in unit_ids:
+                dispatchable, minimum_crew, capabilities = units[unit_id]
                 memberships_sql = """
                     SELECT membership_id
                     FROM sw_police.unit_membership
