@@ -173,10 +173,10 @@ BEGIN
 
   SELECT * INTO STRICT v_runtime
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF v_runtime.state<>2 OR NOT v_runtime.player_present
-     OR v_runtime.bootstrap_open
+  IF NOT ((v_runtime.state=2 AND v_runtime.player_present AND NOT v_runtime.bootstrap_open)
+       OR (v_runtime.state=0 AND NOT v_runtime.player_present AND NOT v_runtime.bootstrap_open AND v_runtime.world_tick=0))
      OR p_effective_from_tick<>v_runtime.world_tick THEN
-    RAISE EXCEPTION 'unit resource readiness requires the running simulation at its current tick';
+    RAISE EXCEPTION 'unit resource readiness requires the running simulation or offline tick-zero opening baseline';
   END IF;
 
   SELECT * INTO v_existing
