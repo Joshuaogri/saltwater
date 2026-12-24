@@ -1,6 +1,5 @@
 -- BP08: controlled unit-level resource readiness attestations.
 -- This is a fictional simulation readiness package, not an itemised real-world asset inventory.
-BEGIN;
 
 CREATE TABLE sw_police.unit_resource_readiness (
   resource_readiness_id uuid PRIMARY KEY,
@@ -265,5 +264,3 @@ REVOKE ALL ON FUNCTION sw_police.record_unit_resource_readiness(text,text,text,t
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)
   TO sw_game_command;
-
-COMMIT;
