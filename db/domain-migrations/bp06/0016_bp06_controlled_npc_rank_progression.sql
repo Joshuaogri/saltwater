@@ -257,6 +257,8 @@ ALTER FUNCTION sw_police.record_npc_rank_progression(uuid,text,text,bigint,text,
 GRANT USAGE ON SCHEMA sw_police,sw_runtime,sw_auth,sw_governance TO sw_police_personnel_owner;
 GRANT SELECT,INSERT,UPDATE ON sw_police.career_rank_assignment TO sw_police_personnel_owner;
 GRANT SELECT ON sw_police.career_episode,sw_police.rank_definition TO sw_police_personnel_owner;
+-- The SECURITY DEFINER rank writer reads the active career episode before recording each step.
+GRANT SELECT ON sw_police.career_episode TO sw_police_personnel_owner;
 GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_personnel_owner;
 GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_personnel_owner;
 GRANT INSERT,SELECT ON sw_police.career_event TO sw_police_personnel_owner;
