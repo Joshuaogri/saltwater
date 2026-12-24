@@ -239,10 +239,10 @@ jobs:
                   c.execute(Path(name).read_text(encoding="utf-8"),prepare=False)
                   print("Applied provider-owned migration:",name)
           PY
-      - name: Install BP05 offline Chief term writer and 14-unit supervisor coverage
+      - name: Install BP05 offline opening Chief term writer
         run: >-
           python scripts/migrate_bp05.py --apply --allow-production
-          --expected-database neondb --through-version 20
+          --expected-database neondb --through-version 19
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 1048576
       - name: Install BP06 controlled opening rank progression writer and BP33 cohort reader grant
@@ -301,7 +301,7 @@ jobs:
                 "sw_geo.bp02_schema_migration":5,
                 "sw_hr.bp33_schema_migration":10,
                 "sw_police.bp08_schema_migration":10,
-                "sw_police.bp05_schema_migration":20,
+                "sw_police.bp05_schema_migration":19,
                 "sw_police.bp06_schema_migration":16,
                 "sw_police.bp07_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
