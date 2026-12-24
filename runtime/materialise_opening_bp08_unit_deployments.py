@@ -64,8 +64,8 @@ def main() -> None:
             # The Chief is the global command authority for support units that
             # have no dedicated sworn supervisor post in the approved establishment.
             cur.execute("""
-                SELECT personnel.personnel_id,personnel.person_id,
-                       appointment.position_appointment_id
+                SELECT personnel.personnel_id,appointment.position_appointment_id,
+                       personnel.person_id
                 FROM sw_police.opening_personnel_cohort_member member
                 JOIN sw_police.personnel personnel USING(personnel_id)
                 JOIN sw_police.career_post_appointment appointment
