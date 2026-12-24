@@ -618,7 +618,7 @@ BEGIN
     INTO STRICT v_appointment
   FROM sw_police.career_post_appointment appointment
   JOIN sw_police.authorised_post post USING(post_id)
-  JOIN sw_police.position_definition position USING(position_id)
+  JOIN sw_police.position_definition position ON position.position_id=post.position_id
   WHERE appointment.career_post_appointment_id=p_career_post_appointment_id
     AND appointment.personnel_id=p_personnel_id
     AND appointment.appointment_type='substantive'
