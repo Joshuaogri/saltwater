@@ -465,7 +465,7 @@ BEGIN
 
   RETURN v_record_id;
 END
-$function$
+$function$;
 
 ALTER FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text) OWNER TO sw_police_personnel_owner;
 CREATE OR REPLACE FUNCTION sw_police.appoint_npc_to_authorised_post(p_personnel_id uuid, p_post_id text, p_effective_from_tick bigint, p_effective_to_tick bigint, p_actor_ref text, p_authority_ref text, p_reason text, p_source_ref text, p_idempotency_key text)
