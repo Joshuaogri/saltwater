@@ -1,7 +1,6 @@
 -- BP08 immutable opening-personnel allocation ledger.
 -- One row accounts for each existing BP06 opening cohort member; this migration
 -- creates no personnel, posts, appointments, qualifications or allocations.
-BEGIN;
 
 CREATE TABLE sw_police.opening_personnel_allocation (
   allocation_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -63,5 +62,3 @@ GRANT SELECT ON sw_police.opening_personnel_allocation
 
 COMMENT ON TABLE sw_police.opening_personnel_allocation IS
  'Immutable BP08 record of the one-time 500-person opening police staffing allocation. The NPC Director writes the allocation through the guarded opening allocation workflow; game roles receive read-only access.';
-
-COMMIT;
