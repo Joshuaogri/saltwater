@@ -14,12 +14,26 @@ AS $bp08_authority$
   SELECT EXISTS (
     SELECT 1
     FROM sw_police.personnel actor
-    JOIN sw_police.unit_command_roles_at_tick(p_tick) role
-      ON role.unit_id=p_unit_id
-     AND role.substantive_holder_personnel_id=actor.personnel_id
-     AND role.substantive_position_appointment_id::text=p_authority_ref
+    JOIN sw_police.career_post_appointment appointment
+      ON appointment.personnel_id=actor.personnel_id
+    JOIN sw_police.authorised_post post ON post.post_id=appointment.post_id
+    JOIN sw_police.position_definition position ON position.position_id=post.position_id
+    JOIN sw_police.career_episode career
+      ON career.career_id=appointment.career_id
+     AND career.personnel_id=appointment.personnel_id
+     AND career.player_id IS NULL
+     AND career.career_status='active'
+    JOIN LATERAL sw_police.personnel_service_at_tick(actor.personnel_id,p_tick) service
+      ON service.service_state='active'
     WHERE actor.person_id=substring(p_actor_ref FROM length('officer-person:')+1)::integer
       AND p_actor_ref ~ '^officer-person:[1-9][0-9]*$'
+      AND NOT sw_auth.is_player_person_bound(actor.person_id)
+      AND sw_police.authorised_post_component_owner_at(post.post_id,p_tick)=p_unit_id
+      AND position.position_code IN ('UNIT_SUPERVISOR','BRANCH_HEAD')
+      AND appointment.position_appointment_id::text=p_authority_ref
+      AND appointment.appointment_type='substantive'
+      AND appointment.effective_from_tick<=p_tick
+      AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=p_tick)
       AND p_authority_ref IS NOT NULL
   )
   OR EXISTS (
@@ -37,6 +51,7 @@ AS $bp08_authority$
     WHERE chief.person_id=substring(p_actor_ref FROM length('officer-person:')+1)::integer
       AND p_actor_ref ~ '^officer-person:[1-9][0-9]*$'
       AND position.position_code='CHIEF_OF_POLICE'
+      AND NOT sw_auth.is_player_person_bound(chief.person_id)
       AND appointment.position_appointment_id::text=p_authority_ref
       AND appointment.appointment_type='substantive'
       AND appointment.effective_from_tick<=p_tick
