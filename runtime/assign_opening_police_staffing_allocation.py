@@ -335,7 +335,7 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_qualification_award(
-          %s,%s,%s,'1.0',%s,%s,%s,0,NULL,%s,%s,%s
+          %s,%s,%s,'1.0',%s,%s,%s,%s,0,NULL,%s,%s
         )
         """,
         (
