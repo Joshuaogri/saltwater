@@ -75,7 +75,7 @@ def main() -> None:
             cur.execute("SELECT current_database()")
             if cur.fetchone()[0] != "saltwater_test":
                 raise SystemExit("Refusing rank materialisation outside disposable saltwater_test")
-            cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton_id=1")
+            cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1")
             state = cur.fetchone()
             if state != (2, True, False, 0):
                 raise SystemExit(f"Opening rank materialisation requires the disposable tick-zero game fixture, got {state}")
@@ -156,7 +156,7 @@ def main() -> None:
             for candidate_ref, personnel_id, _category in sworn:
                 if candidate_ref in selected_set:
                     continue
-                source_ref = f"BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1:{candidate_ref}"
+                source_ref = "BP06:OPENING-POLICE-500:INITIAL-CONSTABLE-RANK-V1"
                 idempotency_key = f"BP06:OPENING-CONSTABLE:{candidate_ref}"
                 cur.execute("""
                     SELECT sw_police.assign_npc_initial_constable_rank(
