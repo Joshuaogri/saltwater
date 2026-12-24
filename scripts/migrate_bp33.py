@@ -22,9 +22,13 @@ def body(path):
     source=path.read_text(encoding="utf-8")
     start=re.match(r"\A\s*(?:--[^\n]*\n)*\s*BEGIN\s*;",source,re.I)
     end=re.search(r"\bCOMMIT\s*;\s*\Z",source,re.I)
-    if not start or not end or end.start()<=start.end():
-        raise RuntimeError(f"{path.name}: expected one outer BEGIN/COMMIT")
-    payload=source[start.end():end.start()]
+    if start and end and end.start()>start.end():
+        payload=source[start.end():end.start()]
+    elif not start and not end:
+        # The BP33 domain runner owns the transaction boundary for new migrations.
+        payload=source
+    else:
+        raise RuntimeError(f"{path.name}: incomplete or malformed outer transaction wrapper")
     if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;",payload,re.I|re.M):
         raise RuntimeError(f"{path.name}: nested transaction control is prohibited")
     return payload
