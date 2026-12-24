@@ -116,11 +116,14 @@ def ensure_roles(conn):
     # checks REFERENCES privileges for every referenced table when that role
     # creates the progression-event foreign keys. Grant only those FK privileges
     # from each table's actual owning domain; do not grant cross-domain ownership.
+    conn.execute("SET ROLE sw_police_owner")
+    # The career-domain owner needs schema visibility to grant table-level FK
+    # privileges on objects it owns within the shared police schema.
+    conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_police_career_owner")
+    conn.execute("GRANT REFERENCES ON TABLE sw_police.rank_definition TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
     conn.execute("SET ROLE sw_police_career_owner")
     conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
-    conn.execute("RESET ROLE")
-    conn.execute("SET ROLE sw_police_owner")
-    conn.execute("GRANT REFERENCES ON TABLE sw_police.rank_definition TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
 
     conn.execute("SET ROLE sw_police_personnel_owner")
