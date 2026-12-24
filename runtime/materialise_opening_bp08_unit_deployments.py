@@ -25,11 +25,15 @@ def main() -> None:
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT current_database()")
-            if cur.fetchone()[0] != "saltwater_test":
-                raise SystemExit("Refusing unit deployment materialisation outside disposable saltwater_test")
+            production = os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() == "true"
+            expected_database = "neondb" if production else "saltwater_test"
+            if cur.fetchone()[0] != expected_database:
+                raise SystemExit(f"Refusing unit deployment materialisation outside {expected_database}")
             cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1")
-            if cur.fetchone() != (2, True, False, 0):
-                raise SystemExit("Opening unit deployments require the running disposable tick-zero game")
+            runtime = cur.fetchone()
+            expected_runtime = (0, False, False, 0) if production else (2, True, False, 0)
+            if runtime != expected_runtime:
+                raise SystemExit(f"Opening unit deployment runtime baseline mismatch: {runtime} != {expected_runtime}")
 
             cur.execute("""
                 SELECT DISTINCT unit_id
@@ -227,7 +231,7 @@ def main() -> None:
         "support_training_deployments": 9,
         "deployed_primary_members": 384,
         "world_tick": 0,
-        "production_write": False,
+        "production_write": production,
     }, sort_keys=True))
 
 
