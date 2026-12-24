@@ -418,6 +418,14 @@ def main() -> None:
     production = os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() == "true"
     expected = expected_mapping(categories, allocation["lottery_salts"])
     actual_records = {row["candidate_ref"]: row for row in allocation["records"]}
+    command_refs = [
+        row["candidate_ref"] for row in sorted(
+            (row for row in allocation["records"] if row["allocation_role"] == "progression_pool"),
+            key=lambda row: row["candidate_ref"],
+        )[:18]
+    ]
+    if len(command_refs) != 18:
+        raise SystemExit("The approved opening command cohort must contain exactly 18 progression-pool NPCs")
     if len(actual_records) != 500 or set(actual_records) != set(expected):
         raise SystemExit("Staffing allocation must contain each of the 500 candidate refs exactly once")
     for ref, expected_row in expected.items():
@@ -770,6 +778,7 @@ def main() -> None:
                 """
                 SELECT count(*) FROM sw_police.opening_personnel_allocation allocation
                 WHERE allocation.allocation_role IN ('reserve','progression_pool')
+                  AND NOT (allocation.allocation_role='progression_pool' AND allocation.candidate_ref=ANY(%s))
                   AND (
                     EXISTS(SELECT 1 FROM sw_police.career_post_appointment appointment
                            WHERE appointment.personnel_id=allocation.personnel_id)
@@ -777,11 +786,30 @@ def main() -> None:
                               WHERE membership.personnel_id=allocation.personnel_id
                                 AND membership.membership_type='primary')
                   )
-                """
+                """,
+                (command_refs,),
             )
             incorrectly_posted=cur.fetchone()[0]
             if incorrectly_posted!=0:
-                raise SystemExit(f"Reserve/progression pool includes {incorrectly_posted} posted personnel")
+                raise SystemExit(f"Reserve and non-command progression pool includes {incorrectly_posted} posted personnel")
+
+            cur.execute("""
+                SELECT
+                  count(*) FILTER (WHERE allocation.allocation_role='progression_pool'
+                    AND NOT EXISTS(SELECT 1 FROM sw_police.career_post_appointment appointment
+                                   WHERE appointment.personnel_id=allocation.personnel_id)),
+                  count(*) FILTER (WHERE allocation.allocation_role='progression_pool'
+                    AND EXISTS(SELECT 1 FROM sw_police.career_post_appointment appointment
+                               WHERE appointment.personnel_id=allocation.personnel_id
+                                 AND appointment.source_ref LIKE 'BP07:OPENING:%'))
+                FROM sw_police.opening_personnel_allocation allocation
+            """)
+            progression_pool_unposted,command_progression_appointments=cur.fetchone()
+            if (progression_pool_unposted,command_progression_appointments) not in ((110,0),(92,18)):
+                raise SystemExit(
+                    "Opening progression pool must be either untouched or have exactly 18 approved command appointments; "
+                    f"found unposted={progression_pool_unposted}, command_appointments={command_progression_appointments}"
+                )
 
             print(json.dumps({
                 "result":"PASS",
@@ -791,7 +819,7 @@ def main() -> None:
                 "civilian_unit_post_appointments":82,
                 "civilian_classifications":civilian_classified,
                 "reserve_unposted":20,
-                "progression_pool_unposted":110,
+                "progression_pool_unposted":progression_pool_unposted,
                 "authorised_unit_posts":authorised_unit_posts,
                 "opening_allocation_scope_posts":allocation_scope_posts,
                 "filled_unit_posts":appointments,
