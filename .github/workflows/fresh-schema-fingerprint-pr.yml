@@ -90,15 +90,15 @@ jobs:
               expected={
                 "global":("sw_core.schema_migration",12),
                 "BP01":("sw_names.bp01_schema_migration",1),
-                "BP02":("sw_geo.bp02_schema_migration",3),
+                "BP02":("sw_geo.bp02_schema_migration",5),
                 "BP03":("sw_people.bp03_schema_migration",1),
-                "BP04":("sw_property.bp04_schema_migration",37),
-                "BP05":("sw_police.bp05_schema_migration",12),
-                "BP06":("sw_police.bp06_schema_migration",10),
-                "BP07":("sw_police.bp07_schema_migration",5),
-                "BP30":("sw_governance.bp30_schema_migration",3),
-                "BP37":("sw_runtime.bp37_schema_migration",4),
-                "BP42":("sw_auth.bp42_schema_migration",4),
+                "BP04":("sw_property.bp04_schema_migration",39),
+                "BP05":("sw_police.bp05_schema_migration",18),
+                "BP06":("sw_police.bp06_schema_migration",15),
+                "BP07":("sw_police.bp07_schema_migration",9),
+                "BP30":("sw_governance.bp30_schema_migration",4),
+                "BP37":("sw_runtime.bp37_schema_migration",8),
+                "BP42":("sw_auth.bp42_schema_migration",7),
                 "BP07-OPS":("sw_police.bp07_operations_schema_migration",1),
               }
               for label,(table,count) in expected.items():
