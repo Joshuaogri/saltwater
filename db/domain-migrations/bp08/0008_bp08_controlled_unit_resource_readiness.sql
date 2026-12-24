@@ -153,9 +153,6 @@ DECLARE
   v_unit sw_police.unit_profile%ROWTYPE;
   v_readiness sw_police.unit_readiness%ROWTYPE;
   v_existing sw_police.unit_resource_readiness%ROWTYPE;
-  v_person_id integer;
-  v_actor sw_police.personnel%ROWTYPE;
-  v_service sw_police.personnel_service_current%ROWTYPE;
   v_id uuid;
 BEGIN
   IF length(btrim(coalesce(p_unit_id,''))) NOT BETWEEN 3 AND 80
@@ -206,28 +203,6 @@ BEGIN
     p_unit_id,p_actor_ref,p_authority_ref,p_effective_from_tick
   ) THEN
     RAISE EXCEPTION 'resource readiness requires the substantive unit command appointment';
-  END IF;
-
-  v_person_id:=substring(p_actor_ref FROM length('officer-person:')+1)::integer;
-  IF sw_auth.is_player_person_bound(v_person_id) THEN
-    RAISE EXCEPTION 'player characters cannot issue NPC unit resource readiness attestations';
-  END IF;
-
-  SELECT * INTO STRICT v_actor
-  FROM sw_police.personnel
-  WHERE person_id=v_person_id
-  FOR SHARE;
-  IF v_actor.personnel_category NOT IN ('sworn_officer','reserve')
-     OR v_actor.dossier_state<>'serving'
-     OR v_actor.identity_link_state<>'verified' THEN
-    RAISE EXCEPTION 'resource readiness attestation actor must be a verified serving sworn NPC';
-  END IF;
-
-  SELECT * INTO v_service
-  FROM sw_police.personnel_service_current
-  WHERE personnel_id=v_actor.personnel_id;
-  IF NOT FOUND OR v_service.service_state NOT IN ('active','probationary') THEN
-    RAISE EXCEPTION 'resource readiness attestation actor must have active service';
   END IF;
 
   SELECT * INTO STRICT v_readiness
