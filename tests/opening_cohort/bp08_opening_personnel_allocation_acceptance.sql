@@ -98,13 +98,18 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_training.qualification_definition
-      WHERE qualification_ref IN (
-        'SWPS-QUAL-PATROL-OPERATIONS','SWPS-QUAL-TRAFFIC-OPERATIONS',
-        'SWPS-QUAL-PORT-OPERATIONS','SWPS-QUAL-PUBLIC-ORDER',
-        'SWPS-QUAL-INVESTIGATIVE-PRACTICE','SWPS-QUAL-SAFEGUARDING-PRACTICE',
-        'SWPS-QUAL-TRAINING-DELIVERY','SWPS-QUAL-CUSTODY-PRACTICE'
-      ) AND qualification_version='1.0')<>8 THEN
-    RAISE EXCEPTION 'all eight opening foundation qualification definitions must be versioned and registered';
+      WHERE (
+        qualification_ref IN (
+          'SWPS-QUAL-PATROL-OPERATIONS','SWPS-QUAL-TRAFFIC-OPERATIONS',
+          'SWPS-QUAL-PORT-OPERATIONS','SWPS-QUAL-PUBLIC-ORDER',
+          'SWPS-QUAL-SAFEGUARDING-PRACTICE','SWPS-QUAL-TRAINING-DELIVERY',
+          'SWPS-QUAL-CUSTODY-PRACTICE'
+        ) AND qualification_version='1.0'
+      ) OR (
+        qualification_ref='SWPS-QUAL-INVESTIGATIVE-PRACTICE'
+        AND qualification_version='1'
+      ))<>8 THEN
+    RAISE EXCEPTION 'all eight opening foundation qualification definitions must use their canonical versions (investigator v1; other foundations v1.0)';
   END IF;
 
   IF NOT sw_governance.decision_authorises(
