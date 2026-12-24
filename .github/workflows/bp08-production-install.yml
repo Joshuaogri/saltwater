@@ -248,7 +248,7 @@ jobs:
       - name: Install BP06 controlled opening rank progression writer and BP33 cohort reader grant
         run: >-
           python scripts/migrate_bp06.py --apply --allow-production
-          --expected-database neondb --through-version 16
+          --expected-database neondb --through-version 17
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 2097152
       - name: Install BP07 offline opening NPC appointment writer
@@ -302,7 +302,7 @@ jobs:
                 "sw_hr.bp33_schema_migration":10,
                 "sw_police.bp08_schema_migration":14,
                 "sw_police.bp05_schema_migration":19,
-                "sw_police.bp06_schema_migration":16,
+                "sw_police.bp06_schema_migration":17,
                 "sw_police.bp07_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":8,
