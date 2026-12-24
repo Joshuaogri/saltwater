@@ -81,7 +81,7 @@ jobs:
           python scripts/migrate_bp02.py --verify --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
@@ -237,10 +237,10 @@ jobs:
                   c.execute(Path(name).read_text(encoding="utf-8"),prepare=False)
                   print("Applied provider-owned migration:",name)
           PY
-      - name: Install BP33 HR owner interfaces through version 0009
+      - name: Install BP33 HR owner interfaces through version 0010
         run: >-
           python scripts/migrate_bp33.py --apply --allow-production
-          --expected-database neondb --through-version 9
+          --expected-database neondb --through-version 10
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
       - name: Install BP05 offline opening Chief term writer
@@ -268,7 +268,7 @@ jobs:
           python scripts/migrate_bp05.py --expected-database neondb
           python scripts/migrate_bp06.py --expected-database neondb
           python scripts/migrate_bp07.py --expected-database neondb
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
       - name: Install all pending BP08 owner migrations in Neon
         run: >-
           python scripts/migrate_bp08.py --apply --allow-production
@@ -280,7 +280,7 @@ jobs:
           python scripts/migrate_bp02.py --verify --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
           python scripts/migrate_bp08.py --expected-database neondb
           python - <<'PY'
           import os, psycopg
@@ -293,7 +293,7 @@ jobs:
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":5,
-                "sw_hr.bp33_schema_migration":9,
+                "sw_hr.bp33_schema_migration":10,
                 "sw_police.bp08_schema_migration":10,
                 "sw_police.bp05_schema_migration":19,
                 "sw_police.bp06_schema_migration":16,
@@ -376,7 +376,7 @@ jobs:
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 10/10, BP02 5/5, BP05 19/19, BP06 16/16, BP07 10/10, BP33 9/9, BP37 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 10/10, BP02 5/5, BP05 19/19, BP06 16/16, BP07 10/10, BP33 10/10, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
