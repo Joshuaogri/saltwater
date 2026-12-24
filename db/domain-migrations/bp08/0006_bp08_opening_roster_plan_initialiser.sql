@@ -1,6 +1,5 @@
 -- BP08 opening roster-plan initialiser from actually staffed substantive NPC posts.
 -- BP08 reads BP33 employment/work-rest facts and never writes HR-owned records.
-BEGIN;
 
 CREATE FUNCTION sw_police.create_bp08_opening_roster_plan(
   p_unit_id text,p_actor_personnel_id uuid,p_authority_ref text,
@@ -182,5 +181,3 @@ GRANT EXECUTE ON FUNCTION sw_police.create_bp08_opening_roster_plan(
 COMMENT ON FUNCTION sw_police.create_bp08_opening_roster_plan(
   text,uuid,text,text,integer,text,text
 ) IS 'Idempotent tick-zero BP08 roster-plan initialiser. Uses only active substantive NPC command authority, BP06 service, BP07 post appointments, BP08 memberships and BP33 employment/work-rest facts. Creates one eight-hour shift and coverage slots only for actually staffed posts; creates no personnel, appointments, qualifications or HR records.';
-
-COMMIT;
