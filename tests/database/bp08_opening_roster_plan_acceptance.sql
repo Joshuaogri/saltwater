@@ -7,19 +7,25 @@ DO $bp08_opening_roster_create$
 DECLARE
   v_plan uuid;
   v_replay uuid;
+  v_actor uuid;
+  v_authority text;
 BEGIN
+  SELECT substantive_holder_personnel_id,substantive_position_appointment_id::text
+  INTO STRICT v_actor,v_authority
+  FROM sw_police.unit_command_roles_at_tick(0)
+  WHERE unit_id='SWPS-UNIT-PATROL'
+    AND command_role_code='UNIT_SUPERVISOR'
+    AND substantive_holder_personnel_id IS NOT NULL
+  ORDER BY command_post_id
+  LIMIT 1;
   v_plan:=sw_police.create_bp08_opening_roster_plan(
-    'SWPS-UNIT-PATROL',
-    '00000000-0000-0000-0000-000000000101',
-    '00000000-0000-0000-0000-000000000301',
+    'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
     'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL',
     'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL'
   );
   v_replay:=sw_police.create_bp08_opening_roster_plan(
-    'SWPS-UNIT-PATROL',
-    '00000000-0000-0000-0000-000000000101',
-    '00000000-0000-0000-0000-000000000301',
+    'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
     'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL',
     'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL'
@@ -82,13 +88,24 @@ BEGIN
     AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
     AND sw_police.authorised_post_component_owner_at(post.post_id,0)='SWPS-UNIT-PATROL';
 
-  SELECT count(*) INTO v_employment
-  FROM sw_hr.employment
-  WHERE employer_organisation_id='SWPS-DEP-001'
-    AND employment_status='active' AND effective_from_tick=0;
+  SELECT count(DISTINCT employment.person_id) INTO v_employment
+  FROM sw_hr.employment employment
+  JOIN sw_police.personnel personnel ON personnel.person_id=employment.person_id
+  JOIN sw_police.unit_membership membership ON membership.personnel_id=personnel.personnel_id
+  JOIN sw_police.career_post_appointment appointment
+    ON appointment.position_appointment_id=membership.position_appointment_id
+  WHERE membership.unit_id='SWPS-UNIT-PATROL'
+    AND membership.effective_from_tick=0 AND membership.actual_end_tick IS NULL
+    AND appointment.appointment_type='substantive'
+    AND appointment.effective_from_tick=0
+    AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
+    AND employment.employer_organisation_id='SWPS-DEP-001'
+    AND employment.employment_status='active'
+    AND employment.effective_from_tick<=0
+    AND (employment.effective_to_tick IS NULL OR employment.effective_to_tick>0);
 
-  IF v_shifts<>1 OR v_slots<>2 OR v_required<>v_posts OR v_posts<>3
-     OR v_assignments<>0 OR v_employment<>3 THEN
+  IF v_shifts<>1 OR v_slots<>2 OR v_required<>v_posts OR v_posts<>150
+     OR v_assignments<>0 OR v_employment<>v_posts THEN
     RAISE EXCEPTION 'BP08 opening roster reconciliation mismatch: shifts %, slots %, required %, staffed posts %, assignments %, HR rows %',
       v_shifts,v_slots,v_required,v_posts,v_assignments,v_employment;
   END IF;
