@@ -35,7 +35,7 @@ BEGIN
   WHERE allocation_role='unit_post' AND personnel_category='civilian_employee';
   SELECT count(*) INTO v_reserve
   FROM sw_police.opening_personnel_allocation
-  WHERE allocation_role='reserve' AND personnel_category='sworn_officer';
+  WHERE allocation_role='reserve' AND personnel_category='reserve';
   SELECT count(*) INTO v_progression
   FROM sw_police.opening_personnel_allocation
   WHERE allocation_role='progression_pool' AND personnel_category='sworn_officer';
