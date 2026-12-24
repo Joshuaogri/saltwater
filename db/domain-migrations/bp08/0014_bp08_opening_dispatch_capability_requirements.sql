@@ -214,12 +214,9 @@ DECLARE
   v_runtime sw_runtime.state%ROWTYPE;
   v_unit sw_police.unit_profile%ROWTYPE;
   v_readiness sw_police.unit_readiness%ROWTYPE;
-  v_actor sw_police.personnel%ROWTYPE;
-  v_service sw_police.personnel_service_current%ROWTYPE;
   v_event_type smallint;
   v_event_id bigint;
   v_status_event_id bigint;
-  v_person_id integer;
   v_existing_event sw_core.simulation_event%ROWTYPE;
 BEGIN
   IF length(btrim(coalesce(p_unit_id,''))) NOT BETWEEN 3 AND 80
@@ -291,26 +288,6 @@ BEGIN
     p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick
   ) THEN
     RAISE EXCEPTION 'unit status change requires substantive unit command authority';
-  END IF;
-
-  v_person_id:=substring(p_actor_ref FROM length('officer-person:')+1)::integer;
-  IF sw_auth.is_player_person_bound(v_person_id) THEN
-    RAISE EXCEPTION 'player characters cannot issue NPC unit status changes';
-  END IF;
-  SELECT * INTO STRICT v_actor
-  FROM sw_police.personnel
-  WHERE person_id=v_person_id
-  FOR SHARE;
-  IF v_actor.personnel_category NOT IN ('sworn_officer','reserve')
-     OR v_actor.dossier_state<>'serving'
-     OR v_actor.identity_link_state<>'verified' THEN
-    RAISE EXCEPTION 'unit status actor must be a verified serving sworn NPC';
-  END IF;
-  SELECT * INTO v_service
-  FROM sw_police.personnel_service_current
-  WHERE personnel_id=v_actor.personnel_id;
-  IF NOT FOUND OR v_service.service_state NOT IN ('active','probationary') THEN
-    RAISE EXCEPTION 'unit status actor must have active service';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type
