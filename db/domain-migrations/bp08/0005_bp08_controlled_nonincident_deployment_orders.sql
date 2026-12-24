@@ -308,8 +308,8 @@ BEGIN
   WHERE deployment.deployment_id=p_deployment_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'deployment order not found'; END IF;
 
-  SELECT event_id INTO v_event FROM sw_core.simulation_event
-  WHERE idempotency_key=p_idempotency_key;
+  SELECT recorded_event.event_id INTO v_event FROM sw_core.simulation_event AS recorded_event
+  WHERE recorded_event.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF NOT EXISTS (
       SELECT 1 FROM sw_police.unit_deployment_event e
@@ -382,7 +382,7 @@ BEGIN
       'resulting_status',p_resulting_status,'effective_tick',p_effective_tick,
       'actor_ref',p_actor_ref,'authority_ref',p_authority_ref,'reason',p_reason
     ),p_idempotency_key
-  ) RETURNING event_id INTO v_event;
+  ) RETURNING inserted_event.event_id INTO v_event;
 
   UPDATE sw_police.unit_deployment AS deployment
   SET status=p_resulting_status,
