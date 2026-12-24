@@ -268,8 +268,8 @@ BEGIN
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('BP08:DEPLOYMENT-TRANSITION:'||p_idempotency_key,0));
-  SELECT * INTO v_deployment FROM sw_police.unit_deployment
-  WHERE deployment_id=p_deployment_id FOR UPDATE;
+  SELECT * INTO v_deployment FROM sw_police.unit_deployment AS deployment
+  WHERE deployment.deployment_id=p_deployment_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'deployment order not found'; END IF;
 
   SELECT event_id INTO v_event FROM sw_core.simulation_event
@@ -347,17 +347,17 @@ BEGIN
     ),p_idempotency_key
   ) RETURNING event_id INTO v_event;
 
-  UPDATE sw_police.unit_deployment
+  UPDATE sw_police.unit_deployment AS deployment
   SET status=p_resulting_status,
       actual_end_tick=CASE WHEN p_resulting_status IN
         ('completed','cancelled','stood_down','expired','rejected')
         THEN p_effective_tick ELSE actual_end_tick END
-  WHERE deployment_id=p_deployment_id;
+  WHERE deployment.deployment_id=p_deployment_id;
 
   IF p_resulting_status IN ('completed','cancelled','stood_down','expired','rejected') THEN
-    UPDATE sw_police.unit_deployment_member
+    UPDATE sw_police.unit_deployment_member AS member
     SET released_tick=p_effective_tick
-    WHERE deployment_id=p_deployment_id AND released_tick IS NULL;
+    WHERE member.deployment_id=p_deployment_id AND member.released_tick IS NULL;
   END IF;
 
   INSERT INTO sw_police.unit_deployment_event(
