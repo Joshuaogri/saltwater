@@ -118,17 +118,8 @@ BEGIN
     RAISE EXCEPTION 'player-bound or non-NPC identities cannot author NPC roster assignments';
   END IF;
 
-  SELECT EXISTS(
-    SELECT 1
-    FROM sw_police.unit_command_roles_at_tick(v_tick) command_role
-    WHERE command_role.unit_id=v_shift.unit_id
-      AND (
-        (command_role.substantive_holder_personnel_id=p_actor_personnel_id
-          AND command_role.substantive_position_appointment_id::text=p_authority_ref)
-        OR
-        (command_role.acting_command_holder_personnel_id=p_actor_personnel_id
-          AND command_role.acting_command_authority_ref=p_authority_ref)
-      )
+  SELECT sw_police.bp08_command_authority_matches_unit(
+    v_shift.unit_id,'officer-person:'||v_actor_person_id::text,p_authority_ref,v_tick
   ) INTO v_authority_ok;
   IF NOT v_authority_ok THEN
     RAISE EXCEPTION 'roster assignment actor lacks matching effective unit command authority';
@@ -280,13 +271,8 @@ BEGIN
     RAISE EXCEPTION 'player-bound or non-NPC identities cannot transition NPC roster plans';
   END IF;
 
-  SELECT EXISTS(
-    SELECT 1 FROM sw_police.unit_command_roles_at_tick(v_tick) command_role
-    WHERE command_role.unit_id=v_plan.unit_id
-      AND ((command_role.substantive_holder_personnel_id=p_actor_personnel_id
-            AND command_role.substantive_position_appointment_id::text=p_authority_ref)
-        OR (command_role.acting_command_holder_personnel_id=p_actor_personnel_id
-            AND command_role.acting_command_authority_ref=p_authority_ref))
+  SELECT sw_police.bp08_command_authority_matches_unit(
+    v_plan.unit_id,'officer-person:'||v_actor_person_id::text,p_authority_ref,v_tick
   ) INTO v_authority_ok;
   IF NOT v_authority_ok THEN
     RAISE EXCEPTION 'roster plan actor lacks matching effective unit command authority';
