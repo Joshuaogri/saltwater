@@ -122,6 +122,31 @@ BEGIN
     RAISE EXCEPTION 'target rank must be a higher defined sworn rank no higher than Deputy Chief';
   END IF;
 
+  SELECT rank_assignment_id INTO v_existing
+  FROM sw_police.career_rank_assignment
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM sw_police.career_rank_assignment
+      WHERE rank_assignment_id=v_existing
+        AND personnel_id=p_personnel_id
+        AND rank_code=p_target_rank_code
+        AND effective_from_tick=p_effective_tick
+        AND source_ref=p_source_ref
+        AND decision_ref=p_decision_ref
+    ) THEN
+      RAISE EXCEPTION 'rank progression idempotency key conflicts with different assignment data';
+    END IF;
+    SELECT count(*) INTO v_existing_steps
+    FROM sw_police.career_rank_progression_event
+    WHERE personnel_id=p_personnel_id
+      AND idempotency_key LIKE p_idempotency_key || ':STEP:%';
+    IF v_existing_steps <> v_target_order-v_from_order THEN
+      RAISE EXCEPTION 'rank progression replay has incomplete history events';
+    END IF;
+    RETURN v_existing;
+  END IF;
+
   SELECT * INTO v_current
   FROM sw_police.career_rank_assignment
   WHERE personnel_id=p_personnel_id
@@ -151,30 +176,6 @@ BEGIN
     v_transition_kind := 'opening_background';
   END IF;
 
-  SELECT rank_assignment_id INTO v_existing
-  FROM sw_police.career_rank_assignment
-  WHERE idempotency_key=p_idempotency_key;
-  IF FOUND THEN
-    IF NOT EXISTS (
-      SELECT 1 FROM sw_police.career_rank_assignment
-      WHERE rank_assignment_id=v_existing
-        AND personnel_id=p_personnel_id
-        AND rank_code=p_target_rank_code
-        AND effective_from_tick=p_effective_tick
-        AND source_ref=p_source_ref
-        AND decision_ref=p_decision_ref
-    ) THEN
-      RAISE EXCEPTION 'rank progression idempotency key conflicts with different assignment data';
-    END IF;
-    SELECT count(*) INTO v_existing_steps
-    FROM sw_police.career_rank_progression_event
-    WHERE personnel_id=p_personnel_id
-      AND idempotency_key LIKE p_idempotency_key || ':STEP:%';
-    IF v_existing_steps <> v_target_order-v_from_order THEN
-      RAISE EXCEPTION 'rank progression replay has incomplete history events';
-    END IF;
-    RETURN v_existing;
-  END IF;
 
   SELECT coalesce(max(sequence_no),0)+1 INTO v_sequence
   FROM sw_police.career_rank_progression_event
@@ -234,6 +235,9 @@ ALTER FUNCTION sw_police.record_npc_rank_progression(uuid,text,text,bigint,text,
 
 GRANT USAGE ON SCHEMA sw_police,sw_runtime,sw_auth,sw_governance TO sw_police_personnel_owner;
 GRANT SELECT,INSERT,UPDATE ON sw_police.career_rank_assignment TO sw_police_personnel_owner;
+GRANT SELECT ON sw_police.career_episode,sw_police.rank_definition TO sw_police_personnel_owner;
+GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_personnel_owner;
+GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_personnel_owner;
 GRANT INSERT,SELECT ON sw_police.career_event TO sw_police_personnel_owner;
 GRANT USAGE,SELECT ON SEQUENCE sw_police.career_event_career_event_id_seq TO sw_police_personnel_owner;
 GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
