@@ -2579,7 +2579,11 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='reserve')<>20
      OR (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='sworn_officer')<>398
      OR (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500' AND personnel_category='reserve')<>20
-     OR (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE personnel_category='reserve' AND is_primary AND service_state='active')<>20 THEN
+     OR (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500' AND personnel_category='sworn_officer')<>398
+     OR (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE personnel_category='reserve' AND is_primary AND service_state='active')<>20
+     OR (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE personnel_category='sworn_officer' AND is_primary AND service_state='active')<>398
+     OR (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve' AND career_status='active')<>20
+     OR (SELECT count(*) FROM sw_police.career_episode WHERE career_track='sworn' AND career_status='active')<>398 THEN
     RAISE EXCEPTION 'BP08 fixture must reconcile exactly 398 sworn officers and 20 reserve personnel across dossiers, cohort and service';
   END IF;
 END
