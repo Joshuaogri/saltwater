@@ -39,7 +39,7 @@ on:
       - "tests/database/bp08_full_establishment_positions_fixture.sql"
       - "tests/database/bp08_full_establishment_posts_001.sql"
       - "tests/database/bp08_full_establishment_posts_002.sql"
-      - "tests/database/bp08_full_establishment_provider_fixture_v2.sql"
+      - "tests/database/bp08_full_establishment_provider_fixture_v3.sql"
       - "tests/database/bp08_full_establishment_personnel_fixture.sql"
       - "tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql"
       - "runtime/assign_opening_police_staffing_allocation.py"
@@ -116,7 +116,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql
       - name: Install full BP08 opening-establishment provider contracts and canonical posts
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_provider_fixture_v2.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_provider_fixture_v3.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_positions_fixture.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
