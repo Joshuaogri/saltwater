@@ -68,7 +68,7 @@ BEGIN
     RAISE EXCEPTION 'rank progression request is incomplete or invalid';
   END IF;
 
-  SELECT * INTO v_state FROM sw_runtime.state WHERE singleton_id=1 FOR UPDATE;
+  SELECT * INTO v_state FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR v_state.state <> 2 OR NOT v_state.player_present
      OR v_state.bootstrap_open OR p_effective_tick <> v_state.world_tick THEN
     RAISE EXCEPTION 'rank progression requires the active game at the current world tick';
@@ -194,7 +194,7 @@ BEGIN
       career_episode_id,event_kind,effective_tick,source_ref,actor_ref,authority_ref,
       reason,career_id,personnel_id,event_id,resulting_stage,resulting_status
     ) VALUES (
-      v_episode.career_episode_id,'rank_progression',p_effective_tick,
+      v_episode.career_episode_id,'promotion_recorded',p_effective_tick,
       p_source_ref || ':STEP:' || lpad((v_step-v_from_order)::text,2,'0'),
       p_actor_ref,p_authority_ref,
       p_reason || ' (' || v_from_code || ' to ' || v_to_code || ')',
@@ -217,11 +217,11 @@ BEGIN
 
   v_assignment_id := md5(p_idempotency_key || ':rank-assignment')::uuid;
   INSERT INTO sw_police.career_rank_assignment(
-    rank_assignment_id,career_id,personnel_id,rank_code,effective_from_tick,
+    career_rank_assignment_id,rank_assignment_id,career_id,personnel_id,rank_code,effective_from_tick,
     effective_to_tick,decision_ref,authority_ref,source_ref,idempotency_key,
     assignment_type,career_episode_id,source_event_id
   ) VALUES (
-    v_assignment_id,v_episode.career_id,p_personnel_id,p_target_rank_code,
+    v_assignment_id,v_assignment_id,v_episode.career_id,p_personnel_id,p_target_rank_code,
     p_effective_tick,NULL,p_decision_ref,p_authority_ref,p_source_ref,
     p_idempotency_key,'substantive',v_episode.career_episode_id,NULL
   );
