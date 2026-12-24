@@ -28,7 +28,7 @@ AS $bp08_authority$
     JOIN sw_police.career_post_appointment appointment
       ON appointment.personnel_id=chief.personnel_id
     JOIN sw_police.authorised_post post ON post.post_id=appointment.post_id
-    JOIN sw_police.position_definition position USING(position_id)
+    JOIN sw_police.position_definition position ON position.position_id=post.position_id
     JOIN sw_police.career_episode career
       ON career.career_id=appointment.career_id
      AND career.personnel_id=appointment.personnel_id
