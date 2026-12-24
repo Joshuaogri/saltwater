@@ -233,7 +233,7 @@ BEGIN
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_PROPOSED';
 
-  INSERT INTO sw_core.simulation_event(
+  INSERT INTO sw_core.simulation_event AS inserted_event(
     event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
   ) VALUES (
     v_event_type,clock_timestamp(),v_runtime.world_tick,'police_unit',p_source_ref,
@@ -245,7 +245,7 @@ BEGIN
       'actor_ref',p_actor_ref,'authority_ref',p_authority_ref,
       'start_tick',p_start_tick,'planned_end_tick',p_planned_end_tick
     ),p_idempotency_key
-  ) RETURNING event_id INTO v_event;
+  ) RETURNING inserted_event.event_id INTO v_event;
 
   INSERT INTO sw_police.unit_deployment(
     deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
