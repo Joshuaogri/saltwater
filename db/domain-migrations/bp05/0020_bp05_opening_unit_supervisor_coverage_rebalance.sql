@@ -5,7 +5,8 @@ DO $bp05_opening_unit_supervisor_coverage$
 DECLARE
   v_before integer;
   v_after integer;
-  v_rows integer;
+  v_rows integer:=0;
+  v_changed integer;
 BEGIN
   IF (SELECT count(*) FROM sw_police.authorised_post
       WHERE post_id IN (
@@ -51,6 +52,8 @@ BEGIN
       slot_no=1
   WHERE post_id='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-008'
     AND component_id='SWPS-UNIT-PATROL';
+  GET DIAGNOSTICS v_changed=ROW_COUNT;
+  v_rows:=v_rows+v_changed;
 
   UPDATE sw_police.authorised_post
   SET component_id='SWPS-UNIT-RECRUIT',
@@ -58,6 +61,8 @@ BEGIN
       slot_no=1
   WHERE post_id='SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-003'
     AND component_id='SWPS-UNIT-TRAFFIC';
+  GET DIAGNOSTICS v_changed=ROW_COUNT;
+  v_rows:=v_rows+v_changed;
 
   UPDATE sw_police.authorised_post
   SET component_id='SWPS-UNIT-RECORDS',
@@ -65,8 +70,8 @@ BEGIN
       slot_no=1
   WHERE post_id='SWPS-POST-SWPS-UNIT-PORT-SWPS-POS-UNITSUP-003'
     AND component_id='SWPS-UNIT-PORT';
-
-  GET DIAGNOSTICS v_rows=ROW_COUNT;
+  GET DIAGNOSTICS v_changed=ROW_COUNT;
+  v_rows:=v_rows+v_changed;
   IF v_rows<>1 THEN
     RAISE EXCEPTION 'BP05 supervisor post reallocation changed an unexpected final row count: %',v_rows;
   END IF;
