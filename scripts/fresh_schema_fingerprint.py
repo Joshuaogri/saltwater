@@ -26,10 +26,11 @@ class FingerprintError(RuntimeError):
 # removed from the v11 projection only after their exact inventory/ACLs pass.
 PRE_0012_DOMAIN_SCHEMAS = {
     "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner"}),
-    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner"}),
-    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner"}),
+    "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner", "sw_training_owner=U/sw_governance_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner", "sw_training_owner=U/sw_police_owner"}),
     "sw_hr": ("sw_hr_owner", {"sw_hr_owner=UC/sw_hr_owner", "sw_game_command=U/sw_hr_owner", "sw_game_readonly=U/sw_hr_owner", "sw_police_owner=U/sw_hr_owner"}),
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
+    "sw_training": ("sw_training_owner", {"sw_training_owner=UC/sw_training_owner", "sw_game_command=U/sw_training_owner", "sw_game_readonly=U/sw_training_owner", "sw_police_personnel_owner=U/sw_training_owner"}),
 }
 # BP42's HR consumer grant was added after global migration 0012. It is
 # checked exactly, then removed only from the v11/v12 global projection.
@@ -613,7 +614,7 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     baseline_schemas = set(manifest["schemas"])
     baseline_roles = set(manifest["roles"])
     if set(actual_schemas) != baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS):
-        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed five-schema allowlist")
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed six-schema allowlist")
     extra_schema_rows = _rows(conn, """
         SELECT n.nspname,pg_get_userbyid(n.nspowner),COALESCE(n.nspacl::text,'{}')
         FROM pg_namespace n WHERE n.nspname=ANY(%s) ORDER BY n.nspname
