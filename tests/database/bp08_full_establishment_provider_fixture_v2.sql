@@ -106,6 +106,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_bp06_record_
 CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_idempotency_uq
  ON sw_police.personnel_qualification_reference(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('CAREER_POST_APPOINTED','A non-player police personnel member was appointed to an authorised post'),
+ ('PERSONNEL_QUALIFICATION_REFERENCE_RECORDED','A BP32 qualification reference was recorded against a police personnel dossier')
+ON CONFLICT(event_code) DO NOTHING;
+DO $bp08_event_types$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED'
+   AND description='A non-player police personnel member was appointed to an authorised post')
+ THEN RAISE EXCEPTION 'BP07 career appointment event type missing or mismatched'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='PERSONNEL_QUALIFICATION_REFERENCE_RECORDED'
+   AND description='A BP32 qualification reference was recorded against a police personnel dossier')
+ THEN RAISE EXCEPTION 'BP06 qualification reference event type missing or mismatched'; END IF;
+END
+$bp08_event_types$;
+
 CREATE OR REPLACE FUNCTION sw_police.authorised_post_occupancy_at_tick(p_post_id text, p_tick bigint, p_personnel_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql
