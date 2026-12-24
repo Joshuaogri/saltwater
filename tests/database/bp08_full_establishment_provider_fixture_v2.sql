@@ -79,6 +79,7 @@ ALTER TABLE sw_police.career_post_appointment
  ADD COLUMN IF NOT EXISTS source_ref text,
  ADD COLUMN IF NOT EXISTS authority_ref text,
  ADD COLUMN IF NOT EXISTS idempotency_key text;
+ALTER TABLE sw_police.career_post_appointment ALTER COLUMN appointment_id SET DEFAULT gen_random_uuid();
 CREATE UNIQUE INDEX IF NOT EXISTS career_post_appointment_id_uq ON sw_police.career_post_appointment(career_post_appointment_id);
 CREATE UNIQUE INDEX IF NOT EXISTS career_post_appointment_source_uq ON sw_police.career_post_appointment(source_ref) WHERE source_ref IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS career_post_appointment_idempotency_uq ON sw_police.career_post_appointment(idempotency_key) WHERE idempotency_key IS NOT NULL;
