@@ -42,6 +42,11 @@ class OpeningPoliceStaffingAllocationTests(unittest.TestCase):
             "reserve": 20,
             "progression_pool": 110,
             "vacant_unit_posts": 110,
+            "total_authorised_unit_posts": 504,
+            "opening_allocation_scope_posts": 480,
+            "total_vacant_unit_posts": 134,
+            "rank_gated_vacant_unit_posts": 110,
+            "additional_academy_vacant_posts": 24,
         })
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "sworn_officer" for r in records), 288)
         self.assertEqual(sum(r["allocation_role"] == "unit_post" and r["personnel_category"] == "civilian_employee" for r in records), 82)
