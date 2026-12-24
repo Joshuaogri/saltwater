@@ -245,7 +245,7 @@ BEGIN
 
   SELECT count(*) INTO v_resource_attestations
   FROM sw_police.unit_resource_readiness
-  WHERE source_package_ref='SWPS-UNIT-BASELINE-OPERATIONAL-V1'
+  WHERE resource_package_ref='SWPS-UNIT-BASELINE-OPERATIONAL-V1'
     AND source_ref LIKE 'BP08:OPENING:RESOURCE-READINESS:%'
     AND effective_from_tick=0
     AND readiness_state='verified_ready';
