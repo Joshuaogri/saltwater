@@ -7,6 +7,7 @@ on:
     paths:
       - "db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql"
       - "db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql"
+      - "db/domain-migrations/bp05/0020_bp05_opening_unit_supervisor_coverage_rebalance.sql"
       - "db/domain-migrations/bp06/0016_bp06_controlled_npc_rank_progression.sql"
       - "db/domain-migrations/bp07/0010_bp07_offline_opening_npc_appointment.sql"
       - "db/domain-migrations/bp33/0009_bp33_offline_opening_hr_materialisation.sql"
