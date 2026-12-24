@@ -2,6 +2,118 @@
 -- Capability qualification requirements are created by the BP08 opening allocation
 -- materialiser from the approved personnel qualification catalogue.
 
+CREATE OR REPLACE VIEW sw_police.unit_readiness AS
+WITH runtime AS (
+  SELECT state.world_tick
+  FROM sw_runtime.state
+  WHERE state.singleton=1
+), membership_summary AS (
+  SELECT um.unit_id,
+    count(DISTINCT um.personnel_id)::integer AS active_members,
+    count(DISTINCT um.personnel_id) FILTER (WHERE rd.rank_order>=2)::integer AS supervisory_members
+  FROM sw_police.unit_membership um
+  JOIN runtime runtime_1 ON true
+  JOIN sw_police.personnel_service_current service
+    ON service.personnel_id=um.personnel_id
+   AND service.service_state=ANY(ARRAY['active'::text,'probationary'::text])
+  JOIN sw_police.personnel person
+    ON person.personnel_id=um.personnel_id
+   AND NOT sw_auth.is_player_person_bound(person.person_id)
+  JOIN sw_police.career_episode career
+    ON career.personnel_id=um.personnel_id
+   AND career.player_id IS NULL
+   AND career.career_status='active'::text
+  LEFT JOIN LATERAL (
+    SELECT cra.rank_code
+    FROM sw_police.career_rank_assignment cra
+    WHERE cra.personnel_id=um.personnel_id
+      AND cra.effective_from_tick<=runtime_1.world_tick
+      AND (cra.effective_to_tick IS NULL OR cra.effective_to_tick>=runtime_1.world_tick)
+    ORDER BY cra.effective_from_tick DESC,cra.career_rank_assignment_id DESC
+    LIMIT 1
+  ) current_rank ON true
+  LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=current_rank.rank_code
+  WHERE um.membership_type=ANY(ARRAY['primary'::text,'attachment'::text,'temporary_task_group'::text])
+    AND um.effective_from_tick<=runtime_1.world_tick
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=runtime_1.world_tick)
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=runtime_1.world_tick)
+  GROUP BY um.unit_id
+), capability_summary AS (
+  SELECT readiness.unit_id,
+    count(*)::integer AS declared_capability_count,
+    count(*) FILTER (WHERE readiness.qualification_readiness='verified'::text)::integer AS verified_capability_count,
+    CASE
+      WHEN count(*)=0 THEN 'unknown'::text
+      WHEN bool_and(readiness.qualification_readiness='verified'::text) THEN 'verified'::text
+      WHEN bool_or(readiness.qualification_readiness='gap'::text) THEN 'gap'::text
+      ELSE 'unknown'::text
+    END AS capability_qualification_readiness
+  FROM sw_police.unit_capability_qualification_readiness readiness
+  GROUP BY readiness.unit_id
+), resource_summary AS (
+  SELECT resource.unit_id,
+    bool_or(
+      resource.readiness_state='verified_ready'
+      AND resource.effective_from_tick<=runtime.world_tick
+      AND (resource.effective_to_tick IS NULL OR resource.effective_to_tick>=runtime.world_tick)
+    ) AS resources_ready
+  FROM sw_police.unit_resource_readiness resource
+  CROSS JOIN runtime
+  GROUP BY resource.unit_id
+)
+SELECT
+  u.unit_id,
+  c.official_name,
+  u.unit_type_code,
+  u.functional_domain,
+  u.dispatchable,
+  u.minimum_crew_size,
+  u.target_crew_size,
+  u.maximum_crew_size,
+  COALESCE(m.active_members,0) AS active_members,
+  s.operational_status,
+  u.lifecycle_state='active'::text
+    AND u.dispatchable
+    AND s.operational_status='available'::text
+    AND COALESCE(m.active_members,0)>=u.minimum_crew_size
+    AND COALESCE(m.supervisory_members,0)>=1 AS staffing_eligible,
+  u.lifecycle_state='active'::text
+    AND u.dispatchable
+    AND s.operational_status='available'::text
+    AND COALESCE(m.active_members,0)>=u.minimum_crew_size
+    AND COALESCE(m.supervisory_members,0)>=1
+    AND COALESCE(res.resources_ready,false)
+    AND COALESCE(cap.capability_qualification_readiness,'unknown'::text)='verified'::text
+    AS dispatch_eligible,
+  CASE
+    WHEN u.lifecycle_state<>'active'::text THEN 'unit_not_active'::text
+    WHEN NOT u.dispatchable THEN 'not_a_dispatch_unit'::text
+    WHEN s.operational_status<>'available'::text THEN 'unit_not_verified_available'::text
+    WHEN COALESCE(m.active_members,0)<u.minimum_crew_size THEN 'below_minimum_crew'::text
+    WHEN COALESCE(m.supervisory_members,0)<1 THEN 'supervisor_not_present'::text
+    WHEN COALESCE(cap.capability_qualification_readiness,'unknown'::text)='gap'::text THEN 'capability_qualification_gap'::text
+    WHEN COALESCE(cap.capability_qualification_readiness,'unknown'::text)='unknown'::text THEN 'capability_qualification_policy_not_configured'::text
+    WHEN NOT COALESCE(res.resources_ready,false) THEN 'resource_readiness_not_verified'::text
+    ELSE 'dispatch_ready'::text
+  END AS readiness_reason,
+  COALESCE(res.resources_ready,false) AS resources_ready,
+  COALESCE(m.supervisory_members,0) AS supervisory_members,
+  NOT u.dispatchable OR COALESCE(m.supervisory_members,0)>=1 AS supervision_eligible,
+  runtime.world_tick AS readiness_tick,
+  COALESCE(cap.capability_qualification_readiness,'unknown'::text) AS capability_qualification_readiness,
+  COALESCE(cap.declared_capability_count,0) AS declared_capability_count,
+  COALESCE(cap.verified_capability_count,0) AS verified_capability_count
+FROM sw_police.unit_profile u
+JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
+JOIN sw_police.unit_current_status s USING(unit_id)
+CROSS JOIN runtime
+LEFT JOIN membership_summary m USING(unit_id)
+LEFT JOIN capability_summary cap USING(unit_id)
+LEFT JOIN resource_summary res USING(unit_id);
+ALTER VIEW sw_police.unit_readiness OWNER TO sw_police_owner;
+COMMENT ON VIEW sw_police.unit_readiness IS
+ 'BP08 unit readiness using recorded unit membership, staffing, supervision, capability qualification and resource attestations.';
+
 CREATE OR REPLACE FUNCTION sw_police.record_unit_operational_status(
   p_unit_id text,
   p_status text,
