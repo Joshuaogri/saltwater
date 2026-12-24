@@ -32,7 +32,9 @@ BEGIN
   IF position('invalid BP08 deployment order state transition' IN v_transition)=0
      OR position('unit_deployment_event' IN v_transition)=0
      OR position('released_tick' IN v_transition)=0
-     OR position('deployment status conflict' IN v_transition)=0 THEN
+     OR position('deployment status conflict' IN v_transition)=0
+     OR position('recorded_event.event_id' IN v_transition)=0
+     OR position('inserted_event.event_id' IN v_transition)=0 THEN
     RAISE EXCEPTION 'BP08 deployment lifecycle is missing state, history, crew-release or concurrency controls';
   END IF;
 
