@@ -561,3 +561,103 @@ GRANT SELECT ON sw_core.event_type TO sw_police_career_owner,sw_police_personnel
 GRANT SELECT,INSERT,UPDATE ON sw_core.simulation_event TO sw_police_career_owner,sw_police_personnel_owner,sw_police_owner;
 GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_career_owner,sw_police_personnel_owner;
 GRANT SELECT,INSERT ON sw_police.personnel_qualification_reference TO sw_police_personnel_owner;
+
+-- BP05 disposable command fixture: preserve the real seven-argument Chief-term writer interface.
+ALTER TABLE sw_police.chief_term
+  ADD COLUMN IF NOT EXISTS career_post_appointment_id uuid,
+  ADD COLUMN IF NOT EXISTS post_id text,
+  ADD COLUMN IF NOT EXISTS ends_at_tick_exclusive bigint,
+  ADD COLUMN IF NOT EXISTS temporal_configuration_id text,
+  ADD COLUMN IF NOT EXISTS temporal_configuration_version integer,
+  ADD COLUMN IF NOT EXISTS source_event_id bigint,
+  ADD COLUMN IF NOT EXISTS source_ref text;
+CREATE UNIQUE INDEX IF NOT EXISTS chief_term_source_ref_uq
+  ON sw_police.chief_term(source_ref) WHERE source_ref IS NOT NULL;
+
+SET ROLE sw_police_owner;
+CREATE OR REPLACE FUNCTION sw_police.record_initial_chief_term(
+  p_personnel_id uuid,
+  p_career_post_appointment_id uuid,
+  p_actor_ref text,
+  p_authority_ref text,
+  p_reason text,
+  p_source_ref text,
+  p_idempotency_key text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime,pg_temp
+AS $bp08_chief_term_fixture$
+DECLARE
+  v_state integer;
+  v_player_present boolean;
+  v_bootstrap boolean;
+  v_tick bigint;
+  v_end_tick bigint;
+  v_calendar jsonb;
+  v_appointment record;
+  v_existing record;
+  v_term_id uuid;
+BEGIN
+  SELECT state,player_present,bootstrap_open,world_tick
+    INTO STRICT v_state,v_player_present,v_bootstrap,v_tick
+  FROM sw_runtime.state WHERE singleton=1;
+  IF (v_state,v_player_present,v_bootstrap,v_tick)<>(2,true,false,0) THEN
+    RAISE EXCEPTION 'BP08 disposable Chief term fixture requires the running tick-zero game';
+  END IF;
+  IF p_personnel_id IS NULL OR p_career_post_appointment_id IS NULL
+     OR length(btrim(p_actor_ref))<3 OR length(btrim(p_authority_ref))<3
+     OR length(btrim(p_reason))<10 OR length(btrim(p_source_ref))<8
+     OR length(btrim(p_idempotency_key))<8 THEN
+    RAISE EXCEPTION 'BP08 Chief term fixture provenance is incomplete';
+  END IF;
+  v_end_tick:=sw_runtime.anniversary_tick(0::bigint,5);
+  v_calendar:=sw_runtime.world_date_at_tick(0::bigint);
+  SELECT appointment.*,position.position_code
+    INTO STRICT v_appointment
+  FROM sw_police.career_post_appointment appointment
+  JOIN sw_police.authorised_post post USING(post_id)
+  JOIN sw_police.position_definition position USING(position_id)
+  WHERE appointment.career_post_appointment_id=p_career_post_appointment_id
+    AND appointment.personnel_id=p_personnel_id
+    AND appointment.appointment_type='substantive'
+    AND appointment.effective_from_tick=0;
+  IF v_appointment.position_code<>'CHIEF'
+     OR v_appointment.effective_to_tick IS DISTINCT FROM v_end_tick-1 THEN
+    RAISE EXCEPTION 'BP08 Chief appointment must cover the exact five-calendar-year opening term';
+  END IF;
+
+  SELECT term_id,personnel_id,ends_at_tick_exclusive
+    INTO v_existing
+  FROM sw_police.chief_term WHERE source_ref=p_source_ref;
+  IF FOUND THEN
+    IF v_existing.personnel_id<>p_personnel_id
+       OR v_existing.ends_at_tick_exclusive<>v_end_tick THEN
+      RAISE EXCEPTION 'BP08 Chief term idempotency source conflicts with existing record';
+    END IF;
+    RETURN v_existing.term_id;
+  END IF;
+  IF EXISTS(SELECT 1 FROM sw_police.chief_term WHERE term_number=1 AND starts_at_tick=0) THEN
+    RAISE EXCEPTION 'BP08 opening Chief term already exists under a different source';
+  END IF;
+
+  v_term_id:=gen_random_uuid();
+  INSERT INTO sw_police.chief_term(
+    term_id,personnel_id,term_number,starts_at_tick,renewal_of_term_id,
+    position_appointment_id,career_post_appointment_id,post_id,
+    ends_at_tick_exclusive,temporal_configuration_id,temporal_configuration_version,source_ref
+  ) VALUES (
+    v_term_id,p_personnel_id,1,0,NULL,p_career_post_appointment_id,
+    p_career_post_appointment_id,v_appointment.post_id,v_end_tick,
+    v_calendar->>'configuration_id',(v_calendar->>'configuration_version')::integer,p_source_ref
+  );
+  INSERT INTO sw_police.chief_term_event(term_id,event_kind)
+  VALUES(v_term_id,'initial_term_recorded');
+  RETURN v_term_id;
+END
+$bp08_chief_term_fixture$;
+REVOKE ALL ON FUNCTION sw_police.record_initial_chief_term(uuid,uuid,text,text,text,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_police.record_initial_chief_term(uuid,uuid,text,text,text,text,text)
+  TO sw_game_command;
+RESET ROLE;
