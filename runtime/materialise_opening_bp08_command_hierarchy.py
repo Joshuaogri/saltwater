@@ -143,7 +143,7 @@ def main() -> None:
                     OR EXISTS(
                       SELECT 1 FROM sw_police.career_post_appointment existing
                       WHERE existing.post_id=post.post_id
-                        AND existing.source_ref LIKE 'BP07:OPENING:UNIT-SUPERVISOR:%'
+                        AND existing.source_ref LIKE 'BP07:OPENING:UNIT-SUPERVISOR:%%'
                         AND existing.appointment_type='substantive'
                         AND existing.effective_from_tick<=0
                         AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick>=0)
