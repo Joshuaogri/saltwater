@@ -69,12 +69,15 @@ jobs:
               raise SystemExit("Exact database size and positive growth ceiling are required")
 
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
-              db,principal,size,state,player,bootstrap,tick=c.execute("""
+              db,principal,size,project_id,branch_id,state,player,bootstrap,tick=c.execute("""
                 SELECT current_database(),current_user,pg_database_size(current_database()),
+                       current_setting('neon.project_id',true),current_setting('neon.branch_id',true),
                        state,player_present,bootstrap_open,world_tick
                 FROM sw_runtime.state WHERE singleton=1
               """).fetchone()
-              if db!="neondb" or size!=expected_bytes:
+              if (db,project_id,branch_id)!=("neondb","misty-breeze-20463094","br-still-cloud-bdvaw8u4"):
+                  raise SystemExit(f"Wrong Neon project/branch: {db}/{project_id}/{branch_id}")
+              if size!=expected_bytes:
                   raise SystemExit(f"Exact production target/size mismatch: db={db}, bytes={size}, expected={expected_bytes}")
               if (state,player,bootstrap,tick)!=(0,False,False,0):
                   raise SystemExit(f"Opening world must remain offline at tick zero; runtime={(state,player,bootstrap,tick)}")
@@ -234,12 +237,15 @@ jobs:
           baseline=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
           ceiling=int(os.environ["BP08_MAX_GROWTH_BYTES"])
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
-              db,principal,size,state,player,bootstrap,tick=c.execute("""
+              db,principal,size,project_id,branch_id,state,player,bootstrap,tick=c.execute("""
                 SELECT current_database(),current_user,pg_database_size(current_database()),
+                       current_setting('neon.project_id',true),current_setting('neon.branch_id',true),
                        state,player_present,bootstrap_open,world_tick
                 FROM sw_runtime.state WHERE singleton=1
               """).fetchone()
-              if db!="neondb" or (state,player,bootstrap,tick)!=(0,False,False,0):
+              if (db,project_id,branch_id)!=("neondb","misty-breeze-20463094","br-still-cloud-bdvaw8u4"):
+                  raise SystemExit(f"Production Neon project/branch changed: {db}/{project_id}/{branch_id}")
+              if (state,player,bootstrap,tick)!=(0,False,False,0):
                   raise SystemExit(f"Production runtime changed unexpectedly: {db}/{state}/{player}/{bootstrap}/{tick}")
               if not 0<=size-baseline<=ceiling:
                   raise SystemExit(f"BP08 materialisation growth outside reviewed limit: {size-baseline}/{ceiling}")
