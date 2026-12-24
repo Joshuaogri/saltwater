@@ -259,6 +259,8 @@ GRANT SELECT,INSERT,UPDATE ON sw_police.career_rank_assignment TO sw_police_pers
 GRANT SELECT ON sw_police.career_episode,sw_police.rank_definition TO sw_police_personnel_owner;
 -- The SECURITY DEFINER rank writer reads the active career episode before recording each step.
 GRANT SELECT ON sw_police.career_episode TO sw_police_personnel_owner;
+-- Creating the progression-event FK requires REFERENCES on the episode parent table.
+GRANT REFERENCES ON sw_police.career_episode TO sw_police_personnel_owner;
 GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_personnel_owner;
 GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_personnel_owner;
 GRANT INSERT,SELECT ON sw_police.career_event TO sw_police_personnel_owner;
