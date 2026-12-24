@@ -48,8 +48,10 @@ def build_opening_personnel_cohort() -> dict[str, Any]:
     category_by_ref = {row["candidate_ref"]: row["personnel_category"] for row in category_rows}
     if len(category_by_ref) != 500:
         raise ValueError("BP03 category overlay candidate references are not unique")
-    if sum(value == "sworn_officer" for value in category_by_ref.values()) != 418:
-        raise ValueError("BP03 category overlay must contain 418 sworn candidates")
+    if sum(value == "sworn_officer" for value in category_by_ref.values()) != 398:
+        raise ValueError("BP03 category overlay must contain 398 sworn-officer candidates")
+    if sum(value == "reserve" for value in category_by_ref.values()) != 20:
+        raise ValueError("BP03 category overlay must contain 20 reserve candidates")
     if sum(value == "civilian_employee" for value in category_by_ref.values()) != 82:
         raise ValueError("BP03 category overlay must contain 82 civilian candidates")
 
@@ -72,8 +74,8 @@ def build_opening_personnel_cohort() -> dict[str, Any]:
     }
     if len(reserve_refs) != 20:
         raise ValueError("opening staffing allocation must identify exactly 20 reserves")
-    if any(category_by_ref[ref] != "sworn_officer" for ref in reserve_refs):
-        raise ValueError("reserve candidates must come from the 418-person sworn cohort")
+    if any(category_by_ref[ref] != "reserve" for ref in reserve_refs):
+        raise ValueError("the 20 reserved allocation identities must match the reserve category overlay")
 
     academy_by_candidate = {row["candidate_ref"]: row["apf_id"] for row in academy_rows}
     records = []
