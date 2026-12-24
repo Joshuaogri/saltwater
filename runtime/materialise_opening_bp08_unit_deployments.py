@@ -1,0 +1,235 @@
+"""Attest unit readiness and issue the opening 14-unit deployment set in disposable BP08."""
+from __future__ import annotations
+
+import json
+import os
+import uuid
+
+import psycopg
+
+PACKAGE_REF = "SWPS-UNIT-BASELINE-OPERATIONAL-V1"
+ACTOR_PREFIX = "officer-person:"
+DEPLOYMENT_STATES = (
+    ("proposed", "awaiting_approval"),
+    ("awaiting_approval", "authorised"),
+    ("authorised", "issued"),
+    ("issued", "acknowledged"),
+    ("acknowledged", "mobilising"),
+    ("mobilising", "active"),
+)
+
+
+def main() -> None:
+    if os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() != "false":
+        raise SystemExit("This BP08 deployment materialiser is disposable-validation only.")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_database()")
+            if cur.fetchone()[0] != "saltwater_test":
+                raise SystemExit("Refusing unit deployment materialisation outside disposable saltwater_test")
+            cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1")
+            if cur.fetchone() != (2, True, False, 0):
+                raise SystemExit("Opening unit deployments require the running disposable tick-zero game")
+
+            cur.execute("""
+                SELECT DISTINCT unit_id
+                FROM sw_police.opening_personnel_allocation
+                WHERE cohort_code='OPENING-POLICE-500'
+                  AND allocation_role='unit_post'
+                  AND unit_id IS NOT NULL
+                ORDER BY unit_id
+            """)
+            unit_ids = [row[0] for row in cur.fetchall()]
+            if len(unit_ids) != 14:
+                raise SystemExit(f"Expected 14 staffed opening units, found {len(unit_ids)}")
+
+            cur.execute("""
+                SELECT role.unit_id,role.substantive_holder_personnel_id,
+                       role.substantive_position_appointment_id,person.person_id
+                FROM sw_police.unit_command_roles_at_tick(0) role
+                JOIN sw_police.personnel person
+                  ON person.personnel_id=role.substantive_holder_personnel_id
+                WHERE role.unit_id=ANY(%s)
+                  AND role.substantive_holder_personnel_id IS NOT NULL
+                ORDER BY role.unit_id,role.substantive_position_appointment_id
+            """, (unit_ids,))
+            command_rows = cur.fetchall()
+            commanders = {}
+            for unit_id, personnel_id, appointment_id, person_id in command_rows:
+                commanders.setdefault(unit_id, (personnel_id, appointment_id, person_id))
+            if set(commanders) != set(unit_ids):
+                raise SystemExit(f"Every staffed unit must have a substantive supervisor: {sorted(set(unit_ids)-set(commanders))}")
+
+            cur.execute("""
+                SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
+                FROM sw_police.unit_profile
+                WHERE unit_id=ANY(%s) AND lifecycle_state='active'
+                ORDER BY unit_id
+            """, (unit_ids,))
+            units = {row[0]: row[1:] for row in cur.fetchall()}
+            if set(units) != set(unit_ids):
+                raise SystemExit("Opening unit profile catalogue does not reconcile to the 14 staffed units")
+
+            # Readiness is attested only where staffing, supervision and qualifications already pass.
+            cur.execute("""
+                SELECT unit_id
+                FROM sw_police.unit_readiness
+                WHERE unit_id=ANY(%s)
+                  AND dispatchable=true
+                  AND staffing_eligible=true
+                  AND operational_status='available'
+                  AND capability_qualification_readiness='verified'
+                  AND resources_ready=false
+                ORDER BY unit_id
+            """, (unit_ids,))
+            readiness_units = [row[0] for row in cur.fetchall()]
+            if len(readiness_units) != 5:
+                raise SystemExit(f"Expected five staffed and qualification-ready dispatch units, found {readiness_units}")
+
+            cur.execute("SET ROLE sw_game_command")
+            for unit_id in readiness_units:
+                personnel_id, appointment_id, person_id = commanders[unit_id]
+                actor_ref = f"{ACTOR_PREFIX}{person_id}"
+                authority_ref = str(appointment_id)
+                source_ref = f"BP08:OPENING:RESOURCE-READINESS:{unit_id}"
+                idempotency_key = source_ref
+                reason = (
+                    "Opening baseline operational support package attested for this staffed dispatchable NPC unit; "
+                    "the package is a simulation readiness flag, not an itemised real-world asset inventory."
+                )
+                cur.execute("""
+                    SELECT sw_police.record_unit_resource_readiness(
+                      %s,%s,%s,%s,%s,0,%s,%s
+                    )
+                """, (
+                    unit_id, PACKAGE_REF, actor_ref, authority_ref, reason,
+                    source_ref, idempotency_key,
+                ))
+                cur.fetchone()
+
+            cur.execute("""
+                SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
+                FROM sw_police.unit_profile
+                WHERE unit_id=ANY(%s)
+                ORDER BY unit_id
+            """, (unit_ids,))
+            for unit_id, dispatchable, minimum_crew, capabilities in cur.fetchall():
+                memberships_sql = """
+                    SELECT membership_id
+                    FROM sw_police.unit_membership
+                    WHERE unit_id=%s
+                      AND membership_type='primary'
+                      AND effective_from_tick<=0
+                      AND (planned_end_tick IS NULL OR planned_end_tick>=0)
+                      AND (actual_end_tick IS NULL OR actual_end_tick>0)
+                      AND sw_police.authorised_post_component_owner_at(post_id,0)=unit_id
+                    ORDER BY membership_id
+                """
+                cur.execute(memberships_sql, (unit_id,))
+                membership_ids = [row[0] for row in cur.fetchall()]
+                if len(membership_ids) < minimum_crew:
+                    raise SystemExit(f"{unit_id} has {len(membership_ids)} primary NPC members; minimum is {minimum_crew}")
+                personnel_capabilities = list(capabilities) if dispatchable else []
+                personnel_id, appointment_id, person_id = commanders[unit_id]
+                actor_ref = f"{ACTOR_PREFIX}{person_id}"
+                authority_ref = str(appointment_id)
+                deployment_type = "shift" if dispatchable else "training_exercise"
+                task_ref = f"BP08:OPENING:{'SHIFT' if dispatchable else 'SUPPORT-EXERCISE'}:{unit_id}"
+                objective = (
+                    f"Opening 8-hour operational shift for {unit_id}."
+                    if dispatchable
+                    else f"Opening support readiness exercise for {unit_id}."
+                )
+                deployment_id = uuid.uuid5(uuid.NAMESPACE_URL, f"saltwater:bp08:opening-deployment:{unit_id}")
+                source_ref = f"BP08:OPENING:DEPLOYMENT:{unit_id}"
+                idempotency_key = source_ref
+                cur.execute("""
+                    SELECT deployment_id,status,assigned_members,event_id
+                    FROM sw_police.propose_unit_deployment_order(
+                      %s,%s,%s,%s,NULL,%s,3,%s,%s,%s,%s,0,480,%s,%s
+                    )
+                """, (
+                    deployment_id, unit_id, deployment_type, task_ref, objective,
+                    membership_ids, personnel_capabilities, actor_ref, authority_ref,
+                    source_ref, idempotency_key,
+                ))
+                created = cur.fetchone()
+                if not created or created[1] != "proposed" or created[2] != len(membership_ids):
+                    raise SystemExit(f"Deployment proposal did not reconcile for {unit_id}: {created}")
+
+                for expected_status, resulting_status in DEPLOYMENT_STATES:
+                    transition_source = f"{source_ref}:TRANSITION:{resulting_status.upper()}"
+                    transition_key = transition_source
+                    cur.execute("""
+                        SELECT deployment_id,status,event_id
+                        FROM sw_police.transition_bp08_unit_deployment_order(
+                          %s,%s,%s,%s,%s,%s,%s,%s,0
+                        )
+                    """, (
+                        deployment_id, expected_status, resulting_status,
+                        actor_ref, authority_ref,
+                        f"Opening command-authorised {deployment_type} deployment for {unit_id}.",
+                        transition_source, transition_key,
+                    ))
+                    transitioned = cur.fetchone()
+                    if not transitioned or transitioned[1] != resulting_status:
+                        raise SystemExit(f"Deployment transition {expected_status}->{resulting_status} failed for {unit_id}: {transitioned}")
+
+            cur.execute("RESET ROLE")
+
+            cur.execute("""
+                SELECT count(*),count(DISTINCT unit_id)
+                FROM sw_police.unit_resource_readiness
+                WHERE resource_package_ref=%s
+                  AND effective_from_tick=0
+                  AND readiness_state='verified_ready'
+            """, (PACKAGE_REF,))
+            resource_count, resource_units = cur.fetchone()
+            if resource_count != 5 or resource_units != 5:
+                raise SystemExit(f"Expected five unique dispatch-unit readiness attestations, found {resource_count}/{resource_units}")
+
+            cur.execute("""
+                SELECT count(*),count(*) FILTER (WHERE status='active'),
+                       count(DISTINCT unit_id)
+                FROM sw_police.unit_deployment
+                WHERE source_ref LIKE 'BP08:OPENING:DEPLOYMENT:%'
+            """)
+            deployment_count, active_count, deployed_units = cur.fetchone()
+            if (deployment_count, active_count, deployed_units) != (14,14,14):
+                raise SystemExit(f"Expected 14 unique active opening deployments, got {deployment_count}/{active_count}/{deployed_units}")
+
+            cur.execute("""
+                SELECT count(*),count(DISTINCT member.membership_id)
+                FROM sw_police.unit_deployment_member member
+                JOIN sw_police.unit_deployment deployment USING(deployment_id)
+                WHERE deployment.source_ref LIKE 'BP08:OPENING:DEPLOYMENT:%'
+            """)
+            deployment_members, distinct_members = cur.fetchone()
+            if deployment_members != 384 or distinct_members != 384:
+                raise SystemExit(f"Expected 384 unique primary members deployed, got {deployment_members}/{distinct_members}")
+
+            cur.execute("""
+                SELECT count(*) FROM sw_police.unit_readiness
+                WHERE unit_id=ANY(%s) AND dispatchable=true AND dispatch_eligible=true
+            """, (unit_ids,))
+            dispatch_eligible = cur.fetchone()[0]
+            if dispatch_eligible != 5:
+                raise SystemExit(f"Expected five fully dispatch-eligible staffed units, found {dispatch_eligible}")
+
+        conn.commit()
+
+    print(json.dumps({
+        "status": "passed",
+        "opening_units": 14,
+        "resource_readiness_attestations": 5,
+        "active_deployments": 14,
+        "dispatchable_shift_deployments": 5,
+        "support_training_deployments": 9,
+        "deployed_primary_members": 384,
+        "world_tick": 0,
+        "production_write": False,
+    }, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
