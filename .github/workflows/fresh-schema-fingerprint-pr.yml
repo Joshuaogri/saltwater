@@ -91,7 +91,7 @@ jobs:
                 "global":("sw_core.schema_migration",12),
                 "BP01":("sw_names.bp01_schema_migration",1),
                 "BP02":("sw_geo.bp02_schema_migration",5),
-                "BP03":("sw_people.bp03_schema_migration",1),
+                "BP03":("sw_people.bp03_schema_migration",3),
                 "BP04":("sw_property.bp04_schema_migration",39),
                 "BP05":("sw_police.bp05_schema_migration",18),
                 "BP06":("sw_police.bp06_schema_migration",15),
@@ -100,6 +100,10 @@ jobs:
                 "BP37":("sw_runtime.bp37_schema_migration",8),
                 "BP42":("sw_auth.bp42_schema_migration",7),
                 "BP07-OPS":("sw_police.bp07_operations_schema_migration",1),
+                "BP08":("sw_police.bp08_schema_migration",4),
+                "BP32":("sw_training.bp32_schema_migration",8),
+                "BP33":("sw_hr.bp33_schema_migration",8),
+                "BP35":("sw_core.bp35_schema_migration",3),
               }
               for label,(table,count) in expected.items():
                   if not c.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
