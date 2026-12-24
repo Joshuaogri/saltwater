@@ -9,7 +9,15 @@ on:
       - "scripts/migrate_bp08.py"
       - "scripts/fresh_schema_fingerprint.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
+      - "db/domain-migrations/bp05/*.sql"
+      - "db/domain-migrations/bp06/*.sql"
+      - "db/domain-migrations/bp07/*.sql"
       - "db/domain-migrations/bp08/*.sql"
+      - "db/domain-migrations/bp33/*.sql"
+      - "scripts/migrate_bp05.py"
+      - "scripts/migrate_bp06.py"
+      - "scripts/migrate_bp07.py"
+      - "scripts/migrate_bp33.py"
       - ".github/workflows/bp08-production-install.yml"
   workflow_dispatch:
     inputs:
@@ -73,7 +81,7 @@ jobs:
           python scripts/migrate_bp02.py --verify --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
@@ -232,14 +240,37 @@ jobs:
       - name: Install BP33 HR owner interfaces through version 0008
         run: >-
           python scripts/migrate_bp33.py --apply --allow-production
-          --expected-database neondb --through-version 8
+          --expected-database neondb --through-version 9
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
+      - name: Install BP05 offline opening Chief term writer
+        run: >-
+          python scripts/migrate_bp05.py --apply --allow-production
+          --expected-database neondb --through-version 19
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+      - name: Install BP06 controlled opening rank progression writer
+        run: >-
+          python scripts/migrate_bp06.py --apply --allow-production
+          --expected-database neondb --through-version 16
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 2097152
+      - name: Install BP07 offline opening NPC appointment writer
+        run: >-
+          python scripts/migrate_bp07.py --apply --allow-production
+          --expected-database neondb --through-version 10
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
       - name: Verify BP33 and BP08 prerequisites before BP08 installation
         run: |
           python scripts/migrate_bp02.py --verify --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp05.py --expected-database neondb
+          python scripts/migrate_bp06.py --expected-database neondb
+          python scripts/migrate_bp07.py --expected-database neondb
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
       - name: Install all pending BP08 owner migrations in Neon
         run: >-
           python scripts/migrate_bp08.py --apply --allow-production
@@ -264,11 +295,11 @@ jobs:
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":5,
-                "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":9,
-                "sw_police.bp05_schema_migration":18,
-                "sw_police.bp06_schema_migration":15,
-                "sw_police.bp07_schema_migration":9,
+                "sw_hr.bp33_schema_migration":9,
+                "sw_police.bp08_schema_migration":10,
+                "sw_police.bp05_schema_migration":19,
+                "sw_police.bp06_schema_migration":16,
+                "sw_police.bp07_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":8,
                 "sw_auth.bp42_schema_migration":7,
@@ -347,7 +378,7 @@ jobs:
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 9/9, BP02 5/5, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 10/10, BP02 5/5, BP05 19/19, BP06 16/16, BP07 10/10, BP33 9/9, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
