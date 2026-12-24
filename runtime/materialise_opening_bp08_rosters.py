@@ -158,9 +158,36 @@ def main() -> None:
                         """, (shift_id, slot_id, end_tick, start_tick, needed))
                         candidates = [row[0] for row in cur.fetchall()]
                         if len(candidates) != needed:
+                            cur.execute("""
+                                SELECT slot.slot_ref,shift.unit_id,slot.position_id,
+                                       position.position_code,slot.duty_function_code,slot.required_count
+                                FROM sw_police.duty_roster_coverage_slot slot
+                                JOIN sw_police.duty_shift_instance shift USING(shift_instance_id)
+                                JOIN sw_police.position_definition position ON position.position_id=slot.position_id
+                                WHERE slot.coverage_slot_id=%s
+                            """, (slot_id,))
+                            slot_detail = cur.fetchone()
+                            cur.execute("""
+                                SELECT personnel_id,qualification_state,membership_state,
+                                       employment_availability_state,leave_coverage_state,
+                                       work_rest_state,eligibility_state,blocker_codes
+                                FROM sw_police.roster_slot_eligibility_at_tick(0)
+                                WHERE coverage_slot_id=%s
+                                ORDER BY personnel_id
+                            """, (slot_id,))
+                            eligibility_detail = cur.fetchall()
+                            cur.execute("""
+                                SELECT personnel_id,position_code,rank_order,qualification_state,
+                                       membership_state,employment_availability_state,candidate_state
+                                FROM sw_police.roster_slot_npc_candidates_at_tick(0)
+                                WHERE coverage_slot_id=%s
+                                ORDER BY personnel_id
+                            """, (slot_id,))
+                            candidate_detail = cur.fetchall()
                             raise SystemExit(
-                                f"Roster slot {slot_id} cannot be fully covered: "
-                                f"needed {needed}, eligible unique NPCs {len(candidates)}"
+                                f"Roster slot {slot_id} ({slot_detail}) cannot be fully covered: "
+                                f"needed {needed}, eligible unique NPCs {len(candidates)}; "
+                                f"eligibility={eligibility_detail}; candidates={candidate_detail}"
                             )
                         for personnel_id in candidates:
                             assignment_key = f"BP08:OPENING:ROSTER-ASSIGNMENT:{unit_id}:{slot_id}:{personnel_id}"
