@@ -237,18 +237,18 @@ def main() -> None:
                                 ) rank_data ON true
                                 WHERE post.component_id=%s AND post.position_id=%s
                                 ORDER BY post.post_id
-                            """, (slot_info[1],slot_info[1],slot_info[2]))
-                            raw_post_detail = cur.fetchall()
-                            cur.execute("""
-                                SELECT * FROM sw_police.unit_assigned_post_qualification_candidates_at_tick(0)
-                                WHERE unit_id=%s
-                                  AND post_id IN (
-                                    SELECT post_id FROM sw_police.authorised_post
-                                    WHERE component_id=%s AND position_id=%s
-                                  )
-                                ORDER BY post_id
-                            """, (slot_info[1],slot_info[1],slot_info[2]))
-                            assigned_post_candidates = cur.fetchall()
+                                """, (slot_info[1],slot_info[1],slot_info[2]))
+                                raw_post_detail = cur.fetchall()
+                                cur.execute("""
+                                    SELECT * FROM sw_police.unit_assigned_post_qualification_candidates_at_tick(0)
+                                    WHERE unit_id=%s
+                                      AND post_id IN (
+                                        SELECT post_id FROM sw_police.authorised_post
+                                        WHERE component_id=%s AND position_id=%s
+                                      )
+                                    ORDER BY post_id
+                                """, (slot_info[1],slot_info[1],slot_info[2]))
+                                assigned_post_candidates = cur.fetchall()
                             raise SystemExit(
                                 f"Roster slot {slot_id} ({slot_detail}) cannot be fully covered: "
                                 f"needed {needed}, eligible unique NPCs {len(candidates)}; "
