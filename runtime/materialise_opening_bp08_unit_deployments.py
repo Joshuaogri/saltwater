@@ -153,11 +153,11 @@ def main() -> None:
                 membership_ids = [row[0] for row in cur.fetchall()]
                 if len(membership_ids) < minimum_crew:
                     raise SystemExit(f"{unit_id} has {len(membership_ids)} primary NPC members; minimum is {minimum_crew}")
-                personnel_capabilities = list(capabilities) if dispatchable else []
+                personnel_capabilities = list(capabilities) if unit_id in readiness_units else []
                 personnel_id, appointment_id, person_id = commanders[unit_id]
                 actor_ref = f"{ACTOR_PREFIX}{person_id}"
                 authority_ref = str(appointment_id)
-                deployment_type = "shift" if dispatchable else "training_exercise"
+                deployment_type = "shift" if unit_id in readiness_units else "training_exercise"
                 task_ref = f"BP08:OPENING:{'SHIFT' if dispatchable else 'SUPPORT-EXERCISE'}:{unit_id}"
                 objective = (
                     f"Opening 8-hour operational shift for {unit_id}."
