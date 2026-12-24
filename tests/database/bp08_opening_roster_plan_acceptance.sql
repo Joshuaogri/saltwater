@@ -69,6 +69,13 @@ BEGIN
    AND membership.unit_id='SWPS-UNIT-PATROL'
    AND membership.effective_from_tick=0
    AND membership.actual_end_tick IS NULL
+  JOIN sw_police.personnel personnel ON personnel.personnel_id=appointment.personnel_id
+  JOIN sw_hr.employment employment
+    ON employment.person_id=personnel.person_id
+   AND employment.employer_organisation_id='SWPS-DEP-001'
+   AND employment.employment_status='active'
+   AND employment.effective_from_tick<=0
+   AND (employment.effective_to_tick IS NULL OR employment.effective_to_tick>0)
   JOIN sw_police.authorised_post post ON post.post_id=appointment.post_id
   WHERE appointment.appointment_type='substantive'
     AND appointment.effective_from_tick=0
