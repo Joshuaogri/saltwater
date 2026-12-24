@@ -612,10 +612,11 @@ def main() -> None:
                 """
                 SELECT count(DISTINCT allocation.personnel_id)
                 FROM sw_police.opening_personnel_allocation allocation
-                JOIN sw_police.personnel_qualification_current qualification
+                JOIN sw_police.personnel_qualification_reference qualification
                   ON qualification.personnel_id=allocation.personnel_id
                  AND qualification.verification_status='verified'
-                 AND qualification.currently_valid
+                 AND qualification.effective_from_tick<=0
+                 AND (qualification.valid_to_tick IS NULL OR qualification.valid_to_tick>=0)
                 WHERE allocation.personnel_category='sworn_officer'
                   AND allocation.allocation_role='unit_post'
                   AND qualification.qualification_ref IN (
