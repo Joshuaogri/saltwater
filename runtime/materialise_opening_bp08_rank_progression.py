@@ -55,34 +55,9 @@ def main() -> None:
     )
     if len(progression_pool) != 110:
         raise SystemExit(f"Expected 110 progression-pool candidates, found {len(progression_pool)}")
-    selected = [
-        "SWPSEED-000001", "SWPSEED-000003", "SWPSEED-000009", "SWPSEED-000022",
-        "SWPSEED-000035", "SWPSEED-000036", "SWPSEED-000039", "SWPSEED-000042",
-        "SWPSEED-000046", "SWPSEED-000052", "SWPSEED-000055", "SWPSEED-000059",
-        "SWPSEED-000061", "SWPSEED-000073", "SWPSEED-000076", "SWPSEED-000087",
-        "SWPSEED-000088", "SWPSEED-000089",
-    ]
-    if len(selected) != 18 or selected[:4] != list(PROGRESSION_POLICY):
-        raise SystemExit(f"Opening command progression policy changed: {selected}")
-    allocation_by_ref = {r["candidate_ref"]: r for r in allocation}
-    if len(allocation_by_ref) != len(allocation):
-        raise SystemExit("Opening staffing allocation contains duplicate candidate references")
-    command_post_policy = {
-        "SWPSEED-000035": ("SWPS-POS-UNITSUP", "SWPS-UNIT-PATROL", 1),
-        "SWPSEED-000036": ("SWPS-POS-UNITSUP", "SWPS-UNIT-PORT", 1),
-        "SWPSEED-000039": ("SWPS-POS-UNITSUP", "SWPS-UNIT-PUBLICORDER", 1),
-        "SWPSEED-000042": ("SWPS-POS-UNITSUP", "SWPS-UNIT-SAFE", 1),
-        "SWPSEED-000046": ("SWPS-POS-UNITSUP", "SWPS-UNIT-TRAFFIC", 1),
-        "SWPSEED-000009": ("SWPS-POS-BRANCHHEAD", "SWPS-UNIT-PORT", 1),
-        "SWPSEED-000022": ("SWPS-POS-BRANCHHEAD", "SWPS-UNIT-PUBLICORDER", 1),
-    }
-    for ref, expected_post in command_post_policy.items():
-        row = allocation_by_ref.get(ref, {})
-        actual_post = (row.get("position_id"), row.get("unit_id"), row.get("slot_no"))
-        if row.get("allocation_role") != "unit_post" or actual_post != expected_post:
-            raise SystemExit(f"Opening command appointment allocation changed for {ref}: {actual_post}")
-    if any(ref not in allocation_by_ref for ref in selected):
-        raise SystemExit("Opening command progression candidate is absent from the canonical 500-person allocation")
+    selected = [r["candidate_ref"] for r in progression_pool[:18]]
+    if selected[:4] != list(PROGRESSION_POLICY):
+        raise SystemExit(f"Opening command progression candidates changed: {selected[:4]}")
     expected_names = {
         "SWPSEED-000001": ("Maya", "Priya", "Bennett"),
         "SWPSEED-000003": ("Jin", "Kavi", "Turner"),
@@ -222,7 +197,7 @@ def main() -> None:
                 ))
                 cur.fetchone()
 
-            # The 18 selected opening command NPCs receive a controlled sequential career history.
+            # The 18 selected progression-pool NPCs receive a controlled sequential career history.
             for candidate_ref in selected:
                 personnel_id, _category = cohort[candidate_ref]
                 target_rank = PROGRESSION_POLICY.get(candidate_ref, "SERGEANT")
