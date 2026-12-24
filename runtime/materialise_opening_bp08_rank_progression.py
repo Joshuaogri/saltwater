@@ -103,6 +103,34 @@ def main() -> None:
             if not selected_set.issubset({ref for ref, _, category in sworn if category == "sworn_officer"}):
                 raise SystemExit("A selected command progression candidate is not a sworn NPC")
 
+            # Fail before any rank writes if a cohort member lacks the exact
+            # current service engagement required by BP06's controlled writer.
+            cur.execute("""
+                SELECT member.candidate_ref,member.personnel_id,personnel.personnel_category,
+                       engagement.personnel_category,engagement.service_state,
+                       engagement.is_primary,engagement.effective_from_tick,
+                       engagement.effective_to_tick
+                FROM sw_police.opening_personnel_cohort_member member
+                JOIN sw_police.personnel personnel USING(personnel_id)
+                LEFT JOIN sw_police.personnel_service_engagement engagement
+                  ON engagement.personnel_id=member.personnel_id
+                 AND engagement.personnel_category=personnel.personnel_category
+                 AND engagement.is_primary
+                 AND engagement.service_state='active'
+                 AND engagement.effective_from_tick<=0
+                 AND (engagement.effective_to_tick IS NULL OR engagement.effective_to_tick>=0)
+                WHERE member.cohort_code='OPENING-POLICE-500'
+                  AND personnel.personnel_category IN ('sworn_officer','reserve')
+                  AND engagement.appointment_id IS NULL
+                ORDER BY member.candidate_ref
+            """)
+            missing_engagements = cur.fetchall()
+            if missing_engagements:
+                raise SystemExit(
+                    "Opening rank progression requires 418 current active primary service engagements; "
+                    f"missing examples={missing_engagements[:10]!r}; total_missing={len(missing_engagements)}"
+                )
+
             # Create one personnel-scoped BP30 approval for each pre-game progression path.
             for candidate_ref in selected:
                 personnel_id, _ = cohort[candidate_ref]
