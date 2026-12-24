@@ -155,7 +155,7 @@ BEGIN
     AND member.candidate_ref='SWPSEED-000001'
     AND term.term_number=1
     AND term.starts_at_tick=0
-    AND term.ends_at_tick_exclusive=sw_runtime.anniversary_tick(0,5)
+    AND term.ends_at_tick_exclusive=sw_runtime.anniversary_tick(0::bigint,5)
     AND term.renewal_of_term_id IS NULL;
   SELECT rank.rank_order INTO v_chief_rank_order
   FROM sw_police.chief_term term
