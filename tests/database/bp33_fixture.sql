@@ -121,9 +121,9 @@ CREATE FUNCTION sw_governance.decision_authorises(
   p_decision_ref text,
   p_actor_ref text,
   p_action text,
-  p_resource_type text,
-  p_resource_ref text,
-  p_effective_tick bigint
+  p_scope_kind text,
+  p_scope_ref text,
+  p_tick bigint
 )
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -132,9 +132,9 @@ AS $bp30_fixture$
   SELECT p_decision_ref IS NOT NULL
      AND p_actor_ref IS NOT NULL
      AND p_action IS NOT NULL
-     AND p_resource_type IS NOT NULL
-     AND p_resource_ref IS NOT NULL
-     AND p_effective_tick >= 0
+     AND p_scope_kind IS NOT NULL
+     AND p_scope_ref IS NOT NULL
+     AND p_tick >= 0
 $bp30_fixture$;
 REVOKE ALL ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) FROM PUBLIC;
 RESET ROLE;
