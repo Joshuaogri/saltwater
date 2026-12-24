@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - "db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql"
+      - "db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql"
+      - "db/domain-migrations/bp06/0016_bp06_controlled_npc_rank_progression.sql"
+      - "db/domain-migrations/bp07/0010_bp07_offline_opening_npc_appointment.sql"
+      - "db/domain-migrations/bp33/0009_bp33_offline_opening_hr_materialisation.sql"
       - "db/domain-migrations/bp04/0038_bp04_bp33_employer_reference_grant.sql"
       - "db/domain-migrations/bp04/0039_bp04_canonical_police_employer.sql"
       - "db/domain-migrations/bp05/0014_bp05_bp33_chief_term_reader_grant.sql"
@@ -37,6 +41,7 @@ on:
       - "tests/database/bp08_owner_acceptance.sql"
       - "tests/database/bp08_deployment_writer_contract_acceptance.sql"
       - "tests/database/bp08_opening_roster_plan_acceptance.sql"
+      - "tests/database/bp08_integrated_opening_acceptance.sql"
       - "tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql"
       - "tests/database/bp08_full_establishment_positions_fixture.sql"
       - "tests/database/bp08_full_establishment_posts_001.sql"
@@ -46,6 +51,10 @@ on:
       - "tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql"
       - "runtime/assign_opening_police_staffing_allocation.py"
       - "runtime/materialise_opening_bp08_rank_progression.py"
+      - "runtime/materialise_opening_bp08_command_hierarchy.py"
+      - "runtime/materialise_opening_bp08_hr.py"
+      - "runtime/materialise_opening_bp08_rosters.py"
+      - "runtime/materialise_opening_bp08_unit_deployments.py"
       - "runtime/opening_police_staffing_mapping.py"
       - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
       - "data/people/saltwater-opening-police-person-category-allocation-v1.json"
@@ -109,8 +118,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp05/0019_bp05_offline_opening_chief_term_writer.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp07/0010_bp07_offline_opening_npc_appointment.sql
       - name: Install BP33 employment and HR owner interfaces
-        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP08-DISPOSABLE-BP33
+        run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 9 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install all ordered BP08 roster and command migrations
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
@@ -148,4 +159,22 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_deployment_writer_contract_acceptance.sql
       - name: Verify BP08 opening roster plan, staffed-post coverage and HR read-only integration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_roster_plan_acceptance.sql
+      - name: Materialise the opening 18-person executive and unit command hierarchy
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/materialise_opening_bp08_command_hierarchy.py
+      - name: Materialise all 500 BP33 NPC employment records and Chief-approved work/rest policy
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/materialise_opening_bp08_hr.py
+      - name: Create, assign and publish all 14 fully covered NPC duty rosters
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/materialise_opening_bp08_rosters.py
+      - name: Attest unit readiness and issue all 14 opening NPC deployments
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/materialise_opening_bp08_unit_deployments.py
+      - name: Run final integrated BP08 opening acceptance
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_integrated_opening_acceptance.sql
 
