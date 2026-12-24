@@ -2561,39 +2561,32 @@ ON CONFLICT(career_episode_id) DO NOTHING;
 
 RESET ROLE;
 
--- Reconcile the 20 reserve personnel categories to their BP06 service and career tracks.
--- The service and career fixtures are the source of truth; personnel and cohort labels must agree.
-UPDATE sw_police.personnel personnel
-SET personnel_category='reserve'
+-- Reconcile the 20 reserve career tracks to the canonical sworn_officer personnel category.
+-- Reserve is a career track; BP06 service engagement personnel_category mirrors the canonical dossier category.
+UPDATE sw_police.personnel_service_engagement service
+SET personnel_category=personnel.personnel_category
 FROM sw_police.career_episode career
-WHERE career.personnel_id=personnel.personnel_id
+JOIN sw_police.personnel personnel USING(personnel_id)
+WHERE career.personnel_id=service.personnel_id
   AND career.career_track='reserve'
-  AND EXISTS (
-    SELECT 1 FROM sw_police.personnel_service_engagement service
-    WHERE service.personnel_id=personnel.personnel_id
-      AND service.personnel_category='reserve'
-      AND service.is_primary
-      AND service.service_state='active'
-      AND service.effective_from_tick<=0
-      AND (service.effective_to_tick IS NULL OR service.effective_to_tick>=0)
-  );
-UPDATE sw_police.opening_personnel_cohort_member member
-SET personnel_category='reserve'
-FROM sw_police.career_episode career
-WHERE career.personnel_id=member.personnel_id
-  AND career.career_track='reserve'
-  AND member.cohort_code='OPENING-POLICE-500';
+  AND personnel.personnel_category='sworn_officer'
+  AND service.personnel_category='reserve';
 
 DO $bp08_reserve_category_check$
 BEGIN
-  IF (SELECT count(*) FROM sw_police.personnel WHERE personnel_category='reserve')<>20
-     OR (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500' AND personnel_category='reserve')<>20
-     OR (SELECT count(*) FROM sw_police.personnel_service_engagement WHERE personnel_category='reserve' AND is_primary AND service_state='active')<>20 THEN
-    RAISE EXCEPTION 'BP08 fixture reserve personnel, cohort and service categories must reconcile to exactly 20';
+  IF (SELECT count(*) FROM sw_police.career_episode WHERE career_track='reserve')<>20
+     OR (SELECT count(*) FROM sw_police.personnel_service_engagement service
+         JOIN sw_police.career_episode career USING(personnel_id)
+         JOIN sw_police.personnel personnel USING(personnel_id)
+         WHERE career.career_track='reserve'
+           AND service.personnel_category=personnel.personnel_category
+           AND service.personnel_category='sworn_officer'
+           AND service.is_primary AND service.service_state='active')<>20
+     OR (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500' AND personnel_category='reserve')<>0 THEN
+    RAISE EXCEPTION 'BP08 fixture must preserve 20 reserve career tracks under the canonical sworn_officer personnel category';
   END IF;
 END
 $bp08_reserve_category_check$;
-
 DO $bp08_full_cohort_check$
 BEGIN
  IF (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500')<>500 THEN
