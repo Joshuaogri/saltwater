@@ -1,4 +1,4 @@
-BEGIN;
+
 SET LOCAL ROLE sw_police_owner;
 
 -- Reserve officers are a distinct personnel/service category, not sworn-officer rows with a reserve allocation label.
@@ -21,5 +21,3 @@ ALTER TABLE sw_police.opening_personnel_allocation
 COMMENT ON CONSTRAINT opening_personnel_allocation_category_role_check
   ON sw_police.opening_personnel_allocation IS
   'Sworn officers, reserve personnel and civilian employees must retain distinct category/allocation-role combinations.';
-
-COMMIT;
