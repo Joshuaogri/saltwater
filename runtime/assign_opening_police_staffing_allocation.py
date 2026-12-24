@@ -783,7 +783,7 @@ def main() -> None:
             print(json.dumps({
                 "result":"PASS",
                 "opening_personnel_accounted_for":allocated,
-                "sworn_initial_constable_ranks":sworn_ranked,
+                "sworn_reserve_initial_constable_ranks":ranked_service_members,
                 "sworn_unit_post_appointments":288,
                 "civilian_unit_post_appointments":82,
                 "civilian_classifications":civilian_classified,
