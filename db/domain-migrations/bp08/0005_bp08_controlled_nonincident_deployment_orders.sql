@@ -362,8 +362,8 @@ BEGIN
     actor_ref,authority_ref,reason,source_ref
   ) VALUES (
     p_deployment_id,v_event,
-    CASE WHEN p_resulting_status='active' THEN 'started'
-         WHEN p_resulting_status='completed' THEN 'completed'
+    CASE WHEN p_resulting_status IN ('proposed','awaiting_approval') THEN 'proposed'
+         WHEN p_resulting_status='active' THEN 'started'
          ELSE p_resulting_status END,
     p_expected_status,p_resulting_status,p_effective_tick,
     p_actor_ref,p_authority_ref,p_reason,p_source_ref
