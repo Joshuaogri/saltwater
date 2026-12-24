@@ -1,53 +1,392 @@
--- BP08 0014: opening capability qualification requirements for the five staffed dispatch units.
--- The two remaining dispatchable units are intentionally not marked ready at opening;
--- their capability policies remain unconfigured until their own qualified staffing exists.
+-- BP08 0014: opening unit availability and controlled training deployments.
+-- Capability qualification requirements are created by the BP08 opening allocation
+-- materialiser from the approved personnel qualification catalogue.
 
-INSERT INTO sw_police.unit_capability_qualification_requirement
-(unit_id,capability_code,qualification_ref,minimum_qualified_members,effective_from_tick,approval_ref,source_ref)
-VALUES
-  ('SWPS-UNIT-PATROL','patrol','SWPS-QUAL-PATROL-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PATROL:PATROL'),
-  ('SWPS-UNIT-PATROL','first_response','SWPS-QUAL-PATROL-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PATROL:FIRST-RESPONSE'),
-  ('SWPS-UNIT-PATROL','public_contact','SWPS-QUAL-PATROL-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PATROL:PUBLIC-CONTACT'),
+CREATE OR REPLACE FUNCTION sw_police.record_unit_operational_status(
+  p_unit_id text,
+  p_status text,
+  p_actor_ref text,
+  p_authority_ref text,
+  p_reason text,
+  p_effective_tick bigint,
+  p_source_ref text,
+  p_idempotency_key text
+) RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime,sw_auth,sw_core
+AS $function$
+DECLARE
+  v_runtime sw_runtime.state%ROWTYPE;
+  v_unit sw_police.unit_profile%ROWTYPE;
+  v_readiness sw_police.unit_readiness%ROWTYPE;
+  v_actor sw_police.personnel%ROWTYPE;
+  v_service sw_police.personnel_service_current%ROWTYPE;
+  v_event_type smallint;
+  v_event_id bigint;
+  v_status_event_id bigint;
+  v_person_id integer;
+  v_existing_event sw_core.simulation_event%ROWTYPE;
+BEGIN
+  IF length(btrim(coalesce(p_unit_id,''))) NOT BETWEEN 3 AND 80
+     OR p_status NOT IN ('available','committed','deployed','unavailable','out_of_service','training','administrative')
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+     OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 500
+     OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 8 AND 160
+     OR p_idempotency_key IS NULL
+     OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,179}$' THEN
+    RAISE EXCEPTION 'invalid BP08 unit operational status event';
+  END IF;
 
-  ('SWPS-UNIT-TRAFFIC','traffic','SWPS-QUAL-TRAFFIC-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-TRAFFIC:TRAFFIC'),
-  ('SWPS-UNIT-TRAFFIC','road_safety','SWPS-QUAL-TRAFFIC-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-TRAFFIC:ROAD-SAFETY'),
-  ('SWPS-UNIT-TRAFFIC','collision_response','SWPS-QUAL-TRAFFIC-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-TRAFFIC:COLLISION-RESPONSE'),
+  SELECT * INTO STRICT v_runtime
+  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT ((v_runtime.state=2 AND v_runtime.player_present AND NOT v_runtime.bootstrap_open)
+       OR (v_runtime.state=0 AND NOT v_runtime.player_present AND NOT v_runtime.bootstrap_open AND v_runtime.world_tick=0))
+     OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'unit status requires the running simulation or offline tick-zero opening baseline';
+  END IF;
 
-  ('SWPS-UNIT-SAFE','safeguarding','SWPS-QUAL-SAFEGUARDING-PRACTICE',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-SAFE:SAFEGUARDING'),
-  ('SWPS-UNIT-SAFE','vulnerable_persons','SWPS-QUAL-SAFEGUARDING-PRACTICE',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-SAFE:VULNERABLE-PERSONS'),
+  PERFORM pg_advisory_xact_lock(hashtextextended('BP08:UNIT-STATUS:'||p_idempotency_key,0));
+  SELECT * INTO v_existing_event
+  FROM sw_core.simulation_event
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing_event.source_ref IS DISTINCT FROM p_source_ref
+       OR v_existing_event.attributes->>'unit_id' IS DISTINCT FROM p_unit_id
+       OR v_existing_event.attributes->>'status' IS DISTINCT FROM p_status
+       OR v_existing_event.attributes->>'actor_ref' IS DISTINCT FROM p_actor_ref
+       OR v_existing_event.attributes->>'authority_ref' IS DISTINCT FROM p_authority_ref
+       OR v_existing_event.world_tick<>p_effective_tick THEN
+      RAISE EXCEPTION 'unit status idempotency key conflicts with different data';
+    END IF;
+    SELECT unit_status_event_id INTO v_status_event_id
+    FROM sw_police.unit_status_event
+    WHERE source_event_id=v_existing_event.event_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'unit status event idempotency record is incomplete';
+    END IF;
+    RETURN v_status_event_id;
+  END IF;
 
-  ('SWPS-UNIT-PORT','port','SWPS-QUAL-PORT-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PORT:PORT'),
-  ('SWPS-UNIT-PORT','maritime','SWPS-QUAL-PORT-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PORT:MARITIME'),
-  ('SWPS-UNIT-PORT','cargo_interface','SWPS-QUAL-PORT-OPERATIONS',2,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PORT:CARGO-INTERFACE'),
+  SELECT * INTO STRICT v_unit
+  FROM sw_police.unit_profile
+  WHERE unit_id=p_unit_id
+  FOR SHARE;
+  IF v_unit.lifecycle_state<>'active' THEN
+    RAISE EXCEPTION 'unit status requires an active canonical unit';
+  END IF;
 
-  ('SWPS-UNIT-PUBLICORDER','public_order','SWPS-QUAL-PUBLIC-ORDER',4,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PUBLICORDER:PUBLIC-ORDER'),
-  ('SWPS-UNIT-PUBLICORDER','event_support','SWPS-QUAL-PUBLIC-ORDER',4,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PUBLICORDER:EVENT-SUPPORT'),
-  ('SWPS-UNIT-PUBLICORDER','crowd_safety','SWPS-QUAL-PUBLIC-ORDER',4,0,
-   'BP08:OPENING:DISPATCH-CAPABILITY-BASELINE',
-   'BP08:OPENING:CAPABILITY:SWPS-UNIT-PUBLICORDER:CROWD-SAFETY');
+  IF p_status='available' THEN
+    IF NOT v_unit.dispatchable THEN
+      RAISE EXCEPTION 'only dispatchable units may be marked available';
+    END IF;
+    SELECT * INTO STRICT v_readiness
+    FROM sw_police.unit_readiness
+    WHERE unit_id=p_unit_id;
+    IF v_readiness.readiness_tick<>p_effective_tick
+       OR v_readiness.active_members<v_readiness.minimum_crew_size
+       OR v_readiness.supervisory_members<1
+       OR v_readiness.capability_qualification_readiness<>'verified' THEN
+      RAISE EXCEPTION 'unit requires minimum crew, supervision and verified capability qualifications before availability';
+    END IF;
+  END IF;
+
+  IF NOT sw_police.bp08_command_authority_matches_unit(
+    p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick
+  ) THEN
+    RAISE EXCEPTION 'unit status change requires substantive unit command authority';
+  END IF;
+
+  v_person_id:=substring(p_actor_ref FROM length('officer-person:')+1)::integer;
+  IF sw_auth.is_player_person_bound(v_person_id) THEN
+    RAISE EXCEPTION 'player characters cannot issue NPC unit status changes';
+  END IF;
+  SELECT * INTO STRICT v_actor
+  FROM sw_police.personnel
+  WHERE person_id=v_person_id
+  FOR SHARE;
+  IF v_actor.personnel_category NOT IN ('sworn_officer','reserve')
+     OR v_actor.dossier_state<>'serving'
+     OR v_actor.identity_link_state<>'verified' THEN
+    RAISE EXCEPTION 'unit status actor must be a verified serving sworn NPC';
+  END IF;
+  SELECT * INTO v_service
+  FROM sw_police.personnel_service_current
+  WHERE personnel_id=v_actor.personnel_id;
+  IF NOT FOUND OR v_service.service_state NOT IN ('active','probationary') THEN
+    RAISE EXCEPTION 'unit status actor must have active service';
+  END IF;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type
+  WHERE event_code='UNIT_STATUS_CHANGED';
+  v_event_id:=nextval('sw_core.simulation_event_event_id_seq');
+  INSERT INTO sw_core.simulation_event(
+    event_id,event_type_id,occurred_at,world_tick,idempotency_key,
+    subject_kind,source_ref,attributes
+  ) VALUES (
+    v_event_id,v_event_type,clock_timestamp(),v_runtime.world_tick,p_idempotency_key,
+    'unit',p_source_ref,
+    jsonb_build_object(
+      'unit_id',p_unit_id,'status',p_status,'actor_ref',p_actor_ref,
+      'authority_ref',p_authority_ref,'reason',p_reason,
+      'effective_tick',p_effective_tick,'source_ref',p_source_ref
+    )
+  );
+
+  v_status_event_id:=nextval('sw_police.unit_status_event_unit_status_event_id_seq');
+  INSERT INTO sw_police.unit_status_event(
+    unit_status_event_id,unit_id,status,effective_tick,source_event_id,
+    actor_ref,reason,location_ref,source_ref
+  ) VALUES (
+    v_status_event_id,p_unit_id,p_status,p_effective_tick,v_event_id,
+    p_actor_ref,p_reason,NULL,p_source_ref
+  );
+  RETURN v_status_event_id;
+END;
+$function$;
+
+ALTER FUNCTION sw_police.record_unit_operational_status(text,text,text,text,text,bigint,text,text)
+  OWNER TO sw_police_owner;
+REVOKE ALL ON FUNCTION sw_police.record_unit_operational_status(text,text,text,text,text,bigint,text,text)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.record_unit_operational_status(text,text,text,text,text,bigint,text,text)
+  TO sw_game_command;
+
+COMMENT ON FUNCTION sw_police.record_unit_operational_status(text,text,text,text,text,bigint,text,text) IS
+ 'Controlled, idempotent BP08 unit status writer. Available status requires an active dispatchable unit with minimum staffed crew, a supervisor and verified capability qualifications.';
+
+
+CREATE OR REPLACE FUNCTION sw_police.propose_unit_deployment_order(
+  p_deployment_id uuid,p_unit_id text,p_deployment_type text,p_task_ref text,
+  p_location_ref text,p_objective text,p_priority smallint,p_membership_ids uuid[],
+  p_required_capabilities text[],p_actor_ref text,p_authority_ref text,
+  p_start_tick bigint,p_planned_end_tick bigint,p_source_ref text,p_idempotency_key text
+) RETURNS TABLE(deployment_id uuid,status text,assigned_members integer,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_geo,sw_runtime,sw_core,sw_auth
+AS $bp08_deployment$
+DECLARE
+  v_runtime sw_runtime.state%ROWTYPE;
+  v_unit sw_police.unit_profile%ROWTYPE;
+  v_existing sw_police.unit_deployment%ROWTYPE;
+  v_event_type smallint;
+  v_event bigint;
+  v_count integer;
+  v_fingerprint text;
+  v_geo jsonb;
+BEGIN
+  IF p_deployment_id IS NULL OR length(btrim(coalesce(p_unit_id,''))) NOT BETWEEN 3 AND 80
+     OR p_deployment_type NOT IN ('shift','planned_operation','public_event',
+       'specialist_assistance','reinforcement','training_exercise')
+     OR length(btrim(coalesce(p_objective,''))) NOT BETWEEN 3 AND 1000
+     OR (p_task_ref IS NOT NULL AND length(btrim(p_task_ref)) NOT BETWEEN 1 AND 200)
+     OR p_priority IS NULL OR p_priority NOT BETWEEN 1 AND 5
+     OR p_membership_ids IS NULL OR cardinality(p_membership_ids)=0
+     OR cardinality(p_membership_ids)<>(SELECT count(DISTINCT x) FROM unnest(p_membership_ids) x)
+     OR p_required_capabilities IS NULL
+     OR cardinality(p_required_capabilities)<>(SELECT count(DISTINCT x) FROM unnest(p_required_capabilities) x)
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+     OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
+     OR p_start_tick IS NULL OR p_start_tick<0
+     OR (p_planned_end_tick IS NOT NULL AND p_planned_end_tick<=p_start_tick)
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
+     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,179}$'
+  THEN
+    RAISE EXCEPTION 'invalid BP08 non-incident deployment order; beat, incident, case-support and emergency orders require their separate owner integrations';
+  END IF;
+
+  v_fingerprint:=md5(concat_ws('|',p_deployment_id::text,p_unit_id,p_deployment_type,
+    coalesce(p_task_ref,''),coalesce(p_location_ref,''),p_objective,p_priority,
+    p_membership_ids::text,p_required_capabilities::text,p_actor_ref,p_authority_ref,
+    p_start_tick,coalesce(p_planned_end_tick::text,''),p_source_ref));
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('BP08:DEPLOYMENT:'||p_idempotency_key,0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('BP08:UNIT:'||p_unit_id,0));
+
+  SELECT * INTO STRICT v_runtime
+  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT ((v_runtime.state=2 AND v_runtime.player_present AND NOT v_runtime.bootstrap_open)
+       OR (v_runtime.state=0 AND NOT v_runtime.player_present AND NOT v_runtime.bootstrap_open AND v_runtime.world_tick=0))
+     OR p_start_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'unit deployment requires the running simulation or offline tick-zero opening baseline';
+  END IF;
+
+  SELECT * INTO v_existing
+  FROM sw_police.unit_deployment
+  WHERE idempotency_key=p_idempotency_key
+  FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.bp08_request_fingerprint IS DISTINCT FROM v_fingerprint
+       OR v_existing.deployment_id<>p_deployment_id THEN
+      RAISE EXCEPTION 'deployment idempotency key conflicts with a different request';
+    END IF;
+    RETURN QUERY SELECT v_existing.deployment_id,v_existing.status,
+      (SELECT count(*)::integer FROM sw_police.unit_deployment_member m
+       WHERE m.deployment_id=v_existing.deployment_id),
+      v_existing.source_event_id;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_unit FROM sw_police.unit_profile
+  WHERE unit_id=p_unit_id FOR SHARE;
+  IF NOT FOUND OR v_unit.lifecycle_state<>'active' THEN
+    RAISE EXCEPTION 'deployment requires an active canonical unit';
+  END IF;
+  IF NOT sw_police.bp08_command_authority_matches_unit(
+    p_unit_id,p_actor_ref,p_authority_ref,p_start_tick
+  ) THEN
+    RAISE EXCEPTION 'actor does not hold substantive BP05 command authority for this unit';
+  END IF;
+
+  IF p_deployment_type='beat' THEN
+    RAISE EXCEPTION 'beat deployment is unavailable until BP02 geographic responsibility is installed';
+  END IF;
+  IF p_location_ref IS NOT NULL THEN
+    v_geo:=sw_geo.resolve_bp02_location_record(p_location_ref);
+    IF v_geo IS NULL THEN
+      RAISE EXCEPTION 'deployment location is not a canonical BP02 location';
+    END IF;
+  END IF;
+
+  IF cardinality(p_required_capabilities)>0
+     AND NOT (p_required_capabilities <@ v_unit.capability_codes) THEN
+    RAISE EXCEPTION 'requested capability is outside the unit mandate';
+  END IF;
+
+  IF v_unit.dispatchable AND p_deployment_type<>'training_exercise' AND NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_readiness readiness
+    WHERE readiness.unit_id=p_unit_id
+      AND readiness.readiness_tick=p_start_tick
+      AND readiness.dispatch_eligible=true
+      AND readiness.resources_ready=true
+  ) THEN
+    RAISE EXCEPTION 'dispatchable unit is not fully ready for personnel, supervision, resources and qualifications';
+  END IF;
+
+  SELECT count(DISTINCT m.personnel_id)::integer INTO v_count
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel crew ON crew.personnel_id=m.personnel_id
+    AND NOT sw_auth.is_player_person_bound(crew.person_id)
+  JOIN sw_police.career_episode ce
+    ON ce.personnel_id=m.personnel_id AND ce.player_id IS NULL
+   AND ce.career_status='active'
+  JOIN LATERAL sw_police.personnel_service_at_tick(m.personnel_id,p_start_tick) service
+    ON service.service_state='active'
+  WHERE m.membership_id=ANY(p_membership_ids)
+    AND m.unit_id=p_unit_id AND m.membership_type='primary'
+    AND m.effective_from_tick<=p_start_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_start_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>p_start_tick)
+    AND sw_police.authorised_post_component_owner_at(m.post_id,p_start_tick)=p_unit_id;
+
+  IF v_count<>cardinality(p_membership_ids) OR v_count<v_unit.minimum_crew_size THEN
+    RAISE EXCEPTION 'deployment crew must be active NPC primary members and meet the unit minimum crew size';
+  END IF;
+
+  IF cardinality(p_required_capabilities)>0 AND EXISTS (
+    SELECT 1
+    FROM unnest(p_required_capabilities) cap(code)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM sw_police.unit_capability_qualification_requirement req
+      WHERE req.unit_id=p_unit_id AND req.capability_code=cap.code
+        AND req.effective_from_tick<=p_start_tick
+        AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=p_start_tick)
+    )
+    OR EXISTS (
+      SELECT 1 FROM sw_police.unit_capability_qualification_requirement req
+      WHERE req.unit_id=p_unit_id AND req.capability_code=cap.code
+        AND req.effective_from_tick<=p_start_tick
+        AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=p_start_tick)
+        AND (
+          SELECT count(DISTINCT m.personnel_id)
+          FROM sw_police.unit_membership m
+          JOIN sw_police.personnel_qualification_reference q
+            ON q.personnel_id=m.personnel_id
+           AND q.qualification_ref=req.qualification_ref
+           AND q.verification_status='verified'
+           AND q.effective_from_tick<=p_start_tick
+           AND (q.valid_to_tick IS NULL OR q.valid_to_tick>=p_start_tick)
+          WHERE m.membership_id=ANY(p_membership_ids)
+            AND m.unit_id=p_unit_id
+            AND m.effective_from_tick<=p_start_tick
+            AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_start_tick)
+            AND (m.actual_end_tick IS NULL OR m.actual_end_tick>p_start_tick)
+        )<req.minimum_qualified_members
+    )
+  ) THEN
+    RAISE EXCEPTION 'required capability qualification policy or verified crew evidence is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment d
+    WHERE d.unit_id=p_unit_id
+      AND d.status IN ('proposed','awaiting_approval','authorised','issued',
+        'acknowledged','mobilising','active','paused')
+  ) THEN
+    RAISE EXCEPTION 'unit already has an active deployment order';
+  END IF;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_PROPOSED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),v_runtime.world_tick,'police_unit',p_source_ref,
+    jsonb_build_object(
+      'operation','bp08_unit_deployment_proposed','deployment_id',p_deployment_id,
+      'unit_id',p_unit_id,'deployment_type',p_deployment_type,'task_ref',p_task_ref,
+      'location_ref',p_location_ref,'objective',p_objective,'priority',p_priority,
+      'membership_ids',to_jsonb(p_membership_ids),'required_capabilities',to_jsonb(p_required_capabilities),
+      'actor_ref',p_actor_ref,'authority_ref',p_authority_ref,
+      'start_tick',p_start_tick,'planned_end_tick',p_planned_end_tick
+    ),p_idempotency_key
+  ) RETURNING event_id INTO v_event;
+
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
+    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
+    status,priority,source_event_id,idempotency_key,source_ref,bp08_request_fingerprint
+  ) VALUES (
+    p_deployment_id,p_unit_id,p_deployment_type,p_task_ref,p_location_ref,
+    'SALTWATER_CITY_STATE',p_objective,
+    (SELECT personnel_id FROM sw_police.personnel
+     WHERE person_id=substring(p_actor_ref FROM length('officer-person:')+1)::integer),
+    p_authority_ref,p_start_tick,p_planned_end_tick,'proposed',p_priority,
+    v_event,p_idempotency_key,p_source_ref,v_fingerprint
+  );
+
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,effective_tick,
+    actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    p_deployment_id,v_event,'proposed',NULL,'proposed',p_start_tick,
+    p_actor_ref,p_authority_ref,p_objective,p_source_ref
+  );
+
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  )
+  SELECT p_deployment_id,m.membership_id,p_start_tick,'task_crew',p_source_ref
+  FROM sw_police.unit_membership m WHERE m.membership_id=ANY(p_membership_ids);
+
+  RETURN QUERY SELECT p_deployment_id,'proposed'::text,v_count,v_event;
+END
+$bp08_deployment$;
+
+ALTER FUNCTION sw_police.propose_unit_deployment_order(
+  uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text
+) OWNER TO sw_police_owner;
+REVOKE ALL ON FUNCTION sw_police.propose_unit_deployment_order(
+  uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text
+) FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.propose_unit_deployment_order(
+  uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text
+) TO sw_game_command;
+
+COMMENT ON FUNCTION sw_police.propose_unit_deployment_order(
+  uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text
+) IS 'Controlled BP08 non-incident deployment proposal. Operational shift deployments require dispatch readiness; training exercises may proceed for active units without dispatch readiness. Requires substantive BP05 command authority and active NPC primary unit memberships.';
