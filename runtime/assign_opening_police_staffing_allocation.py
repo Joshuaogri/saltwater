@@ -302,6 +302,7 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
         "SWPS-UNIT-TRAFFIC": "SWPS-QUAL-TRAFFIC-OPERATIONS",
         "SWPS-UNIT-PORT": "SWPS-QUAL-PORT-OPERATIONS",
         "SWPS-UNIT-PUBLICORDER": "SWPS-QUAL-PUBLIC-ORDER",
+        "SWPS-UNIT-SAFE": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
     }
     for unit_id, qualification_ref in unit_foundations.items():
         cur.execute(
