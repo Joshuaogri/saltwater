@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS sw_police.career_event(
  career_episode_id uuid NOT NULL,event_kind text NOT NULL,effective_tick bigint NOT NULL,
  source_ref text NOT NULL UNIQUE,actor_ref text NOT NULL,authority_ref text NOT NULL,
  reason text NOT NULL,career_id uuid NOT NULL,personnel_id uuid NOT NULL,
- event_id bigint NOT NULL UNIQUE,resulting_stage text NOT NULL,resulting_status text NOT NULL,
+ event_id bigint UNIQUE,resulting_stage text NOT NULL,resulting_status text NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE sw_police.career_event OWNER TO sw_police_career_owner;
@@ -542,6 +542,12 @@ GRANT EXECUTE ON FUNCTION sw_training.register_qualification_definition(text,tex
 GRANT USAGE ON SCHEMA sw_police TO sw_training_owner,sw_police_career_owner,sw_police_personnel_owner;
 GRANT USAGE ON SCHEMA sw_runtime,sw_core TO sw_police_career_owner,sw_police_personnel_owner,sw_police_owner;
 GRANT USAGE ON SCHEMA sw_auth TO sw_police_career_owner;
+GRANT SELECT,INSERT,UPDATE ON sw_police.career_rank_assignment TO sw_police_personnel_owner;
+GRANT SELECT ON sw_police.career_episode,sw_police.rank_definition TO sw_police_personnel_owner;
+GRANT SELECT,INSERT ON sw_police.career_event TO sw_police_personnel_owner;
+GRANT USAGE,SELECT ON SEQUENCE sw_police.career_event_career_event_id_seq TO sw_police_personnel_owner;
+GRANT SELECT,UPDATE ON sw_runtime.state TO sw_police_personnel_owner;
+GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint) TO sw_police_personnel_owner;
 GRANT USAGE ON SCHEMA sw_runtime,sw_core TO sw_police_personnel_owner;
 GRANT EXECUTE ON FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)
  TO sw_training_owner;
