@@ -86,10 +86,13 @@ def main() -> None:
                 raise SystemExit(f"Opening unit command authority does not cover all staffed units: {sorted(set(unit_ids)-set(commanders))}")
 
             cur.execute("""
-                SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
-                FROM sw_police.unit_readiness
-                WHERE unit_id=ANY(%s) AND lifecycle_state='active'
-                ORDER BY unit_id
+                SELECT readiness.unit_id,readiness.dispatchable,
+                       readiness.minimum_crew_size,profile.capability_codes
+                FROM sw_police.unit_readiness readiness
+                JOIN sw_police.unit_profile profile USING(unit_id)
+                WHERE readiness.unit_id=ANY(%s)
+                  AND profile.lifecycle_state='active'
+                ORDER BY readiness.unit_id
             """, (unit_ids,))
             units = {row[0]: row[1:] for row in cur.fetchall()}
             if set(units) != set(unit_ids):
