@@ -95,7 +95,43 @@ def main() -> None:
             if set(units) != set(unit_ids):
                 raise SystemExit("Opening unit profile catalogue does not reconcile to the 14 staffed units")
 
-            # Readiness is attested only where staffing, supervision and qualifications already pass.
+            cur.execute("SET ROLE sw_game_command")
+            # Determine the five units whose staffing, supervision and capabilities
+            # already pass, then record their opening available status through the
+            # controlled unit-status writer before resource readiness is attested.
+            cur.execute("""
+                SELECT unit_id,minimum_crew_size,active_members,supervisory_members,
+                       capability_qualification_readiness
+                FROM sw_police.unit_readiness
+                WHERE unit_id=ANY(%s) AND dispatchable=true
+                ORDER BY unit_id
+            """, (unit_ids,))
+            candidate_readiness = cur.fetchall()
+            readiness_candidates = [
+                row[0] for row in candidate_readiness
+                if row[2] >= row[1] and row[3] >= 1 and row[4] == "verified"
+            ]
+            if len(readiness_candidates) != 5:
+                raise SystemExit(
+                    "Expected five staffed and qualification-ready dispatch units before availability, "
+                    f"found {readiness_candidates}"
+                )
+
+            for unit_id in readiness_candidates:
+                personnel_id,appointment_id,person_id = commanders[unit_id]
+                actor_ref = f"{ACTOR_PREFIX}{person_id}"
+                source_ref = f"BP08:OPENING:UNIT-STATUS:{unit_id}:AVAILABLE"
+                cur.execute("""
+                    SELECT sw_police.record_unit_operational_status(
+                        %s,'available',%s,%s,%s,0,%s,%s
+                    )
+                """, (
+                    unit_id,actor_ref,str(appointment_id),
+                    "Opening NPC staffing, supervision and capability checks passed; unit placed available.",
+                    source_ref,source_ref
+                ))
+                cur.fetchone()
+
             cur.execute("""
                 SELECT unit_id
                 FROM sw_police.unit_readiness
@@ -108,9 +144,8 @@ def main() -> None:
             """, (unit_ids,))
             readiness_units = [row[0] for row in cur.fetchall()]
             if len(readiness_units) != 5:
-                raise SystemExit(f"Expected five staffed and qualification-ready dispatch units, found {readiness_units}")
+                raise SystemExit(f"Expected five available and qualification-ready dispatch units, found {readiness_units}")
 
-            cur.execute("SET ROLE sw_game_command")
             for unit_id in readiness_units:
                 personnel_id, appointment_id, person_id = commanders[unit_id]
                 actor_ref = f"{ACTOR_PREFIX}{person_id}"
