@@ -56,3 +56,16 @@ ON CONFLICT(position_id) DO UPDATE SET
   minimum_rank_order=EXCLUDED.minimum_rank_order,
   maximum_rank_order=EXCLUDED.maximum_rank_order,
   position_code=EXCLUDED.position_code;
+
+INSERT INTO sw_police.organisation_component(component_id,component_type,official_name)
+VALUES('SWPS-DIV-EXEC','division','Executive Command')
+ON CONFLICT(component_id) DO NOTHING;
+
+INSERT INTO sw_police.position_definition(
+  position_id,position_title,position_type,component_id,
+  minimum_rank_order,maximum_rank_order,position_code
+) VALUES
+('SWPS-POS-CHIEF','Chief of Police','sworn','SWPS-DIV-EXEC',6,8,'CHIEF_OF_POLICE'),
+('SWPS-POS-DEPUTY','Deputy Chief','sworn','SWPS-DIV-EXEC',8,8,'DEPUTY_CHIEF'),
+('SWPS-POS-ASSTCHIEF','Assistant Chief','sworn','SWPS-DIV-EXEC',7,7,'ASSISTANT_CHIEF')
+ON CONFLICT(position_id) DO NOTHING;
