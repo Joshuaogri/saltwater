@@ -128,44 +128,57 @@ def main() -> None:
             supervisor_refs = [r["candidate_ref"] for r in progression_pool[4:18]]
             if len(supervisor_refs) != 14:
                 raise SystemExit("Opening unit supervisor progression cohort must contain 14 NPCs")
-            supervisor_posts: dict[str, str] = {}
-            for unit_id, candidate_ref in zip(unit_ids, supervisor_refs, strict=True):
-                supervisor_personnel_id = cohort[candidate_ref]
-                supervisor_source_ref = f"BP07:OPENING:UNIT-SUPERVISOR:{unit_id}:{candidate_ref}"
-                cur.execute("""
-                    SELECT post.post_id
-                    FROM sw_police.authorised_post post
-                    JOIN sw_police.position_definition position USING(position_id)
-                    WHERE post.component_id=%s
-                      AND position.position_code='UNIT_SUPERVISOR'
-                      AND (
-                        sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
-                        OR EXISTS(
-                          SELECT 1 FROM sw_police.career_post_appointment existing
-                          WHERE existing.post_id=post.post_id
-                            AND existing.personnel_id=%s
-                            AND existing.source_ref=%s
-                            AND existing.appointment_type='substantive'
-                            AND existing.effective_from_tick<=0
-                            AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick>=0)
-                        )
-                      )
-                    ORDER BY CASE WHEN EXISTS(
+
+            # The approved BP05 establishment has supervisor posts in 11 of the 14
+            # opening units. The three support units without sworn supervisor posts
+            # remain under the Chief's direct command; do not fabricate duplicate posts.
+            cur.execute("""
+                SELECT post.component_id,post.post_id
+                FROM sw_police.authorised_post post
+                JOIN sw_police.position_definition position USING(position_id)
+                WHERE post.component_id=ANY(%s)
+                  AND position.position_code='UNIT_SUPERVISOR'
+                  AND (
+                    sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
+                    OR EXISTS(
                       SELECT 1 FROM sw_police.career_post_appointment existing
                       WHERE existing.post_id=post.post_id
-                        AND existing.personnel_id=%s
-                        AND existing.source_ref=%s
+                        AND existing.source_ref LIKE 'BP07:OPENING:UNIT-SUPERVISOR:%'
                         AND existing.appointment_type='substantive'
                         AND existing.effective_from_tick<=0
                         AND (existing.effective_to_tick IS NULL OR existing.effective_to_tick>=0)
-                    ) THEN 0 ELSE 1 END,post.post_id
-                    LIMIT 1
-                """, (unit_id, supervisor_personnel_id, supervisor_source_ref,
-                      supervisor_personnel_id, supervisor_source_ref))
-                row = cur.fetchone()
-                if not row:
-                    raise SystemExit(f"No vacant or already-assigned Unit Supervisor post exists for {unit_id}")
-                supervisor_posts[unit_id] = row[0]
+                    )
+                  )
+                ORDER BY post.component_id,post.post_id
+            """, (unit_ids,))
+            available_supervisor_posts = cur.fetchall()
+            posts_by_unit: dict[str, list[str]] = {}
+            for unit_id, post_id in available_supervisor_posts:
+                posts_by_unit.setdefault(unit_id, []).append(post_id)
+            if len(posts_by_unit) != 11:
+                raise SystemExit(
+                    f"Expected authorised Unit Supervisor posts in 11 opening units; "
+                    f"found {len(posts_by_unit)}: {sorted(posts_by_unit)}"
+                )
+
+            supervisor_post_assignments: list[tuple[str,str]] = [
+                (unit_id, post_ids[0]) for unit_id,post_ids in sorted(posts_by_unit.items())
+            ]
+            # Three additional supervisors are assigned to the largest staffed
+            # units that already have spare authorised supervisor posts.
+            for unit_id in ("SWPS-UNIT-PATROL","SWPS-UNIT-GENINV","SWPS-UNIT-CALLTAKE"):
+                if len(supervisor_post_assignments) >= 14:
+                    break
+                post_ids = posts_by_unit.get(unit_id, [])
+                for post_id in post_ids[1:]:
+                    supervisor_post_assignments.append((unit_id,post_id))
+                    if len(supervisor_post_assignments) == 14:
+                        break
+            if len(supervisor_post_assignments) != 14:
+                raise SystemExit(
+                    f"Expected 14 vacant authorised Unit Supervisor posts across the 11 commandable units; "
+                    f"found {len(supervisor_post_assignments)}"
+                )
 
             cur.execute("SET ROLE sw_game_command")
 
@@ -203,10 +216,9 @@ def main() -> None:
             ))
             chief_term_id = cur.fetchone()[0]
 
-            for unit_id, candidate_ref in zip(unit_ids, supervisor_refs, strict=True):
+            for (unit_id,post_id),candidate_ref in zip(supervisor_post_assignments, supervisor_refs, strict=True):
                 personnel_id = cohort[candidate_ref]
                 decision_ref = ranks[candidate_ref][1]
-                post_id = supervisor_posts[unit_id]
                 source_ref = f"BP07:OPENING:UNIT-SUPERVISOR:{unit_id}:{candidate_ref}"
                 idempotency_key = f"BP07:OPENING:UNIT-SUPERVISOR:{unit_id}:{candidate_ref}"
                 reason = f"Opening substantive Unit Supervisor appointment for {unit_id} following verified Sergeant progression."
