@@ -237,12 +237,10 @@ jobs:
                   c.execute(Path(name).read_text(encoding="utf-8"),prepare=False)
                   print("Applied provider-owned migration:",name)
           PY
-      - name: Install BP33 HR owner interfaces through version 0008
+      - name: Install BP33 HR owner interfaces through version 0009
         run: >-
           python scripts/migrate_bp33.py --apply --allow-production
           --expected-database neondb --through-version 9
-          --approval-reference "$BP08_APPROVAL_REFERENCE"
-          --max-growth-bytes 1048576
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
       - name: Install BP05 offline opening Chief term writer
@@ -282,7 +280,7 @@ jobs:
           python scripts/migrate_bp02.py --verify --expected-database neondb
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 9
           python scripts/migrate_bp08.py --expected-database neondb
           python - <<'PY'
           import os, psycopg
