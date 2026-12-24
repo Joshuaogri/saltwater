@@ -74,9 +74,10 @@ BEGIN
 
   SELECT * INTO STRICT v_runtime
   FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF v_runtime.state<>2 OR NOT v_runtime.player_present
+  IF NOT ((v_runtime.state=2 AND v_runtime.player_present AND NOT v_runtime.bootstrap_open)
+       OR (v_runtime.state=0 AND NOT v_runtime.player_present AND NOT v_runtime.bootstrap_open AND v_runtime.world_tick=0))
      OR p_start_tick<>v_runtime.world_tick THEN
-    RAISE EXCEPTION 'unit deployment requires a running simulation and the current committed tick';
+    RAISE EXCEPTION 'unit deployment requires the running simulation or offline tick-zero opening baseline';
   END IF;
 
   SELECT * INTO v_existing
@@ -317,10 +318,11 @@ BEGIN
 
   SELECT * INTO STRICT v_runtime FROM sw_runtime.state
   WHERE singleton=1 FOR UPDATE;
-  IF v_runtime.state<>2 OR NOT v_runtime.player_present
+  IF NOT ((v_runtime.state=2 AND v_runtime.player_present AND NOT v_runtime.bootstrap_open)
+       OR (v_runtime.state=0 AND NOT v_runtime.player_present AND NOT v_runtime.bootstrap_open AND v_runtime.world_tick=0))
      OR p_effective_tick<>v_runtime.world_tick
      OR p_effective_tick<v_deployment.start_tick THEN
-    RAISE EXCEPTION 'deployment transition requires running simulation and current chronology';
+    RAISE EXCEPTION 'deployment transition requires running simulation or offline tick-zero opening baseline';
   END IF;
 
   v_event_code:=CASE
