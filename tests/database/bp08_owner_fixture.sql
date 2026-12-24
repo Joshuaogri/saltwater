@@ -155,6 +155,9 @@ INSERT INTO sw_police.position_definition(
   position_id,position_code,position_title,position_type,component_id,minimum_rank_order,maximum_rank_order
 ) VALUES
 ('SWPS-POS-UNITSUP','UNIT_SUPERVISOR','Unit Supervisor','sworn','SWPS-UNIT-PATROL',2,6),
+('SWPS-POS-CUSTODY','CUSTODY_OFFICER','Custody Officer','mixed','SWPS-UNIT-CUSTODY',1,4),
+('SWPS-POS-SAFEGUARD','SAFEGUARDING_OFFICER','Safeguarding Officer','mixed','SWPS-UNIT-SAFE',1,4),
+('SWPS-POS-TRAINING','TRAINING_OFFICER','Training Officer','mixed','SWPS-UNIT-ACADEMY',1,5),
 ('SWPS-POS-PATROL','PATROL','Patrol Officer','sworn','SWPS-UNIT-PATROL',1,9),
 ('SWPS-POS-TRAFFIC','TRAFFIC','Traffic Officer','sworn','SWPS-UNIT-TRAFFIC',1,9),
 ('SWPS-POS-PORT','PORT','Port Officer','sworn','SWPS-UNIT-PORT',1,9),
