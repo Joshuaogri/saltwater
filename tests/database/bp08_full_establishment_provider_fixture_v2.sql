@@ -107,7 +107,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS personnel_qualification_reference_idempotency_
  ON sw_police.personnel_qualification_reference(idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 INSERT INTO sw_core.event_type(event_code,description) VALUES
- ('CAREER_POST_APPOINTED','A non-player police personnel member was appointed to an authorised post'),
+ ('CAREER_POST_APPOINTED','A police personnel member was appointed to an authorised post'),
  ('PERSONNEL_QUALIFICATION_REFERENCE_RECORDED','A BP32 qualification reference was recorded against a police personnel dossier')
 ON CONFLICT(event_code) DO NOTHING;
 DO $bp08_event_types$
