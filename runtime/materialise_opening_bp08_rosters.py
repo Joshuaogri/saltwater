@@ -183,10 +183,74 @@ def main() -> None:
                                 ORDER BY personnel_id
                             """, (slot_id,))
                             candidate_detail = cur.fetchall()
+
+                            # Inspect the underlying assigned posts and effective records
+                            # with the owner role so a blocked projection can be diagnosed.
+                            cur.execute("RESET ROLE")
+                            cur.execute("""
+                                SELECT post.post_id,post.post_status,
+                                       sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL),
+                                       appointment.personnel_id,personnel.dossier_state,
+                                       personnel.identity_link_state,career.career_status,career.started_tick,
+                                       service.service_state,membership.membership_type,
+                                       membership.effective_from_tick,membership.planned_end_tick,
+                                       membership.actual_end_tick,rank_data.rank_count,
+                                       rank_data.rank_code,rank_data.rank_order
+                                FROM sw_police.authorised_post post
+                                JOIN sw_police.position_definition position
+                                  ON position.position_id=post.position_id
+                                LEFT JOIN LATERAL (
+                                  SELECT a.* FROM sw_police.career_post_appointment a
+                                  WHERE a.post_id=post.post_id AND a.appointment_type='substantive'
+                                    AND a.effective_from_tick<=0
+                                    AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+                                  ORDER BY a.effective_from_tick DESC,a.position_appointment_id
+                                  LIMIT 1
+                                ) appointment ON true
+                                LEFT JOIN sw_police.personnel personnel
+                                  ON personnel.personnel_id=appointment.personnel_id
+                                LEFT JOIN sw_police.career_episode career
+                                  ON career.career_id=appointment.career_id
+                                 AND career.personnel_id=appointment.personnel_id
+                                LEFT JOIN LATERAL sw_police.personnel_service_at_tick(personnel.personnel_id,0) service
+                                  ON true
+                                LEFT JOIN sw_police.unit_membership membership
+                                  ON membership.position_appointment_id=appointment.position_appointment_id
+                                 AND membership.unit_id=%s
+                                 AND membership.effective_from_tick<=0
+                                 AND (membership.planned_end_tick IS NULL OR membership.planned_end_tick>=0)
+                                 AND (membership.actual_end_tick IS NULL OR membership.actual_end_tick>0)
+                                LEFT JOIN LATERAL (
+                                  SELECT count(*)::integer AS rank_count,
+                                         (array_agg(a.rank_code ORDER BY a.effective_from_tick DESC))[1] AS rank_code,
+                                         (array_agg(r.rank_order ORDER BY a.effective_from_tick DESC))[1]::smallint AS rank_order
+                                  FROM sw_police.career_rank_assignment a
+                                  JOIN sw_police.rank_definition r ON r.rank_code=a.rank_code
+                                  WHERE a.personnel_id=appointment.personnel_id
+                                    AND a.career_id=appointment.career_id
+                                    AND a.assignment_type='substantive'
+                                    AND a.effective_from_tick<=0
+                                    AND (a.effective_to_tick IS NULL OR a.effective_to_tick>0)
+                                ) rank_data ON true
+                                WHERE post.component_id=%s AND post.position_id=%s
+                                ORDER BY post.post_id
+                            """, (slot_info[1],slot_info[1],slot_info[2]))
+                            raw_post_detail = cur.fetchall()
+                            cur.execute("""
+                                SELECT * FROM sw_police.unit_assigned_post_qualification_candidates_at_tick(0)
+                                WHERE unit_id=%s
+                                  AND post_id IN (
+                                    SELECT post_id FROM sw_police.authorised_post
+                                    WHERE component_id=%s AND position_id=%s
+                                  )
+                                ORDER BY post_id
+                            """, (slot_info[1],slot_info[1],slot_info[2]))
+                            assigned_post_candidates = cur.fetchall()
                             raise SystemExit(
                                 f"Roster slot {slot_id} ({slot_detail}) cannot be fully covered: "
                                 f"needed {needed}, eligible unique NPCs {len(candidates)}; "
-                                f"eligibility={eligibility_detail}; candidates={candidate_detail}"
+                                f"eligibility={eligibility_detail}; candidates={candidate_detail}; "
+                                f"raw_posts={raw_post_detail}; assigned_post_candidates={assigned_post_candidates}"
                             )
                         for personnel_id in candidates:
                             assignment_key = f"BP08:OPENING:ROSTER-ASSIGNMENT:{unit_id}:{slot_id}:{personnel_id}"
