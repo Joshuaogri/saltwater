@@ -216,29 +216,36 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
                 "Player-approved tick-zero opening foundation qualification required for this post.",
             ),
         )
+        requirement_source = f"BP08:OPENING-QUALIFICATION-REQUIREMENT:{position_id}"
+        requirement_reason = "Version 1.0 qualification requirement approved for the opening establishment."
         cur.execute(
             """
             INSERT INTO sw_police.position_qualification_requirement(
-              position_id,qualification_ref,effective_from_tick,effective_to_tick,source_ref
-            ) VALUES (%s,%s,0,NULL,%s)
+              position_id,qualification_ref,qualification_version,effective_from_tick,
+              effective_to_tick,authority_ref,source_ref,reason
+            ) VALUES (%s,%s,'1.0',0,NULL,%s,%s,%s)
             ON CONFLICT DO NOTHING
             """,
             (
-                position_id, qualification_ref,
-                f"BP08:OPENING-QUALIFICATION-REQUIREMENT:{position_id}",
+                position_id, qualification_ref, decision_ref,
+                requirement_source, requirement_reason,
             ),
         )
         cur.execute(
             """
             SELECT count(*) FROM sw_police.position_qualification_requirement
             WHERE position_id=%s AND qualification_ref=%s
-              AND effective_from_tick<=0
-              AND (effective_to_tick IS NULL OR effective_to_tick>=0)
+              AND qualification_version='1.0'
+              AND effective_from_tick=0 AND effective_to_tick IS NULL
+              AND authority_ref=%s AND source_ref=%s AND reason=%s
             """,
-            (position_id, qualification_ref),
+            (
+                position_id, qualification_ref, decision_ref,
+                requirement_source, requirement_reason,
+            ),
         )
         if cur.fetchone()[0] != 1:
-            raise SystemExit(f"Opening post qualification requirement missing: {position_id}")
+            raise SystemExit(f"Opening post qualification requirement missing or conflicting: {position_id}")
 
     unit_foundations = {
         "SWPS-UNIT-PATROL": "SWPS-QUAL-PATROL-OPERATIONS",
