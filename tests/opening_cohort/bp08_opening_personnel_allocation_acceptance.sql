@@ -14,6 +14,7 @@ DECLARE
   v_mixed_vacant integer;
   v_investigator_vacant integer;
   v_higher_rank_vacant integer;
+  v_academy_vacant integer;
 BEGIN
   SELECT count(*) INTO v_allocated
   FROM sw_police.opening_personnel_allocation
@@ -62,8 +63,8 @@ BEGIN
   JOIN sw_police.organisation_component component
     ON component.component_id=post.component_id AND component.component_type='unit'
   WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
-  IF v_vacant<>110 THEN
-    RAISE EXCEPTION 'expected 110 opening unit-post vacancies after controlled allocation, found %',v_vacant;
+  IF v_vacant<>134 THEN
+    RAISE EXCEPTION 'expected 134 total opening unit-post vacancies (110 rank-gated plus 24 separate Academy posts), found %',v_vacant;
   END IF;
 
   SELECT count(*) INTO v_constables
@@ -178,9 +179,15 @@ BEGIN
   WHERE position.position_type IN ('sworn','mixed')
     AND position.minimum_rank_order>1
     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
-  IF (v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant)<>(0,0,110) THEN
-    RAISE EXCEPTION 'opening vacancies must reconcile to no mixed or investigator gaps after approved opening foundation awards, and 110 higher-rank posts; found %, %, %',
-      v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant;
+  SELECT count(*) INTO v_academy_vacant
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  WHERE post.position_id LIKE 'SWPS-POS-ACADEMY-%'
+    AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
+  IF (v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant,v_academy_vacant)<>(6,0,110,24) THEN
+    RAISE EXCEPTION 'opening vacancies must reconcile to 110 rank-gated posts and 24 separate Academy vacancies (including six mixed instructor posts), with no investigator gap; found %, %, %, %',
+      v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant,v_academy_vacant;
   END IF;
 
   IF EXISTS (
@@ -214,4 +221,6 @@ SELECT
   370 AS unit_post_appointments,
   20 AS reserve_unposted,
   110 AS progression_pool_unposted,
-  110 AS unit_posts_vacant;
+  134 AS total_unit_posts_vacant,
+  110 AS rank_gated_vacant_posts,
+  24 AS separate_academy_vacant_posts;
