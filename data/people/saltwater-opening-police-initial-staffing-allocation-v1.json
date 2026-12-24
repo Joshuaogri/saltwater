@@ -316,7 +316,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000027",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -326,7 +326,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000028",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -508,7 +508,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000045",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -929,7 +929,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000084",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1012,7 +1012,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000092",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1205,7 +1205,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000110",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1215,7 +1215,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000111",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1664,7 +1664,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000153",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1706,7 +1706,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000157",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -1759,7 +1759,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000162",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -2283,7 +2283,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000211",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -2458,7 +2458,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000227",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -2681,7 +2681,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000248",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -3184,7 +3184,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000295",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -3640,7 +3640,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000338",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -3733,7 +3733,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000347",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -3928,7 +3928,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000365",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -4022,7 +4022,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000374",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -4097,7 +4097,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000381",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
@@ -4312,7 +4312,7 @@
     },
     {
       "candidate_ref": "SWPSEED-000401",
-      "personnel_category": "sworn_officer",
+      "personnel_category": "reserve",
       "allocation_role": "reserve",
       "position_id": null,
       "unit_id": null,
