@@ -213,7 +213,6 @@ BEGIN
 
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='PERSONNEL_QUALIFICATION_REFERENCE_RECORDED';
-  RAISE NOTICE 'BP06 writer current_user=%, session_user=%, event_insert=%', current_user, session_user, has_table_privilege(current_user,'sw_core.simulation_event','INSERT');
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
     source_ref,attributes,idempotency_key
