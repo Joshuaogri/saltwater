@@ -31,6 +31,7 @@ on:
       - "db/domain-migrations/bp35/**"
       - "db/domain-migrations/bp37/0006_bp37_bp33_runtime_lock_reader_grant.sql"
       - "db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql"
+      - ".github/workflows/bp08-owner-disposable.yml"
       - "scripts/migrate_bp08.py"
       - "scripts/migrate_bp03.py"
       - "scripts/migrate_bp04.py"
@@ -67,7 +68,7 @@ permissions:
 
 concurrency:
   group: bp08-owner-disposable-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   bp08-disposable:
