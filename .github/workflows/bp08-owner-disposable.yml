@@ -17,6 +17,8 @@ on:
       - "db/domain-migrations/bp07/0009_bp07_bp08_career_post_trigger_grant.sql"
       - "db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql"
       - "db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql"
+      - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
+      - "db/domain-migrations/bp06/0016_bp06_controlled_npc_rank_progression.sql"
       - "db/domain-migrations/bp08/**"
       - "db/domain-migrations/bp02/*.sql"
       - "db/domain-migrations/bp37/*.sql"
@@ -122,6 +124,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_personnel_fixture.sql
+      - name: Install BP06 opening rank writers in disposable owner fixture
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0016_bp06_controlled_npc_rank_progression.sql
       - name: Materialise approved opening NPC rank progression before post appointments
         env:
           SALTWATER_ENV: saltwater_test
