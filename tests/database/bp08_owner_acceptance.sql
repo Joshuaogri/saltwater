@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+BEGIN;
 
 -- Owner-contract, checksum, command ACL and exact BP32 qualification-version checks.
 DO $bp08_contract$
@@ -324,3 +325,6 @@ BEGIN
   END IF;
 END
 $bp08_postconditions$;
+
+-- All owner-contract fixtures are transactional and must not leak into the integrated opening establishment.
+ROLLBACK;
