@@ -112,18 +112,11 @@ def ensure_roles(conn):
     conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.event_type_event_type_id_seq TO sw_police_personnel_owner")
     conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
-    # BP06 migration 0016 is executed as sw_police_personnel_owner. PostgreSQL
-    # checks REFERENCES privileges for every referenced table when that role
-    # creates the progression-event foreign keys. Grant only those FK privileges
-    # from each table's actual owning domain; do not grant cross-domain ownership.
+    # Migration 0016 grants for career tables are deferred until those tables
+    # exist; the shared schema visibility and rank FK grant can be prepared now.
     conn.execute("SET ROLE sw_police_owner")
-    # The career-domain owner needs schema visibility to grant table-level FK
-    # privileges on objects it owns within the shared police schema.
     conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_police_career_owner")
     conn.execute("GRANT REFERENCES ON TABLE sw_police.rank_definition TO sw_police_personnel_owner")
-    conn.execute("RESET ROLE")
-    conn.execute("SET ROLE sw_police_career_owner")
-    conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
 
     conn.execute("SET ROLE sw_police_personnel_owner")
@@ -289,6 +282,14 @@ def main():
                 for version, (path, digest) in enumerate(apply_migrations, start=1):
                     if version in applied:
                         continue
+                    if version == 16:
+                        # Migration 0016 adds FKs to career-domain tables. Grant
+                        # REFERENCES only now, after earlier migrations created them.
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_career_owner")
+                        conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_personnel_owner")
                     conn.execute(body(path), prepare=False)
                     conn.execute(
                         f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
