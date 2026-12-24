@@ -276,7 +276,7 @@ jobs:
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":5,
                 "sw_hr.bp33_schema_migration":8,
-                "sw_police.bp08_schema_migration":8,
+                "sw_police.bp08_schema_migration":9,
                 "sw_police.bp05_schema_migration":18,
                 "sw_police.bp06_schema_migration":15,
                 "sw_police.bp07_schema_migration":9,
@@ -313,6 +313,19 @@ jobs:
               """).fetchone()
               expected=(31,0,0,0,0,0,0,0,0,0,500,500,918,418,0,0,0,0,0,0,0,False)
               assert counts==expected,(counts,expected)
+              categories=c.execute("""
+                SELECT count(*) FILTER (WHERE personnel_category='sworn_officer'),
+                       count(*) FILTER (WHERE personnel_category='reserve'),
+                       count(*) FILTER (WHERE personnel_category='civilian_employee')
+                FROM sw_police.personnel
+              """).fetchone()
+              assert categories==(398,20,82),(categories,"expected 398 sworn, 20 reserve, 82 civilian")
+              allocation_constraints=c.execute("""
+                SELECT count(*) FROM pg_constraint
+                WHERE conrelid='sw_police.opening_personnel_allocation'::regclass
+                  AND conname IN ('opening_personnel_allocation_personnel_category_check','opening_personnel_allocation_category_role_check')
+              """).fetchone()[0]
+              assert allocation_constraints==2,allocation_constraints
               assert c.execute("""
                 SELECT has_schema_privilege('sw_game_command','sw_police','USAGE')
                    AND has_schema_privilege('sw_game_readonly','sw_police','USAGE')
@@ -345,7 +358,7 @@ jobs:
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 8/8, BP02 5/5, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 9/9, BP02 5/5, BP33 8/8, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
