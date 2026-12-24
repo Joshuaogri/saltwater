@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       apply:
-        description: Apply the ordered BP05 0013-0017, BP30 0004, BP32 0001-0008 and BP06 0013-0015 provider integration to production Neon
+        description: Apply the pending BP05 0018 read-only Chief appointment validation migration to production Neon after exact reviewed preflight
         required: true
         default: false
         type: boolean
@@ -29,7 +29,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
       BP05_RECONCILIATION_REFERENCE: ${{ inputs.approval_reference }}
-      EXPECTED_DATABASE_BYTES: "134488064"
+      EXPECTED_DATABASE_BYTES: "134897664"
       MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
       - uses: actions/checkout@v4
@@ -89,14 +89,14 @@ jobs:
                   """,(role,)).fetchone()
                   assert profile==(False,False,False,False,False,False,False),(role,profile)
               ledgers={
-                "sw_police.bp05_schema_migration":12,
-                "sw_governance.bp30_schema_migration":3,
-                "sw_police.bp06_schema_migration":12,
+                "sw_police.bp05_schema_migration":18,
+                "sw_governance.bp30_schema_migration":4,
+                "sw_police.bp06_schema_migration":15,
               }
               for ledger,latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
                   assert versions==list(range(1,latest+1)),(ledger,versions)
-              assert c.execute("SELECT to_regclass('sw_training.bp32_schema_migration') IS NULL").fetchone()[0]
+              assert c.execute("SELECT to_regclass('sw_training.bp32_schema_migration') IS NOT NULL").fetchone()[0]
               assert c.execute("""
                 SELECT (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_governance')='sw_governance_owner'
                    AND has_schema_privilege('sw_game_command','sw_governance','USAGE')
@@ -144,12 +144,6 @@ jobs:
                   f.write(f"START_DATABASE_BYTES={size}\n")
               print(f"Read-only preflight PASS: {db}, principal={principal}, bytes={size}; exact ledgers, owner roles and provider ACL baseline.")
           PY
-      - name: Reconcile BP05 upstream fingerprint only if stale
-        run: >-
-          python scripts/migrate_bp05.py --apply --allow-production
-          --expected-database neondb --refresh-fingerprint
-          --approval-reference "$BP05_RECONCILIATION_REFERENCE"
-          --max-growth-bytes 1048576
       - name: Apply BP05-owned migration 0013 only
         run: >-
           python scripts/migrate_bp05.py --apply --allow-production
@@ -174,10 +168,10 @@ jobs:
           --expected-database neondb --through-version 15
           --approval-reference "$APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
-      - name: Apply remaining BP05 owner interfaces 0014-0017
+      - name: Apply BP05 owner migration 0018 read-only Chief appointment validation
         run: >-
           python scripts/migrate_bp05.py --apply --allow-production
-          --expected-database neondb --through-version 17
+          --expected-database neondb --through-version 18
           --approval-reference "$APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
       - name: Verify all four owner ledgers and total storage ceiling
