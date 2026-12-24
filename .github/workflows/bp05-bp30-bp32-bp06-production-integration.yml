@@ -103,14 +103,19 @@ jobs:
                    AND has_schema_privilege('sw_game_command','sw_police','USAGE')
               """).fetchone()[0],"BP30/BP06 owner setup would change an unreviewed command-reader ACL or schema owner"
               assert c.execute("""
-                SELECT NOT has_schema_privilege('sw_training_owner','sw_police','USAGE')
-                   AND NOT has_schema_privilege('sw_training_owner','sw_governance','USAGE')
-                   AND NOT has_table_privilege('sw_training_owner','sw_governance.governance_decision','REFERENCES')
-                   AND NOT has_function_privilege('sw_training_owner',
+                SELECT has_schema_privilege('sw_training_owner','sw_police','USAGE')
+                   AND has_schema_privilege('sw_training_owner','sw_governance','USAGE')
+                   AND has_table_privilege('sw_training_owner','sw_police.personnel','SELECT')
+                   AND has_table_privilege('sw_training_owner','sw_police.personnel','REFERENCES')
+                   AND has_table_privilege('sw_training_owner','sw_governance.governance_decision','REFERENCES')
+                   AND has_function_privilege('sw_training_owner',
                      'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')
                    AND has_schema_privilege('sw_training_owner','sw_runtime','USAGE')
                    AND has_table_privilege('sw_training_owner','sw_runtime.state','SELECT')
-              """).fetchone()[0],"provider grant baseline differs from the reviewed state"
+                   AND NOT has_table_privilege('sw_training_owner','sw_police.personnel','INSERT,UPDATE,DELETE')
+                   AND NOT has_table_privilege('sw_training_owner','sw_governance.governance_decision','SELECT,INSERT,UPDATE,DELETE')
+                   AND NOT has_table_privilege('sw_training_owner','sw_runtime.state','INSERT,UPDATE,DELETE')
+              """).fetchone()[0],"BP32 provider grants differ from the documented read/reference/validator-only contract"
               assert c.execute("""
                 SELECT has_schema_privilege('sw_police_personnel_owner','sw_police','USAGE')
                    AND has_schema_privilege('sw_police_personnel_owner','sw_police','CREATE')
