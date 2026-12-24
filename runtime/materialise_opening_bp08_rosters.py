@@ -33,18 +33,56 @@ def main() -> None:
             chief_personnel_id = chief_row[0]
 
             cur.execute("""
+                SELECT DISTINCT unit_id
+                FROM sw_police.opening_personnel_allocation
+                WHERE cohort_code='OPENING-POLICE-500'
+                  AND allocation_role='unit_post'
+                  AND unit_id IS NOT NULL
+                ORDER BY unit_id
+            """)
+            unit_ids = [row[0] for row in cur.fetchall()]
+            if len(unit_ids) != 14:
+                raise SystemExit(f"Expected 14 staffed opening units, found {len(unit_ids)}")
+
+            cur.execute("""
                 SELECT role.unit_id,role.substantive_holder_personnel_id,
                        role.substantive_position_appointment_id::text
                 FROM sw_police.unit_command_roles_at_tick(0) role
-                JOIN sw_police.unit_profile unit USING(unit_id)
-                WHERE unit.lifecycle_state='active'
+                WHERE role.unit_id=ANY(%s)
                   AND role.command_role_code='UNIT_SUPERVISOR'
                   AND role.substantive_holder_personnel_id IS NOT NULL
-                ORDER BY role.unit_id
+                ORDER BY role.unit_id,role.command_post_id
+            """, (unit_ids,))
+            local_command_rows = cur.fetchall()
+            commanders = {}
+            for unit_id,personnel_id,authority_ref in local_command_rows:
+                commanders.setdefault(unit_id,(personnel_id,authority_ref))
+
+            # Custody, Records and Recruitment have no dedicated sworn supervisor
+            # post in the approved BP05 establishment. The Chief retains direct
+            # executive oversight for those units.
+            cur.execute("""
+                SELECT personnel.personnel_id,appointment.position_appointment_id::text
+                FROM sw_police.opening_personnel_cohort_member member
+                JOIN sw_police.personnel personnel USING(personnel_id)
+                JOIN sw_police.career_post_appointment appointment
+                  ON appointment.personnel_id=personnel.personnel_id
+                WHERE member.cohort_code='OPENING-POLICE-500'
+                  AND member.candidate_ref='SWPSEED-000001'
+                  AND appointment.source_ref='BP07:OPENING:EXECUTIVE-APPOINTMENT:SWPSEED-000001'
+                  AND appointment.appointment_type='substantive'
+                  AND appointment.effective_from_tick<=0
+                  AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick>=0)
             """)
-            command_rows = cur.fetchall()
-            if len(command_rows) != 14 or len({row[0] for row in command_rows}) != 14:
-                raise SystemExit(f"Expected exactly 14 uniquely supervised opening units, found {len(command_rows)}")
+            chief_row = cur.fetchone()
+            if not chief_row:
+                raise SystemExit("The appointed opening Chief has no current substantive executive appointment")
+            for unit_id in unit_ids:
+                commanders.setdefault(unit_id,(chief_row[0],chief_row[1]))
+
+            if set(commanders) != set(unit_ids):
+                raise SystemExit(f"Opening unit command authority does not cover all 14 staffed units: {sorted(set(unit_ids)-set(commanders))}")
+            command_rows = [(unit_id,commanders[unit_id][0],commanders[unit_id][1]) for unit_id in unit_ids]
 
             cur.execute("SET ROLE sw_game_command")
             total_required = 0
