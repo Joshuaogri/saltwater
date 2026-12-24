@@ -98,6 +98,28 @@ def main() -> None:
             if set(units) != set(unit_ids):
                 raise SystemExit("Opening unit profile catalogue does not reconcile to the 14 staffed units")
 
+            # Unit memberships are owned by the police domain owner. Capture the
+            # authorised primary-member snapshot before switching to the command role.
+            memberships_by_unit = {}
+            for unit_id in unit_ids:
+                cur.execute("""
+                    SELECT membership_id
+                    FROM sw_police.unit_membership
+                    WHERE unit_id=%s
+                      AND membership_type='primary'
+                      AND effective_from_tick<=0
+                      AND (planned_end_tick IS NULL OR planned_end_tick>=0)
+                      AND (actual_end_tick IS NULL OR actual_end_tick>0)
+                    ORDER BY membership_id
+                """, (unit_id,))
+                membership_ids = [row[0] for row in cur.fetchall()]
+                if len(membership_ids) < units[unit_id][1]:
+                    raise SystemExit(
+                        f"{unit_id} has {len(membership_ids)} primary NPC members; "
+                        f"minimum is {units[unit_id][1]}"
+                    )
+                memberships_by_unit[unit_id] = membership_ids
+
             cur.execute("SET ROLE sw_game_command")
             # Determine the five units whose staffing, supervision and capabilities
             # already pass, then record their opening available status through the
@@ -174,20 +196,7 @@ def main() -> None:
             # do not broaden command-role table privileges just to re-read them here.
             for unit_id in unit_ids:
                 dispatchable, minimum_crew, capabilities = units[unit_id]
-                memberships_sql = """
-                    SELECT membership_id
-                    FROM sw_police.unit_membership
-                    WHERE unit_id=%s
-                      AND membership_type='primary'
-                      AND effective_from_tick<=0
-                      AND (planned_end_tick IS NULL OR planned_end_tick>=0)
-                      AND (actual_end_tick IS NULL OR actual_end_tick>0)
-                    ORDER BY membership_id
-                """
-                cur.execute(memberships_sql, (unit_id,))
-                membership_ids = [row[0] for row in cur.fetchall()]
-                if len(membership_ids) < minimum_crew:
-                    raise SystemExit(f"{unit_id} has {len(membership_ids)} primary NPC members; minimum is {minimum_crew}")
+                membership_ids = memberships_by_unit[unit_id]
                 personnel_capabilities = list(capabilities) if unit_id in readiness_units else []
                 personnel_id, appointment_id, person_id = commanders[unit_id]
                 actor_ref = f"{ACTOR_PREFIX}{person_id}"
