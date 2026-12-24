@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL ROLE sw_police_owner;
 DO $bp08_integrated_opening_acceptance$
 DECLARE
   v_people integer;
@@ -311,3 +313,4 @@ SELECT
   14 AS active_unit_deployments,
   384 AS deployed_NPC_members,
   120 AS remaining_unit_post_vacancies;
+COMMIT;
