@@ -520,6 +520,17 @@ INSERT INTO sw_people.person(person_id,source_ref) VALUES
 ON CONFLICT(person_id) DO NOTHING;
 RESET ROLE;
 
+CREATE TABLE IF NOT EXISTS sw_police.opening_personnel_cohort_member (
+ cohort_code text NOT NULL,
+ candidate_ref text NOT NULL,
+ person_id integer NOT NULL REFERENCES sw_people.person(person_id),
+ personnel_id uuid NOT NULL UNIQUE REFERENCES sw_police.personnel(personnel_id),
+ personnel_category text NOT NULL,
+ source_ref text NOT NULL UNIQUE,
+ PRIMARY KEY(cohort_code,candidate_ref)
+);
+ALTER TABLE sw_police.opening_personnel_cohort_member OWNER TO sw_police_personnel_owner;
+
 SET ROLE sw_police_personnel_owner;
 INSERT INTO sw_police.personnel(
  personnel_id,person_id,personnel_category,service_classification,service_number,
@@ -1027,15 +1038,6 @@ INSERT INTO sw_police.personnel(
 (md5('BP08-PERSONNEL:SWPSEED-000500')::uuid,10500,'civilian_employee','civilian','SW-10500','serving','verified','BP08-FULL-ESTABLISHMENT:SWPSEED-000500','domain:opening-establishment',0)
 ON CONFLICT(personnel_id) DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS sw_police.opening_personnel_cohort_member (
- cohort_code text NOT NULL,
- candidate_ref text NOT NULL,
- person_id integer NOT NULL REFERENCES sw_people.person(person_id),
- personnel_id uuid NOT NULL UNIQUE REFERENCES sw_police.personnel(personnel_id),
- personnel_category text NOT NULL,
- source_ref text NOT NULL UNIQUE,
- PRIMARY KEY(cohort_code,candidate_ref)
-);
 INSERT INTO sw_police.opening_personnel_cohort_member(
  cohort_code,candidate_ref,person_id,personnel_id,personnel_category,source_ref
 ) VALUES
