@@ -684,17 +684,46 @@ def main() -> None:
 
             cur.execute(
                 """
-                SELECT count(*) FROM sw_police.opening_personnel_allocation allocation
+                SELECT rank.rank_code,count(*)
+                FROM sw_police.opening_personnel_allocation allocation
                 JOIN sw_police.career_rank_assignment rank USING(personnel_id)
                 WHERE allocation.personnel_category='sworn_officer'
-                  AND rank.rank_code='CONSTABLE'
                   AND rank.assignment_type='substantive'
-                  AND rank.effective_from_tick=0
+                  AND rank.effective_from_tick<=0
+                  AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
+                GROUP BY rank.rank_code
+                ORDER BY rank.rank_code
                 """
             )
-            sworn_ranked=cur.fetchone()[0]
-            if sworn_ranked!=418:
-                raise SystemExit(f"Expected 418 initial Constable ranks, found {sworn_ranked}")
+            rank_distribution=dict(cur.fetchall())
+            expected_rank_distribution={
+                "ASSISTANT_CHIEF":2,
+                "CONSTABLE":400,
+                "DEPUTY_CHIEF":2,
+                "SERGEANT":14,
+            }
+            if rank_distribution!=expected_rank_distribution:
+                raise SystemExit(
+                    "Opening rank distribution mismatch: "
+                    f"{rank_distribution} != {expected_rank_distribution}"
+                )
+            cur.execute(
+                """
+                SELECT count(*),count(DISTINCT allocation.personnel_id)
+                FROM sw_police.opening_personnel_allocation allocation
+                JOIN sw_police.career_rank_assignment rank USING(personnel_id)
+                WHERE allocation.personnel_category='sworn_officer'
+                  AND rank.assignment_type='substantive'
+                  AND rank.effective_from_tick<=0
+                  AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
+                """
+            )
+            sworn_ranked,distinct_sworn_ranked=cur.fetchone()
+            if (sworn_ranked,distinct_sworn_ranked)!=(418,418):
+                raise SystemExit(
+                    "Expected exactly 418 unique current substantive sworn-service ranks, "
+                    f"found {sworn_ranked}/{distinct_sworn_ranked}"
+                )
 
             cur.execute(
                 """
