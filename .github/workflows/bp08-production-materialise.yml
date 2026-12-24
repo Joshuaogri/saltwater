@@ -1,0 +1,263 @@
+name: BP08 guarded production NPC materialisation
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the reviewed BP08 NPC staffing, command, HR, roster and deployment baseline to production Neon
+        required: true
+        default: false
+        type: boolean
+      expected_database_bytes:
+        description: Exact read-only Neon database size in bytes immediately before this materialisation run
+        required: true
+        type: string
+      approval_reference:
+        description: Explicit approval reference for this exact production NPC materialisation
+        required: true
+        type: string
+      max_growth_bytes:
+        description: Maximum permitted database growth for this run (bytes)
+        required: true
+        default: "33554432"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp08-neon-production-npc-materialisation
+  cancel-in-progress: false
+
+jobs:
+  materialise-bp08:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true && inputs.approval_reference != '' && inputs.expected_database_bytes != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BP08_EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      BP08_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      BP08_MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Compile all guarded BP08 materialisers and migration runners
+        run: >-
+          python -m py_compile
+          scripts/migrate_bp05.py scripts/migrate_bp06.py scripts/migrate_bp07.py
+          scripts/migrate_bp08.py scripts/migrate_bp33.py
+          runtime/materialise_opening_bp08_rank_progression.py
+          runtime/assign_opening_police_staffing_allocation.py
+          runtime/materialise_opening_bp08_command_hierarchy.py
+          runtime/materialise_opening_bp08_hr.py
+          runtime/materialise_opening_bp08_rosters.py
+          runtime/materialise_opening_bp08_unit_deployments.py
+      - name: Enforce exact offline tick-zero production baseline before writes
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+
+          expected_bytes=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
+          growth_cap=int(os.environ["BP08_MAX_GROWTH_BYTES"])
+          if expected_bytes<=0 or growth_cap<=0:
+              raise SystemExit("Exact database size and positive growth ceiling are required")
+
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,principal,size,state,player,bootstrap,tick=c.execute("""
+                SELECT current_database(),current_user,pg_database_size(current_database()),
+                       state,player_present,bootstrap_open,world_tick
+                FROM sw_runtime.state WHERE singleton=1
+              """).fetchone()
+              if db!="neondb" or size!=expected_bytes:
+                  raise SystemExit(f"Exact production target/size mismatch: db={db}, bytes={size}, expected={expected_bytes}")
+              if (state,player,bootstrap,tick)!=(0,False,False,0):
+                  raise SystemExit(f"Opening world must remain offline at tick zero; runtime={(state,player,bootstrap,tick)}")
+
+              ledgers={
+                "sw_police.bp05_schema_migration":19,
+                "sw_police.bp06_schema_migration":16,
+                "sw_police.bp07_schema_migration":10,
+                "sw_police.bp08_schema_migration":10,
+                "sw_hr.bp33_schema_migration":10,
+              }
+              for ledger,version in ledgers.items():
+                  rows=c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()
+                  if rows!=[(n,) for n in range(1,version+1)]:
+                      raise SystemExit(f"{ledger} is not installed at {version}/{version}: {rows}")
+
+              people,careers,ranks,rank_events=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_police.personnel),
+                  (SELECT count(*) FROM sw_police.career_episode),
+                  (SELECT count(*) FROM sw_police.career_rank_assignment
+                   WHERE assignment_type='substantive' AND effective_from_tick<=0
+                     AND (effective_to_tick IS NULL OR effective_to_tick>=0)),
+                  (SELECT count(*) FROM sw_police.career_rank_progression_event)
+              """).fetchone()
+              if (people,careers,ranks)!=(500,500,418) or rank_events not in (0,40):
+                  raise SystemExit(f"Existing 500-person cohort/rank foundation differs: {(people,careers,ranks,rank_events)}")
+
+              rank_distribution=dict(c.execute("""
+                SELECT rank_code,count(*) FROM sw_police.career_rank_assignment
+                WHERE assignment_type='substantive' AND effective_from_tick<=0
+                  AND (effective_to_tick IS NULL OR effective_to_tick>=0)
+                GROUP BY rank_code
+              """).fetchall())
+              if rank_distribution not in (
+                {"CONSTABLE":418},
+                {"CONSTABLE":400,"SERGEANT":14,"ASSISTANT_CHIEF":2,"DEPUTY_CHIEF":2},
+              ):
+                  raise SystemExit(f"Unexpected opening rank distribution: {rank_distribution}")
+
+              categories=dict(c.execute("""
+                SELECT personnel_category,count(*) FROM sw_police.personnel GROUP BY personnel_category
+              """).fetchall())
+              if categories!={"sworn_officer":398,"reserve":20,"civilian_employee":82}:
+                  raise SystemExit(f"Opening NPC categories differ from approved 398/20/82 allocation: {categories}")
+
+              counts=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_police.opening_personnel_cohort_member WHERE cohort_code='OPENING-POLICE-500'),
+                  (SELECT count(*) FROM sw_police.opening_personnel_allocation WHERE cohort_code='OPENING-POLICE-500'),
+                  (SELECT count(*) FROM sw_police.career_post_appointment),
+                  (SELECT count(*) FROM sw_police.chief_term),
+                  (SELECT count(*) FROM sw_police.unit_membership),
+                  (SELECT count(*) FROM sw_police.unit_deployment),
+                  (SELECT count(*) FROM sw_police.unit_deployment_member),
+                  (SELECT count(*) FROM sw_police.unit_resource_readiness),
+                  (SELECT count(*) FROM sw_police.duty_roster_plan),
+                  (SELECT count(*) FROM sw_police.duty_shift_instance),
+                  (SELECT count(*) FROM sw_police.duty_roster_coverage_slot),
+                  (SELECT count(*) FROM sw_police.duty_roster_assignment),
+                  (SELECT count(*) FROM sw_hr.employment),
+                  (SELECT count(*) FROM sw_hr.work_rest_policy_version),
+                  (SELECT count(*) FROM sw_police.personnel_qualification_reference),
+                  (SELECT count(*) FROM sw_police.personnel_civilian_classification),
+                  (SELECT count(*) FROM sw_police.career_event)
+              """).fetchone()
+              (cohort,allocation,appointments,chief_terms,memberships,deployments,deployed_members,
+               resources,plans,shifts,slots,assignments,employment,policies,qualifications,
+               civilian_classes,career_events)=counts
+              if cohort!=500 or allocation not in (0,500):
+                  raise SystemExit(f"Opening cohort/allocation ledger mismatch: {cohort}/{allocation}")
+              if appointments not in (0,370,388) or chief_terms not in (0,1):
+                  raise SystemExit(f"Unexpected partial opening command appointments/Chief term: {appointments}/{chief_terms}")
+              if memberships not in (0,370,384):
+                  raise SystemExit(f"Unexpected opening primary membership count: {memberships}")
+              if deployments not in (0,14) or deployed_members not in (0,384) or resources not in (0,5):
+                  raise SystemExit(f"Unexpected opening deployment/readiness stage: {deployments}/{deployed_members}/{resources}")
+              if plans not in (0,14) or shifts not in (0,14) or assignments not in (0,384):
+                  raise SystemExit(f"Unexpected opening roster stage: {plans}/{shifts}/{assignments}")
+              if (plans==0 and (shifts or slots or assignments)) or (plans==14 and (shifts!=14 or slots==0)):
+                  raise SystemExit(f"Opening roster plan/shift/coverage stages do not reconcile: {plans}/{shifts}/{slots}/{assignments}")
+              if employment not in (0,500) or policies not in (0,1):
+                  raise SystemExit(f"Unexpected BP33 HR stage: {employment}/{policies}")
+              if qualifications not in (0,288) or civilian_classes not in (0,82):
+                  raise SystemExit(f"Unexpected opening qualification/classification stage: {qualifications}/{civilian_classes}")
+              expected_events=918+rank_events+appointments
+              if career_events!=expected_events:
+                  raise SystemExit(f"Career-event ledger differs from the idempotent opening stage: {career_events} != {expected_events}")
+
+              player_bindings=c.execute("""
+                SELECT count(*) FROM sw_police.personnel p
+                WHERE sw_auth.is_player_person_bound(p.person_id)
+              """).fetchone()[0]
+              if player_bindings!=0:
+                  raise SystemExit(f"Player is already bound to {player_bindings} police personnel records")
+
+              duplicates=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM (
+                    SELECT post_id FROM sw_police.career_post_appointment
+                    WHERE effective_from_tick<=0 AND (effective_to_tick IS NULL OR effective_to_tick>=0)
+                    GROUP BY post_id HAVING count(*)>1
+                  ) q),
+                  (SELECT count(*) FROM (
+                    SELECT personnel_id FROM sw_police.unit_membership
+                    WHERE membership_type='primary' AND effective_from_tick<=0
+                      AND (planned_end_tick IS NULL OR planned_end_tick>=0)
+                      AND (actual_end_tick IS NULL OR actual_end_tick>0)
+                    GROUP BY personnel_id HAVING count(*)>1
+                  ) q),
+                  (SELECT count(*) FROM (
+                    SELECT shift_instance_id,coverage_slot_id,personnel_id
+                    FROM sw_police.duty_roster_assignment
+                    WHERE assignment_state='assigned'
+                    GROUP BY shift_instance_id,coverage_slot_id,personnel_id HAVING count(*)>1
+                  ) q)
+              """).fetchone()
+              if duplicates!=(0,0,0):
+                  raise SystemExit(f"Duplicate operational records already exist: {duplicates}")
+
+              print(f"BP08 production preflight PASS: db={db}, principal={principal}, bytes={size}, "
+                    f"rank_events={rank_events}, appointments={appointments}, memberships={memberships}, "
+                    f"HR={employment}/{policies}, rosters={plans}/{shifts}/{slots}/{assignments}, "
+                    f"deployments={deployments}/{deployed_members}/{resources}, approval={os.environ['BP08_APPROVAL_REFERENCE']}")
+          PY
+      - name: Materialise controlled opening rank progression for the existing NPC cohort
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/materialise_opening_bp08_rank_progression.py
+      - name: Materialise the approved 370-post staffing allocation
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Materialise the 18-person executive and unit command hierarchy and initial Chief term
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/materialise_opening_bp08_command_hierarchy.py
+      - name: Materialise 500 NPC HR employment records and Chief-approved work/rest policy
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/materialise_opening_bp08_hr.py
+      - name: Create, staff and publish all 14 opening NPC unit rosters
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/materialise_opening_bp08_rosters.py
+      - name: Attest unit readiness and issue all 14 opening NPC deployments
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/materialise_opening_bp08_unit_deployments.py
+      - name: Run final integrated BP08 opening acceptance
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_integrated_opening_acceptance.sql
+      - name: Verify final production counts, unchanged offline runtime and bounded storage growth
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          baseline=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["BP08_MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              db,principal,size,state,player,bootstrap,tick=c.execute("""
+                SELECT current_database(),current_user,pg_database_size(current_database()),
+                       state,player_present,bootstrap_open,world_tick
+                FROM sw_runtime.state WHERE singleton=1
+              """).fetchone()
+              if db!="neondb" or (state,player,bootstrap,tick)!=(0,False,False,0):
+                  raise SystemExit(f"Production runtime changed unexpectedly: {db}/{state}/{player}/{bootstrap}/{tick}")
+              if not 0<=size-baseline<=ceiling:
+                  raise SystemExit(f"BP08 materialisation growth outside reviewed limit: {size-baseline}/{ceiling}")
+              counts=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_police.personnel),
+                  (SELECT count(*) FROM sw_police.career_post_appointment),
+                  (SELECT count(*) FROM sw_police.chief_term),
+                  (SELECT count(*) FROM sw_police.unit_membership),
+                  (SELECT count(*) FROM sw_police.unit_deployment),
+                  (SELECT count(*) FROM sw_police.unit_deployment_member),
+                  (SELECT count(*) FROM sw_police.duty_roster_plan WHERE lifecycle_state='published'),
+                  (SELECT count(*) FROM sw_police.duty_roster_assignment WHERE assignment_state='assigned'),
+                  (SELECT count(*) FROM sw_hr.employment WHERE employment_status='active'),
+                  (SELECT count(*) FROM sw_hr.work_rest_policy_version WHERE lifecycle_state='approved')
+              """).fetchone()
+              if counts!=(500,388,1,384,14,384,14,384,500,1):
+                  raise SystemExit(f"Final BP08 production reconciliation failed: {counts}")
+              print(f"BP08 production materialisation PASS: db={db}, principal={principal}, bytes={size}, "
+                    f"growth={size-baseline}, personnel/appointments/Chief/memberships/deployments/rosters/HR={counts}")
+          PY
