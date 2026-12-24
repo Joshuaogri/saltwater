@@ -63,7 +63,7 @@ BEGIN
     ON component.component_id=post.component_id AND component.component_type='unit'
   WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
   IF v_vacant<>110 THEN
-    RAISE EXCEPTION 'expected 198 opening unit-post vacancies after controlled allocation, found %',v_vacant;
+    RAISE EXCEPTION 'expected 110 opening unit-post vacancies after controlled allocation, found %',v_vacant;
   END IF;
 
   SELECT count(*) INTO v_constables
@@ -79,10 +79,11 @@ BEGIN
 
   SELECT count(DISTINCT allocation.personnel_id) INTO v_allocated
   FROM sw_police.opening_personnel_allocation allocation
-  JOIN sw_police.personnel_qualification_current qualification
+  JOIN sw_police.personnel_qualification_reference qualification
     ON qualification.personnel_id=allocation.personnel_id
    AND qualification.verification_status='verified'
-   AND qualification.currently_valid
+   AND qualification.effective_from_tick<=0
+   AND (qualification.valid_to_tick IS NULL OR qualification.valid_to_tick>=0)
   WHERE allocation.personnel_category='sworn_officer'
     AND allocation.allocation_role='unit_post'
     AND qualification.qualification_ref IN (
