@@ -1,3 +1,4 @@
+BEGIN;
 
 CREATE TABLE IF NOT EXISTS sw_police.career_rank_progression_event (
   progression_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -269,3 +270,4 @@ GRANT SELECT ON sw_police.opening_personnel_cohort_member TO sw_hr_owner;
 GRANT SELECT,INSERT ON sw_police.career_rank_progression_event TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_npc_rank_progression(uuid,text,text,bigint,text,text,text,text,text,text)
   TO sw_game_command;
+COMMIT;
