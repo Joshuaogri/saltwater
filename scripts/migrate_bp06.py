@@ -48,7 +48,7 @@ def ensure_current_user_role_membership(conn, role: str):
 
 
 def ensure_roles(conn):
-    for role in ("sw_police_owner", "sw_police_career_owner", "sw_people_owner", "sw_runtime_owner", "sw_core_owner", "sw_police_personnel_owner"):
+    for role in ("sw_police_owner", "sw_police_career_owner", "sw_people_owner", "sw_runtime_owner", "sw_core_owner", "sw_auth_owner", "sw_governance_owner", "sw_police_personnel_owner"):
         exists = conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]
         if not exists:
             if role != "sw_police_personnel_owner":
@@ -71,6 +71,7 @@ def ensure_roles(conn):
     conn.execute("SET ROLE sw_police_owner")
     conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_game_command")
     conn.execute("GRANT USAGE,CREATE ON SCHEMA sw_police TO sw_police_personnel_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_hr_owner")
     conn.execute("RESET ROLE")
 
     people_schema = conn.execute(
@@ -117,6 +118,26 @@ def ensure_roles(conn):
     conn.execute("SET ROLE sw_police_owner")
     conn.execute("GRANT USAGE ON SCHEMA sw_police TO sw_police_career_owner")
     conn.execute("GRANT REFERENCES ON TABLE sw_police.rank_definition TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
+
+    auth_schema = conn.execute(
+        "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_auth'"
+    ).fetchone()
+    if not auth_schema or auth_schema[0] != "sw_auth_owner":
+        raise RuntimeError("BP06 requires the existing BP42-owned sw_auth schema")
+    conn.execute("SET ROLE sw_auth_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_auth TO sw_police_personnel_owner")
+    conn.execute("GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
+
+    governance_schema = conn.execute(
+        "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_governance'"
+    ).fetchone()
+    if not governance_schema or governance_schema[0] != "sw_governance_owner":
+        raise RuntimeError("BP06 requires the existing BP30-owned sw_governance schema")
+    conn.execute("SET ROLE sw_governance_owner")
+    conn.execute("GRANT USAGE ON SCHEMA sw_governance TO sw_police_personnel_owner")
+    conn.execute("GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
 
     conn.execute("SET ROLE sw_police_personnel_owner")
