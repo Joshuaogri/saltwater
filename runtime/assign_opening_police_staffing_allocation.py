@@ -203,6 +203,8 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
     }
     for position_id, qualification_ref in mixed_positions.items():
         decision_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
+        policy_source = f"BP08:OPENING-QUALIFICATION-POLICY:{position_id}"
+        policy_reason = "Player-approved tick-zero opening foundation qualification required for this post."
         cur.execute(
             """
             INSERT INTO sw_police.position_qualification_policy(
@@ -210,12 +212,19 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
             ) VALUES (%s,'required',0,%s,%s,%s)
             ON CONFLICT DO NOTHING
             """,
-            (
-                position_id, decision_ref,
-                f"BP08:OPENING-QUALIFICATION-POLICY:{position_id}",
-                "Player-approved tick-zero opening foundation qualification required for this post.",
-            ),
+            (position_id, decision_ref, policy_source, policy_reason),
         )
+        cur.execute(
+            """
+            SELECT count(*) FROM sw_police.position_qualification_policy
+            WHERE position_id=%s AND policy_status='required'
+              AND effective_from_tick=0 AND effective_to_tick IS NULL
+              AND authority_ref=%s AND source_ref=%s AND reason=%s
+            """,
+            (position_id, decision_ref, policy_source, policy_reason),
+        )
+        if cur.fetchone()[0] != 1:
+            raise SystemExit(f"Opening post qualification policy missing or conflicting: {position_id}")
         requirement_source = f"BP08:OPENING-QUALIFICATION-REQUIREMENT:{position_id}"
         requirement_reason = "Version 1.0 qualification requirement approved for the opening establishment."
         cur.execute(
