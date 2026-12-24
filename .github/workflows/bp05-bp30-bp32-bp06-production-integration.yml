@@ -1,13 +1,17 @@
-name: BP05-BP30-BP32-BP06 guarded production integration
+name: BP05-BP30-BP32-BP06-BP08 guarded production integration
 
 on:
   workflow_dispatch:
     inputs:
       apply:
-        description: Apply the explicitly approved BP05 0013, BP30 0004, BP32 0001-0008 and BP06 0013-0015 sequence to production Neon
+        description: Apply the ordered BP05 0013-0017, BP30 0004, BP32 0001-0008 and BP06 0013-0015 provider integration to production Neon
         required: true
         default: false
         type: boolean
+      approval_reference:
+        description: Explicit approval reference for this exact production migration sequence
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -23,8 +27,8 @@ jobs:
     timeout-minutes: 35
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      APPROVAL_REFERENCE: BP05-BP30-BP32-BP06-NEON-RELEASE-2026-12-23-USER-AUTHORIZED
-      BP05_RECONCILIATION_REFERENCE: BP05-BP32-FINGERPRINT-RECONCILIATION-2026-12-23-USER-AUTHORIZED
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      BP05_RECONCILIATION_REFERENCE: ${{ inputs.approval_reference }}
       EXPECTED_DATABASE_BYTES: "134488064"
       MAX_TOTAL_GROWTH_BYTES: "12582912"
     steps:
@@ -58,15 +62,26 @@ jobs:
           import os, psycopg
           expected=int(os.environ["EXPECTED_DATABASE_BYTES"])
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
-              db,principal,size=c.execute(
-                  "SELECT current_database(),current_user,pg_database_size(current_database())"
+              db,principal,size,project_id,branch_id=c.execute(
+                  "SELECT current_database(),current_user,pg_database_size(current_database()),"
+                  "current_setting('neon.project_id',true),current_setting('neon.branch_id',true)"
               ).fetchone()
-              assert db=="neondb" and size==expected,(db,principal,size,expected)
+              assert (db,project_id,branch_id,size)==(
+                  "neondb","misty-breeze-20463094","br-still-cloud-bdvaw8u4",expected
+              ),(db,principal,project_id,branch_id,size,expected)
               roles=("sw_police_owner","sw_police_personnel_owner","sw_people_owner",
                      "sw_runtime_owner","sw_core_owner","sw_governance_owner","sw_training_owner")
               for role in roles:
                   assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
                   assert c.execute("SELECT pg_has_role(current_user,%s,'MEMBER')",(role,)).fetchone()[0],role
+                  profile=c.execute("""
+                    SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
+                           rolreplication,rolbypassrls,rolinherit
+                    FROM pg_roles WHERE rolname=%s
+                  """,(role,)).fetchone()
+                  assert profile==(False,False,False,False,False,False,False),(role,profile)
+              for role in ("sw_hr_owner","sw_police_career_owner"):
+                  assert c.execute("SELECT to_regrole(%s) IS NOT NULL",(role,)).fetchone()[0],role
                   profile=c.execute("""
                     SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,
                            rolreplication,rolbypassrls,rolinherit
@@ -159,6 +174,12 @@ jobs:
           --expected-database neondb --through-version 15
           --approval-reference "$APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
+      - name: Apply remaining BP05 owner interfaces 0014-0017
+        run: >-
+          python scripts/migrate_bp05.py --apply --allow-production
+          --expected-database neondb --through-version 17
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 4194304
       - name: Verify all four owner ledgers and total storage ceiling
         run: |
           python scripts/migrate_bp05.py --expected-database neondb
@@ -173,7 +194,7 @@ jobs:
               db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
               assert db=="neondb" and max(0,size-start)<=ceiling,(db,size,start,ceiling)
               expected={
-                "sw_police.bp05_schema_migration":13,
+                "sw_police.bp05_schema_migration":17,
                 "sw_governance.bp30_schema_migration":4,
                 "sw_training.bp32_schema_migration":8,
                 "sw_police.bp06_schema_migration":15,
@@ -181,6 +202,18 @@ jobs:
               for ledger,latest in expected.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
                   assert versions==list(range(1,latest+1)),(ledger,versions)
+              assert c.execute("""
+                SELECT has_schema_privilege('sw_hr_owner','sw_police','USAGE')
+                   AND has_table_privilege('sw_hr_owner','sw_police.chief_term','SELECT')
+                   AND has_table_privilege('sw_hr_owner','sw_police.chief_term_event','SELECT')
+                   AND has_table_privilege('sw_police_career_owner','sw_police.rank_definition','SELECT')
+                   AND to_regprocedure('sw_police.record_initial_chief_term(uuid,uuid,text,text,text,text,text)') IS NOT NULL
+                   AND EXISTS(
+                     SELECT 1 FROM sw_police.position_definition
+                     WHERE position_id='SWPS-POS-CHIEF'
+                       AND minimum_rank_order=6 AND maximum_rank_order=8
+                   )
+              """).fetchone()[0],"final BP05 HR/career/Chief interfaces failed verification"
               assert c.execute("""
                 SELECT has_schema_privilege('sw_training_owner','sw_police','USAGE')
                    AND has_schema_privilege('sw_training_owner','sw_governance','USAGE')
