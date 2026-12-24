@@ -130,6 +130,14 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0014_bp06_bp08_temporal_service_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0015_bp06_bp08_qualification_reference_reader_grant.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0006_bp42_player_binding_consumer_owner_grants.sql
+          # The SECURITY DEFINER BP06 rank writer is owned by sw_police_personnel_owner;
+          # grant its BP42 lookup dependency from the actual auth schema owner.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_auth_owner;
+          GRANT USAGE ON SCHEMA sw_auth TO sw_police_personnel_owner;
+          GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_police_personnel_owner;
+          RESET ROLE;
+          SQL
       - name: Install BP33 core employment and work/rest owner interfaces
         run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP08-DISPOSABLE-BP33
       - name: Install all ordered BP08 roster and command migrations
