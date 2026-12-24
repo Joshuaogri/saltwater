@@ -1,0 +1,235 @@
+"""Create and publish the 14 opening NPC unit rosters with full eligible coverage."""
+from __future__ import annotations
+
+import json
+import os
+
+import psycopg
+
+
+def main() -> None:
+    production = os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() == "true"
+    expected_database = "neondb" if production else "saltwater_test"
+    expected_runtime = (0, False, False, 0) if production else (2, True, False, 0)
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_database()")
+            database_name = cur.fetchone()[0]
+            if database_name != expected_database:
+                raise SystemExit(f"Refusing BP08 roster materialisation outside {expected_database}: {database_name}")
+            cur.execute("SELECT state,player_present,bootstrap_open,world_tick FROM sw_runtime.state WHERE singleton=1")
+            runtime = cur.fetchone()
+            if runtime != expected_runtime:
+                raise SystemExit(f"BP08 roster runtime baseline mismatch: {runtime} != {expected_runtime}")
+
+            cur.execute("""
+                SELECT personnel_id FROM sw_police.opening_personnel_cohort_member
+                WHERE cohort_code='OPENING-POLICE-500' AND candidate_ref='SWPSEED-000001'
+            """)
+            chief_row = cur.fetchone()
+            if not chief_row:
+                raise SystemExit("Opening Chief NPC is missing from the canonical 500-person cohort")
+            chief_personnel_id = chief_row[0]
+
+            cur.execute("""
+                SELECT role.unit_id,role.substantive_holder_personnel_id,
+                       role.substantive_position_appointment_id::text
+                FROM sw_police.unit_command_roles_at_tick(0) role
+                JOIN sw_police.unit_profile unit USING(unit_id)
+                WHERE unit.lifecycle_state='active'
+                  AND role.command_role_code='UNIT_SUPERVISOR'
+                  AND role.substantive_holder_personnel_id IS NOT NULL
+                ORDER BY role.unit_id
+            """)
+            command_rows = cur.fetchall()
+            if len(command_rows) != 14 or len({row[0] for row in command_rows}) != 14:
+                raise SystemExit(f"Expected exactly 14 uniquely supervised opening units, found {len(command_rows)}")
+
+            cur.execute("SET ROLE sw_game_command")
+            total_required = 0
+            total_assigned = 0
+            published = 0
+
+            for unit_id, actor_personnel_id, authority_ref in command_rows:
+                source_ref = f"BP08:OPENING:ROSTER:{unit_id}"
+                plan_id = cur.execute("""
+                    SELECT sw_police.create_bp08_opening_roster_plan(
+                      %s,%s,%s,'SWPS-POLICE-OPENING-8H',1,%s,%s
+                    )
+                """, (unit_id, actor_personnel_id, authority_ref, source_ref, source_ref)).fetchone()[0]
+
+                cur.execute("""
+                    SELECT sw_police.transition_duty_roster_plan(
+                      %s,'submit',%s,%s,NULL,%s,%s,%s
+                    )
+                """, (
+                    plan_id, actor_personnel_id, authority_ref,
+                    f"Submit opening eight-hour NPC duty roster for {unit_id}.",
+                    f"{source_ref}:SUBMIT", f"{source_ref}:SUBMIT",
+                ))
+                cur.execute("""
+                    SELECT sw_police.transition_duty_roster_plan(
+                      %s,'authorise',%s,%s,%s,%s,%s,%s
+                    )
+                """, (
+                    plan_id, actor_personnel_id, authority_ref,
+                    f"BP08:OPENING:ROSTER:APPROVAL:{unit_id}",
+                    f"Authorise opening eight-hour NPC duty roster for {unit_id} under the Chief-approved BP33 work/rest policy.",
+                    f"{source_ref}:AUTHORISE", f"{source_ref}:AUTHORISE",
+                ))
+
+                cur.execute("""
+                    SELECT shift.shift_instance_id,shift.start_tick,shift.end_tick,
+                           slot.coverage_slot_id,slot.required_count
+                    FROM sw_police.duty_shift_instance shift
+                    JOIN sw_police.duty_roster_coverage_slot slot USING(shift_instance_id)
+                    WHERE shift.roster_plan_id=%s
+                    ORDER BY slot.coverage_slot_id
+                """, (plan_id,))
+                slots = cur.fetchall()
+                if not slots:
+                    raise SystemExit(f"Opening roster {unit_id} has no coverage slots")
+
+                for shift_id, start_tick, end_tick, slot_id, required_count in slots:
+                    cur.execute("""
+                        SELECT count(*) FROM sw_police.duty_roster_assignment
+                        WHERE coverage_slot_id=%s AND assignment_state='assigned'
+                          AND effective_from_tick<=%s AND effective_to_tick>=%s
+                    """, (slot_id, start_tick, end_tick))
+                    already_assigned = cur.fetchone()[0]
+                    if already_assigned > required_count:
+                        raise SystemExit(f"Roster slot {slot_id} is overfilled: {already_assigned}/{required_count}")
+                    needed = required_count - already_assigned
+                    if needed:
+                        cur.execute("""
+                            SELECT eligible.personnel_id
+                            FROM sw_police.roster_slot_eligibility_at_tick(0) eligible
+                            WHERE eligible.shift_instance_id=%s
+                              AND eligible.coverage_slot_id=%s
+                              AND eligible.eligibility_state='eligible_for_controlled_assignment_only'
+                              AND NOT EXISTS(
+                                SELECT 1 FROM sw_police.duty_roster_assignment assigned
+                                WHERE assigned.personnel_id=eligible.personnel_id
+                                  AND assigned.assignment_state='assigned'
+                                  AND assigned.effective_from_tick<%s
+                                  AND assigned.effective_to_tick>%s
+                              )
+                            ORDER BY eligible.personnel_id
+                            LIMIT %s
+                        """, (shift_id, slot_id, end_tick, start_tick, needed))
+                        candidates = [row[0] for row in cur.fetchall()]
+                        if len(candidates) != needed:
+                            raise SystemExit(
+                                f"Roster slot {slot_id} cannot be fully covered: "
+                                f"needed {needed}, eligible unique NPCs {len(candidates)}"
+                            )
+                        for personnel_id in candidates:
+                            assignment_key = f"BP08:OPENING:ROSTER-ASSIGNMENT:{unit_id}:{slot_id}:{personnel_id}"
+                            cur.execute("""
+                                SELECT sw_police.assign_npc_to_roster_slot(
+                                  %s,%s,%s,%s,%s,%s,%s,%s
+                                )
+                            """, (
+                                shift_id, slot_id, personnel_id, actor_personnel_id,
+                                authority_ref,
+                                f"Opening eight-hour NPC duty assignment for {unit_id}; verified full-shift eligibility and work/rest compliance.",
+                                assignment_key, assignment_key,
+                            ))
+                            cur.fetchone()
+                    total_required += required_count
+
+                cur.execute("""
+                    SELECT sw_police.transition_duty_roster_plan(
+                      %s,'publish',%s,%s,NULL,%s,%s,%s
+                    )
+                """, (
+                    plan_id, actor_personnel_id, authority_ref,
+                    f"Publish fully covered opening NPC duty roster for {unit_id}.",
+                    f"{source_ref}:PUBLISH", f"{source_ref}:PUBLISH",
+                ))
+                published += 1
+
+            cur.execute("RESET ROLE")
+            cur.execute("""
+                SELECT count(*),count(DISTINCT unit_id)
+                FROM sw_police.duty_roster_plan
+                WHERE source_ref LIKE 'BP08:OPENING:ROSTER:SWPS-UNIT-%'
+                  AND lifecycle_state='published'
+            """)
+            published_plans, published_units = cur.fetchone()
+            cur.execute("""
+                SELECT count(*),count(DISTINCT personnel_id),
+                       count(*) FILTER (WHERE assignment_state='assigned')
+                FROM sw_police.duty_roster_assignment
+                WHERE source_ref LIKE 'BP08:OPENING:ROSTER-ASSIGNMENT:%'
+            """)
+            total_assignments, distinct_people, active_assignments = cur.fetchone()
+            cur.execute("""
+                SELECT COALESCE(sum(slot.required_count),0),
+                       count(*) FILTER (WHERE slot_filled.assigned_count=slot.required_count)
+                FROM sw_police.duty_roster_coverage_slot slot
+                JOIN sw_police.duty_shift_instance shift USING(shift_instance_id)
+                JOIN sw_police.duty_roster_plan plan USING(roster_plan_id)
+                LEFT JOIN LATERAL (
+                  SELECT count(*)::integer AS assigned_count
+                  FROM sw_police.duty_roster_assignment assignment
+                  WHERE assignment.coverage_slot_id=slot.coverage_slot_id
+                    AND assignment.assignment_state='assigned'
+                    AND assignment.effective_from_tick<=shift.start_tick
+                    AND assignment.effective_to_tick>=shift.end_tick
+                ) slot_filled ON true
+                WHERE plan.source_ref LIKE 'BP08:OPENING:ROSTER:SWPS-UNIT-%'
+                  AND plan.lifecycle_state='published'
+            """)
+            verified_required, fully_covered_slots = cur.fetchone()
+            cur.execute("""
+                SELECT count(*) FROM sw_police.duty_roster_coverage_slot slot
+                JOIN sw_police.duty_shift_instance shift USING(shift_instance_id)
+                JOIN sw_police.duty_roster_plan plan USING(roster_plan_id)
+                WHERE plan.source_ref LIKE 'BP08:OPENING:ROSTER:SWPS-UNIT-%'
+                  AND plan.lifecycle_state='published'
+            """)
+            slot_count = cur.fetchone()[0]
+            cur.execute("""
+                SELECT count(*) FROM sw_police.duty_roster_coverage_slot slot
+                JOIN sw_police.duty_shift_instance shift USING(shift_instance_id)
+                JOIN sw_police.duty_roster_plan plan USING(roster_plan_id)
+                WHERE plan.source_ref LIKE 'BP08:OPENING:ROSTER:SWPS-UNIT-%'
+                  AND plan.lifecycle_state='published'
+                  AND (SELECT count(*) FROM sw_police.duty_roster_assignment assignment
+                       WHERE assignment.coverage_slot_id=slot.coverage_slot_id
+                         AND assignment.assignment_state='assigned'
+                         AND assignment.effective_from_tick<=shift.start_tick
+                         AND assignment.effective_to_tick>=shift.end_tick)=slot.required_count
+            """)
+            fully_covered_slots = cur.fetchone()[0]
+
+            if (published, published_plans, published_units) != (14,14,14):
+                raise SystemExit(f"Expected 14 published opening rosters, got {published}/{published_plans}/{published_units}")
+            if total_assignments != verified_required or active_assignments != verified_required or distinct_people != verified_required:
+                raise SystemExit(
+                    f"Opening roster assignment reconciliation mismatch: "
+                    f"assignments={total_assignments}, active={active_assignments}, people={distinct_people}, "
+                    f"required={verified_required}"
+                )
+            if slot_count == 0 or fully_covered_slots != slot_count:
+                raise SystemExit(f"Opening roster has unfilled coverage slots: {fully_covered_slots}/{slot_count}")
+
+        conn.commit()
+
+    print(json.dumps({
+        "status": "passed",
+        "published_opening_unit_rosters": 14,
+        "fully_covered_slots": slot_count,
+        "npc_roster_assignments": total_assignments,
+        "unique_assigned_npcs": distinct_people,
+        "required_coverage": verified_required,
+        "chief_personnel_id": str(chief_personnel_id),
+        "world_tick": 0,
+        "production_write": production,
+    }, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
