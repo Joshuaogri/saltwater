@@ -414,7 +414,8 @@ def main() -> None:
     allocation = json.loads(ALLOCATION_PATH.read_text(encoding="utf-8"))
     categories = json.loads(CATEGORY_PATH.read_text(encoding="utf-8"))
     if allocation.get("production_import_authorized") is not False:
-        raise SystemExit("Opening staffing allocation must remain explicitly disposable-only")
+        raise SystemExit("The canonical allocation source must remain non-authorising; production approval comes only from the guarded release workflow")
+    production = os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() == "true"
     expected = expected_mapping(categories, allocation["lottery_salts"])
     actual_records = {row["candidate_ref"]: row for row in allocation["records"]}
     if len(actual_records) != 500 or set(actual_records) != set(expected):
@@ -428,9 +429,10 @@ def main() -> None:
         with conn.cursor() as cur:
             cur.execute("SELECT current_database()")
             database_name = cur.fetchone()[0]
-            if database_name != "saltwater_test":
+            expected_database = "neondb" if production else "saltwater_test"
+            if database_name != expected_database:
                 raise SystemExit(
-                    f"Refusing staffing allocation outside disposable saltwater_test; "
+                    f"Refusing staffing allocation outside {expected_database}; "
                     f"connected database is {database_name!r}"
                 )
             cur.execute(
@@ -440,8 +442,9 @@ def main() -> None:
                 """
             )
             runtime = cur.fetchone()
-            if runtime != (2, True, False, 0):
-                raise SystemExit(f"Expected running/player-present tick-zero runtime, got {runtime}")
+            expected_runtime = (0, False, False, 0) if production else (2, True, False, 0)
+            if runtime != expected_runtime:
+                raise SystemExit(f"Opening staffing runtime baseline mismatch: {runtime} != {expected_runtime}")
 
             cur.execute(
                 """
@@ -796,7 +799,7 @@ def main() -> None:
                 "rank_gated_vacant_unit_posts":rank_gated_vacancies,
                 "separate_academy_vacant_unit_posts":academy_vacancies,
                 "primary_unit_memberships":memberships,
-                "production_import_authorized":False,
+                "production_import_authorized":production,
             },sort_keys=True))
 
 
