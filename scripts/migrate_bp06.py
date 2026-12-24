@@ -48,7 +48,7 @@ def ensure_current_user_role_membership(conn, role: str):
 
 
 def ensure_roles(conn):
-    for role in ("sw_police_owner", "sw_people_owner", "sw_runtime_owner", "sw_core_owner", "sw_police_personnel_owner"):
+    for role in ("sw_police_owner", "sw_police_career_owner", "sw_people_owner", "sw_runtime_owner", "sw_core_owner", "sw_police_personnel_owner"):
         exists = conn.execute("SELECT to_regrole(%s) IS NOT NULL", (role,)).fetchone()[0]
         if not exists:
             if role != "sw_police_personnel_owner":
@@ -112,6 +112,17 @@ def ensure_roles(conn):
     conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.event_type_event_type_id_seq TO sw_police_personnel_owner")
     conn.execute("GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_police_personnel_owner")
     conn.execute("RESET ROLE")
+    # BP06 migration 0016 is executed as sw_police_personnel_owner. PostgreSQL
+    # checks REFERENCES privileges for every referenced table when that role
+    # creates the progression-event foreign keys. Grant only those FK privileges
+    # from each table's actual owning domain; do not grant cross-domain ownership.
+    conn.execute("SET ROLE sw_police_career_owner")
+    conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
+    conn.execute("SET ROLE sw_police_owner")
+    conn.execute("GRANT REFERENCES ON TABLE sw_police.rank_definition TO sw_police_personnel_owner")
+    conn.execute("RESET ROLE")
+
     conn.execute("SET ROLE sw_police_personnel_owner")
 
 
