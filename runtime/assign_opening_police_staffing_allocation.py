@@ -66,6 +66,11 @@ QUALIFICATIONS: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
+def qualification_version_for_ref(qualification_ref: str) -> str:
+    # BP08 migration 0002 already established the investigator requirement at version 1.
+    # Preserve that canonical version rather than creating a conflicting 1.0 duplicate.
+    return "1" if qualification_ref == "SWPS-QUAL-INVESTIGATIVE-PRACTICE" else "1.0"
+
 
 def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
     """Seed player-approved BP30 decisions and register eight BP32 foundations."""
@@ -119,6 +124,7 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
         raise SystemExit("BP30 parent opening-world baseline decision failed authority validation")
 
     for qualification_ref, (title, standard) in QUALIFICATIONS.items():
+        qualification_version = qualification_version_for_ref(qualification_ref)
         for action in ("qualification_definition", "qualification_award"):
             grant_id = f"BP30:OPENING:GRANT:{action.upper()}:{qualification_ref}"
             decision_id = f"BP30:OPENING:DECISION:{action.upper()}:{qualification_ref}"
@@ -176,14 +182,14 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
         cur.execute(
             """
             SELECT sw_training.register_qualification_definition(
-              %s,'1.0',%s,%s,%s::jsonb,%s,%s,0,NULL,%s
+              %s,%s,%s,%s,%s::jsonb,%s,%s,0,NULL,%s
             )
             """,
             (
-                qualification_ref, title, ISSUER_REF,
+                qualification_ref, qualification_version, title, ISSUER_REF,
                 json.dumps({
                     "provenance": "opening_baseline",
-                    "standard_version": "1.0",
+                    "standard_version": qualification_version,
                     "competencies": standard["scope"],
                     "explicit_limits": standard["limits"],
                     "effective_tick": 0,
@@ -203,32 +209,37 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
     }
     for position_id, qualification_ref in mixed_positions.items():
         if position_id == "SWPS-POS-INVESTIGATOR":
+            # BP08 migration 0002 already installed this immutable policy and version-1 requirement.
             cur.execute(
                 """
-                SELECT count(*) FROM sw_police.position_qualification_policy
-                WHERE position_id=%s AND policy_status='required'
-                  AND effective_from_tick=0 AND effective_to_tick IS NULL
-                  AND authority_ref='BP06:POSITION-QUALIFICATION-REQUIREMENT'
-                  AND source_ref='BP08:QUAL-POLICY:INVESTIGATOR'
-                  AND reason='Investigator posts require the existing verified BP32 investigative-practice qualification.'
+                SELECT policy_status,effective_from_tick,effective_to_tick,authority_ref,source_ref,reason
+                FROM sw_police.position_qualification_policy WHERE position_id=%s
                 """,
                 (position_id,),
             )
-            policy_count = cur.fetchone()[0]
+            expected_policy = (
+                "required", 0, None, "BP06:POSITION-QUALIFICATION-REQUIREMENT",
+                "BP08:QUAL-POLICY:INVESTIGATOR",
+                "Investigator posts require the existing verified BP32 investigative-practice qualification.",
+            )
+            if cur.fetchone() != expected_policy:
+                raise SystemExit("Existing BP08 investigator qualification policy is missing or conflicting")
             cur.execute(
                 """
-                SELECT count(*) FROM sw_police.position_qualification_requirement
-                WHERE position_id=%s AND qualification_ref=%s AND qualification_version='1'
-                  AND effective_from_tick=0 AND effective_to_tick IS NULL
-                  AND authority_ref='BP32:QUALIFICATION-REQUIREMENT:INVESTIGATOR'
-                  AND source_ref='BP08:QUAL-REQUIREMENT:INVESTIGATOR:V1'
-                  AND reason='Investigator assignment requires the verified BP32 investigative-practice qualification at version 1.'
+                SELECT qualification_ref,qualification_version,effective_from_tick,effective_to_tick,
+                       authority_ref,source_ref,reason
+                FROM sw_police.position_qualification_requirement WHERE position_id=%s
                 """,
-                (position_id, qualification_ref),
+                (position_id,),
             )
-            requirement_count = cur.fetchone()[0]
-            if (policy_count, requirement_count) != (1, 1):
-                raise SystemExit("Canonical BP08 investigator qualification policy/requirement is missing or conflicting")
+            expected_requirement = (
+                qualification_ref, "1", 0, None,
+                "BP32:QUALIFICATION-REQUIREMENT:INVESTIGATOR",
+                "BP08:QUAL-REQUIREMENT:INVESTIGATOR:V1",
+                "Investigator assignment requires the verified BP32 investigative-practice qualification at version 1.",
+            )
+            if cur.fetchone() != expected_requirement:
+                raise SystemExit("Existing BP08 investigator qualification requirement is missing or conflicting")
             continue
 
         decision_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
@@ -256,16 +267,17 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
             raise SystemExit(f"Opening post qualification policy missing or conflicting: {position_id}")
         requirement_source = f"BP08:OPENING-QUALIFICATION-REQUIREMENT:{position_id}"
         requirement_reason = "Version 1.0 qualification requirement approved for the opening establishment."
+        qualification_version = qualification_version_for_ref(qualification_ref)
         cur.execute(
             """
             INSERT INTO sw_police.position_qualification_requirement(
               position_id,qualification_ref,qualification_version,effective_from_tick,
               effective_to_tick,authority_ref,source_ref,reason
-            ) VALUES (%s,%s,'1.0',0,NULL,%s,%s,%s)
+            ) VALUES (%s,%s,%s,0,NULL,%s,%s,%s)
             ON CONFLICT DO NOTHING
             """,
             (
-                position_id, qualification_ref, decision_ref,
+                position_id, qualification_ref, qualification_version, decision_ref,
                 requirement_source, requirement_reason,
             ),
         )
@@ -273,12 +285,12 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
             """
             SELECT count(*) FROM sw_police.position_qualification_requirement
             WHERE position_id=%s AND qualification_ref=%s
-              AND qualification_version='1.0'
+              AND qualification_version=%s
               AND effective_from_tick=0 AND effective_to_tick IS NULL
               AND authority_ref=%s AND source_ref=%s AND reason=%s
             """,
             (
-                position_id, qualification_ref, decision_ref,
+                position_id, qualification_ref, qualification_version, decision_ref,
                 requirement_source, requirement_reason,
             ),
         )
@@ -349,6 +361,7 @@ def award_opening_qualification(
 ) -> None:
     if qualification_ref not in QUALIFICATIONS:
         raise SystemExit(f"Unknown opening qualification reference: {qualification_ref}")
+    qualification_version = qualification_version_for_ref(qualification_ref)
     award_ref = f"BP32:OPENING-BASELINE:{candidate_ref}:{qualification_ref}"
     award_decision = f"BP30:OPENING:DECISION:QUALIFICATION_AWARD:{qualification_ref}"
     evidence_ref = f"BP32:OPENING-BASELINE:EVIDENCE:{candidate_ref}:{qualification_ref}"
@@ -360,11 +373,11 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_opening_baseline_qualification_evidence(
-          %s,%s,%s,'1.0',%s,%s,%s,%s
+          %s,%s,%s,%s,%s,%s,%s,%s
         )
         """,
         (
-            evidence_ref, personnel_id, qualification_ref, award_decision, ACTOR_REF,
+            evidence_ref, personnel_id, qualification_ref, qualification_version, award_decision, ACTOR_REF,
             f"BP32:OPENING-BASELINE:EVIDENCE-SOURCE:{candidate_ref}:{qualification_ref}",
             f"BP32:OPENING-BASELINE:EVIDENCE-IDEM:{candidate_ref}:{qualification_ref}",
         ),
@@ -373,11 +386,11 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_qualification_award(
-          %s,%s,%s,'1.0',%s,%s,%s,%s,0,NULL,%s,%s
+          %s,%s,%s,%s,%s,%s,%s,%s,0,NULL,%s,%s
         )
         """,
         (
-            award_ref, personnel_id, qualification_ref, ISSUER_REF,
+            award_ref, personnel_id, qualification_ref, qualification_version, ISSUER_REF,
             award_decision, ACTOR_REF, evidence_ref, source_ref, source_ref,
         ),
     )
