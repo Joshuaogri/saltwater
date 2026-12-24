@@ -137,6 +137,10 @@ jobs:
           GRANT USAGE ON SCHEMA sw_auth TO sw_police_personnel_owner;
           GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_police_personnel_owner;
           RESET ROLE;
+          SET ROLE sw_governance_owner;
+          GRANT USAGE ON SCHEMA sw_governance TO sw_police_personnel_owner;
+          GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint) TO sw_police_personnel_owner;
+          RESET ROLE;
           SQL
       - name: Install BP33 core employment and work/rest owner interfaces
         run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 8 --approval-reference BP08-DISPOSABLE-BP33
