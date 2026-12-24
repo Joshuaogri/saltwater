@@ -27,8 +27,6 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    if os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() != "false":
-        raise SystemExit("This opening command materialiser is disposable-validation only.")
     database_url = os.environ["DATABASE_URL"]
     allocation = read_json(ALLOCATION_PATH)["records"]
     people = {r["candidate_ref"]: r for r in read_json(PERSON_PATH)["records"]}
