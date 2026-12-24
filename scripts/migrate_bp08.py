@@ -142,6 +142,14 @@ def verify(conn,items):
         """).fetchone()
         if resource_acl!=(True,False,True,False,False,False,False):
             raise RuntimeError(f"BP08 resource-readiness ACL mismatch: {resource_acl}")
+        allocation_constraints=conn.execute("""
+          SELECT conname,pg_get_constraintdef(oid)
+          FROM pg_constraint
+          WHERE conrelid='sw_police.opening_personnel_allocation'::regclass
+            AND conname IN ('opening_personnel_allocation_personnel_category_check','opening_personnel_allocation_category_role_check')
+        """).fetchall()
+        if len(allocation_constraints)!=2 or not all('reserve' in definition for _,definition in allocation_constraints):
+            raise RuntimeError(f"BP08 reserve allocation constraints missing or incomplete: {allocation_constraints}")
         schema_acl=conn.execute("""
           SELECT has_schema_privilege('sw_game_command','sw_police','USAGE'),
                  has_schema_privilege('sw_game_readonly','sw_police','USAGE')
