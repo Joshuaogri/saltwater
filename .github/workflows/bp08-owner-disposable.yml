@@ -43,6 +43,7 @@ on:
       - "tests/database/bp08_full_establishment_personnel_fixture.sql"
       - "tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql"
       - "runtime/assign_opening_police_staffing_allocation.py"
+      - "runtime/materialise_opening_bp08_rank_progression.py"
       - "runtime/opening_police_staffing_mapping.py"
       - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
       - "data/people/saltwater-opening-police-person-category-allocation-v1.json"
@@ -85,7 +86,7 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Compile guarded BP08 and global fingerprint runners
-        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp02.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py
+        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp02.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py runtime/materialise_opening_bp08_rank_progression.py
       - name: Create BP05/BP06/BP07/BP33/BP35/BP37/BP42 owner-contract fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
@@ -121,6 +122,11 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_001.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_posts_002.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_full_establishment_personnel_fixture.sql
+      - name: Materialise approved opening NPC rank progression before post appointments
+        env:
+          SALTWATER_ENV: saltwater_test
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "false"
+        run: python runtime/materialise_opening_bp08_rank_progression.py
       - name: Run controlled 500-person opening police staffing allocation
         env:
           SALTWATER_ENV: saltwater_test
