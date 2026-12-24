@@ -3,8 +3,7 @@ ALTER TABLE sw_police.authorised_post
   ADD COLUMN IF NOT EXISTS post_code text,
   ADD COLUMN IF NOT EXISTS slot_no integer,
   ADD COLUMN IF NOT EXISTS source_ref text;
-UPDATE sw_police.authorised_post SET post_status='abolished'
-WHERE post_id='BP08-FIXTURE-POST';
+DELETE FROM sw_police.authorised_post WHERE post_id='BP08-FIXTURE-POST';
 INSERT INTO sw_police.authorised_post(
   post_id,position_id,component_id,post_status,authorised_tick,
   post_code,slot_no,source_ref
