@@ -96,8 +96,18 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Compile guarded BP08 and global fingerprint runners
-        run: python -m py_compile scripts/fresh_schema_fingerprint.py scripts/migrate_bp02.py scripts/migrate_bp03.py scripts/migrate_bp04.py scripts/migrate_bp08.py scripts/migrate_bp33.py runtime/materialise_opening_bp08_rank_progression.py
+      - name: Compile guarded BP08 and opening NPC materialisers
+        run: >-
+          python -m py_compile
+          scripts/fresh_schema_fingerprint.py scripts/migrate_bp02.py scripts/migrate_bp03.py
+          scripts/migrate_bp04.py scripts/migrate_bp05.py scripts/migrate_bp06.py
+          scripts/migrate_bp07.py scripts/migrate_bp08.py scripts/migrate_bp33.py
+          runtime/materialise_opening_bp08_rank_progression.py
+          runtime/assign_opening_police_staffing_allocation.py
+          runtime/materialise_opening_bp08_command_hierarchy.py
+          runtime/materialise_opening_bp08_hr.py
+          runtime/materialise_opening_bp08_rosters.py
+          runtime/materialise_opening_bp08_unit_deployments.py
       - name: Create BP05/BP06/BP07/BP33/BP35/BP37/BP42 owner-contract fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
       - name: Apply provider-owned reference grants and event/runtime owners
