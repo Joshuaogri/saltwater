@@ -89,10 +89,12 @@ jobs:
           expected=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
           growth_ceiling=int(os.environ["BP08_MAX_TOTAL_GROWTH_BYTES"])
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
-              db,principal,size=c.execute(
-                  "SELECT current_database(),current_user,pg_database_size(current_database())"
+              db,principal,size,project_id,branch_id=c.execute(
+                  "SELECT current_database(),current_user,pg_database_size(current_database()),"
+                  "current_setting('neon.project_id',true),current_setting('neon.branch_id',true)"
               ).fetchone()
-              assert db=="neondb" and 0<=size-expected<=growth_ceiling,(db,principal,size,expected,growth_ceiling)
+              assert (db,project_id,branch_id)==("neondb","misty-breeze-20463094","br-still-cloud-bdvaw8u4"),(db,project_id,branch_id)
+              assert 0<=size-expected<=growth_ceiling,(db,principal,size,expected,growth_ceiling)
               roles=("sw_people_owner","sw_property_owner","sw_geo_owner","sw_police_owner",
                      "sw_police_personnel_owner","sw_police_career_owner","sw_hr_owner",
                      "sw_core_owner","sw_runtime_owner","sw_auth_owner")
@@ -287,8 +289,12 @@ jobs:
           baseline=int(os.environ["BP08_EXPECTED_DATABASE_BYTES"])
           ceiling=int(os.environ["BP08_MAX_TOTAL_GROWTH_BYTES"])
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
-              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
-              assert db=="neondb" and 0<=size-baseline<=ceiling,(db,size,baseline,ceiling)
+              db,size,project_id,branch_id=c.execute(
+                  "SELECT current_database(),pg_database_size(current_database()),"
+                  "current_setting('neon.project_id',true),current_setting('neon.branch_id',true)"
+              ).fetchone()
+              assert (db,project_id,branch_id)==("neondb","misty-breeze-20463094","br-still-cloud-bdvaw8u4"),(db,project_id,branch_id)
+              assert 0<=size-baseline<=ceiling,(db,size,baseline,ceiling)
               ledgers={
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
