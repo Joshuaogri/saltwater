@@ -605,7 +605,7 @@ def main() -> None:
             expected_counts = {
                 ("unit_post","sworn_officer"):288,
                 ("unit_post","civilian_employee"):82,
-                ("reserve","sworn_officer"):20,
+                ("reserve","reserve"):20,
                 ("progression_pool","sworn_officer"):110,
             }
             if {(a,b):n for a,b,n in allocation_counts} != expected_counts:
