@@ -79,7 +79,6 @@ def main() -> None:
                   AND staffing_eligible=true
                   AND operational_status='available'
                   AND capability_qualification_readiness='verified'
-                  AND resources_ready=false
                 ORDER BY unit_id
             """, (unit_ids,))
             readiness_units = [row[0] for row in cur.fetchall()]
@@ -154,7 +153,7 @@ def main() -> None:
                     source_ref, idempotency_key,
                 ))
                 created = cur.fetchone()
-                if not created or created[1] != "proposed" or created[2] != len(membership_ids):
+                if not created or created[1] not in ("proposed","active") or created[2] != len(membership_ids):
                     raise SystemExit(f"Deployment proposal did not reconcile for {unit_id}: {created}")
 
                 for expected_status, resulting_status in DEPLOYMENT_STATES:
@@ -181,6 +180,7 @@ def main() -> None:
                 SELECT count(*),count(DISTINCT unit_id)
                 FROM sw_police.unit_resource_readiness
                 WHERE resource_package_ref=%s
+                  AND source_ref LIKE 'BP08:OPENING:RESOURCE-READINESS:%'
                   AND effective_from_tick=0
                   AND readiness_state='verified_ready'
             """, (PACKAGE_REF,))
