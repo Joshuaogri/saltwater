@@ -137,9 +137,10 @@ def verify(conn,items):
                  has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','SELECT'),
                  has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','INSERT'),
                  has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','UPDATE'),
-                 has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','DELETE')
+                 has_table_privilege('sw_game_command','sw_police.unit_resource_readiness','DELETE'),
+                 has_table_privilege('sw_game_readonly','sw_police.unit_resource_readiness','SELECT')
         """).fetchone()
-        if resource_acl!=(True,False,True,False,False,False):
+        if resource_acl!=(True,False,True,False,False,False,False):
             raise RuntimeError(f"BP08 resource-readiness ACL mismatch: {resource_acl}")
         schema_acl=conn.execute("""
           SELECT has_schema_privilege('sw_game_command','sw_police','USAGE'),
