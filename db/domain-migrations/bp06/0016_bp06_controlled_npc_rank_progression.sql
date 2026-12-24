@@ -57,6 +57,7 @@ DECLARE
   v_existing uuid;
   v_existing_steps integer;
   v_event_id bigint;
+  v_reuse_current boolean:=false;
 BEGIN
   IF p_personnel_id IS NULL OR p_effective_tick IS NULL OR p_effective_tick < 0
      OR nullif(btrim(p_actor_ref),'') IS NULL
@@ -69,9 +70,11 @@ BEGIN
   END IF;
 
   SELECT * INTO v_state FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
-  IF NOT FOUND OR v_state.state <> 2 OR NOT v_state.player_present
-     OR v_state.bootstrap_open OR p_effective_tick <> v_state.world_tick THEN
-    RAISE EXCEPTION 'rank progression requires the active game at the current world tick';
+  IF NOT FOUND OR NOT (
+       (v_state.state=2 AND v_state.player_present AND NOT v_state.bootstrap_open)
+       OR (v_state.state=0 AND NOT v_state.player_present AND NOT v_state.bootstrap_open AND v_state.world_tick=0)
+     ) OR p_effective_tick <> v_state.world_tick THEN
+    RAISE EXCEPTION 'rank progression requires the active game or the offline tick-zero opening baseline';
   END IF;
 
   SELECT * INTO v_personnel
@@ -158,22 +161,38 @@ BEGIN
   v_has_current := FOUND;
 
   IF v_has_current THEN
-    IF v_current.rank_code <> p_from_rank_code
-       OR v_target_order <> v_from_order + 1
-       OR p_effective_tick <= v_current.effective_from_tick THEN
-      RAISE EXCEPTION 'ordinary promotion must advance exactly one rank after the current rank';
+    IF v_current.rank_code<>p_from_rank_code OR v_target_order<>v_from_order+1 THEN
+      RAISE EXCEPTION 'rank progression must advance exactly one rank from the verified current rank';
     END IF;
-    UPDATE sw_police.career_rank_assignment
-    SET effective_to_tick=p_effective_tick-1
-    WHERE rank_assignment_id=v_current.rank_assignment_id
-      AND effective_to_tick IS NULL;
-    IF NOT FOUND THEN RAISE EXCEPTION 'current rank assignment could not be closed exactly once'; END IF;
-    v_transition_kind := 'promotion';
+    IF p_effective_tick=0 AND v_current.effective_from_tick=0
+       AND p_from_rank_code='CONSTABLE' AND v_current.idempotency_key LIKE 'BP06:OPENING-CONSTABLE:%' THEN
+      -- Reconcile the already-materialised tick-zero Constable row into the approved pre-game rank.
+      -- The ordered progression events retain the full Constable-to-target history without overlapping ranks.
+      v_reuse_current:=true;
+      v_transition_kind:='opening_background';
+      v_assignment_id:=v_current.rank_assignment_id;
+      UPDATE sw_police.career_rank_assignment
+      SET rank_code=p_target_rank_code,decision_ref=p_decision_ref,authority_ref=p_authority_ref,
+          source_ref=p_source_ref,idempotency_key=p_idempotency_key
+      WHERE rank_assignment_id=v_current.rank_assignment_id
+        AND rank_code='CONSTABLE' AND effective_from_tick=0;
+      IF NOT FOUND THEN RAISE EXCEPTION 'tick-zero Constable assignment could not be reconciled exactly once'; END IF;
+    ELSE
+      IF p_effective_tick<=v_current.effective_from_tick THEN
+        RAISE EXCEPTION 'ordinary promotion must take effect after the current rank';
+      END IF;
+      UPDATE sw_police.career_rank_assignment
+      SET effective_to_tick=p_effective_tick-1
+      WHERE rank_assignment_id=v_current.rank_assignment_id
+        AND effective_to_tick IS NULL;
+      IF NOT FOUND THEN RAISE EXCEPTION 'current rank assignment could not be closed exactly once'; END IF;
+      v_transition_kind:='promotion';
+    END IF;
   ELSE
-    IF p_from_rank_code <> 'CONSTABLE' OR p_effective_tick <> 0 THEN
+    IF p_from_rank_code<>'CONSTABLE' OR p_effective_tick<>0 THEN
       RAISE EXCEPTION 'opening background progression must begin at Constable at tick zero';
     END IF;
-    v_transition_kind := 'opening_background';
+    v_transition_kind:='opening_background';
   END IF;
 
 
@@ -215,16 +234,18 @@ BEGIN
     );
   END LOOP;
 
-  v_assignment_id := md5(p_idempotency_key || ':rank-assignment')::uuid;
-  INSERT INTO sw_police.career_rank_assignment(
-    career_rank_assignment_id,rank_assignment_id,career_id,personnel_id,rank_code,effective_from_tick,
-    effective_to_tick,decision_ref,authority_ref,source_ref,idempotency_key,
-    assignment_type,career_episode_id,source_event_id
-  ) VALUES (
-    v_assignment_id,v_assignment_id,v_episode.career_id,p_personnel_id,p_target_rank_code,
-    p_effective_tick,NULL,p_decision_ref,p_authority_ref,p_source_ref,
-    p_idempotency_key,'substantive',v_episode.career_episode_id,NULL
-  );
+  IF NOT v_reuse_current THEN
+    v_assignment_id:=md5(p_idempotency_key||':rank-assignment')::uuid;
+    INSERT INTO sw_police.career_rank_assignment(
+      career_rank_assignment_id,rank_assignment_id,career_id,personnel_id,rank_code,effective_from_tick,
+      effective_to_tick,decision_ref,authority_ref,source_ref,idempotency_key,
+      assignment_type,career_episode_id,source_event_id
+    ) VALUES (
+      v_assignment_id,v_assignment_id,v_episode.career_id,p_personnel_id,p_target_rank_code,
+      p_effective_tick,NULL,p_decision_ref,p_authority_ref,p_source_ref,
+      p_idempotency_key,'substantive',v_episode.career_episode_id,NULL
+    );
+  END IF;
 
   RETURN v_assignment_id;
 END;
