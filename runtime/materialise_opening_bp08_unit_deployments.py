@@ -1,4 +1,4 @@
-"""Attest unit readiness and issue the opening 14-unit deployment set in disposable BP08."""
+"""Attest unit readiness and issue the opening 14-unit NPC deployment set."""
 from __future__ import annotations
 
 import json
@@ -20,8 +20,6 @@ DEPLOYMENT_STATES = (
 
 
 def main() -> None:
-    if os.environ.get("SALTWATER_PRODUCTION_IMPORT_AUTHORIZED", "false").lower() != "false":
-        raise SystemExit("This BP08 deployment materialiser is disposable-validation only.")
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT current_database()")
