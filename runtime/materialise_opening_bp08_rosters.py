@@ -189,7 +189,7 @@ def main() -> None:
                             if os.environ.get("SALTWATER_ENV") == "saltwater_test":
                                 # Inspect the underlying assigned posts and effective records
                                 # with the owner role so a blocked projection can be diagnosed.
-                                cur.execute("RESET ROLE")
+                                cur.execute("SET ROLE sw_police_owner")
                                 cur.execute("""
                                 SELECT post.post_id,post.post_status,
                                        sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL),
