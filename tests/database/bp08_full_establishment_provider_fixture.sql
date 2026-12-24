@@ -354,30 +354,7 @@ BEGIN
 END
 $function$;
 
-GRANT USAGE ON SCHEMA sw_governance TO sw_training_owner,sw_police_career_owner;
-GRANT SELECT ON sw_governance.authority_grant,sw_governance.governance_decision TO sw_training_owner,sw_police_career_owner;
-GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
-  TO sw_training_owner,sw_police_career_owner;
-GRANT USAGE ON SCHEMA sw_training TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_training.register_qualification_definition(text,text,text,text,jsonb,text,text,bigint,bigint,text),
-  sw_training.record_opening_baseline_qualification_evidence(text,uuid,text,text,text,text,text,text),
-  sw_training.record_qualification_award(text,uuid,text,text,text,text,text,text,bigint,bigint,text,text),
-  sw_training.publish_qualification_award_to_bp06(text,text,text)
-  TO sw_game_command;
-GRANT USAGE ON SCHEMA sw_police TO sw_training_owner,sw_police_career_owner,sw_police_personnel_owner;
-GRANT EXECUTE ON FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)
-  TO sw_training_owner;
-GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint),
-  sw_auth.is_player_person_bound(integer),
-  sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)
-  TO sw_police_career_owner;
-GRANT SELECT ON sw_police.personnel,sw_police.career_episode,sw_police.career_rank_assignment,
-  sw_police.rank_definition,sw_police.authorised_post,sw_police.position_definition,
-  sw_police.unit_profile TO sw_police_career_owner;
-GRANT SELECT ON sw_core.event_type TO sw_police_career_owner,sw_police_personnel_owner;
-GRANT INSERT ON sw_core.simulation_event TO sw_police_career_owner,sw_police_personnel_owner;
-GRANT UPDATE ON sw_runtime.state TO sw_police_career_owner,sw_police_personnel_owner;
-GRANT INSERT ON sw_police.personnel_qualification_reference TO sw_police_personnel_owner;
+
 CREATE OR REPLACE FUNCTION sw_police.record_personnel_qualification_reference(p_personnel_id uuid, p_qualification_ref text, p_qualification_version text, p_issuer_ref text, p_verification_status text, p_effective_from_tick bigint, p_valid_to_tick bigint, p_actor_ref text, p_authority_ref text, p_reason text, p_source_ref text, p_idempotency_key text)
  RETURNS bigint
  LANGUAGE plpgsql
@@ -686,3 +663,29 @@ END
 $function$
 
 ALTER FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid) OWNER TO sw_police_owner;
+
+
+GRANT USAGE ON SCHEMA sw_governance TO sw_training_owner,sw_police_career_owner;
+GRANT SELECT ON sw_governance.authority_grant,sw_governance.governance_decision TO sw_training_owner,sw_police_career_owner;
+GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
+  TO sw_training_owner,sw_police_career_owner;
+GRANT USAGE ON SCHEMA sw_training TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_training.register_qualification_definition(text,text,text,text,jsonb,text,text,bigint,bigint,text),
+  sw_training.record_opening_baseline_qualification_evidence(text,uuid,text,text,text,text,text,text),
+  sw_training.record_qualification_award(text,uuid,text,text,text,text,text,text,bigint,bigint,text,text),
+  sw_training.publish_qualification_award_to_bp06(text,text,text)
+  TO sw_game_command;
+GRANT USAGE ON SCHEMA sw_police TO sw_training_owner,sw_police_career_owner,sw_police_personnel_owner;
+GRANT EXECUTE ON FUNCTION sw_police.record_personnel_qualification_reference(uuid,text,text,text,text,bigint,bigint,text,text,text,text,text)
+  TO sw_training_owner;
+GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint),
+  sw_auth.is_player_person_bound(integer),
+  sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)
+  TO sw_police_career_owner;
+GRANT SELECT ON sw_police.personnel,sw_police.career_episode,sw_police.career_rank_assignment,
+  sw_police.rank_definition,sw_police.authorised_post,sw_police.position_definition,
+  sw_police.unit_profile TO sw_police_career_owner;
+GRANT SELECT ON sw_core.event_type TO sw_police_career_owner,sw_police_personnel_owner;
+GRANT INSERT ON sw_core.simulation_event TO sw_police_career_owner,sw_police_personnel_owner;
+GRANT UPDATE ON sw_runtime.state TO sw_police_career_owner,sw_police_personnel_owner;
+GRANT INSERT ON sw_police.personnel_qualification_reference TO sw_police_personnel_owner;
