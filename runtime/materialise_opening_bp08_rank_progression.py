@@ -110,7 +110,8 @@ def main() -> None:
                 cur.execute("""
                     SELECT count(*),count(DISTINCT rank.personnel_id),
                            count(*) FILTER (WHERE rank.rank_code='CONSTABLE'),
-                           count(*) FILTER (WHERE rank.idempotency_key LIKE 'BP06:OPENING-CONSTABLE:%')
+                           count(*) FILTER (WHERE rank.idempotency_key LIKE 'BP06:OPENING-CONSTABLE:%'),
+                           count(*) FILTER (WHERE rank.idempotency_key LIKE 'BP06:OPENING-RANK-PROGRESSION:%')
                     FROM sw_police.career_rank_assignment rank
                     JOIN sw_police.opening_personnel_cohort_member member USING(personnel_id)
                     WHERE member.cohort_code='OPENING-POLICE-500'
@@ -120,11 +121,20 @@ def main() -> None:
                       AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0)
                 """)
                 existing_opening_ranks = cur.fetchone()
-                if existing_opening_ranks != (418,418,418,418):
+                if existing_opening_ranks not in ((418,418,418,418,0),(418,418,400,400,18)):
                     raise SystemExit(
-                        "Production opening rank baseline must contain exactly 418 unique tick-zero Constable rows "
-                        f"with BP06 opening idempotency provenance; found {existing_opening_ranks}"
+                        "Production opening rank baseline must be either 418 initial Constables or the exact "
+                        "400 Constable/18 progressed NPC opening distribution; "
+                        f"found {existing_opening_ranks}"
                     )
+                if existing_opening_ranks==(418,418,400,400,18):
+                    cur.execute("""
+                        SELECT count(*) FROM sw_police.career_rank_progression_event event
+                        JOIN sw_police.opening_personnel_cohort_member member USING(personnel_id)
+                        WHERE member.cohort_code='OPENING-POLICE-500'
+                    """)
+                    if cur.fetchone()[0]!=40:
+                        raise SystemExit("Completed production opening ranks require all 40 ordered progression events")
 
             # Fail before any rank writes if a cohort member lacks the exact
             # current service engagement required by BP06's controlled writer.
