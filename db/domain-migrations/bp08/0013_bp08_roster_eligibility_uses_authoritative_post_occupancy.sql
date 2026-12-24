@@ -1,6 +1,6 @@
 -- BP08 0013: use appointment-derived post occupancy for roster eligibility.
--- The authoritative occupancy reader recognises a current substantive appointment
--- even when the static authorised_post.post_status field has not been updated.
+-- The active substantive career_post_appointment join is itself the occupancy proof.
+-- Do not depend on the static authorised_post.post_status field, which may remain vacant.
 
 CREATE OR REPLACE FUNCTION sw_police.unit_assigned_post_qualification_candidates_at_tick(p_tick bigint)
 RETURNS TABLE (
@@ -57,8 +57,7 @@ BEGIN
      AND membership.effective_from_tick<=p_tick
      AND (membership.planned_end_tick IS NULL OR membership.planned_end_tick>=p_tick)
      AND (membership.actual_end_tick IS NULL OR membership.actual_end_tick>p_tick)
-    WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,p_tick,NULL::uuid)='filled'
-      AND service.personnel_category IN ('sworn_officer','civilian_employee')
+    WHERE service.personnel_category IN ('sworn_officer','civilian_employee')
       AND NOT sw_auth.is_player_person_bound(p.person_id)
   ),
   rank_evidence AS (
@@ -189,4 +188,4 @@ GRANT EXECUTE ON FUNCTION sw_police.unit_assigned_post_qualification_candidates_
   TO sw_game_command,sw_game_readonly;
 
 COMMENT ON FUNCTION sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint) IS
- 'Read-only BP08 roster candidate projection from effective substantive appointments and primary unit membership. Uses authoritative appointment-derived post occupancy rather than static post_status.';
+ 'Read-only BP08 roster candidate projection from effective substantive appointments and primary unit membership. Uses the effective substantive appointment itself as occupancy proof rather than static post_status.';
