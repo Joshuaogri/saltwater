@@ -1,4 +1,4 @@
-"""Attest unit readiness and issue the opening 14-unit NPC deployment set."""
+"""Attest and issue the opening 14-unit NPC deployment set using exact SQL writer types."""
 from __future__ import annotations
 
 import json
