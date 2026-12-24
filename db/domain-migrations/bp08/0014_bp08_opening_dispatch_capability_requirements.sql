@@ -2,6 +2,88 @@
 -- Capability qualification requirements are created by the BP08 opening allocation
 -- materialiser from the approved personnel qualification catalogue.
 
+CREATE OR REPLACE VIEW sw_police.unit_capability_qualification_readiness AS
+WITH runtime AS (
+  SELECT world_tick FROM sw_runtime.state WHERE singleton=1
+),
+active_requirements AS (
+  SELECT r.*,runtime.world_tick
+  FROM sw_police.unit_capability_qualification_requirement r
+  CROSS JOIN runtime
+  WHERE r.effective_from_tick<=runtime.world_tick
+    AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=runtime.world_tick)
+),
+requirement_evidence AS (
+  SELECT r.unit_id,r.capability_code,r.qualification_ref,
+         r.minimum_qualified_members,
+         count(DISTINCT um.personnel_id)::integer AS qualified_member_count
+  FROM active_requirements r
+  LEFT JOIN sw_police.unit_membership um
+    ON um.unit_id=r.unit_id
+   AND um.membership_type IN ('primary','attachment','temporary_task_group')
+   AND um.effective_from_tick<=r.world_tick
+   AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=r.world_tick)
+   AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=r.world_tick)
+  LEFT JOIN sw_police.personnel_service_current service
+    ON service.personnel_id=um.personnel_id
+   AND service.service_state IN ('active','probationary')
+  LEFT JOIN sw_police.personnel person
+    ON person.personnel_id=um.personnel_id
+   AND NOT sw_auth.is_player_person_bound(person.person_id)
+  LEFT JOIN sw_police.career_episode career
+    ON career.personnel_id=um.personnel_id
+   AND career.player_id IS NULL
+   AND career.career_status='active'
+  LEFT JOIN LATERAL (
+    SELECT q.qualification_record_id
+    FROM sw_police.personnel_qualification_reference q
+    WHERE q.personnel_id=um.personnel_id
+      AND q.qualification_ref=r.qualification_ref
+      AND q.verification_status='verified'
+      AND q.effective_from_tick<=r.world_tick
+      AND (q.valid_to_tick IS NULL OR q.valid_to_tick>=r.world_tick)
+    ORDER BY q.effective_from_tick DESC,q.qualification_record_id DESC
+    LIMIT 1
+  ) evidence ON true
+  WHERE um.personnel_id IS NULL
+     OR (service.personnel_id IS NOT NULL AND person.personnel_id IS NOT NULL
+         AND career.personnel_id IS NOT NULL AND evidence.qualification_record_id IS NOT NULL)
+  GROUP BY r.unit_id,r.capability_code,r.qualification_ref,r.minimum_qualified_members
+),
+capability_summary AS (
+  SELECT unit_id,capability_code,
+         count(*)::integer AS requirement_count,
+         count(*) FILTER(WHERE qualified_member_count>=minimum_qualified_members)::integer
+           AS satisfied_requirement_count,
+         sum(greatest(minimum_qualified_members-qualified_member_count,0))::integer
+           AS qualified_member_shortfall
+  FROM requirement_evidence
+  GROUP BY unit_id,capability_code
+)
+SELECT u.unit_id,capability.capability_code,
+       coalesce(s.requirement_count,0)::integer AS requirement_count,
+       coalesce(s.satisfied_requirement_count,0)::integer AS satisfied_requirement_count,
+       coalesce(s.qualified_member_shortfall,0)::integer AS qualified_member_shortfall,
+       CASE
+         WHEN s.requirement_count IS NULL THEN 'unknown'
+         WHEN s.satisfied_requirement_count=s.requirement_count THEN 'verified'
+         ELSE 'gap'
+       END AS qualification_readiness,
+       CASE
+         WHEN s.requirement_count IS NULL THEN 'qualification_policy_not_configured'
+         WHEN s.satisfied_requirement_count=s.requirement_count THEN 'all_requirements_satisfied'
+         ELSE 'verified_qualified_members_below_policy_minimum'
+       END AS readiness_reason,
+       runtime.world_tick AS readiness_tick
+FROM sw_police.unit_profile u
+CROSS JOIN LATERAL unnest(u.capability_codes) AS capability(capability_code)
+CROSS JOIN runtime
+LEFT JOIN capability_summary s
+  ON s.unit_id=u.unit_id AND s.capability_code=capability.capability_code;
+ALTER VIEW sw_police.unit_capability_qualification_readiness OWNER TO sw_police_owner;
+COMMENT ON VIEW sw_police.unit_capability_qualification_readiness IS
+ 'BP08 capability qualification readiness from effective unit membership and verified personnel qualification evidence.';
+
 CREATE OR REPLACE VIEW sw_police.unit_readiness AS
 WITH runtime AS (
   SELECT state.world_tick
