@@ -34,6 +34,7 @@ on:
       - "tests/database/bp08_owner_fixture.sql"
       - "tests/database/bp08_owner_acceptance.sql"
       - "tests/database/bp08_deployment_writer_contract_acceptance.sql"
+      - "tests/database/bp08_opening_roster_plan_acceptance.sql"
       - "tests/database/bp33_fixture.sql"
       - ".github/workflows/bp08-owner-disposable.yml"
   workflow_dispatch:
@@ -106,3 +107,5 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_acceptance.sql
       - name: Verify BP08 controlled deployment writer contracts and safe rejection paths
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_deployment_writer_contract_acceptance.sql
+      - name: Verify BP08 opening roster plan, staffed-post coverage and HR read-only integration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_roster_plan_acceptance.sql
