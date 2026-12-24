@@ -10,6 +10,10 @@ DECLARE
   v_memberships integer;
   v_vacant integer;
   v_constables integer;
+  v_sergeants integer;
+  v_assistant_chiefs integer;
+  v_deputy_chiefs integer;
+  v_rank_progression_events integer;
   v_civilian_classifications integer;
   v_mixed_vacant integer;
   v_investigator_vacant integer;
@@ -70,12 +74,40 @@ BEGIN
   SELECT count(*) INTO v_constables
   FROM sw_police.opening_personnel_allocation allocation
   JOIN sw_police.career_rank_assignment rank USING(personnel_id)
-  WHERE allocation.personnel_category='sworn_officer'
+  WHERE allocation.personnel_category IN ('sworn_officer','reserve')
     AND rank.rank_code='CONSTABLE'
     AND rank.assignment_type='substantive'
-    AND rank.effective_from_tick=0;
-  IF v_constables<>418 THEN
-    RAISE EXCEPTION 'all 418 opening sworn personnel must retain initial Constable rank; found %',v_constables;
+    AND rank.effective_from_tick=0
+    AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0);
+  SELECT count(*) INTO v_sergeants
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.career_rank_assignment rank USING(personnel_id)
+  WHERE allocation.allocation_role='progression_pool'
+    AND rank.rank_code='SERGEANT'
+    AND rank.effective_from_tick=0
+    AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0);
+  SELECT count(*) INTO v_assistant_chiefs
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.career_rank_assignment rank USING(personnel_id)
+  WHERE allocation.allocation_role='progression_pool'
+    AND rank.rank_code='ASSISTANT_CHIEF'
+    AND rank.effective_from_tick=0
+    AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0);
+  SELECT count(*) INTO v_deputy_chiefs
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.career_rank_assignment rank USING(personnel_id)
+  WHERE allocation.allocation_role='progression_pool'
+    AND rank.rank_code='DEPUTY_CHIEF'
+    AND rank.effective_from_tick=0
+    AND (rank.effective_to_tick IS NULL OR rank.effective_to_tick>=0);
+  SELECT count(*) INTO v_rank_progression_events
+  FROM sw_police.career_rank_progression_event event
+  JOIN sw_police.opening_personnel_allocation allocation USING(personnel_id)
+  WHERE allocation.cohort_code='OPENING-POLICE-500';
+  IF (v_constables,v_sergeants,v_assistant_chiefs,v_deputy_chiefs,v_rank_progression_events)
+     <> (400,14,2,2,40) THEN
+    RAISE EXCEPTION 'opening controlled rank progression mismatch: Constables %, Sergeants %, Assistant Chiefs %, Deputy Chiefs %, progression events %',
+      v_constables,v_sergeants,v_assistant_chiefs,v_deputy_chiefs,v_rank_progression_events;
   END IF;
 
   SELECT count(DISTINCT allocation.personnel_id) INTO v_allocated
@@ -143,9 +175,9 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.unit_capability_qualification_requirement
-      WHERE unit_id IN ('SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC','SWPS-UNIT-PORT','SWPS-UNIT-PUBLICORDER')
-        AND effective_from_tick=0)<>12 THEN
-    RAISE EXCEPTION 'four operational units must each have their complete capability qualification matrix';
+      WHERE unit_id IN ('SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC','SWPS-UNIT-PORT','SWPS-UNIT-PUBLICORDER','SWPS-UNIT-SAFE')
+        AND effective_from_tick=0)<>14 THEN
+    RAISE EXCEPTION 'five staffed dispatchable units must each have their complete capability qualification matrix';
   END IF;
 
   SELECT count(*) INTO v_civilian_classifications
