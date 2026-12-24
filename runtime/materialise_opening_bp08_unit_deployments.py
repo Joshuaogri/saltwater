@@ -170,10 +170,12 @@ def main() -> None:
                 cur.fetchone()
 
             cur.execute("""
-                SELECT unit_id,dispatchable,minimum_crew_size,capability_codes
-                FROM sw_police.unit_readiness
-                WHERE unit_id=ANY(%s)
-                ORDER BY unit_id
+                SELECT readiness.unit_id,readiness.dispatchable,
+                       readiness.minimum_crew_size,profile.capability_codes
+                FROM sw_police.unit_readiness readiness
+                JOIN sw_police.unit_profile profile USING(unit_id)
+                WHERE readiness.unit_id=ANY(%s)
+                ORDER BY readiness.unit_id
             """, (unit_ids,))
             for unit_id, dispatchable, minimum_crew, capabilities in cur.fetchall():
                 memberships_sql = """
