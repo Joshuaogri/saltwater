@@ -18,7 +18,7 @@ MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp10"
 OWNER = "sw_police_owner"
 LEDGER = "sw_police.bp10_schema_migration"
 LOCK_KEY = 1010
-EXPECTED_MIGRATIONS = 23
+EXPECTED_MIGRATIONS = 24
 DISPOSABLE_DATABASES = {"saltwater_test", "saltwater_bp10_test", "postgres", "neondb_disposable"}
 
 REQUIRED_RELATIONS = (
