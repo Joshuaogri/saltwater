@@ -387,12 +387,12 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_qualification_award(
-          %s,%s,%s,%s,%s,%s,%s,%s,0,NULL,%s,%s
+          %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
         )
         """,
         (
             award_ref, personnel_id, qualification_ref, qualification_version, ISSUER_REF,
-            award_decision, ACTOR_REF, evidence_ref, source_ref, source_ref,
+            award_decision, ACTOR_REF, 0, None, evidence_ref, source_ref, source_ref,
         ),
     )
     cur.fetchone()
