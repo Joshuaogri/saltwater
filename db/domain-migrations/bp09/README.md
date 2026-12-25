@@ -48,3 +48,25 @@ release and must not be replayed.
    this plan.
 
 No BP09 production objects or records were created during this audit.
+
+
+## Fresh-schema recovery implementation — 2026-12-25
+
+The historical implementation sources are preserved verbatim in `historical-source-archive/`; they are not replayed as current migrations.
+
+**Fresh migration 0001** now establishes the BP09-owned resource category/model catalogue, unit resource requirements, serialized asset register, unit allocations, and two read-only projections:
+- `sw_police.unit_resource_inventory`
+- `sw_police.unit_resource_readiness_projection`
+
+**BP08 ownership boundary:** BP08 already owns `sw_police.unit_resource_readiness` as an auditable unit-level attestation table. BP09 does not replace or repurpose it. The BP09 officer-facing adapter reads the separately named BP09 projection and inventory view.
+
+The migration creates no resource categories, models, assets, allocations, people, properties or facilities. It has no production apply option. `scripts/migrate_bp09.py` is read-only by default and supports only explicitly guarded disposable PostgreSQL apply.
+
+The isolated disposable acceptance verifies:
+- BP08 attestation table remains intact and remains a table;
+- BP09 inventory/readiness views return correct quantities;
+- readiness degrades when the only required asset becomes unserviceable;
+- game roles can read approved projections but cannot read or mutate base asset tables directly;
+- no gameplay resource data is seeded by migration.
+
+**Scope remaining:** this is the fresh-schema foundation, not full BP09 completion. The historical 49-writer inventory still requires fresh-schema writer contracts, owner-authority integration, append-only event/idempotency semantics, and behavioural acceptance in subsequent numbered migrations. Vehicle, stock, custody, reservation, inspection, maintenance, receipts, recalls, digital entitlement, loans, diversion and disposal are not yet represented as installed fresh-schema writers.

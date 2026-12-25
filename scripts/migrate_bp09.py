@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""BP09 owner migration runner: checksum-verified and read-only by default.
+
+This initial runner intentionally supports disposable PostgreSQL only. It has
+no production-apply option; production installation requires a separate,
+reviewed release implementation and explicit authorization.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import re
+from pathlib import Path
+
+import psycopg
+
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp09"
+LEDGER = "sw_police.bp09_schema_migration"
+OWNER = "sw_police_owner"
+LOCK_KEY = 0x425030395343484D
+DISPOSABLE_DATABASES = {"saltwater_bp09_test", "saltwater_test"}
+
+
+def migration_files():
+    files = sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    versions = [int(path.name[:4]) for path in files]
+    if not files or versions != list(range(1, len(files) + 1)):
+        raise RuntimeError(f"BP09 migrations must be contiguous from 0001; found {versions}")
+    return [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in files]
+
+
+def migration_body(path: Path) -> str:
+    source = path.read_text(encoding="utf-8")
+    start = re.match(r"\A\s*(?:--[^\n]*\n)*\s*BEGIN\s*;", source, re.I)
+    end = re.search(r"\bCOMMIT\s*;\s*\Z", source, re.I)
+    if start and end and end.start() > start.end():
+        payload = source[start.end():end.start()]
+    elif not start and not end:
+        payload = source
+    else:
+        raise RuntimeError(f"{path.name}: malformed outer transaction wrapper")
+    if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\s*;", payload, re.I | re.M):
+        raise RuntimeError(f"{path.name}: nested transaction control is prohibited")
+    return payload
+
+
+def ensure_owner(conn):
+    role = conn.execute(
+        "SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit "
+        "FROM pg_roles WHERE rolname=%s",
+        (OWNER,),
+    ).fetchone()
+    if role is None or any(role):
+        raise RuntimeError("sw_police_owner must be pre-provisioned NOLOGIN, NOINHERIT and non-privileged")
+    if not conn.execute("SELECT pg_has_role(current_user,%s,'MEMBER')", (OWNER,)).fetchone()[0]:
+        raise RuntimeError("migration principal must be a member of sw_police_owner")
+    schema_owner = conn.execute(
+        "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_police'"
+    ).fetchone()
+    if schema_owner is None or schema_owner[0] != OWNER:
+        raise RuntimeError("BP09 requires the existing sw_police schema to remain owned by sw_police_owner")
+
+
+def prerequisites(conn):
+    checks = {
+        "BP05 police unit catalogue": conn.execute(
+            "SELECT to_regclass('sw_police.unit_profile') IS NOT NULL"
+        ).fetchone()[0],
+        "BP08 unit resource attestation table": conn.execute(
+            "SELECT to_regclass('sw_police.unit_resource_readiness') IS NOT NULL "
+            "AND (SELECT relkind='r' FROM pg_class WHERE oid=to_regclass('sw_police.unit_resource_readiness'))"
+        ).fetchone()[0],
+        "BP08 attestation table ownership": conn.execute(
+            "SELECT pg_get_userbyid(c.relowner)='sw_police_owner' "
+            "FROM pg_class c WHERE c.oid=to_regclass('sw_police.unit_resource_readiness')"
+        ).fetchone()[0],
+        "game roles": conn.execute(
+            "SELECT to_regrole('sw_game_command') IS NOT NULL AND to_regrole('sw_game_readonly') IS NOT NULL"
+        ).fetchone()[0],
+    }
+    missing = [name for name, ok in checks.items() if not ok]
+    if missing:
+        raise RuntimeError("BP09 upstream contract barrier: " + "; ".join(missing))
+
+
+def verify(conn, items):
+    if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,)).fetchone()[0]:
+        print(f"BP09 ledger absent; {len(items)} migration(s) pending; read_only=true")
+        return
+    rows = conn.execute(
+        f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version"
+    ).fetchall()
+    if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
+        raise RuntimeError("BP09 migration ledger contains a version gap")
+    for version, name, digest in rows:
+        if version > len(items) or items[version - 1][0].stem[5:] != name or items[version - 1][1] != digest:
+            raise RuntimeError(f"BP09 migration checksum/identity mismatch at {version:04d}")
+    if len(rows) == len(items):
+        expected = [
+            "sw_police.resource_category",
+            "sw_police.resource_model",
+            "sw_police.unit_resource_requirement",
+            "sw_police.resource_asset",
+            "sw_police.resource_allocation",
+            "sw_police.unit_resource_inventory",
+            "sw_police.unit_resource_readiness_projection",
+        ]
+        missing = [
+            name for name in expected
+            if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (name,)).fetchone()[0]
+        ]
+        if missing:
+            raise RuntimeError("BP09 installed objects missing: " + "; ".join(missing))
+        relation_kind = conn.execute(
+            "SELECT (SELECT relkind FROM pg_class WHERE oid='sw_police.unit_resource_readiness'::regclass),"
+            "(SELECT relkind FROM pg_class WHERE oid='sw_police.unit_resource_readiness_projection'::regclass)"
+        ).fetchone()
+        if relation_kind != ("r", "v"):
+            raise RuntimeError(f"BP09/BP08 readiness ownership boundary changed: {relation_kind}")
+        acl = conn.execute(
+            "SELECT has_table_privilege('sw_game_command','sw_police.unit_resource_inventory','SELECT'),"
+            "has_table_privilege('sw_game_readonly','sw_police.unit_resource_readiness_projection','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')"
+        ).fetchone()
+        if acl != (True, True, False, False):
+            raise RuntimeError(f"BP09 least-privilege view ACL mismatch: {acl}")
+        owner = conn.execute(
+            "SELECT pg_get_userbyid(c.relowner) FROM pg_class c "
+            "WHERE c.oid='sw_police.resource_asset'::regclass"
+        ).fetchone()[0]
+        if owner != OWNER:
+            raise RuntimeError(f"BP09 resource table owner mismatch: {owner}")
+    print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--allow-disposable", action="store_true")
+    parser.add_argument("--expected-database", default="saltwater_bp09_test")
+    parser.add_argument("--approval-reference", default="")
+    args = parser.parse_args()
+    if args.apply and (not args.allow_disposable or not args.approval_reference.strip()):
+        raise SystemExit("--apply requires --allow-disposable and an approval reference")
+    if not args.apply and (args.allow_disposable or args.approval_reference.strip()):
+        raise SystemExit("disposable apply guard and approval reference require --apply")
+    dsn = os.environ.get("DATABASE_URL")
+    if not dsn:
+        raise SystemExit("DATABASE_URL is required")
+    items = migration_files()
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        database = conn.execute("SELECT current_database()").fetchone()[0]
+        if database != args.expected_database:
+            raise SystemExit(f"connected to {database!r}, expected {args.expected_database!r}")
+        if args.apply and database not in DISPOSABLE_DATABASES:
+            raise SystemExit(f"refusing BP09 apply to non-disposable database {database!r}")
+        if not args.apply:
+            conn.execute("SET default_transaction_read_only=on")
+            ensure_owner(conn)
+            conn.execute("SET ROLE " + OWNER)
+            prerequisites(conn)
+            verify(conn, items)
+            conn.execute("RESET ROLE")
+            return
+        ensure_owner(conn)
+        conn.execute("SET ROLE " + OWNER)
+        prerequisites(conn)
+        conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+        try:
+            with conn.transaction():
+                if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,)).fetchone()[0]:
+                    conn.execute(
+                        f"CREATE TABLE {LEDGER}("
+                        "version integer PRIMARY KEY CHECK(version>0),"
+                        "migration_name text NOT NULL UNIQUE,"
+                        "checksum_sha256 char(64) NOT NULL CHECK(checksum_sha256 ~ '^[0-9a-f]{64}$'),"
+                        "applied_at timestamptz NOT NULL DEFAULT transaction_timestamp())"
+                    )
+                    conn.execute(f"REVOKE ALL ON {LEDGER} FROM PUBLIC,sw_game_command,sw_game_readonly")
+                rows = conn.execute(
+                    f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version"
+                ).fetchall()
+                if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
+                    raise RuntimeError("BP09 migration ledger contains a version gap")
+                for version, name, digest in rows:
+                    if version > len(items) or items[version - 1][0].stem[5:] != name or items[version - 1][1] != digest:
+                        raise RuntimeError(f"BP09 migration checksum mismatch at {version:04d}")
+                applied = {row[0] for row in rows}
+                for version, (path, digest) in enumerate(items, 1):
+                    if version in applied:
+                        continue
+                    conn.execute(migration_body(path), prepare=False)
+                    conn.execute(
+                        f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
+                        (version, path.stem[5:], digest),
+                    )
+                verify(conn, items)
+            print(f"BP09 migrations applied and verified; database={database}; approval={args.approval_reference}")
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+            conn.execute("RESET ROLE")
+
+
+if __name__ == "__main__":
+    main()

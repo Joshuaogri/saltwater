@@ -100,7 +100,7 @@ class BP09ResourceServiceTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["allocated_quantity"], 2)
         self.assertEqual(rows[1]["serviceable_quantity"], 1)
-        self.assertIn("sw_police.resource_asset", cursor.calls[0][0])
+        self.assertIn("sw_police.unit_resource_inventory", cursor.calls[0][0])
 
     def test_readiness_omits_denied_requirement_detail(self):
         cursor = Cursor(one=("SWPS-UNIT-PATROL", True, 6, 6))

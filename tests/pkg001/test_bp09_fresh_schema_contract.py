@@ -1,0 +1,40 @@
+"""Static contracts for the BP09 fresh-schema owner package."""
+from pathlib import Path
+import unittest
+
+
+class BP09FreshSchemaContractTests(unittest.TestCase):
+    def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
+        migration_dir = Path("db/domain-migrations/bp09")
+        migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+        self.assertEqual([path.name[:4] for path in migrations], ["0001"])
+        runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
+        self.assertIn("--allow-disposable", runner)
+        self.assertNotIn("--allow-production", runner)
+        self.assertIn("DISPOSABLE_DATABASES", runner)
+
+    def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
+        migration = Path(
+            "db/domain-migrations/bp09/0001_bp09_resource_catalogue_and_readiness.sql"
+        ).read_text(encoding="utf-8")
+        self.assertIn("sw_police.unit_resource_readiness_projection", migration)
+        self.assertIn("BP08 owns unit_resource_readiness as an attestation table", migration)
+        self.assertIn("sw_police.unit_resource_inventory", migration)
+
+    def test_runtime_reads_the_bp09_projection_and_safe_inventory_view(self):
+        runtime = Path("runtime/bp09_resource_service.py").read_text(encoding="utf-8")
+        self.assertIn("sw_police.unit_resource_readiness_projection", runtime)
+        self.assertIn("sw_police.unit_resource_inventory", runtime)
+        self.assertNotIn("FROM sw_police.unit_resource_readiness\n", runtime)
+
+    def test_migration_and_acceptance_do_not_seed_production_gameplay(self):
+        migration = Path(
+            "db/domain-migrations/bp09/0001_bp09_resource_catalogue_and_readiness.sql"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("INSERT INTO sw_police.resource_category", migration)
+        self.assertNotIn("INSERT INTO sw_police.resource_model", migration)
+        self.assertIn("refuses partially installed resource catalogue objects", migration)
+
+
+if __name__ == "__main__":
+    unittest.main()

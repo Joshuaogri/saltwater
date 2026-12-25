@@ -85,7 +85,7 @@ class PostgresResourceReadinessService:
                         """
                         SELECT unit_id, resources_ready, requirement_count,
                                satisfied_requirements
-                        FROM sw_police.unit_resource_readiness
+                        FROM sw_police.unit_resource_readiness_projection
                         WHERE unit_id=%s
                         """,
                         (unit_id,),
@@ -118,33 +118,11 @@ class PostgresResourceReadinessService:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT req.resource_model_id, model.model_name,
-                               req.minimum_quantity,
-                               count(asset.asset_id) FILTER (
-                                 WHERE allocation.status='active'
-                                   AND allocation.effective_to_tick IS NULL
-                                   AND asset.lifecycle_state='allocated'
-                               )::integer AS allocated_quantity,
-                               count(asset.asset_id) FILTER (
-                                 WHERE allocation.status='active'
-                                   AND allocation.effective_to_tick IS NULL
-                                   AND asset.lifecycle_state='allocated'
-                                   AND asset.serviceability_state='serviceable'
-                               )::integer AS serviceable_quantity
-                        FROM sw_police.unit_resource_requirement req
-                        JOIN sw_police.resource_model model
-                          USING(resource_model_id)
-                        LEFT JOIN sw_police.resource_allocation allocation
-                          ON allocation.unit_id=req.unit_id
-                         AND allocation.status='active'
-                         AND allocation.effective_to_tick IS NULL
-                        LEFT JOIN sw_police.resource_asset asset
-                          ON asset.asset_id=allocation.asset_id
-                         AND asset.resource_model_id=req.resource_model_id
-                        WHERE req.unit_id=%s
-                        GROUP BY req.resource_model_id, model.model_name,
-                                 req.minimum_quantity
-                        ORDER BY model.model_name, req.resource_model_id
+                        SELECT resource_model_id, model_name, minimum_quantity,
+                               allocated_quantity, serviceable_quantity
+                        FROM sw_police.unit_resource_inventory
+                        WHERE unit_id=%s
+                        ORDER BY model_name, resource_model_id
                         """,
                         (unit_id,),
                     )
