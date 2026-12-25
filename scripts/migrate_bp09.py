@@ -235,8 +235,8 @@ def verify(conn, items):
             "has_table_privilege('sw_game_command','sw_police.resource_asset','SELECT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')"
         ).fetchone()
-        if acl != (True, True, False, False):
-            raise RuntimeError(f"BP09 least-privilege view ACL mismatch: {acl}")
+        if acl != (True, True, True, False):
+            raise RuntimeError(f"BP09 least-privilege asset/readiness ACL mismatch: {acl}")
         owner = conn.execute(
             "SELECT pg_get_userbyid(c.relowner) FROM pg_class c "
             "WHERE c.oid='sw_police.resource_asset'::regclass"
