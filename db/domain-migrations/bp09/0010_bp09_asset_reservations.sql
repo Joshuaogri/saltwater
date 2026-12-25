@@ -37,7 +37,7 @@ CREATE TABLE sw_police.resource_asset_reservation (
     (reservation_state IN ('fulfilled','cancelled') AND completed_tick IS NOT NULL
       AND completed_by_ref IS NOT NULL AND completion_decision_id IS NOT NULL
       AND completion_reason IS NOT NULL AND completion_source_ref IS NOT NULL
-      AND completion_event_id IS NOT NULL AND completed_tick>=start_tick)
+      AND completion_event_id IS NOT NULL AND (reservation_state='cancelled' OR completed_tick>=start_tick))
   )
 );
 CREATE INDEX resource_asset_reservation_window_idx
@@ -133,6 +133,7 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'reservation_id'=p_reservation_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'unit_id'=p_unit_id
+        AND e.attributes->>'reserved_for_personnel_id' IS NOT DISTINCT FROM p_reserved_for_personnel_id::text
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
         AND e.attributes->>'start_tick'=p_start_tick::text AND e.attributes->>'end_tick'=p_end_tick::text
         AND e.attributes->>'purpose'=p_purpose AND e.attributes->>'reason'=p_reason;
@@ -155,6 +156,18 @@ BEGIN
      OR EXISTS(SELECT 1 FROM sw_police.resource_work_order wo
        WHERE wo.asset_id=p_asset_id AND wo.work_state IN ('open','in_progress','completed_pending_acceptance')) THEN
     RAISE EXCEPTION 'recalled, defective, issued or maintenance-held assets cannot be reserved';
+  END IF;
+  IF p_reserved_for_personnel_id IS NOT NULL AND NOT EXISTS(
+    SELECT 1 FROM sw_police.unit_membership um
+    JOIN sw_police.personnel_service_current ps ON ps.personnel_id=um.personnel_id
+    WHERE um.personnel_id=p_reserved_for_personnel_id AND um.unit_id=p_unit_id
+      AND um.membership_type IN ('primary','attachment')
+      AND um.effective_from_tick<=p_expected_tick
+      AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=p_expected_tick)
+      AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=p_expected_tick)
+      AND ps.service_state IN ('active','probationary')
+  ) THEN
+    RAISE EXCEPTION 'reserved officer must be a current serving member of the owning unit';
   END IF;
   IF EXISTS(SELECT 1 FROM sw_police.resource_asset_reservation r
     WHERE r.asset_id=p_asset_id AND r.reservation_state='reserved'
