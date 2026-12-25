@@ -237,3 +237,8 @@ migration runner correctly refuses to skip 0013 and apply later versions.
 The disposable BP06 workflow deliberately stops at version 0012 while the
 BP32 validator prerequisite is absent. No production write was made during
 this reconciliation.
+
+
+## 0018 BP06 controlled rank-writer assignment lock grant
+
+Migration 0018 grants UPDATE on the BP06-owned career_rank_assignment table to the BP06 SECURITY DEFINER function owner (sw_police_personnel_owner). The controlled NPC rank-progression writer uses SELECT ... FOR UPDATE and reconciles the tick-zero Constable assignment into its approved opening rank. UPDATE is required for that row lock and reconciliation. The grant is not made to sw_game_command, which retains no direct UPDATE privilege on career rank assignments. This is a narrowly scoped owner-to-owner grant; no personnel or rank rows are modified by the migration.
