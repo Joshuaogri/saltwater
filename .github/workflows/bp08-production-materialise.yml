@@ -102,7 +102,7 @@ jobs:
               if bp32_rows not in (list(range(1,9)),list(range(1,10))):
                   raise SystemExit(f"BP32 ledger must be 8/8 or 9/9 before controlled update: {bp32_rows}")
               bp06_rows=[r[0] for r in c.execute("SELECT version FROM sw_police.bp06_schema_migration ORDER BY version").fetchall()]
-              if bp06_rows not in (list(range(1,22)),list(range(1,23))):
+              if bp06_rows not in (list(range(1,22)),list(range(1,23)),list(range(1,24))):
                   raise SystemExit(f"BP06 ledger must be 21/21 or 22/22 before controlled update: {bp06_rows}")
 
               people,careers,ranks,rank_events=c.execute("""
@@ -218,7 +218,7 @@ jobs:
         run: |
           python scripts/migrate_bp32.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
           python scripts/migrate_bp32.py --expected-database neondb
-          python scripts/migrate_bp06.py --apply --allow-production --expected-database neondb --through-version 22 --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 2097152
+          python scripts/migrate_bp06.py --apply --allow-production --expected-database neondb --through-version 23 --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 2097152
           python scripts/migrate_bp06.py --expected-database neondb
       - name: Close completed production bootstrap through BP35 runtime kernel
         run: |
