@@ -23,6 +23,7 @@ def main() -> None:
             if runtime != expected_runtime:
                 raise SystemExit(f"BP33 opening HR runtime baseline mismatch: {runtime} != {expected_runtime}")
 
+            cur.execute("SET ROLE sw_hr_owner")
             cur.execute("""
                 SELECT personnel_id FROM sw_police.opening_personnel_cohort_member
                 WHERE cohort_code='OPENING-POLICE-500' AND candidate_ref='SWPSEED-000001'
