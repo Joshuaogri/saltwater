@@ -142,6 +142,9 @@ def verify(conn, items):
             "sw_police.resource_allocation_event",
             "sw_police.resource_asset_custody",
             "sw_police.resource_asset_custody_event",
+            "sw_police.resource_asset_inspection",
+            "sw_police.resource_asset_defect",
+            "sw_police.resource_asset_defect_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -198,6 +201,8 @@ def verify(conn, items):
             "sw_police.bp09_move_asset(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_issue_asset(uuid,uuid,text,bigint,text,uuid,text,text,text)",
             "sw_police.bp09_return_asset(uuid,uuid,text,bigint,text,text,text,text)",
+            "sw_police.bp09_record_asset_inspection(uuid,uuid,text,bigint,text,text,text,text,text,bigint,text,text,text)",
+            "sw_police.bp09_report_asset_defect(uuid,uuid,text,bigint,text,text,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -205,6 +210,21 @@ def verify(conn, items):
         ]
         if missing_functions:
             raise RuntimeError("BP09 lifecycle writer functions missing: " + "; ".join(missing_functions))
+        inspection_acl = conn.execute(
+            "SELECT has_function_privilege('sw_game_command','sw_police.bp09_record_asset_inspection(uuid,uuid,text,bigint,text,text,text,text,text,bigint,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_report_asset_defect(uuid,uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_defect_event','UPDATE')"
+        ).fetchone()
+        if inspection_acl != (True, True, True, False, False, True, False, False, True, False, False):
+            raise RuntimeError(f"BP09 inspection/defect ACL mismatch: {inspection_acl}")
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
 
