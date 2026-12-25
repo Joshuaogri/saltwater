@@ -16,9 +16,9 @@ RETURNS TABLE(grant_id bigint,action text,resource_pattern text,purpose text,eff
 LANGUAGE sql STABLE AS $body$ SELECT NULL::bigint,NULL::text,NULL::text,NULL::text,NULL::text,
   NULL::uuid,NULL::text,NULL::text,NULL::timestamptz,NULL::text WHERE false $body$;
 CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
-RETURNS boolean LANGUAGE sql STABLE AS $body$ SELECT false $;
+RETURNS boolean LANGUAGE sql STABLE AS $body$ SELECT false $body$;
 CREATE FUNCTION sw_runtime.lock_committed_world_tick(bigint)
-RETURNS bigint LANGUAGE sql STABLE AS $body$ SELECT $1 $;
+RETURNS bigint LANGUAGE sql STABLE AS $body$ SELECT $1 $body$;
 GRANT USAGE ON SCHEMA sw_auth,sw_governance,sw_runtime TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION sw_auth.resource_writer_session_context(uuid,uuid,timestamptz),
   sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz),
