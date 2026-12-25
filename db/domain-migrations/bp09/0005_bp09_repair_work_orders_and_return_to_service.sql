@@ -175,7 +175,8 @@ BEGIN
   work_order_id:='SWPS-WO-'||md5(p_idempotency_key);
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_work_order',work_order_id,p_expected_tick);
-  IF p_work_type NOT IN ('repair','preventive_maintenance','calibration','safety_check','diagnostic')
+  IF p_work_type IS NULL OR p_priority IS NULL
+     OR p_work_type NOT IN ('repair','preventive_maintenance','calibration','safety_check','diagnostic')
      OR p_priority NOT IN ('routine','urgent','critical')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 work order requires a valid work type, priority and reason';
