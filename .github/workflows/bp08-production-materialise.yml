@@ -87,7 +87,6 @@ jobs:
                 "sw_geo.bp02_schema_migration":5,
                 "sw_property.bp04_schema_migration":39,
                 "sw_police.bp05_schema_migration":19,
-                "sw_police.bp06_schema_migration":22,
                 "sw_police.bp07_schema_migration":10,
                 "sw_police.bp08_schema_migration":14,
                 "sw_hr.bp33_schema_migration":10,
