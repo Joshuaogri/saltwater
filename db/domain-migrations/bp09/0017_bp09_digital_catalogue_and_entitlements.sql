@@ -157,8 +157,12 @@ BEGIN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
    WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
     AND e.world_tick=p_expected_tick AND e.attributes->>'digital_resource_id'=p_digital_resource_id
-    AND e.attributes->>'resource_code'=p_resource_code AND e.attributes->>'actor_ref'=actor
-    AND e.attributes->>'decision_id'=p_decision_id;
+    AND e.attributes->>'resource_code'=p_resource_code AND e.attributes->>'resource_name'=p_resource_name
+    AND e.attributes->>'resource_kind'=p_resource_kind AND e.attributes->>'provider_ref'=p_provider_ref
+    AND e.attributes->>'entitlement_unit'=p_entitlement_unit AND e.attributes->>'capacity'=p_capacity::text
+    AND e.attributes->>'restricted_use'=p_restricted_use::text
+    AND e.attributes->>'sensitivity_class'=p_sensitivity_class AND e.attributes->>'renewal_policy'=p_renewal_policy
+    AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 digital resource idempotency conflict'; END IF;
   RETURN event_id;
  END IF;
@@ -190,7 +194,7 @@ DECLARE actor text; catalog sw_police.digital_resource_catalog%ROWTYPE;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','digital_entitlement',p_entitlement_id,p_expected_tick);
- IF p_action NOT IN ('grant','suspend','reinstate','revoke')
+ IF p_action IS NULL OR p_action NOT IN ('grant','suspend','reinstate','revoke')
   OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
   OR p_source_ref IS NULL OR p_idempotency_key IS NULL THEN
   RAISE EXCEPTION 'BP09 digital entitlement change requires action, reason and provenance';
@@ -207,13 +211,19 @@ BEGIN
    WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
     AND e.world_tick=p_expected_tick AND e.attributes->>'entitlement_id'=p_entitlement_id
     AND e.attributes->>'digital_resource_id'=p_digital_resource_id
-    AND e.attributes->>'action'=p_action AND e.attributes->>'actor_ref'=actor
+    AND e.attributes->>'action'=p_action AND e.attributes->>'entitlement_ref' IS NOT DISTINCT FROM p_entitlement_ref
+    AND e.attributes->>'subject_kind' IS NOT DISTINCT FROM p_subject_kind
+    AND e.attributes->>'subject_ref' IS NOT DISTINCT FROM p_subject_ref
+    AND e.attributes->>'scope_ref' IS NOT DISTINCT FROM p_scope_ref
+    AND e.attributes->>'valid_from_tick' IS NOT DISTINCT FROM p_valid_from_tick::text
+    AND e.attributes->>'valid_until_tick' IS NOT DISTINCT FROM p_valid_until_tick::text
+    AND e.attributes->>'actor_ref'=actor
     AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 digital entitlement idempotency conflict'; END IF;
   RETURN event_id;
  END IF;
  IF p_action='grant' THEN
-  IF p_entitlement_ref IS NULL OR p_subject_kind NOT IN ('officer','unit','device','facility','service')
+  IF p_entitlement_ref IS NULL OR p_subject_kind IS NULL OR p_subject_kind NOT IN ('officer','unit','device','facility','service')
    OR p_subject_ref IS NULL OR p_scope_ref IS NULL OR p_valid_from_tick IS NULL
    OR p_valid_from_tick<p_expected_tick OR (p_valid_until_tick IS NOT NULL AND p_valid_until_tick<=p_valid_from_tick) THEN
    RAISE EXCEPTION 'BP09 entitlement grant requires a future/current validity period and exact subject/scope';
