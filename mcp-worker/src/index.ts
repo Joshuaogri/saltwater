@@ -416,14 +416,13 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     "saltwater_dispatch_workflow",
     {
       description:
-        "Start only one of the two allowlisted BP08 production workflows in Joshuaogri/saltwater on main. " +
-        "This is a consequential GitHub Actions operation. Dispatch only when the user explicitly instructs you to run that exact workflow. " +
-        "The confirmation value must exactly match the workflow-specific value shown in the schema. Existing workflow approval gates remain in force.",
+        "Start one allowlisted production workflow in Joshuaogri/saltwater on main. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
-          "DISPATCH_BP08_PRODUCTION_MATERIALISE"
+          "DISPATCH_BP08_PRODUCTION_MATERIALISE",
+          "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT"
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
