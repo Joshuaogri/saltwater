@@ -17,7 +17,7 @@ export function confirmationFor(value: WorkflowId): string {
   return WORKFLOWS[value];
 }
 
-function headers(token: string): HeadersInit {
+function headers(token: string): Record<string, string> {
   return {
     "Accept": "application/vnd.github+json",
     "Authorization": `Bearer ${token}`,
