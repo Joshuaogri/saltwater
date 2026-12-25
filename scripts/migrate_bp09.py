@@ -169,6 +169,9 @@ def verify(conn, items):
             "sw_police.resource_asset_recall_status",
             "sw_police.resource_asset_reservation",
             "sw_police.resource_asset_reservation_event",
+            "sw_police.resource_asset_external_loan",
+            "sw_police.resource_asset_external_loan_event",
+            "sw_police.resource_asset_external_loan_status",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -242,6 +245,8 @@ def verify(conn, items):
             "sw_police.bp09_set_stock_lot_state(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_reserve_asset(uuid,uuid,text,bigint,text,text,text,uuid,bigint,bigint,text,text,text,text)",
             "sw_police.bp09_complete_asset_reservation(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_issue_external_loan(uuid,uuid,text,bigint,text,text,text,text,bigint,text,text,text)",
+            "sw_police.bp09_return_external_loan(uuid,uuid,text,bigint,text,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -350,6 +355,18 @@ def verify(conn, items):
         ).fetchone()
         if reservation_acl != (True, True, True, False, False, True, False):
             raise RuntimeError(f"BP09 reservation ACL mismatch: {reservation_acl}")
+        loan_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_issue_external_loan(uuid,uuid,text,bigint,text,text,text,text,bigint,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_return_external_loan(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_status','SELECT')"
+        ).fetchone()
+        if loan_acl != (True, True, True, False, True, False, True):
+            raise RuntimeError(f"BP09 external loan ACL mismatch: {loan_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
