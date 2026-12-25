@@ -1,5 +1,6 @@
 -- BP09 controlled stock requests, FEFO reservations, partial issue and cancellation.
 -- Requests reserve commitments without reducing physical on-hand stock; issue does.
+-- Reservations select available, unexpired lots in first-expiring-first-out (FEFO) order.
 DO $preflight$
 BEGIN
  IF to_regprocedure('sw_police.bp09_authorize_mutation(uuid,uuid,text,text,text,text,bigint)') IS NULL
