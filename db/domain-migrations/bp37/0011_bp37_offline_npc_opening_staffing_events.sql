@@ -66,22 +66,8 @@ BEGIN
          AND NEW.subject_kind='unit'
          AND NEW.source_ref LIKE 'BP08:OPENING:UNIT-STATUS:%:AVAILABLE'
          AND NEW.attributes->>'status'='available'
-         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
-         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
+         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*$'
+         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}$'
          AND NEW.attributes->>'effective_tick'='0'
        )
        OR (
@@ -89,22 +75,8 @@ $function$
          AND NEW.subject_kind='police_unit'
          AND NEW.source_ref LIKE 'BP08:OPENING:DEPLOYMENT:%'
          AND NEW.attributes->>'operation'='bp08_unit_deployment_proposed'
-         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
-         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
+         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*$'
+         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}$'
          AND NEW.attributes->>'start_tick'='0'
        )
        OR (
@@ -114,22 +86,8 @@ $function$
          AND NEW.subject_kind='police_unit'
          AND NEW.source_ref LIKE 'BP08:OPENING:DEPLOYMENT:%:TRANSITION:%'
          AND NEW.attributes->>'operation'='bp08_unit_deployment_transition'
-         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
-         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}
-  IF NOT (runtime_state=2 AND present) THEN
-    RAISE EXCEPTION 'simulation events are blocked while stopped, paused, recovering or player-absent';
-  END IF;
-  RETURN NEW;
-END
-$function$
-
+         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*$'
+         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}$'
          AND NEW.attributes->>'effective_tick'='0'
          AND NEW.attributes->>'resulting_status' IN
            ('awaiting_approval','authorised','issued','acknowledged','mobilising','active')
