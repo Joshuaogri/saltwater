@@ -67,19 +67,19 @@ export async function dispatchWorkflow(
   const inputs: Record<string, string> = { approval_reference: approvalReference.trim() };
 
   if (workflow === "bp08-production-materialise.yml") {
-    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) throw new Error("Materialisation requires the exact current Neon database size in bytes.");
+    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) throw new Error("Materialisation requires the exact current Neon database size in bytes.");
     const growth = maxGrowthBytes ?? "33554432";
-    if (!/^\\d{7,8}$/.test(growth) || Number(growth) > 33554432) throw new Error("Maximum growth must be a positive byte limit no greater than 32 MiB.");
+    if (!/^\d{7,8}$/.test(growth) || Number(growth) > 33554432) throw new Error("Maximum growth must be a positive byte limit no greater than 32 MiB.");
     inputs.apply = "true";
     inputs.expected_database_bytes = expectedDatabaseBytes;
     inputs.max_growth_bytes = growth;
   }
 
   if (workflow === "bp04-production-typed-import.yml") {
-    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) {
       throw new Error("BP04 typed import requires the exact current Neon database size in bytes.");
     }
-    if (!maxGrowthBytes || !/^\\d{7,10}$/.test(maxGrowthBytes)) {
+    if (!maxGrowthBytes || !/^\d{7,10}$/.test(maxGrowthBytes)) {
       throw new Error("BP04 typed import requires the measured disposable-import growth limit in bytes.");
     }
     const growth = Number(maxGrowthBytes);
