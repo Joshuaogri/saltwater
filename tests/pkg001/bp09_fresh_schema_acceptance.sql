@@ -647,7 +647,7 @@ BEGIN
   IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>55 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>3
@@ -681,6 +681,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.digital_resource_catalog)<>1
      OR (SELECT count(*) FROM sw_police.digital_entitlement)<>1
      OR (SELECT count(*) FROM sw_police.digital_entitlement_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_digital_entitlement)<>1
+     OR (SELECT count(*) FROM sw_police.resource_digital_entitlement_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt_inspection)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt_event)<>6
