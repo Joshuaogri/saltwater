@@ -335,6 +335,32 @@ BEGIN
     RAISE EXCEPTION 'vehicle resource readiness did not recover after recall closure';
   END IF;
 
+  event_id:=sw_police.bp09_reserve_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RESERVATION-01','TEST-VEHICLE-01','TEST-VEHICLE-UNIT',NULL,0,10,
+    'Scheduled unit patrol deployment','Reserve vehicle for an approved patrol window',
+    'BP09-TEST-RESERVATION-OPEN','BP09:TEST:RESERVATION:OPEN');
+  replay_id:=sw_police.bp09_reserve_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RESERVATION-01','TEST-VEHICLE-01','TEST-VEHICLE-UNIT',NULL,0,10,
+    'Scheduled unit patrol deployment','Reserve vehicle for an approved patrol window',
+    'BP09-TEST-RESERVATION-OPEN','BP09:TEST:RESERVATION:OPEN');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'asset reservation replay was not idempotent'; END IF;
+  BEGIN
+    PERFORM sw_police.bp09_reserve_asset(session_id,principal_id,'TEST-BP30',0,
+      'TEST-RESERVATION-OVERLAP','TEST-VEHICLE-01','TEST-VEHICLE-UNIT',NULL,5,8,
+      'Overlapping unit deployment','Attempt to double-book the same vehicle',
+      'BP09-TEST-RESERVATION-OVERLAP','BP09:TEST:RESERVATION:OVERLAP');
+    RAISE EXCEPTION 'expected overlapping reservation rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('overlapping active reservation' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  event_id:=sw_police.bp09_complete_asset_reservation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RESERVATION-01','fulfilled','Vehicle reservation fulfilled after approved deployment',
+    'BP09-TEST-RESERVATION-FULFIL','BP09:TEST:RESERVATION:FULFIL');
+  replay_id:=sw_police.bp09_complete_asset_reservation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RESERVATION-01','fulfilled','Vehicle reservation fulfilled after approved deployment',
+    'BP09-TEST-RESERVATION-FULFIL','BP09:TEST:RESERVATION:FULFIL');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'reservation fulfilment replay was not idempotent'; END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -365,8 +391,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>36 THEN
-    RAISE EXCEPTION 'BP09 expected exactly thirty-six idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>38 THEN
+    RAISE EXCEPTION 'BP09 expected exactly thirty-eight idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
@@ -387,7 +413,9 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
-     OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>4 THEN
+     OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_asset_reservation)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>2 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
