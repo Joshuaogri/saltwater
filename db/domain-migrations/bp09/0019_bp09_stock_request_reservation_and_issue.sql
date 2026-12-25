@@ -106,10 +106,11 @@ BEGIN
   RAISE EXCEPTION 'BP09 stock request line changes require an owner-controlled writer';
  END IF;
  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'BP09 stock request lines cannot be deleted'; END IF;
- IF (to_jsonb(NEW)-ARRAY['stock_item_id','quantity_approved','quantity_reserved','quantity_issued','substitute_approved','line_state'])
-  IS DISTINCT FROM (to_jsonb(OLD)-ARRAY['stock_item_id','quantity_approved','quantity_reserved','quantity_issued','substitute_approved','line_state'])
+ IF (to_jsonb(NEW)-ARRAY['quantity_approved','quantity_reserved','quantity_issued','substitute_approved','line_state'])
+  IS DISTINCT FROM (to_jsonb(OLD)-ARRAY['quantity_approved','quantity_reserved','quantity_issued','substitute_approved','line_state'])
   OR NEW.quantity_approved<OLD.quantity_approved OR NEW.quantity_reserved<NEW.quantity_issued
-  OR NEW.quantity_reserved<OLD.quantity_reserved OR NEW.quantity_issued<OLD.quantity_issued THEN
+  OR (NEW.quantity_reserved<OLD.quantity_reserved AND NOT (NEW.line_state IN ('denied','cancelled') AND NEW.quantity_reserved=NEW.quantity_issued))
+  OR NEW.quantity_issued<OLD.quantity_issued THEN
   RAISE EXCEPTION 'BP09 stock request line facts and quantities are immutable/monotonic';
  END IF;
  RETURN NEW;
@@ -283,7 +284,7 @@ BEGIN
  END IF;
  SELECT * INTO STRICT line FROM sw_police.resource_stock_request_line WHERE request_line_id=p_request_line_id FOR UPDATE;
  SELECT * INTO STRICT req FROM sw_police.resource_stock_request WHERE request_id=line.request_id FOR UPDATE;
- IF req.request_state NOT IN ('approved','queued','partially_reserved')
+ IF req.request_state NOT IN ('approved','queued','partially_reserved','partially_issued')
   OR line.quantity_approved<=line.quantity_reserved THEN
   RAISE EXCEPTION 'BP09 stock request is not approved or has no remaining quantity to reserve';
  END IF;
