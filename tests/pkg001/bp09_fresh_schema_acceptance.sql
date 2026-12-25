@@ -841,7 +841,23 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_external_loan_escalation)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
-    RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
+    RAISE EXCEPTION 'BP09 lifecycle history mismatch: asset_receipts %, asset_receipt_inspections %, asset_receipt_events %, stock_receipts %, stock_receipt_inspections %, stock_receipt_events %, stock_requests %, request_lines %, commitments %, request_events %, stock_items %, stocktakes %, stocktake_events %, diversions %, diversion_events %, loan_escalations %',
+      (SELECT count(*) FROM sw_police.resource_asset_receipt),
+      (SELECT count(*) FROM sw_police.resource_asset_receipt_inspection),
+      (SELECT count(*) FROM sw_police.resource_asset_receipt_event),
+      (SELECT count(*) FROM sw_police.resource_stock_receipt),
+      (SELECT count(*) FROM sw_police.resource_stock_receipt_inspection),
+      (SELECT count(*) FROM sw_police.resource_stock_receipt_event),
+      (SELECT count(*) FROM sw_police.resource_stock_request),
+      (SELECT count(*) FROM sw_police.resource_stock_request_line),
+      (SELECT count(*) FROM sw_police.resource_stock_request_commitment),
+      (SELECT count(*) FROM sw_police.resource_stock_request_event),
+      (SELECT count(*) FROM sw_police.resource_stock_item),
+      (SELECT count(*) FROM sw_police.resource_stocktake),
+      (SELECT count(*) FROM sw_police.resource_stocktake_event),
+      (SELECT count(*) FROM sw_police.resource_asset_diversion),
+      (SELECT count(*) FROM sw_police.resource_asset_diversion_event),
+      (SELECT count(*) FROM sw_police.resource_asset_external_loan_escalation);
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
     RAISE EXCEPTION 'BP09 officer custody did not close after return';
