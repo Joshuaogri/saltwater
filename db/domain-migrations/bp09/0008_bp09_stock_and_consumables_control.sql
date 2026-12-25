@@ -134,8 +134,13 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'stock_item_id'=p_stock_item_id
-        AND e.attributes->>'item_code'=p_item_code AND e.attributes->>'actor_ref'=actor
-        AND e.attributes->>'decision_id'=p_decision_id;
+        AND e.attributes->>'item_code'=p_item_code AND e.attributes->>'item_name'=p_item_name
+        AND e.attributes->>'unit_of_measure'=p_unit_of_measure
+        AND e.attributes->>'lot_tracked'=p_lot_tracked::text
+        AND e.attributes->>'expiry_tracked'=p_expiry_tracked::text
+        AND e.attributes->>'reorder_threshold'=p_reorder_threshold::text
+        AND e.attributes->>'restricted_use'=p_restricted_use::text
+        AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock item idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
@@ -177,6 +182,12 @@ BEGIN
     RAISE EXCEPTION 'BP09 stock movement requires a lot, positive quantity, location and reason';
   END IF;
   SELECT * INTO STRICT item FROM sw_police.resource_stock_item WHERE stock_item_id=p_stock_item_id;
+  IF NOT item.expiry_tracked AND p_expiry_tick IS NOT NULL THEN
+    RAISE EXCEPTION 'non-expiry-tracked stock cannot receive an expiry tick';
+  END IF;
+  IF p_movement<>'receive' AND (p_expiry_tick IS NOT NULL OR p_supplier_ref IS NOT NULL) THEN
+    RAISE EXCEPTION 'supplier and expiry details are only accepted for stock receipts';
+  END IF;
   IF item.expiry_tracked AND p_movement='receive'
      AND (p_expiry_tick IS NULL OR p_expiry_tick<=p_expected_tick) THEN
     RAISE EXCEPTION 'expiry-tracked stock requires a future expiry tick at receipt';
@@ -193,7 +204,10 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'stock_item_id'=p_stock_item_id
         AND e.attributes->>'lot_reference'=p_lot_reference AND e.attributes->>'movement'=p_movement
-        AND e.attributes->>'quantity'=p_quantity::text AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'quantity'=p_quantity::text AND e.attributes->>'location_ref'=p_location_ref
+        AND e.attributes->>'expiry_tick' IS NOT DISTINCT FROM p_expiry_tick::text
+        AND e.attributes->>'supplier_ref' IS NOT DISTINCT FROM p_supplier_ref
+        AND e.attributes->>'actor_ref'=actor
         AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock movement idempotency conflict'; END IF;
     RETURN event_id;
@@ -203,6 +217,7 @@ BEGIN
   IF p_movement='receive' THEN
     IF FOUND THEN
       IF lot.location_ref<>p_location_ref OR lot.expiry_tick IS DISTINCT FROM p_expiry_tick
+         OR lot.supplier_ref IS DISTINCT FROM p_supplier_ref
          OR lot.lot_state NOT IN ('available','depleted') THEN
         RAISE EXCEPTION 'stock lot identity, location or expiry conflicts with receipt';
       END IF;
