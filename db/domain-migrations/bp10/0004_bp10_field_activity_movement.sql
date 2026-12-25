@@ -139,7 +139,7 @@ BEGIN
     RAISE EXCEPTION 'movement actor must be an active assigned crew member recorded present';
   END IF;
 
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_MOVEMENT_CHECKPOINT','police','bp10:field-activity:movement',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5

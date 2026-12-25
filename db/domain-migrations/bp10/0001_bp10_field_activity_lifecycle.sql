@@ -3,157 +3,6 @@
 -- BP12 receives only the incident chronology mirror for a verified arrival.
 BEGIN;
 
-INSERT INTO sw_core.event_type(event_code,description)
-VALUES
-  ('FIELD_ACTIVITY_STARTED','BP10 event: field activity started'),
-  ('FIELD_ACTIVITY_ARRIVED','BP10 event: field activity arrived'),
-  ('FIELD_ACTIVITY_COMPLETED','BP10 event: field activity completed'),
-  ('FIELD_ACTIVITY_ATTENDANCE_RECORDED','BP10 event: field activity attendance recorded'),
-  ('FIELD_ACTIVITY_MOVEMENT_CHECKPOINT','BP10 event: field activity movement checkpoint'),
-  ('FIELD_ACTIVITY_OBSERVATION_RECORDED','BP10 event: field activity observation recorded'),
-  ('FIELD_ACTIVITY_HANDED_OVER','BP10 event: field activity handed over'),
-  ('FIELD_ACTIVITY_CANCELLED','BP10 event: field activity cancelled'),
-  ('FIELD_ACTIVITY_UNABLE','BP10 event: field activity unable'),
-  ('FIELD_ACTIVITY_HANDOVER_OFFERED','BP10 event: field activity handover offered'),
-  ('FIELD_ACTIVITY_HANDOVER_DECLINED','BP10 event: field activity handover declined'),
-  ('FIELD_ACTIVITY_HANDOVER_WITHDRAWN','BP10 event: field activity handover withdrawn'),
-  ('FIELD_ACTIVITY_PAUSED','BP10 event: field activity paused'),
-  ('FIELD_ACTIVITY_RESUMED','BP10 event: field activity resumed'),
-  ('PATROL_BEAT_REGISTERED','BP10 event: patrol beat registered'),
-  ('PATROL_BEAT_RETIRED','BP10 event: patrol beat retired'),
-  ('PATROL_COVERAGE_PLAN_CREATED','BP10 event: patrol coverage plan created'),
-  ('PATROL_COVERAGE_PLAN_ACTIVATED','BP10 event: patrol coverage plan activated'),
-  ('PATROL_COVERAGE_PLAN_CANCELLED','BP10 event: patrol coverage plan cancelled'),
-  ('PATROL_COVERAGE_PLAN_SUPERSEDED','BP10 event: patrol coverage plan superseded'),
-  ('FIELD_ACTIVITY_CONTACT_STARTED','BP10 event: field activity contact started'),
-  ('FIELD_ACTIVITY_CONTACT_ENDED','BP10 event: field activity contact ended'),
-  ('FIELD_ACTIVITY_TRAFFIC_STARTED','BP10 event: field activity traffic started'),
-  ('FIELD_ACTIVITY_TRAFFIC_ENDED','BP10 event: field activity traffic ended'),
-  ('FIELD_ACTIVITY_ASSISTANCE_REQUESTED','BP10 event: field activity assistance requested'),
-  ('PATROL_CHECKPOINT_REACHED','BP10 event: patrol checkpoint reached'),
-  ('PATROL_CHECKPOINT_MISSED','BP10 event: patrol checkpoint missed'),
-  ('PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','BP10 event: patrol access node connector registered'),
-  ('FIELD_ACTIVITY_REPORT_SUBMITTED','BP10 event: field activity report submitted'),
-  ('FIELD_ACTIVITY_REPORT_ACCEPTED','BP10 event: field activity report accepted'),
-  ('FIELD_ACTIVITY_REPORT_RETURNED','BP10 event: field activity report returned'),
-  ('FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','BP10 event: field activity external handoff requested')
-ON CONFLICT(event_code) DO NOTHING;
-
-CREATE FUNCTION sw_police.record_bp10_event(
-  p_event_type_code text,
-  p_owner_domain text,
-  p_handler_key text,
-  p_handler_version integer,
-  p_schema_version integer,
-  p_due_tick bigint,
-  p_priority integer,
-  p_idempotency_key text,
-  p_actor_ref text,
-  p_source_division text,
-  p_source_ref text,
-  p_prerequisite_event_id bigint,
-  p_correlation_id uuid,
-  p_subject_kind text,
-  p_subject_id bigint
-) RETURNS bigint
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
-AS $bp10_event$
-DECLARE
-  v_event_type_id smallint;
-  v_event_id bigint;
-  v_existing_type_id smallint;
-  v_existing_tick bigint;
-  v_existing_causation bigint;
-  v_existing_correlation uuid;
-  v_existing_subject_kind text;
-  v_existing_subject_id bigint;
-  v_existing_source_ref text;
-  v_world_tick bigint;
-  v_state smallint;
-  v_player_present boolean;
-BEGIN
-  IF p_event_type_code IS NULL OR p_event_type_code !~ '^[A-Z][A-Z0-9_]{1,63}$'
-     OR p_owner_domain IS DISTINCT FROM 'police'
-     OR p_handler_key IS NULL OR length(btrim(p_handler_key)) NOT BETWEEN 1 AND 120
-     OR p_handler_version IS NULL OR p_handler_version<1
-     OR p_schema_version IS NULL OR p_schema_version<1
-     OR p_due_tick IS NULL OR p_due_tick<0
-     OR p_priority IS NULL OR p_priority NOT BETWEEN 0 AND 100
-     OR p_idempotency_key IS NULL OR length(btrim(p_idempotency_key)) NOT BETWEEN 8 AND 200
-     OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 200
-     OR p_source_division IS DISTINCT FROM 'bp10'
-     OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 3 AND 200
-     OR p_correlation_id IS NULL
-     OR p_subject_kind IS NULL OR length(btrim(p_subject_kind)) NOT BETWEEN 1 AND 80
-     OR p_subject_id IS NULL OR p_subject_id<0 THEN
-    RAISE EXCEPTION 'invalid BP10 event envelope';
-  END IF;
-
-  v_world_tick:=sw_runtime.lock_committed_world_tick(p_due_tick);
-  SELECT state,player_present INTO v_state,v_player_present
-  FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
-  IF v_state<>2 OR NOT v_player_present THEN
-    RAISE EXCEPTION 'BP10 event requires a running, player-present simulation';
-  END IF;
-
-  SELECT event_type_id INTO v_event_type_id
-  FROM sw_core.event_type WHERE event_code=p_event_type_code;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'BP10 event type is not registered: %',p_event_type_code;
-  END IF;
-
-  SELECT event_id,event_type_id,world_tick,causation_event_id,correlation_id,
-         subject_kind,subject_id,source_ref
-  INTO v_event_id,v_existing_type_id,v_existing_tick,v_existing_causation,
-       v_existing_correlation,v_existing_subject_kind,v_existing_subject_id,
-       v_existing_source_ref
-  FROM sw_core.simulation_event
-  WHERE idempotency_key=p_idempotency_key
-  FOR SHARE;
-  IF FOUND THEN
-    IF v_existing_type_id<>v_event_type_id OR v_existing_tick<>v_world_tick
-       OR v_existing_causation IS DISTINCT FROM p_prerequisite_event_id
-       OR v_existing_correlation IS DISTINCT FROM p_correlation_id
-       OR v_existing_subject_kind IS DISTINCT FROM p_subject_kind
-       OR v_existing_subject_id IS DISTINCT FROM p_subject_id
-       OR v_existing_source_ref IS DISTINCT FROM p_source_ref THEN
-      RAISE EXCEPTION 'BP10 event idempotency key conflicts with prior event';
-    END IF;
-    RETURN v_event_id;
-  END IF;
-
-  INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,causation_event_id,correlation_id,
-    idempotency_key,subject_kind,subject_id,source_ref,attributes
-  ) VALUES (
-    v_event_type_id,clock_timestamp(),v_world_tick,p_prerequisite_event_id,
-    p_correlation_id,p_idempotency_key,p_subject_kind,p_subject_id,p_source_ref,
-    jsonb_build_object(
-      'owner_domain',p_owner_domain,
-      'handler_key',p_handler_key,
-      'handler_version',p_handler_version,
-      'schema_version',p_schema_version,
-      'due_tick',p_due_tick,
-      'priority',p_priority,
-      'actor_ref',p_actor_ref,
-      'source_division',p_source_division,
-      'source_ref',p_source_ref,
-      'prerequisite_event_id',p_prerequisite_event_id
-    )
-  )
-  RETURNING event_id INTO v_event_id;
-  RETURN v_event_id;
-END
-$bp10_event$;
-
-REVOKE ALL ON FUNCTION sw_police.record_bp10_event(
-  text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint
-) FROM PUBLIC,sw_game_command,sw_game_readonly;
-GRANT EXECUTE ON FUNCTION sw_police.record_bp10_event(
-  text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint
-) TO sw_police_owner;
-
 CREATE TABLE sw_police.field_activity (
   field_activity_id uuid PRIMARY KEY,
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
@@ -306,7 +155,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:start',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -416,7 +265,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -532,7 +381,7 @@ BEGIN
   IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.arrived_tick THEN
     RAISE EXCEPTION 'field activity completion is earlier than the committed clock or arrival';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_COMPLETED','police','bp10:field-activity:complete',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -720,7 +569,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:start',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -830,7 +679,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -946,7 +795,7 @@ BEGIN
   IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.arrived_tick THEN
     RAISE EXCEPTION 'field activity completion is earlier than the committed clock or arrival';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_COMPLETED','police','bp10:field-activity:complete',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -1047,10 +896,10 @@ COMMIT;
 END
 $bp10_event$;
 
-REVOKE ALL ON FUNCTION sw_police.record_bp10_event(
+REVOKE ALL ON FUNCTION sw_runtime.submit_event_work(
   text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint
 ) FROM PUBLIC,sw_game_command,sw_game_readonly;
-GRANT EXECUTE ON FUNCTION sw_police.record_bp10_event(
+GRANT EXECUTE ON FUNCTION sw_runtime.submit_event_work(
   text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint
 ) TO sw_police_owner;
 
@@ -1207,7 +1056,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:start',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -1317,7 +1166,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -1433,7 +1282,7 @@ BEGIN
   IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.arrived_tick THEN
     RAISE EXCEPTION 'field activity completion is earlier than the committed clock or arrival';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_COMPLETED','police','bp10:field-activity:complete',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
