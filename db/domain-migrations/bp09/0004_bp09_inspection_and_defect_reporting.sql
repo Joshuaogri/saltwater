@@ -98,7 +98,7 @@ DECLARE actor text; asset sw_police.resource_asset%ROWTYPE; event_id bigint;
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_inspection_kind NOT IN ('routine','pre_use','post_repair','post_incident','calibration','safety')
+  IF p_inspection_kind IS NULL OR p_outcome IS NULL OR p_inspection_kind NOT IN ('routine','pre_use','post_repair','post_incident','calibration','safety')
      OR p_outcome NOT IN ('passed','failed','restricted','quarantined')
      OR p_checklist_version IS NULL OR length(btrim(p_checklist_version)) NOT BETWEEN 1 AND 120
      OR p_findings IS NULL OR length(btrim(p_findings)) NOT BETWEEN 1 AND 4000
@@ -163,7 +163,7 @@ DECLARE actor text; asset sw_police.resource_asset%ROWTYPE; event_id bigint;
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_severity NOT IN ('safety_critical','major','minor')
+  IF p_severity IS NULL OR p_severity NOT IN ('safety_critical','major','minor')
      OR p_description IS NULL OR length(btrim(p_description)) NOT BETWEEN 5 AND 4000
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 defect report requires a valid severity, description and reason';
