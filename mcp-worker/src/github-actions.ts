@@ -34,6 +34,23 @@ function configuredToken(token: string | undefined): string {
   return token;
 }
 
+async function requireSuccessfulBp04DisposableValidation(token: string): Promise<void> {
+  const response = await fetch(
+    `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/bp04-typed-import-disposable.yml/runs?branch=${BRANCH}&per_page=1`,
+    { headers: headers(token) }
+  );
+  if (!response.ok) {
+    throw new Error(`BP04 production dispatch blocked: disposable validation lookup failed (${response.status}).`);
+  }
+  const data = await response.json() as {
+    workflow_runs?: Array<{ id?: number; status?: string; conclusion?: string; head_sha?: string }>;
+  };
+  const latest = data.workflow_runs?.[0];
+  if (!latest || latest.status !== "completed" || latest.conclusion !== "success") {
+    throw new Error("BP04 production dispatch blocked: the latest disposable PostgreSQL 18 typed-import validation is not successful.");
+  }
+}
+
 export async function dispatchWorkflow(
   tokenValue: string | undefined,
   workflow: WorkflowId,
@@ -78,6 +95,9 @@ export async function dispatchWorkflow(
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
 
   const token = configuredToken(tokenValue);
+  if (workflow === "bp04-production-typed-import.yml") {
+    await requireSuccessfulBp04DisposableValidation(token);
+  }
   const response = await fetch(
     `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${workflow}/dispatches`,
     {
