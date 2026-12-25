@@ -188,7 +188,7 @@ BEGIN
        (p_resource_model_id,p_asset_tag,p_owner_component_id,p_location_ref,p_condition_code,p_source_ref) THEN
       RAISE EXCEPTION 'BP09 asset ID already exists with different content';
     END IF;
-    SELECT event_id INTO event_id FROM sw_core.simulation_event
+    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
         AND world_tick=p_expected_tick AND attributes->>'asset_id'=p_asset_id
         AND attributes->>'actor_ref'=actor;
@@ -228,7 +228,7 @@ BEGIN
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
   SELECT * INTO STRICT prior FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
-    SELECT event_id INTO event_id FROM sw_core.simulation_event
+    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
         AND world_tick=p_expected_tick AND attributes->>'asset_id'=p_asset_id
         AND attributes->>'resulting_lifecycle_state'=p_lifecycle_state
@@ -275,7 +275,7 @@ BEGIN
        IS DISTINCT FROM (p_asset_id,p_unit_id,p_allocation_type,p_source_ref) THEN
       RAISE EXCEPTION 'BP09 allocation ID already exists with different content';
     END IF;
-    SELECT event_id INTO event_id FROM sw_core.simulation_event
+    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
         AND world_tick=p_expected_tick AND attributes->>'allocation_id'=p_allocation_id
         AND attributes->>'asset_id'=p_asset_id AND attributes->>'actor_ref'=actor;
@@ -322,7 +322,7 @@ BEGIN
     'bp09.resources.manage','resource_allocation',p_allocation_id,p_expected_tick);
   SELECT * INTO STRICT allocation FROM sw_police.resource_allocation WHERE allocation_id=p_allocation_id FOR UPDATE;
   IF allocation.status='released' THEN
-    SELECT event_id INTO event_id FROM sw_core.simulation_event
+    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
         AND world_tick=p_expected_tick AND attributes->>'allocation_id'=p_allocation_id
         AND attributes->>'asset_id'=allocation.asset_id AND attributes->>'actor_ref'=actor;
