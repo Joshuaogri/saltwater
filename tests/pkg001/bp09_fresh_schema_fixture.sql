@@ -70,6 +70,20 @@ CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 CREATE TABLE sw_police.organisation_component (component_id text PRIMARY KEY);
 CREATE TABLE sw_police.unit_profile (unit_id text PRIMARY KEY);
+CREATE TABLE sw_police.personnel (personnel_id uuid PRIMARY KEY);
+CREATE TABLE sw_police.personnel_service_current (
+  personnel_id uuid PRIMARY KEY REFERENCES sw_police.personnel(personnel_id),
+  service_state text NOT NULL
+);
+CREATE TABLE sw_police.unit_membership (
+  personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+  unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
+  membership_type text NOT NULL,
+  effective_from_tick bigint NOT NULL,
+  planned_end_tick bigint,
+  actual_end_tick bigint,
+  PRIMARY KEY(personnel_id,unit_id)
+);
 -- This table is BP08-owned and must remain a table after BP09 is installed.
 CREATE TABLE sw_police.unit_resource_readiness (
   resource_readiness_id uuid PRIMARY KEY,
