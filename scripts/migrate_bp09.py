@@ -140,6 +140,8 @@ def verify(conn, items):
             "sw_police.resource_asset_event",
             "sw_police.resource_allocation",
             "sw_police.resource_allocation_event",
+            "sw_police.resource_asset_custody",
+            "sw_police.resource_asset_custody_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -173,9 +175,12 @@ def verify(conn, items):
             "SELECT has_function_privilege('sw_game_command','sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb)','EXECUTE'),"
-            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','UPDATE')"
         ).fetchone()
-        if writer_acl != (True, True, False, False):
+        if writer_acl != (True, True, False, False, True, False, False):
             raise RuntimeError(f"BP09 writer ACL mismatch: {writer_acl}")
         writer_functions = [
             "sw_police.bp09_authorize_mutation(uuid,uuid,text,text,text,text,bigint)",
@@ -187,6 +192,9 @@ def verify(conn, items):
             "sw_police.bp09_change_asset_state(uuid,uuid,text,bigint,text,text,text,text,text,text)",
             "sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text)",
             "sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text)",
+            "sw_police.bp09_move_asset(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_issue_asset(uuid,uuid,text,bigint,text,uuid,text,text,text)",
+            "sw_police.bp09_return_asset(uuid,uuid,text,bigint,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
