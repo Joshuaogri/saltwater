@@ -388,6 +388,54 @@ BEGIN
     RAISE EXCEPTION 'vehicle was not safely returned to the fleet after post-loan inspection';
   END IF;
 
+  PERFORM sw_police.bp09_register_facility(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','TEST-GARAGE-01','Central Test Garage','vehicle_garage',
+    'Central Garage','TEST-OWNER-COMPONENT',1,
+    'BP09-TEST-FACILITY-REGISTER','BP09:TEST:FACILITY:REGISTER');
+  event_id:=sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','enter','TEST-FACILITY-USE-01',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','Approved equipment inspection',
+    'Officer entered the authorised garage workspace',
+    'BP09-TEST-FACILITY-ENTER','BP09:TEST:FACILITY:ENTER');
+  replay_id:=sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','enter','TEST-FACILITY-USE-01',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','Approved equipment inspection',
+    'Officer entered the authorised garage workspace',
+    'BP09-TEST-FACILITY-ENTER','BP09:TEST:FACILITY:ENTER');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'facility entry replay was not idempotent'; END IF;
+  IF (SELECT capacity_remaining FROM sw_police.resource_facility_readiness WHERE facility_id='TEST-FACILITY-01')<>0
+     OR (SELECT facility_ready FROM sw_police.resource_facility_readiness WHERE facility_id='TEST-FACILITY-01') THEN
+    RAISE EXCEPTION 'facility capacity did not reflect active use';
+  END IF;
+  BEGIN
+    PERFORM sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+      'TEST-FACILITY-01','enter','TEST-FACILITY-USE-02',
+      '00000000-0000-4000-8000-000000000003','TEST-UNIT','Second garage task',
+      'Attempted use beyond approved facility capacity',
+      'BP09-TEST-FACILITY-OVER-CAPACITY','BP09:TEST:FACILITY:OVER-CAPACITY');
+    RAISE EXCEPTION 'expected facility capacity rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('facility is at its approved capacity' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  PERFORM sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','exit','TEST-FACILITY-USE-01',NULL,NULL,NULL,
+    'Officer completed authorised garage work and exited',
+    'BP09-TEST-FACILITY-EXIT','BP09:TEST:FACILITY:EXIT');
+  PERFORM sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','maintenance',NULL,NULL,NULL,NULL,
+    'Garage closed for scheduled maintenance',
+    'BP09-TEST-FACILITY-MAINTENANCE','BP09:TEST:FACILITY:MAINTENANCE');
+  IF (SELECT facility_ready FROM sw_police.resource_facility_readiness WHERE facility_id='TEST-FACILITY-01') THEN
+    RAISE EXCEPTION 'facility in maintenance was incorrectly marked ready';
+  END IF;
+  PERFORM sw_police.bp09_record_facility_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-FACILITY-01','restore',NULL,NULL,NULL,NULL,
+    'Garage maintenance completed and facility restored',
+    'BP09-TEST-FACILITY-RESTORE','BP09:TEST:FACILITY:RESTORE');
+  IF NOT (SELECT facility_ready FROM sw_police.resource_facility_readiness WHERE facility_id='TEST-FACILITY-01') THEN
+    RAISE EXCEPTION 'facility readiness did not recover after maintenance';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -423,8 +471,8 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>41 THEN
-    RAISE EXCEPTION 'BP09 expected exactly forty-one idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>46 THEN
+    RAISE EXCEPTION 'BP09 expected exactly forty-six idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>19
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
@@ -450,7 +498,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_external_loan)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_external_loan_event)<>2
-     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>3 THEN
+     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>3
+     OR (SELECT count(*) FROM sw_police.resource_facility_profile)<>1
+     OR (SELECT count(*) FROM sw_police.resource_facility_use)<>1
+     OR (SELECT count(*) FROM sw_police.resource_facility_event)<>5 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
