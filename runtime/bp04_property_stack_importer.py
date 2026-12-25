@@ -504,7 +504,16 @@ def import_package(root: Path, dsn: str, expected_database: str = "saltwater_tes
             expected["organisation"] = len({entry["organisation_id"] for entry in batches.get("organisation", [])})
             actual = {}
             for table, count in expected.items():
-                actual[table] = conn.execute(f'SELECT count(*) FROM sw_property."{table}"').fetchone()[0]
+                if table == "organisation":
+                    # BP04 migration 0039 installs one canonical police-employer
+                    # organisation outside the source archives. Exclude only
+                    # that fixed system record from the source-import count.
+                    actual[table] = conn.execute(
+                        'SELECT count(*) FROM sw_property.organisation WHERE organisation_id<>%s',
+                        ("SWPS-DEP-001",),
+                    ).fetchone()[0]
+                else:
+                    actual[table] = conn.execute(f'SELECT count(*) FROM sw_property."{table}"').fetchone()[0]
                 if actual[table] != count:
                     raise RuntimeError(f"{table}: expected {count} imported rows, database contains {actual[table]}")
             # Verify all FK relationships now, before transaction commit.
