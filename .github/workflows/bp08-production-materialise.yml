@@ -92,7 +92,7 @@ jobs:
                 "sw_police.bp08_schema_migration":14,
                 "sw_hr.bp33_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":9,
+                "sw_runtime.bp37_schema_migration":9,\n      "sw_training.bp32_schema_migration":9,
                 "sw_auth.bp42_schema_migration":7,
               }
               for ledger,version in ledgers.items():
