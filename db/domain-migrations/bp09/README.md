@@ -49,7 +49,7 @@ The isolated disposable workflow is .github/workflows/bp09-fresh-schema-disposab
 - least-privilege projection access;
 - absence of gameplay data seeding.
 
-The first fresh-schema run passed: https://github.com/Joshuaogri/saltwater/actions/runs/51838571990. Fast feedback passed: https://github.com/Joshuaogri/saltwater/actions/runs/51838572145.
+Latest fresh-schema acceptance passed: https://github.com/Joshuaogri/saltwater/actions/runs/51839540175 (all 13 job steps successful, including immutable UPDATE/DELETE/TRUNCATE rejection). Fast feedback passed: https://github.com/Joshuaogri/saltwater/actions/runs/51839540124; the fast-police-resources job succeeded. The pinned historical full-chain replay also passed: https://github.com/Joshuaogri/saltwater/actions/runs/51838221751 (70 steps succeeded, zero failed; one unrelated BP04 acceptance step was skipped).
 
 ## Current production and integration blockers
 

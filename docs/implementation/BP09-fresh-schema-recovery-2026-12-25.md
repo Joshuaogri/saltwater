@@ -12,7 +12,7 @@ The historical package cannot be replayed unchanged against the current fresh-sc
 - Historical completion commit: 2414c0800bd0bcec2c6fbbd66c5a2b476f60c13e.
 - Historical disposable run: 47589673737 — 69 steps passed, 0 failed.
 - Historical fast-feedback run: 47589673755 — six jobs passed.
-- Recovered archive: 47 files, retaining exact historical blob objects.
+- Recovered archive: 49 historical source files plus its provenance README, retaining exact original Git blob objects.
 
 ## Scope reconciliation
 
