@@ -42,7 +42,24 @@ def main() -> None:
                 )
             """, (chief_personnel_id,))
             employment_count = cur.fetchone()[0]
+            cur.execute("""
+                SELECT count(*)
+                FROM sw_hr.employment e
+                JOIN sw_police.personnel p ON p.person_id=e.person_id
+                WHERE p.personnel_id=%s
+                  AND e.employer_organisation_id='SWPS-DEP-001'
+                  AND e.employment_status='active'
+                  AND e.effective_from_tick=0
+            """, (chief_personnel_id,))
+            chief_employment_count = cur.fetchone()[0]
+            if employment_count != 500 or chief_employment_count != 1:
+                raise SystemExit(f"BP33 employment baseline must commit 500 records including the initial Chief: count={employment_count}, chief={chief_employment_count}")
+            # Commit the 500 NPC employment baseline before recording the Chief policy.
+            # This keeps the policy writer's prerequisite rows visible across its security-definer boundary.
+            cur.execute("RESET ROLE")
+            conn.commit()
 
+            cur.execute("SET ROLE sw_game_command")
             cur.execute("""
                 SELECT sw_hr.materialise_opening_police_work_rest_policy(
                   %s,
@@ -51,6 +68,7 @@ def main() -> None:
             """, (chief_personnel_id,))
             policy_ref = cur.fetchone()[0]
             cur.execute("RESET ROLE")
+            conn.commit()
 
             cur.execute("""
                 SELECT count(*),
