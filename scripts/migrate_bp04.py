@@ -159,7 +159,7 @@ def verify(conn, migrations: list[Migration]) -> None:
           (("; pending: " + ", ".join(pending)) if pending else ""))
 
 
-def ensure_property_owner(conn, actual_database: str) -> None:
+def ensure_property_owner(conn, actual_database: str) -> bool:
     has_owner = conn.execute("SELECT to_regrole('sw_property_owner') IS NOT NULL").fetchone()[0]
     if not has_owner:
         if actual_database == "neondb":
@@ -189,10 +189,21 @@ def ensure_property_owner(conn, actual_database: str) -> None:
             if has_objects:
                 raise RuntimeError("sw_property already contains objects but has no BP04 ledger; baseline adoption is not automatic")
             conn.execute("ALTER SCHEMA sw_property OWNER TO sw_property_owner")
+    # CREATE SCHEMA IF NOT EXISTS in BP04 migration 0001 still requires
+    # database CREATE privilege, even when ensure_property_owner has already
+    # provisioned the correctly owned schema. Grant it only for this guarded
+    # migration session, then revoke it in main() if it was not pre-existing.
+    had_database_create = conn.execute(
+        "SELECT has_database_privilege('sw_property_owner',current_database(),'CREATE')"
+    ).fetchone()[0]
+    if not had_database_create:
+        database_name = conn.execute("SELECT current_database()").fetchone()[0]
+        conn.execute(f'GRANT CREATE ON DATABASE "{database_name}" TO sw_property_owner')
     conn.execute("SET ROLE sw_property_owner")
     current = conn.execute("SELECT current_user").fetchone()[0]
     if current != "sw_property_owner":
         raise RuntimeError("Unable to assume the sw_property_owner role")
+    return bool(had_database_create)
 
 
 def bootstrap_ledger(conn) -> None:
@@ -259,8 +270,13 @@ def main() -> int:
         if actual_database == "neondb" and args.apply and not args.allow_production:
             raise RuntimeError("Production BP04 apply requires --allow-production after explicit approval")
         if args.apply:
-            ensure_property_owner(conn, actual_database)
-            apply(conn, migrations, args.through_version)
+            had_database_create = ensure_property_owner(conn, actual_database)
+            try:
+                apply(conn, migrations, args.through_version)
+            finally:
+                conn.execute("RESET ROLE")
+                if not had_database_create:
+                    conn.execute(f'REVOKE CREATE ON DATABASE "{actual_database}" FROM sw_property_owner')
         elif ledger_exists(conn):
             if not conn.execute("SELECT to_regrole('sw_property_owner') IS NOT NULL").fetchone()[0]:
                 raise RuntimeError("BP04 ledger exists but sw_property_owner is missing")
