@@ -361,6 +361,33 @@ BEGIN
     'BP09-TEST-RESERVATION-FULFIL','BP09:TEST:RESERVATION:FULFIL');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'reservation fulfilment replay was not idempotent'; END IF;
 
+  event_id:=sw_police.bp09_issue_external_loan(session_id,principal_id,'TEST-BP30',0,
+    'TEST-LOAN-01','TEST-VEHICLE-01','Partner Police Service','partner-ops-contact',10,
+    'Temporary inter-agency vehicle loan approved','BP09-TEST-LOAN-ISSUE','BP09:TEST:LOAN:ISSUE');
+  replay_id:=sw_police.bp09_issue_external_loan(session_id,principal_id,'TEST-BP30',0,
+    'TEST-LOAN-01','TEST-VEHICLE-01','Partner Police Service','partner-ops-contact',10,
+    'Temporary inter-agency vehicle loan approved','BP09-TEST-LOAN-ISSUE','BP09:TEST:LOAN:ISSUE');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'external loan issue replay was not idempotent'; END IF;
+  IF (SELECT overdue FROM sw_police.resource_asset_external_loan_status WHERE loan_id='TEST-LOAN-01')
+     OR (SELECT vehicle_resource_ready FROM sw_police.resource_vehicle_readiness WHERE asset_id='TEST-VEHICLE-01') THEN
+    RAISE EXCEPTION 'external loan did not remove vehicle from ready fleet';
+  END IF;
+  post_repair_inspection_id:=sw_police.bp09_record_asset_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','post_incident','passed','BP09-POST-LOAN-V1',
+    'Vehicle returned without damage; post-loan inspection passed',20,
+    'Post-loan vehicle inspection passed','BP09-TEST-POST-LOAN','BP09:TEST:ASSET:POST-LOAN');
+  event_id:=sw_police.bp09_return_external_loan(session_id,principal_id,'TEST-BP30',0,
+    'TEST-LOAN-01',post_repair_inspection_id,'External loan returned and independently inspected',
+    'BP09-TEST-LOAN-RETURN','BP09:TEST:LOAN:RETURN');
+  replay_id:=sw_police.bp09_return_external_loan(session_id,principal_id,'TEST-BP30',0,
+    'TEST-LOAN-01',post_repair_inspection_id,'External loan returned and independently inspected',
+    'BP09-TEST-LOAN-RETURN','BP09:TEST:LOAN:RETURN');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'external loan return replay was not idempotent'; END IF;
+  IF (SELECT loan_state FROM sw_police.resource_asset_external_loan WHERE loan_id='TEST-LOAN-01')<>'returned'
+     OR NOT (SELECT vehicle_resource_ready FROM sw_police.resource_vehicle_readiness WHERE asset_id='TEST-VEHICLE-01') THEN
+    RAISE EXCEPTION 'vehicle was not safely returned to the fleet after post-loan inspection';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -391,10 +418,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>38 THEN
-    RAISE EXCEPTION 'BP09 expected exactly thirty-eight idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>41 THEN
+    RAISE EXCEPTION 'BP09 expected exactly forty-one idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>19
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>2
@@ -415,7 +442,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_asset_reservation)<>1
-     OR (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>2 THEN
+     OR (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_external_loan)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_external_loan_event)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>3 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
