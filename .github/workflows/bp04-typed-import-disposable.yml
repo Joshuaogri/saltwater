@@ -69,6 +69,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
       - name: Apply final BP02 canonical location resolver migration
         run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply
+      - name: Provision the disposable BP33 HR owner required by BP03 reference grants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE sw_hr_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
       - name: Apply the BP03-owned migration stream
         run: python scripts/migrate_bp03.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
       - name: Apply the complete BP04-owned migration stream
