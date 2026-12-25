@@ -1,10 +1,10 @@
 # Saltwater MCP bridge
 
-This Worker exposes one authenticated MCP tool, `saltwater_command`, and forwards commands to the existing Saltwater Player API.
+This Worker exposes the authenticated `saltwater_command` tool plus a restricted GitHub Actions controller for the two BP08 production workflows.
 
 ## Architecture
 
-ChatGPT → Cloudflare Worker → existing Render Player API → existing Saltwater runtime and Neon database.
+ChatGPT → Cloudflare Worker → existing Saltwater Player API; GitHub Actions operations are sent only to the allowlisted repository workflows.
 
 The Worker does not connect to Neon, create schemas, run migrations, or implement game logic. It bootstraps the configured player through the existing API, then submits the command through the existing authenticated player command endpoint.
 
@@ -20,7 +20,7 @@ Configure these as encrypted Worker secrets. Never commit them or place them in 
 
 - `SALTWATER_LOGIN_PASSPHRASE`: a unique, high-entropy private passphrase of at least 32 characters. It is used only for the browser sign-in and signing short-lived login cookies.
 - `SALTWATER_PLAYER_ACCESS_KEY`: the existing player access key already configured on the Render Player API.
-- `MCP_BRIDGE_TOKEN`: the previous private bearer credential, retained temporarily for compatibility with an existing client during OAuth migration. It must be a separate random value of at least 32 characters.
+- `MCP_BRIDGE_TOKEN`: the previous private bearer credential, retained temporarily for compatibility with an existing client during OAuth migration. It must be a separate random value of at least 32 characters.\n- `GITHUB_ACTIONS_TOKEN`: a fine-grained GitHub token limited to the `Joshuaogri/saltwater` repository, with Actions read/write permission. Store it only as an encrypted Cloudflare Worker secret; never commit it, expose it to MCP clients, or paste it into chat. Use a short expiry and rotate it when needed.
 
 The login passphrase, player API key and legacy bridge token serve different purposes. Do not reuse them.
 
