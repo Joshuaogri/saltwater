@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023", "0024", "0024"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014", "0015", "0016", "0017", "0018", "0019", "0020", "0021", "0022", "0023", "0024"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
