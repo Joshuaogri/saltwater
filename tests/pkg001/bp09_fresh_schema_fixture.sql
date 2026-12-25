@@ -9,14 +9,22 @@ CREATE SCHEMA sw_governance;
 CREATE SCHEMA sw_runtime;
 CREATE FUNCTION sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)
 RETURNS TABLE(principal_id uuid,principal_kind text,person_id integer,active_person_id integer)
-LANGUAGE sql STABLE AS $body$ SELECT NULL::uuid,NULL::text,NULL::integer,NULL::integer WHERE false $body$;
+LANGUAGE sql STABLE AS $body$
+  SELECT $2::uuid,'officer'::text,1001::integer,1001::integer WHERE $1 IS NOT NULL
+$body$;
 CREATE FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)
 RETURNS TABLE(grant_id bigint,action text,resource_pattern text,purpose text,effect text,
   principal_id uuid,principal_kind text,role_code text,expires_at timestamptz,policy_version text)
-LANGUAGE sql STABLE AS $body$ SELECT NULL::bigint,NULL::text,NULL::text,NULL::text,NULL::text,
-  NULL::uuid,NULL::text,NULL::text,NULL::timestamptz,NULL::text WHERE false $body$;
+LANGUAGE sql STABLE AS $body$
+  SELECT 1::bigint,$2::text,'police-resources:*'::text,$4::text,'allow'::text,
+    $1::uuid,'officer'::text,NULL::text,NULL::timestamptz,'BP09-TEST'::text
+  WHERE $1 IS NOT NULL AND $2='bp09.resources.manage'
+    AND $3='police-resources:manage' AND $4='police_workflow'
+$body$;
 CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
-RETURNS boolean LANGUAGE sql STABLE AS $body$ SELECT false $body$;
+RETURNS boolean LANGUAGE sql STABLE AS $body$
+  SELECT $1='TEST-BP30' AND $3='bp09.resources.manage'
+$body$;
 CREATE FUNCTION sw_runtime.lock_committed_world_tick(bigint)
 RETURNS bigint LANGUAGE sql STABLE AS $body$ SELECT $1 $body$;
 GRANT USAGE ON SCHEMA sw_auth,sw_governance,sw_runtime TO sw_police_owner;
