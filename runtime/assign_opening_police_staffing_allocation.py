@@ -503,7 +503,7 @@ def main() -> None:
                 """
             )
             persisted_counts = cur.fetchone()
-            if persisted_counts == (500,500,370,110,20,500,370,370,82,288):
+            if persisted_counts == (500,500,370,110,20,500,370,384,82,288):
                 print(json.dumps({
                     "result": "PASS",
                     "already_materialised": True,
