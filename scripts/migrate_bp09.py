@@ -167,6 +167,8 @@ def verify(conn, items):
             "sw_police.resource_recall_event",
             "sw_police.resource_stock_lot_event",
             "sw_police.resource_asset_recall_status",
+            "sw_police.resource_asset_reservation",
+            "sw_police.resource_asset_reservation_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -238,6 +240,8 @@ def verify(conn, items):
             "sw_police.bp09_open_recall(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
             "sw_police.bp09_close_recall(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_set_stock_lot_state(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_reserve_asset(uuid,uuid,text,bigint,text,text,text,uuid,bigint,bigint,text,text,text,text)",
+            "sw_police.bp09_complete_asset_reservation(uuid,uuid,text,bigint,text,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -334,6 +338,18 @@ def verify(conn, items):
         ).fetchone()
         if recall_views != (True, True, True):
             raise RuntimeError(f"BP09 recall-aware readiness views are not readable: {recall_views}")
+        reservation_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_reserve_asset(uuid,uuid,text,bigint,text,text,text,uuid,bigint,bigint,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_complete_asset_reservation(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_reservation_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_reservation_event','INSERT')"
+        ).fetchone()
+        if reservation_acl != (True, True, True, False, False, True, False):
+            raise RuntimeError(f"BP09 reservation ACL mismatch: {reservation_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
