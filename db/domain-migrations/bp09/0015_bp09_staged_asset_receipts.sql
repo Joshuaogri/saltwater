@@ -179,6 +179,17 @@ DECLARE actor text; receipt sw_police.resource_asset_receipt%ROWTYPE; event_id b
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_asset_receipt',p_receipt_id,p_expected_tick);
+ IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
+  SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
+   AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
+   AND e.attributes->>'receipt_inspection_id'=p_receipt_inspection_id
+   AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'outcome'=p_outcome
+   AND e.attributes->>'evidence_ref'=p_evidence_ref AND e.attributes->>'inspector_ref'=p_inspector_ref
+   AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
+   AND e.attributes->>'reason'=p_reason;
+  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 receipt inspection idempotency conflict'; END IF;
+  RETURN event_id;
+ END IF;
  SELECT * INTO STRICT receipt FROM sw_police.resource_asset_receipt WHERE receipt_id=p_receipt_id FOR UPDATE;
  IF receipt.receipt_state<>'pending_inspection' OR p_outcome NOT IN ('passed','failed','discrepant')
   OR p_evidence_ref IS NULL OR p_inspector_ref IS NULL
@@ -188,15 +199,6 @@ BEGIN
  attrs:=jsonb_build_object('operation','asset_receipt_inspection','receipt_inspection_id',p_receipt_inspection_id,
   'receipt_id',p_receipt_id,'outcome',p_outcome,'evidence_ref',p_evidence_ref,
   'inspector_ref',p_inspector_ref,'decision_id',p_decision_id,'reason',p_reason);
- IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
-  SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
-   AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
-   AND e.attributes->>'receipt_inspection_id'=p_receipt_inspection_id
-   AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'outcome'=p_outcome
-   AND e.attributes->>'actor_ref'=actor;
-  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 receipt inspection idempotency conflict'; END IF;
-  RETURN event_id;
- END IF;
  event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_RECEIPT_INSPECTED',p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
  INSERT INTO sw_police.resource_asset_receipt_inspection(
   receipt_inspection_id,receipt_id,outcome,evidence_ref,inspector_ref,inspection_tick,
@@ -222,6 +224,15 @@ DECLARE actor text; receipt sw_police.resource_asset_receipt%ROWTYPE;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_asset_receipt',p_receipt_id,p_expected_tick);
+ IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
+  SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
+   AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
+   AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'inspection_id'=p_receipt_inspection_id
+   AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
+   AND e.attributes->>'reason'=p_reason;
+  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset receipt acceptance idempotency conflict'; END IF;
+  RETURN event_id;
+ END IF;
  SELECT * INTO STRICT receipt FROM sw_police.resource_asset_receipt WHERE receipt_id=p_receipt_id FOR UPDATE;
  SELECT * INTO STRICT inspection FROM sw_police.resource_asset_receipt_inspection
   WHERE receipt_inspection_id=p_receipt_inspection_id AND receipt_id=p_receipt_id;
@@ -229,14 +240,6 @@ BEGIN
   OR inspection.inspection_tick>p_expected_tick
   OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
   RAISE EXCEPTION 'BP09 asset receipt acceptance requires a passed, evidence-backed inspection';
- END IF;
- IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
-  SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
-   AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
-   AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'inspection_id'=p_receipt_inspection_id
-   AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
-  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset receipt acceptance idempotency conflict'; END IF;
-  RETURN event_id;
  END IF;
  IF EXISTS(SELECT 1 FROM sw_police.resource_asset WHERE asset_id=receipt.asset_id OR asset_tag=receipt.asset_tag) THEN
   RAISE EXCEPTION 'BP09 accepted receipt asset identity already exists';
@@ -285,6 +288,15 @@ DECLARE actor text; receipt sw_police.resource_asset_receipt%ROWTYPE;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_asset_receipt',p_receipt_id,p_expected_tick);
+ IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
+  SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
+   AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
+   AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'inspection_id'=p_receipt_inspection_id
+   AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
+   AND e.attributes->>'reason'=p_reason;
+  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 receipt rejection idempotency conflict'; END IF;
+  RETURN event_id;
+ END IF;
  SELECT * INTO STRICT receipt FROM sw_police.resource_asset_receipt WHERE receipt_id=p_receipt_id FOR UPDATE;
  SELECT * INTO STRICT inspection FROM sw_police.resource_asset_receipt_inspection
   WHERE receipt_inspection_id=p_receipt_inspection_id AND receipt_id=p_receipt_id;
