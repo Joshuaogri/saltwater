@@ -782,6 +782,39 @@ BEGIN
   IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>89 THEN
     RAISE EXCEPTION 'BP09 canonical event count mismatch: expected 89, actual %', (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%');
   END IF;
+  RAISE NOTICE 'BP09 diagnostic counts: asset_events %, allocation_events %, custody_events %, inspections %, defects %, defect_events %, work_orders %, work_order_events %, calibration_requirements %, calibrations %, vehicle_profiles %, vehicle_events %, stock_lots %, stock_events %, recalls %, recall_events %, stock_lot_events %, reservations %, reservation_events %, external_loans %, external_loan_events %, facility_profiles %, facility_uses %, facility_events %, exception_cases %, exception_events %, dispositions %, digital_catalogues %, digital_entitlements %, digital_entitlement_events %, finite_entitlements %, finite_entitlement_events %',
+    (SELECT count(*) FROM sw_police.resource_asset_event),
+    (SELECT count(*) FROM sw_police.resource_allocation_event),
+    (SELECT count(*) FROM sw_police.resource_asset_custody_event),
+    (SELECT count(*) FROM sw_police.resource_asset_inspection),
+    (SELECT count(*) FROM sw_police.resource_asset_defect),
+    (SELECT count(*) FROM sw_police.resource_asset_defect_event),
+    (SELECT count(*) FROM sw_police.resource_work_order),
+    (SELECT count(*) FROM sw_police.resource_work_order_event),
+    (SELECT count(*) FROM sw_police.resource_calibration_requirement),
+    (SELECT count(*) FROM sw_police.resource_asset_calibration),
+    (SELECT count(*) FROM sw_police.resource_vehicle_profile),
+    (SELECT count(*) FROM sw_police.resource_vehicle_operation_event),
+    (SELECT count(*) FROM sw_police.resource_stock_lot),
+    (SELECT count(*) FROM sw_police.resource_stock_event),
+    (SELECT count(*) FROM sw_police.resource_recall),
+    (SELECT count(*) FROM sw_police.resource_recall_event),
+    (SELECT count(*) FROM sw_police.resource_stock_lot_event),
+    (SELECT count(*) FROM sw_police.resource_asset_reservation),
+    (SELECT count(*) FROM sw_police.resource_asset_reservation_event),
+    (SELECT count(*) FROM sw_police.resource_asset_external_loan),
+    (SELECT count(*) FROM sw_police.resource_asset_external_loan_event),
+    (SELECT count(*) FROM sw_police.resource_facility_profile),
+    (SELECT count(*) FROM sw_police.resource_facility_use),
+    (SELECT count(*) FROM sw_police.resource_facility_event),
+    (SELECT count(*) FROM sw_police.resource_exception_case),
+    (SELECT count(*) FROM sw_police.resource_exception_event),
+    (SELECT count(*) FROM sw_police.resource_disposition),
+    (SELECT count(*) FROM sw_police.digital_resource_catalog),
+    (SELECT count(*) FROM sw_police.digital_entitlement),
+    (SELECT count(*) FROM sw_police.digital_entitlement_event),
+    (SELECT count(*) FROM sw_police.resource_digital_entitlement),
+    (SELECT count(*) FROM sw_police.resource_digital_entitlement_event);
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
