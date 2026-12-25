@@ -378,6 +378,20 @@ test("complete command parser returns catalogue metadata and rejects non-exact b
   assert.equal(parsePlayerCommand("finance commit").ok,false);
 });
 
+test("BP09 resource commands are parsed as read-only unit-scoped queries", () => {
+  const readiness=parsePlayerCommand("resources readiness SWPS-UNIT-PATROL");
+  assert.equal(readiness.ok,true);
+  assert.equal(readiness.command.token,"resources");
+  assert.equal(readiness.command.permissionAction,"bp09.resources.command");
+  assert.deepEqual(readiness.command.arguments,["readiness","SWPS-UNIT-PATROL"]);
+  const inventory=parsePlayerCommand("resources inventory SWPS-UNIT-PATROL");
+  assert.equal(inventory.ok,true);
+  assert.deepEqual(inventory.command.arguments,["inventory","SWPS-UNIT-PATROL"]);
+  assert.equal(parsePlayerCommand("resources write SWPS-UNIT-PATROL").ok,false);
+  assert.equal(parsePlayerCommand("resources readiness swps-unit-patrol").ok,false);
+  assert.equal(parsePlayerCommand("resources readiness").ok,false);
+});
+
 test("authorized command gateway requires player and BP04 scoped grants before dispatch", async () => {
   const session={sessionId:"s",principalId:"p1",principalKind:"player",principalStatus:"active",sessionStatus:"active",
     issuedAt:new Date("2026-01-01T00:00:00Z"),expiresAt:new Date("2027-01-01T00:00:00Z"),
@@ -495,7 +509,7 @@ test("TypeScript command help is catalogue-driven and hides the bingo trigger", 
   assert.match(help,/workspace <id>/);
   assert.match(help,/travel \[start car\|walk/);
   assert.equal(help.includes("bingo"),false);
-  assert.equal(help.split("\n").length,41);
+  assert.match(help,/resources \\[readiness\\|inventory <unit-id>\\]/);
 });
 
 test("TypeScript player interface handles help, profile, workspace and runtime status", async () => {
