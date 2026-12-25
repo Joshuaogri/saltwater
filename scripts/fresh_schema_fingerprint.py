@@ -1421,6 +1421,39 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     return catalogue
 
 
+def exclude_bp02_sw_uns_adapter(catalogue: dict[str, Any]) -> None:
+    """Project the exact BP02-owned SW-UNS verifier grant out of the global baseline."""
+    key = ("sw_geo", "assert_sw_uns_geography_exists", "p_spatial_id bigint")
+    found = 0
+    kept = []
+    for row in catalogue["routines"]:
+        if (row[0], row[1], row[2]) != key:
+            kept.append(row)
+            continue
+        expected_acl = "{sw_geo_owner=X/sw_geo_owner,sw_names_owner=X/sw_geo_owner}"
+        if (row[3] != "f" or row[4] != "void" or row[5] != "plpgsql"
+            or row[6] != "v" or row[7] is not False or row[8] is not True
+            or row[9] is not False or row[10] != ["search_path=pg_catalog, sw_geo"]
+            or row[11] != "sw_geo_owner" or row[12] != expected_acl):
+            raise FingerprintError(
+                "BP02 SW-UNS verifier owner/ACL/security contract differs from its reviewed adapter"
+            )
+        found += 1
+    if found > 1:
+        raise FingerprintError("BP02 SW-UNS verifier routine inventory is duplicated")
+    catalogue["routines"] = kept
+
+    schema_rows = [row for row in catalogue["schemas"] if row[0] == "sw_geo"]
+    if len(schema_rows) != 1:
+        raise FingerprintError("BP02 SW-UNS verifier requires exactly one sw_geo schema")
+    acl = schema_rows[0][2] or "{}"
+    grant = "sw_names_owner=U/sw_geo_owner"
+    if found:
+        schema_rows[0][2] = _strip_acl_entries(acl, {grant}, "schema sw_geo")
+    elif grant in acl:
+        raise FingerprintError("BP02 sw_geo schema exposes the SW-UNS grant without its verifier routine")
+
+
 def fingerprint(
     conn,
     manifest: dict[str, Any],
@@ -1431,6 +1464,7 @@ def fingerprint(
     catalogue = exclude_bp02_domain_objects(collect_catalogue(
         conn, manifest, allow_pre_0012_domain_overlay=normalize_pre_0012_domain_overlay
     ))
+    exclude_bp02_sw_uns_adapter(catalogue)
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp03_person_detail_overlay(catalogue)
