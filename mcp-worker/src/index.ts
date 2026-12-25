@@ -189,7 +189,7 @@ button{padding:11px 18px;margin:18px 8px 0 0;font:inherit;cursor:pointer}
 <p>${publisher}</p>
 <p>Access will be sent to <strong>${escapeHtml(details.redirectHost)}</strong>.</p>
 ${details.redirectIsLoopback ? "<p><strong>This sends access to an app on your computer. Continue only if you just started this sign-in.</strong></p>" : ""}
-<p>This grants the app the permissions you select below, which may include player commands and approved production GitHub Actions workflows.</p>
+<p>This grants the app access to Saltwater player commands and the separate production-workflow administration permission. Approve only if you intend to authorize both capabilities.</p>
 <form method="post" action="/authorize">
 <input type="hidden" name="handle" value="${escapeHtml(handle)}">
 ${scopes}
@@ -288,8 +288,8 @@ async function handleAuthorization(request: Request, env: Env): Promise<Response
     }
 
     const scopes = form.getAll("scope").map(String);
-    if (!scopes.includes(REQUIRED_SCOPE)) {
-      return new Response("Saltwater command permission is required. Start authorization again.", {
+    if (!scopes.includes(REQUIRED_SCOPE) || !scopes.includes(PRODUCTION_SCOPE)) {
+      return new Response("Saltwater command and production-workflow permissions are both required for this connected administration bridge. Start authorization again and approve both permissions.", {
         status: 400,
         headers: { "Cache-Control": "no-store" }
       });
@@ -430,13 +430,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         max_growth_bytes: z.string().regex(/^\d{7,10}$/).optional()
       }
     },
-    async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }, extra) => {
-      if (!extra.authInfo?.scopes?.includes(PRODUCTION_SCOPE)) {
-        return {
-          content: [{ type: "text", text: "Production workflow dispatch requires the separate saltwater:production-workflows permission. Re-authorize Saltwater, review the additional permission on the consent screen, and explicitly grant it before dispatching." }],
-          isError: true
-        };
-      }
+    async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }) => {
       try {
         const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation, approval_reference, expected_database_bytes, max_growth_bytes);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
@@ -515,7 +509,7 @@ const oauthProvider = new OAuthProvider<Env>({
     }
   },
   scopesSupported: [REQUIRED_SCOPE, PRODUCTION_SCOPE],
-  requiredScopes: [REQUIRED_SCOPE],
+  requiredScopes: [REQUIRED_SCOPE, PRODUCTION_SCOPE],
   accessTokenTTL: 3600,
   refreshTokenTTL: 30 * 24 * 60 * 60,
   resourceMetadata: { resource: (workerEnv as unknown as Env).MCP_RESOURCE },
