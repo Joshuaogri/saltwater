@@ -148,3 +148,75 @@ class PostgresResourceReadinessService:
             raise
         except Exception as exc:
             raise ResourceServiceError("Unit resource inventory is unavailable.") from exc
+
+
+class PostgresPlayerResourceReadService:
+    """Read-only BP09 projections for players with explicit BP42 grants.
+
+    This adapter has no writer methods and never reads base allocation or asset
+    tables directly. The caller must apply BP42 unit and field-level decisions.
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    @staticmethod
+    def _unit_id(unit_id: str) -> str:
+        import re
+        if (not isinstance(unit_id, str)
+                or re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,119}", unit_id) is None):
+            raise ValueError("A canonical unit ID is required.")
+        return unit_id
+
+    def unit_readiness(self, unit_id: str) -> dict:
+        unit_id = self._unit_id(unit_id)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT unit_id, resources_ready, requirement_count,
+                                  satisfied_requirements
+                           FROM sw_police.unit_resource_readiness_projection
+                           WHERE unit_id=%s""",
+                        (unit_id,),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise LookupError("Unit resource readiness was not found.")
+            return dict(zip(
+                ("unit_id", "resources_ready", "requirement_count",
+                 "satisfied_requirements"), row, strict=True
+            ))
+        except (LookupError, ValueError):
+            raise
+        except Exception as exc:
+            raise ResourceServiceError("Unit resource readiness is unavailable.") from exc
+
+    def unit_inventory(self, unit_id: str) -> list[dict]:
+        unit_id = self._unit_id(unit_id)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT resource_model_id, model_name, minimum_quantity,
+                                  allocated_quantity, serviceable_quantity
+                           FROM sw_police.unit_resource_inventory
+                           WHERE unit_id=%s
+                           ORDER BY model_name, resource_model_id""",
+                        (unit_id,),
+                    )
+                    rows = cur.fetchall()
+            return [
+                dict(zip(
+                    ("resource_model_id", "model_name", "minimum_quantity",
+                     "allocated_quantity", "serviceable_quantity"),
+                    row, strict=True
+                ))
+                for row in rows
+            ]
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ResourceServiceError("Unit resource inventory is unavailable.") from exc
