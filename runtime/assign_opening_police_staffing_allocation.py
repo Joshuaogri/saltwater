@@ -490,7 +490,7 @@ def main() -> None:
                 """
             )
             persisted = {
-                row[0]: row[1:]
+                row[0]: (str(row[1]), *row[2:])
                 for row in cur.fetchall()
             }
             expected_persisted = {}
