@@ -248,6 +248,29 @@ BEGIN
     'TEST-STOCK-ITEM','TEST-CONSUMABLE','Test consumable','unit',true,true,5,false,
     'BP09-TEST-STOCK-ITEM','BP09:TEST:STOCK:ITEM');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'stock item registration replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_stage_stock_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECEIPT-01','TEST-STOCK-ITEM','LOT-003','Central Store',5,90,
+    'Test Consumables Supplier','TEST-STOCK-PO-03',
+    'Three-way stock receipt staged for quantity and expiry inspection',
+    'BP09-TEST-STOCK-RECEIPT-STAGE','BP09:TEST:STOCK:RECEIPT:STAGE');
+  PERFORM sw_police.bp09_record_stock_receipt_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECEIPT-INSPECTION-01','TEST-STOCK-RECEIPT-01','passed',5,
+    'BP09:TEST:EVIDENCE:STOCK-RECEIPT','inspector:1001',
+    'Quantity, lot identity and expiry verified against delivery documents',
+    'BP09-TEST-STOCK-RECEIPT-INSPECTION','BP09:TEST:STOCK:RECEIPT:INSPECTION');
+  event_id:=sw_police.bp09_accept_stock_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECEIPT-01','TEST-STOCK-RECEIPT-INSPECTION-01',
+    'Accepted verified consumable stock into the central store',
+    'BP09-TEST-STOCK-RECEIPT-ACCEPT','BP09:TEST:STOCK:RECEIPT:ACCEPT');
+  replay_id:=sw_police.bp09_accept_stock_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECEIPT-01','TEST-STOCK-RECEIPT-INSPECTION-01',
+    'Accepted verified consumable stock into the central store',
+    'BP09-TEST-STOCK-RECEIPT-ACCEPT','BP09:TEST:STOCK:RECEIPT:ACCEPT');
+  IF event_id<>replay_id OR
+     (SELECT quantity_on_hand FROM sw_police.resource_stock_lot
+       WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-003')<>5 THEN
+    RAISE EXCEPTION 'BP09 staged stock receipt did not create the verified stock lot exactly once';
+  END IF;
   PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
     'TEST-STOCK-ITEM','LOT-001','receive',20,'Central Store',100,'Test Supplier',
     'Initial stock receipt','BP09-TEST-STOCK-RECEIPT-1','BP09:TEST:STOCK:RECEIPT:1');
@@ -317,8 +340,12 @@ BEGIN
     (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-002'),
     'available','Lot inspected and manually released after recall closure',
     'BP09-TEST-STOCK-RELEASE-2','BP09:TEST:STOCK:RELEASE:2');
+  PERFORM sw_police.bp09_set_stock_lot_state(session_id,principal_id,'TEST-BP30',0,
+    (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-003'),
+    'available','Newly accepted lot inspected and manually released after recall closure',
+    'BP09-TEST-STOCK-RELEASE-3','BP09:TEST:STOCK:RELEASE:3');
   IF (SELECT available_quantity FROM sw_police.resource_stock_balance
-      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>24 THEN
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>29 THEN
     RAISE EXCEPTION 'stock lots were not manually restored after recall closure';
   END IF;
 
@@ -617,7 +644,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>52 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>56 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
@@ -635,11 +662,11 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_vehicle_profile)<>1
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
-     OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>3
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>5
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
-     OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_asset_reservation)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_reservation_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_external_loan)<>1
@@ -657,6 +684,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt_inspection)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt_event)<>6
+     OR (SELECT count(*) FROM sw_police.resource_stock_receipt)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_receipt_inspection)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_receipt_event)<>3
+     OR (SELECT count(*) FROM sw_police.resource_stock_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
