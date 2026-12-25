@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
@@ -37,6 +37,10 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.bp09_complete_work_order", work_orders)
         self.assertIn("sw_police.bp09_accept_work_order", work_orders)
         self.assertIn("completed_pending_acceptance", work_orders)
+        calibration = Path("db/domain-migrations/bp09/0006_bp09_calibration_controls.sql").read_text(encoding="utf-8")
+        self.assertIn("resource_asset_calibration_status", calibration)
+        self.assertIn("resource_work_order_calibration_acceptance_gate", calibration)
+        self.assertIn("out_of_tolerance", calibration)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
