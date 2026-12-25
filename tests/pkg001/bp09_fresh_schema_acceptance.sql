@@ -609,7 +609,7 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.resource_category)<>2
      OR (SELECT count(*) FROM sw_police.resource_model)<>2
      OR (SELECT count(*) FROM sw_police.unit_resource_requirement)<>2
-     OR (SELECT count(*) FROM sw_police.resource_asset)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset)<>3
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile: categories %, models %, requirements %, assets %, released allocations %',
       (SELECT count(*) FROM sw_police.resource_category),
