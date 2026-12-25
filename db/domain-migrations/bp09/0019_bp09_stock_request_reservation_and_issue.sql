@@ -176,13 +176,25 @@ BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_stock_item',p_stock_item_id,p_expected_tick);
  IF p_request_id IS NULL OR p_request_line_id IS NULL OR p_requester_personnel_id IS NULL
-  OR p_requesting_unit_id IS NULL OR p_priority NOT IN ('critical','high','normal','low')
+  OR p_requesting_unit_id IS NULL OR p_priority IS NULL OR p_priority NOT IN ('critical','high','normal','low')
   OR p_quantity IS NULL OR p_quantity<=0 OR p_required_tick IS NULL OR p_required_tick<p_expected_tick
   OR p_required_location_ref IS NULL OR p_justification IS NULL
   OR length(btrim(p_justification)) NOT BETWEEN 10 AND 2000 THEN
   RAISE EXCEPTION 'BP09 stock request requires requester, unit, item, quantity, priority, need-by and justification';
  END IF;
  SELECT * INTO STRICT item FROM sw_police.resource_stock_item WHERE stock_item_id=p_stock_item_id;
+ IF NOT EXISTS(
+  SELECT 1 FROM sw_police.unit_membership um
+  JOIN sw_police.personnel_service_current ps ON ps.personnel_id=um.personnel_id
+  WHERE um.personnel_id=p_requester_personnel_id AND um.unit_id=p_requesting_unit_id
+   AND um.membership_type IN ('primary','attachment')
+   AND um.effective_from_tick<=p_expected_tick
+   AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=p_expected_tick)
+   AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=p_expected_tick)
+   AND ps.service_state IN ('active','probationary')
+ ) THEN
+  RAISE EXCEPTION 'BP09 stock requester must be a current serving member of the requesting unit';
+ END IF;
  attrs:=jsonb_build_object('operation','stock_request','request_id',p_request_id,
   'request_line_id',p_request_line_id,'stock_item_id',p_stock_item_id,
   'requester_personnel_id',p_requester_personnel_id,'requesting_unit_id',p_requesting_unit_id,
@@ -193,8 +205,16 @@ BEGIN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
    AND e.attributes->>'request_id'=p_request_id AND e.attributes->>'request_line_id'=p_request_line_id
-   AND e.attributes->>'stock_item_id'=p_stock_item_id AND e.attributes->>'actor_ref'=actor
-   AND e.attributes->>'decision_id'=p_decision_id;
+   AND e.attributes->>'stock_item_id'=p_stock_item_id
+   AND e.attributes->>'requester_personnel_id'=p_requester_personnel_id::text
+   AND e.attributes->>'requesting_unit_id'=p_requesting_unit_id
+   AND e.attributes->>'task_ref' IS NOT DISTINCT FROM p_task_ref
+   AND e.attributes->>'incident_ref' IS NOT DISTINCT FROM p_incident_ref
+   AND e.attributes->>'priority'=p_priority AND e.attributes->>'quantity'=p_quantity::text
+   AND e.attributes->>'required_tick'=p_required_tick::text
+   AND e.attributes->>'required_location_ref'=p_required_location_ref
+   AND e.attributes->>'justification'=p_justification
+   AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock request idempotency conflict'; END IF;
   RETURN event_id;
  END IF;
@@ -274,6 +294,9 @@ DECLARE actor text; line sw_police.resource_stock_request_line%ROWTYPE; req sw_p
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_stock_request_line',p_request_line_id,p_expected_tick);
+ IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
+  RAISE EXCEPTION 'BP09 stock reservation requires a reason';
+ END IF;
  IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
@@ -295,7 +318,7 @@ BEGIN
  event_id:=sw_police.bp09_emit_event('POLICE_STOCK_REQUEST_RESERVED',p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
  FOR lot IN
   SELECT l.* FROM sw_police.resource_stock_lot l
-  WHERE l.stock_item_id=line.stock_item_id AND l.lot_state='available'
+  WHERE l.stock_item_id=line.stock_item_id AND l.location_ref=req.required_location_ref AND l.lot_state='available'
    AND (l.expiry_tick IS NULL OR l.expiry_tick>p_expected_tick)
   ORDER BY l.expiry_tick ASC NULLS LAST,l.stock_lot_id
   FOR UPDATE
@@ -423,7 +446,7 @@ DECLARE actor text; req sw_police.resource_stock_request%ROWTYPE;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_stock_request',p_request_id,p_expected_tick);
- IF p_outcome NOT IN ('denied','cancelled') OR p_reason IS NULL
+ IF p_outcome IS NULL OR p_outcome NOT IN ('denied','cancelled') OR p_reason IS NULL
   OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
   RAISE EXCEPTION 'BP09 stock request decision requires denied/cancelled outcome and reason';
  END IF;
