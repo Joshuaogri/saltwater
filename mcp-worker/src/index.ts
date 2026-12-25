@@ -421,7 +421,10 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         "The confirmation value must exactly match the workflow-specific value shown in the schema. Existing workflow approval gates remain in force.",
       inputSchema: {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"]),
-        confirmation: z.string().min(1).max(80),
+        confirmation: z.enum([
+          "DISPATCH_BP08_PRODUCTION_INSTALL",
+          "DISPATCH_BP08_PRODUCTION_MATERIALISE"
+        ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
         max_growth_bytes: z.string().regex(/^\d{7,8}$/).optional()
