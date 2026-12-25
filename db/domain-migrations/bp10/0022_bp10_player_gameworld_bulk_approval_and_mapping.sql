@@ -267,19 +267,11 @@ BEGIN
     v_connector:=gen_random_uuid();
     v_idem:='bp10-gameworld:'||r.source_id||':'||v_approval.approval_id::text;
     v_event:=sw_police.record_bp10_event(
-      'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED',v_tick,v_idem,
-      v_approval.approval_id,
-      'PLAYER_GAMEWORLD_APPROVAL:'||v_approval.approval_id::text,
-      jsonb_build_object(
-        'operation','bp10_gameworld_access_point_connector_registered',
-        'connector_id',v_connector::text,
-        'access_point_source_id',r.source_id,
-        'road_node_source_id',r.selected_node,
-        'road_segment_source_id',r.segment_id,
-        'geography_release_id',v_approval.geography_release_id,
-        'approval_id',v_approval.approval_id::text,
-        'player_person_id',v_approval.player_person_id
-      )
+      'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police',
+      'bp10:gameworld-access-node-connector',1,1,v_tick,0,
+      v_idem,'saltwater://npc-director/bp10-access-point-reviewer',
+      'bp10','PLAYER_GAMEWORLD_APPROVAL:'||v_approval.approval_id::text,
+      NULL,v_connector,'police_operational',5
     );
 
     INSERT INTO sw_police.patrol_access_node_connector(

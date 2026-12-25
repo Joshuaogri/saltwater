@@ -2,83 +2,6 @@
 -- BP10 records the request only; the target division owns its domain record and response.
 BEGIN;
 
-INSERT INTO sw_core.event_type(event_code,description)
-VALUES
-  ('FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','A BP10 field activity external handoff was requested'),
-  ('PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','A BP10 patrol access-node connector was registered')
-ON CONFLICT(event_code) DO NOTHING;
-
-CREATE FUNCTION sw_police.record_bp10_event(
-  p_event_code text,
-  p_world_tick bigint,
-  p_idempotency_key text,
-  p_correlation_id uuid,
-  p_source_ref text,
-  p_attributes jsonb
-) RETURNS bigint
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
-AS $bp10_event$
-DECLARE
-  v_event_type_id smallint;
-  v_event_id bigint;
-  v_state smallint;
-  v_player_present boolean;
-BEGIN
-  IF p_event_code NOT IN (
-       'FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED',
-       'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED'
-     )
-     OR p_world_tick IS NULL OR p_world_tick<0
-     OR length(btrim(coalesce(p_idempotency_key,'')))<8
-     OR p_correlation_id IS NULL
-     OR length(btrim(coalesce(p_source_ref,'')))<3 THEN
-    RAISE EXCEPTION 'invalid BP10 event envelope';
-  END IF;
-
-  PERFORM sw_runtime.lock_committed_world_tick(p_world_tick);
-  SELECT state,player_present INTO v_state,v_player_present
-  FROM sw_runtime.state WHERE singleton=1;
-  IF v_state<>2 OR NOT v_player_present THEN
-    RAISE EXCEPTION 'BP10 event requires an active, player-present runtime';
-  END IF;
-
-  SELECT event_id INTO v_event_id
-  FROM sw_core.simulation_event
-  WHERE idempotency_key=p_idempotency_key;
-  IF FOUND THEN
-    RETURN v_event_id;
-  END IF;
-
-  SELECT event_type_id INTO v_event_type_id
-  FROM sw_core.event_type WHERE event_code=p_event_code;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'BP10 event type is not registered: %',p_event_code;
-  END IF;
-
-  INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,correlation_id,idempotency_key,
-    subject_kind,subject_id,source_ref,attributes
-  ) VALUES (
-    v_event_type_id,clock_timestamp(),p_world_tick,p_correlation_id,
-    p_idempotency_key,'police_operational',5,p_source_ref,
-    coalesce(p_attributes,'{}'::jsonb)
-  )
-  RETURNING event_id INTO v_event_id;
-  RETURN v_event_id;
-END
-$bp10_event$;
-
-REVOKE ALL ON FUNCTION sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)
-  FROM PUBLIC,sw_game_command,sw_game_readonly;
-GRANT EXECUTE ON FUNCTION sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)
-  TO sw_police_owner;
-
-
-INSERT INTO sw_core.event_type(event_code,description) VALUES
- ('FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','BP10 source-bounded referral queued for its owning division')
-ON CONFLICT(event_code) DO NOTHING;
-
 CREATE TABLE sw_police.field_activity_external_handoff (
   handoff_id uuid PRIMARY KEY,
   field_activity_id uuid NOT NULL REFERENCES sw_police.field_activity(field_activity_id),
@@ -236,19 +159,10 @@ BEGIN
   END IF;
 
   v_event_id:=sw_police.record_bp10_event(
-    'FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED',v_tick,p_idempotency_key,
-    p_handoff_id,p_source_ref,
-    jsonb_build_object(
-      'operation','bp10_external_handoff_requested',
-      'handoff_id',p_handoff_id::text,
-      'field_activity_id',p_field_activity_id::text,
-      'target_division',p_target_division,
-      'handoff_kind',p_handoff_kind,
-      'source_refs',p_source_refs,
-      'authority_ref',p_authority_ref,
-      'reason',p_reason,
-      'requesting_actor_ref',p_actor_ref
-    )
+    'FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','police',
+    'bp10:external-handoff:'||p_target_division,1,1,
+    v_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+    p_source_ref,NULL,p_field_activity_id,'police_operational',5
   );
   INSERT INTO sw_police.field_activity_external_handoff(
     handoff_id,field_activity_id,target_division,handoff_kind,source_refs,

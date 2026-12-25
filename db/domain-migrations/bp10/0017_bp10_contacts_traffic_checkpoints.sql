@@ -163,7 +163,7 @@ BEGIN
  IF NOT sw_police.bp10_actor_is_assigned_to_activity(p_field_activity_id,p_actor_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'contact actor is not eligible in the linked deployment';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'FIELD_ACTIVITY_CONTACT_STARTED','police','bp10:contact:start',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_contact_id,'police_operational',5
@@ -226,7 +226,7 @@ BEGIN
  IF NOT sw_police.bp10_actor_is_assigned_to_activity(v_contact.field_activity_id,p_actor_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'contact closure actor is not eligible in the linked deployment';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'FIELD_ACTIVITY_CONTACT_ENDED','police','bp10:contact:end',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_contact_id,'police_operational',5
@@ -344,7 +344,7 @@ BEGIN
  IF NOT sw_police.bp10_actor_is_assigned_to_activity(v_activity.field_activity_id,p_actor_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'traffic actor is not eligible in the linked deployment';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'FIELD_ACTIVITY_TRAFFIC_STARTED','police','bp10:traffic:start',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_traffic_event_id,'police_operational',5
@@ -404,7 +404,7 @@ BEGIN
   RAISE EXCEPTION 'traffic closure actor is not eligible in the linked deployment';
  END IF;
  v_event_code:=CASE p_outcome WHEN 'collision_referred' THEN 'FIELD_ACTIVITY_TRAFFIC_ENDED' ELSE 'FIELD_ACTIVITY_TRAFFIC_ENDED' END;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   v_event_code,'police','bp10:traffic:end',1,1,p_effective_tick,0,p_idempotency_key,
   p_actor_ref,'bp10',p_source_ref,NULL,p_traffic_event_id,'police_operational',5
  );
@@ -522,7 +522,7 @@ BEGIN
  IF NOT sw_police.bp10_actor_is_assigned_to_activity(p_field_activity_id,p_actor_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'assistance requester is not eligible in the linked deployment';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'FIELD_ACTIVITY_ASSISTANCE_REQUESTED','police','bp10:assistance:request',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_assistance_request_id,'police_operational',5
@@ -638,7 +638,7 @@ BEGIN
     AND me.effective_tick<=p_effective_tick
  ) THEN RAISE EXCEPTION 'checkpoint reached requires a matching recorded movement checkpoint'; END IF;
  v_event_code:=CASE p_result WHEN 'reached' THEN 'PATROL_CHECKPOINT_REACHED' ELSE 'PATROL_CHECKPOINT_MISSED' END;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   v_event_code,'police','bp10:patrol-checkpoint',1,1,p_effective_tick,0,
   p_idempotency_key,p_actor_ref,'bp10',p_source_ref,NULL,p_checkpoint_event_id,
   'police_operational',5
