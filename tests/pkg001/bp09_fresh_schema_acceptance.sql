@@ -404,48 +404,6 @@ BEGIN
     RAISE EXCEPTION 'BP09 cancelled stock request did not release its reserved balance';
   END IF;
 
-  event_id:=sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
-    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-PATROL-TASK',NULL,
-    'normal',8,0,'Central Store',
-    'Request eight approved consumable units for the scheduled patrol task',
-    'BP09-TEST-STOCK-REQUEST','BP09:TEST:STOCK:REQUEST');
-  replay_id:=sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
-    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-PATROL-TASK',NULL,
-    'normal',8,0,'Central Store',
-    'Request eight approved consumable units for the scheduled patrol task',
-    'BP09-TEST-STOCK-REQUEST','BP09:TEST:STOCK:REQUEST');
-  IF event_id<>replay_id THEN RAISE EXCEPTION 'stock request replay was not idempotent'; END IF;
-  PERFORM sw_police.bp09_approve_stock_request(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-LINE-01',8,'Command approved the requested stock quantity',
-    'BP09-TEST-STOCK-REQUEST-APPROVE','BP09:TEST:STOCK:REQUEST:APPROVE');
-  IF sw_police.bp09_reserve_stock_request_line(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-LINE-01','Reserve available stock using FEFO lot order',
-    'BP09-TEST-STOCK-REQUEST-RESERVE','BP09:TEST:STOCK:REQUEST:RESERVE')<>8 THEN
-    RAISE EXCEPTION 'stock request did not reserve the approved quantity';
-  END IF;
-  IF sw_police.bp09_issue_stock_request_line(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-LINE-01',3,'Issue a partial quantity against the approved request',
-    'BP09-TEST-STOCK-REQUEST-ISSUE','BP09:TEST:STOCK:REQUEST:ISSUE')<>3 THEN
-    RAISE EXCEPTION 'stock request partial issue quantity did not reconcile';
-  END IF;
-  IF sw_police.bp09_decide_stock_request(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-01','cancelled','Cancel the unissued balance and release remaining commitments',
-    'BP09-TEST-STOCK-REQUEST-CANCEL','BP09:TEST:STOCK:REQUEST:CANCEL')<>'cancelled'
-     OR sw_police.bp09_decide_stock_request(session_id,principal_id,'TEST-BP30',0,
-      'TEST-STOCK-REQUEST-01','cancelled','Cancel the unissued balance and release remaining commitments',
-      'BP09-TEST-STOCK-REQUEST-CANCEL','BP09:TEST:STOCK:REQUEST:CANCEL')<>'cancelled' THEN
-    RAISE EXCEPTION 'stock request cancellation or replay failed';
-  END IF;
-  IF (SELECT request_state FROM sw_police.resource_stock_request WHERE request_id='TEST-STOCK-REQUEST-01')<>'cancelled'
-     OR (SELECT quantity_issued FROM sw_police.resource_stock_request_line WHERE request_line_id='TEST-STOCK-REQUEST-LINE-01')<>3
-     OR (SELECT quantity_reserved FROM sw_police.resource_stock_request_line WHERE request_line_id='TEST-STOCK-REQUEST-LINE-01')<>3
-     OR (SELECT available_quantity FROM sw_police.resource_stock_balance
-       WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>26 THEN
-    RAISE EXCEPTION 'stock request cancellation did not preserve issued quantity and release the unissued balance';
-  END IF;
-
   PERFORM sw_police.bp09_open_stocktake(session_id,principal_id,'TEST-BP30',0,
     'TEST-STOCKTAKE-01',
     (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001'),
@@ -462,7 +420,7 @@ BEGIN
      OR (SELECT quantity_on_hand FROM sw_police.resource_stock_lot
        WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001')<>19
      OR (SELECT available_quantity FROM sw_police.resource_stock_balance
-       WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>25 THEN
+       WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>24 THEN
     RAISE EXCEPTION 'BP09 stocktake variance did not reconcile to the stock ledger';
   END IF;
 
@@ -470,21 +428,21 @@ BEGIN
     'TEST-STOCK-SUBSTITUTE','TEST-CONSUMABLE-SUB','Test substitute consumable','unit',true,true,5,false,
     'BP09-TEST-STOCK-SUBSTITUTE','BP09:TEST:STOCK:SUBSTITUTE');
   PERFORM sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-02','TEST-STOCK-REQUEST-LINE-02','TEST-STOCK-ITEM',
+    'TEST-STOCK-REQUEST-03','TEST-STOCK-REQUEST-LINE-03','TEST-STOCK-ITEM',
     '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-STATION-STORES',NULL,
     'normal',2,0,'Central Store',
     'Request two consumable units for the station stores replenishment',
-    'BP09-TEST-STOCK-REQUEST-2','BP09:TEST:STOCK:REQUEST:2');
+    'BP09-TEST-STOCK-REQUEST-3','BP09:TEST:STOCK:REQUEST:3');
   IF sw_police.bp09_approve_stock_request_substitute(session_id,principal_id,'TEST-BP30',0,
-    'TEST-STOCK-REQUEST-LINE-02','TEST-STOCK-SUBSTITUTE',
+    'TEST-STOCK-REQUEST-LINE-03','TEST-STOCK-SUBSTITUTE',
     'Approved same-unit substitute because the requested item is temporarily unavailable',
     'BP09-TEST-STOCK-SUBSTITUTE-APPROVE','BP09:TEST:STOCK:SUBSTITUTE:APPROVE')<>'TEST-STOCK-SUBSTITUTE' THEN
     RAISE EXCEPTION 'BP09 stock substitute approval returned the wrong substitute item';
   END IF;
   IF (SELECT stock_item_id FROM sw_police.resource_stock_request_line
-       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-02')<>'TEST-STOCK-SUBSTITUTE'
+       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-03')<>'TEST-STOCK-SUBSTITUTE'
      OR NOT (SELECT substitute_approved FROM sw_police.resource_stock_request_line
-       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-02')
+       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-03')
      OR (SELECT count(*) FROM sw_police.resource_stock_request_substitute_approval)<>1 THEN
     RAISE EXCEPTION 'BP09 substitute approval did not preserve original request provenance';
   END IF;
@@ -867,19 +825,13 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_inspection)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt WHERE receipt_state='accepted')<>1
-     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>3
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>3
      OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>9
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>11
      OR (SELECT count(*) FROM sw_police.resource_stock_request_status WHERE request_state='fulfilled')<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_status WHERE request_state='cancelled')<>1
-     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>1
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>1
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>7
-     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_status WHERE request_state='open')<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_substitute_approval)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>2
      OR (SELECT count(*) FROM sw_police.resource_stocktake)<>1
