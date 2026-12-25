@@ -55,7 +55,7 @@ CREATE FUNCTION sw_police.bp09_emit_event(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_core
 AS $bp09$
-DECLARE v_type smallint; v_id bigint; prior sw_core.simulation_event%ROWTYPE;
+DECLARE v_type smallint; v_id bigint; prior sw_core.simulation_event%ROWTYPE; v_attributes jsonb;
 BEGIN
   IF p_idempotency_key IS NULL OR length(btrim(p_idempotency_key)) NOT BETWEEN 1 AND 128
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
@@ -63,16 +63,17 @@ BEGIN
     RAISE EXCEPTION 'BP09 event provenance, idempotency and attributes are required';
   END IF;
   SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type WHERE event_code=p_event_code;
+  v_attributes:=p_attributes||jsonb_build_object('actor_ref',p_actor_ref);
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,idempotency_key,subject_kind,source_ref,attributes
   ) VALUES (
-    v_type,transaction_timestamp(),p_world_tick,p_idempotency_key,'police_resource',p_source_ref,p_attributes
+    v_type,transaction_timestamp(),p_world_tick,p_idempotency_key,'police_resource',p_source_ref,v_attributes
   ) ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
   RETURNING event_id INTO v_id;
   IF v_id IS NOT NULL THEN RETURN v_id; END IF;
   SELECT * INTO STRICT prior FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
   IF prior.event_type_id<>v_type OR prior.world_tick<>p_world_tick
-     OR prior.source_ref<>p_source_ref OR prior.attributes<>p_attributes THEN
+     OR prior.source_ref<>p_source_ref OR prior.attributes<>v_attributes THEN
     RAISE EXCEPTION 'BP09 event idempotency key conflicts with a different event';
   END IF;
   RETURN prior.event_id;
@@ -187,7 +188,11 @@ BEGIN
        (p_resource_model_id,p_asset_tag,p_owner_component_id,p_location_ref,p_condition_code,p_source_ref) THEN
       RAISE EXCEPTION 'BP09 asset ID already exists with different content';
     END IF;
-    SELECT event_id INTO STRICT event_id FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
+    SELECT event_id INTO event_id FROM sw_core.simulation_event
+      WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
+        AND world_tick=p_expected_tick AND attributes->>'asset_id'=p_asset_id
+        AND attributes->>'actor_ref'=actor;
+    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset registration idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
   event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_REGISTERED',p_expected_tick,actor,p_source_ref,
@@ -223,7 +228,13 @@ BEGIN
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
   SELECT * INTO STRICT prior FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
-    SELECT event_id INTO STRICT event_id FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
+    SELECT event_id INTO event_id FROM sw_core.simulation_event
+      WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
+        AND world_tick=p_expected_tick AND attributes->>'asset_id'=p_asset_id
+        AND attributes->>'resulting_lifecycle_state'=p_lifecycle_state
+        AND attributes->>'resulting_serviceability_state'=p_serviceability_state
+        AND attributes->>'actor_ref'=actor;
+    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset-state idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
   event_code:=CASE WHEN prior.lifecycle_state<>p_lifecycle_state
@@ -264,7 +275,11 @@ BEGIN
        IS DISTINCT FROM (p_asset_id,p_unit_id,p_allocation_type,p_source_ref) THEN
       RAISE EXCEPTION 'BP09 allocation ID already exists with different content';
     END IF;
-    SELECT event_id INTO STRICT event_id FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
+    SELECT event_id INTO event_id FROM sw_core.simulation_event
+      WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
+        AND world_tick=p_expected_tick AND attributes->>'allocation_id'=p_allocation_id
+        AND attributes->>'asset_id'=p_asset_id AND attributes->>'actor_ref'=actor;
+    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 allocation idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
@@ -307,7 +322,11 @@ BEGIN
     'bp09.resources.manage','resource_allocation',p_allocation_id,p_expected_tick);
   SELECT * INTO STRICT allocation FROM sw_police.resource_allocation WHERE allocation_id=p_allocation_id FOR UPDATE;
   IF allocation.status='released' THEN
-    SELECT event_id INTO STRICT event_id FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
+    SELECT event_id INTO event_id FROM sw_core.simulation_event
+      WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
+        AND world_tick=p_expected_tick AND attributes->>'allocation_id'=p_allocation_id
+        AND attributes->>'asset_id'=allocation.asset_id AND attributes->>'actor_ref'=actor;
+    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 allocation-release idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=allocation.asset_id FOR UPDATE;
