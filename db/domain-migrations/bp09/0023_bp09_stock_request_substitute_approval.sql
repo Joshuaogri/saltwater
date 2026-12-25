@@ -118,7 +118,7 @@ BEGIN
  SELECT unit_of_measure INTO STRICT requested_uom FROM sw_police.resource_stock_item
   WHERE stock_item_id=line.stock_item_id;
  SELECT unit_of_measure INTO STRICT substitute_uom FROM sw_police.resource_stock_item
-  WHERE stock_item_id=p_substitute_stock_item_id AND active=true;
+  WHERE stock_item_id=p_substitute_stock_item_id;
  IF requested_uom IS DISTINCT FROM substitute_uom THEN
   RAISE EXCEPTION 'BP09 substitute stock item must use the same unit of measure as the requested item';
  END IF;
