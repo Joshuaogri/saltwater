@@ -93,6 +93,26 @@ def prerequisites(conn):
         "game roles": conn.execute(
             "SELECT to_regrole('sw_game_command') IS NOT NULL AND to_regrole('sw_game_readonly') IS NOT NULL"
         ).fetchone()[0],
+        "BP30 decision authority for BP09 owner": conn.execute(
+            "SELECT to_regprocedure('sw_governance.decision_authorises(text,text,text,text,text,bigint)') IS NOT NULL "
+            "AND has_function_privilege(%s,'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE')",
+            (OWNER,),
+        ).fetchone()[0],
+        "BP37 committed world tick lock": conn.execute(
+            "SELECT to_regprocedure('sw_runtime.lock_committed_world_tick(bigint)') IS NOT NULL "
+            "AND has_function_privilege(%s,'sw_runtime.lock_committed_world_tick(bigint)','EXECUTE')",
+            (OWNER,),
+        ).fetchone()[0],
+        "BP42 verified resource writer session context": conn.execute(
+            "SELECT to_regprocedure('sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)') IS NOT NULL "
+            "AND has_function_privilege(%s,'sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)','EXECUTE')",
+            (OWNER,),
+        ).fetchone()[0],
+        "BP42 permission reader for BP09 owner": conn.execute(
+            "SELECT to_regprocedure('sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)') IS NOT NULL "
+            "AND has_function_privilege(%s,'sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE')",
+            (OWNER,),
+        ).fetchone()[0],
     }
     missing = [name for name, ok in checks.items() if not ok]
     if missing:
@@ -122,6 +142,15 @@ def verify(conn, items):
             "sw_police.resource_allocation_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
+            "sw_police.bp09_authorize_mutation",
+            "sw_police.bp09_emit_event",
+            "sw_police.bp09_register_category",
+            "sw_police.bp09_register_model",
+            "sw_police.bp09_set_unit_requirement",
+            "sw_police.bp09_register_asset",
+            "sw_police.bp09_change_asset_state",
+            "sw_police.bp09_allocate_asset",
+            "sw_police.bp09_release_allocation",
         ]
         missing = [
             name for name in expected
@@ -149,6 +178,14 @@ def verify(conn, items):
         ).fetchone()[0]
         if owner != OWNER:
             raise RuntimeError(f"BP09 resource table owner mismatch: {owner}")
+        writer_acl = conn.execute(
+            "SELECT has_function_privilege('sw_game_command','sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')"
+        ).fetchone()
+        if writer_acl != (True, True, False, False):
+            raise RuntimeError(f"BP09 writer ACL mismatch: {writer_acl}")
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
 
