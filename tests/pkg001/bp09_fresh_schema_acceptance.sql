@@ -457,6 +457,41 @@ BEGIN
     RAISE EXCEPTION 'BP09 asset write-off and disposal lifecycle did not reconcile';
   END IF;
 
+  event_id:=sw_police.bp09_grant_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ENTITLEMENT-01','secure_system_access',
+    '00000000-0000-4000-8000-000000000003',100,2,
+    'Temporary secure system access approved for the assigned officer',
+    'BP09-TEST-ENTITLEMENT-GRANT','BP09:TEST:ENTITLEMENT:GRANT');
+  replay_id:=sw_police.bp09_grant_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ENTITLEMENT-01','secure_system_access',
+    '00000000-0000-4000-8000-000000000003',100,2,
+    'Temporary secure system access approved for the assigned officer',
+    'BP09-TEST-ENTITLEMENT-GRANT','BP09:TEST:ENTITLEMENT:GRANT');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'digital entitlement grant replay was not idempotent'; END IF;
+  event_id:=sw_police.bp09_consume_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ENTITLEMENT-01','Officer used the approved secure system access',
+    'BP09-TEST-ENTITLEMENT-CONSUME-1','BP09:TEST:ENTITLEMENT:CONSUME:1');
+  replay_id:=sw_police.bp09_consume_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ENTITLEMENT-01','Officer used the approved secure system access',
+    'BP09-TEST-ENTITLEMENT-CONSUME-1','BP09:TEST:ENTITLEMENT:CONSUME:1');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'digital entitlement consumption replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_consume_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ENTITLEMENT-01','Officer used the second approved secure system access',
+    'BP09-TEST-ENTITLEMENT-CONSUME-2','BP09:TEST:ENTITLEMENT:CONSUME:2');
+  BEGIN
+    PERFORM sw_police.bp09_consume_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
+      'TEST-ENTITLEMENT-01','Attempt to exceed the approved entitlement use limit',
+      'BP09-TEST-ENTITLEMENT-CONSUME-3','BP09:TEST:ENTITLEMENT:CONSUME:3');
+    RAISE EXCEPTION 'expected digital entitlement exhaustion rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('expired, revoked or exhausted' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  IF (SELECT entitlement_state FROM sw_police.resource_digital_entitlement WHERE entitlement_id='TEST-ENTITLEMENT-01')<>'exhausted'
+     OR (SELECT uses_remaining FROM sw_police.resource_digital_entitlement WHERE entitlement_id='TEST-ENTITLEMENT-01')<>0
+     OR (SELECT entitlement_usable FROM sw_police.resource_digital_entitlement_status WHERE entitlement_id='TEST-ENTITLEMENT-01') THEN
+    RAISE EXCEPTION 'digital entitlement finite-use state did not reconcile';
+  END IF;
+
   PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
     'TEST-EXCEPTION-01','TEST-ASSET-01','loss','Asset reported missing after controlled inventory',
     'BP09:TEST:EVIDENCE:LOSS','BP09-TEST-LOSS','BP09:TEST:LOSS');
@@ -546,8 +581,8 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>50 THEN
-    RAISE EXCEPTION 'BP09 expected exactly fifty idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>53 THEN
+    RAISE EXCEPTION 'BP09 expected exactly fifty-three idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
