@@ -226,6 +226,7 @@ def main():
             verify(conn, items)
             conn.execute("RESET ROLE")
             return
+        database_bytes_before = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
         ensure_owner(conn)
         conn.execute("SET ROLE " + OWNER)
         prerequisites(conn)
@@ -259,7 +260,9 @@ def main():
                         (version, path.stem[5:], digest),
                     )
                 verify(conn, items)
-            print(f"BP09 migrations applied and verified; database={database}; approval={args.approval_reference}")
+            database_bytes_after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            database_growth = max(0, database_bytes_after - database_bytes_before)
+            print(f"BP09 migrations applied and verified; database={database}; bytes_before={database_bytes_before}; bytes_after={database_bytes_after}; growth_bytes={database_growth}; approval={args.approval_reference}")
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
             conn.execute("RESET ROLE")
