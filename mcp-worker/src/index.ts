@@ -423,8 +423,8 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"]),
         confirmation: z.string().min(1).max(80),
         approval_reference: z.string().min(1).max(120),
-        expected_database_bytes: z.string().regex(/^\\d{7,15}$/).optional(),
-        max_growth_bytes: z.string().regex(/^\\d{7,8}$/).optional()
+        expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
+        max_growth_bytes: z.string().regex(/^\d{7,8}$/).optional()
       }
     },
     async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }) => {
