@@ -69,3 +69,59 @@ class PostgresPlayerActivationService:
             raise
         except Exception as exc:
             raise PlayerActivationError(f"player activation failed: {exc}") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class BootstrappedStandalonePlayer:
+    player_id: UUID
+    principal_id: UUID
+    player_record_id: int
+    session: IssuedGameSession
+
+
+class PostgresStandalonePlayerBootstrapService:
+    """Create a player principal/profile without creating a canonical person."""
+
+    def __init__(self, connect: Callable, sessions: PostgresSessionLifecycle | None = None):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+        self._sessions = sessions or PostgresSessionLifecycle(connect)
+
+    def bootstrap(
+        self, principal_id: UUID, player_id: UUID, *,
+        display_name: str = "Winnersroadmap",
+        lifetime: timedelta = timedelta(hours=12),
+        now: datetime | None = None,
+    ) -> BootstrappedStandalonePlayer:
+        if not isinstance(principal_id, UUID) or not isinstance(player_id, UUID):
+            raise TypeError("principal_id and player_id must be UUID values")
+        if not isinstance(display_name, str) or not display_name.strip() or len(display_name.strip()) > 80:
+            raise ValueError("display_name must contain 1-80 nonblank characters")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_auth.register_standalone_player(%s,%s,%s)",
+                        (player_id, principal_id, display_name.strip()),
+                    )
+                    profile_row = cur.fetchone()
+                    if profile_row is None or type(profile_row[0]) is not int:
+                        raise RuntimeError("standalone player registration returned no profile ID")
+                    player_record_id = profile_row[0]
+                    cur.execute(
+                        """SELECT person_id FROM sw_auth.principal
+                           WHERE principal_id=%s AND principal_kind='player'
+                             AND status='active' FOR SHARE""",
+                        (principal_id,),
+                    )
+                    principal = cur.fetchone()
+                    if principal is None or principal[0] is not None:
+                        raise PermissionError("standalone player principal is not eligible")
+                    session = self._sessions.issue_in_transaction(
+                        cur, principal_id, lifetime=lifetime,
+                        active_person_id=None, now=now,
+                    )
+            return BootstrappedStandalonePlayer(player_id, principal_id, player_record_id, session)
+        except Exception as exc:
+            raise PlayerActivationError("standalone player bootstrap failed") from exc

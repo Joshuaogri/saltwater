@@ -155,8 +155,8 @@ class PostgresStandalonePlayerRoadTravelService:
             raise TypeError("kernel must provide record() and advance_tick()")
         if not callable(getattr(navigation, "plan_route", None)):
             raise TypeError("navigation must provide plan_route()")
-        if not isinstance(reader, PostgresStandaloneRoadTravelReader):
-            raise TypeError("reader must be a PostgresStandaloneRoadTravelReader")
+        if not all(callable(getattr(reader, name, None)) for name in ("latest_position","latest_journey","journey")):
+            raise TypeError("reader must provide latest_position(), latest_journey() and journey()")
         if type(player_record_id) is not int or player_record_id < 1:
             raise ValueError("a positive standalone player record ID is required")
         if not isinstance(player_id, str) or not player_id.strip() or len(player_id) > 80:

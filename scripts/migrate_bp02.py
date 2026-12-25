@@ -186,6 +186,18 @@ def verify_bp02(conn, expected_database: str) -> dict:
             if record_resolver_state != (True, True, True, True, False, "jsonb"):
                 raise RuntimeError(f"BP02 canonical location-record resolver or least-privilege ACL failed: {record_resolver_state!r}")
             record_resolver_ready = True
+        graph_reader_ready = False
+        if len(rows) >= 6:
+            graph_acl = conn.execute("""
+              SELECT has_table_privilege('sw_game_command','sw_geo.bp02_release','SELECT'),
+                     has_table_privilege('sw_game_command','sw_geo.bp02_segment','SELECT'),
+                     has_table_privilege('sw_game_command','sw_geo.bp02_road','SELECT'),
+                     has_table_privilege('sw_game_command','sw_geo.bp02_node','SELECT'),
+                     has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT')
+            """).fetchone()
+            if graph_acl != (True,True,True,True,False):
+                raise RuntimeError(f"BP02 player graph reader ACL failed: {graph_acl!r}")
+            graph_reader_ready = True
         pending = [item["migration_name"] for item in plan[len(rows):]]
         return {
             "status": "verified",
@@ -193,6 +205,7 @@ def verify_bp02(conn, expected_database: str) -> dict:
             "pending_migrations": pending,
             "spatial_location_resolver_ready": resolver_ready,
             "canonical_location_record_resolver_ready": record_resolver_ready,
+            "player_graph_reader_ready": graph_reader_ready,
             "independent_ledger": "sw_geo.bp02_schema_migration",
             "global_migration_ledger_touched": False,
             "database_write_performed": False,

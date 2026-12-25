@@ -7,6 +7,7 @@ on:
     paths:
       - "runtime/bp02_player_road_navigation.py"
       - "runtime/bp02_player_road_travel.py"
+      - "runtime/bp02_standalone_player_travel.py"
       - "runtime/bp07_retirement_scheduler.py"
       - "runtime/kernel.py"
       - "runtime/player_commands.py"
@@ -14,6 +15,7 @@ on:
       - "runtime/application.py"
       - "tests/pkg001/test_bp02_player_road_navigation.py"
       - "tests/pkg001/test_bp02_player_road_travel.py"
+      - "tests/pkg001/test_bp02_standalone_player_travel.py"
       - "tests/pkg001/test_player_commands.py"
       - "tests/pkg001/test_player_interface.py"
       - "tests/pkg001/test_player_application.py"
@@ -43,6 +45,7 @@ jobs:
           python -m compileall -q
           runtime/bp02_player_road_navigation.py
           runtime/bp02_player_road_travel.py
+          runtime/bp02_standalone_player_travel.py
           runtime/bp07_retirement_scheduler.py
           runtime/kernel.py
           runtime/player_commands.py
@@ -53,6 +56,7 @@ jobs:
           python -m unittest
           tests.pkg001.test_bp02_player_road_navigation
           tests.pkg001.test_bp02_player_road_travel
+          tests.pkg001.test_bp02_standalone_player_travel
           tests.pkg001.test_player_commands
           tests.pkg001.test_player_interface
           tests.pkg001.test_player_application

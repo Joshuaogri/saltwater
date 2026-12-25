@@ -171,21 +171,13 @@ FROM unnest(ARRAY[
 DO $api_grants$
 BEGIN
   IF to_regrole('saltwater_player_api') IS NOT NULL THEN
-    GRANT USAGE ON SCHEMA sw_auth TO saltwater_player_api;
-    GRANT SELECT ON sw_auth.principal,sw_auth.session,sw_auth.policy_version,
-                    sw_auth.principal_role,sw_auth.player_profile
-      TO saltwater_player_api;
-    GRANT INSERT ON sw_auth.session,sw_auth.audit
-      TO saltwater_player_api;
-    GRANT USAGE ON SEQUENCE sw_auth.audit_audit_id_seq
-      TO saltwater_player_api;
-    GRANT SELECT,INSERT,UPDATE ON sw_auth.oauth_authorization_code
-      TO saltwater_player_api;
-    GRANT EXECUTE ON FUNCTION sw_auth.register_standalone_player(uuid,uuid,text)
-      TO saltwater_player_api;
-    GRANT EXECUTE ON FUNCTION
-      sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)
-      TO saltwater_player_api;
+    EXECUTE 'GRANT USAGE ON SCHEMA sw_auth TO saltwater_player_api';
+    EXECUTE 'GRANT SELECT ON sw_auth.principal,sw_auth.session,sw_auth.policy_version,sw_auth.principal_role,sw_auth.player_profile TO saltwater_player_api';
+    EXECUTE 'GRANT INSERT ON sw_auth.session,sw_auth.audit TO saltwater_player_api';
+    EXECUTE 'GRANT USAGE ON SEQUENCE sw_auth.audit_audit_id_seq TO saltwater_player_api';
+    EXECUTE 'GRANT SELECT,INSERT,UPDATE ON sw_auth.oauth_authorization_code TO saltwater_player_api';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION sw_auth.register_standalone_player(uuid,uuid,text) TO saltwater_player_api';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) TO saltwater_player_api';
   END IF;
 END
 $api_grants$;

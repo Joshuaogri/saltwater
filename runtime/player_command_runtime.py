@@ -15,7 +15,13 @@ from runtime.application import (
     bind_authorized_player_commands,
     create_postgres_player_application,
 )
-from runtime.player_interface import CommandResult, PlayerProfile
+from runtime.player_interface import CommandResult, PlayerProfile, PlayerCommandInterface
+from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
+from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation
+from runtime.bp02_standalone_player_travel import (
+    PostgresStandaloneRoadTravelReader,
+    PostgresStandalonePlayerRoadTravelService,
+)
 from runtime.security import AuthorizationService, PrincipalKind, SessionVerifier
 from runtime.bp04_lookup import BP04Lookup
 from runtime.bp38_record_store import InMemoryRecordStore
@@ -183,6 +189,43 @@ class PostgresPlayerCommandRuntime:
         self._allow_test_principals = allow_test_principals
         self._resolver = context_resolver or PostgresPlayerContextResolver(connect)
 
+    def _execute_standalone_player(self, credential: str, session, command_text: str) -> CommandResult:
+        """Run pre-recruit commands without resolving or creating a canonical person."""
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT profile.player_id,profile.display_name,
+                              profile.player_record_id,principal.person_id
+                       FROM sw_auth.player_profile profile
+                       JOIN sw_auth.principal principal
+                         ON principal.principal_id=profile.principal_id
+                       WHERE profile.principal_id=%s
+                         AND principal.principal_kind='player'
+                         AND principal.status='active'""",
+                    (session.principal_id,),
+                )
+                row = cur.fetchone()
+        if row is None or row[3] is not None or session.active_person_id is not None:
+            return CommandResult(False, "Access denied.")
+        player_id, display_name, player_record_id, _person_id = row
+        profile = PlayerProfile(
+            player_id=str(player_id), display_name=str(display_name),
+            officer_person_id=None, career_id=None, career_stage="not_started",
+        )
+        kernel = RuntimeKernel(PostgresRuntimeStore(self._connect))
+        navigation = BP02PlayerRoadNavigation.postgres(self._connect)
+        travel = PostgresStandalonePlayerRoadTravelService(
+            kernel=kernel, navigation=navigation,
+            reader=PostgresStandaloneRoadTravelReader(self._connect, int(player_record_id)),
+            player_record_id=int(player_record_id), player_id=str(player_id),
+        )
+        commands = PlayerCommandInterface(kernel, profile, road_navigation=navigation, road_travel=travel)
+        gateway = AuthorizedPlayerCommandGateway(
+            commands=commands, authorization=self._authorization,
+            principal_id=session.principal_id, player_resource=f"player:{player_id}",
+        )
+        return gateway.execute(credential, command_text)
+
     def _get_bp04_lookup(self):
         """Lazily load archives only after the authorised command router dispatches."""
         if self._bp04_lookup is None:
@@ -201,6 +244,8 @@ class PostgresPlayerCommandRuntime:
                 or (self._allow_test_principals and session.principal_kind == PrincipalKind.TEST)
             ):
                 return CommandResult(False, "Access denied.")
+            if session.principal_kind == PrincipalKind.PLAYER and session.active_person_id is None:
+                return self._execute_standalone_player(credential, session, command_text)
             context = self._resolver.resolve(
                 session.principal_id, session.active_person_id
             )

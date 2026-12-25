@@ -4,6 +4,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import psycopg
+from uuid import UUID
 
 
 def main() -> None:
@@ -22,10 +23,6 @@ def main() -> None:
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_auth_owner")
             c.execute("""
-              INSERT INTO sw_auth.policy_version(policy_version,description,active)
-              VALUES ('BP42-TEST-V1','Disposable auth acceptance policy',true)
-            """)
-            c.execute("""
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
               VALUES (%s,'saltwater-test','player-1','player','active',9001)
             """,(principal,))
@@ -33,14 +30,32 @@ def main() -> None:
               INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
               VALUES (%s,'saltwater-test','officer-1','officer','active',2)
             """,(officer_principal,))
+            standalone_player_id=UUID("30000000-0000-0000-0000-000000000001")
+            standalone_principal_id=UUID("10000000-0000-0000-0000-000000000003")
+            player_record_id=c.execute(
+              "SELECT sw_auth.register_standalone_player(%s,%s,'Winnersroadmap')",
+              (standalone_player_id,standalone_principal_id),
+            ).fetchone()[0]
+            assert c.execute(
+              "SELECT person_id FROM sw_auth.principal WHERE principal_id=%s",
+              (standalone_principal_id,),
+            ).fetchone()[0] is None
+            assert c.execute(
+              "SELECT player_id,principal_id,display_name FROM sw_auth.player_profile WHERE player_record_id=%s",
+              (player_record_id,),
+            ).fetchone()==(standalone_player_id,standalone_principal_id,"Winnersroadmap")
+            assert c.execute(
+              "SELECT sw_auth.register_standalone_player(%s,%s,'Winnersroadmap')",
+              (standalone_player_id,standalone_principal_id),
+            ).fetchone()[0]==player_record_id
             c.execute("""
               INSERT INTO sw_auth.session(
                 session_id,principal_id,credential_digest,status,issued_at,expires_at,
                 active_person_id,authentication_strength,policy_version
               ) VALUES
-                (%s,%s,%s,'active',%s,%s,9001,'strong','BP42-TEST-V1'),
-                (%s,%s,%s,'active',%s,%s,9001,'standard','BP42-TEST-V1'),
-                (%s,%s,%s,'active',%s,%s,2,'strong','BP42-TEST-V1')
+                (%s,%s,%s,'active',%s,%s,9001,'strong','BP42-PLAYER-BASELINE-V1'),
+                (%s,%s,%s,'active',%s,%s,9001,'standard','BP42-PLAYER-BASELINE-V1'),
+                (%s,%s,%s,'active',%s,%s,2,'strong','BP42-PLAYER-BASELINE-V1')
             """,(session,principal,bytes.fromhex("11"*32),earlier,now+timedelta(hours=1),
                  expired_session,principal,bytes.fromhex("22"*32),now-timedelta(hours=2),now-timedelta(hours=1),
                  officer_session,officer_principal,bytes.fromhex("44"*32),earlier,now+timedelta(hours=1)))
@@ -54,13 +69,13 @@ def main() -> None:
                 role_code,valid_from,expires_at,policy_version
               ) VALUES
                 ('career_panel.read','career:42:*','promotion_panel_review','allow',%s,'player',
-                 'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                 'promotion_panel_reader',%s,%s,'BP42-PLAYER-BASELINE-V1'),
                 ('career_panel.read','career:42:*','general_view','allow',%s,'player',
-                 'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                 'promotion_panel_reader',%s,%s,'BP42-PLAYER-BASELINE-V1'),
                 ('career_panel.read','career:43:*','promotion_panel_review','allow',%s,'player',
-                 'promotion_panel_reader',%s,%s,'BP42-TEST-V1'),
+                 'promotion_panel_reader',%s,%s,'BP42-PLAYER-BASELINE-V1'),
                 ('career_panel.read','career:42:*','promotion_panel_review','allow',%s,'player',
-                 'promotion_panel_reader',%s,%s,'BP42-TEST-V1')
+                 'promotion_panel_reader',%s,%s,'BP42-PLAYER-BASELINE-V1')
             """,(principal,earlier,now+timedelta(hours=1),
                  principal,earlier,now+timedelta(hours=1),
                  principal,earlier,now+timedelta(hours=1),
@@ -71,6 +86,21 @@ def main() -> None:
             """,(earlier,))
             c.execute("RESET ROLE")
             c.execute("SET ROLE sw_game_command")
+            try:
+                with c.transaction():
+                    c.execute("SELECT count(*) FROM sw_auth.player_profile").fetchone()
+            except psycopg.Error:
+                pass
+            else:
+                raise AssertionError("game command can directly read BP42 player profiles")
+            try:
+                with c.transaction():
+                    c.execute("SELECT sw_auth.register_standalone_player(%s,%s,'forbidden')",
+                              (standalone_player_id,standalone_principal_id)).fetchone()
+            except psycopg.Error:
+                pass
+            else:
+                raise AssertionError("game command can register standalone player identities")
             assert c.execute("SELECT sw_auth.is_player_person_bound(9001)").fetchone()[0] is True
             assert c.execute("SELECT sw_auth.is_player_person_bound(2)").fetchone()[0] is False
             matches=c.execute("""
@@ -160,7 +190,7 @@ def main() -> None:
               INSERT INTO sw_auth.audit(decided_at,principal_id,session_id,action,resource,purpose,
                                         allowed,reason,policy_version)
               VALUES (%s,%s,%s,'career_panel.read','career:42:panel','promotion_panel_review',
-                      true,'Disposable acceptance audit','BP42-TEST-V1')
+                      true,'Disposable acceptance audit','BP42-PLAYER-BASELINE-V1')
             """,(now,principal,session))
             try:
                 with c.transaction():

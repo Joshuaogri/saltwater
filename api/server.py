@@ -30,7 +30,10 @@ from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import CallToolResult, TextContent
 from mcp.server.transport_security import TransportSecuritySettings
 
-from runtime.player_activation import PostgresPlayerActivationService
+from runtime.player_activation import (
+    PostgresPlayerActivationService,
+    PostgresStandalonePlayerBootstrapService,
+)
 from runtime.player_command_runtime import PostgresPlayerCommandRuntime, PostgresPlayerContextResolver
 from runtime.player_host_adapter import (
     HostCommandRequest,
@@ -188,28 +191,43 @@ def _adapter() -> TrustedPlayerHostAdapter:
 
 
 def _issue_player_session():
-    """Issue a normal game session for the one configured Saltwater player."""
+    """Issue a session for the configured player, standalone until accepted."""
     player_id = UUID(_required("SALTWATER_PLAYER_ID"))
     principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
     with _connect() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
-                SELECT person_id
-                FROM sw_player.identity_binding
-                WHERE player_id=%s AND principal_id=%s
-                """,
-                (player_id, principal_id),
+                """SELECT person_id FROM sw_auth.principal
+                   WHERE principal_id=%s AND principal_kind='player'
+                     AND status='active'""",
+                (principal_id,),
             )
-            binding = cur.fetchone()
-
-    if binding is None:
-        return PostgresPlayerActivationService(_connect).activate(
-            principal_id, player_id
+            principal = cur.fetchone()
+            cur.execute(
+                "SELECT to_regprocedure('sw_auth.register_standalone_player(uuid,uuid,text)') IS NOT NULL"
+            )
+            standalone_ready = bool(cur.fetchone()[0])
+            cur.execute("SELECT to_regclass('sw_player.identity_binding') IS NOT NULL")
+            legacy_ready = bool(cur.fetchone()[0])
+            binding = None
+            if legacy_ready:
+                cur.execute(
+                    """SELECT person_id FROM sw_player.identity_binding
+                       WHERE player_id=%s AND principal_id=%s""",
+                    (player_id, principal_id),
+                )
+                binding = cur.fetchone()
+    if standalone_ready and (principal is None or principal[0] is None):
+        return PostgresStandalonePlayerBootstrapService(_connect).bootstrap(
+            principal_id, player_id, display_name="Winnersroadmap"
         ).session
-    return PostgresSessionLifecycle(_connect).issue(
-        principal_id, active_person_id=int(binding[0])
-    )
+    if principal is not None and principal[0] is not None:
+        return PostgresSessionLifecycle(_connect).issue(principal_id, active_person_id=int(principal[0]))
+    if binding is not None:
+        return PostgresSessionLifecycle(_connect).issue(principal_id, active_person_id=int(binding[0]))
+    if not standalone_ready:
+        return PostgresPlayerActivationService(_connect).activate(principal_id, player_id).session
+    raise RuntimeError("standalone player identity could not be resolved")
 
 
 mcp_transport_security = TransportSecuritySettings(
@@ -624,7 +642,6 @@ async def oauth_token(request: Request):
     digest = hashlib.sha256(code.encode("utf-8")).digest()
     try:
         principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
-        player_id = UUID(_required("SALTWATER_PLAYER_ID"))
         lifecycle = PostgresSessionLifecycle(_connect)
         with _connect() as conn:
             with conn.cursor() as cur:
@@ -655,15 +672,25 @@ async def oauth_token(request: Request):
                 ):
                     raise ValueError("authorization code invalid")
                 cur.execute(
-                    """
-                    SELECT person_id FROM sw_player.identity_binding
-                    WHERE player_id=%s AND principal_id=%s
-                    """,
-                    (player_id, principal_id),
+                    """SELECT person_id FROM sw_auth.principal
+                       WHERE principal_id=%s AND principal_kind='player'
+                         AND status='active'""",
+                    (principal_id,),
                 )
-                binding = cur.fetchone()
-                if binding is None:
-                    raise RuntimeError("configured player identity is not activated")
+                principal = cur.fetchone()
+                if principal is None:
+                    raise RuntimeError("configured player principal is not registered")
+                active_person_id = principal[0]
+                if active_person_id is None and cur.execute(
+                    "SELECT to_regclass('sw_player.identity_binding') IS NOT NULL"
+                ).fetchone()[0]:
+                    cur.execute(
+                        """SELECT person_id FROM sw_player.identity_binding
+                           WHERE player_id=%s AND principal_id=%s""",
+                        (UUID(_required("SALTWATER_PLAYER_ID")), principal_id),
+                    )
+                    binding = cur.fetchone()
+                    active_person_id = binding[0] if binding else None
                 cur.execute(
                     """
                     UPDATE sw_auth.oauth_authorization_code
@@ -675,7 +702,8 @@ async def oauth_token(request: Request):
                 if cur.rowcount != 1:
                     raise ValueError("authorization code already consumed")
                 session = lifecycle.issue_in_transaction(
-                    cur, principal_id, active_person_id=int(binding[0]),
+                    cur, principal_id,
+                    active_person_id=int(active_person_id) if active_person_id is not None else None,
                     authentication_strength="strong", now=now,
                 )
         return {
@@ -716,31 +744,8 @@ def bootstrap(payload: SignInRequest, request: Request, response: Response):
         raise HTTPException(status_code=401, detail="Player sign-in failed.")
     player_sign_in_limiter.reset(client_key)
 
-    player_id = UUID(_required("SALTWATER_PLAYER_ID"))
-    principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
-    connect = _connect
     try:
-        with connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT person_id
-                    FROM sw_player.identity_binding
-                    WHERE player_id=%s AND principal_id=%s
-                    """,
-                    (player_id, principal_id),
-                )
-                binding = cur.fetchone()
-
-        if binding is None:
-            activated = PostgresPlayerActivationService(connect).activate(
-                principal_id, player_id
-            )
-            session = activated.session
-        else:
-            session = PostgresSessionLifecycle(connect).issue(
-                principal_id, active_person_id=int(binding[0])
-            )
+        session = _issue_player_session()
         return {
             "ok": True,
             "active": True,
@@ -815,6 +820,8 @@ def submit_recruit_application(
         session = PostgresSessionVerifier(_connect).verify(credential)
         if session is None or session.principal_kind != PrincipalKind.PLAYER:
             raise HTTPException(status_code=401, detail="Player session unavailable.")
+        if session.active_person_id is None:
+            raise HTTPException(status_code=409, detail="Your standalone player account is not a police recruit. No canonical person or personnel file has been created.")
         context = PostgresPlayerContextResolver(_connect).resolve(
             session.principal_id, session.active_person_id
         )
@@ -1096,6 +1103,8 @@ def get_recruit_application(authorization: str | None = Header(default=None)):
         session = PostgresSessionVerifier(_connect).verify(credential)
         if session is None or session.principal_kind != PrincipalKind.PLAYER:
             raise HTTPException(status_code=401, detail="Player session unavailable.")
+        if session.active_person_id is None:
+            return {"ok": True, "application": None}
         context = PostgresPlayerContextResolver(_connect).resolve(
             session.principal_id, session.active_person_id
         )

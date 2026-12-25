@@ -108,10 +108,24 @@ def verify(conn,hashes):
         has_table_privilege('sw_hr_owner','sw_auth.principal','SELECT'),
         has_table_privilege('sw_hr_owner','sw_auth.session','SELECT')
     """).fetchone()
-    expected=(7,7,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+    expected=(8,8,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
               True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
-    for version,digest in hashes.items():
+    standalone=conn.execute("""
+      SELECT to_regclass('sw_auth.player_profile') IS NOT NULL,
+             to_regclass('sw_auth.oauth_authorization_code') IS NOT NULL,
+             to_regprocedure('sw_auth.register_standalone_player(uuid,uuid,text)') IS NOT NULL,
+             has_function_privilege('public','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
+             has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
+             has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT'),
+             has_table_privilege('sw_game_command','sw_auth.oauth_authorization_code','SELECT'),
+             (SELECT count(*) FROM sw_auth.policy_version WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND active),
+             (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+               AND principal_kind='player' AND purpose='gameplay' AND effect='allow')
+    """).fetchone()
+    if standalone!=(True,True,True,False,False,False,False,1,14):
+        raise RuntimeError(f"BP42 standalone player postflight mismatch: observed={standalone}")
+    for version,digest in hashes.items()
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]
         if actual!=digest: raise RuntimeError(f"BP42 checksum mismatch at {version:04d}")
 
