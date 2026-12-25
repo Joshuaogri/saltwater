@@ -466,6 +466,29 @@ BEGIN
     RAISE EXCEPTION 'BP09 stocktake variance did not reconcile to the stock ledger';
   END IF;
 
+  PERFORM sw_police.bp09_register_stock_item(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-SUBSTITUTE','TEST-CONSUMABLE-SUB','Test substitute consumable','unit',true,true,5,false,
+    'BP09-TEST-STOCK-SUBSTITUTE','BP09:TEST:STOCK:SUBSTITUTE');
+  PERFORM sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-02','TEST-STOCK-REQUEST-LINE-02','TEST-STOCK-ITEM',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-STATION-STORES',NULL,
+    'normal',2,0,'Central Store',
+    'Request two consumable units for the station stores replenishment',
+    'BP09-TEST-STOCK-REQUEST-2','BP09:TEST:STOCK:REQUEST:2');
+  IF sw_police.bp09_approve_stock_request_substitute(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-02','TEST-STOCK-SUBSTITUTE',
+    'Approved same-unit substitute because the requested item is temporarily unavailable',
+    'BP09-TEST-STOCK-SUBSTITUTE-APPROVE','BP09:TEST:STOCK:SUBSTITUTE:APPROVE')<>'TEST-STOCK-SUBSTITUTE' THEN
+    RAISE EXCEPTION 'BP09 stock substitute approval returned the wrong substitute item';
+  END IF;
+  IF (SELECT stock_item_id FROM sw_police.resource_stock_request_line
+       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-02')<>'TEST-STOCK-SUBSTITUTE'
+     OR NOT (SELECT substitute_approved FROM sw_police.resource_stock_request_line
+       WHERE request_line_id='TEST-STOCK-REQUEST-LINE-02')
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_substitute_approval)<>1 THEN
+    RAISE EXCEPTION 'BP09 substitute approval did not preserve original request provenance';
+  END IF;
+
   PERFORM sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-RECALL','asset','TEST-VEHICLE-01','safety_critical',
     'Safety inspection bulletin requires vehicle withdrawal',
@@ -798,7 +821,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>67 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>70 THEN
     RAISE EXCEPTION 'BP09 expected exactly sixty-six idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
@@ -853,7 +876,12 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_request)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>5
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>7
+     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_substitute_approval)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_item)<>2
      OR (SELECT count(*) FROM sw_police.resource_stocktake)<>1
      OR (SELECT count(*) FROM sw_police.resource_stocktake_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_diversion)<>1
