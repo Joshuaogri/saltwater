@@ -426,7 +426,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
-        max_growth_bytes: z.string().regex(/^\d{7,8}$/).optional()
+        max_growth_bytes: z.string().regex(/^\d{7,10}$/).optional()
       }
     },
     async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }) => {
