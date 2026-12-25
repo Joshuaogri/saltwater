@@ -349,6 +349,61 @@ BEGIN
     RAISE EXCEPTION 'stock lots were not manually restored after recall closure';
   END IF;
 
+  PERFORM sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TASK-TEST-01',NULL,'high',
+    4,0,'Central Store','Four consumable units required for an approved patrol task',
+    'BP09-TEST-STOCK-REQUEST-1','BP09:TEST:STOCK:REQUEST:1');
+  PERFORM sw_police.bp09_approve_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',4,'Approved against the unit patrol task',
+    'BP09-TEST-STOCK-APPROVE-1','BP09:TEST:STOCK:APPROVE:1');
+  IF sw_police.bp09_reserve_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+      'TEST-STOCK-REQUEST-LINE-01','Reserve earliest-expiring stock for the approved request',
+      'BP09-TEST-STOCK-RESERVE-1','BP09:TEST:STOCK:RESERVE:1')<>4 THEN
+    RAISE EXCEPTION 'BP09 FEFO stock request did not reserve the approved quantity';
+  END IF;
+  event_id:=sw_police.bp09_issue_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',2,'Issue first part of the approved stock request',
+    'BP09-TEST-STOCK-ISSUE-1','BP09:TEST:STOCK:REQUEST:ISSUE:1');
+  replay_id:=sw_police.bp09_issue_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',2,'Issue first part of the approved stock request',
+    'BP09-TEST-STOCK-ISSUE-1','BP09:TEST:STOCK:REQUEST:ISSUE:1');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'partial stock issue replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_issue_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',2,'Issue remaining reserved stock for the patrol task',
+    'BP09-TEST-STOCK-ISSUE-2','BP09:TEST:STOCK:REQUEST:ISSUE:2');
+  IF (SELECT request_state FROM sw_police.resource_stock_request_status
+      WHERE request_id='TEST-STOCK-REQUEST-01')<>'fulfilled'
+     OR (SELECT quantity_issued FROM sw_police.resource_stock_request_status
+      WHERE request_id='TEST-STOCK-REQUEST-01')<>4 THEN
+    RAISE EXCEPTION 'BP09 partial stock issues did not fulfil the approved request';
+  END IF;
+
+  PERFORM sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-02','TEST-STOCK-REQUEST-LINE-02','TEST-STOCK-ITEM',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT',NULL,NULL,'normal',
+    3,0,'Central Store','Three reserve consumables requested for a later unit task',
+    'BP09-TEST-STOCK-REQUEST-2','BP09:TEST:STOCK:REQUEST:2');
+  PERFORM sw_police.bp09_approve_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-02',3,'Approved for later scheduled unit use',
+    'BP09-TEST-STOCK-APPROVE-2','BP09:TEST:STOCK:APPROVE:2');
+  IF sw_police.bp09_reserve_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+      'TEST-STOCK-REQUEST-LINE-02','Reserve stock pending the later task',
+      'BP09-TEST-STOCK-RESERVE-2','BP09:TEST:STOCK:RESERVE:2')<>3 THEN
+    RAISE EXCEPTION 'BP09 second stock request did not reserve the approved quantity';
+  END IF;
+  IF (SELECT available_quantity FROM sw_police.resource_stock_balance
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>22 THEN
+    RAISE EXCEPTION 'BP09 stock reservation did not reduce free-to-issue balance';
+  END IF;
+  PERFORM sw_police.bp09_decide_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-02','cancelled','Later task cancelled; release its stock commitment',
+    'BP09-TEST-STOCK-CANCEL-2','BP09:TEST:STOCK:CANCEL:2');
+  IF (SELECT available_quantity FROM sw_police.resource_stock_balance
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>25 THEN
+    RAISE EXCEPTION 'BP09 cancelled stock request did not release its reserved balance';
+  END IF;
+
   event_id:=sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
     'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
     '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-PATROL-TASK',NULL,
@@ -732,6 +787,12 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_inspection)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt WHERE receipt_state='accepted')<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>9
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_status WHERE request_state='fulfilled')<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_status WHERE request_state='cancelled')<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
