@@ -52,7 +52,7 @@ BEGIN
     'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
   replay_id:=sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
     'TEST-ASSET-01','TEST-RADIO','TEST-ASSET-TAG-01','TEST-OWNER-COMPONENT',
-    'BP02:TEST-LOCATION','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
+    'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'asset registration replay was not idempotent'; END IF;
 
   event_id:=sw_police.bp09_change_asset_state(session_id,principal_id,'TEST-BP30',0,
