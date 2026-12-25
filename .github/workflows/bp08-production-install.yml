@@ -82,7 +82,7 @@ jobs:
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp32.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 11
           python scripts/migrate_bp08.py --expected-database neondb
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
@@ -114,7 +114,7 @@ jobs:
                 "sw_runtime.bp37_schema_migration":(7,8,9,10,11,12,13,14,15,16),
       "sw_training.bp32_schema_migration":(8,9),
                 "sw_auth.bp42_schema_migration":(7,),
-                "sw_hr.bp33_schema_migration":(8,10),
+                "sw_hr.bp33_schema_migration":(8,10,11),
                 "sw_police.bp08_schema_migration":(4,14),
               }
               for ledger,allowed_latest in ledgers.items():
@@ -275,10 +275,10 @@ jobs:
           --expected-database neondb --through-version 10
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 1048576
-      - name: Install BP33 HR owner interfaces through version 0010
+      - name: Install BP33 HR owner interfaces through version 0011
         run: >-
           python scripts/migrate_bp33.py --apply --allow-production
-          --expected-database neondb --through-version 10
+          --expected-database neondb --through-version 11
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 4194304
       - name: Verify BP33 and BP08 prerequisites before BP08 installation
@@ -288,7 +288,7 @@ jobs:
           python scripts/migrate_bp05.py --expected-database neondb
           python scripts/migrate_bp06.py --expected-database neondb
           python scripts/migrate_bp07.py --expected-database neondb
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 11
       - name: Install all pending BP08 owner migrations in Neon
         run: >-
           python scripts/migrate_bp08.py --apply --allow-production
@@ -301,7 +301,7 @@ jobs:
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp32.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
-          python scripts/migrate_bp33.py --expected-database neondb --through-version 10
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 11
           python scripts/migrate_bp08.py --expected-database neondb
           python - <<'PY'
           import os, psycopg
@@ -318,7 +318,7 @@ jobs:
                 "sw_people.bp03_schema_migration":3,
                 "sw_property.bp04_schema_migration":39,
                 "sw_geo.bp02_schema_migration":5,
-                "sw_hr.bp33_schema_migration":10,
+                "sw_hr.bp33_schema_migration":11,
                 "sw_police.bp08_schema_migration":14,
                 "sw_police.bp05_schema_migration":19,
                 "sw_police.bp06_schema_migration":24,
