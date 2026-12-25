@@ -54,7 +54,8 @@ jobs:
           scripts/migrate_bp37.py
           runtime/materialise_opening_bp08_rank_progression.py
           runtime/assign_opening_police_staffing_allocation.py
-          runtime/activate_bp37_approved_calendar.py\n          runtime/materialise_opening_bp08_command_hierarchy.py
+          runtime/activate_bp37_approved_calendar.py
+          runtime/materialise_opening_bp08_command_hierarchy.py
           runtime/materialise_opening_bp08_hr.py
           runtime/materialise_opening_bp08_rosters.py
           runtime/materialise_opening_bp08_unit_deployments.py
