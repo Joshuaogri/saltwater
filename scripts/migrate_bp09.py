@@ -327,6 +327,13 @@ def verify(conn, items):
         ).fetchone()
         if recall_acl != (True, True, True, True, False, True, True, False, True):
             raise RuntimeError(f"BP09 recall ACL mismatch: {recall_acl}")
+        recall_views = conn.execute(
+            "SELECT has_table_privilege('sw_game_command','sw_police.unit_resource_inventory','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_vehicle_readiness','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_recall_status','SELECT')"
+        ).fetchone()
+        if recall_views != (True, True, True):
+            raise RuntimeError(f"BP09 recall-aware readiness views are not readable: {recall_views}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
