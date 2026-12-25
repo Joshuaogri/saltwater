@@ -107,7 +107,8 @@ class PlayerCommandInterface:
                  road_travel: Any | None = None,
                  civilian_roster_store: Any | None = None,
                  case_selection_store: Any | None = None,
-                 case_selection_key: str | None = None):
+                 case_selection_key: str | None = None,
+                 bp09_resource_read_service: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -129,6 +130,12 @@ class PlayerCommandInterface:
         self.road_navigation = road_navigation
         self.road_travel = road_travel
         self.civilian_roster_store = civilian_roster_store
+        self.bp09_resource_read_service = bp09_resource_read_service
+        if bp09_resource_read_service is not None and any(
+            not callable(getattr(bp09_resource_read_service, name, None))
+            for name in ("unit_readiness", "unit_inventory")
+        ):
+            raise TypeError("BP09 resource read service must provide unit_readiness and unit_inventory")
         self.case_selection_store = (
             case_selection_store if case_selection_store is not None
             else InMemoryPlayerCaseSelectionStore()
@@ -332,6 +339,8 @@ class PlayerCommandInterface:
         command = parsed.command
         if command.token in {"find", "inspect"}:
             return self._property_lookup(command.token, command.arguments)
+        if command.token == "resources":
+            return self._resources(command.arguments)
         if command.token == "navigate":
             return self._navigate(command.arguments)
         if command.token == "travel":
@@ -391,6 +400,72 @@ class PlayerCommandInterface:
         except KernelError as exc:
             return CommandResult(False, str(exc))
 
+
+    def _resources(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Show BP09 read projections only after unit- and field-scoped BP42 checks."""
+        if self.bp09_resource_read_service is None:
+            return CommandResult(False, "BP09 resource read service is not connected.")
+        operation, unit_id = arguments
+        resource = f"police-resources:unit:{unit_id}"
+        try:
+            self._bp42_require("bp09.resources.unit.read", resource, "police_workflow")
+            if operation == "readiness":
+                record = self.bp09_resource_read_service.unit_readiness(unit_id)
+                visible = self._bp42_filter_fields(
+                    record, action="bp09.resources.read_field",
+                    resource=resource, purpose="police_workflow",
+                )
+                if not visible:
+                    return CommandResult(False, "No resource-readiness fields are authorised.")
+                labels = {
+                    "unit_id": "Unit",
+                    "resources_ready": "Resources ready",
+                    "requirement_count": "Requirements",
+                    "satisfied_requirements": "Satisfied",
+                }
+                lines = ["BP09 unit resource readiness"]
+                for key in ("unit_id", "resources_ready", "requirement_count",
+                            "satisfied_requirements"):
+                    if key in visible:
+                        value = visible[key]
+                        if key == "resources_ready":
+                            value = "yes" if value is True else "no" if value is False else "unknown"
+                        lines.append(f"{labels[key]}: {value}")
+                return CommandResult(True, "\n".join(lines))
+
+            rows = self.bp09_resource_read_service.unit_inventory(unit_id)
+            if not rows:
+                return CommandResult(True, f"No resource inventory entries are recorded for {unit_id}.")
+            lines = [f"BP09 unit resource inventory — {unit_id}"]
+            for row in rows:
+                model_id = row.get("resource_model_id")
+                if not isinstance(model_id, str) or not model_id:
+                    continue
+                model_resource = f"{resource}/model:{model_id}"
+                visible = self._bp42_filter_fields(
+                    row, action="bp09.resources.read_field",
+                    resource=model_resource, purpose="police_workflow",
+                )
+                if not visible:
+                    continue
+                title = visible.get("model_name") or visible.get("resource_model_id") or "Restricted model"
+                lines.append(str(title))
+                for key, label in (
+                    ("minimum_quantity", "Required"),
+                    ("allocated_quantity", "Allocated"),
+                    ("serviceable_quantity", "Serviceable"),
+                ):
+                    if key in visible:
+                        lines.append(f"  {label}: {visible[key]}")
+            if len(lines) == 1:
+                return CommandResult(False, "No resource-inventory fields are authorised.")
+            return CommandResult(True, "\n".join(lines))
+        except PermissionError:
+            return CommandResult(False, "Access denied.")
+        except LookupError:
+            return CommandResult(False, "Unit resource record not found.")
+        except Exception:
+            return CommandResult(False, "BP09 resource information is unavailable.")
 
     def _navigate(self, arguments: tuple[str, ...]) -> CommandResult:
         if self.road_navigation is None:
