@@ -210,7 +210,7 @@ BEGIN
    AND e.attributes->>'requesting_unit_id'=p_requesting_unit_id
    AND e.attributes->>'task_ref' IS NOT DISTINCT FROM p_task_ref
    AND e.attributes->>'incident_ref' IS NOT DISTINCT FROM p_incident_ref
-   AND e.attributes->>'priority'=p_priority AND e.attributes->>'quantity'=p_quantity::text
+   AND e.attributes->>'priority'=p_priority AND (e.attributes->>'quantity')::numeric=p_quantity
    AND e.attributes->>'required_tick'=p_required_tick::text
    AND e.attributes->>'required_location_ref'=p_required_location_ref
    AND e.attributes->>'justification'=p_justification
