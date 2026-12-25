@@ -1,0 +1,100 @@
+name: Saltwater Cloudflare Hyperdrive bootstrap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saltwater-cloudflare-hyperdrive-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Validate required credentials without exposing them
+        id: credentials
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID_VAR: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ACCOUNT_ID_SECRET: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CF_API_TOKEN" || ( -z "$CF_ACCOUNT_ID_VAR" && -z "$CF_ACCOUNT_ID_SECRET" ) ]]; then
+            echo "::error::Cloudflare credentials are not configured."
+            exit 1
+          fi
+          if [[ -z "$NEON_DATABASE_URL" ]]; then
+            echo "::error::Add NEON_DATABASE_URL as a GitHub Actions repository or environment secret. It must use the existing least-privilege saltwater_player_api login on the Saltwater production branch and neondb database."
+            exit 1
+          fi
+          node --input-type=module -e '
+            const u = new URL(process.env.NEON_DATABASE_URL);
+            if (!["postgres:", "postgresql:"].includes(u.protocol)) throw new Error("NEON_DATABASE_URL must be a PostgreSQL URL.");
+            if (decodeURIComponent(u.username) !== "saltwater_player_api") throw new Error("Use the existing least-privilege saltwater_player_api database login.");
+            if (u.hostname !== "ep-rough-shadow-bdexbsy3.c-8.us-east-2.aws.neon.tech") throw new Error("The URL must target the verified Saltwater production endpoint.");
+            if (u.pathname !== "/neondb") throw new Error("The URL must target the neondb database.");
+            if (u.hostname.includes("-pooler")) throw new Error("Supply the direct Neon connection; Hyperdrive provides pooling.");
+          '
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Worker dependencies
+        working-directory: mcp-worker
+        run: npm install --no-audit --no-fund
+
+      - name: Create and bind the least-privilege Neon Hyperdrive
+        working-directory: mcp-worker
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if node --input-type=module -e '
+            import fs from "node:fs";
+            const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+            process.exit(Array.isArray(config.hyperdrive) && config.hyperdrive.some(x => x.binding === "HYPERDRIVE") ? 0 : 1);
+          '; then
+            echo "::error::HYPERDRIVE is already bound in wrangler.jsonc. Refusing to create a duplicate configuration."
+            exit 1
+          fi
+          npx wrangler hyperdrive create saltwater-neon --connection-string="$NEON_DATABASE_URL" --binding HYPERDRIVE --update-config --caching-disabled
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+            const binding = config.hyperdrive?.find(x => x.binding === "HYPERDRIVE");
+            if (!binding || !/^[a-f0-9-]{20,}$/i.test(binding.id)) throw new Error("Wrangler did not write a valid HYPERDRIVE binding.");
+          '
+
+      - name: Commit the non-secret Hyperdrive binding ID
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mcp-worker/wrangler.jsonc
+          git commit -m "Configure Saltwater Neon Hyperdrive binding"
+          git push origin HEAD:main
+
+      - name: Deploy Worker with Hyperdrive binding
+        working-directory: mcp-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --config wrangler.jsonc
