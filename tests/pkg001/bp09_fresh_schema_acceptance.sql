@@ -236,6 +236,50 @@ BEGIN
     RAISE EXCEPTION 'vehicle resource readiness did not pass after fleet, energy and certificate checks';
   END IF;
 
+  event_id:=sw_police.bp09_register_stock_item(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','TEST-CONSUMABLE','Test consumable','unit',true,true,5,false,
+    'BP09-TEST-STOCK-ITEM','BP09:TEST:STOCK:ITEM');
+  replay_id:=sw_police.bp09_register_stock_item(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','TEST-CONSUMABLE','Test consumable','unit',true,true,5,false,
+    'BP09-TEST-STOCK-ITEM','BP09:TEST:STOCK:ITEM');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'stock item registration replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','LOT-001','receive',20,'Central Store',100,'Test Supplier',
+    'Initial stock receipt','BP09-TEST-STOCK-RECEIPT-1','BP09:TEST:STOCK:RECEIPT:1');
+  PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','LOT-002','receive',10,'Central Store',80,'Test Supplier',
+    'Second stock receipt with earlier expiry','BP09-TEST-STOCK-RECEIPT-2','BP09:TEST:STOCK:RECEIPT:2');
+  BEGIN
+    PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+      'TEST-STOCK-ITEM','LOT-001','issue',4,'Central Store',NULL,NULL,
+      'Blocked because an earlier-expiring lot remains','BP09-TEST-STOCK-FEFO-BLOCK','BP09:TEST:STOCK:FEFO:BLOCK');
+    RAISE EXCEPTION 'expected FEFO lot order rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('first-expiring-first-out' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  event_id:=sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','LOT-002','issue',4,'Central Store',NULL,NULL,
+    'Issue stock from the earliest-expiring lot','BP09-TEST-STOCK-ISSUE','BP09:TEST:STOCK:ISSUE');
+  replay_id:=sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','LOT-002','issue',4,'Central Store',NULL,NULL,
+    'Issue stock from the earliest-expiring lot','BP09-TEST-STOCK-ISSUE','BP09:TEST:STOCK:ISSUE');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'stock issue replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-ITEM','LOT-002','adjust_out',2,'Central Store',NULL,NULL,
+    'Approved stock discrepancy adjustment','BP09-TEST-STOCK-ADJUST','BP09:TEST:STOCK:ADJUST');
+  BEGIN
+    PERFORM sw_police.bp09_record_stock_movement(session_id,principal_id,'TEST-BP30',0,
+      'TEST-STOCK-ITEM','LOT-002','issue',5,'Central Store',NULL,NULL,
+      'Blocked issue must not create negative stock','BP09-TEST-STOCK-NEGATIVE','BP09:TEST:STOCK:NEGATIVE');
+    RAISE EXCEPTION 'expected negative stock rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('negative balance' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  IF (SELECT available_quantity FROM sw_police.resource_stock_balance
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>24 THEN
+    RAISE EXCEPTION 'stock balance did not reconcile to 24 units';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -266,8 +310,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>25 THEN
-    RAISE EXCEPTION 'BP09 expected exactly twenty-five idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>29 THEN
+    RAISE EXCEPTION 'BP09 expected exactly twenty-nine idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
@@ -282,7 +326,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_calibration)<>1
      OR NOT (SELECT calibration_current FROM sw_police.resource_asset_calibration_status WHERE asset_id='TEST-ASSET-01')
      OR (SELECT count(*) FROM sw_police.resource_vehicle_profile)<>1
-     OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6 THEN
+     OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
+     OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>4 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
@@ -318,6 +365,13 @@ BEGIN
   BEGIN
     DELETE FROM sw_police.resource_allocation_event WHERE source_ref='BP09-TEST-RELEASE';
     RAISE EXCEPTION 'expected allocation-event delete rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE sw_police.resource_stock_event SET reason='tampered'
+      WHERE source_ref='BP09-TEST-STOCK-ISSUE';
+    RAISE EXCEPTION 'expected stock event update rejection';
   EXCEPTION WHEN raise_exception THEN
     IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
   END;
