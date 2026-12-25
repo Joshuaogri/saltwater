@@ -123,7 +123,7 @@ BEGIN
  OR p_effective_from_tick<v_runtime.world_tick THEN
   RAISE EXCEPTION 'beat registration requires running player-present simulation and current/future tick';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'PATROL_BEAT_REGISTERED','police','bp10:patrol-beat:register',1,1,
   p_effective_from_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_beat_id,'police_operational',5
@@ -214,7 +214,7 @@ BEGIN
      FROM jsonb_array_elements(p_targets))<>v_count THEN
   RAISE EXCEPTION 'coverage plan target order and beat references must be unique';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'PATROL_COVERAGE_PLAN_CREATED','police','bp10:coverage-plan:create',1,1,
   p_effective_tick,0,p_idempotency_key,p_author_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
@@ -294,7 +294,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan_beat pb WHERE pb.plan_id=p_plan_id) THEN
   RAISE EXCEPTION 'coverage plan has no beat targets';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'PATROL_COVERAGE_PLAN_ACTIVATED','police','bp10:coverage-plan:activate',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5

@@ -127,7 +127,7 @@ BEGIN
     WHEN 'cancelled' THEN 'FIELD_ACTIVITY_CANCELLED'
     ELSE 'FIELD_ACTIVITY_UNABLE'
   END;
-  v_event_id:=sw_runtime.submit_event_work(
+  v_event_id:=sw_police.record_bp10_event(
     v_event_code,'police','bp10:field-activity:terminate',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5

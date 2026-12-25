@@ -164,7 +164,7 @@ BEGIN
            WHERE idempotency_key=p_idempotency_key) THEN
   RAISE EXCEPTION 'handover idempotency key already exists; retrieve original handover';
  END IF;
- v_event_id:=sw_runtime.submit_event_work(
+ v_event_id:=sw_police.record_bp10_event(
   'FIELD_ACTIVITY_HANDOVER_OFFERED','police','bp10:field-activity:handover-offer',1,1,
   p_effective_tick,0,p_idempotency_key,p_offered_by_actor_ref,'bp10',
   p_source_ref,NULL,p_handover_id,'police_operational',5
@@ -281,7 +281,7 @@ BEGIN
   v_event_code:=CASE p_decision
    WHEN 'declined' THEN 'FIELD_ACTIVITY_HANDOVER_DECLINED'
    ELSE 'FIELD_ACTIVITY_HANDOVER_WITHDRAWN' END;
-  v_event_id:=sw_runtime.submit_event_work(
+  v_event_id:=sw_police.record_bp10_event(
    v_event_code,'police','bp10:field-activity:handover-resolution',1,1,
    p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
    p_source_ref,NULL,p_handover_id,'police_operational',5
