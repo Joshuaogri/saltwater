@@ -187,7 +187,12 @@ BEGIN
   IF to_regclass('sw_auth.player_profile') IS NULL
      OR to_regclass('sw_auth.oauth_authorization_code') IS NULL
      OR to_regprocedure('sw_auth.register_standalone_player(uuid,uuid,text)') IS NULL
-     OR has_function_privilege('public','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE')
+     OR EXISTS (
+       SELECT 1 FROM pg_proc p
+       CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) acl
+       WHERE p.oid='sw_auth.register_standalone_player(uuid,uuid,text)'::regprocedure
+         AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     )
      OR has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE')
      OR has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT')
      OR has_table_privilege('sw_game_command','sw_auth.oauth_authorization_code','SELECT')

@@ -115,7 +115,12 @@ def verify(conn,hashes):
       SELECT to_regclass('sw_auth.player_profile') IS NOT NULL,
              to_regclass('sw_auth.oauth_authorization_code') IS NOT NULL,
              to_regprocedure('sw_auth.register_standalone_player(uuid,uuid,text)') IS NOT NULL,
-             has_function_privilege('public','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
+             EXISTS (
+               SELECT 1 FROM pg_proc p
+               CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) acl
+               WHERE p.oid='sw_auth.register_standalone_player(uuid,uuid,text)'::regprocedure
+                 AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+             ),
              has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
              has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT'),
              has_table_privilege('sw_game_command','sw_auth.oauth_authorization_code','SELECT'),
@@ -125,7 +130,7 @@ def verify(conn,hashes):
     """).fetchone()
     if standalone!=(True,True,True,False,False,False,False,1,14):
         raise RuntimeError(f"BP42 standalone player postflight mismatch: observed={standalone}")
-    for version,digest in hashes.items()
+    for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]
         if actual!=digest: raise RuntimeError(f"BP42 checksum mismatch at {version:04d}")
 

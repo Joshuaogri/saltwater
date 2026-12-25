@@ -38,6 +38,11 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
