@@ -195,22 +195,9 @@ def verify(conn, items):
             "sw_police.digital_entitlement_event",
             "sw_police.digital_entitlement_status",
             "sw_police.digital_resource_capacity_status",
-            "sw_police.digital_resource_catalog",
-            "sw_police.digital_entitlement",
-            "sw_police.digital_entitlement_event",
-            "sw_police.digital_entitlement_status",
-            "sw_police.digital_resource_capacity_status",
-            "sw_police.resource_asset_receipt",
-            "sw_police.resource_asset_receipt_inspection",
-            "sw_police.resource_asset_receipt_event",
-            "sw_police.resource_asset_receipt_queue",
-            "sw_police.resource_exception_case",
-            "sw_police.resource_exception_event",
-            "sw_police.resource_disposition",
-            "sw_police.resource_exception_status",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
-        ]
+]
         missing = [
             name for name in expected
             if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (name,)).fetchone()[0]
@@ -298,15 +285,7 @@ def verify(conn, items):
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
-            "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
-            "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
-            "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
-            "sw_police.bp09_stage_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,text,text)",
-            "sw_police.bp09_record_asset_receipt_inspection(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)",
-            "sw_police.bp09_accept_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
-            "sw_police.bp09_reject_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
-            "sw_police.bp09_record_resource_exception(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
-        ]
+]
         missing_functions = [
             signature for signature in writer_functions
             if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL", (signature,)).fetchone()[0]
