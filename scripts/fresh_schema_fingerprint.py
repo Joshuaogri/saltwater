@@ -35,7 +35,8 @@ PRE_0012_DOMAIN_SCHEMAS = {
 # BP42's HR consumer grant was added after global migration 0012. It is
 # checked exactly, then removed only from the v11/v12 global projection.
 PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS = {
-    "sw_auth": {"sw_hr_owner=U/sw_auth_owner"},
+    "sw_auth": {"sw_hr_owner=U/sw_auth_owner", "sw_police_personnel_owner=U/sw_auth_owner"},
+    "sw_governance": {"sw_police_personnel_owner=U/sw_governance_owner"},
     "sw_property": {"sw_hr_owner=U/sw_property_owner"},
     "sw_police": {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner"},
 }
