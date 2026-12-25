@@ -172,6 +172,10 @@ def verify(conn, items):
             "sw_police.resource_asset_external_loan",
             "sw_police.resource_asset_external_loan_event",
             "sw_police.resource_asset_external_loan_status",
+            "sw_police.resource_facility_profile",
+            "sw_police.resource_facility_use",
+            "sw_police.resource_facility_event",
+            "sw_police.resource_facility_readiness",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -247,6 +251,8 @@ def verify(conn, items):
             "sw_police.bp09_complete_asset_reservation(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_issue_external_loan(uuid,uuid,text,bigint,text,text,text,text,bigint,text,text,text)",
             "sw_police.bp09_return_external_loan(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_register_facility(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,text,text)",
+            "sw_police.bp09_record_facility_operation(uuid,uuid,text,bigint,text,text,text,uuid,text,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -367,6 +373,19 @@ def verify(conn, items):
         ).fetchone()
         if loan_acl != (True, True, True, False, True, False, True):
             raise RuntimeError(f"BP09 external loan ACL mismatch: {loan_acl}")
+        facility_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_register_facility(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_facility_operation(uuid,uuid,text,bigint,text,text,text,uuid,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_profile','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_profile','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_use','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_use','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_facility_readiness','SELECT')"
+        ).fetchone()
+        if facility_acl != (True, True, True, False, True, False, True, True):
+            raise RuntimeError(f"BP09 facility ACL mismatch: {facility_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
