@@ -119,12 +119,6 @@ BEGIN
     RAISE EXCEPTION 'BP09 asset movement requires a destination and reason';
   END IF;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
-  IF asset.lifecycle_state IN ('lost','retired','written_off','disposed') THEN
-    RAISE EXCEPTION 'lost, retired, written-off or disposed assets cannot be moved operationally';
-  END IF;
-  IF asset.location_ref=p_destination_ref THEN
-    RAISE EXCEPTION 'resource asset is already recorded at the requested destination';
-  END IF;
   attrs:=jsonb_build_object('operation','asset_move','asset_id',p_asset_id,
     'prior_location_ref',asset.location_ref,'destination_ref',p_destination_ref,'decision_id',p_decision_id,'reason',p_reason);
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
@@ -135,6 +129,12 @@ BEGIN
         AND e.attributes->>'reason'=p_reason AND e.attributes->>'decision_id'=p_decision_id;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset movement idempotency key conflicts'; END IF;
     RETURN event_id;
+  END IF;
+  IF asset.lifecycle_state IN ('lost','retired','written_off','disposed') THEN
+    RAISE EXCEPTION 'lost, retired, written-off or disposed assets cannot be moved operationally';
+  END IF;
+  IF asset.location_ref=p_destination_ref THEN
+    RAISE EXCEPTION 'resource asset is already recorded at the requested destination';
   END IF;
   event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_MOVED',p_expected_tick,actor,p_source_ref,
     p_idempotency_key,attrs);
