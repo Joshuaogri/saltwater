@@ -1,6 +1,17 @@
 \set ON_ERROR_STOP on
 \ir bp33_fixture.sql
 
+-- Seed the canonical BP35 lifecycle event vocabulary used by RuntimeKernel.
+-- The production owner migration installs these codes; this fixture mirrors it.
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+  ('RUNTIME_READY','Simulation runtime ready for initialisation'),
+  ('RUNTIME_START','Simulation runtime started'),
+  ('RUNTIME_PAUSE','Simulation paused'),
+  ('RUNTIME_RESUME','Simulation resumed'),
+  ('RUNTIME_STOP','Simulation stopped'),
+  ('RUNTIME_RECOVERY','Simulation recovery transition')
+ON CONFLICT(event_code) DO NOTHING;
+
 -- Align the shared runtime fixture with the production BP35 kernel contract.
 -- BP33's generic fixture intentionally starts in a running session; BP08 must
 -- validate a completed, player-absent, tick-zero opening bootstrap instead.
