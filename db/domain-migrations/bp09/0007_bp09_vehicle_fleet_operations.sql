@@ -40,7 +40,7 @@ CREATE INDEX resource_vehicle_unit_idx ON sw_police.resource_vehicle_profile(ass
 CREATE TABLE sw_police.resource_vehicle_operation_event (
   vehicle_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   asset_id text NOT NULL REFERENCES sw_police.resource_vehicle_profile(asset_id) ON DELETE RESTRICT,
-  operation_kind text NOT NULL CHECK(operation_kind IN ('profile_registered','refuel','recharge','usage','roadworthiness')),
+  operation_kind text NOT NULL CHECK(operation_kind IN ('profile_registered','refuel','recharge','usage','roadworthiness','insurance','permit')),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   prior_energy numeric(18,3),
   resulting_energy numeric(18,3),
@@ -102,7 +102,9 @@ INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('RESOURCE_VEHICLE_REFUELLED','Fleet vehicle refuel recorded'),
  ('RESOURCE_VEHICLE_RECHARGED','Fleet vehicle recharge recorded'),
  ('RESOURCE_VEHICLE_USED','Fleet vehicle usage and odometer update recorded'),
- ('RESOURCE_VEHICLE_ROADWORTHINESS_RECORDED','Fleet vehicle roadworthiness certificate recorded')
+ ('RESOURCE_VEHICLE_ROADWORTHINESS_RECORDED','Fleet vehicle roadworthiness certificate recorded'),
+ ('RESOURCE_VEHICLE_INSURANCE_RECORDED','Fleet vehicle insurance certificate recorded'),
+ ('RESOURCE_VEHICLE_PERMIT_RECORDED','Fleet vehicle operating permit recorded')
 ON CONFLICT(event_code) DO NOTHING;
 
 CREATE FUNCTION sw_police.bp09_register_vehicle_profile(
@@ -147,6 +149,12 @@ BEGIN
         AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
         AND e.attributes->>'fleet_number'=p_fleet_number
         AND e.attributes->>'registration_mark'=p_registration_mark
+        AND e.attributes->>'vehicle_type'=p_vehicle_type AND e.attributes->>'make_model'=p_make_model
+        AND e.attributes->>'ownership_kind'=p_ownership_kind AND e.attributes->>'ownership_ref'=p_ownership_ref
+        AND e.attributes->>'home_base_ref'=p_home_base_ref AND e.attributes->>'assigned_unit_id'=p_assigned_unit_id
+        AND e.attributes->>'energy_kind'=p_energy_kind AND e.attributes->>'energy_capacity'=p_energy_capacity::text
+        AND e.attributes->>'minimum_dispatch_energy'=p_minimum_dispatch_energy::text
+        AND e.attributes->>'odometer_unit'=p_odometer_unit
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 vehicle profile idempotency conflict'; END IF;
     RETURN event_id;
@@ -196,7 +204,7 @@ DECLARE actor text; vehicle sw_police.resource_vehicle_profile%ROWTYPE;
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_operation_kind IS NULL OR p_operation_kind NOT IN ('refuel','recharge','usage','roadworthiness')
+  IF p_operation_kind IS NULL OR p_operation_kind NOT IN ('refuel','recharge','usage','roadworthiness','insurance','permit')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 vehicle operation requires a supported operation and reason';
   END IF;
@@ -244,17 +252,27 @@ BEGIN
     next_odometer:=p_odometer_value;
     next_energy:=vehicle.current_energy+p_energy_delta;
     IF next_energy<0 THEN RAISE EXCEPTION 'vehicle usage cannot consume more energy than is recorded'; END IF;
-  ELSE
+  ELSIF p_operation_kind='roadworthiness' THEN
     IF p_roadworthiness_state IS NULL OR p_roadworthiness_state NOT IN ('roadworthy','unroadworthy','restricted')
        OR p_certificate_ref IS NULL OR length(btrim(p_certificate_ref)) NOT BETWEEN 1 AND 240
        OR p_due_tick IS NULL OR p_due_tick<=p_expected_tick
        OR p_energy_delta IS NOT NULL OR p_odometer_value IS NOT NULL THEN
       RAISE EXCEPTION 'roadworthiness update requires a valid state, certificate and future due tick';
     END IF;
+  ELSE
+    IF p_provider_ref IS NULL OR length(btrim(p_provider_ref)) NOT BETWEEN 1 AND 200
+       OR p_certificate_ref IS NULL OR length(btrim(p_certificate_ref)) NOT BETWEEN 1 AND 240
+       OR p_due_tick IS NULL OR p_due_tick<=p_expected_tick
+       OR p_roadworthiness_state IS NOT NULL
+       OR p_energy_delta IS NOT NULL OR p_odometer_value IS NOT NULL THEN
+      RAISE EXCEPTION 'insurance or permit update requires issuer, certificate and future expiry tick';
+    END IF;
   END IF;
   event_code:=CASE p_operation_kind
     WHEN 'usage' THEN 'RESOURCE_VEHICLE_USED'
     WHEN 'roadworthiness' THEN 'RESOURCE_VEHICLE_ROADWORTHINESS_RECORDED'
+    WHEN 'insurance' THEN 'RESOURCE_VEHICLE_INSURANCE_RECORDED'
+    WHEN 'permit' THEN 'RESOURCE_VEHICLE_PERMIT_RECORDED'
     WHEN 'recharge' THEN 'RESOURCE_VEHICLE_RECHARGED'
     ELSE 'RESOURCE_VEHICLE_REFUELLED' END;
   event_id:=sw_police.bp09_emit_event(event_code,p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
@@ -263,7 +281,9 @@ BEGIN
     odometer_value=next_odometer,
     roadworthiness_state=COALESCE(p_roadworthiness_state,roadworthiness_state),
     roadworthiness_certificate_ref=COALESCE(p_certificate_ref,roadworthiness_certificate_ref),
-    roadworthiness_due_tick=COALESCE(p_due_tick,roadworthiness_due_tick)
+    roadworthiness_due_tick=CASE WHEN p_operation_kind='roadworthiness' THEN p_due_tick ELSE roadworthiness_due_tick END,
+    insurance_expiry_tick=CASE WHEN p_operation_kind='insurance' THEN p_due_tick ELSE insurance_expiry_tick END,
+    permit_expiry_tick=CASE WHEN p_operation_kind='permit' THEN p_due_tick ELSE permit_expiry_tick END
     WHERE asset_id=p_asset_id;
   IF p_operation_kind='roadworthiness' AND p_roadworthiness_state<>'roadworthy' THEN
     UPDATE sw_police.resource_asset SET lifecycle_state='maintenance',
@@ -300,7 +320,9 @@ SELECT v.asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,v.make_model
   (a.lifecycle_state='allocated' AND a.serviceability_state='serviceable'
     AND v.roadworthiness_state='roadworthy'
     AND v.current_energy>=v.minimum_dispatch_energy
-    AND (v.roadworthiness_due_tick IS NULL OR v.roadworthiness_due_tick>s.world_tick)
+    AND v.roadworthiness_due_tick>s.world_tick
+    AND v.insurance_expiry_tick>s.world_tick
+    AND v.permit_expiry_tick>s.world_tick
     AND c.calibration_current
     AND NOT EXISTS(SELECT 1 FROM sw_police.resource_asset_defect_status ds
       JOIN sw_police.resource_asset_defect d ON d.defect_id=ds.defect_id
