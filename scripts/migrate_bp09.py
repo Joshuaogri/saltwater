@@ -584,6 +584,15 @@ def verify(conn, items):
         ).fetchone()
         if substitute_acl != (True, True, False, False, True):
             raise RuntimeError(f"BP09 stock substitute ACL mismatch: {substitute_acl}")
+        asset_read_acl = conn.execute(
+            "SELECT has_table_privilege('sw_game_command','sw_police.resource_asset','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','DELETE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','TRUNCATE')"
+        ).fetchone()
+        if asset_read_acl != (True, False, False, False, False):
+            raise RuntimeError(f"BP09 asset read-only ACL mismatch: {asset_read_acl}")
         digital_catalog_acl = conn.execute(
             "SELECT "
             "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
