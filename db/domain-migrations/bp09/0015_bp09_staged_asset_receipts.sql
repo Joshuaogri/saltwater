@@ -218,7 +218,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_core
 AS $accept_asset_receipt$
 DECLARE actor text; receipt sw_police.resource_asset_receipt%ROWTYPE;
- inspection sw_police.resource_asset_receipt_inspection%ROWTYPE; event_id bigint;
+ inspection sw_police.resource_asset_receipt_inspection%ROWTYPE; event_id bigint; asset_event_id bigint;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_asset_receipt',p_receipt_id,p_expected_tick);
@@ -238,10 +238,27 @@ BEGIN
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset receipt acceptance idempotency conflict'; END IF;
   RETURN event_id;
  END IF;
- PERFORM sw_police.bp09_register_asset(p_session_id,p_principal_id,p_decision_id,p_expected_tick,
-  receipt.asset_id,receipt.resource_model_id,receipt.asset_tag,receipt.owner_component_id,
-  receipt.initial_location_ref,receipt.condition_code,
-  'BP09:ASSET-RECEIPT:'||receipt.receipt_id,'BP09:ASSET-RECEIPT:'||receipt.receipt_id);
+ IF EXISTS(SELECT 1 FROM sw_police.resource_asset WHERE asset_id=receipt.asset_id OR asset_tag=receipt.asset_tag) THEN
+  RAISE EXCEPTION 'BP09 accepted receipt asset identity already exists';
+ END IF;
+ asset_event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_REGISTERED',p_expected_tick,actor,
+  'BP09:ASSET-RECEIPT:'||receipt.receipt_id,'BP09:ASSET-RECEIPT:'||receipt.receipt_id,
+  jsonb_build_object('operation','asset_register_from_receipt','asset_id',receipt.asset_id,
+   'resource_model_id',receipt.resource_model_id,'asset_tag',receipt.asset_tag,
+   'owner_component_id',receipt.owner_component_id,'location_ref',receipt.initial_location_ref,
+   'condition_code',receipt.condition_code,'receipt_id',receipt.receipt_id,'decision_id',p_decision_id));
+ INSERT INTO sw_police.resource_asset(
+  asset_id,resource_model_id,asset_tag,lifecycle_state,serviceability_state,condition_code,
+  owner_component_id,location_ref,acquired_tick,source_ref
+ ) VALUES(receipt.asset_id,receipt.resource_model_id,receipt.asset_tag,'registered','unknown',
+  receipt.condition_code,receipt.owner_component_id,receipt.initial_location_ref,p_expected_tick,
+  'BP09:ASSET-RECEIPT:'||receipt.receipt_id);
+ INSERT INTO sw_police.resource_asset_event(
+  asset_id,event_kind,prior_lifecycle_state,resulting_lifecycle_state,
+  prior_serviceability_state,resulting_serviceability_state,effective_tick,
+  source_event_id,actor_ref,reason,source_ref
+ ) VALUES(receipt.asset_id,'registered',NULL,'registered',NULL,'unknown',p_expected_tick,
+  asset_event_id,actor,'Asset accepted from staged receipt','BP09:ASSET-RECEIPT:'||receipt.receipt_id);
  event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_RECEIPT_ACCEPTED',p_expected_tick,actor,p_source_ref,p_idempotency_key,
   jsonb_build_object('operation','asset_receipt_accept','receipt_id',p_receipt_id,
    'inspection_id',p_receipt_inspection_id,'asset_id',receipt.asset_id,'decision_id',p_decision_id,'reason',p_reason));
