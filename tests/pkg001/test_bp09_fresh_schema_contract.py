@@ -12,6 +12,9 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
         self.assertIn("DISPOSABLE_DATABASES", runner)
+        self.assertIn("BP35 canonical event ledger", runner)
+        self.assertIn("BP35 event schema and writer/reference grants", runner)
+        self.assertIn("sw_core.simulation_event", runner)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(

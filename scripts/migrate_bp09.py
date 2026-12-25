@@ -68,6 +68,9 @@ def prerequisites(conn):
         "BP05 police unit catalogue": conn.execute(
             "SELECT to_regclass('sw_police.unit_profile') IS NOT NULL"
         ).fetchone()[0],
+        "BP05 organisation component catalogue": conn.execute(
+            "SELECT to_regclass('sw_police.organisation_component') IS NOT NULL"
+        ).fetchone()[0],
         "BP08 unit resource attestation table": conn.execute(
             "SELECT to_regclass('sw_police.unit_resource_readiness') IS NOT NULL "
             "AND (SELECT relkind='r' FROM pg_class WHERE oid=to_regclass('sw_police.unit_resource_readiness'))"
@@ -75,6 +78,17 @@ def prerequisites(conn):
         "BP08 attestation table ownership": conn.execute(
             "SELECT pg_get_userbyid(c.relowner)='sw_police_owner' "
             "FROM pg_class c WHERE c.oid=to_regclass('sw_police.unit_resource_readiness')"
+        ).fetchone()[0],
+        "BP35 canonical event ledger": conn.execute(
+            "SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL"
+        ).fetchone()[0],
+        "BP35 event schema and writer/reference grants": conn.execute(
+            "SELECT has_schema_privilege('sw_police_owner','sw_core','USAGE') "
+            "AND has_table_privilege('sw_police_owner','sw_core.event_type','INSERT') "
+            "AND has_table_privilege('sw_police_owner','sw_core.simulation_event','INSERT') "
+            "AND has_table_privilege('sw_police_owner','sw_core.simulation_event','REFERENCES') "
+            "AND has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.event_type','event_type_id'),'USAGE') "
+            "AND has_sequence_privilege('sw_police_owner',pg_get_serial_sequence('sw_core.simulation_event','event_id'),'USAGE')"
         ).fetchone()[0],
         "game roles": conn.execute(
             "SELECT to_regrole('sw_game_command') IS NOT NULL AND to_regrole('sw_game_readonly') IS NOT NULL"
