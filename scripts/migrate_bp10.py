@@ -95,6 +95,12 @@ def require_prerequisites(conn):
             (OWNER, signature),
         ).fetchone()[0]:
             raise RuntimeError(f"{OWNER} lacks EXECUTE on {signature}")
+    for signature in REQUIRED_FUNCTIONS:
+        if not conn.execute(
+            "SELECT has_function_privilege(%s::name,%s::text,'EXECUTE')",
+            (OWNER, signature),
+        ).fetchone()[0]:
+            raise RuntimeError(f"{OWNER} lacks EXECUTE on {signature}")
 
     for ledger, expected in (
         ("sw_geo.bp02_schema_migration", 7),
@@ -218,6 +224,13 @@ def verify_schema(conn, files):
         "'sw_police.roster_assignment_attendance_at_tick(bigint)'::text,'EXECUTE')"
     ).fetchone()[0]:
         raise RuntimeError("sw_game_readonly cannot execute BP08 attendance evidence reader")
+    if conn.execute(
+        "SELECT has_function_privilege('sw_game_command'::name,"
+        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE') "
+        "OR has_function_privilege('sw_game_readonly'::name,"
+        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE')"
+    ).fetchone()[0]:
+        raise RuntimeError("BP10 internal event writer must not be directly executable by game roles")
     if conn.execute(
         "SELECT has_function_privilege('sw_game_command'::name,"
         "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE') "

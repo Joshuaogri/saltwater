@@ -110,7 +110,7 @@ def verify(conn,hashes):
         to_regprocedure('sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)') IS NOT NULL,
         has_function_privilege('sw_police_owner','sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)','EXECUTE')
     """).fetchone()
-    expected=(9,9,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+    expected=(10,10,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
               True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False,True,True)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     standalone=conn.execute("""
