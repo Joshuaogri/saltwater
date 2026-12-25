@@ -51,9 +51,15 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_calibration_requirement_no_truncate
 BEFORE TRUNCATE ON sw_police.resource_calibration_requirement
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
+CREATE TRIGGER resource_calibration_requirement_no_truncate
+BEFORE TRUNCATE ON sw_police.resource_calibration_requirement
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_asset_calibration_immutable
 BEFORE UPDATE OR DELETE ON sw_police.resource_asset_calibration
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
+CREATE TRIGGER resource_asset_calibration_no_truncate
+BEFORE TRUNCATE ON sw_police.resource_asset_calibration
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_asset_calibration_no_truncate
 BEFORE TRUNCATE ON sw_police.resource_asset_calibration
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
@@ -93,7 +99,10 @@ BEGIN
         AND e.world_tick=p_expected_tick AND e.attributes->>'resource_model_id'=p_resource_model_id
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
         AND e.attributes->>'standard_ref'=p_standard_ref
-        AND e.attributes->>'procedure_version'=p_procedure_version;
+        AND e.attributes->>'procedure_version'=p_procedure_version
+        AND e.attributes->>'interval_ticks'=p_interval_ticks::text
+        AND e.attributes->>'maximum_drift' IS NOT DISTINCT FROM p_maximum_drift::text
+        AND e.attributes->>'unit_of_measure'=p_unit_of_measure;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 calibration requirement idempotency conflict'; END IF;
     RETURN p_resource_model_id;
   END IF;
@@ -134,7 +143,10 @@ DECLARE actor text; asset sw_police.resource_asset%ROWTYPE; req sw_police.resour
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_outcome IS NULL OR p_outcome NOT IN ('passed','out_of_tolerance','failed')
+  IF p_calibration_id IS NULL OR length(btrim(p_calibration_id)) NOT BETWEEN 1 AND 180
+     OR p_standard_ref IS NULL OR length(btrim(p_standard_ref)) NOT BETWEEN 1 AND 200
+     OR p_procedure_version IS NULL OR length(btrim(p_procedure_version)) NOT BETWEEN 1 AND 120
+     OR p_outcome IS NULL OR p_outcome NOT IN ('passed','out_of_tolerance','failed')
      OR p_as_found IS NULL OR p_as_left IS NULL OR p_tolerance_limit IS NULL OR p_tolerance_limit<0
      OR p_next_due_tick IS NULL OR p_next_due_tick<=p_expected_tick
      OR p_provider_ref IS NULL OR length(btrim(p_provider_ref)) NOT BETWEEN 1 AND 200
@@ -154,7 +166,15 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'calibration_id'=p_calibration_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'actor_ref'=actor
-        AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'outcome'=p_outcome;
+        AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'outcome'=p_outcome
+        AND e.attributes->>'standard_ref'=p_standard_ref
+        AND e.attributes->>'procedure_version'=p_procedure_version
+        AND e.attributes->>'provider_ref'=p_provider_ref AND e.attributes->>'technician_ref'=p_technician_ref
+        AND e.attributes->>'as_found'=p_as_found::text AND e.attributes->>'as_left'=p_as_left::text
+        AND e.attributes->>'tolerance'=p_tolerance_limit::text
+        AND e.attributes->>'certificate_ref'=p_certificate_ref
+        AND e.attributes->>'next_due_tick'=p_next_due_tick::text
+        AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 calibration idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
