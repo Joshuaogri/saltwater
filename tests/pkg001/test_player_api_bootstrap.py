@@ -65,7 +65,7 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         connection.__enter__.return_value = connection
         cursor = MagicMock()
         cursor.__enter__.return_value = cursor
-        cursor.fetchone.side_effect = [(True,), None]
+        cursor.fetchone.side_effect = [None, (True,), (False,)]
         connection.cursor.return_value = cursor
         connect = MagicMock(return_value=connection)
         expires = datetime.now(timezone.utc) + timedelta(hours=12)
@@ -119,15 +119,9 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         connection.cursor.return_value = cursor
         expires = datetime.now(timezone.utc) + timedelta(hours=12)
 
-        class Activation:
-            def __init__(self, supplied_connect):
-                self.connect = supplied_connect
-            def activate(self, principal_id, player_id):
-                return SimpleNamespace(session=SimpleNamespace(credential="opaque-session-token", expires_at=expires))
-
         with patch.object(server, "_required", side_effect=self._settings), \
-             patch.object(server, "_connect", MagicMock(return_value=connection)), \
-             patch.object(server, "PostgresPlayerActivationService", Activation):
+             patch.object(server, "_issue_player_session",
+                          return_value=SimpleNamespace(credential="opaque-session-token", expires_at=expires)):
             result = server.bootstrap(server.SignInRequest(access_key=self.access_key), request, Response())
         self.assertTrue(result["ok"])
         self.assertEqual(server.player_sign_in_limiter.check("198.51.100.10"), (True, 0))
