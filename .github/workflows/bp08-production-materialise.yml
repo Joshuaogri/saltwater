@@ -217,15 +217,9 @@ jobs:
           PY
       - name: Install BP32 and BP06 controlled offline NPC qualification writers
         run: |
-          python scripts/migrate_bp32.py --apply --allow-production
-            --expected-database neondb
-            --approval-reference "$BP08_APPROVAL_REFERENCE"
-            --max-growth-bytes 1048576
+          python scripts/migrate_bp32.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
           python scripts/migrate_bp32.py --expected-database neondb
-          python scripts/migrate_bp06.py --apply --allow-production
-            --expected-database neondb --through-version 22
-            --approval-reference "$BP08_APPROVAL_REFERENCE"
-            --max-growth-bytes 2097152
+          python scripts/migrate_bp06.py --apply --allow-production --expected-database neondb --through-version 22 --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 2097152
           python scripts/migrate_bp06.py --expected-database neondb
       - name: Close completed production bootstrap through BP35 runtime kernel
         run: |
