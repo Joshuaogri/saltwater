@@ -84,7 +84,7 @@ jobs:
           before=$(cat /tmp/bp04-typed-size-empty.txt)
           after=$(psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())")
           delta=$((after-before))
-          echo "BP04 first-import database growth: $delta bytes ($(awk "BEGIN {printf \"%.3f\", $delta/1000000}") MB)"
+          echo "BP04 first-import database growth: $delta bytes"
       - name: Verify 14 datasets, 109 collections, 1,978,514 source rows and typed role links
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_property_import_acceptance.sql
       - name: Measure typed database and relation sizes before idempotent repeat
