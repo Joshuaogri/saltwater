@@ -242,3 +242,19 @@ this reconciliation.
 ## 0018 BP06 controlled rank-writer assignment lock grant
 
 Migration 0018 grants UPDATE on the BP06-owned career_rank_assignment table to the BP06 SECURITY DEFINER function owner (sw_police_personnel_owner). The controlled NPC rank-progression writer uses SELECT ... FOR UPDATE and reconciles the tick-zero Constable assignment into its approved opening rank. UPDATE is required for that row lock and reconciliation. The grant is not made to sw_game_command, which retains no direct UPDATE privilege on career rank assignments. This is a narrowly scoped owner-to-owner grant; no personnel or rank rows are modified by the migration.
+
+
+## 0019 forward repair — rank-assignment row-lock ACL
+
+Migration `0019_bp06_reassert_rank_assignment_lock_grant.sql` reasserts the
+narrow UPDATE grant required by the BP06 SECURITY DEFINER rank-progression
+writer to lock and reconcile the current row in the BP07-owned
+`sw_police.career_rank_assignment` table. It verifies that the grant is held
+by `sw_police_personnel_owner` and is not granted directly to either game
+command or read-only roles.
+
+The migration runner executes both migrations 0018 and 0019 as
+`sw_police_career_owner`, the owner of the career-rank table, then returns to
+the BP06 owner for the BP06 migration ledger. Migration 0019 is additive and
+does not alter rank assignments, career events, personnel, posts, or rosters.
+Production application remains a separate explicitly approved operation.
