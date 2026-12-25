@@ -1,7 +1,6 @@
--- Permit only the controlled 14-unit BP08 NPC roster plan lifecycle
--- events at the stopped, player-absent tick-zero opening baseline. The BP08
--- writer validates unit command authority, Chief approval, coverage and
--- BP33 work/rest compliance before each event is emitted.
+-- Permit only the 14 opening BP08 NPC roster lifecycle and assignment
+-- events at stopped, player-absent tick zero. BP08 writer functions continue
+-- to enforce command authority, Chief approval, coverage and BP33 eligibility.
 BEGIN;
 CREATE OR REPLACE FUNCTION sw_runtime.guard_event_insert()
  RETURNS trigger
@@ -175,6 +174,25 @@ BEGIN
         AND NEW.attributes->>'operation'='bp08_roster_plan_publish'
         AND NEW.attributes->>'approval_ref' IS NULL)
      ) THEN
+    RETURN NEW;
+  END IF;
+  IF runtime_state=0 AND NOT present AND NOT bootstrap AND current_tick=0
+     AND event_code='POLICE_ROSTER_NPC_ASSIGNED'
+     AND NEW.subject_kind='person'
+     AND NEW.source_ref LIKE 'BP08:OPENING:ROSTER-ASSIGNMENT:%'
+     AND NEW.idempotency_key LIKE 'BP08:ROSTER:BP08:OPENING:ROSTER-ASSIGNMENT:%'
+     AND NEW.attributes->>'operation'='bp08_npc_roster_assignment'
+     AND NEW.attributes->>'player_controlled'='false'
+     AND NEW.attributes->>'roster_plan_id' IS NOT NULL
+     AND NEW.attributes->>'shift_instance_id' IS NOT NULL
+     AND NEW.attributes->>'coverage_slot_id' IS NOT NULL
+     AND NEW.attributes->>'personnel_id' IS NOT NULL
+     AND NEW.attributes->>'unit_id' IS NOT NULL
+     AND NEW.attributes->>'effective_from_tick'='0'
+     AND NEW.attributes->>'effective_to_tick'='480'
+     AND NEW.attributes->>'actor_personnel_id' IS NOT NULL
+     AND length(NEW.attributes->>'authority_ref')=36
+     AND NEW.world_tick=0 THEN
     RETURN NEW;
   END IF;
   IF NOT (runtime_state=2 AND present) THEN
