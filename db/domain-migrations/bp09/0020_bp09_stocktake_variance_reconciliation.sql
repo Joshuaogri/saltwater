@@ -225,7 +225,7 @@ BEGIN
     'reason','Stocktake variance reconciliation'));
   PERFORM set_config('sw_police.bp09_writer','on',true);
   UPDATE sw_police.resource_stock_lot SET quantity_on_hand=take.counted_quantity,
-   lot_state=CASE WHEN take.counted_quantity=0 THEN 'depleted' ELSE 'available' END
+   lot_state=CASE WHEN take.counted_quantity=0 THEN 'depleted' ELSE lot_state END
    WHERE stock_lot_id=lot.stock_lot_id;
   INSERT INTO sw_police.resource_stock_event(
    stock_lot_id,stock_item_id,movement_kind,quantity_delta,balance_after,effective_tick,
