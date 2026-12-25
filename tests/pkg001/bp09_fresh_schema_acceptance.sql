@@ -89,6 +89,10 @@ BEGIN
     'TEST-ASSET-01','BP02:TEST-LOCATION','Moved to the recorded service location',
     'BP09-TEST-MOVE','BP09:TEST:ASSET:MOVE');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'asset movement replay was not idempotent'; END IF;
+  replay_id:=sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','TEST-RADIO','TEST-ASSET-TAG-01','TEST-OWNER-COMPONENT',
+    'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
+  IF event_id IS NULL OR replay_id IS NULL THEN RAISE EXCEPTION 'asset registration replay after movement failed'; END IF;
 
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF NOT ready.resources_ready OR ready.requirement_count<>1 OR ready.satisfied_requirements<>1 THEN
