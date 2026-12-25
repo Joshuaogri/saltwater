@@ -1,5 +1,8 @@
 # BP09 resource management and crime-occurrence persistence
 
+> **Recovery update — 2026-12-25:** The historical completed package has been recovered verbatim into `historical-source-archive/`. The historical SQL remains archival reference only; the fresh-schema migration chain is still to be recreated separately. See the archive README and the fresh-schema plan below.
+
+
 ## Current repository and Neon audit — 2026-12-22
 
 BP09 is **not production-complete**. There is no BP09 owner migration runner,
