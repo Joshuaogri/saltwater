@@ -58,12 +58,14 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Apply global foundation migrations through version 9
         run: python scripts/fresh_migrate.py --disposable --apply --through-version 9 --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
-      - name: Provision the non-login BP05 consumer role required by BP02 ACL migration
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
-      - name: Apply the independent BP02 geography schema
-        run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply
+      - name: Apply BP02 geography schema through version 4 before the BP03 residence dependency
+        run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply --through-version 4
       - name: Apply remaining global migrations through version 12
         run: python scripts/fresh_migrate.py --disposable --apply --through-version 12 --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
+      - name: Provision the non-login BP05 consumer role required by BP02 resolver ACL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+      - name: Apply final BP02 canonical location resolver migration
+        run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply
       - name: Apply the BP03-owned migration stream
         run: python scripts/migrate_bp03.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
       - name: Apply the complete BP04-owned migration stream
