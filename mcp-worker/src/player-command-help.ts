@@ -6,6 +6,7 @@ const SUFFIX: Readonly<Record<string,string>> = Object.freeze({
   inspect:" <type> <id>",
   navigate:' road "<atlas-road-name>" | <car|walk> <origin-node-or-access-point-id> <destination-node-or-access-point-id>',
   travel:" [start car|walk <origin> <destination> <journey-uuid>|continue <journey-uuid>|stop <journey-uuid>|status]",
+  resources:" [readiness|inventory <unit-id>]",
   dispatch:" [assign <incident-id>]",
   investigation:" [list|create|show|lead|task|request|dispatch]",
   interview:" [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]",
