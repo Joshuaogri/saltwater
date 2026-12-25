@@ -831,7 +831,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>2
      OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>3
-     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>7
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>8
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>6
