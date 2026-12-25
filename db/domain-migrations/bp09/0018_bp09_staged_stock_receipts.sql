@@ -252,7 +252,7 @@ BEGIN
   'location_ref',receipt.location_ref,'expiry_tick',receipt.expiry_tick,'supplier_ref',receipt.supplier_ref,
   'receipt_id',receipt.receipt_id,'decision_id',p_decision_id,'reason',p_reason);
  stock_event_id:=sw_police.bp09_emit_event('RESOURCE_STOCK_MOVEMENT_RECORDED',p_expected_tick,actor,
-  'BP09-TEST-STOCK-RECEIPT-LOT:'||receipt.receipt_id,'BP09:STOCK-RECEIPT-LOT:'||receipt.receipt_id,attrs);
+  'BP09:STOCK-RECEIPT-LOT:'||receipt.receipt_id,'BP09:STOCK-RECEIPT-LOT:'||receipt.receipt_id,attrs);
  INSERT INTO sw_police.resource_stock_lot(
   stock_lot_id,stock_item_id,lot_reference,location_ref,quantity_on_hand,expiry_tick,
   lot_state,supplier_ref,receipt_ref,source_ref
@@ -264,7 +264,7 @@ BEGIN
   actor_ref,decision_id,reason,source_ref,source_event_id
  ) VALUES(lot_id,receipt.stock_item_id,'received',inspection.quantity_verified,
   inspection.quantity_verified,p_expected_tick,actor,p_decision_id,p_reason,
-  'BP09-TEST-STOCK-RECEIPT-LOT:'||receipt.receipt_id,stock_event_id);
+  'BP09:STOCK-RECEIPT-LOT:'||receipt.receipt_id,stock_event_id);
  event_id:=sw_police.bp09_emit_event('POLICE_STOCK_RECEIPT_ACCEPTED',p_expected_tick,actor,p_source_ref,p_idempotency_key,
   jsonb_build_object('operation','stock_receipt_accept','receipt_id',p_receipt_id,
    'inspection_id',p_inspection_id,'stock_lot_id',lot_id,'quantity',inspection.quantity_verified,
