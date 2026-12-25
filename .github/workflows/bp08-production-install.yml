@@ -82,7 +82,7 @@ jobs:
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 10
-          python scripts/migrate_bp08.py --verify --expected-database neondb
+          python scripts/migrate_bp08.py --expected-database neondb
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
