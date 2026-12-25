@@ -546,6 +546,43 @@ BEGIN
     RAISE EXCEPTION 'BP09 revoked entitlement remained authorised';
   END IF;
 
+  PERFORM sw_police.bp09_stage_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-01','TEST-RECEIPT-ASSET','TEST-RADIO','TEST-RECEIPT-TAG',
+    'TEST-OWNER-COMPONENT','SWPS-CENTRAL-STORE','good','Test Radio Supplier','TEST-PO-01',
+    'Physical radio receipt staged pending inspection','BP09-TEST-RECEIPT-STAGE','BP09:TEST:RECEIPT:STAGE');
+  PERFORM sw_police.bp09_record_asset_receipt_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-INSPECTION-01','TEST-RECEIPT-01','passed','BP09:TEST:EVIDENCE:RECEIPT-PASS',
+    'inspector:1001','Serial, condition and model identity checked and passed',
+    'BP09-TEST-RECEIPT-INSPECTION','BP09:TEST:RECEIPT:INSPECTION');
+  event_id:=sw_police.bp09_accept_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-01','TEST-RECEIPT-INSPECTION-01',
+    'Accepted after evidence-backed inspection','BP09-TEST-RECEIPT-ACCEPT','BP09:TEST:RECEIPT:ACCEPT');
+  replay_id:=sw_police.bp09_accept_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-01','TEST-RECEIPT-INSPECTION-01',
+    'Accepted after evidence-backed inspection','BP09-TEST-RECEIPT-ACCEPT','BP09:TEST:RECEIPT:ACCEPT');
+  IF event_id<>replay_id OR NOT EXISTS(SELECT 1 FROM sw_police.resource_asset
+      WHERE asset_id='TEST-RECEIPT-ASSET' AND lifecycle_state='registered') THEN
+    RAISE EXCEPTION 'BP09 accepted receipt did not register the serialized asset idempotently';
+  END IF;
+  PERFORM sw_police.bp09_stage_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-02','TEST-REJECTED-ASSET','TEST-RADIO','TEST-REJECTED-TAG',
+    'TEST-OWNER-COMPONENT','SWPS-CENTRAL-STORE','poor','Test Radio Supplier','TEST-PO-02',
+    'Second radio receipt staged with a condition discrepancy','BP09-TEST-RECEIPT-STAGE-2','BP09:TEST:RECEIPT:STAGE:2');
+  PERFORM sw_police.bp09_record_asset_receipt_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-INSPECTION-02','TEST-RECEIPT-02','failed','BP09:TEST:EVIDENCE:RECEIPT-FAIL',
+    'inspector:1001','Serial identity and physical condition failed inspection',
+    'BP09-TEST-RECEIPT-INSPECTION-2','BP09:TEST:RECEIPT:INSPECTION:2');
+  event_id:=sw_police.bp09_reject_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-02','TEST-RECEIPT-INSPECTION-02',
+    'Rejected after failed inspection','BP09-TEST-RECEIPT-REJECT','BP09:TEST:RECEIPT:REJECT');
+  replay_id:=sw_police.bp09_reject_asset_receipt(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RECEIPT-02','TEST-RECEIPT-INSPECTION-02',
+    'Rejected after failed inspection','BP09-TEST-RECEIPT-REJECT','BP09:TEST:RECEIPT:REJECT');
+  IF event_id<>replay_id OR EXISTS(SELECT 1 FROM sw_police.resource_asset WHERE asset_id='TEST-REJECTED-ASSET')
+     OR (SELECT receipt_state FROM sw_police.resource_asset_receipt WHERE receipt_id='TEST-RECEIPT-02')<>'rejected' THEN
+    RAISE EXCEPTION 'BP09 rejected receipt incorrectly entered the asset register';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -617,7 +654,12 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_disposition)<>1
      OR (SELECT count(*) FROM sw_police.digital_resource_catalog)<>1
      OR (SELECT count(*) FROM sw_police.digital_entitlement)<>1
-     OR (SELECT count(*) FROM sw_police.digital_entitlement_event)<>4 THEN
+     OR (SELECT count(*) FROM sw_police.digital_entitlement_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_asset_receipt)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_receipt_inspection)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_receipt_event)<>6
+     OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
