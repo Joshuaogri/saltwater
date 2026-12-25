@@ -54,7 +54,7 @@ jobs:
           scripts/migrate_bp37.py
           runtime/materialise_opening_bp08_rank_progression.py
           runtime/assign_opening_police_staffing_allocation.py
-          runtime/materialise_opening_bp08_command_hierarchy.py
+          runtime/activate_bp37_approved_calendar.py\n          runtime/materialise_opening_bp08_command_hierarchy.py
           runtime/materialise_opening_bp08_hr.py
           runtime/materialise_opening_bp08_rosters.py
           runtime/materialise_opening_bp08_unit_deployments.py
@@ -99,7 +99,7 @@ jobs:
                   if rows!=[(n,) for n in range(1,version+1)]:
                       raise SystemExit(f"{ledger} is not installed at {version}/{version}: {rows}")
               bp37_rows=[r[0] for r in c.execute("SELECT version FROM sw_runtime.bp37_schema_migration ORDER BY version").fetchall()]
-              if bp37_rows not in (list(range(1,10)),list(range(1,11)),list(range(1,12)),list(range(1,13))):
+              if bp37_rows not in (list(range(1,10)),list(range(1,11)),list(range(1,12)),list(range(1,13)),list(range(1,14))):
                   raise SystemExit(f"BP37 ledger must be 9/9 or 10/10 before controlled update: {bp37_rows}")
               bp32_rows=[r[0] for r in c.execute("SELECT version FROM sw_training.bp32_schema_migration ORDER BY version").fetchall()]
               if bp32_rows not in (list(range(1,9)),list(range(1,10))):
@@ -348,6 +348,10 @@ jobs:
         env:
           SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
         run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Register and activate the approved BP37-04 Gregorian UTC calendar at tick zero
+        env:
+          SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
+        run: python runtime/activate_bp37_approved_calendar.py
       - name: Materialise the 18-person executive and unit command hierarchy and initial Chief term
         env:
           SALTWATER_PRODUCTION_IMPORT_AUTHORIZED: "true"
