@@ -12,7 +12,7 @@ $preflight$;
 CREATE TABLE sw_police.resource_exception_case (
   exception_case_id text PRIMARY KEY,
   asset_id text NOT NULL REFERENCES sw_police.resource_asset(asset_id) ON DELETE RESTRICT,
-  case_kind text NOT NULL CHECK(case_kind IN ('loss','theft','damage')),
+  case_kind text NOT NULL CHECK(case_kind IN ('loss','theft','damage','write_off','disposal')),
   case_state text NOT NULL CHECK(case_state IN ('open','recovered','resolved')),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   actor_ref text NOT NULL,
