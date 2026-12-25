@@ -133,6 +133,7 @@ BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_recall',p_recall_id,p_expected_tick);
   IF p_target_type IS NULL OR p_target_type NOT IN ('asset','model','stock_item')
+     OR p_target_ref IS NULL OR length(btrim(p_target_ref)) NOT BETWEEN 1 AND 200
      OR p_severity IS NULL OR p_severity NOT IN ('advisory','major','safety_critical')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
      OR p_recall_id IS NULL OR length(btrim(p_recall_id)) NOT BETWEEN 1 AND 160 THEN
@@ -236,7 +237,7 @@ DECLARE actor text; lot sw_police.resource_stock_lot%ROWTYPE; event_id bigint; a
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_stock_lot',p_stock_lot_id,p_expected_tick);
-  IF p_new_state NOT IN ('held','available')
+  IF p_new_state IS NULL OR p_new_state NOT IN ('held','available')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 stock lot state must be held or manually released with a reason';
   END IF;
