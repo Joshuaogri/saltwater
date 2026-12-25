@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
@@ -23,6 +23,11 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("GRANT EXECUTE ON FUNCTION sw_police.bp09_register_category", lifecycle)
         self.assertIn("sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)", lifecycle)
         self.assertIn("sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text)", lifecycle)
+        custody = Path("db/domain-migrations/bp09/0003_bp09_controlled_asset_movement_and_custody.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_move_asset", custody)
+        self.assertIn("sw_police.bp09_issue_asset", custody)
+        self.assertIn("sw_police.bp09_return_asset", custody)
+        self.assertIn("resource_asset_custody_event", custody)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
