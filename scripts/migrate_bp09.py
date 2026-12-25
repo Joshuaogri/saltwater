@@ -233,9 +233,19 @@ def verify(conn, items):
             "SELECT has_table_privilege('sw_game_command','sw_police.unit_resource_inventory','SELECT'),"
             "has_table_privilege('sw_game_readonly','sw_police.unit_resource_readiness_projection','SELECT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset','SELECT'),"
-            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','DELETE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','TRUNCATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','REFERENCES'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset','TRIGGER'),"
+            "has_table_privilege('sw_game_readonly','sw_police.resource_asset','SELECT'),"
+            "has_table_privilege('sw_game_readonly','sw_police.resource_asset','INSERT'),"
+            "has_table_privilege('sw_game_readonly','sw_police.resource_asset','UPDATE'),"
+            "has_table_privilege('sw_game_readonly','sw_police.resource_asset','DELETE'),"
+            "has_table_privilege('sw_game_readonly','sw_police.resource_asset','TRUNCATE')"
         ).fetchone()
-        if acl != (True, True, True, False):
+        if acl != (True, True, True, False, False, False, False, False, False, True, False, False, False, False):
             raise RuntimeError(f"BP09 least-privilege asset/readiness ACL mismatch: {acl}")
         owner = conn.execute(
             "SELECT pg_get_userbyid(c.relowner) FROM pg_class c "
