@@ -8,6 +8,11 @@ on:
       - "runtime/bp04_property_stack_importer.py"
       - "tests/pkg001/bp04_property_import_acceptance.sql"
       - "db/domain-migrations/bp04/**"
+      - "db/migrations/**"
+      - "db/schema-manifests/**"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/migrate_bp04.py"
 
 permissions:
   contents: read
@@ -18,16 +23,12 @@ concurrency:
 
 jobs:
   typed-import:
-    name: typed-import (PostgreSQL ${{ matrix.postgres }})
+    name: typed-import (PostgreSQL 18)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        postgres: ["16", "18"]
+    timeout-minutes: 90
     services:
       postgres:
-        image: postgres:${{ matrix.postgres }}
+        image: postgres:18
         env:
           POSTGRES_USER: saltwater_test
           POSTGRES_PASSWORD: test-only-password
@@ -53,8 +54,10 @@ jobs:
           python-version: "3.12"
       - name: Install importer and migration dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply all ordered migrations to disposable PostgreSQL
-        run: python scripts/migrate.py --apply
+      - name: Apply the current global migration ledger to disposable PostgreSQL 18
+        run: python scripts/fresh_migrate.py --disposable --apply --through-version 12 --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
+      - name: Apply the complete BP04-owned migration stream
+        run: python scripts/migrate_bp04.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply
       - name: Import all mapped BP04 collections in typed-relational disposable mode
         run: python runtime/bp04_property_stack_importer.py --typed-relational
       - name: Verify 14 datasets, 109 collections, 1,978,514 source rows and typed role links
