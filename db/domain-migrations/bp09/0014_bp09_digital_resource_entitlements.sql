@@ -145,6 +145,7 @@ BEGIN
         AND e.attributes->>'personnel_id'=p_personnel_id::text
         AND e.attributes->>'entitlement_kind'=p_entitlement_kind
         AND e.attributes->>'uses_limit'=p_uses_limit::text
+        AND e.attributes->>'expires_tick'=p_expires_tick::text
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
         AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 entitlement grant idempotency conflict'; END IF;
