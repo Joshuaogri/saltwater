@@ -165,13 +165,13 @@ BEGIN
   END;
   PERFORM sw_police.bp09_record_asset_calibration(session_id,principal_id,'TEST-BP30',0,
     'TEST-CALIBRATION-01','TEST-ASSET-01',NULL,
-    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:1001',
+    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:00000000-0000-4000-8000-000000000003',
     'passed',1.0,1.1,0.5,'TEST-CERTIFICATE-01',100,
     'Calibration certificate verified within tolerance',
     'BP09-TEST-CALIBRATION','BP09:TEST:CALIBRATION:RECORD');
   PERFORM sw_police.bp09_record_asset_calibration(session_id,principal_id,'TEST-BP30',0,
     'TEST-CALIBRATION-01','TEST-ASSET-01',NULL,
-    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:1001',
+    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:00000000-0000-4000-8000-000000000003',
     'passed',1.0,1.1,0.5,'TEST-CERTIFICATE-01',100,
     'Calibration certificate verified within tolerance',
     'BP09-TEST-CALIBRATION','BP09:TEST:CALIBRATION:RECORD');
@@ -677,9 +677,9 @@ BEGIN
     'BP09-TEST-DIGITAL-REGISTER','BP09:TEST:DIGITAL:REGISTER');
   PERFORM sw_police.bp09_change_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
     'TEST-ENTITLEMENT-01','TEST-DIGITAL-01','TEST-LICENSE-SEAT-01',
-    'officer','officer:1001','police-command-console','grant',0,100,
+    'officer','officer:00000000-0000-4000-8000-000000000003','police-command-console','grant',0,100,
     'Approved software seat for test officer','BP09-TEST-DIGITAL-GRANT','BP09:TEST:DIGITAL:GRANT');
-  IF NOT sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:1001',
+  IF NOT sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:00000000-0000-4000-8000-000000000003',
       'police-command-console',0)
      OR (SELECT remaining_capacity FROM sw_police.digital_resource_capacity_status
          WHERE digital_resource_id='TEST-DIGITAL-01')<>0 THEN
@@ -687,21 +687,21 @@ BEGIN
   END IF;
   PERFORM sw_police.bp09_change_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
     'TEST-ENTITLEMENT-01','TEST-DIGITAL-01','TEST-LICENSE-SEAT-01',
-    'officer','officer:1001','police-command-console','suspend',0,100,
+    'officer','officer:00000000-0000-4000-8000-000000000003','police-command-console','suspend',0,100,
     'Temporarily suspend the assigned software seat','BP09-TEST-DIGITAL-SUSPEND','BP09:TEST:DIGITAL:SUSPEND');
-  IF sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:1001',
+  IF sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:00000000-0000-4000-8000-000000000003',
       'police-command-console',0) THEN
     RAISE EXCEPTION 'BP09 suspended entitlement was incorrectly authorised';
   END IF;
   PERFORM sw_police.bp09_change_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
     'TEST-ENTITLEMENT-01','TEST-DIGITAL-01','TEST-LICENSE-SEAT-01',
-    'officer','officer:1001','police-command-console','reinstate',0,100,
+    'officer','officer:00000000-0000-4000-8000-000000000003','police-command-console','reinstate',0,100,
     'Reinstate the approved software seat','BP09-TEST-DIGITAL-REINSTATE','BP09:TEST:DIGITAL:REINSTATE');
   PERFORM sw_police.bp09_change_digital_entitlement(session_id,principal_id,'TEST-BP30',0,
     'TEST-ENTITLEMENT-01','TEST-DIGITAL-01','TEST-LICENSE-SEAT-01',
-    'officer','officer:1001','police-command-console','revoke',0,100,
+    'officer','officer:00000000-0000-4000-8000-000000000003','police-command-console','revoke',0,100,
     'Revoke the software seat after assignment ends','BP09-TEST-DIGITAL-REVOKE','BP09:TEST:DIGITAL:REVOKE');
-  IF sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:1001',
+  IF sw_police.digital_entitlement_allows('TEST-LICENSE','officer','officer:00000000-0000-4000-8000-000000000003',
       'police-command-console',0)
      OR (SELECT entitlement_state FROM sw_police.digital_entitlement WHERE entitlement_id='TEST-ENTITLEMENT-01')<>'revoked' THEN
     RAISE EXCEPTION 'BP09 revoked entitlement remained authorised';
