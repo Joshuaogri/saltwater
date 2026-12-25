@@ -254,6 +254,16 @@ export function validatePlayerCommandArguments(
         suppliedToken
       );
     }
+  } else if (token === "resources") {
+    if (args.length !== 2) {
+      return validationFailure("invalid_argument_count", "Use resources readiness|inventory <unit-id>.", suppliedToken);
+    }
+    if (args[0] !== "readiness" && args[0] !== "inventory") {
+      return validationFailure("invalid_value", "Resources supports readiness or inventory.", suppliedToken);
+    }
+    if (!/^[A-Z0-9][A-Z0-9_-]{0,119}$/.test(args[1])) {
+      return validationFailure("invalid_value", "Enter an exact canonical unit ID.", suppliedToken);
+    }
   } else {
     const additional = validateAdditionalCommand(token, args, suppliedToken);
     if (additional) return additional;
