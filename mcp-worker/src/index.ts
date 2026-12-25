@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { safeErrorDetails } from "./diagnostics.js";
-import { confirmationFor, dispatchWorkflow, getWorkflowRun, getWorkflowRuns, type WorkflowId } from "./github-actions.js";
+import { dispatchWorkflow, getWorkflowRun, getWorkflowRuns, type WorkflowId } from "./github-actions.js";
 
 interface Env {
   MCP_RESOURCE: string;
