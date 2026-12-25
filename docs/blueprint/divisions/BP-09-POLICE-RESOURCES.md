@@ -713,3 +713,20 @@ The source-derived fresh writer inventory is documented in `docs/database/SALTWA
 ### BP30/BP42/BP37 fresh writer contract reference — 2026-12-19
 
 The source-derived fresh writer design now includes proposed per-operation BP42 action IDs/resource scopes, BP30 authority action/scope categories, verified-principal binding and BP37 current-tick/pause invariants. These are design proposals only: they are not active grants, BP30 decisions or implemented writer integrations. The officer reader's existing authorization path is not treated as proof of write authorization. See `docs/database/SALTWATER-BP09-FRESH-WRITER-SPECIFICATION-V1.md` §§9–10. No BP09 completion status or production database state is changed.
+
+
+## 23I. Fresh-schema reconstruction and Neon production installation — 2026-12-25
+
+This section supersedes the future-work and production-not-installed statements in the earlier dated status notes above. Those notes remain as historical records of the state at the time they were written.
+
+The fresh-schema BP09 implementation has been recreated as 24 contiguous owner migrations (0001–0024). It ports the current resource lifecycle into the new schema rather than replaying the archived historical proposal SQL. The BP08-owned unit_resource_readiness attestation table remains intact; BP09 publishes its computed readiness separately through unit_resource_readiness_projection.
+
+**Disposable acceptance:** GitHub Actions run 51852245939 passed the full BP09 fresh-schema owner validation. Fast-feedback run 51852245886 passed all 43 jobs, including BP09. The pinned historical replay remains separately recorded as run 51838221751.
+
+**Neon production installation:** after the user's explicit authorization, BP30 migration 0005, BP37 migration 0021 and BP42 migration 0009 were installed first, followed by BP09 migrations 0001–0024, on project misty-breeze-20463094 / production branch br-still-cloud-bdvaw8u4 / database neondb. The four ledgers are contiguous at BP30=5, BP37=21, BP42=9 and BP09=24. All 24 BP09 SHA-256 checksums match current main source. Read-only verification found all 78 expected BP09 tables/views, all 62 expected writer functions, and all 29 relation/ACL checks passing. resource_asset is owned by sw_police_owner. BP08 readiness remains a table and the BP09 readiness projection is a view.
+
+**Measured footprint:** the migration source payload (24 BP09 migrations plus three owner prerequisites) is 425,160 bytes (0.425 MB / 0.405 MiB). Production database size increased from 143,384,576 to 148,348,928 bytes, a 4,964,352-byte increase (4.964 MB / 4.734 MiB), below the 10 MiB installation ceiling.
+
+**No game inventory was seeded:** resource assets, models, allocations and stock items remain at zero. Schema installation does not create permission grants or BP30 decisions. Every BP09 writer still requires a valid BP42 officer session, the applicable BP42 permission grant and an effective BP30 decision. BP38 subject_ref remains absent; BP09 uses the existing BP35 subject_kind/source_ref/attributes/idempotency event contract and does not require a BP38 schema change.
+
+**Current verdict:** fresh-schema schema/writer layer IMPLEMENTED and installed; disposable acceptance PASS; Neon ledger/checksum/object/ACL verification PASS; end-to-end game-command integration and initial resource provisioning remain NOT YET VERIFIED. This is the authoritative current BP09 status; do not mark the full game-runtime integration green solely from database installation.
