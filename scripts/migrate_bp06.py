@@ -323,9 +323,15 @@ def main():
                     if version in (18, 19, 21):
                         # Migrations 0018/0019 change an ACL on the BP07-owned career table;
                         # 0021 updates the shared append-only assignment guard owned by the career domain.
-                        # Execute those owner-scoped changes as sw_police_career_owner, then return.
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_police_career_owner")
+                        conn.execute(body(path), prepare=False)
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_personnel_owner")
+                    elif version == 24:
+                        # 0024 updates the sw_police_owner-owned NPC civilian classification writer.
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_owner")
                         conn.execute(body(path), prepare=False)
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_police_personnel_owner")
