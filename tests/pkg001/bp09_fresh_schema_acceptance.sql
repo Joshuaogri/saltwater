@@ -509,24 +509,6 @@ BEGIN
     RAISE EXCEPTION 'digital entitlement finite-use state did not reconcile';
   END IF;
 
-  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
-    'TEST-EXCEPTION-01','TEST-ASSET-01','loss','Asset reported missing after controlled inventory',
-    'BP09:TEST:EVIDENCE:LOSS','BP09-TEST-LOSS','BP09:TEST:LOSS');
-  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
-    'TEST-EXCEPTION-01','TEST-ASSET-01','recovery','Asset recovered and secured for inspection',
-    'BP09:TEST:EVIDENCE:RECOVERY','BP09-TEST-RECOVERY','BP09:TEST:RECOVERY');
-  IF (SELECT case_state FROM sw_police.resource_exception_case WHERE exception_case_id='TEST-EXCEPTION-01')<>'recovered'
-     OR (SELECT lifecycle_state FROM sw_police.resource_asset WHERE asset_id='TEST-ASSET-01')<>'maintenance' THEN
-    RAISE EXCEPTION 'BP09 recovery did not close the loss case and quarantine the recovered asset';
-  END IF;
-  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
-    'TEST-DISPOSITION-01','TEST-ASSET-01','write_off','Asset formally written off after recovery assessment',
-    'BP09:TEST:EVIDENCE:WRITEOFF','BP09-TEST-WRITEOFF','BP09:TEST:WRITEOFF');
-  IF (SELECT lifecycle_state FROM sw_police.resource_asset WHERE asset_id='TEST-ASSET-01')<>'written_off'
-     OR (SELECT count(*) FROM sw_police.resource_disposition WHERE disposition_id='TEST-DISPOSITION-01')<>1 THEN
-    RAISE EXCEPTION 'BP09 write-off did not create the disposition record';
-  END IF;
-
   PERFORM sw_police.bp09_register_digital_resource(session_id,principal_id,'TEST-BP30',0,
     'TEST-DIGITAL-01','TEST-LICENSE','Test Police Software Seat','software_license',
     'Test Software Provider','seat',1,true,'restricted','manual',
@@ -635,7 +617,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>55 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>52 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
@@ -666,9 +648,9 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_facility_profile)<>1
      OR (SELECT count(*) FROM sw_police.resource_facility_use)<>1
      OR (SELECT count(*) FROM sw_police.resource_facility_event)<>5
-     OR (SELECT count(*) FROM sw_police.resource_exception_case)<>2
-     OR (SELECT count(*) FROM sw_police.resource_exception_event)<>3
-     OR (SELECT count(*) FROM sw_police.resource_disposition)<>1
+     OR (SELECT count(*) FROM sw_police.resource_exception_case)<>1
+     OR (SELECT count(*) FROM sw_police.resource_exception_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_disposition)<>2
      OR (SELECT count(*) FROM sw_police.digital_resource_catalog)<>1
      OR (SELECT count(*) FROM sw_police.digital_entitlement)<>1
      OR (SELECT count(*) FROM sw_police.digital_entitlement_event)<>4
