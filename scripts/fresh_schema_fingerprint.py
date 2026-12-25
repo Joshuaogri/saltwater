@@ -1346,8 +1346,12 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
                 f"expected={expected!r}; actual={actual!r}"
             )
         found[key] = 1 + found.get(key, 0)
-    expected_routines = {key: 1 for key in BP02_DOMAIN_ROUTINES}
-    if found and found != expected_routines:
+    # BP02 migration 0004 introduces the spatial-id resolver; migration
+    # 0005 adds the richer record resolver. The global ledger may be checked
+    # between those domain-ledger steps, so an exact, valid subset is a
+    # supported transitional state. Each present resolver is still checked
+    # above against its complete owner/ACL/definition/security contract.
+    if any(count != 1 for count in found.values()):
         raise FingerprintError(f"BP02 resolver routine inventory mismatch: {found!r}")
     catalogue["routines"] = kept_routines
     tables = BP02_DOMAIN_TABLES
