@@ -82,6 +82,7 @@ jobs:
           python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp04.py --expected-database neondb --through-version 39
           python scripts/migrate_bp33.py --expected-database neondb --through-version 10
+          python scripts/migrate_bp08.py --verify --expected-database neondb
       - name: Enforce exact production baseline and owner memberships (read only)
         run: |
           python - <<'PY'
@@ -112,7 +113,7 @@ jobs:
                 "sw_runtime.bp37_schema_migration":(7,8),
                 "sw_auth.bp42_schema_migration":(7,),
                 "sw_hr.bp33_schema_migration":(8,10),
-                "sw_police.bp08_schema_migration":(4,),
+                "sw_police.bp08_schema_migration":(4,14),
               }
               for ledger,allowed_latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
