@@ -188,6 +188,10 @@ def verify(conn, items):
             "sw_police.digital_entitlement_event",
             "sw_police.digital_entitlement_status",
             "sw_police.digital_resource_capacity_status",
+            "sw_police.resource_asset_receipt",
+            "sw_police.resource_asset_receipt_inspection",
+            "sw_police.resource_asset_receipt_event",
+            "sw_police.resource_asset_receipt_queue",
             "sw_police.resource_exception_case",
             "sw_police.resource_exception_event",
             "sw_police.resource_disposition",
@@ -276,6 +280,10 @@ def verify(conn, items):
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
+            "sw_police.bp09_stage_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_record_asset_receipt_inspection(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_accept_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_reject_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_record_resource_exception(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
         ]
         missing_functions = [
@@ -450,6 +458,22 @@ def verify(conn, items):
         ).fetchone()
         if digital_acl != (True, True, True, True, False, True, False, True, False, True, True):
             raise RuntimeError(f"BP09 digital entitlement ACL mismatch: {digital_acl}")
+        receipt_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_stage_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_asset_receipt_inspection(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_accept_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_reject_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt_inspection','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt_inspection','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt_queue','SELECT')"
+        ).fetchone()
+        if receipt_acl != (True, True, True, True, True, False, False, True, False, True, True):
+            raise RuntimeError(f"BP09 staged receipt ACL mismatch: {receipt_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
