@@ -1444,13 +1444,13 @@ def exclude_bp02_sw_uns_adapter(catalogue: dict[str, Any]) -> None:
     catalogue["routines"] = kept
 
     schema_rows = [row for row in catalogue["schemas"] if row[0] == "sw_geo"]
-    if len(schema_rows) != 1:
-        raise FingerprintError("BP02 SW-UNS verifier requires exactly one sw_geo schema")
-    acl = schema_rows[0][2] or "{}"
     grant = "sw_names_owner=U/sw_geo_owner"
     if found:
+        if len(schema_rows) != 1:
+            raise FingerprintError("BP02 SW-UNS verifier requires exactly one sw_geo schema")
+        acl = schema_rows[0][2] or "{}"
         schema_rows[0][2] = _strip_acl_entries(acl, {grant}, "schema sw_geo")
-    elif grant in acl:
+    elif len(schema_rows) == 1 and grant in (schema_rows[0][2] or ""):
         raise FingerprintError("BP02 sw_geo schema exposes the SW-UNS grant without its verifier routine")
 
 
