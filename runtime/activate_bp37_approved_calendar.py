@@ -50,8 +50,8 @@ def build_payload() -> dict:
             "version": 1,
             "epoch_year": 2026,
             "month_cycle": gregorian_month_cycle(),
-            "weekday_names": [],
-            "weekday_epoch_index": None,
+            "weekday_names": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "weekday_epoch_index": 3,
         },
         "timezone": {
             "timezone_id": "UTC",
