@@ -109,7 +109,7 @@ BEGIN
   IF runtime_state=0 AND NOT present AND NOT bootstrap AND current_tick=0
      AND event_code='TEMPORAL_CONFIGURATION_ACTIVATED'
      AND NEW.source_ref='bp37.temporal-configuration'
-     AND NEW.idempotency_key LIKE 'temporal-config:BP37:OPENING:CALENDAR:ACTIVATION:%'
+     AND NEW.idempotency_key='temporal-config:BP37-04:ACTIVATION:SALTWATER-GREGORIAN-V1'
      AND NEW.attributes->>'configuration_id'='saltwater-gregorian'
      AND NEW.attributes->>'configuration_version'='1'
      AND NEW.world_tick=0 THEN
