@@ -519,6 +519,23 @@ BEGIN
      OR (SELECT vehicle_resource_ready FROM sw_police.resource_vehicle_readiness WHERE asset_id='TEST-VEHICLE-01') THEN
     RAISE EXCEPTION 'external loan did not remove vehicle from ready fleet';
   END IF;
+  PERFORM sw_police.bp09_escalate_external_loan(session_id,principal_id,'TEST-BP30',0,
+    'TEST-LOAN-ESCALATION-01','TEST-LOAN-01','reminder',
+    'Pre-due reminder sent to the partner agency for the temporary vehicle loan',
+    'BP09:TEST:EVIDENCE:LOAN-REMINDER','BP09-TEST-LOAN-REMINDER','BP09:TEST:LOAN:REMINDER');
+  BEGIN
+    PERFORM sw_police.bp09_escalate_external_loan(session_id,principal_id,'TEST-BP30',0,
+      'TEST-LOAN-ESCALATION-02','TEST-LOAN-01','overdue_notice',
+      'Attempted overdue notice before the contractual due tick',
+      'BP09:TEST:EVIDENCE:LOAN-OVERDUE','BP09-TEST-LOAN-OVERDUE-BLOCK','BP09:TEST:LOAN:OVERDUE:BLOCK');
+    RAISE EXCEPTION 'expected premature external-loan overdue escalation rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('cannot occur before the contractual due tick' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  IF (SELECT latest_escalation_level FROM sw_police.resource_asset_external_loan_escalation_status
+      WHERE loan_id='TEST-LOAN-01')<>'reminder' THEN
+    RAISE EXCEPTION 'external-loan reminder escalation did not appear in status';
+  END IF;
   post_repair_inspection_id:=sw_police.bp09_record_asset_inspection(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','post_incident','passed','BP09-POST-LOAN-V1',
     'Vehicle returned without damage; post-loan inspection passed',20,
@@ -781,7 +798,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>66 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>67 THEN
     RAISE EXCEPTION 'BP09 expected exactly sixty-six idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
@@ -841,6 +858,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stocktake_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_diversion)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_diversion_event)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_external_loan_escalation)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
