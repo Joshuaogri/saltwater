@@ -388,6 +388,7 @@ AS $issue_stock_request$
 DECLARE actor text; line sw_police.resource_stock_request_line%ROWTYPE; req sw_police.resource_stock_request%ROWTYPE;
  commitment sw_police.resource_stock_request_commitment%ROWTYPE; lot sw_police.resource_stock_lot%ROWTYPE;
  event_id bigint; attrs jsonb; take_qty numeric(14,3); balance numeric(14,3); next_issued numeric(14,3);
+ prior_event sw_core.simulation_event%ROWTYPE;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_stock_request_line',p_request_line_id,p_expected_tick);
