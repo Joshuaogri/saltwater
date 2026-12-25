@@ -53,14 +53,12 @@ class PostgresNPCPatrolInputReader:
          AND att.attendance_evidence_state='verified_presence'
          AND att.assignment_from_tick<=%s
          AND (att.assignment_to_tick IS NULL OR att.assignment_to_tick>%s)
-        LEFT JOIN sw_player.identity_binding player_binding
-          ON player_binding.person_id=p.person_id
-        WHERE d.status='active'
+WHERE d.status='active'
           AND d.start_tick<=%s
           AND (d.actual_end_tick IS NULL OR d.actual_end_tick>%s)
           AND m.unit_id=d.unit_id
           AND m.membership_type IN ('primary','attachment','temporary_task_group')
-          AND player_binding.person_id IS NULL
+          AND NOT sw_auth.is_player_person_bound(p.person_id)
           AND u.dispatch_eligible IS TRUE
           AND r.resources_ready IS TRUE
           AND NOT EXISTS (

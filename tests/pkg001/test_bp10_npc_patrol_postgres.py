@@ -54,6 +54,8 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         self.assertEqual(snapshot["available_capabilities"], ("patrol",))
         self.assertEqual(snapshot["opportunities"][0].required_capabilities, frozenset({"patrol"}))
         self.assertIn("personnel_qualification_current", reader._ELIGIBLE_SQL)
+        self.assertIn("sw_auth.is_player_person_bound(p.person_id)", reader._ELIGIBLE_SQL)
+        self.assertNotIn("sw_player.identity_binding", reader._ELIGIBLE_SQL)
         self.assertIn("req.capability_code=CASE u.unit_type_code", reader._ELIGIBLE_SQL)
         self.assertEqual(reader.last_context[str(beat_id)]["personnel_id"], personnel_id)
 

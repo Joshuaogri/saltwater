@@ -40,7 +40,14 @@ class PostgresNPCActionPopulationReader:
 
     _RESOLVE_SQL = """
         SELECT p.person_id,
-               (pe.personnel_id IS NOT NULL) AS active_police,
+               EXISTS (
+                 SELECT 1
+                 FROM sw_police.personnel_service_current psrv
+                 WHERE psrv.person_id=p.person_id
+                   AND psrv.active_police_service IS TRUE
+                   AND psrv.effective_from_tick<=%s
+                   AND (psrv.effective_to_tick IS NULL OR psrv.effective_to_tick>%s)
+               ) AS active_police,
                EXISTS (
                  SELECT 1
                  FROM sw_hr.employment e
@@ -60,15 +67,10 @@ class PostgresNPCActionPopulationReader:
                ), ARRAY[]::text[]) AS employment_role_titles
         FROM sw_people.person p
         JOIN sw_people.population_state ps ON ps.person_id=p.person_id
-        LEFT JOIN sw_police.personnel pe
-          ON pe.person_id=p.person_id AND pe.service_status='active'
-        WHERE p.person_id=%s
+WHERE p.person_id=%s
           AND ps.life_status=1 AND ps.scope_status=1
           AND ps.effective_tick<=%s
-          AND NOT EXISTS (
-            SELECT 1 FROM sw_player.identity_binding b
-            WHERE b.person_id=p.person_id
-          )
+          AND NOT sw_auth.is_player_person_bound(p.person_id)
     """
 
     @staticmethod
@@ -112,7 +114,7 @@ class PostgresNPCActionPopulationReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         self._RESOLVE_SQL,
-                        (world_tick, world_tick, world_tick, world_tick, person_id, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, world_tick, world_tick, person_id, world_tick),
                     )
                     row = cur.fetchone()
         except Exception as exc:
@@ -142,7 +144,14 @@ class PostgresNPCActionPopulationReader:
                     cur.execute(
                         """
                         SELECT p.person_id,
-                               (pe.personnel_id IS NOT NULL) AS active_police,
+                               EXISTS (
+                 SELECT 1
+                 FROM sw_police.personnel_service_current psrv
+                 WHERE psrv.person_id=p.person_id
+                   AND psrv.active_police_service IS TRUE
+                   AND psrv.effective_from_tick<=%s
+                   AND (psrv.effective_to_tick IS NULL OR psrv.effective_to_tick>%s)
+               ) AS active_police,
                                EXISTS (
                                  SELECT 1
                                  FROM sw_hr.employment e
@@ -162,17 +171,12 @@ class PostgresNPCActionPopulationReader:
                                ), ARRAY[]::text[]) AS employment_role_titles
                         FROM sw_people.person p
                         JOIN sw_people.population_state ps ON ps.person_id=p.person_id
-                        LEFT JOIN sw_police.personnel pe
-                          ON pe.person_id=p.person_id AND pe.service_status='active'
-                        WHERE ps.life_status=1 AND ps.scope_status=1
+WHERE ps.life_status=1 AND ps.scope_status=1
                           AND ps.effective_tick<=%s
-                          AND NOT EXISTS (
-                            SELECT 1 FROM sw_player.identity_binding b
-                            WHERE b.person_id=p.person_id
-                          )
+                          AND NOT sw_auth.is_player_person_bound(p.person_id)
                         ORDER BY p.person_id
                         """,
-                        (world_tick, world_tick, world_tick, world_tick, world_tick),
+                        (world_tick, world_tick, world_tick, world_tick, world_tick, world_tick, world_tick),
                     )
                     rows = cur.fetchall()
             subjects = []

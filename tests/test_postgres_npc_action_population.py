@@ -65,9 +65,12 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(reader.last_summary.teachers, 1)
         self.assertEqual(reader.last_summary.justice_officials, 1)
         self.assertIn("ps.life_status=1 AND ps.scope_status=1", connection.cursor_instance.statement)
-        self.assertIn("sw_player.identity_binding", connection.cursor_instance.statement)
+        self.assertIn("sw_auth.is_player_person_bound(p.person_id)", connection.cursor_instance.statement)
+        self.assertNotIn("sw_player.identity_binding", connection.cursor_instance.statement)
+        self.assertNotIn("service_status", connection.cursor_instance.statement)
+        self.assertIn("personnel_service_current", connection.cursor_instance.statement)
         self.assertIn("ps.effective_tick<=%s", connection.cursor_instance.statement)
-        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 25))
+        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 25, 25, 25))
 
     def test_resolves_one_current_canonical_npc_for_delayed_event(self):
         connection = FakeConnection([(11, True, True, ("primary school teacher",))])
@@ -76,7 +79,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(subject.npc_ref, "person:11")
         self.assertEqual(subject.eligible_roles, ("resident", "police_officer", "employed", "teacher"))
         self.assertIn("p.person_id=%s", connection.cursor_instance.statement)
-        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 11, 25))
+        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 25, 25, 11, 25))
 
     def test_does_not_resolve_player_bound_or_out_of_scope_npc(self):
         reader = PostgresNPCActionPopulationReader(
