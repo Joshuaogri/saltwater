@@ -2,6 +2,12 @@ name: BP04 typed import acceptance — disposable PostgreSQL 16/18
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/bp04-typed-import-disposable.yml"
+      - "runtime/bp04_property_stack_importer.py"
+      - "tests/pkg001/bp04_property_import_acceptance.sql"
+      - "db/domain-migrations/bp04/**"
 
 permissions:
   contents: read
