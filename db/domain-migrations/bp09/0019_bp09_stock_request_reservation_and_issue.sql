@@ -397,7 +397,11 @@ BEGIN
    AND e.attributes->>'request_line_id'=p_request_line_id AND (e.attributes->>'quantity')::numeric=p_quantity
    AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
    AND e.attributes->>'reason'=p_reason;
-  IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock issue idempotency conflict'; END IF;
+  IF event_id IS NULL THEN
+   SELECT * INTO prior_event FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
+   RAISE EXCEPTION 'BP09 stock issue idempotency conflict: source_ref %, tick %, attributes %, expected request_line %, quantity %, actor %, decision %, reason %',
+     prior_event.source_ref,prior_event.world_tick,prior_event.attributes,p_request_line_id,p_quantity,actor,p_decision_id,p_reason;
+  END IF;
   SELECT quantity_issued INTO next_issued FROM sw_police.resource_stock_request_line WHERE request_line_id=p_request_line_id;
   RETURN next_issued;
  END IF;
