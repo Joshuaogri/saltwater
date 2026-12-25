@@ -111,14 +111,15 @@ SET search_path=pg_catalog,sw_police,sw_core
 AS $resource_exception$
 DECLARE actor text; asset sw_police.resource_asset%ROWTYPE; prior sw_police.resource_exception_case%ROWTYPE;
   event_id bigint; attrs jsonb; event_code text; event_kind text;
-  next_lifecycle text; next_serviceability text;
+  next_lifecycle text; next_serviceability text; disposition_id text;
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_exception_case',p_exception_case_id,p_expected_tick);
-  IF p_case_kind NOT IN ('loss','theft','damage','recovery','resolved','write_off','disposal')
-     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
+  IF p_case_kind IS NULL OR p_case_kind NOT IN ('loss','theft','damage','recovery','resolved','write_off','disposal')
+     OR p_exception_case_id IS NULL OR length(btrim(p_exception_case_id)) NOT BETWEEN 1 AND 160
+     OR p_asset_id IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
      OR p_evidence_ref IS NULL OR length(btrim(p_evidence_ref)) NOT BETWEEN 1 AND 240 THEN
-    RAISE EXCEPTION 'BP09 exception requires a supported case kind, reason and evidence reference';
+    RAISE EXCEPTION 'BP09 exception requires a supported case kind, asset, reason and evidence reference';
   END IF;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
   attrs:=jsonb_build_object('operation','resource_exception','exception_case_id',p_exception_case_id,
@@ -134,51 +135,79 @@ BEGIN
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 exception idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
-  IF p_case_kind IN ('recovery','resolved') THEN
+
+  IF p_case_kind IN ('loss','theft','damage') THEN
+    IF EXISTS(SELECT 1 FROM sw_police.resource_exception_case
+      WHERE asset_id=p_asset_id AND case_state='open') THEN
+      RAISE EXCEPTION 'asset already has an open exception case';
+    END IF;
+    IF EXISTS(SELECT 1 FROM sw_police.resource_asset_custody WHERE asset_id=p_asset_id AND returned_tick IS NULL)
+       OR EXISTS(SELECT 1 FROM sw_police.resource_asset_external_loan WHERE asset_id=p_asset_id AND loan_state='open')
+       OR EXISTS(SELECT 1 FROM sw_police.resource_asset_reservation WHERE asset_id=p_asset_id AND reservation_state='reserved')
+       OR EXISTS(SELECT 1 FROM sw_police.resource_work_order WHERE asset_id=p_asset_id
+         AND work_state IN ('open','in_progress','completed_pending_acceptance')) THEN
+      RAISE EXCEPTION 'loss/damage case requires custody, external loan, reservation and work order reconciliation first';
+    END IF;
+    event_kind:='opened'; event_code:='RESOURCE_EXCEPTION_RECORDED';
+  ELSIF p_case_kind IN ('recovery','resolved') THEN
     SELECT * INTO STRICT prior FROM sw_police.resource_exception_case
       WHERE exception_case_id=p_exception_case_id AND asset_id=p_asset_id AND case_state='open'
       FOR UPDATE;
+    IF p_case_kind='recovery' AND asset.lifecycle_state<>'lost' THEN
+      RAISE EXCEPTION 'only a lost asset can be recorded as recovered';
+    END IF;
     event_kind:=CASE WHEN p_case_kind='recovery' THEN 'recovered' ELSE 'resolved' END;
     event_code:='RESOURCE_EXCEPTION_RECORDED';
-  ELSIF p_case_kind IN ('write_off','disposal') THEN
+  ELSE
+    SELECT * INTO STRICT prior FROM sw_police.resource_exception_case
+      WHERE exception_case_id=p_exception_case_id AND asset_id=p_asset_id
+      FOR UPDATE;
     IF EXISTS(SELECT 1 FROM sw_police.resource_allocation WHERE asset_id=p_asset_id AND status='active') THEN
       RAISE EXCEPTION 'BP09 write-off/disposal requires all active allocations to be released';
     END IF;
-    IF EXISTS(SELECT 1 FROM sw_police.resource_asset_custody WHERE asset_id=p_asset_id AND returned_tick IS NULL) THEN
-      RAISE EXCEPTION 'BP09 write-off/disposal requires all personnel custody to be closed';
+    IF EXISTS(SELECT 1 FROM sw_police.resource_asset_custody WHERE asset_id=p_asset_id AND returned_tick IS NULL)
+       OR EXISTS(SELECT 1 FROM sw_police.resource_asset_external_loan WHERE asset_id=p_asset_id AND loan_state='open')
+       OR EXISTS(SELECT 1 FROM sw_police.resource_asset_reservation WHERE asset_id=p_asset_id AND reservation_state='reserved')
+       OR EXISTS(SELECT 1 FROM sw_police.resource_work_order WHERE asset_id=p_asset_id
+         AND work_state IN ('open','in_progress','completed_pending_acceptance')) THEN
+      RAISE EXCEPTION 'BP09 write-off/disposal requires custody, loan, reservation and work order reconciliation';
     END IF;
-    IF EXISTS(SELECT 1 FROM sw_police.resource_asset_external_loan WHERE asset_id=p_asset_id AND loan_state='open') THEN
-      RAISE EXCEPTION 'BP09 write-off/disposal requires all external loans to be returned';
+    IF p_case_kind='write_off' THEN
+      IF prior.case_state NOT IN ('open','recovered')
+         OR asset.lifecycle_state NOT IN ('lost','maintenance','quarantined') THEN
+        RAISE EXCEPTION 'write-off requires a documented unresolved exception and an unserviceable asset';
+      END IF;
+      event_kind:='written_off'; event_code:='RESOURCE_ASSET_WRITTEN_OFF';
+    ELSE
+      IF asset.lifecycle_state<>'written_off'
+         OR NOT EXISTS(SELECT 1 FROM sw_police.resource_disposition
+           WHERE asset_id=p_asset_id AND disposition_kind='write_off') THEN
+        RAISE EXCEPTION 'disposal requires a previously approved write-off';
+      END IF;
+      IF prior.case_state NOT IN ('recovered','resolved') THEN
+        RAISE EXCEPTION 'disposal requires a closed exception case';
+      END IF;
+      event_kind:='disposed'; event_code:='RESOURCE_ASSET_DISPOSED';
     END IF;
-    event_kind:=CASE WHEN p_case_kind='write_off' THEN 'written_off' ELSE 'disposed' END;
-    event_code:=CASE WHEN p_case_kind='write_off' THEN 'RESOURCE_ASSET_WRITTEN_OFF' ELSE 'RESOURCE_ASSET_DISPOSED' END;
-  ELSE
-    IF EXISTS(SELECT 1 FROM sw_police.resource_exception_case WHERE asset_id=p_asset_id AND case_state='open') THEN
-      RAISE EXCEPTION 'asset already has an open exception case';
-    END IF;
-    event_kind:='opened'; event_code:='RESOURCE_EXCEPTION_RECORDED';
   END IF;
+
   event_id:=sw_police.bp09_emit_event(event_code,p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
-  IF p_case_kind IN ('recovery','resolved') THEN
-    UPDATE sw_police.resource_exception_case SET case_state=CASE WHEN p_case_kind='recovery' THEN 'recovered' ELSE 'resolved' END,
+  IF p_case_kind IN ('loss','theft','damage') THEN
+    INSERT INTO sw_police.resource_exception_case(
+      exception_case_id,asset_id,case_kind,case_state,effective_tick,actor_ref,decision_id,
+      reason,source_ref,source_event_id
+    ) VALUES(p_exception_case_id,p_asset_id,p_case_kind,'open',p_expected_tick,actor,
+      p_decision_id,p_reason,p_source_ref,event_id);
+  ELSIF p_case_kind IN ('recovery','resolved')
+     OR (p_case_kind='write_off' AND prior.case_state='open') THEN
+    PERFORM set_config('sw_police.bp09_writer','on',true);
+    UPDATE sw_police.resource_exception_case SET case_state=CASE
+        WHEN p_case_kind='recovery' THEN 'recovered' ELSE 'resolved' END,
       closed_tick=p_expected_tick,closing_actor_ref=actor,closing_decision_id=p_decision_id,
       closing_reason=p_reason,closing_source_ref=p_source_ref,closing_event_id=event_id
       WHERE exception_case_id=p_exception_case_id;
-  ELSE
-    INSERT INTO sw_police.resource_exception_case(
-      exception_case_id,asset_id,case_kind,case_state,effective_tick,actor_ref,decision_id,
-      reason,source_ref,source_event_id,closed_tick,closing_actor_ref,closing_decision_id,
-      closing_reason,closing_source_ref,closing_event_id
-    ) VALUES(p_exception_case_id,p_asset_id,p_case_kind,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN 'resolved' ELSE 'open' END,
-      p_expected_tick,actor,p_decision_id,p_reason,p_source_ref,event_id,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN p_expected_tick END,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN actor END,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN p_decision_id END,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN p_reason END,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN p_source_ref END,
-      CASE WHEN p_case_kind IN ('write_off','disposal') THEN event_id END);
   END IF;
+
   PERFORM set_config('sw_police.bp09_writer','on',true);
   IF p_case_kind IN ('loss','theft') THEN
     next_lifecycle:='lost'; next_serviceability:='unserviceable';
@@ -186,9 +215,10 @@ BEGIN
     next_lifecycle:='quarantined'; next_serviceability:='unserviceable';
   ELSIF p_case_kind='recovery' THEN
     next_lifecycle:='maintenance'; next_serviceability:='unserviceable';
-  ELSIF p_case_kind IN ('write_off','disposal') THEN
-    next_lifecycle:=CASE WHEN p_case_kind='write_off' THEN 'written_off' ELSE 'disposed' END;
-    next_serviceability:='unserviceable';
+  ELSIF p_case_kind='write_off' THEN
+    next_lifecycle:='written_off'; next_serviceability:='unserviceable';
+  ELSIF p_case_kind='disposal' THEN
+    next_lifecycle:='disposed'; next_serviceability:='unserviceable';
   ELSE
     next_lifecycle:=asset.lifecycle_state; next_serviceability:=asset.serviceability_state;
   END IF;
@@ -205,10 +235,11 @@ BEGIN
       p_expected_tick,event_id,actor,p_reason,p_source_ref);
   END IF;
   IF p_case_kind IN ('write_off','disposal') THEN
+    disposition_id:=p_exception_case_id||':'||p_case_kind;
     INSERT INTO sw_police.resource_disposition(
       disposition_id,asset_id,disposition_kind,disposition_tick,actor_ref,
       decision_id,reason,evidence_ref,source_ref,source_event_id
-    ) VALUES(p_exception_case_id,p_asset_id,p_case_kind,p_expected_tick,actor,p_decision_id,
+    ) VALUES(disposition_id,p_asset_id,p_case_kind,p_expected_tick,actor,p_decision_id,
       p_reason,p_evidence_ref,p_source_ref,event_id);
   END IF;
   INSERT INTO sw_police.resource_exception_event(
