@@ -51,15 +51,9 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_calibration_requirement_no_truncate
 BEFORE TRUNCATE ON sw_police.resource_calibration_requirement
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
-CREATE TRIGGER resource_calibration_requirement_no_truncate
-BEFORE TRUNCATE ON sw_police.resource_calibration_requirement
-FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_asset_calibration_immutable
 BEFORE UPDATE OR DELETE ON sw_police.resource_asset_calibration
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
-CREATE TRIGGER resource_asset_calibration_no_truncate
-BEFORE TRUNCATE ON sw_police.resource_asset_calibration
-FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_asset_calibration_no_truncate
 BEFORE TRUNCATE ON sw_police.resource_asset_calibration
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
