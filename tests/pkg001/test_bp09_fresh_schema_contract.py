@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
@@ -15,6 +15,12 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("BP35 canonical event ledger", runner)
         self.assertIn("BP35 event schema and writer/reference grants", runner)
         self.assertIn("sw_core.simulation_event", runner)
+        lifecycle = Path("db/domain-migrations/bp09/0002_bp09_authorized_resource_lifecycle_writers.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_auth.resource_writer_session_context", lifecycle)
+        self.assertIn("sw_governance.decision_authorises", lifecycle)
+        self.assertIn("sw_runtime.lock_committed_world_tick", lifecycle)
+        self.assertIn("ON CONFLICT (idempotency_key)", lifecycle)
+        self.assertIn("GRANT EXECUTE ON FUNCTION sw_police.bp09_register_asset", lifecycle)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
