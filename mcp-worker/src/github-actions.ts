@@ -1,10 +1,13 @@
 const OWNER = "Joshuaogri";
 const REPO = "saltwater";
 const BRANCH = "main";
+const BP04_PACKAGE_SHA256 = "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f";
+const BP04_MAX_ALLOWED_GROWTH_BYTES = 2_147_483_648;
 
 const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
-  "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE"
+  "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
+  "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT"
 } as const;
 
 export type WorkflowId = keyof typeof WORKFLOWS;
@@ -39,18 +42,41 @@ export async function dispatchWorkflow(
   expectedDatabaseBytes?: string,
   maxGrowthBytes?: string
 ): Promise<{ ok: true; workflow: string; ref: string; message: string }> {
+  if (!isAllowedWorkflow(workflow)) throw new Error("Workflow is not allowlisted.");
   if (confirmation !== confirmationFor(workflow)) {
     throw new Error("Dispatch confirmation did not match the selected workflow.");
   }
   if (!approvalReference.trim() || approvalReference.length > 120) throw new Error("A specific approval reference is required.");
-  const inputs: Record<string, string> = { apply: "true", approval_reference: approvalReference.trim() };
+  const inputs: Record<string, string> = { approval_reference: approvalReference.trim() };
+
   if (workflow === "bp08-production-materialise.yml") {
-    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) throw new Error("Materialisation requires the exact current Neon database size in bytes.");
+    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) throw new Error("Materialisation requires the exact current Neon database size in bytes.");
     const growth = maxGrowthBytes ?? "33554432";
-    if (!/^\d{7,8}$/.test(growth) || Number(growth) > 33554432) throw new Error("Maximum growth must be a positive byte limit no greater than 32 MiB.");
+    if (!/^\\d{7,8}$/.test(growth) || Number(growth) > 33554432) throw new Error("Maximum growth must be a positive byte limit no greater than 32 MiB.");
+    inputs.apply = "true";
     inputs.expected_database_bytes = expectedDatabaseBytes;
     inputs.max_growth_bytes = growth;
   }
+
+  if (workflow === "bp04-production-typed-import.yml") {
+    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+      throw new Error("BP04 typed import requires the exact current Neon database size in bytes.");
+    }
+    if (!maxGrowthBytes || !/^\\d{7,10}$/.test(maxGrowthBytes)) {
+      throw new Error("BP04 typed import requires the measured disposable-import growth limit in bytes.");
+    }
+    const growth = Number(maxGrowthBytes);
+    if (!Number.isSafeInteger(growth) || growth <= 0 || growth > BP04_MAX_ALLOWED_GROWTH_BYTES) {
+      throw new Error("BP04 maximum growth must be positive and no greater than 2 GiB.");
+    }
+    inputs.confirm_bp04_typed_import = "true";
+    inputs.expected_database_bytes = expectedDatabaseBytes;
+    inputs.max_growth_bytes = maxGrowthBytes;
+    inputs.expected_package_sha256 = BP04_PACKAGE_SHA256;
+  }
+
+  if (workflow === "bp08-production-install.yml") inputs.apply = "true";
+
   const token = configuredToken(tokenValue);
   const response = await fetch(
     `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${workflow}/dispatches`,
@@ -76,6 +102,7 @@ export async function getWorkflowRuns(
   tokenValue: string | undefined,
   workflow: WorkflowId
 ): Promise<unknown> {
+  if (!isAllowedWorkflow(workflow)) throw new Error("Workflow is not allowlisted.");
   const token = configuredToken(tokenValue);
   const response = await fetch(
     `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${workflow}/runs?branch=${BRANCH}&per_page=5`,
