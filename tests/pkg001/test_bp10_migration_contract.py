@@ -23,16 +23,20 @@ class BP10MigrationContractTests(unittest.TestCase):
         ):
             self.assertIn("FUNCTION sw_police." + name, sql)
 
-    def test_cross_owner_and_unwired_proposals_stay_out(self):
+    def test_cross_owner_contracts_and_unwired_proposals_stay_out(self):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))
         self.assertNotIn("CREATE VIEW sw_incident.operational_timeline", sql)
         self.assertNotIn("CREATE TABLE sw_police.patrol_access_node_review", sql)
         self.assertNotIn("sw_runtime.submit_event_work", sql)
-        self.assertNotRegex(sql, r"(?is)\\b(?:FROM|JOIN)\\s+sw_auth\\.(?:session|principal)\\b")
+        self.assertNotRegex(sql, r"(?is)\b(?:FROM|JOIN)\s+sw_auth\.(?:session|principal)\b")
         self.assertIn("FUNCTION sw_police.record_bp10_event", sql)
-        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp02" / "0007_bp02_bp10_consumer_reference_grants.sql").exists())
-        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp30" / "0003_bp30_bp10_governance_reader_grant.sql").exists())
-        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp42" / "0010_bp42_bp10_player_session_reference_grant.sql").exists())
+        for path in (
+            "db/domain-migrations/bp02/0007_bp02_bp10_consumer_reference_grants.sql",
+            "db/domain-migrations/bp30/0003_bp30_bp10_governance_reader_grant.sql",
+            "db/domain-migrations/bp42/0010_bp42_bp10_player_session_reference_grant.sql",
+            "db/domain-migrations/bp08/0016_bp08_assignment_attendance_reconciliation.sql",
+        ):
+            self.assertTrue((ROOT / path).exists(), path)
         self.assertFalse((ROOT / "db" / "proposals").exists())
 
     def test_migrations_do_not_seed_operational_records(self):
@@ -42,7 +46,7 @@ class BP10MigrationContractTests(unittest.TestCase):
             "patrol_access_node_connector", "bp10_release_gameworld_approval",
             "bp10_access_point_mapping_review", "bp10_access_point_mapping_resolution",
         ):
-            self.assertNotRegex(sql, rf"(?is)INSERT\\s+INTO\\s+sw_police\\.{table}\\s*\\(")
+            self.assertNotRegex(sql, rf"(?is)INSERT\s+INTO\s+sw_police\.{table}\s*\(")
 
     def test_runner_is_guarded_and_read_only_by_default(self):
         runner = (ROOT / "scripts" / "migrate_bp10.py").read_text(encoding="utf-8")

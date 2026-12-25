@@ -9,6 +9,7 @@ TO sw_police_owner;
 DO $bp02_bp10_consumer_grants$
 BEGIN
   IF NOT has_table_privilege('sw_police_owner','sw_geo.bp02_release','SELECT')
+     OR NOT has_table_privilege('sw_police_owner','sw_geo.bp02_release','REFERENCES')
      OR NOT has_table_privilege('sw_police_owner','sw_geo.bp02_node','SELECT')
      OR NOT has_table_privilege('sw_police_owner','sw_geo.bp02_segment','SELECT')
      OR NOT has_table_privilege('sw_police_owner','sw_geo.bp02_access_point','SELECT')

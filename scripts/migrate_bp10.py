@@ -89,6 +89,12 @@ def require_prerequisites(conn):
                 if conn.execute("SELECT to_regprocedure(%s)", (name,)).fetchone()[0] is None]
     if missing:
         raise RuntimeError("BP10 upstream prerequisites missing: " + ", ".join(missing))
+    for signature in REQUIRED_FUNCTIONS:
+        if not conn.execute(
+            "SELECT has_function_privilege(%s::name,%s::text,'EXECUTE')",
+            (OWNER, signature),
+        ).fetchone()[0]:
+            raise RuntimeError(f"{OWNER} lacks EXECUTE on {signature}")
 
     for ledger, expected in (
         ("sw_geo.bp02_schema_migration", 7),
@@ -120,6 +126,7 @@ def require_prerequisites(conn):
         "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment",
         "sw_geo.bp02_access_point", "sw_governance.authority_grant",
         "sw_governance.authority_grant_event", "sw_governance.governance_decision",
+        "sw_runtime.state", "sw_core.event_type", "sw_core.simulation_event",
     ):
         if not conn.execute(
             "SELECT has_table_privilege(%s::name,%s::text,'SELECT')", (OWNER, table)
@@ -211,6 +218,13 @@ def verify_schema(conn, files):
         "'sw_police.roster_assignment_attendance_at_tick(bigint)'::text,'EXECUTE')"
     ).fetchone()[0]:
         raise RuntimeError("sw_game_readonly cannot execute BP08 attendance evidence reader")
+    if conn.execute(
+        "SELECT has_function_privilege('sw_game_command'::name,"
+        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE') "
+        "OR has_function_privilege('sw_game_readonly'::name,"
+        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE')"
+    ).fetchone()[0]:
+        raise RuntimeError("BP10 internal event writer must not be directly executable by game roles")
 
     count = conn.execute(f"SELECT count(*) FROM {LEDGER}").fetchone()[0]
     if count != len(files):
