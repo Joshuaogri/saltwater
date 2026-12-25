@@ -248,7 +248,7 @@ jobs:
       - name: Install BP06 controlled opening rank progression writer and BP33 cohort reader grant
         run: >-
           python scripts/migrate_bp06.py --apply --allow-production
-          --expected-database neondb --through-version 18
+          --expected-database neondb --through-version 19
           --approval-reference "$BP08_APPROVAL_REFERENCE"
           --max-growth-bytes 2097152
       - name: Install BP07 offline opening NPC appointment writer
