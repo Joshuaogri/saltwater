@@ -226,6 +226,8 @@ jobs:
         run: |
           python scripts/migrate_bp07.py --apply --allow-production --expected-database neondb --through-version 11 --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
           python scripts/migrate_bp07.py --expected-database neondb
+          python scripts/migrate_bp08.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
+          python scripts/migrate_bp08.py --expected-database neondb
           python scripts/migrate_bp33.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
           python scripts/migrate_bp33.py --expected-database neondb
           python scripts/migrate_bp37.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
