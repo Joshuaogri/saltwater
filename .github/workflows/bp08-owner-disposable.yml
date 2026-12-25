@@ -112,6 +112,10 @@ jobs:
           runtime/materialise_opening_bp08_unit_deployments.py
       - name: Create BP05/BP06/BP07/BP33/BP35/BP37/BP42 owner-contract fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_owner_fixture.sql
+      - name: Apply BP08 roster-assignment attendance reconciliation reader
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp08/0016_bp08_assignment_attendance_reconciliation.sql
+      - name: Verify BP08 roster-assignment attendance reconciliation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
       - name: Apply provider-owned reference grants and event/runtime owners
         run: |
           # BP02 location-record interface is provided by the exact owner fixture; BP02 migrations are tested against their global geography foundation separately.

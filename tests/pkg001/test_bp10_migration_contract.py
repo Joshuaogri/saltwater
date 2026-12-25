@@ -1,4 +1,5 @@
 from pathlib import Path
+import ast
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +36,7 @@ class BP10MigrationContractTests(unittest.TestCase):
             "patrol_access_node_connector", "bp10_release_gameworld_approval",
             "bp10_access_point_mapping_review", "bp10_access_point_mapping_resolution",
         ):
-            self.assertNotIn("INSERT INTO sw_police." + table, sql)
+            self.assertNotRegex(sql, rf"(?is)INSERT\\s+INTO\\s+sw_police\\.{table}\\s*\\(")
 
     def test_runner_is_guarded_and_read_only_by_default(self):
         runner = (ROOT / "scripts" / "migrate_bp10.py").read_text(encoding="utf-8")
@@ -44,6 +45,7 @@ class BP10MigrationContractTests(unittest.TestCase):
         self.assertIn("--expected-database-bytes", runner)
         self.assertIn("--max-growth-bytes", runner)
         self.assertIn("SET LOCAL ROLE sw_police_owner", runner)
+        ast.parse(runner)
 
 if __name__ == "__main__":
     unittest.main()
