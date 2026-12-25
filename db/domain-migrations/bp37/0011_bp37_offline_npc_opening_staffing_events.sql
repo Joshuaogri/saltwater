@@ -66,8 +66,8 @@ BEGIN
          AND NEW.subject_kind='unit'
          AND NEW.source_ref LIKE 'BP08:OPENING:UNIT-STATUS:%:AVAILABLE'
          AND NEW.attributes->>'status'='available'
-         AND NEW.attributes->>'actor_ref' LIKE 'officer-person:%'
-         AND length(NEW.attributes->>'authority_ref')=36
+         AND NEW.attributes->>'actor_ref' ~ '^officer-person:[1-9][0-9]*$'
+         AND NEW.attributes->>'authority_ref' ~ '^[0-9a-fA-F-]{36}$'
          AND NEW.attributes->>'effective_tick'='0'
        )
        OR (
