@@ -9,16 +9,16 @@ CREATE SCHEMA sw_governance;
 CREATE SCHEMA sw_runtime;
 CREATE FUNCTION sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)
 RETURNS TABLE(principal_id uuid,principal_kind text,person_id integer,active_person_id integer)
-LANGUAGE sql STABLE AS $ SELECT NULL::uuid,NULL::text,NULL::integer,NULL::integer WHERE false $;
+LANGUAGE sql STABLE AS $body$ SELECT NULL::uuid,NULL::text,NULL::integer,NULL::integer WHERE false $body$;
 CREATE FUNCTION sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)
 RETURNS TABLE(grant_id bigint,action text,resource_pattern text,purpose text,effect text,
   principal_id uuid,principal_kind text,role_code text,expires_at timestamptz,policy_version text)
-LANGUAGE sql STABLE AS $ SELECT NULL::bigint,NULL::text,NULL::text,NULL::text,NULL::text,
-  NULL::uuid,NULL::text,NULL::text,NULL::timestamptz,NULL::text WHERE false $;
+LANGUAGE sql STABLE AS $body$ SELECT NULL::bigint,NULL::text,NULL::text,NULL::text,NULL::text,
+  NULL::uuid,NULL::text,NULL::text,NULL::timestamptz,NULL::text WHERE false $body$;
 CREATE FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
-RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $;
+RETURNS boolean LANGUAGE sql STABLE AS $body$ SELECT false $;
 CREATE FUNCTION sw_runtime.lock_committed_world_tick(bigint)
-RETURNS bigint LANGUAGE sql STABLE AS $ SELECT $1 $;
+RETURNS bigint LANGUAGE sql STABLE AS $body$ SELECT $1 $;
 GRANT USAGE ON SCHEMA sw_auth,sw_governance,sw_runtime TO sw_police_owner;
 GRANT EXECUTE ON FUNCTION sw_auth.resource_writer_session_context(uuid,uuid,timestamptz),
   sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz),
