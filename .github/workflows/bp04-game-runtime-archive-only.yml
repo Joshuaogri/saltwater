@@ -1,0 +1,182 @@
+name: BP04 archive-only install to game runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_runtime_install:
+        description: Confirm BP04 migrations and 14 compressed archives on saltwater-game-runtime only
+        required: true
+        type: boolean
+        default: false
+      expected_branch_id:
+        description: Exact Neon branch ID for saltwater-game-runtime
+        required: true
+        type: string
+      expected_database_bytes:
+        description: Exact runtime database byte baseline from a fresh read-only preflight
+        required: true
+        type: string
+        default: "119800000"
+      approval_reference:
+        description: User approval reference for this archive-only runtime installation
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp04-game-runtime-archive-install
+  cancel-in-progress: false
+
+jobs:
+  install-bp04-runtime:
+    if: inputs.confirm_runtime_install == true
+    name: Install BP04 archives on saltwater-game-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_URL }}
+      CONFIGURED_BRANCH_ID: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_BRANCH_ID }}
+      EXPECTED_BRANCH_ID: ${{ inputs.expected_branch_id }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_PACKAGE_SHA256: "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f"
+    steps:
+      - name: Check out validated main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Validate runtime-only target and reviewed baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing SALTWATER_NEON_GAME_RUNTIME_URL."; exit 1; }
+          test -n "${CONFIGURED_BRANCH_ID:-}" || { echo "::error::Missing SALTWATER_NEON_GAME_RUNTIME_BRANCH_ID."; exit 1; }
+          test -n "${APPROVAL_REFERENCE:-}" || { echo "::error::Approval reference is required."; exit 1; }
+          [[ "${EXPECTED_BRANCH_ID}" == "${CONFIGURED_BRANCH_ID}" ]] || { echo "::error::Branch ID does not match the dedicated runtime credential."; exit 1; }
+          [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]{7,15}$ ]] || { echo "::error::Invalid database byte baseline."; exit 1; }
+          [[ "${EXPECTED_PACKAGE_SHA256}" == "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f" ]] || exit 1
+
+      - name: Read-only preflight — exact runtime branch, empty BP04 schema, and unchanged game state
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  row = conn.execute("""
+                    SELECT current_database(), pg_database_size(current_database()),
+                      to_regnamespace('sw_property') IS NOT NULL,
+                      to_regclass('sw_property.bp04_schema_migration') IS NOT NULL,
+                      CASE WHEN to_regnamespace('sw_property') IS NULL THEN 0 ELSE
+                        (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                         WHERE n.nspname='sw_property' AND c.relkind IN ('r','p','v','m','S')) END,
+                      to_regrole('sw_property_owner') IS NOT NULL,
+                      pg_has_role(current_user,'sw_property_owner','SET'),
+                      (SELECT count(*) FROM sw_people.person),
+                      (SELECT count(*) FROM sw_game.player_session)
+                  """).fetchone()
+          report = {
+            "database": row[0], "database_bytes": row[1], "property_schema_exists": row[2],
+            "bp04_ledger_exists": row[3], "property_objects": row[4],
+            "property_owner_exists": row[5], "can_set_property_owner": row[6],
+            "people_count": row[7], "player_session_rows": row[8]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "database_is_neondb": row[0] == "neondb",
+            "database_size_matches_reviewed_baseline": row[1] == int(os.environ["EXPECTED_DATABASE_BYTES"]),
+            "bp04_schema_is_empty_or_absent": not row[3] and row[4] == 0,
+            "owner_role_ready": row[5] and row[6],
+            "expected_population_present": row[7] == 9003,
+            "single_player_session_preserved": row[8] == 1
+          }
+          for key, value in checks.items():
+              print(f"{key}: {'PASS' if value else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("Runtime preflight failed; no BP04 write was started.")
+          PY
+
+      - name: Apply the complete BP04 migration stream with checksum and schema-fingerprint ledger
+        run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
+
+      - name: Import the 14 canonical datasets in compressed archive-only mode
+        run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --expected-database neondb --allow-production --archive-only | tee bp04-runtime-archive-import.json
+
+      - name: Verify archive-only installation and preserve game state
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("SET ROLE sw_property_owner")
+              bp04 = conn.execute("""
+                SELECT (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                       (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                       (SELECT count(*) FROM sw_property.source_dataset_archive),
+                       (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
+                       (SELECT count(DISTINCT dataset_id) FROM sw_property.source_dataset_archive),
+                       (SELECT count(*) FROM sw_property.import_dataset),
+                       (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
+                       (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
+                       (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s)
+              """, (os.environ["EXPECTED_PACKAGE_SHA256"],)).fetchone()
+              conn.execute("RESET ROLE")
+              people = conn.execute("SELECT count(*) FROM sw_people.person").fetchone()[0]
+              sessions = conn.execute("SELECT count(*) FROM sw_game.player_session").fetchone()[0]
+          report = {
+            "bp04_migration_count": bp04[0], "bp04_migration_max": bp04[1],
+            "archive_count": bp04[2], "compressed_bytes": bp04[3],
+            "distinct_datasets": bp04[4], "manifest_rows": bp04[5],
+            "source_records": bp04[6], "typed_rows_loaded": bp04[7],
+            "matching_package_release": bp04[8], "people_count": people,
+            "player_session_rows": sessions
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "all_39_migrations": bp04[0] == 39 and bp04[1] == 39,
+            "all_14_archives": bp04[2] == 14 and bp04[4] == 14,
+            "expected_compressed_payload_bytes": bp04[3] == 30994433,
+            "all_14_manifests": bp04[5] == 14 and bp04[6] == 1978514,
+            "archive_only_no_typed_rows": bp04[7] == 0,
+            "package_hash_verified": bp04[8] == 1,
+            "population_unchanged": people == 9003,
+            "player_session_preserved": sessions == 1
+          }
+          for key, value in checks.items():
+              print(f"{key}: {'PASS' if value else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("Runtime BP04 postflight failed one or more invariants.")
+          PY
+
+      - name: Publish runtime installation evidence
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP04 archive-only game-runtime installation"
+            echo
+            echo "- Target: dedicated saltwater-game-runtime credential and branch ID."
+            echo "- Approval reference: ${APPROVAL_REFERENCE}"
+            echo "- Installed BP04 migrations and 14 compressed source archives only."
+            echo "- Typed property/business row import is prohibited and verified as zero."
+            echo "- Population and player-session invariants are checked before and after."
+            if [[ -f bp04-runtime-archive-import.json ]]; then
+              echo
+              echo "### Import report"
+              cat bp04-runtime-archive-import.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
