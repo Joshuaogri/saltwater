@@ -421,12 +421,15 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         "The confirmation value must exactly match the workflow-specific value shown in the schema. Existing workflow approval gates remain in force.",
       inputSchema: {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"]),
-        confirmation: z.string().min(1).max(80)
+        confirmation: z.string().min(1).max(80),
+        approval_reference: z.string().min(1).max(120),
+        expected_database_bytes: z.string().regex(/^\\d{7,15}$/).optional(),
+        max_growth_bytes: z.string().regex(/^\\d{7,8}$/).optional()
       }
     },
-    async ({ workflow, confirmation }) => {
+    async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }) => {
       try {
-        const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation);
+        const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation, approval_reference, expected_database_bytes, max_growth_bytes);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow dispatch failed." }], isError: true };
