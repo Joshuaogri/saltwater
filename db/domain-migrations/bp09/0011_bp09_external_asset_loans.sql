@@ -114,7 +114,9 @@ BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset_external_loan',p_loan_id,p_expected_tick);
   IF p_loan_id IS NULL OR length(btrim(p_loan_id)) NOT BETWEEN 1 AND 160
+     OR p_asset_id IS NULL
      OR p_borrower_ref IS NULL OR length(btrim(p_borrower_ref)) NOT BETWEEN 1 AND 200
+     OR (p_borrower_contact_ref IS NOT NULL AND length(btrim(p_borrower_contact_ref)) NOT BETWEEN 1 AND 200)
      OR p_due_tick IS NULL OR p_due_tick<=p_expected_tick
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 external loan requires borrower, future due tick, identifier and reason';
@@ -128,6 +130,7 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'loan_id'=p_loan_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'borrower_ref'=p_borrower_ref
+        AND e.attributes->>'borrower_contact_ref' IS NOT DISTINCT FROM p_borrower_contact_ref
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
         AND e.attributes->>'due_tick'=p_due_tick::text AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 external loan idempotency conflict'; END IF;
