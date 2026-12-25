@@ -194,6 +194,11 @@ def verify(conn, items):
             "sw_police.resource_stock_receipt_inspection",
             "sw_police.resource_stock_receipt_event",
             "sw_police.resource_stock_receipt_status",
+            "sw_police.resource_stock_request",
+            "sw_police.resource_stock_request_line",
+            "sw_police.resource_stock_request_commitment",
+            "sw_police.resource_stock_request_event",
+            "sw_police.resource_stock_request_status",
             "sw_police.digital_resource_catalog",
             "sw_police.digital_entitlement",
             "sw_police.digital_entitlement_event",
@@ -290,6 +295,11 @@ def verify(conn, items):
             "sw_police.bp09_record_stock_receipt_inspection(uuid,uuid,text,bigint,text,text,text,numeric,text,text,text,text,text)",
             "sw_police.bp09_accept_stock_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_reject_stock_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_record_stock_request(uuid,uuid,text,bigint,text,text,text,uuid,text,text,text,text,numeric,bigint,text,text,text,text)",
+            "sw_police.bp09_approve_stock_request(uuid,uuid,text,bigint,text,numeric,text,text,text)",
+            "sw_police.bp09_reserve_stock_request_line(uuid,uuid,text,bigint,text,text,text,text)",
+            "sw_police.bp09_issue_stock_request_line(uuid,uuid,text,bigint,text,numeric,text,text,text)",
+            "sw_police.bp09_decide_stock_request(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
@@ -486,6 +496,26 @@ def verify(conn, items):
         ).fetchone()
         if stock_receipt_acl != (True, True, True, True, True, False, True):
             raise RuntimeError(f"BP09 stock receipt ACL mismatch: {stock_receipt_acl}")
+        stock_request_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_stock_request(uuid,uuid,text,bigint,text,text,text,uuid,text,text,text,text,numeric,bigint,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_approve_stock_request(uuid,uuid,text,bigint,text,numeric,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_reserve_stock_request_line(uuid,uuid,text,bigint,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_issue_stock_request_line(uuid,uuid,text,bigint,text,numeric,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_decide_stock_request(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_line','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_line','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_commitment','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_commitment','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_status','SELECT')"
+        ).fetchone()
+        if stock_request_acl != (True, True, True, True, True, True, False, False, True, False, True, False, True, False, True):
+            raise RuntimeError(f"BP09 stock request ACL mismatch: {stock_request_acl}")
         digital_catalog_acl = conn.execute(
             "SELECT "
             "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
