@@ -13,6 +13,8 @@ import os
 import re
 from pathlib import Path
 
+from neon_target_guard import TargetGuardError, verify_database, verify_provider_target
+
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -680,23 +682,41 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-disposable", action="store_true")
+    parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--expected-database", default="saltwater_bp09_test")
     parser.add_argument("--approval-reference", default="")
+    parser.add_argument("--max-growth-bytes", type=int)
     args = parser.parse_args()
-    if args.apply and (not args.allow_disposable or not args.approval_reference.strip()):
-        raise SystemExit("--apply requires --allow-disposable and an approval reference")
-    if not args.apply and (args.allow_disposable or args.approval_reference.strip()):
-        raise SystemExit("disposable apply guard and approval reference require --apply")
+    if args.apply and (args.allow_disposable == args.allow_production or not args.approval_reference.strip()):
+        raise SystemExit("--apply requires exactly one target guard and an approval reference")
+    if args.allow_production and args.expected_database != "neondb":
+        raise SystemExit("production target must be exactly neondb")
+    if args.allow_production and (args.max_growth_bytes is None or args.max_growth_bytes < 0):
+        raise SystemExit("production apply requires a non-negative storage growth ceiling")
+    if not args.apply and (args.allow_disposable or args.allow_production or args.approval_reference.strip() or args.max_growth_bytes is not None):
+        raise SystemExit("apply guards and approval reference require --apply")
     dsn = os.environ.get("DATABASE_URL")
     if not dsn:
         raise SystemExit("DATABASE_URL is required")
+    if args.apply and args.allow_disposable and args.expected_database not in DISPOSABLE_DATABASES:
+        raise SystemExit(f"refusing disposable apply to {args.expected_database!r}")
+    if args.apply and args.allow_production:
+        try:
+            target = verify_provider_target(dsn, os.environ.get("NEON_API_KEY", ""))
+            identity = verify_database(dsn)
+        except TargetGuardError as exc:
+            raise SystemExit(f"refusing BP09 production apply: {exc}") from exc
+        if target["database"] != "neondb" or identity["database"] != "neondb":
+            raise SystemExit("BP09 production target attestation mismatch")
     items = migration_files()
     with psycopg.connect(dsn, autocommit=True) as conn:
         database = conn.execute("SELECT current_database()").fetchone()[0]
         if database != args.expected_database:
             raise SystemExit(f"connected to {database!r}, expected {args.expected_database!r}")
-        if args.apply and database not in DISPOSABLE_DATABASES:
-            raise SystemExit(f"refusing BP09 apply to non-disposable database {database!r}")
+        if args.apply and args.allow_disposable and database not in DISPOSABLE_DATABASES:
+            raise SystemExit(f"refusing disposable apply to non-disposable database {database!r}")
+        if args.apply and args.allow_production and database != "neondb":
+            raise SystemExit(f"refusing production apply to database {database!r}")
         if not args.apply:
             conn.execute("SET default_transaction_read_only=on")
             ensure_owner(conn)
@@ -706,6 +726,9 @@ def main():
             conn.execute("RESET ROLE")
             return
         database_bytes_before = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+        if args.allow_production:
+            if identity["database_bytes"] != database_bytes_before:
+                raise RuntimeError("database size changed between provider identity check and migration session")
         ensure_owner(conn)
         conn.execute("SET ROLE " + OWNER)
         prerequisites(conn)
@@ -741,6 +764,10 @@ def main():
                 verify(conn, items)
             database_bytes_after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
             database_growth = max(0, database_bytes_after - database_bytes_before)
+            if args.allow_production and database_growth > args.max_growth_bytes:
+                raise RuntimeError(
+                    f"BP09 production storage growth {database_growth} exceeds approved ceiling {args.max_growth_bytes}"
+                )
             print(f"BP09 migrations applied and verified; database={database}; bytes_before={database_bytes_before}; bytes_after={database_bytes_after}; growth_bytes={database_growth}; approval={args.approval_reference}")
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
