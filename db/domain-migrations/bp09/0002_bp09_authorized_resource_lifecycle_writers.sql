@@ -228,6 +228,7 @@ BEGIN
   END IF;
   event_code:=CASE WHEN prior.lifecycle_state<>p_lifecycle_state
     THEN 'RESOURCE_ASSET_STATE_CHANGED' ELSE 'RESOURCE_ASSET_STATE_CHANGED' END;
+  PERFORM set_config('sw_police.bp09_writer','on',true);
   event_id:=sw_police.bp09_emit_event(event_code,p_expected_tick,actor,p_source_ref,p_idempotency_key,
     jsonb_build_object('asset_id',p_asset_id,'prior_lifecycle_state',prior.lifecycle_state,
       'resulting_lifecycle_state',p_lifecycle_state,'prior_serviceability_state',prior.serviceability_state,
@@ -277,6 +278,7 @@ BEGIN
   INSERT INTO sw_police.resource_allocation(
     allocation_id,asset_id,unit_id,allocation_type,status,effective_from_tick,source_ref,idempotency_key
   ) VALUES(p_allocation_id,p_asset_id,p_unit_id,p_allocation_type,'active',p_expected_tick,p_source_ref,p_idempotency_key);
+  PERFORM set_config('sw_police.bp09_writer','on',true);
   UPDATE sw_police.resource_asset SET lifecycle_state='allocated' WHERE asset_id=p_asset_id;
   INSERT INTO sw_police.resource_allocation_event(
     allocation_id,event_kind,effective_tick,actor_ref,reason,source_ref,source_event_id
@@ -312,6 +314,7 @@ BEGIN
   event_id:=sw_police.bp09_emit_event('RESOURCE_ALLOCATION_RELEASED',p_expected_tick,actor,p_source_ref,
     p_idempotency_key,jsonb_build_object('allocation_id',p_allocation_id,'asset_id',allocation.asset_id,
       'reason',p_reason));
+  PERFORM set_config('sw_police.bp09_writer','on',true);
   UPDATE sw_police.resource_allocation SET status='released',effective_to_tick=p_expected_tick
     WHERE allocation_id=p_allocation_id;
   UPDATE sw_police.resource_asset SET lifecycle_state='available' WHERE asset_id=allocation.asset_id;
@@ -349,9 +352,18 @@ BEFORE UPDATE OR DELETE ON sw_police.resource_allocation
 FOR EACH ROW EXECUTE FUNCTION sw_police.bp09_guard_resource_state_change();
 
 -- Writer functions set a transaction-local guard before mutable state changes.
--- Wrap each public writer body through a shared guard setting at function entry.
--- The API remains SECURITY DEFINER and callers receive EXECUTE only.
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_police FROM PUBLIC,sw_game_readonly,sw_game_command;
+-- Public entry points are SECURITY DEFINER; internal helpers remain private.
+REVOKE ALL ON FUNCTION sw_police.bp09_authorize_mutation(uuid,uuid,text,text,text,text,bigint),
+  sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb),
+  sw_police.bp09_register_category(uuid,uuid,text,bigint,text,text,text,text),
+  sw_police.bp09_register_model(uuid,uuid,text,bigint,text,text,text,text,text,text,boolean,boolean,boolean,text),
+  sw_police.bp09_set_unit_requirement(uuid,uuid,text,bigint,text,text,integer,boolean,text),
+  sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text),
+  sw_police.bp09_change_asset_state(uuid,uuid,text,bigint,text,text,text,text,text,text),
+  sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text),
+  sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text),
+  sw_police.bp09_guard_resource_state_change()
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.bp09_register_category(uuid,uuid,text,bigint,text,text,text,text),
   sw_police.bp09_register_model(uuid,uuid,text,bigint,text,text,text,text,text,text,boolean,boolean,boolean,text),
   sw_police.bp09_set_unit_requirement(uuid,uuid,text,bigint,text,text,integer,boolean,text),
