@@ -188,6 +188,8 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'work_order_id'=work_order_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'defect_id' IS NOT DISTINCT FROM p_defect_id
+        AND e.attributes->>'work_type'=p_work_type AND e.attributes->>'priority'=p_priority
         AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 work-order opening idempotency key conflicts'; END IF;
     RETURN work_order_id;
@@ -244,12 +246,16 @@ BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_work_order',p_work_order_id,p_expected_tick);
   SELECT * INTO STRICT wo FROM sw_police.resource_work_order WHERE work_order_id=p_work_order_id FOR UPDATE;
+  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
+    RAISE EXCEPTION 'BP09 work-order start requires a reason';
+  END IF;
   attrs:=jsonb_build_object('operation','work_order_start','work_order_id',p_work_order_id,
     'asset_id',wo.asset_id,'decision_id',p_decision_id,'reason',p_reason);
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
       AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
-      AND e.attributes->>'work_order_id'=p_work_order_id AND e.attributes->>'actor_ref'=actor;
+      AND e.attributes->>'work_order_id'=p_work_order_id AND e.attributes->>'actor_ref'=actor
+      AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 work-order start idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
@@ -288,7 +294,8 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
       AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
       AND e.attributes->>'work_order_id'=p_work_order_id AND e.attributes->>'actor_ref'=actor
-      AND e.attributes->>'work_performed'=p_work_performed;
+      AND e.attributes->>'work_performed'=p_work_performed
+      AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 work-order completion idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
@@ -319,6 +326,9 @@ BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_work_order',p_work_order_id,p_expected_tick);
   SELECT * INTO STRICT wo FROM sw_police.resource_work_order WHERE work_order_id=p_work_order_id FOR UPDATE;
+  IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
+    RAISE EXCEPTION 'BP09 work-order acceptance requires a reason';
+  END IF;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=wo.asset_id FOR UPDATE;
   attrs:=jsonb_build_object('operation','work_order_accept','work_order_id',p_work_order_id,
     'asset_id',wo.asset_id,'inspection_id',p_inspection_id,'decision_id',p_decision_id,'reason',p_reason);
@@ -326,7 +336,8 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
       AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
       AND e.attributes->>'work_order_id'=p_work_order_id AND e.attributes->>'inspection_id'=p_inspection_id
-      AND e.attributes->>'actor_ref'=actor;
+      AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
+      AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 work-order acceptance idempotency conflict'; END IF;
     RETURN event_id;
   END IF;
