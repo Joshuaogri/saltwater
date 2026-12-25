@@ -106,10 +106,12 @@ def verify(conn,hashes):
         has_table_privilege('sw_police_owner','sw_auth.principal','SELECT'),
         has_table_privilege('sw_police_owner','sw_auth.session','SELECT'),
         has_table_privilege('sw_hr_owner','sw_auth.principal','SELECT'),
-        has_table_privilege('sw_hr_owner','sw_auth.session','SELECT')
+        has_table_privilege('sw_hr_owner','sw_auth.session','SELECT'),
+        to_regprocedure('sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)') IS NOT NULL,
+        has_function_privilege('sw_police_owner','sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)','EXECUTE')
     """).fetchone()
-    expected=(8,8,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
-              True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False)
+    expected=(9,9,OWNER,True,True,True,True,True,True,True,True,False,False,False,False,False,False,False,False,False,False,
+              True,True,True,False,False,False,True,True,False,False,True,True,True,True,False,False,False,False,True,True)
     if row!=expected: raise RuntimeError(f"BP42 postflight mismatch: observed={row}, expected={expected}")
     standalone=conn.execute("""
       SELECT to_regclass('sw_auth.player_profile') IS NOT NULL,
