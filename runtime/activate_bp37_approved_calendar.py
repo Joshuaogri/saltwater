@@ -10,7 +10,10 @@ import os
 import psycopg
 from psycopg.types.json import Jsonb
 
-from runtime.temporal import temporal_configuration_from_payload
+try:
+    from runtime.temporal import temporal_configuration_from_payload
+except ModuleNotFoundError:
+    from temporal import temporal_configuration_from_payload
 
 CONFIGURATION_ID = "saltwater-gregorian"
 CONFIGURATION_VERSION = 1
