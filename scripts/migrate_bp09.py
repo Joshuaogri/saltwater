@@ -148,6 +148,9 @@ def verify(conn, items):
             "sw_police.resource_asset_defect_status",
             "sw_police.resource_work_order",
             "sw_police.resource_work_order_event",
+            "sw_police.resource_calibration_requirement",
+            "sw_police.resource_asset_calibration",
+            "sw_police.resource_asset_calibration_status",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -210,6 +213,8 @@ def verify(conn, items):
             "sw_police.bp09_start_work_order(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_complete_work_order(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_accept_work_order(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_set_calibration_requirement(uuid,uuid,text,bigint,text,text,text,bigint,numeric,text,text,text)",
+            "sw_police.bp09_record_asset_calibration(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,numeric,numeric,numeric,text,bigint,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -246,6 +251,18 @@ def verify(conn, items):
         ).fetchone()
         if work_order_acl != (True, True, True, True, True, False, False, True, False):
             raise RuntimeError(f"BP09 work-order ACL mismatch: {work_order_acl}")
+        calibration_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_set_calibration_requirement(uuid,uuid,text,bigint,text,text,text,bigint,numeric,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_asset_calibration(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,numeric,numeric,numeric,text,bigint,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_calibration_requirement','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_calibration_requirement','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_calibration','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_calibration','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_calibration_status','SELECT')"
+        ).fetchone()
+        if calibration_acl != (True, True, True, False, True, False, True):
+            raise RuntimeError(f"BP09 calibration ACL mismatch: {calibration_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
