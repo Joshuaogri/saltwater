@@ -20,7 +20,9 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_governance.decision_authorises", lifecycle)
         self.assertIn("sw_runtime.lock_committed_world_tick", lifecycle)
         self.assertIn("ON CONFLICT (idempotency_key)", lifecycle)
-        self.assertIn("GRANT EXECUTE ON FUNCTION sw_police.bp09_register_asset", lifecycle)
+        self.assertIn("GRANT EXECUTE ON FUNCTION sw_police.bp09_register_category", lifecycle)
+        self.assertIn("sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)", lifecycle)
+        self.assertIn("sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text)", lifecycle)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
