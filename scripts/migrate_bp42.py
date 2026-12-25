@@ -123,13 +123,15 @@ def verify(conn,hashes):
              ),
              has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
              has_function_privilege('sw_auth_owner','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
+             has_table_privilege('sw_auth_owner','sw_auth.player_profile','SELECT'),
+             has_table_privilege('sw_auth_owner','sw_auth.oauth_authorization_code','SELECT'),
              has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT'),
              has_table_privilege('sw_game_command','sw_auth.oauth_authorization_code','SELECT'),
              (SELECT count(*) FROM sw_auth.policy_version WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND active),
              (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
                AND principal_kind='player' AND purpose='gameplay' AND effect='allow')
     """).fetchone()
-    if standalone!=(True,True,True,False,False,True,False,False,1,14):
+    if standalone!=(True,True,True,False,False,True,True,True,False,False,1,14):
         raise RuntimeError(f"BP42 standalone player postflight mismatch: observed={standalone}")
     for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]

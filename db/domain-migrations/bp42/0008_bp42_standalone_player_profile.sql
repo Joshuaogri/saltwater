@@ -124,6 +124,9 @@ REVOKE ALL ON FUNCTION sw_auth.register_standalone_player(uuid,uuid,text)
   FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_auth.register_standalone_player(uuid,uuid,text)
   TO sw_auth_owner;
+GRANT SELECT,INSERT ON sw_auth.player_profile TO sw_auth_owner;
+GRANT USAGE,SELECT ON SEQUENCE sw_auth.player_profile_player_record_id_seq TO sw_auth_owner;
+GRANT SELECT,INSERT,UPDATE ON sw_auth.oauth_authorization_code TO sw_auth_owner;
 REVOKE ALL ON TABLE sw_auth.player_profile,sw_auth.oauth_authorization_code
   FROM PUBLIC,sw_game_command,sw_game_readonly;
 
