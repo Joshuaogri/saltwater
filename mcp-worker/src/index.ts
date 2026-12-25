@@ -7,10 +7,12 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { safeErrorDetails } from "./diagnostics.js";
+import { confirmationFor, dispatchWorkflow, getWorkflowRun, getWorkflowRuns, type WorkflowId } from "./github-actions.js";
 
 interface Env {
   MCP_RESOURCE: string;
   MCP_BRIDGE_TOKEN: string;
+  GITHUB_ACTIONS_TOKEN?: string;
   SALTWATER_LOGIN_PASSPHRASE: string;
   SALTWATER_PLAYER_ACCESS_KEY: string;
   OAUTH_KV: KVNamespace;
@@ -408,6 +410,62 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         text: await executeSaltwaterCommand(env, command_text)
       }]
     })
+  );
+
+  server.registerTool(
+    "saltwater_dispatch_workflow",
+    {
+      description:
+        "Start only one of the two allowlisted BP08 production workflows in Joshuaogri/saltwater on main. " +
+        "This is a consequential GitHub Actions operation. Dispatch only when the user explicitly instructs you to run that exact workflow. " +
+        "The confirmation value must exactly match the workflow-specific value shown in the schema. Existing workflow approval gates remain in force.",
+      inputSchema: {
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"]),
+        confirmation: z.string().min(1).max(80)
+      }
+    },
+    async ({ workflow, confirmation }) => {
+      try {
+        const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow dispatch failed." }], isError: true };
+      }
+    }
+  );
+
+  server.registerTool(
+    "saltwater_workflow_runs",
+    {
+      description: "List the five most recent runs on main for an allowlisted BP08 production workflow. Read-only.",
+      inputSchema: {
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"])
+      }
+    },
+    async ({ workflow }) => {
+      try {
+        const result = await getWorkflowRuns(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow lookup failed." }], isError: true };
+      }
+    }
+  );
+
+  server.registerTool(
+    "saltwater_workflow_run_status",
+    {
+      description: "Read the status and conclusion of a GitHub Actions run in Joshuaogri/saltwater. Read-only.",
+      inputSchema: { run_id: z.number().int().positive() }
+    },
+    async ({ run_id }) => {
+      try {
+        const result = await getWorkflowRun(env.GITHUB_ACTIONS_TOKEN, run_id);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow status lookup failed." }], isError: true };
+      }
+    }
   );
 
   return server;
