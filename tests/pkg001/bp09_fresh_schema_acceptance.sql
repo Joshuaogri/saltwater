@@ -1,9 +1,9 @@
 -- BP09 fresh-schema lifecycle acceptance. Disposable PostgreSQL only.
 INSERT INTO sw_police.organisation_component(component_id) VALUES ('TEST-OWNER-COMPONENT');
 INSERT INTO sw_police.unit_profile(unit_id) VALUES ('TEST-UNIT'),('TEST-VEHICLE-UNIT');
-INSERT INTO sw_police.personnel(personnel_id,service_number) VALUES ('00000000-0000-4000-8000-000000000003','1001');
-INSERT INTO sw_police.personnel_service_current(personnel_id,service_number,service_state)
-VALUES ('00000000-0000-4000-8000-000000000003','1001','active');
+INSERT INTO sw_police.personnel(personnel_id,person_id,service_number) VALUES ('00000000-0000-4000-8000-000000000003',1001,'1001');
+INSERT INTO sw_police.personnel_service_current(personnel_id,person_id,service_number,service_state)
+VALUES ('00000000-0000-4000-8000-000000000003',1001,'1001','active');
 INSERT INTO sw_police.unit_membership(personnel_id,unit_id,membership_type,effective_from_tick)
 VALUES ('00000000-0000-4000-8000-000000000003','TEST-UNIT','primary',0);
 
