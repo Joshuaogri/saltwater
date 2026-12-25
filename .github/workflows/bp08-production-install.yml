@@ -178,6 +178,9 @@ jobs:
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.principal','SELECT')
                    AND NOT has_table_privilege('sw_police_owner','sw_auth.session','SELECT')
               """).fetchone()[0],"BP03/BP04/BP05/BP06/BP07/BP33/BP42 provider contracts differ from reviewed baseline"
+              rank_events=c.execute("SELECT count(*) FROM sw_police.career_rank_progression_event").fetchone()[0]
+              assert rank_events in (0,40),rank_events
+              expected_career_events=918+rank_events
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.personnel),
                        (SELECT count(*) FROM sw_police.career_episode),
@@ -199,7 +202,7 @@ jobs:
                        (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
                        (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
               """).fetchone()
-              assert counts==(500,500,918,418,0,0,0,0,0,0,0,0,0,0,0,0,0,0,False),counts
+              assert counts==(500,500,expected_career_events,418,0,0,0,0,0,0,0,0,0,0,0,0,0,0,False),counts
               unit_ids=c.execute("""
                 SELECT component_id FROM sw_police.organisation_component
                 WHERE component_id LIKE 'SWPS-UNIT-%' ORDER BY component_id
@@ -318,6 +321,9 @@ jobs:
               for ledger,latest in ledgers.items():
                   versions=[r[0] for r in c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()]
                   assert versions==list(range(1,latest+1)),(ledger,versions)
+              rank_events=c.execute("SELECT count(*) FROM sw_police.career_rank_progression_event").fetchone()[0]
+              assert rank_events in (0,40),rank_events
+              expected_career_events=918+rank_events
               counts=c.execute("""
                 SELECT (SELECT count(*) FROM sw_police.unit_profile),
                        (SELECT count(*) FROM sw_police.unit_membership),
@@ -342,7 +348,7 @@ jobs:
                        (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
                        (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
               """).fetchone()
-              expected=(31,0,0,0,0,0,0,0,0,0,500,500,918,418,0,0,0,0,0,0,0,False)
+              expected=(31,0,0,0,0,0,0,0,0,0,500,500,expected_career_events,418,0,0,0,0,0,0,0,False)
               assert counts==expected,(counts,expected)
               categories=c.execute("""
                 SELECT count(*) FILTER (WHERE personnel_category='sworn_officer'),
