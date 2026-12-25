@@ -1329,10 +1329,22 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
             "acl": row[12],
             "definition_sha256": hashlib.sha256(row[13].encode("utf-8")).hexdigest(),
         }
-        if (row[3] != "f" or row[5] != "plpgsql" or row[6] != "s"
-            or row[7] is not False or row[8] is not True or row[9] is not False
-            or row[10] != ["search_path=pg_catalog, sw_geo"] or actual != expected):
-            raise FingerprintError(f"BP02 resolver routine owner/ACL/definition drift: {key!r}")
+        flags = {
+            "kind": row[3], "language": row[5], "volatility": row[6],
+            "strict": row[7], "security_definer": row[8],
+            "leakproof": row[9], "config": row[10],
+        }
+        expected_flags = {
+            "kind": "f", "language": "plpgsql", "volatility": "s",
+            "strict": False, "security_definer": True,
+            "leakproof": False, "config": ["search_path=pg_catalog, sw_geo"],
+        }
+        if flags != expected_flags or actual != expected:
+            raise FingerprintError(
+                f"BP02 resolver routine owner/ACL/definition drift: {key!r}; "
+                f"expected_flags={expected_flags!r}; actual_flags={flags!r}; "
+                f"expected={expected!r}; actual={actual!r}"
+            )
         found[key] = 1 + found.get(key, 0)
     expected_routines = {key: 1 for key in BP02_DOMAIN_ROUTINES}
     if found and found != expected_routines:
