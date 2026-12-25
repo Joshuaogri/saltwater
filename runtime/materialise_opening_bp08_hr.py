@@ -43,6 +43,7 @@ def main() -> None:
                 )
             """, (chief_personnel_id,))
             employment_count = cur.fetchone()[0]
+            cur.execute("SET ROLE sw_hr_owner")
             cur.execute("""
                 SELECT count(*)
                 FROM sw_hr.employment e
