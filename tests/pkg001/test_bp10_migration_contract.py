@@ -30,6 +30,8 @@ class BP10MigrationContractTests(unittest.TestCase):
         self.assertNotIn("sw_runtime.submit_event_work", sql)
         self.assertNotRegex(sql, r"(?is)\b(?:FROM|JOIN)\s+sw_auth\.(?:session|principal)\b")
         self.assertIn("FUNCTION sw_police.record_bp10_event", sql)
+        runner = (ROOT / "scripts" / "migrate_bp10.py").read_text(encoding="utf-8")
+        self.assertNotIn('"sw_hr.actual_attendance_reference"', runner)
         for path in (
             "db/domain-migrations/bp02/0007_bp02_bp10_consumer_reference_grants.sql",
             "db/domain-migrations/bp30/0006_bp30_bp10_governance_reader_grant.sql",
