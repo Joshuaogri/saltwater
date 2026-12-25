@@ -98,7 +98,15 @@ def apply_bp02(conn, expected_database: str, allow_production: bool = False,
         applied = []
         for migration in selected_plan[len(rows):]:
             with conn.transaction():
+                # A prior BP02 migration may RESET ROLE after its own local
+                # privilege block. Re-enter the domain owner inside every
+                # migration transaction so subsequent migrations cannot
+                # silently create domain objects as the connection login.
+                conn.execute("SET LOCAL ROLE sw_geo_owner")
                 conn.execute(_migration_body(migration["path"]))
+                # Migration bodies may RESET ROLE before returning; keep the
+                # private BP02 ledger write owned by sw_geo_owner as well.
+                conn.execute("SET LOCAL ROLE sw_geo_owner")
                 conn.execute(
                     "INSERT INTO sw_geo.bp02_schema_migration(version,migration_name,checksum_sha256) VALUES (%s,%s,%s)",
                     (migration["version"], migration["migration_name"], migration["checksum_sha256"]),
