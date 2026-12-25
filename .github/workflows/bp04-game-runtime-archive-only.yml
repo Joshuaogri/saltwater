@@ -67,7 +67,7 @@ jobs:
           [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]{7,15}$ ]] || { echo "::error::Invalid database byte baseline."; exit 1; }
           [[ "${EXPECTED_PACKAGE_SHA256}" == "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f" ]] || exit 1
 
-      - name: Read-only preflight — exact runtime branch, empty BP04 schema, and unchanged game state
+      - name: Read-only preflight — runtime database, empty BP04 schema, and population
         shell: bash
         run: |
           set -euo pipefail
@@ -85,14 +85,13 @@ jobs:
                          WHERE n.nspname='sw_property' AND c.relkind IN ('r','p','v','m','S')) END,
                       to_regrole('sw_property_owner') IS NOT NULL,
                       pg_has_role(current_user,'sw_property_owner','SET'),
-                      (SELECT count(*) FROM sw_people.person),
-                      (SELECT count(*) FROM sw_game.player_session)
+                      (SELECT count(*) FROM sw_people.person)
                   """).fetchone()
           report = {
             "database": row[0], "database_bytes": row[1], "property_schema_exists": row[2],
             "bp04_ledger_exists": row[3], "property_objects": row[4],
             "property_owner_exists": row[5], "can_set_property_owner": row[6],
-            "people_count": row[7], "player_session_rows": row[8]
+            "people_count": row[7]
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
@@ -100,8 +99,7 @@ jobs:
             "database_size_matches_reviewed_baseline": row[1] == int(os.environ["EXPECTED_DATABASE_BYTES"]),
             "bp04_schema_is_empty_or_absent": not row[3] and row[4] == 0,
             "owner_role_ready": row[5] and row[6],
-            "expected_population_present": row[7] == 9003,
-            "single_player_session_preserved": row[8] == 1
+            "expected_population_present": row[7] == 9003
           }
           for key, value in checks.items():
               print(f"{key}: {'PASS' if value else 'FAIL'}")
@@ -115,7 +113,7 @@ jobs:
       - name: Import the 14 canonical datasets in compressed archive-only mode
         run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --expected-database neondb --allow-production --archive-only | tee bp04-runtime-archive-import.json
 
-      - name: Verify archive-only installation and preserve game state
+      - name: Verify archive-only installation and population preservation
         shell: bash
         run: |
           set -euo pipefail
@@ -136,14 +134,12 @@ jobs:
               """, (os.environ["EXPECTED_PACKAGE_SHA256"],)).fetchone()
               conn.execute("RESET ROLE")
               people = conn.execute("SELECT count(*) FROM sw_people.person").fetchone()[0]
-              sessions = conn.execute("SELECT count(*) FROM sw_game.player_session").fetchone()[0]
           report = {
             "bp04_migration_count": bp04[0], "bp04_migration_max": bp04[1],
             "archive_count": bp04[2], "compressed_bytes": bp04[3],
             "distinct_datasets": bp04[4], "manifest_rows": bp04[5],
             "source_records": bp04[6], "typed_rows_loaded": bp04[7],
-            "matching_package_release": bp04[8], "people_count": people,
-            "player_session_rows": sessions
+            "matching_package_release": bp04[8], "people_count": people
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
@@ -153,8 +149,7 @@ jobs:
             "all_14_manifests": bp04[5] == 14 and bp04[6] == 1978514,
             "archive_only_no_typed_rows": bp04[7] == 0,
             "package_hash_verified": bp04[8] == 1,
-            "population_unchanged": people == 9003,
-            "player_session_preserved": sessions == 1
+            "population_unchanged": people == 9003
           }
           for key, value in checks.items():
               print(f"{key}: {'PASS' if value else 'FAIL'}")
@@ -173,7 +168,7 @@ jobs:
             echo "- Approval reference: ${APPROVAL_REFERENCE}"
             echo "- Installed BP04 migrations and 14 compressed source archives only."
             echo "- Typed property/business row import is prohibited and verified as zero."
-            echo "- Population and player-session invariants are checked before and after."
+            echo "- Population count checked before and after; live player session is checked separately through Saltwater."
             if [[ -f bp04-runtime-archive-import.json ]]; then
               echo
               echo "### Import report"
