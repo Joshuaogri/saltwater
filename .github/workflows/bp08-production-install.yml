@@ -106,7 +106,7 @@ jobs:
                 "sw_geo.bp02_schema_migration":(3,5),
                 "sw_property.bp04_schema_migration":(39,),
                 "sw_police.bp05_schema_migration":(18,19),
-                "sw_police.bp06_schema_migration":(15,17,18),
+                "sw_police.bp06_schema_migration":(15,17,18,19),
                 "sw_police.bp07_schema_migration":(9,10),
                 "sw_core.bp35_schema_migration":(3,),
                 "sw_runtime.bp37_schema_migration":(7,8),
@@ -302,7 +302,7 @@ jobs:
                 "sw_hr.bp33_schema_migration":10,
                 "sw_police.bp08_schema_migration":14,
                 "sw_police.bp05_schema_migration":19,
-                "sw_police.bp06_schema_migration":18,
+                "sw_police.bp06_schema_migration":19,
                 "sw_police.bp07_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
                 "sw_runtime.bp37_schema_migration":8,
@@ -382,7 +382,7 @@ jobs:
                 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname='sw_police' AND c.relname='unit_profile'
               """).fetchone()[0],"BP08 unit-profile ownership mismatch"
-              print(f"BP08 production Neon PASS: BP08 10/10, BP02 5/5, BP05 19/19, BP06 18/18, BP07 10/10, BP33 10/10, BP37 8/8, BP03 3/3, BP04 39/39; "
+              print(f"BP08 production Neon PASS: BP08 10/10, BP02 5/5, BP05 19/19, BP06 19/19, BP07 10/10, BP33 10/10, BP37 8/8, BP03 3/3, BP04 39/39; "
                     f"31 unit profiles; zero rosters/assignments/HR materialisation; "
                     f"500 personnel/careers preserved; database_bytes={size}; growth={size-baseline}.")
           PY
