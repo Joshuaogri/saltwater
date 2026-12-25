@@ -116,6 +116,9 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'inspection_id'=inspection_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'inspection_kind'=p_inspection_kind AND e.attributes->>'outcome'=p_outcome
+        AND e.attributes->>'checklist_version'=p_checklist_version AND e.attributes->>'findings'=p_findings
+        AND e.attributes->>'next_due_tick' IS NOT DISTINCT FROM p_next_due_tick::text
         AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 inspection idempotency key conflicts'; END IF;
     RETURN inspection_id;
@@ -177,6 +180,7 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'defect_id'=defect_id
         AND e.attributes->>'asset_id'=p_asset_id AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'severity'=p_severity AND e.attributes->>'description'=p_description
         AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 defect idempotency key conflicts'; END IF;
     RETURN defect_id;
