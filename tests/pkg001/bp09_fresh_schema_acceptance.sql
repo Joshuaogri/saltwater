@@ -446,6 +446,26 @@ BEGIN
     RAISE EXCEPTION 'stock request cancellation did not preserve issued quantity and release the unissued balance';
   END IF;
 
+  PERFORM sw_police.bp09_open_stocktake(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCKTAKE-01',
+    (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001'),
+    'Routine independent central-store stocktake','BP09-TEST-STOCKTAKE-OPEN','BP09:TEST:STOCKTAKE:OPEN');
+  PERFORM sw_police.bp09_record_stocktake_count(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCKTAKE-01',19,'BP09:TEST:EVIDENCE:STOCKTAKE-01',
+    'Independent physical count verified one unit variance',
+    'BP09-TEST-STOCKTAKE-COUNT','BP09:TEST:STOCKTAKE:COUNT');
+  PERFORM sw_police.bp09_reconcile_stocktake(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCKTAKE-01','Approved one-unit stocktake variance reconciliation',
+    'BP09-TEST-STOCKTAKE-RECONCILE','BP09:TEST:STOCKTAKE:RECONCILE');
+  IF (SELECT stocktake_state FROM sw_police.resource_stocktake WHERE stocktake_id='TEST-STOCKTAKE-01')<>'reconciled'
+     OR (SELECT variance_quantity FROM sw_police.resource_stocktake WHERE stocktake_id='TEST-STOCKTAKE-01')<>-1
+     OR (SELECT quantity_on_hand FROM sw_police.resource_stock_lot
+       WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001')<>19
+     OR (SELECT available_quantity FROM sw_police.resource_stock_balance
+       WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>25 THEN
+    RAISE EXCEPTION 'BP09 stocktake variance did not reconcile to the stock ledger';
+  END IF;
+
   PERFORM sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-RECALL','asset','TEST-VEHICLE-01','safety_critical',
     'Safety inspection bulletin requires vehicle withdrawal',
@@ -741,7 +761,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>60 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>64 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
@@ -760,7 +780,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>3
-     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>6
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>7
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>6
@@ -797,6 +817,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
      OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>5
+     OR (SELECT count(*) FROM sw_police.resource_stocktake)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stocktake_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
