@@ -47,42 +47,39 @@ Migration 0002_authorized_resource_lifecycle_writers.sql adds controlled entry p
 - a BP37 transaction lock confirming the expected committed world tick;
 - a BP35 simulation event with source, actor, attributes and idempotency key.
 
-Direct game-role DML remains revoked. Asset and allocation state updates are protected by an owner-controlled writer guard. The BP09 writer package is still incomplete: custody, movement, inspection/defect/maintenance/calibration, vehicle fleet, stock/receipts, reservations, recall, loan/diversion, entitlement and disposal families still need to be ported with behavioural acceptance. No permissions, governance decisions, catalogue records or assets are seeded by the migration.
+Direct game-role DML remains revoked. Asset and allocation state updates are protected by owner-controlled writer guards. The contiguous fresh-schema chain now extends through migration 0024 and implements custody, movement, inspection/defects, repair/work orders, calibration, vehicle fleet operations, stock/receipts/requests/stocktake, reservations, recalls, loans/escalation, diversion, facilities, digital entitlements, exceptions, sanitisation and substitute approval. No BP09 resource assets, models, allocations, stock items, permissions or governance decisions are seeded by these migrations.
 
 **BP38 boundary decision:** current BP35 simulation_event provides subject_kind, source_ref, attributes and a unique idempotency key. BP09 can identify text asset IDs through subject_kind='police_resource', source_ref and event attributes without requiring BP38's absent subject_ref column. No BP38-owned schema change is required for this BP09 contract; this avoids a redundant event-schema migration.
 
 ### Runner and disposable verification
 
-scripts/migrate_bp09.py is checksum-verified and read-only by default. Its current apply capability remains explicitly limited to disposable PostgreSQL databases; production installation will be a separately controlled Neon migration after full acceptance and a measured growth report.
+scripts/migrate_bp09.py is checksum-verified and read-only by default. Disposable apply requires the explicit disposable guard and approval reference. Neon production apply is restricted to the provider-attested Saltwater production project/branch/direct endpoint, the exact neondb database, an approval reference and a database-growth ceiling; the target guard fails closed on any mismatch.
 
-The isolated disposable workflow is .github/workflows/bp09-fresh-schema-disposable.yml. It verifies:
-- BP08 attestation table preservation;
-- resource inventory and readiness calculations;
-- readiness degradation when an allocated asset becomes unserviceable;
-- least-privilege projection access;
-- absence of gameplay data seeding.
+The isolated disposable workflow is .github/workflows/bp09-fresh-schema-disposable.yml. The full fresh-schema acceptance covers the BP08 attestation boundary, inventory/readiness calculations, asset lifecycle and custody, inspections/defects/repairs/calibration, vehicle operations, stock/receipts/requests/stocktake, recalls, reservations, external loans/escalation, diversion, substitute approval, append-only event history, authorization and least-privilege access.
 
-Earlier foundation acceptance passed in run 51839540175 and fast feedback passed in run 51839540124. The pinned historical full-chain replay passed in run 51838221751. The expanded 0002 lifecycle chain is undergoing a new disposable acceptance run; earlier attempts exposed and are correcting fixture/verification issues. Do not treat the older foundation pass as proof that 0002 is accepted.
+- Expanded BP09 disposable acceptance run **51852245939**: success.
+- Saltwater fast-feedback run **51852245886**: success, all 43 jobs passed.
+- Pinned historical full-chain replay run **51838221751**: success.
+- The BP09 source-contract/runtime test group passed in fast feedback.
 
-## Current production and integration blockers
+## Production owner dependencies and Neon installation
 
-Read-only production inspection on 2026-12-25 found no BP09 resource tables or BP09 migration ledger. No production migration or resource seed has been performed. New owner-contract migrations are present in source on main, but have not yet been installed in Neon:
-- BP30 0005 grants sw_police_owner execution on the existing decision-authority reader.
-- BP37 0021 provides a committed-world-tick row lock.
-- BP42 0009 provides verified officer-session context and permission-reader execution for sw_police_owner.
+The BP09 fresh writer contract uses the existing BP35 event fields (subject_kind, source_ref, attributes and idempotency key); BP38's subject_ref column remains absent and is not required. The following owner migrations were installed before BP09, without changing their ownership boundaries:
+- BP30 0005 — grants sw_police_owner EXECUTE on the existing BP30 decision-authority reader.
+- BP37 0021 — supplies the committed-world-tick row lock.
+- BP42 0009 — supplies verified officer-session context and permission-reader execution for sw_police_owner.
 
-The BP38 subject_ref field remains absent in production, but BP09's current event contract uses the existing BP35 subject_kind/source_ref/attributes/idempotency fields. No BP38 change is required for the current resource lifecycle writer design. Before production installation, confirm the BP30/BP42 policy grants and approvals for bp09.resources.manage and the resource_catalogue, resource_asset, resource_allocation and unit_resource_requirement scopes. These are policy records and are intentionally not seeded by schema migrations.
+On 2026-12-25, all 24 numbered BP09 migrations were installed in Neon production project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4 (production), database neondb. Post-install read-only verification confirmed:
+- BP09 ledger versions 1–24, contiguous, with all 24 SHA-256 checksums matching the current main source;
+- BP30 ledger through version 5, BP37 through 21, and BP42 through 9;
+- all 78 expected BP09 tables/views and all 62 expected BP09 writer functions exist;
+- all 29 migration-runner relation/ACL checks pass, including append-only and least-privilege boundaries;
+- BP08 sw_police.unit_resource_readiness remains a table; BP09 unit_resource_readiness_projection is a separate view;
+- resource_asset is owned by sw_police_owner;
+- no resource assets, models, allocations or stock items were seeded.
 
-## Remaining fresh-schema implementation
+The database grew from 143,384,576 bytes to 148,348,928 bytes: 4,964,352 bytes (4.964 MB / 4.734 MiB), below the 10 MiB installation ceiling. The three upstream owner migrations and the BP09 migrations total 425,160 source bytes (0.425 MB / 0.405 MiB).
 
-Continue porting the historical resource behaviour into contiguous numbered BP09 migrations, with separate behavioural acceptance for:
-- asset movement, issue, return and custody;
-- inspection, defects, repair, calibration and return-to-service;
-- vehicle operations and BP10/BP11 readiness interfaces;
-- stock movement, staged receipts, stock requests, substitutes and stocktake;
-- facility use, exceptions, loss, recovery, write-off, disposal and sanitisation;
-- recalls, model policy, reservations, external loans, diversion and digital entitlements.
+**Operational boundary:** the database schema and controlled writer layer are installed and verified. The writers remain fail-closed: gameplay actions require an active BP42 verified officer session, the relevant permission grant and an effective BP30 decision. This installation did not seed those policy records or any gameplay resource inventory. End-to-end game-command integration and live gameplay resource provisioning remain separate acceptance work.
 
-The historical 49-function list is a source-derived traceability inventory, not proof that those writers exist in the current fresh-schema chain.
-
-**Status:** historical implementation COMPLETE and replay-validated; current fresh-schema foundation IMPLEMENTED; initial authorized writer foundation IMPLEMENTED IN SOURCE; expanded disposable acceptance PENDING; remaining lifecycle families INCOMPLETE; Neon production installation NOT PERFORMED.
+**Status:** historical implementation COMPLETE and replay-validated; fresh-schema lifecycle migrations 0001–0024 IMPLEMENTED; disposable acceptance PASS; Neon schema/ledger/ACL verification PASS; runtime command integration and policy provisioning NOT YET VERIFIED.
