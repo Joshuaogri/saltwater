@@ -186,6 +186,15 @@ def verify(conn, items):
             "sw_police.resource_model_data_policy",
             "sw_police.resource_asset_data_sanitization",
             "sw_police.resource_asset_data_sanitization_status",
+            "sw_police.resource_asset_receipt",
+            "sw_police.resource_asset_receipt_inspection",
+            "sw_police.resource_asset_receipt_event",
+            "sw_police.resource_asset_receipt_queue",
+            "sw_police.digital_resource_catalog",
+            "sw_police.digital_entitlement",
+            "sw_police.digital_entitlement_event",
+            "sw_police.digital_entitlement_status",
+            "sw_police.digital_resource_capacity_status",
             "sw_police.digital_resource_catalog",
             "sw_police.digital_entitlement",
             "sw_police.digital_entitlement_event",
@@ -282,6 +291,13 @@ def verify(conn, items):
             "sw_police.bp09_revoke_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_set_model_data_policy(uuid,uuid,text,bigint,text,boolean,boolean,text,bigint,text,text)",
             "sw_police.bp09_record_data_sanitization(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_stage_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_record_asset_receipt_inspection(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_accept_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_reject_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
+            "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
+            "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
@@ -459,6 +475,30 @@ def verify(conn, items):
         ).fetchone()
         if sanitization_acl != (True, True, True, False, True, False, True):
             raise RuntimeError(f"BP09 sanitisation ACL mismatch: {sanitization_acl}")
+        receipt_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_stage_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_asset_receipt_inspection(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_accept_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_reject_asset_receipt(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_receipt_queue','SELECT')"
+        ).fetchone()
+        if receipt_acl != (True, True, True, True, True, False, True):
+            raise RuntimeError(f"BP09 asset receipt ACL mismatch: {receipt_acl}")
+        digital_catalog_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.digital_entitlement_allows(text,text,text,text,bigint)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_resource_catalog','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_resource_capacity_status','SELECT')"
+        ).fetchone()
+        if digital_catalog_acl != (True, True, True, True, True, False, True):
+            raise RuntimeError(f"BP09 digital catalogue ACL mismatch: {digital_catalog_acl}")
         digital_acl = conn.execute(
             "SELECT "
             "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
