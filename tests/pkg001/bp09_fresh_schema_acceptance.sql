@@ -48,6 +48,9 @@ BEGIN
   PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
     'TEST-RADIO','TEST_RADIO','EQUIPMENT','Test radio','Disposable acceptance fixture model',
     'device',true,true,false,'BP09-TEST-MODEL');
+  PERFORM sw_police.bp09_set_model_data_policy(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RADIO',true,true,'TEST-SANITIZATION-STANDARD-V1',0,
+    'BP09-TEST-DATA-POLICY','BP09:TEST:DATA:POLICY');
   PERFORM sw_police.bp09_register_category(session_id,principal_id,'TEST-BP30',0,
     'VEHICLE','Vehicles','Vehicle fleet asset category','BP09-TEST-VEHICLE-CATEGORY');
   PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
@@ -448,6 +451,20 @@ BEGIN
     'TEST-EXCEPTION-01','TEST-ASSET-01','write_off',
     'Engineering assessment confirms asset is beyond economical repair',
     'EVIDENCE-WRITEOFF-01','BP09-TEST-EXCEPTION-WRITEOFF','BP09:TEST:EXCEPTION:WRITEOFF');
+  BEGIN
+    PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
+      'TEST-EXCEPTION-01','TEST-ASSET-01','disposal',
+      'Written-off asset disposed under the approved disposal certificate',
+      'EVIDENCE-DISPOSAL-BLOCKED','BP09-TEST-EXCEPTION-DISPOSAL-BLOCKED','BP09:TEST:EXCEPTION:DISPOSAL:BLOCKED');
+    RAISE EXCEPTION 'expected data sanitisation disposal gate';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('requires passed sanitisation after write-off' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  PERFORM sw_police.bp09_record_data_sanitization(session_id,principal_id,'TEST-BP30',0,
+    'TEST-SANITIZATION-01','TEST-ASSET-01','TEST-SANITIZATION-STANDARD-V1',
+    'secure-erase-procedure-v1','passed','EVIDENCE-SANITIZATION-01',
+    'Approved sanitisation completed and independently evidenced',
+    'BP09-TEST-SANITIZATION','BP09:TEST:SANITIZATION');
   PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
     'TEST-EXCEPTION-01','TEST-ASSET-01','disposal',
     'Written-off asset disposed under the approved disposal certificate',
@@ -618,8 +635,8 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>53 THEN
-    RAISE EXCEPTION 'BP09 expected exactly fifty-three idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>55 THEN
+    RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
