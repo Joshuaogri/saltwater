@@ -58,19 +58,21 @@ def verify(conn,items):
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP35 migration checksum mismatch at {version:04d}")
     if len(rows)>=4:
-        required=("sw_runtime.event_work","sw_runtime.event_work_prerequisite","sw_runtime.event_work_attempt")
-        missing=[name for name in required if not conn.execute("SELECT to_regclass(%s)",(name,)).fetchone()[0]]
-        if missing: raise RuntimeError("BP35 event-work relations missing: "+", ".join(missing))
-        if not conn.execute("SELECT has_schema_privilege('sw_runtime_owner','sw_core','USAGE') AND has_table_privilege('sw_runtime_owner','sw_core.simulation_event','REFERENCES')").fetchone()[0]:
-            raise RuntimeError("BP35 runtime owner lacks event-log provider privileges")
-        for signature in (
-            "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
-            "sw_runtime.add_event_prerequisite(bigint,bigint)",
-            "sw_runtime.claim_due_event_work()",
-            "sw_runtime.finish_event_work(bigint,uuid,boolean,text,text,bigint,boolean)",
-        ):
-            if not conn.execute("SELECT to_regprocedure(%s)",(signature,)).fetchone()[0]:
-                raise RuntimeError("BP35 event-work function missing: "+signature)
+        with conn.transaction():
+            conn.execute("SET LOCAL ROLE sw_runtime_owner")
+            required=("sw_runtime.event_work","sw_runtime.event_work_prerequisite","sw_runtime.event_work_attempt")
+            missing=[name for name in required if not conn.execute("SELECT to_regclass(%s)",(name,)).fetchone()[0]]
+            if missing: raise RuntimeError("BP35 event-work relations missing: "+", ".join(missing))
+            if not conn.execute("SELECT has_schema_privilege('sw_runtime_owner','sw_core','USAGE') AND has_table_privilege('sw_runtime_owner','sw_core.simulation_event','REFERENCES')").fetchone()[0]:
+                raise RuntimeError("BP35 runtime owner lacks event-log provider privileges")
+            for signature in (
+                "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
+                "sw_runtime.add_event_prerequisite(bigint,bigint)",
+                "sw_runtime.claim_due_event_work()",
+                "sw_runtime.finish_event_work(bigint,uuid,boolean,text,text,bigint,boolean)",
+            ):
+                if not conn.execute("SELECT to_regprocedure(%s)",(signature,)).fetchone()[0]:
+                    raise RuntimeError("BP35 event-work function missing: "+signature)
     print(f"BP35 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
