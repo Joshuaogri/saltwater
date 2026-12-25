@@ -396,7 +396,8 @@ BEGIN
   RAISE EXCEPTION 'issue one reserved lot at a time; requested quantity exceeds the first available commitment';
  END IF;
  SELECT * INTO STRICT lot FROM sw_police.resource_stock_lot WHERE stock_lot_id=commitment.stock_lot_id FOR UPDATE;
- IF lot.lot_state<>'available' OR (lot.expiry_tick IS NOT NULL AND lot.expiry_tick<=p_expected_tick)
+ IF lot.location_ref<>req.required_location_ref OR lot.lot_state<>'available'
+  OR (lot.expiry_tick IS NOT NULL AND lot.expiry_tick<=p_expected_tick)
   OR lot.quantity_on_hand<take_qty THEN
   RAISE EXCEPTION 'reserved stock lot is no longer available or has insufficient on-hand quantity';
  END IF;
