@@ -259,10 +259,6 @@ BEGIN
       WHERE exception_case_id=p_linked_case_id AND asset_id=p_asset_id
       AND case_kind IN ('loss','theft') AND case_state='open' FOR UPDATE;
     event_code:='RESOURCE_EXCEPTION_RECORDED'; event_kind:='recovered';
-    UPDATE sw_police.resource_exception_case SET case_state='recovered',
-      closed_tick=p_expected_tick,closing_actor_ref=actor,closing_decision_id=p_decision_id,
-      closing_reason=p_reason,closing_source_ref=p_source_ref,closing_event_id=NULL
-      WHERE exception_case_id=p_linked_case_id;
   ELSE
     IF p_case_kind IN ('loss','theft','damage') AND EXISTS(
       SELECT 1 FROM sw_police.resource_exception_case WHERE asset_id=p_asset_id
@@ -274,7 +270,9 @@ BEGIN
   END IF;
   event_id:=sw_police.bp09_emit_event(event_code,p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
   IF p_case_kind='recovery' THEN
-    UPDATE sw_police.resource_exception_case SET closing_event_id=event_id
+    UPDATE sw_police.resource_exception_case SET case_state='recovered',
+      closed_tick=p_expected_tick,closing_actor_ref=actor,closing_decision_id=p_decision_id,
+      closing_reason=p_reason,closing_source_ref=p_source_ref,closing_event_id=event_id
       WHERE exception_case_id=p_linked_case_id;
   ELSE
     INSERT INTO sw_police.resource_exception_case(
