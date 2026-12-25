@@ -780,7 +780,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
   IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>70 THEN
-    RAISE EXCEPTION 'BP09 expected exactly sixty-six idempotent canonical events';
+    RAISE EXCEPTION 'BP09 canonical event count mismatch: expected 70, actual %', (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%');
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
