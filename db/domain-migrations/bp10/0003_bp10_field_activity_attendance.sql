@@ -156,7 +156,7 @@ BEGIN
     RAISE EXCEPTION 'attendance effective tick cannot move backwards';
   END IF;
 
-  v_event_id:=sw_runtime.submit_event_work(
+  v_event_id:=sw_police.record_bp10_event(
     'FIELD_ACTIVITY_ATTENDANCE_RECORDED','police','bp10:field-activity:attendance',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5

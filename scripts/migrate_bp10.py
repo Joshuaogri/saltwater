@@ -226,7 +226,7 @@ def verify_schema(conn, files):
         raise RuntimeError("sw_game_readonly cannot execute BP08 attendance evidence reader")
     if conn.execute(
         "SELECT has_function_privilege('sw_game_command'::name,"
-        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE') "
+        "'sw_police.record_bp10_event(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint)'::text,'EXECUTE') "
         "OR has_function_privilege('sw_game_readonly'::name,"
         "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE')"
     ).fetchone()[0]:
