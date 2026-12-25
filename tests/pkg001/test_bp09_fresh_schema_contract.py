@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
@@ -68,6 +68,10 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.bp09_register_facility", facilities)
         self.assertIn("sw_police.bp09_record_facility_operation", facilities)
         self.assertIn("resource_facility_readiness", facilities)
+        exceptions = Path("db/domain-migrations/bp09/0013_bp09_asset_exception_and_disposition.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_record_resource_exception", exceptions)
+        self.assertIn("RESOURCE_ASSET_WRITTEN_OFF", exceptions)
+        self.assertIn("previously approved write-off", exceptions)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
