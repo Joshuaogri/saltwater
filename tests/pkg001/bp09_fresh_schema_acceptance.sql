@@ -48,6 +48,12 @@ BEGIN
   PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
     'TEST-RADIO','TEST_RADIO','EQUIPMENT','Test radio','Disposable acceptance fixture model',
     'device',true,true,false,'BP09-TEST-MODEL');
+  PERFORM sw_police.bp09_set_calibration_requirement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RADIO','TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1',100,0.5,'dB',
+    'BP09-TEST-CALIBRATION-REQUIREMENT','BP09:TEST:CALIBRATION:REQUIREMENT');
+  PERFORM sw_police.bp09_set_calibration_requirement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-RADIO','TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1',100,0.5,'dB',
+    'BP09-TEST-CALIBRATION-REQUIREMENT','BP09:TEST:CALIBRATION:REQUIREMENT');
   PERFORM sw_police.bp09_set_unit_requirement(session_id,principal_id,'TEST-BP30',0,
     'TEST-UNIT','TEST-RADIO',1,true,'BP09-TEST-REQUIREMENT');
 
@@ -139,6 +145,26 @@ BEGIN
     'TEST-ASSET-01','post_repair','passed','BP09-POST-REPAIR-V1',
     'Independent post-repair safety checks passed',10,'Post-repair inspection passed',
     'BP09-TEST-POST-REPAIR','BP09:TEST:ASSET:POST-REPAIR');
+  BEGIN
+    PERFORM sw_police.bp09_accept_work_order(session_id,principal_id,'TEST-BP30',0,
+      work_order_id,post_repair_inspection_id,'Independent repair acceptance approved',
+      'BP09-TEST-WO-ACCEPT','BP09:TEST:WO:ACCEPT');
+    RAISE EXCEPTION 'expected missing calibration acceptance gate';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('required calibration is missing' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  PERFORM sw_police.bp09_record_asset_calibration(session_id,principal_id,'TEST-BP30',0,
+    'TEST-CALIBRATION-01','TEST-ASSET-01',NULL,
+    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:1001',
+    'passed',1.0,1.1,0.5,'TEST-CERTIFICATE-01',100,
+    'Calibration certificate verified within tolerance',
+    'BP09-TEST-CALIBRATION','BP09:TEST:CALIBRATION:RECORD');
+  PERFORM sw_police.bp09_record_asset_calibration(session_id,principal_id,'TEST-BP30',0,
+    'TEST-CALIBRATION-01','TEST-ASSET-01',NULL,
+    'TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1','TEST-LAB','officer:1001',
+    'passed',1.0,1.1,0.5,'TEST-CERTIFICATE-01',100,
+    'Calibration certificate verified within tolerance',
+    'BP09-TEST-CALIBRATION','BP09:TEST:CALIBRATION:RECORD');
   PERFORM sw_police.bp09_accept_work_order(session_id,principal_id,'TEST-BP30',0,
     work_order_id,post_repair_inspection_id,'Independent repair acceptance approved',
     'BP09-TEST-WO-ACCEPT','BP09:TEST:WO:ACCEPT');
@@ -194,10 +220,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>14 THEN
-    RAISE EXCEPTION 'BP09 expected exactly fourteen idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>16 THEN
+    RAISE EXCEPTION 'BP09 expected exactly sixteen idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>11
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>12
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>2
@@ -205,7 +231,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_defect_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_work_order)<>1
      OR (SELECT count(*) FROM sw_police.resource_work_order_event)<>4
-     OR (SELECT count(*) FROM sw_police.resource_asset_defect_status WHERE defect_state='resolved')<>1 THEN
+     OR (SELECT count(*) FROM sw_police.resource_asset_defect_status WHERE defect_state='resolved')<>1
+     OR (SELECT count(*) FROM sw_police.resource_calibration_requirement)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_calibration)<>1
+     OR NOT (SELECT calibration_current FROM sw_police.resource_asset_calibration_status WHERE asset_id='TEST-ASSET-01') THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
