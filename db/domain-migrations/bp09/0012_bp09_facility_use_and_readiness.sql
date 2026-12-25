@@ -158,6 +158,7 @@ BEGIN
      OR p_facility_name IS NULL OR length(btrim(p_facility_name)) NOT BETWEEN 1 AND 160
      OR p_facility_type IS NULL OR length(btrim(p_facility_type)) NOT BETWEEN 1 AND 100
      OR p_location_ref IS NULL OR length(btrim(p_location_ref)) NOT BETWEEN 1 AND 200
+     OR p_owner_component_id IS NULL OR length(btrim(p_owner_component_id)) NOT BETWEEN 1 AND 160
      OR p_capacity IS NULL OR p_capacity<=0 THEN
     RAISE EXCEPTION 'BP09 facility requires valid identity, location and positive capacity';
   END IF;
