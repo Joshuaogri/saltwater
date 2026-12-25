@@ -320,9 +320,10 @@ def main():
                         conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_police_personnel_owner")
-                    if version in (18, 19):
-                        # Migrations 0018/0019 change an ACL on the BP07-owned career table.
-                        # Execute the grant as its owner; return to the BP06 owner for the ledger.
+                    if version in (18, 19, 21):
+                        # Migrations 0018/0019 change an ACL on the BP07-owned career table;
+                        # 0021 updates the shared append-only assignment guard owned by the career domain.
+                        # Execute those owner-scoped changes as sw_police_career_owner, then return.
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_police_career_owner")
                         conn.execute(body(path), prepare=False)
