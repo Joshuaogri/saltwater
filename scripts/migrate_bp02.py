@@ -193,9 +193,12 @@ def verify_bp02(conn, expected_database: str) -> dict:
                      has_table_privilege('sw_game_command','sw_geo.bp02_segment','SELECT'),
                      has_table_privilege('sw_game_command','sw_geo.bp02_road','SELECT'),
                      has_table_privilege('sw_game_command','sw_geo.bp02_node','SELECT'),
-                     has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT')
+                     has_table_privilege('sw_game_readonly','sw_geo.bp02_release','SELECT'),
+                     has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT'),
+                     has_table_privilege('sw_game_readonly','sw_geo.bp02_road','SELECT'),
+                     has_table_privilege('sw_game_readonly','sw_geo.bp02_node','SELECT')
             """).fetchone()
-            if graph_acl != (True,True,True,True,False):
+            if graph_acl != (True,True,True,True,False,False,False,False):
                 raise RuntimeError(f"BP02 player graph reader ACL failed: {graph_acl!r}")
             graph_reader_ready = True
         pending = [item["migration_name"] for item in plan[len(rows):]]

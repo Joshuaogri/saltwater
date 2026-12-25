@@ -106,6 +106,13 @@ jobs:
                 FROM pg_roles WHERE rolname='saltwater_player_api'
               """).fetchone()
               assert role==(True,False,False,False,False,True,True,False),role
+              readonly_before=c.execute("""
+                SELECT has_table_privilege('sw_game_readonly','sw_geo.bp02_release','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_road','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_node','SELECT')
+              """).fetchone()
+              assert readonly_before==(True,True,True,True),readonly_before
               print(f"PRE-FLIGHT PASS: {db}; {size} bytes; BP02=5; BP42=7; 9,500 people; 500 police; tick 0; approved graph intact; least-privilege API role ready.")
           PY
       - name: Apply BP02 migration 0006 — game-command graph read access
@@ -163,12 +170,18 @@ jobs:
                        has_table_privilege('saltwater_player_api','sw_auth.audit','INSERT'),
                        has_function_privilege('saltwater_player_api','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
                        has_function_privilege('saltwater_player_api','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                       has_table_privilege('sw_game_command','sw_geo.bp02_release','SELECT'),
                        has_table_privilege('sw_game_command','sw_geo.bp02_segment','SELECT'),
+                       has_table_privilege('sw_game_command','sw_geo.bp02_road','SELECT'),
+                       has_table_privilege('sw_game_command','sw_geo.bp02_node','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_release','SELECT'),
                        has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_road','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_node','SELECT'),
                        has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT'),
                        has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE')
               """).fetchone()
-              assert grants==(True,False,True,True,True,True,True,True,True,True,True,True,False,False,False),grants
+              assert grants==(True,False,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,False,False),grants
               if size<baseline or size-baseline>ceiling:
                   raise SystemExit(f"Production storage growth outside ceiling: before={baseline}, after={size}, ceiling={ceiling}")
               print(f"PRODUCTION PASS: BP02=6; BP42=8; global=12; 9,500 people; 500 police; tick=0; no player person/profile yet; all 14 player grants least-privilege; database growth={size-baseline} bytes ({(size-baseline)/1000000:.3f} MB).")
