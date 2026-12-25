@@ -147,7 +147,7 @@ BEGIN
     RAISE EXCEPTION 'handover requires an active crew member from each deployment';
   END IF;
 
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_HANDED_OVER','police','bp10:field-activity:handover',1,1,
     p_effective_tick,0,p_idempotency_key,p_accepting_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5

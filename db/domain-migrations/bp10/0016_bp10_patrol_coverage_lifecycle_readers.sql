@@ -181,7 +181,7 @@ BEGIN
      FROM jsonb_array_elements(p_targets))<>v_count THEN
   RAISE EXCEPTION 'coverage plan target order and beat references must be unique';
  END IF;
- v_event_id:=sw_police.record_bp10_event(
+ v_event_id:=sw_runtime.submit_event_work(
   'PATROL_COVERAGE_PLAN_CREATED','police','bp10:coverage-plan:create',1,1,
   p_effective_tick,0,p_idempotency_key,p_author_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
@@ -283,7 +283,7 @@ BEGIN
  OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_plan.effective_from_tick THEN
   RAISE EXCEPTION 'coverage cancellation requires running simulation and valid chronology';
  END IF;
- v_event_id:=sw_police.record_bp10_event(
+ v_event_id:=sw_runtime.submit_event_work(
   'PATROL_COVERAGE_PLAN_CANCELLED','police','bp10:coverage-plan:cancel',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
@@ -329,7 +329,7 @@ BEGIN
  OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_plan.effective_from_tick THEN
   RAISE EXCEPTION 'coverage supersession requires running simulation and valid chronology';
  END IF;
- v_event_id:=sw_police.record_bp10_event(
+ v_event_id:=sw_runtime.submit_event_work(
   'PATROL_COVERAGE_PLAN_SUPERSEDED','police','bp10:coverage-plan:supersede',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
@@ -382,7 +382,7 @@ BEGIN
   JOIN sw_police.patrol_coverage_plan cp USING(plan_id)
   WHERE pb.beat_id=p_beat_id AND cp.plan_state='active'
  ) THEN RAISE EXCEPTION 'beat is still targeted by an active coverage plan'; END IF;
- v_event_id:=sw_police.record_bp10_event(
+ v_event_id:=sw_runtime.submit_event_work(
   'PATROL_BEAT_RETIRED','police','bp10:patrol-beat:retire',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_beat_id,'police_operational',5
