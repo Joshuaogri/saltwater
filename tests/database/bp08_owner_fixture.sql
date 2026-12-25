@@ -1,6 +1,17 @@
 \set ON_ERROR_STOP on
 \ir bp33_fixture.sql
 
+-- Align the shared runtime fixture with the production BP35 kernel contract.
+-- BP33's generic fixture intentionally starts in a running session; BP08 must
+-- validate a completed, player-absent, tick-zero opening bootstrap instead.
+ALTER TABLE sw_runtime.state
+  ADD COLUMN IF NOT EXISTS calendar_day integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS minute_of_day smallint NOT NULL DEFAULT 0;
+UPDATE sw_runtime.state
+SET state=0, player_present=false, bootstrap_open=true, world_tick=0,
+    calendar_day=0, minute_of_day=0, last_event_id=NULL
+WHERE singleton=1;
+
 -- BP02/BP37 provider-owner fixtures for the extended BP08 migration chain.
 CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
 GRANT sw_geo_owner TO postgres;
