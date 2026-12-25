@@ -35,6 +35,9 @@ DECLARE
   event_id bigint;
   replay_id bigint;
   asset_register_event_id bigint;
+  major_defect_id text;
+  work_order_id text;
+  post_repair_inspection_id text;
   ready record;
   inventory record;
 BEGIN
@@ -104,12 +107,44 @@ BEGIN
     'TEST-ASSET-01','routine','passed','BP09-CHECKLIST-V1',
     'All operational checks passed',10,'Routine inspection passed',
     'BP09-TEST-INSPECTION','BP09:TEST:ASSET:INSPECT');
-  PERFORM sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
-    'TEST-ASSET-01','minor','Minor cosmetic casing abrasion',
-    'Minor cosmetic defect recorded','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT');
-  PERFORM sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
-    'TEST-ASSET-01','minor','Minor cosmetic casing abrasion',
-    'Minor cosmetic defect recorded','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT');
+  major_defect_id:=sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','major','Damaged electrical connector requires repair',
+    'Major defect requires removal from service','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT');
+  IF major_defect_id<>sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','major','Damaged electrical connector requires repair',
+    'Major defect requires removal from service','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT') THEN
+    RAISE EXCEPTION 'defect report replay was not idempotent';
+  END IF;
+
+  work_order_id:=sw_police.bp09_open_work_order(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01',major_defect_id,'repair','urgent',
+    'Repair the damaged electrical connector','BP09-TEST-WO-OPEN','BP09:TEST:WO:OPEN');
+  IF work_order_id<>sw_police.bp09_open_work_order(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01',major_defect_id,'repair','urgent',
+    'Repair the damaged electrical connector','BP09-TEST-WO-OPEN','BP09:TEST:WO:OPEN') THEN
+    RAISE EXCEPTION 'work-order open replay was not idempotent';
+  END IF;
+  PERFORM sw_police.bp09_start_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,'Technician accepted the work order','BP09-TEST-WO-START','BP09:TEST:WO:START');
+  PERFORM sw_police.bp09_start_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,'Technician accepted the work order','BP09-TEST-WO-START','BP09:TEST:WO:START');
+  PERFORM sw_police.bp09_complete_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,'Replaced the damaged connector and completed electrical safety checks',
+    'Repair work completed pending independent acceptance','BP09-TEST-WO-COMPLETE','BP09:TEST:WO:COMPLETE');
+  PERFORM sw_police.bp09_complete_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,'Replaced the damaged connector and completed electrical safety checks',
+    'Repair work completed pending independent acceptance','BP09-TEST-WO-COMPLETE','BP09:TEST:WO:COMPLETE');
+
+  post_repair_inspection_id:=sw_police.bp09_record_asset_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','post_repair','passed','BP09-POST-REPAIR-V1',
+    'Independent post-repair safety checks passed',10,'Post-repair inspection passed',
+    'BP09-TEST-POST-REPAIR','BP09:TEST:ASSET:POST-REPAIR');
+  PERFORM sw_police.bp09_accept_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,post_repair_inspection_id,'Independent repair acceptance approved',
+    'BP09-TEST-WO-ACCEPT','BP09:TEST:WO:ACCEPT');
+  PERFORM sw_police.bp09_accept_work_order(session_id,principal_id,'TEST-BP30',0,
+    work_order_id,post_repair_inspection_id,'Independent repair acceptance approved',
+    'BP09-TEST-WO-ACCEPT','BP09:TEST:WO:ACCEPT');
 
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF NOT ready.resources_ready OR ready.requirement_count<>1 OR ready.satisfied_requirements<>1 THEN
@@ -159,15 +194,18 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>9 THEN
-    RAISE EXCEPTION 'BP09 expected exactly nine idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>14 THEN
+    RAISE EXCEPTION 'BP09 expected exactly fourteen idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>9
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>11
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
-     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_defect)<>1
-     OR (SELECT count(*) FROM sw_police.resource_asset_defect_event)<>1 THEN
+     OR (SELECT count(*) FROM sw_police.resource_asset_defect_event)<>3
+     OR (SELECT count(*) FROM sw_police.resource_work_order)<>1
+     OR (SELECT count(*) FROM sw_police.resource_work_order_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_asset_defect_status WHERE defect_state='resolved')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
