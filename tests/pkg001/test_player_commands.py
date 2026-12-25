@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "navigate", "travel", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "bingo",
+            "back", "where", "find", "inspect", "navigate", "travel", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "academy", "hr", "finance", "mail", "case", "resources", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -27,7 +27,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         for item in COMMAND_CATALOGUE:
             self.assertTrue(item.command_id.startswith("player."))
             self.assertTrue(item.owner)
-            expected_action = "reveal_hidden_truth" if item.token == "bingo" else "player.command.find" if item.token == "navigate" else f"player.command.{item.token}"
+            expected_action = "reveal_hidden_truth" if item.token == "bingo" else "player.command.find" if item.token == "navigate" else "bp09.resources.command" if item.token == "resources" else f"player.command.{item.token}"
             self.assertEqual(item.permission_action, expected_action)
             self.assertTrue(item.argument_grammar)
             self.assertIsInstance(item.classification, CommandClass)
@@ -71,7 +71,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
-            CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "navigate", "bingo"},
+            CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "navigate", "resources", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
             CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "academy", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case", "travel"},
         }
@@ -92,11 +92,14 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "navigate", "travel", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case"}:
+            if token in {"workspace", "find", "inspect", "navigate", "travel", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "legal", "court", "corrections", "governance", "standards", "training", "hr", "finance", "mail", "case", "resources"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
             self.assertEqual(result.command.token, token)
+        self.assertTrue(parse_player_command("resources readiness SWPS-UNIT-PATROL").ok)
+        self.assertTrue(parse_player_command("resources inventory SWPS-UNIT-PATROL").ok)
+        self.assertFalse(parse_player_command("resources issue SWPS-UNIT-PATROL").ok)
         self.assertTrue(parse_player_command("find address Harbour Avenue").ok)
         self.assertEqual(parse_player_command('find business "Harbour Bank"').command.arguments,
                          ("business", "Harbour Bank"))
