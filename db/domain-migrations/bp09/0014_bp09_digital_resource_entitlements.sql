@@ -179,6 +179,9 @@ BEGIN
     'bp09.resources.manage','resource_digital_entitlement',p_entitlement_id,p_expected_tick);
   SELECT * INTO STRICT entitlement FROM sw_police.resource_digital_entitlement
     WHERE entitlement_id=p_entitlement_id FOR UPDATE;
+  IF actor<>'officer:'||entitlement.personnel_id::text THEN
+    RAISE EXCEPTION 'digital entitlement may only be consumed by its assigned officer';
+  END IF;
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 entitlement consumption requires a reason';
   END IF;
