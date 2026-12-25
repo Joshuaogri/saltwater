@@ -33,6 +33,8 @@ class BP35MigrationContractTests(unittest.TestCase):
         runner = (ROOT / "scripts" / "migrate_bp35.py").read_text(encoding="utf-8")
         self.assertIn('SET ROLE sw_runtime_owner', runner)
         self.assertIn('0004_bp35_durable_event_work.sql', runner)
+        self.assertIn('GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner', runner)
+        self.assertIn('GRANT SELECT, REFERENCES ON TABLE sw_core.simulation_event TO sw_runtime_owner', runner)
         ast.parse(runner)
 
 if __name__ == "__main__":

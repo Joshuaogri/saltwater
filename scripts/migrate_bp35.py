@@ -61,6 +61,8 @@ def verify(conn,items):
         required=("sw_runtime.event_work","sw_runtime.event_work_prerequisite","sw_runtime.event_work_attempt")
         missing=[name for name in required if not conn.execute("SELECT to_regclass(%s)",(name,)).fetchone()[0]]
         if missing: raise RuntimeError("BP35 event-work relations missing: "+", ".join(missing))
+        if not conn.execute("SELECT has_schema_privilege('sw_runtime_owner','sw_core','USAGE') AND has_table_privilege('sw_runtime_owner','sw_core.simulation_event','REFERENCES')").fetchone()[0]:
+            raise RuntimeError("BP35 runtime owner lacks event-log provider privileges")
         for signature in (
             "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
             "sw_runtime.add_event_prerequisite(bigint,bigint)",
@@ -122,6 +124,11 @@ def main():
                 for version,(path,digest) in enumerate(items,1):
                     if version in applied: continue
                     if path.name == "0004_bp35_durable_event_work.sql":
+                        # BP35's runtime queue has an FK into the BP35-owned
+                        # append-only event log. Grant its runtime owner only
+                        # the provider privileges needed to create that FK.
+                        conn.execute("GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner")
+                        conn.execute("GRANT SELECT, REFERENCES ON TABLE sw_core.simulation_event TO sw_runtime_owner")
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_runtime_owner")
                         conn.execute(body(path),prepare=False)
