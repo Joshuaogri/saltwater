@@ -1,7 +1,6 @@
--- BP10/BP09 integration: revalidate a reserved vehicle for mobile patrol
--- at field-activity start and arrival. Foot patrol and other activity types
--- remain governed by their own task requirements; no generic vehicle mandate.
--- BP09 owns the canonical readiness projection; BP10 owns field activity.
+-- BP10/BP09 integration: revalidate a ready unit-assigned vehicle for mobile patrol
+-- at field-activity start and arrival. BP09 owns the canonical vehicle
+-- readiness projection; BP08 owns the authoritative unit deployment.
 BEGIN;
 
 CREATE FUNCTION sw_police.guard_mobile_patrol_vehicle_readiness()
@@ -11,7 +10,6 @@ SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp10_mobile_patrol_readiness$
 DECLARE
- v_effective_tick bigint;
  v_ready_vehicle_count integer;
 BEGIN
  IF NEW.activity_type<>'mobile_patrol' THEN
@@ -19,31 +17,31 @@ BEGIN
  END IF;
 
  IF TG_OP='INSERT' THEN
-  v_effective_tick:=NEW.started_tick;
+  NULL;
  ELSIF NEW.status='on_scene' AND OLD.status IS DISTINCT FROM NEW.status THEN
-  v_effective_tick:=NEW.arrived_tick;
+  NULL;
  ELSE
   RETURN NEW;
  END IF;
 
- -- A mobile patrol must have a vehicle reserved to this deployment for the
- -- effective activity time, and at least one such vehicle must still be
- -- resource-eligible at this command boundary. The BP09 projection evaluates
- -- current world state; effective_tick is chronology, not a future forecast.
+ IF NEW.deployment_id IS NULL THEN
+  RAISE EXCEPTION 'mobile patrol requires an authoritative BP08 unit deployment';
+ END IF;
+
+ -- BP09's resource_vehicle_readiness projection is the current authority for
+ -- active unit-pool allocation, roadworthiness, energy, insurance, permits,
+ -- calibration, recalls, defects, custody and outstanding work orders.
  SELECT count(*)::integer
  INTO v_ready_vehicle_count
- FROM sw_police.unit_deployment_resource r
+ FROM sw_police.unit_deployment d
  JOIN sw_police.resource_vehicle_readiness v
-   ON v.asset_id=r.asset_id
- WHERE r.deployment_id=NEW.deployment_id
-   AND r.role_code IN ('primary_vehicle','support_vehicle')
-   AND r.assigned_tick<=v_effective_tick
-   AND (r.released_tick IS NULL OR r.released_tick>=v_effective_tick)
+   ON v.assigned_unit_id=d.unit_id
+ WHERE d.deployment_id=NEW.deployment_id
    AND v.vehicle_resource_ready IS TRUE;
 
  IF v_ready_vehicle_count=0 THEN
   RAISE EXCEPTION
-   'mobile patrol requires a deployment-reserved vehicle that is currently BP09 resource-eligible';
+   'mobile patrol requires at least one BP09-ready vehicle allocated to its deployed unit';
  END IF;
  RETURN NEW;
 END
@@ -63,6 +61,6 @@ REVOKE ALL ON FUNCTION sw_police.guard_mobile_patrol_vehicle_readiness()
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 COMMENT ON FUNCTION sw_police.guard_mobile_patrol_vehicle_readiness()
- IS 'BP10 task-boundary guard: mobile_patrol requires at least one vehicle reserved to its BP08 deployment and currently resource-eligible in the BP09 canonical projection, checked at field-activity start and arrival. Does not impose vehicle requirements on foot patrol or other activity types, duplicate readiness policy, or authorise dispatch.';
+ IS 'BP10 task-boundary guard: mobile_patrol requires a current BP09-ready vehicle allocated to its authoritative BP08 deployed unit, checked at field-activity start and arrival. Does not impose vehicle requirements on foot patrol or other activity types, duplicate readiness policy, or authorise dispatch.';
 
 COMMIT;
