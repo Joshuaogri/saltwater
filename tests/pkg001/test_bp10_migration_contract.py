@@ -27,9 +27,9 @@ class BP10MigrationContractTests(unittest.TestCase):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))
         self.assertNotIn("CREATE VIEW sw_incident.operational_timeline", sql)
         self.assertNotIn("CREATE TABLE sw_police.patrol_access_node_review", sql)
-        self.assertNotIn("sw_runtime.submit_event_work", sql)
+        self.assertIn("sw_runtime.submit_event_work", sql)
         self.assertNotRegex(sql, r"(?is)\b(?:FROM|JOIN)\s+sw_auth\.(?:session|principal)\b")
-        self.assertIn("FUNCTION sw_police.record_bp10_event", sql)
+        self.assertNotIn("sw_police.record_bp10_event", sql)
         runner = (ROOT / "scripts" / "migrate_bp10.py").read_text(encoding="utf-8")
         self.assertNotIn('"sw_hr.actual_attendance_reference"', runner)
         for path in (

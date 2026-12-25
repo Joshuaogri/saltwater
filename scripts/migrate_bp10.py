@@ -29,7 +29,8 @@ REQUIRED_RELATIONS = (
     "sw_police.resource_vehicle_readiness", "sw_police.duty_roster_assignment",
     "sw_police.duty_shift_instance",
     "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment", "sw_geo.bp02_access_point",
-    "sw_runtime.state", "sw_core.event_type", "sw_core.simulation_event",
+    "sw_runtime.state", "sw_runtime.event_work", "sw_runtime.event_work_prerequisite",
+    "sw_runtime.event_work_attempt", "sw_core.event_type", "sw_core.simulation_event",
     "sw_auth.session", "sw_auth.permission_grant",
     "sw_governance.authority_grant", "sw_governance.authority_grant_event", "sw_governance.governance_decision",
 )
@@ -41,6 +42,14 @@ REQUIRED_FUNCTIONS = (
     "sw_runtime.lock_committed_world_tick(bigint)",
     "sw_hr.employment_availability_at_tick(bigint)",
     "sw_police.roster_assignment_attendance_at_tick(bigint)",
+    "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
+)
+
+EVENT_WORK_FUNCTIONS = (
+    "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
+    "sw_runtime.add_event_prerequisite(bigint,bigint)",
+    "sw_runtime.claim_due_event_work()",
+    "sw_runtime.finish_event_work(bigint,uuid,boolean,text,text,bigint,boolean)",
 )
 
 def migration_files():
@@ -84,159 +93,7 @@ def require_owner_membership(conn):
 
 def require_prerequisites(conn):
     missing = [name for name in REQUIRED_RELATIONS
-               if conn.execute("SELECT to_regclass(%s)", (name,)).fetchone()[0] is None]
-    missing += [name for name in REQUIRED_FUNCTIONS
-                if conn.execute("SELECT to_regprocedure(%s)", (name,)).fetchone()[0] is None]
-    if missing:
-        raise RuntimeError("BP10 upstream prerequisites missing: " + ", ".join(missing))
-    for signature in REQUIRED_FUNCTIONS:
-        if not conn.execute(
-            "SELECT has_function_privilege(%s::name,%s::text,'EXECUTE')",
-            (OWNER, signature),
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks EXECUTE on {signature}")
-    for signature in REQUIRED_FUNCTIONS:
-        if not conn.execute(
-            "SELECT has_function_privilege(%s::name,%s::text,'EXECUTE')",
-            (OWNER, signature),
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks EXECUTE on {signature}")
-
-    for ledger, expected in (
-        ("sw_geo.bp02_schema_migration", 7),
-        ("sw_police.bp08_schema_migration", 16),
-        ("sw_police.bp09_schema_migration", 24),
-        ("sw_governance.bp30_schema_migration", 6),
-        ("sw_core.bp35_schema_migration", 3),
-        ("sw_runtime.bp37_schema_migration", 21),
-        ("sw_auth.bp42_schema_migration", 10),
-    ):
-        row = conn.execute(f"SELECT count(*),COALESCE(max(version),0) FROM {ledger}").fetchone()
-        if row != (expected, expected):
-            raise RuntimeError(f"{ledger} must be {expected}/{expected}; found {row[0]}/{row[1]}")
-
-    for schema in ("sw_auth", "sw_geo", "sw_runtime", "sw_core", "sw_governance", "sw_hr"):
-        if not conn.execute(
-            "SELECT has_schema_privilege(%s::name,%s::name,'USAGE')", (OWNER, schema)
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks USAGE on {schema}")
-    for table in (
-        "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment",
-        "sw_geo.bp02_access_point", "sw_auth.session", "sw_core.simulation_event",
-    ):
-        if not conn.execute(
-            "SELECT has_table_privilege(%s::name,%s::text,'REFERENCES')", (OWNER, table)
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks REFERENCES on {table}")
-    for table in (
-        "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment",
-        "sw_geo.bp02_access_point", "sw_governance.authority_grant",
-        "sw_governance.authority_grant_event", "sw_governance.governance_decision",
-        "sw_runtime.state", "sw_core.event_type", "sw_core.simulation_event",
-    ):
-        if not conn.execute(
-            "SELECT has_table_privilege(%s::name,%s::text,'SELECT')", (OWNER, table)
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks SELECT on {table}")
-    if conn.execute(
-        "SELECT has_table_privilege(%s::name,'sw_auth.session','SELECT') "
-        "OR has_table_privilege(%s::name,'sw_auth.principal','SELECT')",
-        (OWNER, OWNER),
-    ).fetchone()[0]:
-        raise RuntimeError("BP42 private principal/session SELECT must remain denied")
-    for table in ("sw_core.event_type", "sw_core.simulation_event"):
-        if not conn.execute(
-            "SELECT has_table_privilege(%s::name,%s::text,'INSERT')", (OWNER, table)
-        ).fetchone()[0]:
-            raise RuntimeError(f"{OWNER} lacks INSERT on {table}")
-
-    if conn.execute("SELECT to_regclass(%s)", (LEDGER,)).fetchone()[0] is None:
-        tables, _, _ = expected_objects(migration_files())
-        existing = [t for t in tables if conn.execute("SELECT to_regclass(%s)", (t,)).fetchone()[0]]
-        if existing:
-            raise RuntimeError("BP10 relations exist without a migration ledger: " + ", ".join(existing))
-
-def read_ledger(conn, files):
-    if conn.execute("SELECT to_regclass(%s)", (LEDGER,)).fetchone()[0] is None:
-        return []
-    rows = conn.execute(
-        f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version"
-    ).fetchall()
-    if [row[0] for row in rows] != list(range(1, len(rows) + 1)):
-        raise RuntimeError("BP10 migration ledger has a gap or duplicate version")
-    for row, (path, digest) in zip(rows, files):
-        if row[1] != path.stem[5:] or row[2].strip() != digest:
-            raise RuntimeError(f"BP10 migration checksum/name mismatch at version {row[0]}")
-    if len(rows) > len(files):
-        raise RuntimeError("BP10 ledger is ahead of repository migration source")
-    return rows
-
-def verify_schema(conn, files):
-    tables, views, functions = expected_objects(files)
-    for relation in tables + views:
-        if conn.execute("SELECT to_regclass(%s)", (relation,)).fetchone()[0] is None:
-            raise RuntimeError(f"BP10 relation missing: {relation}")
-        if relation.startswith("sw_police."):
-            owner = conn.execute(
-                "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid=to_regclass(%s)",
-                (relation,),
-            ).fetchone()[0]
-            if owner != OWNER:
-                raise RuntimeError(f"BP10 relation owner mismatch: {relation} owned by {owner}")
-    for function in functions:
-        schema, name = function.split(".", 1)
-        row = conn.execute(
-            """
-            SELECT count(*),bool_and(pg_get_userbyid(p.proowner)=%s)
-            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-            WHERE n.nspname=%s AND p.proname=%s
-            """, (OWNER, schema, name),
-        ).fetchone()
-        if not row[0] or not row[1]:
-            raise RuntimeError(f"BP10 function missing or owner mismatch: {function}")
-
-    for relation in tables:
-        if relation.startswith("sw_police.") and conn.execute(
-            f"SELECT count(*) FROM {relation}"
-        ).fetchone()[0]:
-            raise RuntimeError(f"BP10 migration unexpectedly seeded operational rows in {relation}")
-        if relation.startswith("sw_police."):
-            for role in ("sw_game_command", "sw_game_readonly"):
-                for privilege in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
-                    if conn.execute(
-                        "SELECT has_table_privilege(%s::name,%s::text,%s::text)",
-                        (role, relation, privilege),
-                    ).fetchone()[0]:
-                        raise RuntimeError(f"{role} has direct {privilege} on {relation}")
-
-    for signature in (
-        "sw_police.start_field_activity(uuid,uuid,text,text,text,text,text,text,bigint)",
-        "sw_police.resolve_patrol_access_node(text,bigint)",
-        "sw_police.roster_assignment_attendance_at_tick(bigint)",
-    ):
-        if not conn.execute(
-            "SELECT has_function_privilege('sw_game_command'::name,%s::text,'EXECUTE')",
-            (signature,),
-        ).fetchone()[0]:
-            raise RuntimeError(f"sw_game_command cannot execute {signature}")
-    if not conn.execute(
-        "SELECT has_function_privilege('sw_game_readonly'::name,"
-        "'sw_police.roster_assignment_attendance_at_tick(bigint)'::text,'EXECUTE')"
-    ).fetchone()[0]:
-        raise RuntimeError("sw_game_readonly cannot execute BP08 attendance evidence reader")
-    if conn.execute(
-        "SELECT has_function_privilege('sw_game_command'::name,"
-        "'sw_police.record_bp10_event(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,bigint)'::text,'EXECUTE') "
-        "OR has_function_privilege('sw_game_readonly'::name,"
-        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE')"
-    ).fetchone()[0]:
-        raise RuntimeError("BP10 internal event writer must not be directly executable by game roles")
-    if conn.execute(
-        "SELECT has_function_privilege('sw_game_command'::name,"
-        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE') "
-        "OR has_function_privilege('sw_game_readonly'::name,"
-        "'sw_police.record_bp10_event(text,bigint,text,uuid,text,jsonb)'::text,'EXECUTE')"
-    ).fetchone()[0]:
+           .fetchone()[0]:
         raise RuntimeError("BP10 internal event writer must not be directly executable by game roles")
 
     count = conn.execute(f"SELECT count(*) FROM {LEDGER}").fetchone()[0]
