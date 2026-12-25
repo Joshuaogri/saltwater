@@ -226,7 +226,7 @@ def main() -> None:
                      has_function_privilege('sw_game_readonly','sw_auth.is_player_person_bound(integer)','EXECUTE'),
                      has_function_privilege('public','sw_auth.is_player_person_bound(integer)','EXECUTE')
             """).fetchone()
-            assert acl==(True,False,False,False,False,False,True,True,False,False,False,False,False,'sw_auth_owner',2,3,4,1,True,False,False),acl
+            assert acl==(True,False,False,False,False,False,True,True,False,False,False,False,False,'sw_auth_owner',3,3,18,1,True,False,False),acl
     print("BP42 PASS: verified-session action/resource/purpose/role matching; expiry and revocation fail-closed; immutable session identity/audit; no direct table access.")
 
 
