@@ -358,6 +358,46 @@ def refresh_upstream_fingerprint(conn, migrations: list[Migration], approval_ref
               ) IN (0,2)
         """).fetchone()[0]:
             raise RuntimeError("BP05 v12 baseline has missing term tables or a partial BP35 event-FK checkpoint")
+    elif latest_version == 19 and seen == set(range(1, 20)):
+        # BP08 migrations 0005-0014 were applied after BP05 v19 and add
+        # BP08-owned objects to the shared sw_police schema under the same
+        # PostgreSQL owner. Reconcile only this exact, checksum-verified BP08
+        # checkpoint; never accept an arbitrary v19 catalogue change.
+        expected_bp08 = [
+            "bp08_unit_membership_and_command_readers",
+            "bp08_roster_eligibility_and_hr",
+            "bp08_controlled_assignment_lifecycle",
+            "bp08_capability_readiness_and_protected_roster_reader",
+            "bp08_controlled_nonincident_deployment_orders",
+            "bp08_opening_roster_plan_initialiser",
+            "bp08_opening_personnel_allocation_ledger",
+            "bp08_controlled_unit_resource_readiness",
+            "bp08_reserve_personnel_category_support",
+            "bp08_offline_tick_zero_roster_writers",
+            "bp08_tick_zero_first_shift_work_rest_baseline",
+            "bp08_unit_supervisor_roster_qualification_policy",
+            "bp08_roster_eligibility_uses_authoritative_post_occupancy",
+            "bp08_opening_dispatch_capability_requirements",
+        ]
+        bp08_rows = conn.execute(
+            "SELECT version,migration_name,applied_at FROM sw_police.bp08_schema_migration ORDER BY version"
+        ).fetchall()
+        if [row[0] for row in bp08_rows] != list(range(1, 15)) or [row[1] for row in bp08_rows] != expected_bp08:
+            raise RuntimeError("BP05 v19 reconciliation requires the exact contiguous BP08 1-14 migration checkpoint")
+        bp05_applied_at = rows[-1][4] if len(rows[-1]) > 4 else conn.execute(
+            "SELECT applied_at FROM sw_police.bp05_schema_migration WHERE version=19"
+        ).fetchone()[0]
+        if any(row[2] <= bp05_applied_at for row in bp08_rows[4:]):
+            raise RuntimeError("BP05 v19 reconciliation requires BP08 migrations 0005-0014 to post-date BP05 v19")
+        if not conn.execute("""
+            SELECT to_regclass('sw_police.unit_membership') IS NOT NULL
+               AND to_regclass('sw_police.unit_deployment') IS NOT NULL
+               AND to_regclass('sw_police.duty_roster_plan') IS NOT NULL
+               AND to_regclass('sw_police.unit_resource_readiness') IS NOT NULL
+               AND to_regprocedure('sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)') IS NOT NULL
+               AND to_regprocedure('sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)') IS NOT NULL
+        """).fetchone()[0]:
+            raise RuntimeError("BP05 v19 reconciliation found an incomplete BP08 1-14 object checkpoint")
     else:
         raise RuntimeError(f"Unexpected BP05 reconciliation state at version {latest_version}: {sorted(seen)}")
     actual = schema_fingerprint(conn)
