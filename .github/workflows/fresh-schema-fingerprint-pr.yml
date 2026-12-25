@@ -93,7 +93,7 @@ jobs:
                 "BP02":("sw_geo.bp02_schema_migration",5),
                 "BP03":("sw_people.bp03_schema_migration",3),
                 "BP04":("sw_property.bp04_schema_migration",39),
-                "BP05":("sw_police.bp05_schema_migration",18),
+                "BP05":("sw_police.bp05_schema_migration",19),
                 "BP06":("sw_police.bp06_schema_migration",15),
                 "BP07":("sw_police.bp07_schema_migration",9),
                 "BP30":("sw_governance.bp30_schema_migration",4),
