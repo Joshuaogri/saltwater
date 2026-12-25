@@ -116,7 +116,8 @@ CREATE OR REPLACE FUNCTION sw_training.record_qualification_award(p_award_ref te
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'sw_training', 'sw_governance', 'sw_runtime', 'sw_police'
 AS $function$
-DECLARE v_def sw_training.qualification_definition%ROWTYPE;
+DECLARE v_runtime sw_runtime.state%ROWTYPE;
+ v_def sw_training.qualification_definition%ROWTYPE;
  v_old sw_training.qualification_award_authority%ROWTYPE;
  v_tick bigint;
 BEGIN
