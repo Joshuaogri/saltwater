@@ -902,14 +902,6 @@ COMMIT;
     RAISE EXCEPTION 'invalid BP10 event envelope';
   END IF;
 
-  PERFORM sw_runtime.lock_committed_world_tick(p_due_tick);
-  SELECT state,player_present,world_tick
-    INTO v_state,v_player_present,v_world_tick
-  FROM sw_runtime.state WHERE singleton=1;
-  IF NOT FOUND OR v_state<>2 OR NOT v_player_present OR v_world_tick<>p_due_tick THEN
-    RAISE EXCEPTION 'BP10 event requires the active player-present committed world tick';
-  END IF;
-
   SELECT event_type_id INTO v_event_type_id
   FROM sw_core.event_type WHERE event_code=p_event_type_code;
   IF NOT FOUND THEN
@@ -925,14 +917,14 @@ COMMIT;
     'priority',p_priority,
     'actor_ref',p_actor_ref,
     'source_division',p_source_division,
-    'prerequisite_event_id',p_prerequisite_event_id
+    'prerequisite_event_id',p_prerequisite_event_id,
+    'due_tick',p_due_tick
   );
 
   SELECT * INTO v_existing
   FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.event_type_id IS DISTINCT FROM v_event_type_id
-       OR v_existing.world_tick IS DISTINCT FROM p_due_tick
        OR v_existing.causation_event_id IS DISTINCT FROM p_prerequisite_event_id
        OR v_existing.correlation_id IS DISTINCT FROM p_correlation_id
        OR v_existing.subject_kind IS DISTINCT FROM p_subject_kind
@@ -944,11 +936,24 @@ COMMIT;
     RETURN v_existing.event_id;
   END IF;
 
+  SELECT world_tick INTO v_world_tick
+  FROM sw_runtime.state WHERE singleton=1;
+  PERFORM sw_runtime.lock_committed_world_tick(v_world_tick);
+  SELECT state,player_present,world_tick
+    INTO v_state,v_player_present,v_world_tick
+  FROM sw_runtime.state WHERE singleton=1;
+  IF NOT FOUND OR v_state<>2 OR NOT v_player_present THEN
+    RAISE EXCEPTION 'BP10 event requires an active player-present runtime';
+  END IF;
+  IF p_due_tick<v_world_tick THEN
+    RAISE EXCEPTION 'BP10 event due tick cannot precede the committed world tick';
+  END IF;
+
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,causation_event_id,correlation_id,
     idempotency_key,subject_kind,subject_id,source_ref,attributes
   ) VALUES (
-    v_event_type_id,clock_timestamp(),p_due_tick,p_prerequisite_event_id,
+    v_event_type_id,clock_timestamp(),v_world_tick,p_prerequisite_event_id,
     p_correlation_id,p_idempotency_key,p_subject_kind,p_subject_id,
     p_source_ref,v_attributes
   )
