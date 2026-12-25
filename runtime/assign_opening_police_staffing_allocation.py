@@ -478,6 +478,65 @@ def main() -> None:
             if set(personnel_by_ref) != set(expected):
                 raise SystemExit("Disposable BP03/BP06 cohort identities do not match the approved candidate set")
 
+            # Fast idempotent resume path: once the complete 500-person
+            # allocation has been independently reconciled, do not replay hundreds
+            # of governed qualification/appointment writer calls on later BP08 stages.
+            cur.execute(
+                """
+                SELECT candidate_ref,personnel_id,allocation_role,position_id,unit_id,
+                       classification_code,allocation_hash,source_ref
+                FROM sw_police.opening_personnel_allocation
+                WHERE cohort_code='OPENING-POLICE-500'
+                """
+            )
+            persisted = {
+                row[0]: row[1:]
+                for row in cur.fetchall()
+            }
+            expected_persisted = {}
+            for ref, expected_row in expected.items():
+                salt_key = expected_row["allocation_salt_key"]
+                expected_persisted[ref] = (
+                    personnel_by_ref[ref][0],
+                    expected_row["allocation_role"],
+                    expected_row["position_id"],
+                    expected_row["unit_id"],
+                    expected_row["classification_code"],
+                    sha(allocation["lottery_salts"][salt_key], ref),
+                    f"BP08:OPENING-STAFFING-ALLOCATION-V1:{ref}",
+                )
+            cur.execute(
+                """
+                SELECT
+                  (SELECT count(*) FROM sw_police.career_post_appointment
+                   WHERE source_ref LIKE 'BP08:OPENING-POST-APPOINTMENT-V1:%'),
+                  (SELECT count(*) FROM sw_police.unit_membership
+                   WHERE membership_type='primary' AND effective_from_tick=0),
+                  (SELECT count(*) FROM sw_police.personnel_civilian_classification),
+                  (SELECT count(*) FROM sw_training.qualification_award_authority)
+                """
+            )
+            persisted_counts = cur.fetchone()
+            if (
+                len(persisted) == 500
+                and persisted == expected_persisted
+                and persisted_counts == (370, 370, 82, 288)
+            ):
+                print(json.dumps({
+                    "result": "PASS",
+                    "already_materialised": True,
+                    "opening_personnel_accounted_for": 500,
+                    "filled_unit_posts": 370,
+                    "primary_unit_memberships": 370,
+                    "civilian_classifications": 82,
+                    "opening_qualification_awards": 288,
+                    "progression_pool_unposted": 110,
+                    "reserve_unposted": 20,
+                    "production_import_authorized": production,
+                }, sort_keys=True))
+                conn.commit()
+                return
+
             ensure_opening_qualification_foundations(cur)
 
             for ref in sorted(expected):
