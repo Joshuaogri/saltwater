@@ -75,9 +75,10 @@ CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
 SET ROLE sw_police_owner;
 CREATE TABLE sw_police.organisation_component (component_id text PRIMARY KEY);
 CREATE TABLE sw_police.unit_profile (unit_id text PRIMARY KEY);
-CREATE TABLE sw_police.personnel (personnel_id uuid PRIMARY KEY);
+CREATE TABLE sw_police.personnel (personnel_id uuid PRIMARY KEY, service_number text NOT NULL UNIQUE);
 CREATE TABLE sw_police.personnel_service_current (
   personnel_id uuid PRIMARY KEY REFERENCES sw_police.personnel(personnel_id),
+  service_number text NOT NULL,
   service_state text NOT NULL
 );
 CREATE TABLE sw_police.unit_membership (
