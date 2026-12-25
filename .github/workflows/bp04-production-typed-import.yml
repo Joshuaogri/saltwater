@@ -1,0 +1,225 @@
+name: BP04 guarded production typed import
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_bp04_typed_import:
+        description: Explicitly authorize the guarded BP04 typed relational import to production Neon
+        required: true
+        type: string
+        default: "false"
+      approval_reference:
+        description: Approval reference for this specific BP04 production import
+        required: true
+        type: string
+      expected_database_bytes:
+        description: Exact production Neon database byte baseline from the immediately preceding read-only preflight
+        required: true
+        type: string
+      max_growth_bytes:
+        description: Maximum database growth measured by the successful disposable typed-import run
+        required: true
+        type: string
+      expected_package_sha256:
+        description: Exact reviewed BP04 source package hash
+        required: true
+        type: string
+        default: "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp04-production-typed-import
+  cancel-in-progress: false
+
+jobs:
+  typed-import:
+    if: inputs.confirm_bp04_typed_import == 'true'
+    name: Guarded BP04 typed import to production Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_BP03_IMPORT_URL }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      EXPECTED_PACKAGE_SHA256: ${{ inputs.expected_package_sha256 }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+    steps:
+      - name: Check out reviewed main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL importer dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Validate explicit approval and hard bounds
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing production Neon import secret."; exit 1; }
+          test -n "${APPROVAL_REFERENCE:-}" || { echo "::error::Approval reference is required."; exit 1; }
+          [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]{7,15}$ ]] || { echo "::error::Invalid database byte baseline."; exit 1; }
+          [[ "${MAX_GROWTH_BYTES}" =~ ^[0-9]{7,10}$ ]] || { echo "::error::Invalid growth ceiling."; exit 1; }
+          (( MAX_GROWTH_BYTES > 0 && MAX_GROWTH_BYTES <= 2147483648 )) || { echo "::error::Growth ceiling must be between 1 byte and 2 GiB."; exit 1; }
+          [[ "${EXPECTED_PACKAGE_SHA256}" == "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f" ]] || { echo "::error::BP04 package hash does not match the reviewed source release."; exit 1; }
+
+      - name: Run exact-target read-only production preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          package_hash = os.environ["EXPECTED_PACKAGE_SHA256"]
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  row = conn.execute("""
+                    SELECT current_database(), pg_database_size(current_database()),
+                      (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                      (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                      (SELECT count(*) FROM sw_property.source_dataset_archive),
+                      (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
+                      (SELECT count(*) FROM sw_property.import_dataset),
+                      (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
+                      (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s),
+                      (SELECT count(*) FROM sw_property.property_site),
+                      (SELECT count(*) FROM sw_property.building),
+                      (SELECT count(*) FROM sw_property.premises),
+                      (SELECT count(*) FROM sw_property.business),
+                      (SELECT count(*) FROM sw_property.establishment),
+                      (SELECT count(*) FROM sw_property.occupancy),
+                      (SELECT count(*) FROM sw_people.person WHERE person_type='civilian'),
+                      (SELECT count(*) FROM sw_people.person_residence_current),
+                      (SELECT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit
+                         FROM pg_roles WHERE rolname='sw_property_owner'),
+                      (SELECT current_user='sw_property_owner' OR pg_has_role(current_user,'sw_property_owner','MEMBER'))
+                  """, (package_hash,)).fetchone()
+          report = {
+            "database": row[0], "database_bytes": row[1],
+            "bp04_migration_count": row[2], "bp04_migration_max": row[3],
+            "source_archives": row[4], "source_records": row[5],
+            "dataset_rows": row[6], "already_loaded_records": row[7],
+            "reviewed_package_release": row[8],
+            "typed_property_sites": row[9], "typed_buildings": row[10],
+            "typed_premises": row[11], "typed_businesses": row[12],
+            "typed_establishments": row[13], "typed_occupancies": row[14],
+            "bp03_civilians": row[15], "bp03_current_residences": row[16],
+            "unsafe_property_owner_role": row[17], "can_assume_property_owner": row[18]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "target_database": row[0] == "neondb",
+            "exact_database_baseline": row[1] == expected_bytes,
+            "bp04_migration_baseline_39": row[2] == 39 and row[3] == 39,
+            "all_14_archives": row[4] == 14 and row[6] == 14,
+            "source_manifest": row[5] == 1978514,
+            "archive_only_prestate": row[7] == 0,
+            "reviewed_package_release": row[8] == 1,
+            "typed_tables_empty": all(value == 0 for value in row[9:15]),
+            "bp03_preserved": row[15] == 9000 and row[16] == 9000,
+            "safe_owner_role": row[17] is False and row[18] is True
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("BP04 production preflight failed. No production import was started.")
+          PY
+
+      - name: Verify the existing BP04 migration ledger and schema fingerprint without writes
+        run: python scripts/migrate_bp04.py --dsn "$DATABASE_URL" --expected-database neondb
+
+      - name: Import reviewed BP04 source package as typed relational data
+        shell: bash
+        run: |
+          set -euo pipefail
+          python runtime/bp04_property_stack_importer.py \
+            --root . --dsn "$DATABASE_URL" --expected-database neondb \
+            --allow-production --allow-typed-production --typed-relational \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --expected-package-sha256 "$EXPECTED_PACKAGE_SHA256" \
+            | tee bp04-production-typed-import.json
+
+      - name: Run full BP04 typed relational acceptance under the property owner role
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE sw_property_owner" -f tests/pkg001/bp04_property_import_acceptance.sql
+
+      - name: Verify production postflight and BP03 preservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          expected_bytes = int(os.environ["EXPECTED_DATABASE_BYTES"])
+          max_growth = int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("SET ROLE sw_property_owner")
+              bp04 = conn.execute("""
+                SELECT pg_database_size(current_database()),
+                  (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                  (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                  (SELECT count(*) FROM sw_property.property_site),
+                  (SELECT count(*) FROM sw_property.building),
+                  (SELECT count(*) FROM sw_property.premises),
+                  (SELECT count(*) FROM sw_property.business),
+                  (SELECT count(*) FROM sw_property.establishment),
+                  (SELECT count(*) FROM sw_property.occupancy),
+                  (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset)
+              """).fetchone()
+              conn.execute("RESET ROLE")
+              conn.execute("SET ROLE sw_people_owner")
+              bp03 = conn.execute("""
+                SELECT (SELECT count(*) FROM sw_people.person WHERE person_type='civilian'),
+                       (SELECT count(*) FROM sw_people.person_residence_current)
+              """).fetchone()
+          after_bytes = bp04[0]
+          delta = after_bytes - expected_bytes
+          report = {
+            "database_bytes_after": after_bytes, "growth_bytes": delta,
+            "bp04_migration_count": bp04[1], "bp04_migration_max": bp04[2],
+            "property_sites": bp04[3], "buildings": bp04[4], "premises": bp04[5],
+            "businesses": bp04[6], "establishments": bp04[7], "occupancies": bp04[8],
+            "typed_rows_loaded": bp04[9],
+            "bp03_civilians": bp03[0], "bp03_current_residences": bp03[1]
+          }
+          print(json.dumps(report, sort_keys=True))
+          checks = {
+            "bp04_migrations_unchanged": bp04[1] == 39 and bp04[2] == 39,
+            "typed_property_world_present": bp04[3] > 0 and bp04[4] > 0 and bp04[5] > 0,
+            "business_world_present": bp04[6] > 0 and bp04[7] > 0 and bp04[8] > 0,
+            "growth_within_approved_ceiling": 0 <= delta <= max_growth,
+            "bp03_unchanged": bp03[0] == 9000 and bp03[1] == 9000
+          }
+          for name, passed in checks.items():
+              print(f"{name}: {'PASS' if passed else 'FAIL'}")
+          if not all(checks.values()):
+              sys.exit("BP04 production postflight failed.")
+          PY
+
+      - name: Publish BP04 production typed-import evidence
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP04 guarded production typed import"
+            echo
+            echo "- Approval reference: $APPROVAL_REFERENCE"
+            echo "- Target: Saltwater production Neon / neondb."
+            echo "- Source package SHA-256: $EXPECTED_PACKAGE_SHA256"
+            echo "- Database baseline bytes: $EXPECTED_DATABASE_BYTES"
+            echo "- Approved growth ceiling bytes: $MAX_GROWTH_BYTES"
+            echo "- The importer holds a transaction-scoped advisory lock and rolls back if the storage ceiling is exceeded."
+            echo "- BP03 population and current residences are verified after the import."
+            if [[ -f bp04-production-typed-import.json ]]; then
+              echo
+              echo "### Import report"
+              cat bp04-production-typed-import.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
