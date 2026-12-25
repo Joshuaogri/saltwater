@@ -68,6 +68,27 @@ CREATE TABLE sw_police.resource_stock_request_commitment (
 CREATE INDEX resource_stock_request_commitment_lot_idx
  ON sw_police.resource_stock_request_commitment(stock_lot_id,commitment_state);
 
+CREATE OR REPLACE VIEW sw_police.resource_stock_balance AS
+SELECT i.stock_item_id,i.item_code,i.item_name,i.unit_of_measure,i.reorder_threshold,
+ l.location_ref,
+ sum(greatest(l.quantity_on_hand-COALESCE(r.reserved_quantity,0),0))
+  FILTER(WHERE l.lot_state='available' AND (l.expiry_tick IS NULL OR l.expiry_tick>s.world_tick)) AS available_quantity,
+ sum(l.quantity_on_hand) AS physical_quantity,
+ i.restricted_use,
+ (sum(greatest(l.quantity_on_hand-COALESCE(r.reserved_quantity,0),0))
+  FILTER(WHERE l.lot_state='available' AND (l.expiry_tick IS NULL OR l.expiry_tick>s.world_tick))<i.reorder_threshold) AS below_reorder_threshold
+FROM sw_police.resource_stock_item i
+JOIN sw_police.resource_stock_lot l ON l.stock_item_id=i.stock_item_id
+CROSS JOIN sw_runtime.state s
+LEFT JOIN LATERAL (
+ SELECT sum(c.quantity_reserved-c.quantity_issued) AS reserved_quantity
+ FROM sw_police.resource_stock_request_commitment c
+ WHERE c.stock_lot_id=l.stock_lot_id AND c.commitment_state IN ('reserved','partially_issued')
+) r ON true
+WHERE s.singleton=1
+GROUP BY i.stock_item_id,i.item_code,i.item_name,i.unit_of_measure,i.reorder_threshold,
+ l.location_ref,i.restricted_use;
+
 CREATE TABLE sw_police.resource_stock_request_event (
  request_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  request_id text NOT NULL REFERENCES sw_police.resource_stock_request(request_id) ON DELETE RESTRICT,
