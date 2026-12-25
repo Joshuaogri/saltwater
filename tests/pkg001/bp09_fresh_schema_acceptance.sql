@@ -50,7 +50,12 @@ BEGIN
 END
 $readiness$;
 
+BEGIN;
+SET ROLE sw_police_owner;
+SET LOCAL sw_police.bp09_writer='on';
 UPDATE sw_police.resource_asset SET serviceability_state='unserviceable' WHERE asset_id='TEST-ASSET-01';
+COMMIT;
+RESET ROLE;
 
 DO $degradation$
 DECLARE ready record; inventory record;
