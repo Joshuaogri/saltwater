@@ -126,13 +126,13 @@ BEGIN
     RAISE EXCEPTION 'resource asset is already recorded at the requested destination';
   END IF;
   attrs:=jsonb_build_object('operation','asset_move','asset_id',p_asset_id,
-    'prior_location_ref',asset.location_ref,'destination_ref',p_destination_ref,'reason',p_reason);
+    'prior_location_ref',asset.location_ref,'destination_ref',p_destination_ref,'decision_id',p_decision_id,'reason',p_reason);
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
         AND e.attributes->>'destination_ref'=p_destination_ref AND e.attributes->>'actor_ref'=actor
-        AND e.attributes->>'reason'=p_reason;
+        AND e.attributes->>'reason'=p_reason AND e.attributes->>'decision_id'=p_decision_id;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset movement idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
@@ -171,7 +171,7 @@ BEGIN
     WHERE asset_id=p_asset_id AND status='active' AND effective_to_tick IS NULL
       AND allocation_type='unit_pool' AND effective_from_tick<=p_expected_tick FOR UPDATE;
   attrs:=jsonb_build_object('operation','asset_issue','asset_id',p_asset_id,
-    'custody_id',custody_id,'custodian_personnel_id',p_custodian_personnel_id,'reason',p_reason);
+    'custody_id',custody_id,'custodian_personnel_id',p_custodian_personnel_id,'decision_id',p_decision_id,'reason',p_reason);
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
@@ -242,7 +242,7 @@ BEGIN
   SELECT * INTO STRICT custody FROM sw_police.resource_asset_custody WHERE custody_id=p_custody_id FOR UPDATE;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=custody.asset_id FOR UPDATE;
   attrs:=jsonb_build_object('operation','asset_return','asset_id',custody.asset_id,
-    'custody_id',p_custody_id,'reason',p_reason);
+    'custody_id',p_custody_id,'decision_id',p_decision_id,'reason',p_reason);
   IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
