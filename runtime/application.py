@@ -19,6 +19,7 @@ from runtime.player_activation import PostgresPlayerActivationService
 from runtime.security import AuthorizationService, PrincipalKind
 from runtime.player_commands import parse_player_command
 from runtime.bp02_player_road_navigation import BP02PlayerRoadNavigation
+from runtime.bp09_resource_service import PostgresPlayerResourceReadService
 from runtime.bp02_player_road_travel import (
     PostgresPlayerRoadTravelReader, PostgresPlayerRoadTravelService,
 )
@@ -912,6 +913,7 @@ def create_postgres_player_application(
 
     command_options = {
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
+        "bp09_resource_read_service": PostgresPlayerResourceReadService(connect),
         "npc_source_authorizer": npc_source_authorizer,
         "interview_store": PostgresInterviewStore(
             bp38_records, actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
