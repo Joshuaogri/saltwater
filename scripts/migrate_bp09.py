@@ -175,12 +175,15 @@ def verify(conn, items):
             "SELECT has_function_privilege('sw_game_command','sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_move_asset(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_issue_asset(uuid,uuid,text,bigint,text,uuid,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_return_asset(uuid,uuid,text,bigint,text,text,text,text)','EXECUTE'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','SELECT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','INSERT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_asset_custody','UPDATE')"
         ).fetchone()
-        if writer_acl != (True, True, False, False, True, False, False):
+        if writer_acl != (True, True, False, True, True, True, False, True, False, False):
             raise RuntimeError(f"BP09 writer ACL mismatch: {writer_acl}")
         writer_functions = [
             "sw_police.bp09_authorize_mutation(uuid,uuid,text,text,text,text,bigint)",
