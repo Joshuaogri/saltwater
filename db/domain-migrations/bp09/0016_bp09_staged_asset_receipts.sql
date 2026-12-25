@@ -126,7 +126,9 @@ DECLARE actor text; event_id bigint; attrs jsonb;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_asset_receipt',p_receipt_id,p_expected_tick);
- IF p_receipt_id IS NULL OR p_asset_id IS NULL OR p_resource_model_id IS NULL OR p_asset_tag IS NULL
+ IF p_receipt_id IS NULL OR length(btrim(p_receipt_id)) NOT BETWEEN 1 AND 80
+  OR p_asset_id IS NULL OR length(btrim(p_asset_id)) NOT BETWEEN 1 AND 120
+  OR p_resource_model_id IS NULL OR p_asset_tag IS NULL OR length(btrim(p_asset_tag)) NOT BETWEEN 1 AND 120
   OR p_owner_component_id IS NULL OR p_initial_location_ref IS NULL OR p_supplier_ref IS NULL
   OR p_procurement_ref IS NULL OR p_condition_code NOT IN ('new','good','fair','poor','unknown')
   OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
@@ -141,6 +143,11 @@ BEGIN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
    AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'asset_id'=p_asset_id
+   AND e.attributes->>'resource_model_id'=p_resource_model_id AND e.attributes->>'asset_tag'=p_asset_tag
+   AND e.attributes->>'owner_component_id'=p_owner_component_id
+   AND e.attributes->>'initial_location_ref'=p_initial_location_ref
+   AND e.attributes->>'condition_code'=p_condition_code
+   AND e.attributes->>'supplier_ref'=p_supplier_ref AND e.attributes->>'procurement_ref'=p_procurement_ref
    AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
    AND e.attributes->>'reason'=p_reason;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 staged receipt idempotency conflict'; END IF;
