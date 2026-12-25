@@ -240,6 +240,12 @@ jobs:
                   c.execute(Path(name).read_text(encoding="utf-8"),prepare=False)
                   print("Applied provider-owned migration:",name)
           PY
+      - name: Reconcile the exact reviewed BP08 0005-0014 shared-schema extension in the BP05 fingerprint
+        run: >-
+          python scripts/migrate_bp05.py --apply --allow-production
+          --expected-database neondb --refresh-fingerprint
+          --approval-reference "$BP08_APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
       - name: Install BP05 offline opening Chief term writer
         run: >-
           python scripts/migrate_bp05.py --apply --allow-production
