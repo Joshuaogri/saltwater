@@ -1,6 +1,11 @@
 -- BP09 fresh-schema lifecycle acceptance. Disposable PostgreSQL only.
 INSERT INTO sw_police.organisation_component(component_id) VALUES ('TEST-OWNER-COMPONENT');
 INSERT INTO sw_police.unit_profile(unit_id) VALUES ('TEST-UNIT');
+INSERT INTO sw_police.personnel(personnel_id) VALUES ('00000000-0000-4000-8000-000000000003');
+INSERT INTO sw_police.personnel_service_current(personnel_id,service_state)
+VALUES ('00000000-0000-4000-8000-000000000003','active');
+INSERT INTO sw_police.unit_membership(personnel_id,unit_id,membership_type,effective_from_tick)
+VALUES ('00000000-0000-4000-8000-000000000003','TEST-UNIT','primary',0);
 
 DO $preflight$
 BEGIN
@@ -44,7 +49,7 @@ BEGIN
 
   event_id:=sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
     'TEST-ASSET-01','TEST-RADIO','TEST-ASSET-TAG-01','TEST-OWNER-COMPONENT',
-    'BP02:TEST-LOCATION','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
+    'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
   replay_id:=sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
     'TEST-ASSET-01','TEST-RADIO','TEST-ASSET-TAG-01','TEST-OWNER-COMPONENT',
     'BP02:TEST-LOCATION','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
@@ -60,6 +65,30 @@ BEGIN
     'TEST-ALLOCATION-01','TEST-ASSET-01','TEST-UNIT','unit_pool',
     'BP09-TEST-ALLOCATION','BP09:TEST:ALLOCATION:CREATE');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'allocation replay was not idempotent'; END IF;
+
+  event_id:=sw_police.bp09_issue_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','00000000-0000-4000-8000-000000000003',
+    'Issued to the assigned unit officer','BP09-TEST-ISSUE','BP09:TEST:ASSET:ISSUE');
+  replay_id:=sw_police.bp09_issue_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','00000000-0000-4000-8000-000000000003',
+    'Issued to the assigned unit officer','BP09-TEST-ISSUE','BP09:TEST:ASSET:ISSUE');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'asset issue replay was not idempotent'; END IF;
+
+  event_id:=sw_police.bp09_return_asset(session_id,principal_id,'TEST-BP30',0,
+    'SWPS-CUSTODY-'||md5('BP09:TEST:ASSET:ISSUE'),
+    'Returned to the owning unit pool','BP09-TEST-RETURN','BP09:TEST:ASSET:RETURN');
+  replay_id:=sw_police.bp09_return_asset(session_id,principal_id,'TEST-BP30',0,
+    'SWPS-CUSTODY-'||md5('BP09:TEST:ASSET:ISSUE'),
+    'Returned to the owning unit pool','BP09-TEST-RETURN','BP09:TEST:ASSET:RETURN');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'asset return replay was not idempotent'; END IF;
+
+  event_id:=sw_police.bp09_move_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','BP02:TEST-LOCATION','Moved to the recorded service location',
+    'BP09-TEST-MOVE','BP09:TEST:ASSET:MOVE');
+  replay_id:=sw_police.bp09_move_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','BP02:TEST-LOCATION','Moved to the recorded service location',
+    'BP09-TEST-MOVE','BP09:TEST:ASSET:MOVE');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'asset movement replay was not idempotent'; END IF;
 
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF NOT ready.resources_ready OR ready.requirement_count<>1 OR ready.satisfied_requirements<>1 THEN
@@ -109,12 +138,16 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>4 THEN
-    RAISE EXCEPTION 'BP09 expected exactly four idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>7 THEN
+    RAISE EXCEPTION 'BP09 expected exactly seven idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>4
-     OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2 THEN
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>7
+     OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
+    RAISE EXCEPTION 'BP09 officer custody did not close after return';
   END IF;
   IF (SELECT count(*) FROM sw_police.unit_resource_readiness)<>0 THEN
     RAISE EXCEPTION 'BP09 mutated the BP08-owned attestation table';
@@ -122,6 +155,8 @@ BEGIN
   IF has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset','UPDATE')
      OR has_table_privilege('sw_game_command','sw_police.resource_allocation','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_custody','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_custody','UPDATE')
      OR has_function_privilege('sw_game_command','sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'BP09 game-role least-privilege boundary is incorrect';
   END IF;
@@ -140,6 +175,13 @@ BEGIN
   BEGIN
     DELETE FROM sw_police.resource_allocation_event WHERE source_ref='BP09-TEST-RELEASE';
     RAISE EXCEPTION 'expected allocation-event delete rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE sw_police.resource_asset_custody_event SET reason='tampered'
+      WHERE source_ref='BP09-TEST-ISSUE';
+    RAISE EXCEPTION 'expected custody-event update rejection';
   EXCEPTION WHEN raise_exception THEN
     IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
   END;
