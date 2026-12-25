@@ -93,6 +93,14 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.bp09_record_data_sanitization", sanitization)
         self.assertIn("resource_disposition_data_sanitization_gate", sanitization)
         self.assertIn("data-bearing asset requires passed sanitisation", sanitization)
+        receipts = Path("db/domain-migrations/bp09/0016_bp09_staged_asset_receipts.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_stage_asset_receipt", receipts)
+        self.assertIn("sw_police.bp09_accept_asset_receipt", receipts)
+        self.assertIn("pending_inspection", receipts)
+        digital_catalog = Path("db/domain-migrations/bp09/0017_bp09_digital_catalogue_and_entitlements.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_register_digital_resource", digital_catalog)
+        self.assertIn("sw_police.bp09_change_digital_entitlement", digital_catalog)
+        self.assertIn("sw_police.digital_entitlement_allows", digital_catalog)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
