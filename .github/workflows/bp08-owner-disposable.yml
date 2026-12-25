@@ -164,6 +164,48 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp06/0017_bp06_bp08_opening_cohort_reader_grant.sql
       - name: Install BP33 canonical cohort-scoped employment and offline work/rest writers
         run: python scripts/migrate_bp33.py --apply --allow-disposable --expected-database saltwater_test --through-version 10 --approval-reference BP08-DISPOSABLE-BP33
+      - name: Validate and close the completed tick-zero bootstrap through BP35 runtime kernel
+        run: |
+          python - <<'PY'
+          import psycopg
+          from runtime.kernel import Lifecycle, PostgresRuntimeStore, RuntimeKernel
+
+          url = __import__("os").environ["DATABASE_URL"]
+          kernel = RuntimeKernel(PostgresRuntimeStore(lambda: psycopg.connect(url)))
+          before = kernel.status()
+          if (before.lifecycle, before.player_present, before.bootstrap_open, before.world_tick) != (
+              Lifecycle.STOPPED, False, True, 0
+          ):
+              raise SystemExit(f"Disposable bootstrap baseline mismatch: {before!r}")
+
+          ready = kernel.transition(Lifecycle.READY)
+          if (ready.lifecycle, ready.player_present, ready.bootstrap_open, ready.world_tick) != (
+              Lifecycle.READY, False, True, 0
+          ):
+              raise SystemExit(f"Runtime READY transition mismatch: {ready!r}")
+
+          closed = kernel.close_bootstrap()
+          if (closed.lifecycle, closed.player_present, closed.bootstrap_open, closed.world_tick) != (
+              Lifecycle.READY, False, False, 0
+          ):
+              raise SystemExit(f"Bootstrap closure mismatch: {closed!r}")
+
+          stopped = kernel.transition(Lifecycle.STOPPED)
+          if (stopped.lifecycle, stopped.player_present, stopped.bootstrap_open, stopped.world_tick) != (
+              Lifecycle.STOPPED, False, False, 0
+          ):
+              raise SystemExit(f"Stopped closed-bootstrap state mismatch: {stopped!r}")
+
+          with psycopg.connect(url) as conn:
+              events = conn.execute("""
+                  SELECT count(*) FROM sw_core.simulation_event e
+                  JOIN sw_core.event_type t USING(event_type_id)
+                  WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
+              """).fetchone()[0]
+              if events != 2:
+                  raise SystemExit(f"Expected two auditable tick-zero lifecycle events, found {events}")
+          print("BP35 disposable bootstrap closure PASS: stopped/player-absent/closed/tick-zero; 2 lifecycle events")
+          PY
       - name: Materialise approved opening NPC rank progression before post appointments
         env:
           SALTWATER_ENV: saltwater_test
