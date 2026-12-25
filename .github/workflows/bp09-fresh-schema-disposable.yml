@@ -10,6 +10,10 @@ on:
       - "db/domain-migrations/bp42/0009_bp42_bp09_verified_resource_writer_context.sql"
       - "scripts/migrate_bp09.py"
       - "runtime/bp09_resource_service.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp09_player_resource_command.py"
       - "tests/pkg001/bp09_fresh_schema_fixture.sql"
       - "tests/pkg001/bp09_fresh_schema_acceptance.sql"
       - "tests/pkg001/test_bp09_fresh_schema_contract.py"
@@ -67,4 +71,4 @@ jobs:
       - name: Verify BP09 resource inventory, readiness degradation and ownership boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_fresh_schema_acceptance.sql
       - name: Verify BP09 runtime and migration source contracts
-        run: python -m unittest tests.pkg001.test_bp09_fresh_schema_contract tests.pkg001.test_bp09_resource_service -v
+        run: python -m unittest tests.pkg001.test_bp09_fresh_schema_contract tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_player_resource_command -v
