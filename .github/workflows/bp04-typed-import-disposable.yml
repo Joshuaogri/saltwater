@@ -77,7 +77,9 @@ jobs:
         run: python scripts/migrate_bp04.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply
       - name: Measure disposable database size before BP04 source import
         run: psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-typed-size-empty.txt
-      - name: Import all mapped BP04 collections in typed-relational disposable mode
+      - name: Import all mapped BP04 collections with LZ4 TOAST compression (disposable benchmark)
+        env:
+          PGOPTIONS: "-c default_toast_compression=lz4"
         run: python runtime/bp04_property_stack_importer.py --typed-relational
       - name: Report first-import database growth
         run: |
@@ -92,7 +94,9 @@ jobs:
           psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-typed-size-before.txt
           psql "$DATABASE_URL" -Atc "SELECT schemaname||'.'||relname||'|'||n_tup_ins||'|'||n_tup_upd||'|'||n_tup_del FROM pg_stat_user_tables ORDER BY schemaname,relname" > /tmp/bp04-typed-row-stats-before.txt
           psql "$DATABASE_URL" -Atc "SELECT schemaname||'.'||relname||'|'||pg_total_relation_size(relid) FROM pg_stat_user_tables ORDER BY schemaname,relname" > /tmp/bp04-typed-relations-before.txt
-      - name: Repeat typed import to verify immutable event and row idempotency
+      - name: Repeat LZ4-compressed typed import to verify immutable event and row idempotency
+        env:
+          PGOPTIONS: "-c default_toast_compression=lz4"
         run: python runtime/bp04_property_stack_importer.py --typed-relational
       - name: Recheck typed import acceptance after repeat
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_property_import_acceptance.sql
