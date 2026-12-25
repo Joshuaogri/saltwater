@@ -1,72 +1,79 @@
-# BP09 resource management and crime-occurrence persistence
+# BP09 — Police Resources
 
-> **Recovery update — 2026-12-25:** The historical completed package has been recovered verbatim into `historical-source-archive/`. The historical SQL remains archival reference only; the fresh-schema migration chain is still to be recreated separately. See the archive README and the fresh-schema plan below.
+## Scope and ownership
 
+BP09 owns the Police Service resource catalogue and operational lifecycle: models, assets, allocations, custody, reservations, inspections, maintenance, calibration, fleet condition, stock, facilities used by police, recalls, digital entitlements, loans, diversion, exceptions, disposal, resource readiness and reporting.
 
-## Current repository and Neon audit — 2026-12-22
+BP09 does not own:
+- crime classification or crime-occurrence generation (BP13/BP14);
+- canonical incident records or incident command (BP12);
+- public roads/geography or property/facility identity (BP02/BP04);
+- personnel identity/service, unit membership or qualifications (BP03/BP06/BP08/BP32);
+- governance authority (BP30), simulation time (BP37), persistence/recovery (BP38/BP39), or security/permissions (BP42).
 
-BP09 is **not production-complete**. There is no BP09 owner migration runner,
-no numbered BP09 owner migration, and no BP09 owner-ledger table in Neon.
-The current production database has no `sw_crime` schema, no crime occurrence
-tables, no resource model/asset/allocation tables, and no unit resource
-readiness projection.
+Historical occurrence-storage files and the old occurrence runtime adapter remain in the archive because the earlier consolidated package grouped them with BP09. They are not part of the active BP09 Police Resources migration chain and must not be installed by BP09.
 
-The repository contains working Python-side components and tests for:
-- deterministic crime-occurrence generation with concealed truth and
-  time-bounded fact disclosure;
-- a trusted adapter that maps generated people and locations to canonical
-  BP03/BP02 identities;
-- a trusted persistence service that expects the atomic
-  `sw_crime.create_occurrence(jsonb)` writer;
-- officer-authorised, field-redacted resource-readiness and inventory reads.
+## Historical implementation recovery
 
-These runtime components are not backed by installed BP09 persistence
-contracts in Neon. The current database also has no `sw_incident` schema,
-which is an upstream BP12 dependency used by the occurrence-writer acceptance
-suite. BP09 must not create or own BP12 incident records to work around this.
+The historical completed package is preserved verbatim under historical-source-archive/. Its source commit is 05be3c26d0a2edfd14a63d7fc82123aca48ab023; its completion record is 2414c0800bd0bcec2c6fbbd66c5a2b476f60c13e.
 
-The old asset-reservation workflow references the removed
-`db/proposals/0169_bp09_asset_reservation_lifecycle.sql` path. That file is
-not present on `main`; the repository's fast-feedback sentinel explicitly
-marks that proposal chain as retired. It is not evidence of a current BP09
-release and must not be replayed.
+- Historical disposable run 47589673737: 69 steps passed, 0 failed.
+- Historical fast-feedback run 47589673755: six jobs passed.
+- The exact historical SQL, acceptance sources, runtime adapters and reconciliation note are retained for provenance and semantic recovery.
 
-## Required implementation order
+The historical SQL is not directly replayed against the current fresh-schema baseline. Historical proposal numbers are not current migration versions.
 
-1. Reconcile BP12's canonical incident identity and writer contract.
-2. Create the BP09-owned migration runner, ledger, owner role and disposable
-   fixture. Keep concealed truth and NPC knowledge inaccessible to game roles.
-3. Install the occurrence, occurrence-fact, hidden-truth, fact-knowledge and
-   player-projection records, plus atomic `create_occurrence(jsonb)` and
-   tick-bounded `player_facts(text,bigint)` readers.
-4. Add BP09 resource catalogue, requirement, asset, allocation and readiness
-   contracts consumed by the existing resource service and BP08 readiness.
-5. Integrate vehicle/resource lifecycle and dispatch readiness only after the
-   BP09 owner contracts are installed and tested.
-6. Run the complete BP09 disposable acceptance suite, then perform a read-only
-   production preflight. No production import, seed or migration is implied by
-   this plan.
+## Current fresh-schema chain
 
-No BP09 production objects or records were created during this audit.
+### 0001 — resource catalogue and readiness foundation
 
+Migration 0001_bp09_resource_catalogue_and_readiness.sql creates:
+- extensible resource category and model catalogue;
+- unit resource requirements;
+- serialized asset register and immutable asset-event history;
+- unit resource allocations and immutable allocation-event history;
+- unit_resource_inventory and unit_resource_readiness_projection views.
 
-## Fresh-schema recovery implementation — 2026-12-25
+It creates no category/model/asset/allocation records and no people, property or facility data.
 
-The historical implementation sources are preserved verbatim in `historical-source-archive/`; they are not replayed as current migrations.
+**BP08 ownership boundary:** BP08 owns sw_police.unit_resource_readiness as a controlled unit-level attestation table. BP09 does not replace or repurpose that table. BP09 computes inventory readiness in sw_police.unit_resource_readiness_projection.
 
-**Fresh migration 0001** now establishes the BP09-owned resource category/model catalogue, unit resource requirements, serialized asset register, unit allocations, and two read-only projections:
-- `sw_police.unit_resource_inventory`
-- `sw_police.unit_resource_readiness_projection`
+### Runner and disposable verification
 
-**BP08 ownership boundary:** BP08 already owns `sw_police.unit_resource_readiness` as an auditable unit-level attestation table. BP09 does not replace or repurpose it. The BP09 officer-facing adapter reads the separately named BP09 projection and inventory view.
+scripts/migrate_bp09.py is checksum-verified and read-only by default. Its current apply capability is limited to explicitly guarded disposable PostgreSQL databases; there is no production-apply option.
 
-The migration creates no resource categories, models, assets, allocations, people, properties or facilities. It has no production apply option. `scripts/migrate_bp09.py` is read-only by default and supports only explicitly guarded disposable PostgreSQL apply.
+The isolated disposable workflow is .github/workflows/bp09-fresh-schema-disposable.yml. It verifies:
+- BP08 attestation table preservation;
+- resource inventory and readiness calculations;
+- readiness degradation when an allocated asset becomes unserviceable;
+- least-privilege projection access;
+- absence of gameplay data seeding.
 
-The isolated disposable acceptance verifies:
-- BP08 attestation table remains intact and remains a table;
-- BP09 inventory/readiness views return correct quantities;
-- readiness degrades when the only required asset becomes unserviceable;
-- game roles can read approved projections but cannot read or mutate base asset tables directly;
-- no gameplay resource data is seeded by migration.
+The first fresh-schema run passed: https://github.com/Joshuaogri/saltwater/actions/runs/51838571990. Fast feedback passed: https://github.com/Joshuaogri/saltwater/actions/runs/51838572145.
 
-**Scope remaining:** this is the fresh-schema foundation, not full BP09 completion. The historical 49-writer inventory still requires fresh-schema writer contracts, owner-authority integration, append-only event/idempotency semantics, and behavioural acceptance in subsequent numbered migrations. Vehicle, stock, custody, reservation, inspection, maintenance, receipts, recalls, digital entitlement, loans, diversion and disposal are not yet represented as installed fresh-schema writers.
+## Current production and integration blockers
+
+Read-only production inspection on 2026-12-25 found no BP09 resource tables or BP09 migration ledger. No production migration or resource seed has been performed.
+
+The fresh writer chain must not be installed until these owner interfaces are reconciled:
+1. BP38 typed non-person event subjects: sw_core.simulation_event.subject_ref is absent in current production.
+2. BP30 authority: sw_governance.decision_authorises(text,text,text,text,text,bigint) exists, but sw_police_owner currently lacks EXECUTE permission.
+3. BP42: the permission reader exists and is callable by sw_police_owner, but the trusted session/principal-to-domain-actor binding for resource mutations is not yet implemented.
+4. BP37: the runtime state and current tick are readable; the approved stable tick/transaction locking contract for writers still needs to be established.
+5. BP44: approve the exact per-writer action IDs, purposes and resource scopes before creating grants.
+
+The historical writer SQL uses BP30 authority and caller-supplied actor references but does not implement the current BP42 principal/session binding. It is therefore reference material, not a safe fresh-schema writer chain to replay unchanged.
+
+## Remaining fresh-schema implementation
+
+After the owner-interface gates are reconciled, port the historical resource behaviour into contiguous numbered BP09 migrations, with separate behavioural acceptance for:
+- asset movement, issue, return and custody;
+- inspection, defects, repair, calibration and return-to-service;
+- vehicle operations and BP10/BP11 readiness interfaces;
+- stock movement, staged receipts, stock requests, substitutes and stocktake;
+- facility use, exceptions, loss, recovery, write-off, disposal and sanitisation;
+- recalls, model policy, reservations, external loans, diversion and digital entitlements.
+
+The historical 49-function list is a source-derived traceability inventory, not proof that those writers exist in the current fresh-schema chain.
+
+**Status:** historical implementation COMPLETE and disposable-validated; current fresh-schema foundation IMPLEMENTED and disposable-validated; full fresh-schema lifecycle implementation INCOMPLETE; production installation NOT PERFORMED.

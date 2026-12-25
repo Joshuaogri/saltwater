@@ -103,7 +103,9 @@ def verify(conn, items):
             "sw_police.resource_model",
             "sw_police.unit_resource_requirement",
             "sw_police.resource_asset",
+            "sw_police.resource_asset_event",
             "sw_police.resource_allocation",
+            "sw_police.resource_allocation_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]

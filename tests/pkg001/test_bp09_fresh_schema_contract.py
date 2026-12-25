@@ -20,6 +20,8 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.unit_resource_readiness_projection", migration)
         self.assertIn("BP08 owns unit_resource_readiness as an attestation table", migration)
         self.assertIn("sw_police.unit_resource_inventory", migration)
+        self.assertIn("sw_police.resource_asset_event", migration)
+        self.assertIn("sw_police.resource_allocation_event", migration)
 
     def test_runtime_reads_the_bp09_projection_and_safe_inventory_view(self):
         runtime = Path("runtime/bp09_resource_service.py").read_text(encoding="utf-8")
