@@ -180,6 +180,15 @@ def verify(conn, items):
             "sw_police.resource_exception_event",
             "sw_police.resource_disposition",
             "sw_police.resource_exception_status",
+            "sw_police.digital_resource_catalog",
+            "sw_police.digital_entitlement",
+            "sw_police.digital_entitlement_event",
+            "sw_police.digital_entitlement_status",
+            "sw_police.digital_resource_capacity_status",
+            "sw_police.resource_exception_case",
+            "sw_police.resource_exception_event",
+            "sw_police.resource_disposition",
+            "sw_police.resource_exception_status",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -257,6 +266,10 @@ def verify(conn, items):
             "sw_police.bp09_return_external_loan(uuid,uuid,text,bigint,text,text,text,text,text)",
             "sw_police.bp09_register_facility(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,text,text)",
             "sw_police.bp09_record_facility_operation(uuid,uuid,text,bigint,text,text,text,uuid,text,text,text,text,text)",
+            "sw_police.bp09_record_resource_exception(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
+            "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
+            "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
+            "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
             "sw_police.bp09_record_resource_exception(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
         ]
         missing_functions = [
@@ -403,6 +416,22 @@ def verify(conn, items):
         ).fetchone()
         if exception_acl != (True, True, False, True, False, True, True):
             raise RuntimeError(f"BP09 exception/disposition ACL mismatch: {exception_acl}")
+        digital_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.digital_entitlement_allows(text,text,text,text,bigint)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_resource_catalog','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_resource_catalog','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_entitlement_status','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.digital_resource_capacity_status','SELECT')"
+        ).fetchone()
+        if digital_acl != (True, True, True, True, False, True, False, True, False, True, True):
+            raise RuntimeError(f"BP09 digital entitlement ACL mismatch: {digital_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
