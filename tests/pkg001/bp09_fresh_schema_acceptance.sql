@@ -212,7 +212,7 @@ BEGIN
     'BP09-TEST-VEHICLE-PROFILE','BP09:TEST:VEHICLE:PROFILE');
   replay_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
-    'owned','City Fleet','Central Garage','TEST-UNIT','petrol',60,10,'km',
+    'owned','City Fleet','Central Garage','TEST-VEHICLE-UNIT','petrol',60,10,'km',
     'BP09-TEST-VEHICLE-PROFILE','BP09:TEST:VEHICLE:PROFILE');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'vehicle profile replay was not idempotent'; END IF;
   event_id:=sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
