@@ -40,7 +40,7 @@ Read-only inspection of production neondb on 2026-12-25 found:
 - sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz) exists and sw_police_owner has EXECUTE;
 - sw_runtime.state exists and sw_police_owner can read world_tick.
 
-These are interface observations, not approval to modify BP30/BP38/BP42 or production.
+These observations were the initial recovery preflight. After the user explicitly authorized recreation and installation, the BP30, BP37 and BP42 owner migrations were applied and their owner grants verified. BP38 was not modified because BP09 consumes the existing BP35 event contract without subject_ref.
 
 ## Current disposable evidence
 
@@ -60,4 +60,42 @@ Before adding fresh writer migrations:
 5. add per-writer idempotency, immutable event and rollback acceptance;
 6. run the complete BP09 fresh-schema suite in disposable PostgreSQL.
 
-No production writes, migrations, imports, seeds, Vercel operations or Render operations were performed during this recovery.
+At the time this recovery note was first drafted, no production writes had been performed. The later authorized production installation is recorded in the final section below. No production population/resource seed, Vercel operation or Render operation was performed.
+
+## Final fresh-schema and Neon installation result — 2026-12-25
+
+The historical source was reconciled into the current fresh-schema architecture and the complete BP09-owned lifecycle chain was recreated as 24 contiguous migrations (0001–0024). The historical archive remains provenance-only; no old proposal SQL was replayed as the new production chain.
+
+### Acceptance evidence
+
+- BP09 fresh-schema disposable validation run 51852245939 completed successfully.
+- Saltwater fast-feedback run 51852245886 completed successfully; all 43 jobs passed, including the BP09 resource job.
+- Historical full replay run 51838221751 passed against its pinned historical source commit and disposable PostgreSQL.
+- The fresh-schema acceptance applies the BP30/BP37/BP42 owner contracts and all BP09 migrations to disposable PostgreSQL, then checks the lifecycle, ownership and ACL contracts.
+
+### Authorized production installation
+
+Following the user's explicit instruction to recreate and upload the completed package to Neon, the following owner migrations were installed first and recorded in their existing ledgers:
+- BP30 0005 bp30_bp09_resource_decision_authority_grant — ledger 5.
+- BP37 0021 bp37_bp09_committed_tick_lock — ledger 21.
+- BP42 0009 bp42_bp09_verified_resource_writer_context — ledger 9.
+
+The 24 BP09 migrations were then applied in order to Neon production:
+- Project: misty-breeze-20463094.
+- Branch: br-still-cloud-bdvaw8u4 (production).
+- Database: neondb.
+- BP09 ledger: versions 1–24, no gaps, no checksum mismatches.
+- Source checksums: all 24 ledger SHA-256 values match the exact current main migration files.
+- Object verification: all 78 expected BP09 tables/views and 62 writer functions exist.
+- Access verification: all 29 relation/ACL checks extracted from the BP09 migration runner passed.
+- Ownership: sw_police.resource_asset is owned by sw_police_owner.
+- BP08 boundary: sw_police.unit_resource_readiness remains a table; BP09's unit_resource_readiness_projection is a separate view.
+- Seed boundary: zero resource assets, models, allocations or stock items were seeded.
+
+The production database grew from 143,384,576 bytes to 148,348,928 bytes, an increase of 4,964,352 bytes (4.964 MB / 4.734 MiB). This is below the 10 MiB installation ceiling. The three upstream owner migrations and 24 BP09 migrations total 425,160 source bytes (0.425 MB / 0.405 MiB).
+
+### Remaining runtime boundary
+
+BP09's schema and controlled writer layer are now installed and verified in Neon. The writers still require an active BP42 verified officer session, an applicable permission grant and an effective BP30 decision. No permissions, decisions or gameplay resource inventory were seeded by this schema installation. End-to-end game-command integration and initial gameplay resource provisioning therefore remain distinct follow-up acceptance tasks.
+
+**Final result:** fresh-schema migrations 0001–0024 installed; disposable acceptance PASS; production ledger/checksum/object/ACL verification PASS; no BP38 schema change required; no resource data seeded.
