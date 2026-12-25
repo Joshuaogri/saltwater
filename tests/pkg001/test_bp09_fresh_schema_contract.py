@@ -119,7 +119,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         entitlements = Path("db/domain-migrations/bp09/0014_bp09_digital_resource_entitlements.sql").read_text(encoding="utf-8")
         self.assertIn("sw_police.bp09_grant_digital_entitlement", entitlements)
         self.assertIn("sw_police.bp09_consume_digital_entitlement", entitlements)
-        self.assertIn("assigned officer", entitlements)
+        self.assertIn("assigned active officer", entitlements)
         sanitization = Path("db/domain-migrations/bp09/0015_bp09_data_sanitization_before_disposal.sql").read_text(encoding="utf-8")
         self.assertIn("sw_police.bp09_record_data_sanitization", sanitization)
         self.assertIn("resource_disposition_data_sanitization_gate", sanitization)
