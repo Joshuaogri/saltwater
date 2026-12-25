@@ -79,8 +79,8 @@ jobs:
                   raise SystemExit(f"Wrong Neon project/branch: {db}/{project_id}/{branch_id}")
               if size!=expected_bytes:
                   raise SystemExit(f"Exact production target/size mismatch: db={db}, bytes={size}, expected={expected_bytes}")
-              if (state,player,bootstrap,tick)!=(0,False,True,0):
-                  raise SystemExit(f"Opening world must be stopped/player-absent at tick zero with bootstrap open before the BP35 closure step; runtime={(state,player,bootstrap,tick)}")
+              if (state,player,bootstrap,tick) not in ((0,False,True,0),(0,False,False,0)):
+                  raise SystemExit(f"Opening world must remain stopped/player-absent at tick zero; bootstrap may be open or already safely closed; runtime={(state,player,bootstrap,tick)}")
 
               ledgers={
                 "sw_people.bp03_schema_migration":3,
@@ -217,53 +217,65 @@ jobs:
           from runtime.kernel import Lifecycle, PostgresRuntimeStore, RuntimeKernel
 
           url = os.environ["DATABASE_URL"]
-          with psycopg.connect(url) as conn:
-              before_events = conn.execute("""
-                  SELECT count(*) FROM sw_core.simulation_event e
-                  JOIN sw_core.event_type t USING(event_type_id)
-                  WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
-              """).fetchone()[0]
-
           kernel = RuntimeKernel(PostgresRuntimeStore(lambda: psycopg.connect(url)))
           before = kernel.status()
-          if (before.lifecycle, before.player_present, before.bootstrap_open, before.world_tick) != (
-              Lifecycle.STOPPED, False, True, 0
-          ):
-              raise SystemExit(f"Production bootstrap baseline mismatch; no transition attempted: {before!r}")
+          expected_closed = (Lifecycle.STOPPED, False, False, 0)
+          expected_open = (Lifecycle.STOPPED, False, True, 0)
 
-          ready = kernel.transition(Lifecycle.READY)
-          if (ready.lifecycle, ready.player_present, ready.bootstrap_open, ready.world_tick) != (
-              Lifecycle.READY, False, True, 0
-          ):
-              raise SystemExit(f"Production READY transition mismatch: {ready!r}")
-
-          closed = kernel.close_bootstrap()
-          if (closed.lifecycle, closed.player_present, closed.bootstrap_open, closed.world_tick) != (
-              Lifecycle.READY, False, False, 0
-          ):
-              raise SystemExit(f"Production bootstrap closure mismatch: {closed!r}")
-
-          stopped = kernel.transition(Lifecycle.STOPPED)
-          if (stopped.lifecycle, stopped.player_present, stopped.bootstrap_open, stopped.world_tick) != (
-              Lifecycle.STOPPED, False, False, 0
-          ):
-              raise SystemExit(f"Production stopped/closed state mismatch: {stopped!r}")
-
-          with psycopg.connect(url) as conn:
-              after_events = conn.execute("""
-                  SELECT count(*) FROM sw_core.simulation_event e
-                  JOIN sw_core.event_type t USING(event_type_id)
-                  WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
-              """).fetchone()[0]
-          if after_events - before_events != 2:
-              raise SystemExit(
-                  f"Expected exactly two new auditable tick-zero lifecycle events; "
-                  f"before={before_events}, after={after_events}"
+          if (before.lifecycle, before.player_present, before.bootstrap_open, before.world_tick) == expected_closed:
+              with psycopg.connect(url) as conn:
+                  lifecycle_events = conn.execute("""
+                      SELECT count(*) FROM sw_core.simulation_event e
+                      JOIN sw_core.event_type t USING(event_type_id)
+                      WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
+                  """).fetchone()[0]
+              if lifecycle_events < 2:
+                  raise SystemExit(f"Bootstrap is closed but its BP35 lifecycle audit is incomplete: {lifecycle_events}")
+              print(
+                  "BP35 production bootstrap closure already verified: "
+                  "stopped/player-absent/bootstrap-closed/tick-zero; no duplicate lifecycle events."
               )
-          print(
-              "BP35 production bootstrap closure PASS: stopped/player-absent/bootstrap-closed/tick-zero; "
-              f"2 new lifecycle events; approval={os.environ['BP08_APPROVAL_REFERENCE']}"
-          )
+          elif (before.lifecycle, before.player_present, before.bootstrap_open, before.world_tick) == expected_open:
+              with psycopg.connect(url) as conn:
+                  before_events = conn.execute("""
+                      SELECT count(*) FROM sw_core.simulation_event e
+                      JOIN sw_core.event_type t USING(event_type_id)
+                      WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
+                  """).fetchone()[0]
+
+              ready = kernel.transition(Lifecycle.READY)
+              if (ready.lifecycle, ready.player_present, ready.bootstrap_open, ready.world_tick) != (
+                  Lifecycle.READY, False, True, 0
+              ):
+                  raise SystemExit(f"Production READY transition mismatch: {ready!r}")
+
+              closed = kernel.close_bootstrap()
+              if (closed.lifecycle, closed.player_present, closed.bootstrap_open, closed.world_tick) != (
+                  Lifecycle.READY, False, False, 0
+              ):
+                  raise SystemExit(f"Production bootstrap closure mismatch: {closed!r}")
+
+              stopped = kernel.transition(Lifecycle.STOPPED)
+              if (stopped.lifecycle, stopped.player_present, stopped.bootstrap_open, stopped.world_tick) != expected_closed:
+                  raise SystemExit(f"Production stopped/closed state mismatch: {stopped!r}")
+
+              with psycopg.connect(url) as conn:
+                  after_events = conn.execute("""
+                      SELECT count(*) FROM sw_core.simulation_event e
+                      JOIN sw_core.event_type t USING(event_type_id)
+                      WHERE t.event_code IN ('RUNTIME_READY','RUNTIME_STOP') AND e.world_tick=0
+                  """).fetchone()[0]
+              if after_events - before_events != 2:
+                  raise SystemExit(
+                      f"Expected exactly two new auditable tick-zero lifecycle events; "
+                      f"before={before_events}, after={after_events}"
+                  )
+              print(
+                  "BP35 production bootstrap closure PASS: stopped/player-absent/bootstrap-closed/tick-zero; "
+                  f"2 new lifecycle events; approval={os.environ['BP08_APPROVAL_REFERENCE']}"
+              )
+          else:
+              raise SystemExit(f"Production bootstrap baseline mismatch; no transition attempted: {before!r}")
           PY
       - name: Grant the production principal explicit SET-only access to controlled NPC writers
         run: |
