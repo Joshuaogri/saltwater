@@ -437,6 +437,27 @@ BEGIN
   END IF;
 
   PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
+    'TEST-EXCEPTION-01','TEST-ASSET-01','loss',
+    'Asset reported missing after a controlled stores reconciliation',
+    'EVIDENCE-LOSS-01','BP09-TEST-EXCEPTION-LOSS','BP09:TEST:EXCEPTION:LOSS');
+  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
+    'TEST-EXCEPTION-01','TEST-ASSET-01','recovery',
+    'Asset recovered and secured for engineering assessment',
+    'EVIDENCE-RECOVERY-01','BP09-TEST-EXCEPTION-RECOVERY','BP09:TEST:EXCEPTION:RECOVERY');
+  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
+    'TEST-EXCEPTION-01','TEST-ASSET-01','write_off',
+    'Engineering assessment confirms asset is beyond economical repair',
+    'EVIDENCE-WRITEOFF-01','BP09-TEST-EXCEPTION-WRITEOFF','BP09:TEST:EXCEPTION:WRITEOFF');
+  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
+    'TEST-EXCEPTION-01','TEST-ASSET-01','disposal',
+    'Written-off asset disposed under the approved disposal certificate',
+    'EVIDENCE-DISPOSAL-01','BP09-TEST-EXCEPTION-DISPOSAL','BP09:TEST:EXCEPTION:DISPOSAL');
+  IF (SELECT lifecycle_state FROM sw_police.resource_asset WHERE asset_id='TEST-ASSET-01')<>'disposed'
+     OR (SELECT count(*) FROM sw_police.resource_disposition WHERE asset_id='TEST-ASSET-01')<>2 THEN
+    RAISE EXCEPTION 'BP09 asset write-off and disposal lifecycle did not reconcile';
+  END IF;
+
+  PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
     'TEST-EXCEPTION-01','TEST-ASSET-01','loss','Asset reported missing after controlled inventory',
     'BP09:TEST:EVIDENCE:LOSS','BP09-TEST-LOSS','BP09:TEST:LOSS');
   PERFORM sw_police.bp09_record_resource_exception(session_id,principal_id,'TEST-BP30',0,
@@ -525,10 +546,10 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>46 THEN
-    RAISE EXCEPTION 'BP09 expected exactly forty-six idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>50 THEN
+    RAISE EXCEPTION 'BP09 expected exactly fifty idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>19
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>23
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>3
