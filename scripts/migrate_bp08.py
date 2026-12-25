@@ -173,8 +173,13 @@ def verify(conn,items):
                  (SELECT count(*) FROM sw_police.opening_personnel_allocation),
                  (SELECT count(*) FROM sw_police.unit_resource_readiness)
         """).fetchone()
-        if operational_counts!=(0,0,0,0,0,0,0,0,0):
-            raise RuntimeError(f"BP08 migration release unexpectedly materialised staffing or rosters: {operational_counts}")
+        empty_opening=(0,0,0,0,0,0,0,0,0)
+        completed_opening=(384,14,14,14,25,384,42,500,5)
+        if operational_counts not in (empty_opening,completed_opening):
+            raise RuntimeError(
+              "BP08 operational records must be either wholly unmaterialised or match "
+              f"the reconciled 500-person opening release; found {operational_counts}"
+            )
         owner=conn.execute("""
           SELECT pg_get_userbyid(c.relowner)
           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
