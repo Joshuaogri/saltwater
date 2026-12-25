@@ -76,6 +76,7 @@ def prerequisites(conn):
         "BP32 owner can reference BP30 decisions": conn.execute("SELECT has_table_privilege(%s,'sw_governance.governance_decision','REFERENCES')", (OWNER,)).fetchone()[0],
         "BP32 owner can call BP30 reader": conn.execute("SELECT has_function_privilege(%s,%s,'EXECUTE')", (OWNER,BP30_READER)).fetchone()[0],
         "BP32 owner can read runtime tick": conn.execute("SELECT has_table_privilege(%s,'sw_runtime.state','SELECT')", (OWNER,)).fetchone()[0],
+        "BP32 owner can lock runtime singleton": conn.execute("SELECT has_column_privilege(%s,'sw_runtime.state','singleton','UPDATE')", (OWNER,)).fetchone()[0],
     }
     missing = [name for name, ok in checks.items() if not ok]
     if missing:
