@@ -204,7 +204,7 @@ BEGIN
     'TEST-VEHICLE-01','registered','serviceable','Vehicle asset passed initial inspection',
     'BP09-TEST-VEHICLE-SERVICEABLE','BP09:TEST:VEHICLE:SERVICEABLE');
   PERFORM sw_police.bp09_allocate_asset(session_id,principal_id,'TEST-BP30',0,
-    'TEST-VEHICLE-ALLOCATION','TEST-VEHICLE-01','TEST-UNIT','unit_pool',
+    'TEST-VEHICLE-ALLOCATION','TEST-VEHICLE-01','TEST-VEHICLE-UNIT','unit_pool',
     'BP09-TEST-VEHICLE-ALLOCATION','BP09:TEST:VEHICLE:ALLOCATION');
   event_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
