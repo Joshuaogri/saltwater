@@ -170,6 +170,10 @@ BEGIN
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'facility_id'=p_facility_id
         AND e.attributes->>'facility_code'=p_facility_code
+        AND e.attributes->>'facility_name'=p_facility_name AND e.attributes->>'facility_type'=p_facility_type
+        AND e.attributes->>'location_ref'=p_location_ref
+        AND e.attributes->>'owner_component_id'=p_owner_component_id
+        AND e.attributes->>'capacity'=p_capacity::text
         AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 facility registration idempotency conflict'; END IF;
     RETURN event_id;
@@ -216,7 +220,12 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'facility_id'=p_facility_id
-        AND e.attributes->>'action'=p_action AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'action'=p_action
+        AND e.attributes->>'facility_use_id' IS NOT DISTINCT FROM p_facility_use_id
+        AND e.attributes->>'personnel_id' IS NOT DISTINCT FROM p_personnel_id::text
+        AND e.attributes->>'unit_id' IS NOT DISTINCT FROM p_unit_id
+        AND e.attributes->>'purpose' IS NOT DISTINCT FROM p_purpose
+        AND e.attributes->>'actor_ref'=actor
         AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 facility operation idempotency conflict'; END IF;
     RETURN event_id;
