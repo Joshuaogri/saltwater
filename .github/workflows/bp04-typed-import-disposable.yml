@@ -1,4 +1,5 @@
 name: BP04 typed import acceptance — disposable PostgreSQL 16/18
+# Fingerprint diagnostics are enabled for the current BP02 resolver acceptance blocker.
 
 on:
   workflow_dispatch:
