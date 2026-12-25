@@ -60,7 +60,7 @@ The fresh writer chain must not be installed until these owner interfaces are re
 2. BP30 authority: sw_governance.decision_authorises(text,text,text,text,text,bigint) exists, but sw_police_owner currently lacks EXECUTE permission.
 3. BP42: the permission reader exists and is callable by sw_police_owner, but the trusted session/principal-to-domain-actor binding for resource mutations is not yet implemented.
 4. BP37: the runtime state and current tick are readable; the approved stable tick/transaction locking contract for writers still needs to be established.
-5. BP44: approve the exact per-writer action IDs, purposes and resource scopes before creating grants.
+5. BP30/BP42: approve the exact per-writer action IDs, purposes and resource scopes before creating grants.
 
 The historical writer SQL uses BP30 authority and caller-supplied actor references but does not implement the current BP42 principal/session binding. It is therefore reference material, not a safe fresh-schema writer chain to replay unchanged.
 

@@ -31,6 +31,10 @@ INSERT INTO sw_police.resource_asset(asset_id,resource_model_id,asset_tag,lifecy
 VALUES ('TEST-ASSET-01','TEST-RADIO','TEST-ASSET-TAG-01','allocated','serviceable','good','TEST-OWNER-COMPONENT','BP02:TEST-LOCATION',0,'BP09-TEST-ASSET');
 INSERT INTO sw_police.resource_allocation(allocation_id,asset_id,unit_id,allocation_type,status,effective_from_tick,source_ref,idempotency_key)
 VALUES ('TEST-ALLOCATION-01','TEST-ASSET-01','TEST-UNIT','unit_pool','active',0,'BP09-TEST-ALLOCATION','BP09-TEST-ALLOCATION-KEY');
+INSERT INTO sw_police.resource_asset_event(asset_id,event_kind,resulting_lifecycle_state,resulting_serviceability_state,effective_tick,actor_ref,reason,source_ref)
+VALUES ('TEST-ASSET-01','registered','allocated','serviceable',0,'test:bp09','Disposable immutable-history fixture','BP09-TEST-ASSET-EVENT');
+INSERT INTO sw_police.resource_allocation_event(allocation_id,event_kind,effective_tick,actor_ref,reason,source_ref)
+VALUES ('TEST-ALLOCATION-01','allocated',0,'test:bp09','Disposable immutable-history fixture','BP09-TEST-ALLOCATION-EVENT');
 
 DO $readiness$
 DECLARE ready record; inventory record;
@@ -74,10 +78,28 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.unit_resource_readiness)<>0 THEN
     RAISE EXCEPTION 'BP09 mutated the BP08-owned attestation table';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>0
-     OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>0 THEN
-    RAISE EXCEPTION 'BP09 schema migration unexpectedly created resource history events';
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>1
+     OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>1 THEN
+    RAISE EXCEPTION 'BP09 append-only history fixture rows are missing';
   END IF;
+  BEGIN
+    UPDATE sw_police.resource_asset_event SET reason='tampered' WHERE source_ref='BP09-TEST-ASSET-EVENT';
+    RAISE EXCEPTION 'expected asset-event update rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    DELETE FROM sw_police.resource_allocation_event WHERE source_ref='BP09-TEST-ALLOCATION-EVENT';
+    RAISE EXCEPTION 'expected allocation-event delete rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    EXECUTE 'TRUNCATE TABLE sw_police.resource_asset_event';
+    RAISE EXCEPTION 'expected asset-event truncate rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
 END
 $acl$;
 

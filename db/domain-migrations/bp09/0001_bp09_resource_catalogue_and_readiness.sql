@@ -129,9 +129,15 @@ $history$;
 CREATE TRIGGER resource_asset_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.resource_asset_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
+CREATE TRIGGER resource_asset_event_no_truncate
+BEFORE TRUNCATE ON sw_police.resource_asset_event
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TRIGGER resource_allocation_event_immutable
 BEFORE UPDATE OR DELETE ON sw_police.resource_allocation_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
+CREATE TRIGGER resource_allocation_event_no_truncate
+BEFORE TRUNCATE ON sw_police.resource_allocation_event
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 
 ALTER TABLE sw_police.resource_category OWNER TO sw_police_owner;
 ALTER TABLE sw_police.resource_model OWNER TO sw_police_owner;
