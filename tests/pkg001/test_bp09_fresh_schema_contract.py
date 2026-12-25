@@ -7,7 +7,7 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
     def test_numbered_migrations_start_at_one_and_runner_is_disposable_only(self):
         migration_dir = Path("db/domain-migrations/bp09")
         migrations = sorted(migration_dir.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013"])
+        self.assertEqual([path.name[:4] for path in migrations], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012", "0013", "0014"])
         runner = Path("scripts/migrate_bp09.py").read_text(encoding="utf-8")
         self.assertIn("--allow-disposable", runner)
         self.assertNotIn("--allow-production", runner)
@@ -80,6 +80,10 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.bp09_record_resource_exception", exceptions)
         self.assertIn("RESOURCE_ASSET_WRITTEN_OFF", exceptions)
         self.assertIn("previously approved write-off", exceptions)
+        entitlements = Path("db/domain-migrations/bp09/0014_bp09_digital_resource_entitlements.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_grant_digital_entitlement", entitlements)
+        self.assertIn("sw_police.bp09_consume_digital_entitlement", entitlements)
+        self.assertIn("assigned officer", entitlements)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
