@@ -520,6 +520,7 @@ def verify(conn, items):
             "has_function_privilege('sw_game_command','sw_police.bp09_reserve_stock_request_line(uuid,uuid,text,bigint,text,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_issue_stock_request_line(uuid,uuid,text,bigint,text,numeric,text,text,text)','EXECUTE'),"
             "has_function_privilege('sw_game_command','sw_police.bp09_decide_stock_request(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_approve_stock_request_substitute(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request','SELECT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request','INSERT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request','UPDATE'),"
@@ -529,9 +530,12 @@ def verify(conn, items):
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request_commitment','INSERT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request_event','SELECT'),"
             "has_table_privilege('sw_game_command','sw_police.resource_stock_request_event','INSERT'),"
-            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_status','SELECT')"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_status','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_substitute_approval','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_substitute_approval','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_request_substitute_history','SELECT')"
         ).fetchone()
-        if stock_request_acl != (True, True, True, True, True, True, False, False, True, False, True, False, True, False, True):
+        if stock_request_acl != (True, True, True, True, True, True, True, False, False, True, False, True, False, True, False, True, True, False, True):
             raise RuntimeError(f"BP09 stock request ACL mismatch: {stock_request_acl}")
         stocktake_acl = conn.execute(
             "SELECT "
