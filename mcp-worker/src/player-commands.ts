@@ -3,7 +3,7 @@
  *
  * This is metadata only: execution, argument validation, authorization and audit
  * remain with the existing Python runtime until their TypeScript replacements
- * pass parity tests. Keep the 41 tokens and policy metadata in sync with Python.
+ * pass parity tests. Keep the 42 tokens and policy metadata in sync with Python.
  */
 
 export type PlayerCommandClass =
@@ -85,6 +85,7 @@ export const PLAYER_COMMANDS = Object.freeze([
   define("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", "domain_runtime_mutation", "list|course|enrol|show|attendance|complete|assess|award"),
   define("hr", "Browse civilian occupations and manage employment leave and attendance", "BP-33 Human Resources", "domain_runtime_mutation", "occupations [sector-code]|occupation <occupation-id>|list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
   define("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", "domain_runtime_mutation", "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
+  define("resources", "Read BP09 unit resource readiness and inventory", "BP-09 Police Resources", "read_only", "readiness|inventory <unit-id>", "bp09.resources.command"),
   define("chief", "View renewal offers and manage Chief succession", "BP-05 Command", "domain_runtime_mutation", "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
   define("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", "domain_runtime_mutation", "directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
   define("case", "Inspect cases and assign case ownership", "BP-15 Case Management", "domain_runtime_mutation", "show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>")
@@ -99,11 +100,11 @@ export const PLAYER_COMMAND_IDS: ReadonlySet<string> =
   new Set(PLAYER_COMMANDS.map((command) => command.commandId));
 
 if (
-  PLAYER_COMMANDS.length !== 41 ||
+  PLAYER_COMMANDS.length !== 42 ||
   PLAYER_COMMAND_BY_TOKEN.size !== PLAYER_COMMANDS.length ||
   PLAYER_COMMAND_IDS.size !== PLAYER_COMMANDS.length
 ) {
-  throw new Error("Saltwater player command catalogue must contain 41 unique commands and IDs.");
+  throw new Error("Saltwater player command catalogue must contain 42 unique commands and IDs.");
 }
 
 export function getPlayerCommand(token: string): PlayerCommandDefinition | undefined {
