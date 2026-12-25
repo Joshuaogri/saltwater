@@ -130,7 +130,7 @@ BEGIN
      AND NEW.attributes->>'temporal_configuration_version'='1'
      AND NEW.attributes->>'personnel_id' IS NOT NULL
      AND NEW.attributes->>'career_post_appointment_id' IS NOT NULL
-     AND NEW.attributes->>'post_id'='SWPS-POST-EXEC-CHIEF-001' THEN
+     AND NEW.attributes->>'post_id'='SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001' THEN
     RETURN NEW;
   END IF;
   IF NOT (runtime_state=2 AND present) THEN
