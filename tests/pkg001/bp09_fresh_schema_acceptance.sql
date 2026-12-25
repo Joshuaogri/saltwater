@@ -304,8 +304,8 @@ BEGIN
     IF position('negative balance' IN SQLERRM)=0 THEN RAISE; END IF;
   END;
   IF (SELECT available_quantity FROM sw_police.resource_stock_balance
-      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>24 THEN
-    RAISE EXCEPTION 'stock balance did not reconcile to 24 units';
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>29 THEN
+    RAISE EXCEPTION 'stock balance did not reconcile to 29 units after staged receipt and adjustments';
   END IF;
 
   event_id:=sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
