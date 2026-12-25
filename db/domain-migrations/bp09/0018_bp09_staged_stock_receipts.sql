@@ -127,7 +127,9 @@ DECLARE actor text; item sw_police.resource_stock_item%ROWTYPE; event_id bigint;
 BEGIN
  actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
   'bp09.resources.manage','resource_stock_receipt',p_receipt_id,p_expected_tick);
- IF p_receipt_id IS NULL OR p_stock_item_id IS NULL OR p_lot_reference IS NULL OR p_location_ref IS NULL
+ IF p_receipt_id IS NULL OR length(btrim(p_receipt_id)) NOT BETWEEN 1 AND 80
+  OR p_stock_item_id IS NULL OR p_lot_reference IS NULL OR length(btrim(p_lot_reference)) NOT BETWEEN 1 AND 120
+  OR p_location_ref IS NULL OR length(btrim(p_location_ref)) NOT BETWEEN 1 AND 200
   OR p_expected_quantity IS NULL OR p_expected_quantity<=0 OR p_supplier_ref IS NULL
   OR p_procurement_ref IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
   RAISE EXCEPTION 'BP09 stock receipt requires item, lot, location, positive quantity, supplier and procurement reference';
@@ -147,7 +149,11 @@ BEGIN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
    AND e.attributes->>'receipt_id'=p_receipt_id AND e.attributes->>'stock_item_id'=p_stock_item_id
-   AND e.attributes->>'lot_reference'=p_lot_reference AND e.attributes->>'actor_ref'=actor
+   AND e.attributes->>'lot_reference'=p_lot_reference AND e.attributes->>'location_ref'=p_location_ref
+   AND e.attributes->>'expected_quantity'=p_expected_quantity::text
+   AND e.attributes->>'expiry_tick' IS NOT DISTINCT FROM p_expiry_tick::text
+   AND e.attributes->>'supplier_ref'=p_supplier_ref AND e.attributes->>'procurement_ref'=p_procurement_ref
+   AND e.attributes->>'actor_ref'=actor
    AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 staged stock receipt idempotency conflict'; END IF;
   RETURN event_id;
@@ -186,7 +192,9 @@ BEGIN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
    AND e.attributes->>'inspection_id'=p_inspection_id AND e.attributes->>'receipt_id'=p_receipt_id
-   AND e.attributes->>'outcome'=p_outcome AND e.attributes->>'actor_ref'=actor
+   AND e.attributes->>'outcome'=p_outcome AND e.attributes->>'quantity_verified'=p_quantity_verified::text
+   AND e.attributes->>'evidence_ref'=p_evidence_ref AND e.attributes->>'inspector_ref'=p_inspector_ref
+   AND e.attributes->>'actor_ref'=actor
    AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock receipt inspection idempotency conflict'; END IF;
   RETURN event_id;
