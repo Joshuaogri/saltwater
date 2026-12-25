@@ -177,7 +177,10 @@ BEGIN
       AND a.status='active' AND a.effective_to_tick IS NULL
       AND a.allocation_type='unit_pool' AND a.effective_from_tick<=p_expected_tick
   ) THEN
-    RAISE EXCEPTION 'vehicle fleet profile must match an active unit-pool allocation';
+    RAISE EXCEPTION 'vehicle fleet profile must match an active unit-pool allocation; observed %',
+      (SELECT COALESCE(jsonb_agg(jsonb_build_object('unit_id',a.unit_id,'allocation_type',a.allocation_type,
+        'status',a.status,'effective_from_tick',a.effective_from_tick,'effective_to_tick',a.effective_to_tick)),'[]'::jsonb)
+       FROM sw_police.resource_allocation a WHERE a.asset_id=p_asset_id);
   END IF;
   event_id:=sw_police.bp09_emit_event('RESOURCE_VEHICLE_PROFILE_REGISTERED',p_expected_tick,
     actor,p_source_ref,p_idempotency_key,attrs);
