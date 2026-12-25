@@ -1,6 +1,10 @@
 name: Saltwater Cloudflare Hyperdrive bootstrap
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/saltwater-cloudflare-hyperdrive-bootstrap.yml"
   workflow_dispatch:
 
 permissions:
