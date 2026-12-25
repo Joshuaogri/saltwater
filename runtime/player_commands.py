@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import shlex
 import json
+import re
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
@@ -141,6 +142,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("training", "Manage fictional police courses, attendance, assessment and qualifications", "BP-32 Training and Development", CommandClass.DOMAIN_MUTATION, "list|course|enrol|show|attendance|complete|assess|award"),
     _definition("hr", "Browse civilian occupations and manage employment leave and attendance", "BP-33 Human Resources", CommandClass.DOMAIN_MUTATION, "occupations [sector-code]|occupation <occupation-id>|list|leave|leave-show|cancel-leave|attendance|attendance-show|payroll-check"),
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
+    _definition("resources", "Read BP09 unit resource readiness and inventory", "BP-09 Police Resources", CommandClass.READ_ONLY, "readiness <unit-id> | inventory <unit-id>", permission_action="bp09.resources.command"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
     _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
     _definition("case", "Inspect cases and assign case ownership", "BP-15 Case Management", CommandClass.DOMAIN_MUTATION, "show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>"),
@@ -177,6 +179,7 @@ def render_command_help() -> str:
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
                   " [show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>]" if item.token == "case" else
+                  " [readiness|inventory <unit-id>]" if item.token == "resources" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
                   " [schools|school|curriculum|courses|course|eligibility|enrol|qualification-action|handoff-show|remedial|appeal|appeal-decision|cadres|staff [post-or-npc-ref]|timetable|pathway|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|notifications|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
@@ -243,6 +246,25 @@ def parse_player_command(
         if args[0] not in WORKSPACE_BY_ID:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, f"Unknown workspace ID: {args[0]}",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "resources":
+        if len(args) != 2:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                "Use resources readiness|inventory <unit-id>.",
+                supplied_token=supplied,
+            ))
+        if args[0] not in {"readiness", "inventory"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Resources supports readiness or inventory.",
+                supplied_token=supplied,
+            ))
+        if re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,119}", args[1]) is None:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Enter an exact canonical unit ID.",
                 supplied_token=supplied,
             ))
     elif definition.token == "find":
