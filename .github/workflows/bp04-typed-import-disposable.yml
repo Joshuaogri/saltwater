@@ -75,8 +75,16 @@ jobs:
         run: python scripts/migrate_bp03.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
       - name: Apply the complete BP04-owned migration stream
         run: python scripts/migrate_bp04.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply
+      - name: Measure disposable database size before BP04 source import
+        run: psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-typed-size-empty.txt
       - name: Import all mapped BP04 collections in typed-relational disposable mode
         run: python runtime/bp04_property_stack_importer.py --typed-relational
+      - name: Report first-import database growth
+        run: |
+          before=$(cat /tmp/bp04-typed-size-empty.txt)
+          after=$(psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())")
+          delta=$((after-before))
+          echo "BP04 first-import database growth: $delta bytes ($(awk "BEGIN {printf \"%.3f\", $delta/1000000}") MB)"
       - name: Verify 14 datasets, 109 collections, 1,978,514 source rows and typed role links
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_property_import_acceptance.sql
       - name: Measure typed database and relation sizes before idempotent repeat
