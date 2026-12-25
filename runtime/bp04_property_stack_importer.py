@@ -338,13 +338,34 @@ def build_batches(documents: dict[str, dict]) -> tuple[dict[str, list[dict]], di
         lambda ds,r: {"tax_rule_id":r["tax_rule_id"],"tax_year":r["tax_year"],"rule_type":r.get("rule_type"),"currency":r["currency"],"collection_cycle":r.get("collection_cycle"),"billing_and_payment_authority":r.get("billing_and_payment_authority"),"effective_tick":r.get("effective_tick"),"fictional_rule":boolean_value(r.get("fictional_rule")),"source_dataset":ds})
     return batches, counts
 
-def import_package(root: Path, dsn: str, expected_database: str = "saltwater_test", archive_only: bool = True) -> dict:
+def import_package(root: Path, dsn: str, expected_database: str = "saltwater_test", archive_only: bool = True, allow_typed_production: bool = False, expected_database_bytes: int | None = None, max_growth_bytes: int | None = None, expected_package_sha256: str | None = None) -> dict:
     with psycopg.connect(dsn) as conn:
         dbname = conn.execute("select current_database()").fetchone()[0]
         if dbname != expected_database:
             raise RuntimeError(f"Refusing non-disposable database {dbname!r}; expected {expected_database!r}")
+        baseline_size_bytes = None
         if expected_database == "neondb" and not archive_only:
-            raise RuntimeError("Production Neon imports are restricted to compressed archive-only mode.")
+            if not allow_typed_production:
+                raise RuntimeError("Production typed imports require the dedicated guarded BP04 workflow.")
+            if expected_database_bytes is None or max_growth_bytes is None or not expected_package_sha256:
+                raise RuntimeError("Production typed import requires exact database baseline, growth ceiling and package hash.")
+            baseline_size_bytes = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            if baseline_size_bytes != expected_database_bytes:
+                raise RuntimeError(f"Production database size changed: expected {expected_database_bytes}, found {baseline_size_bytes}.")
+            migration_state = conn.execute("SELECT count(*), max(version) FROM sw_property.bp04_schema_migration").fetchone()
+            if migration_state != (39, 39):
+                raise RuntimeError(f"BP04 production schema must be exactly at migration 39; found {migration_state}.")
+            owner = conn.execute("""SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication,
+                                           rolbypassrls, rolinherit
+                                    FROM pg_roles WHERE rolname='sw_property_owner'""").fetchone()
+            if owner is None or any(owner):
+                raise RuntimeError("Production BP04 owner role is missing or has an unsafe role profile.")
+            can_assume = conn.execute(
+                "SELECT current_user='sw_property_owner' OR pg_has_role(current_user,'sw_property_owner','MEMBER')"
+            ).fetchone()[0]
+            if not can_assume:
+                raise RuntimeError("Production connection cannot assume sw_property_owner.")
+            conn.execute("SET ROLE sw_property_owner")
         documents, manifest_files, archive_payloads = {}, {}, {}
         for dataset_id, relative in DATASETS.items():
             path = root / relative
@@ -361,10 +382,17 @@ def import_package(root: Path, dsn: str, expected_database: str = "saltwater_tes
         # dataset exactly once and defer row expansion to the runtime reader.
         batches, source_counts = ({}, {}) if archive_only else build_batches(documents)
         package_sha = hashlib.sha256(json.dumps(manifest_files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        if expected_package_sha256 and package_sha != expected_package_sha256:
+            raise RuntimeError(f"BP04 package hash mismatch: expected {expected_package_sha256}, found {package_sha}.")
         commit = os.environ.get("GITHUB_SHA", "local-unpinned")
         release_id = "SWREL-" + hashlib.sha256((commit + package_sha).encode()).hexdigest()[:20].upper()
         manifest = {"release_id":release_id,"source_commit":commit,"package_sha256":package_sha,"files":manifest_files,"source_collection_counts":source_counts}
         with conn.transaction():
+            if baseline_size_bytes is not None:
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4250303454595045,))
+                locked_size = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                if locked_size != baseline_size_bytes:
+                    raise RuntimeError(f"Production database changed after preflight: expected {baseline_size_bytes}, found {locked_size}.")
             conn.execute("SET CONSTRAINTS ALL DEFERRED")
             conn.execute("""INSERT INTO sw_property.import_release AS current(release_id,source_commit,package_sha256,manifest)
                 VALUES (%s,%s,%s,%s) ON CONFLICT(release_id) DO UPDATE SET
@@ -496,6 +524,10 @@ def import_package(root: Path, dsn: str, expected_database: str = "saltwater_tes
             if fk_violations:
                 raise RuntimeError(f"Cross-reference reconciliation failed: {fk_violations} violations")
             size_bytes = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            if baseline_size_bytes is not None and size_bytes - baseline_size_bytes > int(max_growth_bytes):
+                raise RuntimeError(
+                    f"BP04 typed import growth {size_bytes - baseline_size_bytes} bytes exceeds approved ceiling {max_growth_bytes}; transaction rolled back."
+                )
         return {"database":dbname,"storage_mode":"compressed_archive_only" if archive_only else "typed_relational","release_id":release_id,"package_sha256":package_sha,"file_manifest":manifest_files,"source_collection_counts":source_counts,"source_records":sum(sum(len(t["rows"]) for t in d["tables"].values()) for d in documents.values()),"typed_rows_loaded":sum(actual.values()),"archive_bytes":sum(v["compressed_bytes"] for v in manifest_files.values()),"verified_table_counts":actual,"cross_reference_violations":fk_violations,"database_size_bytes":size_bytes}
 
 def main():
@@ -504,6 +536,10 @@ def main():
     parser.add_argument("--dsn",default=os.environ.get("DATABASE_URL"))
     parser.add_argument("--expected-database",default="saltwater_test")
     parser.add_argument("--allow-production",action="store_true",help="Explicitly permit writes to the canonical Neon database named neondb.")
+    parser.add_argument("--allow-typed-production",action="store_true",help="Permit typed BP04 production import only through the guarded workflow with exact baseline, package hash and growth ceiling.")
+    parser.add_argument("--expected-database-bytes",type=int)
+    parser.add_argument("--max-growth-bytes",type=int)
+    parser.add_argument("--expected-package-sha256")
     storage = parser.add_mutually_exclusive_group()
     storage.add_argument("--archive-only",dest="archive_only",action="store_true",default=True,help="Store compressed datasets and provenance only (default and only permitted production mode).")
     storage.add_argument("--typed-relational",dest="archive_only",action="store_false",help="Legacy disposable benchmark only: materialise mapped rows into relational tables.")
@@ -513,10 +549,23 @@ def main():
     if args.expected_database == "neondb" and not args.allow_production:
         parser.error("Production import refused: pass --allow-production explicitly after the production release gate.")
     if args.expected_database == "neondb" and not args.archive_only:
-        parser.error("Production Neon imports are restricted to --archive-only mode.")
+        if not args.allow_typed_production or not args.allow_production:
+            parser.error("Production typed imports are restricted to the guarded BP04 production workflow.")
+        if args.expected_database_bytes is None or args.max_growth_bytes is None or args.max_growth_bytes <= 0:
+            parser.error("Guarded production typed import requires a positive exact database baseline and growth ceiling.")
+        if args.max_growth_bytes > 2147483648:
+            parser.error("Production typed import growth ceiling may not exceed 2 GiB.")
+        if args.expected_package_sha256 != "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f":
+            parser.error("Production typed import package hash is not the reviewed BP04 release.")
+    elif args.allow_typed_production:
+        parser.error("--allow-typed-production is valid only for typed import into production neondb.")
     if args.allow_production and args.expected_database != "neondb":
         parser.error("--allow-production is valid only with --expected-database neondb.")
-    print(json.dumps(import_package(args.root,args.dsn,args.expected_database,args.archive_only),indent=2,sort_keys=True))
+    print(json.dumps(import_package(
+        args.root, args.dsn, args.expected_database, args.archive_only,
+        args.allow_typed_production, args.expected_database_bytes,
+        args.max_growth_bytes, args.expected_package_sha256
+    ),indent=2,sort_keys=True))
 
 if __name__=="__main__":
     main()
