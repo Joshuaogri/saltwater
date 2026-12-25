@@ -54,8 +54,14 @@ jobs:
           python-version: "3.12"
       - name: Install importer and migration dependencies
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply the current global migration ledger to disposable PostgreSQL 18
+      - name: Apply global foundation migrations through version 9
+        run: python scripts/fresh_migrate.py --disposable --apply --through-version 9 --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
+      - name: Apply the independent BP02 geography schema
+        run: python scripts/migrate_bp02.py --database-url "$DATABASE_URL" --expected-database saltwater_test --apply
+      - name: Apply remaining global migrations through version 12
         run: python scripts/fresh_migrate.py --disposable --apply --through-version 12 --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
+      - name: Apply the BP03-owned migration stream
+        run: python scripts/migrate_bp03.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply --approval-reference DISPOSABLE_BP04_TYPED_IMPORT_ACCEPTANCE
       - name: Apply the complete BP04-owned migration stream
         run: python scripts/migrate_bp04.py --dsn "$DATABASE_URL" --expected-database saltwater_test --apply
       - name: Import all mapped BP04 collections in typed-relational disposable mode
