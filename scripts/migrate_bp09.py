@@ -199,6 +199,9 @@ def verify(conn, items):
             "sw_police.resource_stock_request_commitment",
             "sw_police.resource_stock_request_event",
             "sw_police.resource_stock_request_status",
+            "sw_police.resource_stocktake",
+            "sw_police.resource_stocktake_event",
+            "sw_police.resource_stocktake_status",
             "sw_police.digital_resource_catalog",
             "sw_police.digital_entitlement",
             "sw_police.digital_entitlement_event",
@@ -309,6 +312,9 @@ def verify(conn, items):
             "sw_police.bp09_reserve_stock_request_line(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_issue_stock_request_line(uuid,uuid,text,bigint,text,numeric,text,text,text)",
             "sw_police.bp09_decide_stock_request(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_open_stocktake(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_record_stocktake_count(uuid,uuid,text,bigint,text,numeric,text,text,text,text)",
+            "sw_police.bp09_reconcile_stocktake(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
@@ -534,6 +540,20 @@ def verify(conn, items):
         ).fetchone()
         if stock_request_acl != (True, True, True, True, True, True, False, False, True, False, True, False, True, False, True):
             raise RuntimeError(f"BP09 stock request ACL mismatch: {stock_request_acl}")
+        stocktake_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_open_stocktake(uuid,uuid,text,bigint,text,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_stocktake_count(uuid,uuid,text,bigint,text,numeric,text,text,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_reconcile_stocktake(uuid,uuid,text,bigint,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stocktake_status','SELECT')"
+        ).fetchone()
+        if stocktake_acl != (True, True, True, True, False, False, True, False, True):
+            raise RuntimeError(f"BP09 stocktake ACL mismatch: {stocktake_acl}")
         digital_catalog_acl = conn.execute(
             "SELECT "
             "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
