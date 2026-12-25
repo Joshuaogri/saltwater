@@ -96,6 +96,21 @@ BEGIN
     'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-ASSET','BP09:TEST:ASSET:REGISTER');
   IF replay_id<>asset_register_event_id THEN RAISE EXCEPTION 'asset registration replay after movement did not return the original event'; END IF;
 
+  PERFORM sw_police.bp09_record_asset_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','routine','passed','BP09-CHECKLIST-V1',
+    'All operational checks passed',10,'Routine inspection passed',
+    'BP09-TEST-INSPECTION','BP09:TEST:ASSET:INSPECT');
+  PERFORM sw_police.bp09_record_asset_inspection(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','routine','passed','BP09-CHECKLIST-V1',
+    'All operational checks passed',10,'Routine inspection passed',
+    'BP09-TEST-INSPECTION','BP09:TEST:ASSET:INSPECT');
+  PERFORM sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','minor','Minor cosmetic casing abrasion',
+    'Minor cosmetic defect recorded','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT');
+  PERFORM sw_police.bp09_report_asset_defect(session_id,principal_id,'TEST-BP30',0,
+    'TEST-ASSET-01','minor','Minor cosmetic casing abrasion',
+    'Minor cosmetic defect recorded','BP09-TEST-DEFECT','BP09:TEST:ASSET:DEFECT');
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF NOT ready.resources_ready OR ready.requirement_count<>1 OR ready.satisfied_requirements<>1 THEN
     RAISE EXCEPTION 'BP09 readiness did not recognise the serviceable allocated asset';
@@ -144,12 +159,15 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>7 THEN
-    RAISE EXCEPTION 'BP09 expected exactly seven idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>9 THEN
+    RAISE EXCEPTION 'BP09 expected exactly nine idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>7
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>9
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2
-     OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2 THEN
+     OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
+     OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_defect)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_defect_event)<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
@@ -158,7 +176,11 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.unit_resource_readiness)<>0 THEN
     RAISE EXCEPTION 'BP09 mutated the BP08-owned attestation table';
   END IF;
-  IF has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')
+  IF has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_defect','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_defect','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset','UPDATE')
      OR has_table_privilege('sw_game_command','sw_police.resource_allocation','UPDATE')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset_custody','INSERT')
@@ -181,6 +203,20 @@ BEGIN
   BEGIN
     DELETE FROM sw_police.resource_allocation_event WHERE source_ref='BP09-TEST-RELEASE';
     RAISE EXCEPTION 'expected allocation-event delete rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE sw_police.resource_asset_inspection SET findings='tampered'
+      WHERE source_ref='BP09-TEST-INSPECTION';
+    RAISE EXCEPTION 'expected inspection update rejection';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE sw_police.resource_asset_defect_event SET reason='tampered'
+      WHERE source_ref='BP09-TEST-DEFECT';
+    RAISE EXCEPTION 'expected defect-event update rejection';
   EXCEPTION WHEN raise_exception THEN
     IF position('append-only' IN SQLERRM)=0 THEN RAISE; END IF;
   END;
