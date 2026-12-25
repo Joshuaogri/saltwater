@@ -266,7 +266,7 @@ BEGIN
 
     v_connector:=gen_random_uuid();
     v_idem:='bp10-gameworld:'||r.source_id||':'||v_approval.approval_id::text;
-    v_event:=sw_police.record_bp10_event(
+    v_event:=sw_runtime.submit_event_work(
       'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police',
       'bp10:gameworld-access-node-connector',1,1,v_tick,0,
       v_idem,'saltwater://npc-director/bp10-access-point-reviewer',

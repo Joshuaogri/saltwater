@@ -127,7 +127,7 @@ BEGIN
 
     IF NOT FOUND THEN CONTINUE; END IF;
 
-    v_event:=sw_police.record_bp10_event(
+    v_event:=sw_runtime.submit_event_work(
       'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police',
       'bp10:gameworld-distance-exception-resolver',1,1,v_tick,0,
       v_idem,'saltwater://npc-director/bp10-access-point-distance-resolver',

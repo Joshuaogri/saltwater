@@ -135,7 +135,7 @@ BEGIN
     END IF;
   END IF;
 
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_REPORT_SUBMITTED','police','bp10:field-activity:report',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -218,7 +218,7 @@ BEGIN
   v_event_code:=CASE p_decision
     WHEN 'accepted' THEN 'FIELD_ACTIVITY_REPORT_ACCEPTED'
     ELSE 'FIELD_ACTIVITY_REPORT_RETURNED' END;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     v_event_code,'police','bp10:field-activity:report-review',1,1,
     p_effective_tick,0,p_idempotency_key,p_reviewer_actor_ref,'bp10',
     p_source_ref,NULL,p_report_id,'police_operational',5
