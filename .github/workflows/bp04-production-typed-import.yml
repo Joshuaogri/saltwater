@@ -96,7 +96,7 @@ jobs:
                       (SELECT count(*) FROM sw_property.business),
                       (SELECT count(*) FROM sw_property.establishment),
                       (SELECT count(*) FROM sw_property.occupancy),
-                      (SELECT count(*) FROM sw_people.person WHERE person_type='civilian'),
+                      (SELECT count(*) FROM sw_people.population_state WHERE life_status=1 AND usual_resident=true AND active_police_service=false),
                       (SELECT count(*) FROM sw_people.person_residence_current),
                       (SELECT rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls OR rolinherit
                          FROM pg_roles WHERE rolname='sw_property_owner'),
@@ -176,7 +176,7 @@ jobs:
               conn.execute("RESET ROLE")
               conn.execute("SET ROLE sw_people_owner")
               bp03 = conn.execute("""
-                SELECT (SELECT count(*) FROM sw_people.person WHERE person_type='civilian'),
+                SELECT (SELECT count(*) FROM sw_people.population_state WHERE life_status=1 AND usual_resident=true AND active_police_service=false),
                        (SELECT count(*) FROM sw_people.person_residence_current)
               """).fetchone()
           after_bytes = bp04[0]
