@@ -159,6 +159,10 @@ def verify(conn, items):
             "sw_police.resource_vehicle_profile",
             "sw_police.resource_vehicle_operation_event",
             "sw_police.resource_vehicle_readiness",
+            "sw_police.resource_stock_item",
+            "sw_police.resource_stock_lot",
+            "sw_police.resource_stock_event",
+            "sw_police.resource_stock_balance",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
         ]
@@ -225,6 +229,8 @@ def verify(conn, items):
             "sw_police.bp09_record_asset_calibration(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,numeric,numeric,numeric,text,bigint,text,text,text)",
             "sw_police.bp09_register_vehicle_profile(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text,text,text,numeric,numeric,text,text,text)",
             "sw_police.bp09_record_vehicle_operation(uuid,uuid,text,bigint,text,text,numeric,numeric,text,text,text,bigint,text,text,text)",
+            "sw_police.bp09_register_stock_item(uuid,uuid,text,bigint,text,text,text,text,boolean,boolean,numeric,boolean,text,text)",
+            "sw_police.bp09_record_stock_movement(uuid,uuid,text,bigint,text,text,text,numeric,text,bigint,text,text,text,text)",
         ]
         missing_functions = [
             signature for signature in writer_functions
@@ -286,6 +292,20 @@ def verify(conn, items):
         ).fetchone()
         if vehicle_acl != (True, True, True, False, False, True, False, True):
             raise RuntimeError(f"BP09 vehicle ACL mismatch: {vehicle_acl}")
+        stock_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_register_stock_item(uuid,uuid,text,bigint,text,text,text,text,boolean,boolean,numeric,boolean,text,text)','EXECUTE'),"
+            "has_function_privilege('sw_game_command','sw_police.bp09_record_stock_movement(uuid,uuid,text,bigint,text,text,text,numeric,text,bigint,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_item','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_item','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_lot','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_lot','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_event','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_event','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_stock_balance','SELECT')"
+        ).fetchone()
+        if stock_acl != (True, True, True, False, True, False, True, False, True):
+            raise RuntimeError(f"BP09 stock ACL mismatch: {stock_acl}")
 
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
