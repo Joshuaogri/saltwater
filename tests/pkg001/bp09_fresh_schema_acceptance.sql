@@ -349,6 +349,48 @@ BEGIN
     RAISE EXCEPTION 'stock lots were not manually restored after recall closure';
   END IF;
 
+  event_id:=sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-PATROL-TASK',NULL,
+    'normal',8,0,'Central Store',
+    'Request eight approved consumable units for the scheduled patrol task',
+    'BP09-TEST-STOCK-REQUEST','BP09:TEST:STOCK:REQUEST');
+  replay_id:=sw_police.bp09_record_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-01','TEST-STOCK-REQUEST-LINE-01','TEST-STOCK-ITEM',
+    '00000000-0000-4000-8000-000000000003','TEST-UNIT','TEST-PATROL-TASK',NULL,
+    'normal',8,0,'Central Store',
+    'Request eight approved consumable units for the scheduled patrol task',
+    'BP09-TEST-STOCK-REQUEST','BP09:TEST:STOCK:REQUEST');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'stock request replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_approve_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',8,'Command approved the requested stock quantity',
+    'BP09-TEST-STOCK-REQUEST-APPROVE','BP09:TEST:STOCK:REQUEST:APPROVE');
+  IF sw_police.bp09_reserve_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01','Reserve available stock using FEFO lot order',
+    'BP09-TEST-STOCK-REQUEST-RESERVE','BP09:TEST:STOCK:REQUEST:RESERVE')<>8 THEN
+    RAISE EXCEPTION 'stock request did not reserve the approved quantity';
+  END IF;
+  IF sw_police.bp09_issue_stock_request_line(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-LINE-01',3,'Issue a partial quantity against the approved request',
+    'BP09-TEST-STOCK-REQUEST-ISSUE','BP09:TEST:STOCK:REQUEST:ISSUE')<>3 THEN
+    RAISE EXCEPTION 'stock request partial issue quantity did not reconcile';
+  END IF;
+  IF sw_police.bp09_decide_stock_request(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-REQUEST-01','cancelled','Cancel the unissued balance and release remaining commitments',
+    'BP09-TEST-STOCK-REQUEST-CANCEL','BP09:TEST:STOCK:REQUEST:CANCEL')<>'cancelled'
+     OR sw_police.bp09_decide_stock_request(session_id,principal_id,'TEST-BP30',0,
+      'TEST-STOCK-REQUEST-01','cancelled','Cancel the unissued balance and release remaining commitments',
+      'BP09-TEST-STOCK-REQUEST-CANCEL','BP09:TEST:STOCK:REQUEST:CANCEL')<>'cancelled' THEN
+    RAISE EXCEPTION 'stock request cancellation or replay failed';
+  END IF;
+  IF (SELECT request_state FROM sw_police.resource_stock_request WHERE request_id='TEST-STOCK-REQUEST-01')<>'cancelled'
+     OR (SELECT quantity_issued FROM sw_police.resource_stock_request_line WHERE request_line_id='TEST-STOCK-REQUEST-LINE-01')<>3
+     OR (SELECT quantity_reserved FROM sw_police.resource_stock_request_line WHERE request_line_id='TEST-STOCK-REQUEST-LINE-01')<>3
+     OR (SELECT available_quantity FROM sw_police.resource_stock_balance
+       WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>26 THEN
+    RAISE EXCEPTION 'stock request cancellation did not preserve issued quantity and release the unissued balance';
+  END IF;
+
   PERFORM sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-RECALL','asset','TEST-VEHICLE-01','safety_critical',
     'Safety inspection bulletin requires vehicle withdrawal',
@@ -644,7 +686,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>55 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>60 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
@@ -663,7 +705,7 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>3
-     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>5
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
      OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
      OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>6
@@ -690,6 +732,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_inspection)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt_event)<>3
      OR (SELECT count(*) FROM sw_police.resource_stock_receipt WHERE receipt_state='accepted')<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_request)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_line)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_commitment)<>2
+     OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>5
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
