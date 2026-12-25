@@ -99,7 +99,8 @@ FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_resource_history_mutation()
 
 INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('RESOURCE_VEHICLE_PROFILE_REGISTERED','Police fleet vehicle profile registered'),
- ('RESOURCE_VEHICLE_REFUELLED','Fleet vehicle refuel or recharge recorded'),
+ ('RESOURCE_VEHICLE_REFUELLED','Fleet vehicle refuel recorded'),
+ ('RESOURCE_VEHICLE_RECHARGED','Fleet vehicle recharge recorded'),
  ('RESOURCE_VEHICLE_USED','Fleet vehicle usage and odometer update recorded'),
  ('RESOURCE_VEHICLE_ROADWORTHINESS_RECORDED','Fleet vehicle roadworthiness certificate recorded')
 ON CONFLICT(event_code) DO NOTHING;
@@ -118,7 +119,9 @@ DECLARE actor text; asset sw_police.resource_asset%ROWTYPE; event_id bigint; att
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_fleet_number IS NULL OR length(btrim(p_fleet_number)) NOT BETWEEN 1 AND 80
+  IF p_asset_id IS NULL OR p_assigned_unit_id IS NULL OR p_ownership_kind IS NULL
+     OR p_energy_kind IS NULL OR p_odometer_unit IS NULL
+     OR p_fleet_number IS NULL OR length(btrim(p_fleet_number)) NOT BETWEEN 1 AND 80
      OR p_registration_mark IS NULL OR length(btrim(p_registration_mark)) NOT BETWEEN 1 AND 80
      OR p_vehicle_type IS NULL OR length(btrim(p_vehicle_type)) NOT BETWEEN 1 AND 100
      OR p_make_model IS NULL OR length(btrim(p_make_model)) NOT BETWEEN 1 AND 160
@@ -193,12 +196,31 @@ DECLARE actor text; vehicle sw_police.resource_vehicle_profile%ROWTYPE;
 BEGIN
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
-  IF p_operation_kind NOT IN ('refuel','recharge','usage','roadworthiness')
+  IF p_operation_kind IS NULL OR p_operation_kind NOT IN ('refuel','recharge','usage','roadworthiness')
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 vehicle operation requires a supported operation and reason';
   END IF;
   SELECT * INTO STRICT vehicle FROM sw_police.resource_vehicle_profile WHERE asset_id=p_asset_id FOR UPDATE;
   SELECT * INTO STRICT asset FROM sw_police.resource_asset WHERE asset_id=p_asset_id FOR UPDATE;
+  attrs:=jsonb_build_object('operation',p_operation_kind,'asset_id',p_asset_id,
+    'energy_delta',p_energy_delta,'odometer_value',p_odometer_value,
+    'roadworthiness_state',p_roadworthiness_state,'provider_ref',p_provider_ref,
+    'certificate_ref',p_certificate_ref,'due_tick',p_due_tick,'decision_id',p_decision_id,'reason',p_reason);
+  IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
+    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
+      WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
+        AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
+        AND e.attributes->>'operation'=p_operation_kind AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason
+        AND e.attributes->>'energy_delta' IS NOT DISTINCT FROM p_energy_delta::text
+        AND e.attributes->>'odometer_value' IS NOT DISTINCT FROM p_odometer_value::text
+        AND e.attributes->>'roadworthiness_state' IS NOT DISTINCT FROM p_roadworthiness_state
+        AND e.attributes->>'provider_ref' IS NOT DISTINCT FROM p_provider_ref
+        AND e.attributes->>'certificate_ref' IS NOT DISTINCT FROM p_certificate_ref
+        AND e.attributes->>'due_tick' IS NOT DISTINCT FROM p_due_tick::text;
+    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 vehicle operation idempotency conflict'; END IF;
+    RETURN event_id;
+  END IF;
   next_energy:=vehicle.current_energy;
   next_odometer:=vehicle.odometer_value;
   IF p_operation_kind IN ('refuel','recharge') THEN
@@ -223,29 +245,17 @@ BEGIN
     next_energy:=vehicle.current_energy+p_energy_delta;
     IF next_energy<0 THEN RAISE EXCEPTION 'vehicle usage cannot consume more energy than is recorded'; END IF;
   ELSE
-    IF p_roadworthiness_state NOT IN ('roadworthy','unroadworthy','restricted')
+    IF p_roadworthiness_state IS NULL OR p_roadworthiness_state NOT IN ('roadworthy','unroadworthy','restricted')
        OR p_certificate_ref IS NULL OR length(btrim(p_certificate_ref)) NOT BETWEEN 1 AND 240
        OR p_due_tick IS NULL OR p_due_tick<=p_expected_tick
        OR p_energy_delta IS NOT NULL OR p_odometer_value IS NOT NULL THEN
       RAISE EXCEPTION 'roadworthiness update requires a valid state, certificate and future due tick';
     END IF;
   END IF;
-  attrs:=jsonb_build_object('operation',p_operation_kind,'asset_id',p_asset_id,
-    'energy_delta',p_energy_delta,'odometer_value',p_odometer_value,
-    'roadworthiness_state',p_roadworthiness_state,'provider_ref',p_provider_ref,
-    'certificate_ref',p_certificate_ref,'due_tick',p_due_tick,'decision_id',p_decision_id,'reason',p_reason);
-  IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
-    SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
-      WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
-        AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
-        AND e.attributes->>'operation'=p_operation_kind AND e.attributes->>'actor_ref'=actor
-        AND e.attributes->>'decision_id'=p_decision_id AND e.attributes->>'reason'=p_reason;
-    IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 vehicle operation idempotency conflict'; END IF;
-    RETURN event_id;
-  END IF;
   event_code:=CASE p_operation_kind
     WHEN 'usage' THEN 'RESOURCE_VEHICLE_USED'
     WHEN 'roadworthiness' THEN 'RESOURCE_VEHICLE_ROADWORTHINESS_RECORDED'
+    WHEN 'recharge' THEN 'RESOURCE_VEHICLE_RECHARGED'
     ELSE 'RESOURCE_VEHICLE_REFUELLED' END;
   event_id:=sw_police.bp09_emit_event(event_code,p_expected_tick,actor,p_source_ref,p_idempotency_key,attrs);
   PERFORM set_config('sw_police.bp09_writer','on',true);
@@ -290,6 +300,7 @@ SELECT v.asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,v.make_model
   (a.lifecycle_state='allocated' AND a.serviceability_state='serviceable'
     AND v.roadworthiness_state='roadworthy'
     AND v.current_energy>=v.minimum_dispatch_energy
+    AND (v.roadworthiness_due_tick IS NULL OR v.roadworthiness_due_tick>s.world_tick)
     AND c.calibration_current
     AND NOT EXISTS(SELECT 1 FROM sw_police.resource_asset_defect_status ds
       JOIN sw_police.resource_asset_defect d ON d.defect_id=ds.defect_id
@@ -300,6 +311,7 @@ SELECT v.asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,v.make_model
       WHERE wo.asset_id=v.asset_id AND wo.work_state IN ('open','in_progress','completed_pending_acceptance'))
   ) AS vehicle_resource_ready
 FROM sw_police.resource_vehicle_profile v
+CROSS JOIN sw_runtime.state s
 JOIN sw_police.resource_asset a ON a.asset_id=v.asset_id
 JOIN sw_police.resource_asset_calibration_status c ON c.asset_id=v.asset_id;
 
