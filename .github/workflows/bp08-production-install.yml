@@ -381,7 +381,17 @@ jobs:
                 SELECT count(*) FROM sw_police.personnel p
                 WHERE sw_auth.is_player_person_bound(p.person_id)
               """).fetchone()[0]==0,"player is unexpectedly linked to police personnel"
-              assert c.execute("SELECT count(*) FROM sw_police.unit_capability_qualification_requirement").fetchone()[0]==0,"BP08 qualification policy unexpectedly seeded"
+              qualification_matrix=c.execute("""
+                SELECT count(*),count(DISTINCT unit_id),count(DISTINCT capability_code),
+                       count(*) FILTER (
+                         WHERE effective_from_tick=0 AND effective_to_tick IS NULL
+                           AND minimum_qualified_members>0
+                           AND approval_ref LIKE 'BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:%'
+                           AND source_ref LIKE 'BP08:OPENING-CAPABILITY-QUALIFICATION:%'
+                       )
+                FROM sw_police.unit_capability_qualification_requirement
+              """).fetchone()
+              assert qualification_matrix==(14,5,14,14),("approved BP08 tick-zero capability qualification matrix",qualification_matrix)
               assert c.execute("SELECT count(*) FROM sw_police.unit_resource_readiness").fetchone()[0]==0,"BP08 resource readiness unexpectedly materialised"
               assert c.execute("SELECT pg_get_userbyid(c.relowner)='sw_police_owner' FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='sw_police' AND c.relname='unit_resource_readiness'").fetchone()[0],"BP08 resource-readiness owner mismatch"
               assert c.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema='sw_police' AND table_name='unit_readiness'").fetchone()[0]==20,"BP08 readiness reader column contract differs"
