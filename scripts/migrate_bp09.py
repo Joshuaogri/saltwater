@@ -205,6 +205,8 @@ def verify(conn, items):
             "sw_police.resource_asset_diversion",
             "sw_police.resource_asset_diversion_event",
             "sw_police.resource_asset_effective_assignment",
+            "sw_police.resource_asset_external_loan_escalation",
+            "sw_police.resource_asset_external_loan_escalation_status",
             "sw_police.digital_resource_catalog",
             "sw_police.digital_entitlement",
             "sw_police.digital_entitlement_event",
@@ -320,6 +322,7 @@ def verify(conn, items):
             "sw_police.bp09_reconcile_stocktake(uuid,uuid,text,bigint,text,text,text,text)",
             "sw_police.bp09_divert_asset(uuid,uuid,text,bigint,text,text,text,text,bigint,text,text,text,text)",
             "sw_police.bp09_return_diverted_asset(uuid,uuid,text,bigint,text,text,text,text,text)",
+            "sw_police.bp09_escalate_external_loan(uuid,uuid,text,bigint,text,text,text,text,text,text,text)",
             "sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)",
             "sw_police.bp09_change_digital_entitlement(uuid,uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,text,text,text)",
             "sw_police.digital_entitlement_allows(text,text,text,text,bigint)",
@@ -572,6 +575,16 @@ def verify(conn, items):
         ).fetchone()
         if diversion_acl != (True, True, True, False, False, True, False, True):
             raise RuntimeError(f"BP09 diversion ACL mismatch: {diversion_acl}")
+        loan_escalation_acl = conn.execute(
+            "SELECT "
+            "has_function_privilege('sw_game_command','sw_police.bp09_escalate_external_loan(uuid,uuid,text,bigint,text,text,text,text,text,text,text)','EXECUTE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_escalation','SELECT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_escalation','INSERT'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_escalation','UPDATE'),"
+            "has_table_privilege('sw_game_command','sw_police.resource_asset_external_loan_escalation_status','SELECT')"
+        ).fetchone()
+        if loan_escalation_acl != (True, True, False, False, True):
+            raise RuntimeError(f"BP09 loan escalation ACL mismatch: {loan_escalation_acl}")
         digital_catalog_acl = conn.execute(
             "SELECT "
             "has_function_privilege('sw_game_command','sw_police.bp09_register_digital_resource(uuid,uuid,text,bigint,text,text,text,text,text,text,integer,boolean,text,text,text,text)','EXECUTE'),"
