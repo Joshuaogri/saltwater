@@ -101,6 +101,9 @@ jobs:
               bp37_rows=[r[0] for r in c.execute("SELECT version FROM sw_runtime.bp37_schema_migration ORDER BY version").fetchall()]
               if bp37_rows not in (list(range(1,20)),list(range(1,21))):
                   raise SystemExit(f"BP37 ledger must be a contiguous approved baseline before controlled update: {bp37_rows}")
+              bp07_rows=[r[0] for r in c.execute("SELECT version FROM sw_police.bp07_schema_migration ORDER BY version").fetchall()]
+              if bp07_rows not in (list(range(1,11)),list(range(1,12))):
+                  raise SystemExit(f"BP07 ledger must be 10/10 or 11/11 before controlled update: {bp07_rows}")
               bp33_rows=[r[0] for r in c.execute("SELECT version FROM sw_hr.bp33_schema_migration ORDER BY version").fetchall()]
               if bp33_rows not in (list(range(1,11)),list(range(1,12))):
                   raise SystemExit(f"BP33 ledger must be 10/10 or 11/11 before controlled update: {bp33_rows}")
