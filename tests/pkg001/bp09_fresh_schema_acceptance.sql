@@ -48,6 +48,11 @@ BEGIN
   PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
     'TEST-RADIO','TEST_RADIO','EQUIPMENT','Test radio','Disposable acceptance fixture model',
     'device',true,true,false,'BP09-TEST-MODEL');
+  PERFORM sw_police.bp09_register_category(session_id,principal_id,'TEST-BP30',0,
+    'VEHICLE','Vehicles','Vehicle fleet asset category','BP09-TEST-VEHICLE-CATEGORY');
+  PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-MODEL','TEST_VEHICLE','VEHICLE','Test patrol sedan','Disposable fleet acceptance model',
+    'vehicle',true,true,false,'BP09-TEST-VEHICLE-MODEL');
   PERFORM sw_police.bp09_set_calibration_requirement(session_id,principal_id,'TEST-BP30',0,
     'TEST-RADIO','TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1',100,0.5,'dB',
     'BP09-TEST-CALIBRATION-REQUIREMENT','BP09:TEST:CALIBRATION:REQUIREMENT');
@@ -190,6 +195,47 @@ BEGIN
     'BP09:TEST:ALLOCATION:RELEASE');
   IF event_id<>replay_id THEN RAISE EXCEPTION 'allocation release replay was not idempotent'; END IF;
 
+  PERFORM sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','TEST-VEHICLE-MODEL','TEST-VEHICLE-TAG-01','TEST-OWNER-COMPONENT',
+    'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-VEHICLE','BP09:TEST:VEHICLE:REGISTER');
+  PERFORM sw_police.bp09_change_asset_state(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','registered','serviceable','Vehicle asset passed initial inspection',
+    'BP09-TEST-VEHICLE-SERVICEABLE','BP09:TEST:VEHICLE:SERVICEABLE');
+  PERFORM sw_police.bp09_allocate_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-ALLOCATION','TEST-VEHICLE-01','TEST-UNIT','unit_pool',
+    'BP09-TEST-VEHICLE-ALLOCATION','BP09:TEST:VEHICLE:ALLOCATION');
+  event_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
+    'owned','City Fleet','Central Garage','TEST-UNIT','petrol',60,10,'km',
+    'BP09-TEST-VEHICLE-PROFILE','BP09:TEST:VEHICLE:PROFILE');
+  replay_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
+    'owned','City Fleet','Central Garage','TEST-UNIT','petrol',60,10,'km',
+    'BP09-TEST-VEHICLE-PROFILE','BP09:TEST:VEHICLE:PROFILE');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'vehicle profile replay was not idempotent'; END IF;
+  event_id:=sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','refuel',40,NULL,NULL,'Test Fuel Depot',NULL,NULL,
+    'Refuel recorded against approved fleet asset','BP09-TEST-VEHICLE-REFUEL','BP09:TEST:VEHICLE:REFUEL');
+  replay_id:=sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','refuel',40,NULL,NULL,'Test Fuel Depot',NULL,NULL,
+    'Refuel recorded against approved fleet asset','BP09-TEST-VEHICLE-REFUEL','BP09:TEST:VEHICLE:REFUEL');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'vehicle refuel replay was not idempotent'; END IF;
+  PERFORM sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','usage',-10,100,NULL,NULL,NULL,NULL,
+    'Vehicle usage and odometer reading recorded','BP09-TEST-VEHICLE-USAGE','BP09:TEST:VEHICLE:USAGE');
+  PERFORM sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','roadworthiness',NULL,NULL,'roadworthy',NULL,'TEST-ROADWORTHY-CERT',100,
+    'Roadworthiness certificate checked and recorded','BP09-TEST-VEHICLE-ROADWORTHINESS','BP09:TEST:VEHICLE:ROADWORTHINESS');
+  PERFORM sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','insurance',NULL,NULL,NULL,'Test Insurer','TEST-INSURANCE-POLICY',100,
+    'Fleet insurance policy verified','BP09-TEST-VEHICLE-INSURANCE','BP09:TEST:VEHICLE:INSURANCE');
+  PERFORM sw_police.bp09_record_vehicle_operation(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-01','permit',NULL,NULL,NULL,'Transport Authority','TEST-OPERATING-PERMIT',100,
+    'Operating permit verified','BP09-TEST-VEHICLE-PERMIT','BP09:TEST:VEHICLE:PERMIT');
+  IF NOT (SELECT vehicle_resource_ready FROM sw_police.resource_vehicle_readiness WHERE asset_id='TEST-VEHICLE-01') THEN
+    RAISE EXCEPTION 'vehicle resource readiness did not pass after fleet, energy and certificate checks';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -220,10 +266,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>16 THEN
-    RAISE EXCEPTION 'BP09 expected exactly sixteen idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>25 THEN
+    RAISE EXCEPTION 'BP09 expected exactly twenty-five idempotent canonical events';
   END IF;
-  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>12
+  IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_custody_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_inspection)<>2
@@ -234,7 +280,9 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_asset_defect_status WHERE defect_state='resolved')<>1
      OR (SELECT count(*) FROM sw_police.resource_calibration_requirement)<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_calibration)<>1
-     OR NOT (SELECT calibration_current FROM sw_police.resource_asset_calibration_status WHERE asset_id='TEST-ASSET-01') THEN
+     OR NOT (SELECT calibration_current FROM sw_police.resource_asset_calibration_status WHERE asset_id='TEST-ASSET-01')
+     OR (SELECT count(*) FROM sw_police.resource_vehicle_profile)<>1
+     OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
