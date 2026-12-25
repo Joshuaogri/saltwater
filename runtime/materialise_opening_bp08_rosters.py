@@ -271,7 +271,8 @@ def main() -> None:
                                 f"raw_posts={raw_post_detail}; assigned_post_candidates={assigned_post_candidates}"
                             )
                         for personnel_id in candidates:
-                            assignment_key = f"BP08:OPENING:ROSTER-ASSIGNMENT:{unit_id}:{slot_id}:{personnel_id}"
+                            assignment_ref = f"BP08:OPENING:ROSTER-ASSIGNMENT:{unit_id}:{slot_id}:{personnel_id}"
+                            assignment_key = f"BP08:ROSTER-ASSIGNMENT:{uuid.uuid5(uuid.NAMESPACE_URL, assignment_ref)}"
                             cur.execute("""
                                 SELECT sw_police.assign_npc_to_roster_slot(
                                   %s,%s,%s,%s,%s,%s,%s,%s
@@ -280,7 +281,7 @@ def main() -> None:
                                 shift_id, slot_id, personnel_id, actor_personnel_id,
                                 authority_ref,
                                 f"Opening eight-hour NPC duty assignment for {unit_id}; verified full-shift eligibility and work/rest compliance.",
-                                assignment_key, assignment_key,
+                                assignment_ref, assignment_key,
                             ))
                             cur.fetchone()
                             assigned_personnel.add(personnel_id)
