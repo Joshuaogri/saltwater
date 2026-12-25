@@ -171,6 +171,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'vehicle profile requires a resource model in the VEHICLE category';
   END IF;
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.resource_allocation a
+    WHERE a.asset_id=p_asset_id AND a.unit_id=p_assigned_unit_id
+      AND a.status='active' AND a.effective_to_tick IS NULL
+      AND a.allocation_type='unit_pool' AND a.effective_from_tick<=p_expected_tick
+  ) THEN
+    RAISE EXCEPTION 'vehicle fleet profile must match an active unit-pool allocation';
+  END IF;
   event_id:=sw_police.bp09_emit_event('RESOURCE_VEHICLE_PROFILE_REGISTERED',p_expected_tick,
     actor,p_source_ref,p_idempotency_key,attrs);
   INSERT INTO sw_police.resource_vehicle_profile(
@@ -320,6 +328,9 @@ SELECT v.asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,v.make_model
   (a.lifecycle_state='allocated' AND a.serviceability_state='serviceable'
     AND v.roadworthiness_state='roadworthy'
     AND v.current_energy>=v.minimum_dispatch_energy
+    AND EXISTS(SELECT 1 FROM sw_police.resource_allocation al WHERE al.asset_id=v.asset_id
+      AND al.unit_id=v.assigned_unit_id AND al.status='active' AND al.effective_to_tick IS NULL
+      AND al.allocation_type='unit_pool')
     AND v.roadworthiness_due_tick>s.world_tick
     AND v.insurance_expiry_tick>s.world_tick
     AND v.permit_expiry_tick>s.world_tick
