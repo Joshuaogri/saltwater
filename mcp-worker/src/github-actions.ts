@@ -4,8 +4,7 @@ const BRANCH = "main";
 
 const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
-  "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
-  "bp08-production-read-only-preflight.yml": "DISPATCH_BP08_READ_ONLY_PREFLIGHT"
+  "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE"
 } as const;
 
 export type WorkflowId = keyof typeof WORKFLOWS;
