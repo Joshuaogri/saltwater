@@ -144,7 +144,7 @@ BEGIN
     RETURN QUERY SELECT v_existing.connector_id,v_existing.created_event_id;
     RETURN;
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police','bp10:access-node-connector',1,1,
     v_tick,0,p_idempotency_key,v_approver_ref,'bp10',
     p_source_ref,NULL,p_connector_id,'police_operational',5

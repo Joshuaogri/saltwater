@@ -2,6 +2,10 @@
 -- BP10 records the request only; the target division owns its domain record and response.
 BEGIN;
 
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','BP10 source-bounded referral queued for its owning division')
+ON CONFLICT(event_code) DO NOTHING;
+
 CREATE TABLE sw_police.field_activity_external_handoff (
   handoff_id uuid PRIMARY KEY,
   field_activity_id uuid NOT NULL REFERENCES sw_police.field_activity(field_activity_id),
@@ -158,7 +162,7 @@ BEGIN
     RETURN;
   END IF;
 
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED','police',
     'bp10:external-handoff:'||p_target_division,1,1,
     v_tick,0,p_idempotency_key,p_actor_ref,'bp10',
