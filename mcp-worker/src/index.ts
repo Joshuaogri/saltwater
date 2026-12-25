@@ -174,7 +174,7 @@ function consentPage(
   const publisher = details.clientDomain
     ? `Published by <strong>${escapeHtml(details.clientDomain)}</strong>.`
     : "This app registered itself; its publisher is not independently verified.";
-  const scopes = details.scope
+  const scopes = Array.from(new Set([...details.scope, REQUIRED_SCOPE, PRODUCTION_SCOPE]))
     .map((scope) => `<label><input type="checkbox" name="scope" value="${escapeHtml(scope)}" checked> ${escapeHtml(scope)}</label>`)
     .join("<br>");
   return `<!doctype html>
@@ -417,7 +417,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     "saltwater_dispatch_workflow",
     {
       description:
-        "Start one allowlisted production workflow in Joshuaogri/saltwater on main. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
+        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
       inputSchema: {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml"]),
         confirmation: z.enum([
@@ -443,9 +443,9 @@ function createSaltwaterMcpServer(env: Env): McpServer {
   server.registerTool(
     "saltwater_workflow_runs",
     {
-      description: "List the five most recent runs on main for an allowlisted BP08 production workflow. Read-only.",
+      description: "List the five most recent runs on main for an allowlisted production workflow across BP domains. Read-only.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml"])
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml"])
       }
     },
     async ({ workflow }) => {
