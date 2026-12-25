@@ -32,7 +32,7 @@ The 23 SQL sources were recovered from the last pre-retirement repository state 
 
 ## Dependencies and deliberate exclusions
 
-- Requires BP02 7/7, BP08 16/16 (including migration 0016), BP09 24/24, BP30 3/3, BP35 3/3, BP37 21/21 and BP42 10/10. Provider-owned consumer grants give sw_police_owner only the BP02 geography reads, BP30 governance reads, BP42 session reference and boolean/session-validation interfaces it needs.
+- Requires BP02 7/7, BP08 16/16 (including migration 0016), BP09 24/24, BP30 6/6, BP35 3/3, BP37 21/21 and BP42 10/10. Provider-owned consumer grants give sw_police_owner only the BP02 geography reads, BP30 governance reads, BP42 session reference and boolean/session-validation interfaces it needs.
 - Requires BP09 24/24, BP02 geography, BP30 governance, BP35 event history, BP37 temporal configuration and BP42 identity/permission interfaces.
 - Does not install the BP12-owned incident timeline projection (historical proposal 0144 / BP12 migration 0097). Incident field activities are rejected by migration 0001 until \`sw_incident.incident\` exists. Non-incident patrol activity remains available.
 - Does not install the separate access-point review queue proposal (historical proposal 0194): its durable worker identity and database adapter are not wired in the current runtime.

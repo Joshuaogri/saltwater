@@ -61,3 +61,8 @@ access, and read-only/PUBLIC cannot execute the reader.
 BP37 runtime has execute-only access to the BP30 decision reader so temporal registration and activation can validate exact actor/action/scope/tick. This remains a read-only authority foundation, not a live delegation workflow.
 Trusted BP30 record writers remain blocked pending BP42 session-scoped actor
 identity and permission integration. No authority has been invented or seeded.
+
+
+## BP10 governance-reader grant (0006)
+
+Migration 0006 grants the BP10 owner role read-only access to the BP30 authority-grant, authority-grant-event and governance-decision records used by field-activity handover and external-handoff checks. It grants no write privileges and does not expose these records to game roles.

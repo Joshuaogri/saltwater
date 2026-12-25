@@ -33,13 +33,13 @@ BEGIN
  SELECT count(*)::integer
  INTO v_ready_vehicle_count
  FROM sw_police.unit_deployment_resource r
- JOIN sw_police.vehicle_dispatch_readiness v
-   ON v.vehicle_asset_id=r.asset_id
+ JOIN sw_police.resource_vehicle_readiness v
+   ON v.asset_id=r.asset_id
  WHERE r.deployment_id=NEW.deployment_id
    AND r.role_code IN ('primary_vehicle','support_vehicle')
    AND r.assigned_tick<=v_effective_tick
    AND (r.released_tick IS NULL OR r.released_tick>=v_effective_tick)
-   AND v.resource_readiness='resource_eligible';
+   AND v.vehicle_resource_ready IS TRUE;
 
  IF v_ready_vehicle_count=0 THEN
   RAISE EXCEPTION

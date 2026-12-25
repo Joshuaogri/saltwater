@@ -32,7 +32,7 @@ class BP10MigrationContractTests(unittest.TestCase):
         self.assertIn("FUNCTION sw_police.record_bp10_event", sql)
         for path in (
             "db/domain-migrations/bp02/0007_bp02_bp10_consumer_reference_grants.sql",
-            "db/domain-migrations/bp30/0003_bp30_bp10_governance_reader_grant.sql",
+            "db/domain-migrations/bp30/0006_bp30_bp10_governance_reader_grant.sql",
             "db/domain-migrations/bp42/0010_bp42_bp10_player_session_reference_grant.sql",
             "db/domain-migrations/bp08/0016_bp08_assignment_attendance_reconciliation.sql",
         ):
